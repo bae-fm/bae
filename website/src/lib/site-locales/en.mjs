@@ -45,6 +45,16 @@ export default {
     computingDiscId: 'Computing the Disc ID',
     askingSources: 'Asking MusicBrainz and Discogs',
   },
+  devicesScene: {
+    yourCloud: 'Your cloud',
+    mac: 'Mac',
+    phone: 'Phone',
+    downloading: 'Downloading as it plays',
+    playing: 'Playing',
+    pinning: 'Pinning for offline',
+    pinned: 'Pinned',
+    offline: 'Offline',
+  },
   engineEyebrow: 'Native',
   engineTitle: ['Native apps on', 'every platform'],
   engineText:

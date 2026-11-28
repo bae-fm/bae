@@ -2,6 +2,7 @@
 import '../generated/tokens.css';
 import Chip from './Chip.astro';
 import Logo from './Logo.astro';
+import DevicesScene from './DevicesScene.astro';
 import MatchScene from './MatchScene.astro';
 import Symbol from './Symbol.astro';
 import StatusGlyph from './StatusGlyph.astro';
@@ -189,7 +190,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard:has(.match-scene){align-items:start;}
     .fcard:has(.match-scene) .ftext{padding-top:24px;}
   }
-  [data-match-scene]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s;}
+  [data-match-scene],[data-devices-scene]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s;}
   .scene-fade{opacity:0;}
   .scene-snap *{transition:none !important;}
   .scene-paused,.scene-paused *{animation-play-state:paused !important;}
@@ -441,7 +442,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       </div>
     </div>
     <div class="fcard r">
-      <div class="fscene"></div>
+      <div class="fscene"><DevicesScene text={text.devicesScene ?? landing.en.devicesScene} /></div>
       <div class="ftext">
         <h3 class="web-heading">{text.cards[1][0]}</h3>
         <p class="web-body">{text.cards[1][1]}</p>
