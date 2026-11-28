@@ -11,8 +11,8 @@ platform shares, such as a table of states, takes `all` as its platform
 (`all.settings.sync.states-table`).
 
 `shots.txt` lists, one name a line, the boards whose screens get a shot: the
-app's real view drawn in a test and checked against the board. Explorations,
-proposals and boards that gather every state of a component side by side
+app's real view drawn in a test and checked against the board. Proposals
+and boards that gather every state of a component side by side
 have none; a board for a screen the code doesn't build yet joins the list
 when it does.
 
@@ -25,10 +25,10 @@ Yellow notes beside a row name what the code needs.
 A canvas holds at most 512 files, so the boards are published as two
 canvases, split by page:
 
-- "bae boards: welcome, settings, library": the welcome, settings, library
-  and logo pages.
-- "bae boards: home, import, storage": the home, loading, search, import,
-  storage and explore pages.
+- "bae boards: welcome, settings, library": the Welcome, Settings, Sync
+  setup, Sync and devices, People, and Logo and icons pages.
+- "bae boards: home, import, storage": the Library, Album, Playlists,
+  Playback, Search, Import and Storage pages.
 
 `canvases.toml` names each canvas and the design system ("bae") by title, and
 the publish finds each one on whichever claude.ai account Claude Code is

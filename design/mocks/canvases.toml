@@ -5,12 +5,12 @@
 [[canvas]]
 title = "bae boards: welcome, settings, library"
 launch = "welcome"
-pages = ["welcome", "settings", "library", "logo"]
+pages = ["welcome", "settings", "sync-setup", "sync", "people", "logo"]
 
 [[canvas]]
 title = "bae boards: home, import, storage"
 launch = "home"
-pages = ["home", "loading", "search", "import", "storage", "explore"]
+pages = ["home", "album", "playlists", "loading", "search", "import", "storage"]
 
 [design_system]
 title = "bae"
