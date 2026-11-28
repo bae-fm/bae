@@ -1,0 +1,17 @@
+.bae-m-lrow { display: flex; align-items: center; gap: calc(var(--space-related) + var(--space-line)); padding: calc(var(--space-inline) + var(--space-hairline)) var(--space-related); border-radius: var(--radius-artwork); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-lrow-lead { width: 56px; flex: none; font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); }
+.bae-m-lrow-wide { padding-right: var(--space-edge); }
+.bae-m-lrow-hover { background: var(--hover); }
+.bae-m-lrow-hanging { padding-left: 0; }
+.bae-m-lrow-hanging .bae-m-lrow-lead { text-align: right; white-space: nowrap; }
+.bae-m-lrow-hanging .bae-m-lrow-sub { margin-top: calc(var(--space-line) + var(--space-hairline)); }
+.bae-m-lrow-lifted { opacity: .45; }
+.bae-m-lrow-dragging { opacity: .75; background: var(--elevated); box-shadow: 0 8px 24px var(--shadow); pointer-events: none; }
+.bae-m-chips { display: inline-flex; align-items: center; gap: var(--space-inline); }
+.bae-m-dlrow { display: flex; flex-direction: column; gap: var(--space-compact); padding: var(--space-related) var(--space-edge); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); border-bottom: 1px solid var(--hairline); }
+.bae-m-dlrow-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--space-related); }
+.bae-m-dlrow-detail { font-size: var(--type-cell-size); font-weight: var(--type-cell-weight); line-height: var(--type-cell-line-height); white-space: nowrap; }
+.bae-m-dlrow-ago { font-size: var(--type-fine-size); font-weight: var(--type-fine-weight); line-height: var(--type-fine-line-height); white-space: nowrap; }
+.bae-m-persontag { display: flex; align-items: center; gap: var(--space-compact); color: var(--text-secondary); }
+.bae-m-persontag-name { font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); }
+.bae-m-persontag-strong { font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); }

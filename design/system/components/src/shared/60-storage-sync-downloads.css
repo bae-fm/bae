@@ -1,0 +1,36 @@
+/* ==== part: storage ==== */
+/* Shared helpers for the storage, album-action, import and error parts */
+.bae-num { font-variant-numeric: tabular-nums; }
+/* The design system's mono style, 12px (Codes and paths), on a 14px line: SF Mono's own line at 12pt, so a row holds it at the height it held the 11px text. */
+.bae-mono { font: var(--type-mono-weight) var(--type-mono-size)/var(--type-mono-line-height) var(--font-mono); }
+.bae-strong { font-weight: var(--type-strong-weight); }
+.bae-ellipsis { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-errdis-copy { color: var(--text-secondary); }
+.bae-progress-track:has(> .bae-progress-moving) { overflow: hidden; }
+/* Settings → Storage's usage: the total, one bar in kinds, a legend. Each kind keeps one of the accents' selection steps (Pinned blue, Cache lime, Library orchid, From before the reset mint, anything else neutral), the same in both themes, checked for colour-blind separation and 3:1 on the surface in that order. A 2px gap parts the segments. */
+.bae-usage { display: flex; flex-direction: column; gap: var(--space-related); padding: var(--space-group); }
+.bae-usage-total { display: flex; align-items: baseline; gap: var(--space-inline); }
+.bae-usage-num { color: var(--text-primary); }
+.bae-usage-of { color: var(--text-secondary); }
+.bae-usage-bar { display: flex; gap: var(--space-line); height: 8px; }
+.bae-usage-seg { min-width: 4px; border-radius: var(--radius-bar); }
+.bae-usage-bar > .bae-usage-seg:first-child { border-radius: var(--radius-bar) var(--radius-bar) var(--radius-bar) var(--radius-bar); }
+.bae-usage-bar > .bae-usage-seg:last-child { border-radius: var(--radius-bar) var(--radius-bar) var(--radius-bar) var(--radius-bar); }
+.bae-usage-seg-1 { background: var(--accent-blue-selection); }
+.bae-usage-seg-2 { background: var(--accent-lime-selection); }
+.bae-usage-seg-3 { background: var(--accent-orchid-selection); }
+.bae-usage-seg-4 { background: var(--accent-mint-selection); }
+.bae-usage-seg-5 { background: var(--hairline-strong); }
+.bae-usage-legend { display: flex; flex-wrap: wrap; column-gap: var(--space-group); row-gap: var(--space-inline); color: var(--text-secondary); }
+.bae-usage-key { display: inline-flex; align-items: center; gap: var(--space-inline); white-space: nowrap; color: var(--text-secondary); }
+.bae-usage-key-m { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+.bae-usage-key-a { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
+.bae-usage-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+.bae-usage-size { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+/* AndroidStorageUsage.kt draws each size in body type, with Roboto's own digit widths. */
+.bae-usage-key-a .bae-usage-size { font-variant-numeric: normal; }
+/* On a Mac the usage fills a settings form's row, so it keeps a row's insets. */
+.bae-usage-m { padding: calc(var(--space-related) + var(--space-line)) var(--space-group); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+.bae-usage-m .bae-usage-num { font-size: var(--type-figure-size); font-weight: var(--type-figure-weight); line-height: var(--type-figure-line-height); }
+.bae-usage-a { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); padding: var(--space-edge) var(--space-edge) var(--space-group); }
+.bae-usage-a .bae-usage-num { font-size: var(--type-android-figure-size); font-weight: var(--type-android-figure-weight); line-height: var(--type-android-figure-line-height); }

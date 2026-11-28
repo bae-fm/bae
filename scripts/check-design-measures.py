@@ -227,7 +227,7 @@ def lineless_style(font: str | None, size: str | None, line: str | None, lined: 
 
 def main(paths: list[str]) -> int:
     if not paths:
-        paths = sorted(str(path) for suffix in ("css", "js") for path in Path(SOURCES).glob(f"*.{suffix}"))
+        paths = sorted(str(path) for suffix in ("css", "js") for path in Path(SOURCES).glob(f"*/*.{suffix}"))
     found = []
     lined = lined_styles()
     for path in paths:

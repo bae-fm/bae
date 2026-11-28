@@ -1,0 +1,32 @@
+.bae-a-welcome-actions { display: flex; flex-direction: column; font-family: var(--font-android); }
+.bae-a-welcome-actions-stack { display: flex; flex-direction: column; gap: calc(var(--space-related) + var(--space-line)); padding: 0 var(--space-edge); }
+.bae-a-welcome-libraries { font-family: var(--font-android); }
+.bae-a-welcome-libraries-wait { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+.bae-a-welcome-home { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: var(--space-section) 0 calc(var(--space-page) + var(--space-edge)); }
+.bae-a-welcome-home-empty { justify-content: flex-start; padding: 0 0 var(--space-section); }
+.bae-a-welcome-home-brand { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+/* The app centres the welcome's content top to bottom and leaves the odd device pixel below it, so each top lands on a device pixel. The stack's height rounds up to the whole point, which leaves the screen's whole-point column an even number of device pixels to share above and below. */
+.bae-a-welcome-home-stack { flex: none; height: calc-size(max-content, round(up, size, 1px)); display: flex; flex-direction: column; }
+.bae-a-welcome-home-brand-stack { align-items: center; gap: calc(var(--space-group) + var(--space-line)); }
+.bae-a-welcome-home-logo { display: flex; justify-content: center; }
+.bae-a-welcome-tagline { position: relative; font-size: var(--type-android-body-large-size); font-weight: var(--type-android-body-large-weight); line-height: var(--type-android-body-large-line-height); color: var(--text-secondary); }
+.bae-a-welcome-tagline-centred { padding: calc(var(--space-group) + var(--space-line)) var(--space-page) var(--space-edge); text-align: center; }
+.bae-a-restore { font-family: var(--font-android); }
+.bae-a-restore-code { padding: var(--space-edge); font: var(--type-android-mono-weight) var(--type-android-mono-size)/var(--type-android-mono-line-height) var(--font-mono); word-spacing: 4px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.bae-a-restore-actions { display: flex; flex-wrap: wrap; gap: var(--space-related); padding: var(--space-group) var(--space-edge) 0; }
+.bae-a-cloudhome { width: 100%; display: flex; flex-direction: column; font-family: var(--font-android); }
+.bae-a-cloudhome-notice { padding: var(--space-related) var(--space-edge) 0; }
+.bae-a-s3key { width: 100%; display: flex; flex-direction: column; gap: var(--space-group); font-family: var(--font-android); }
+.bae-a-invitefields { width: 100%; display: flex; flex-direction: column; gap: var(--space-section); font-family: var(--font-android); }
+.bae-a-invitefields-mine { font-size: var(--type-android-body-size); font-weight: var(--type-android-body-weight); line-height: var(--type-android-body-line-height); color: var(--text-secondary); }
+.bae-a-invitefields-switch { margin-top: calc(-1 * var(--space-related)); display: flex; flex-direction: column; }
+.bae-a-syncstatus { font-family: var(--font-android); }
+.bae-a-syncstatus-line { display: flex; align-items: center; gap: var(--space-edge); padding: var(--space-group) var(--space-edge) var(--space-inline); box-sizing: border-box; color: var(--text-primary); }
+.bae-a-syncstatus-lines { flex: 1; min-width: 0; }
+.bae-a-syncstatus-title { font-size: var(--type-android-row-title-regular-size); font-weight: var(--type-android-row-title-regular-weight); line-height: var(--type-android-row-title-regular-line-height); display: flex; align-items: center; gap: var(--space-related); }
+.bae-a-syncstatus-value { font-size: var(--type-android-body-size); font-weight: var(--type-android-body-weight); line-height: var(--type-android-body-line-height); color: var(--text-secondary); display: flex; align-items: baseline; gap: var(--space-compact); }
+.bae-a-syncstatus-value[class*="bae-tone-"] { color: var(--bae-tone); }
+.bae-a-syncstatus-cause { padding: var(--space-line) var(--space-edge) calc(var(--space-related) + var(--space-line)); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-primary); }
+.bae-a-syncstatus-countdown { margin-top: var(--space-inline); }
+.bae-a-syncstatus-fix { padding: var(--space-line) var(--space-edge) calc(var(--space-group) + var(--space-line)); }
+.bae-a-syncstatus-when { padding: 0 var(--space-edge) calc(var(--space-group) + var(--space-line)); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }

@@ -2,9 +2,12 @@
 """Build components/bundle.js from components/src/*.js, and components/bundle.css from components/src/*.css.
 
 The design system's format takes one classic script, components/bundle.js. Its
-sources are split by area in components/src/, read in file-name order: the first
-opens the bundle's function and the last (99-export.js) registers every
-component on window.Bae and closes it. Line 1 of the result is the header the
+sources are in components/src/, one folder for what every platform shares and
+one for each platform's components: shared/, mac/ and android/, read in
+that order and, in each, in file-name order, as one function that this script
+opens and closes. Each folder's 99-export.js registers that folder's components
+on window.Bae, and a platform's folder registers only components named for the
+platform (Mac..., Android...). Line 1 of the result is the header the
 format reads: the namespace and the components, in the order groups.json lists
 them. groups.json is the design system's table of contents: its groups in
 order, each with the components it holds directly and its subgroups, each
@@ -12,7 +15,7 @@ with theirs. Each preview's @dsCard group names its component's group there. The
 from assets/Logos go in as data URIs with the size of each one's viewBox,
 along with assets/Logos/forms.json, and each drawing of assets/Symbols goes in
 as its viewBox and paths, so the bundle needs no files beside it.
-The style sheet's parts, also one per area, are joined in file-name order, which
+The style sheet's parts are in the same folders, joined in the same order, which
 is the order of the cascade.
 
 Usage: build-bundle.py [components-dir]   (default: components beside this file)
@@ -63,10 +66,29 @@ def box(path):
 
 
 components = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).with_name("components")
-sources = sorted((components / "src").glob("*.js"))
+FOLDERS = {"shared": None, "mac": "Mac", "android": "Android"}
+
+
+def parts(suffix):
+    """The source files that end in <suffix>, folder by folder in FOLDERS' order."""
+    stray = sorted(path.name for path in (components / "src").iterdir() if path.name not in FOLDERS)
+    if stray:
+        sys.exit(f"{components / 'src'} holds {', '.join(stray)}; each source goes in one of {', '.join(FOLDERS)}")
+    return [path for folder in FOLDERS for path in sorted((components / "src" / folder).glob("*" + suffix))]
+
+
+sources = parts(".js")
 if not sources:
     sys.exit(f"no sources in {components / 'src'}")
-body = "".join(path.read_text() for path in sources)
+for path in sources:
+    prefix = FOLDERS[path.parent.name]
+    if path.name == "99-export.js":
+        for name in re.findall(r"(\w+): \1\b", path.read_text()):
+            if prefix and not re.match(prefix + "[A-Z]", name):
+                sys.exit(f"src/{path.parent.name}/99-export.js registers {name}, which is not named for {path.parent.name}")
+            if not prefix and re.match("(" + "|".join(p for p in FOLDERS.values() if p) + ")[A-Z]", name):
+                sys.exit(f"src/shared/99-export.js registers {name}, which belongs in its platform's folder")
+body = "(function () {\n" + "".join(path.read_text() for path in sources) + "})();\n"
 logos = components.parent / "assets" / "Logos"
 artwork = components.parent / "assets" / "Artwork"
 pictures = {}
@@ -79,10 +101,9 @@ body = fill(body, "/* assets/Symbols */ {}", {path.stem: symbol(path) for path i
 body = re.sub(r"@@([\w.-]+)@@", lambda m: base64.b64encode((logos / m.group(1)).read_bytes()).decode(), body)
 body = fill(body, "/* the size of each drawing in assets/Logos */ {}", {path.name: box(path) for path in sorted(logos.glob("*.svg"))})
 body = fill(body, "/* assets/Logos/forms.json */ {}", json.loads((logos / "forms.json").read_text()))
-exports = body[body.rindex("window.Bae = Object.assign(window.Bae || {}, {"):]
-names = re.findall(r"(\w+): \1\b", exports)
+names = [name for path in sources if path.name == "99-export.js" for name in re.findall(r"(\w+): \1\b", path.read_text())]
 if not names:
-    sys.exit("99-export.js names no components")
+    sys.exit("no 99-export.js names a component")
 
 
 groups_file = components.parent / "groups.json"
@@ -102,7 +123,7 @@ names.sort(key=lambda name: order[name][0])
 header = {"format": 4, "namespace": "Bae", "components": [{"name": name} for name in names]}
 (components / "bundle.js").write_text("/* @ds-bundle: " + json.dumps(header, separators=(",", ":")) + " */\n" + body)
 print(f"bundle.js: {len(sources)} sources, {len(names)} components")
-styles = sorted((components / "src").glob("*.css"))
+styles = parts(".css")
 if not styles:
     sys.exit(f"no style sheets in {components / 'src'}")
 (components / "bundle.css").write_text("".join(path.read_text() for path in styles))

@@ -1,0 +1,138 @@
+.bae-a-progress { display: flex; flex-direction: column; gap: var(--space-related); text-align: left; color: var(--text-primary); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }/* ---- Android ---- */
+
+.bae-a-screen { position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--background); color: var(--text-primary); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
+.bae-a-topbar { flex: none; display: flex; align-items: center; gap: var(--space-inline); height: 64px; box-sizing: border-box; padding: 0 var(--space-inline); background: var(--background); }
+.bae-a-topbar h1 { margin: 0; font: var(--type-android-bar-title-weight) var(--type-android-bar-title-size)/var(--type-android-bar-title-line-height) var(--font-android); }
+.bae-a-topbar-more { margin-left: auto; }
+.bae-a-screen-above { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.bae-a-keyboard { flex: none; display: flex; flex-direction: column; gap: calc(var(--space-related) + var(--space-line)); padding: calc(var(--space-related) + var(--space-line)) var(--space-inline) 0; background: var(--surface); }
+.bae-a-keys-row { display: flex; gap: var(--space-compact); }
+.bae-a-key { flex: 1; height: 46px; border-radius: 6px; background: var(--tile); color: var(--text-primary); font: 400 21px/46px var(--font-android); text-align: center; }
+.bae-a-key-mod { background: var(--elevated); font-size: 16px; }
+.bae-a-key-enter { background: var(--accent-selection); color: var(--on-fill); }
+.bae-a-keyboard-gesture { height: 28px; display: flex; align-items: center; justify-content: center; }
+.bae-a-keyboard-gesture::before { content: ""; width: 108px; height: 4px; border-radius: 2px; background: var(--text-secondary); }
+.bae-a-main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+.bae-a-section { margin: 0; padding: var(--space-section) var(--space-page) var(--space-related); font: var(--type-android-section-weight) var(--type-android-section-size)/var(--type-android-section-line-height) var(--font-android); color: var(--accent); }
+.bae-a-card { margin: var(--space-related) var(--space-edge) 0; display: flex; flex-direction: column; gap: var(--space-line); flex: none; }
+/* A tile of a card (a row, or what the card wraps around anything else): 4dp corners, 20dp on the card's outer ones. */
+.bae-a-card-tile { background: var(--surface); border-radius: var(--radius-android-extra-small); }
+.bae-a-card-tile-first, .bae-a-card-tile-alone { border-top-left-radius: var(--radius-panel); border-top-right-radius: var(--radius-panel); }
+.bae-a-card-tile-last, .bae-a-card-tile-alone { border-bottom-left-radius: var(--radius-panel); border-bottom-right-radius: var(--radius-panel); }
+.bae-a-main > .bae-a-card:first-child, .bae-a-main > .sc-host-x:first-child > .bae-a-card { margin-top: var(--space-edge); }
+.bae-a-section + .bae-a-card, .bae-a-section + .sc-host-x > .bae-a-card, .sc-host-x:has(> .bae-a-section) + .bae-a-card, .sc-host-x:has(> .bae-a-section) + .sc-host-x > .bae-a-card { margin-top: 0; }
+
+.bae-a-row { display: flex; align-items: center; gap: var(--space-edge); min-height: 72px; padding: var(--space-group) var(--space-edge); box-sizing: border-box; color: var(--text-primary); }
+.bae-a-row-one { min-height: 56px; }
+.bae-a-row[role="button"] { cursor: pointer; }
+.bae-a-row-selected { background: var(--accent-tint); }
+.bae-a-row-lines { flex: 1; min-width: 0; }
+.bae-a-row-title { font-size: var(--type-android-row-title-regular-size); font-weight: var(--type-android-row-title-regular-weight); line-height: var(--type-android-row-title-regular-line-height); display: flex; align-items: center; gap: var(--space-related); }
+.bae-a-row-action { color: var(--accent); font-size: var(--type-android-row-title-size); font-weight: var(--type-android-row-title-weight); line-height: var(--type-android-row-title-line-height); }
+.bae-a-row-destructive { color: var(--danger); }
+/* Supporting text wraps, as Material's list items let it run to more lines: a setting's explanation is read whole, never cut off. */
+.bae-a-row-subtitle { font-size: var(--type-android-body-size); font-weight: var(--type-android-body-weight); line-height: var(--type-android-body-line-height); color: var(--text-secondary); display: flex; align-items: baseline; gap: var(--space-compact); }
+.bae-a-row-subtitle[class*="bae-tone-"] { color: var(--bae-tone); }
+.bae-a-row-value { flex: none; max-width: 60%; text-align: end; font-size: var(--type-android-body-size); font-weight: var(--type-android-body-weight); line-height: var(--type-android-body-line-height); color: var(--text-secondary); }
+.bae-a-row-trail { display: flex; align-items: center; gap: var(--space-edge); font-size: var(--type-android-body-size); font-weight: var(--type-android-body-weight); line-height: var(--type-android-body-line-height); color: var(--text-secondary); }
+.bae-a-row-icon { flex: none; fill: var(--text-secondary); }
+.bae-a-row-lead { flex: none; fill: var(--text-secondary); }
+.bae-a-row-lead-node { display: flex; }
+.bae-a-row-lead-action { fill: var(--accent); }
+
+.bae-a-step { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--space-section); padding: var(--space-section) var(--space-edge) var(--space-page); font-family: var(--font-android); }
+.bae-a-step-head { display: flex; flex-direction: column; gap: var(--space-related); text-align: center; }
+.bae-a-step-title { margin: 0; font: var(--type-android-bar-title-weight) var(--type-android-bar-title-size)/var(--type-android-bar-title-line-height) var(--font-android); color: var(--text-primary); text-wrap: balance; }
+.bae-a-step-text { margin: 0; font: var(--type-android-body-large-weight) var(--type-android-body-large-size)/var(--type-android-body-large-line-height) var(--font-android); color: var(--text-secondary); text-wrap: pretty; }
+.bae-a-step-top { justify-content: flex-start; }
+.bae-a-step-top .bae-a-step-head { text-align: start; }
+.bae-a-code { display: flex; flex-direction: column; align-items: center; gap: var(--space-edge); text-align: center; }
+.bae-a-code-digits { font: var(--type-android-figure-weight) var(--type-android-figure-size)/var(--type-android-figure-line-height) var(--font-android); letter-spacing: 3px; color: var(--text-primary); }
+.bae-a-code-dialog .bae-a-code-digits { letter-spacing: 2px; }
+/* Every button takes Material's 48dp touch target as its height; its 40dp shape (fill or outline) sits inside it, drawn by ::before. */
+/* A button draws its 40 px pill, as Material's buttons do; the 4 px above and below make the 48 px touch target. */
+.bae-a-btn { position: relative; isolation: isolate; height: 40px; margin-block: var(--space-inline); padding: 0 var(--space-section); border-radius: 999px; border: 0; background: none; font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); cursor: pointer; white-space: nowrap; }
+.bae-a-btn::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; }
+.bae-a-btn-icon { display: inline-flex; align-items: center; gap: var(--space-related); fill: currentColor; }
+.bae-a-btn-large { height: 48px; margin-block: 0; border-radius: 999px; font-size: var(--type-android-label-size); font-weight: var(--type-android-label-weight); line-height: var(--type-android-label-line-height); }
+.bae-a-btn-filled { color: var(--on-fill); }
+.bae-a-btn-filled::before { background: var(--accent-selection); }
+.bae-a-btn-filled.bae-a-btn-destructive { color: var(--background); }
+.bae-a-btn-filled.bae-a-btn-destructive::before { background: var(--danger); }
+/* tonal: Material's filled tonal button, a raised fill with the screen's text: an action that stands alone (a failed view's Retry, Check now), where an outline reads as the lesser of two. */
+.bae-a-btn-tonal { color: var(--text-primary); }
+.bae-a-btn-tonal::before { background: var(--tile); }
+.bae-a-btn-outlined { color: var(--text-primary); }
+.bae-a-btn-outlined::before { box-shadow: inset 0 0 0 1px var(--text-secondary); }
+/* A text button draws no shape, so the 40dp shape Material draws on press never shows on a board; its words sit centred in the 48dp. */
+.bae-a-btn-text { padding: 0 var(--space-group); display: inline-flex; align-items: center; justify-content: center; color: var(--accent); }
+.bae-a-btn-text.bae-a-btn-destructive, .bae-a-btn-outlined.bae-a-btn-destructive { color: var(--danger); }
+/* neutral: a text button in the screen's own text colour: every dialog button other than its action, so only the action carries the accent or the danger colour. */
+.bae-a-btn-text.bae-a-btn-neutral { color: var(--text-primary); }
+/* On the inverse surface, as a snackbar's action: Material's inverse primary, the other theme's accent. */
+.bae-a-btn-text.bae-a-btn-inverse { color: var(--accent-inverse); }
+/* stage: a tonal button's words take the backdrop's text colour, which is one colour in both modes. */
+.bae-a-btn-tonal.bae-a-btn-stage { color: var(--on-fill); }
+.bae-a-btn-align-text { align-self: flex-start; margin-left: calc(-1 * var(--space-group)); }
+.bae-a-btn-align-field { align-self: flex-start; margin-left: calc(var(--space-edge) - var(--space-group)); }
+/* Material's disabled button: the words in the screen's text at the disabled opacity, a filled or tonal button's fill and an outline in it at the disabled fill's, whatever the kind or tone. */
+.bae-a-btn:disabled { cursor: default; color: color-mix(in srgb, var(--text-primary) calc(var(--opacity-android-disabled) * 100%), transparent); }
+.bae-a-btn-filled:disabled::before, .bae-a-btn-tonal:disabled::before { background: color-mix(in srgb, var(--text-primary) calc(var(--opacity-android-disabled-fill) * 100%), transparent); }
+.bae-a-btn-outlined:disabled::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) calc(var(--opacity-android-disabled-fill) * 100%), transparent); }
+
+.bae-a-iconbtn { width: var(--size-android-hit-target); height: var(--size-android-hit-target); flex: none; display: flex; align-items: center; justify-content: center; background: none; border: 0; border-radius: 999px; padding: 0; fill: var(--text-primary); cursor: pointer; }
+.bae-a-inlineicon { flex: none; width: var(--icon-android-medium); height: var(--icon-android-medium); display: flex; align-items: center; justify-content: center; }
+/* The 40 px button (Material's state layer) centred on the 20 px slot; the touch target reaches 4 px further. */
+.bae-a-inlineicon > .bae-a-iconbtn { margin: calc(-1 * (var(--space-related) + var(--space-line))); }
+
+.bae-a-switch-row { position: relative; }
+.bae-a-row-switch-input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.bae-a-switch-row:has(.bae-a-row-switch-input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.bae-a-switch { position: relative; width: 52px; height: 32px; flex: none; border: 0; border-radius: 999px; padding: 0; cursor: pointer; background: var(--tile); box-shadow: inset 0 0 0 2px var(--text-secondary); }
+.bae-a-switch-thumb { position: absolute; left: 6px; top: 8px; width: 16px; height: 16px; border-radius: 999px; background: var(--text-secondary); }
+.bae-a-switch-on { background: var(--accent); box-shadow: none; }
+.bae-a-switch-on .bae-a-switch-thumb { left: 24px; top: 4px; width: 24px; height: 24px; background: var(--background); }
+
+/* The field's top 8dp holds the label that sits on the box's top edge, as Material lays an outlined field out 64dp tall. Material cuts the outline behind the label, so the label shows the ground it sits on: the page, a dialog or a sheet. */
+.bae-a-field { display: flex; flex-direction: column; gap: var(--space-inline); padding-top: var(--space-related); text-align: start; font-family: var(--font-android); }
+.bae-a-field-box { position: relative; display: block; border-radius: var(--radius-android-extra-small); box-shadow: inset 0 0 0 1px var(--text-secondary); }
+.bae-a-field-label { position: absolute; top: -9px; left: 12px; padding: 0 var(--space-inline); background: var(--bae-gap-bg); font-size: var(--type-android-detail-size); font-weight: var(--type-android-detail-weight); line-height: var(--type-android-detail-line-height); color: var(--text-secondary); }
+.bae-a-input { width: 100%; box-sizing: border-box; min-height: var(--size-android-field); padding: var(--space-edge) var(--space-edge); border: 0; outline: none; background: none; color: var(--text-primary); font: var(--type-android-body-large-weight) var(--type-android-body-large-size)/var(--type-android-body-large-line-height) var(--font-android); }
+.bae-a-input::placeholder { color: var(--text-secondary); }
+.bae-a-codetext { min-height: calc(3 * 24px + 28px); font: var(--type-android-mono-weight) var(--type-android-mono-size)/var(--type-android-mono-line-height) var(--font-mono); word-spacing: 4px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.bae-a-pin { display: flex; flex-direction: column; gap: var(--space-inline); font-family: var(--font-android); }
+.bae-a-pin-cells { display: flex; gap: var(--space-group); }
+.bae-a-pin-cell { box-sizing: border-box; width: 48px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-android-extra-small); box-shadow: inset 0 0 0 1px var(--text-secondary); color: var(--text-primary); font: var(--type-android-figure-weight) var(--type-android-figure-size)/var(--type-android-figure-line-height) var(--font-android); font-variant-numeric: tabular-nums; }
+.bae-a-pin-cell-focused { box-shadow: inset 0 0 0 2px var(--accent); }
+.bae-a-pin-cell-error { box-shadow: inset 0 0 0 2px var(--danger); }
+.bae-a-pin .bae-a-pin-note { padding: 0; color: var(--danger); }
+.bae-a-field-focused .bae-a-field-box { box-shadow: inset 0 0 0 2px var(--accent); }
+.bae-a-field-focused .bae-a-field-label { color: var(--accent); }
+.bae-a-field-error .bae-a-field-box { box-shadow: inset 0 0 0 2px var(--danger); }
+.bae-a-field-error .bae-a-field-label, .bae-a-field-error .bae-a-field-line { color: var(--danger); }
+.bae-a-field-resting .bae-a-field-label { top: var(--space-edge); left: var(--space-edge); padding: 0; background: none; pointer-events: none; font: var(--type-android-body-large-weight) var(--type-android-body-large-size)/var(--type-android-body-large-line-height) var(--font-android); }
+.bae-a-field-line { padding: 0 var(--space-edge); font-size: var(--type-android-detail-size); font-weight: var(--type-android-detail-weight); line-height: var(--type-android-detail-line-height); color: var(--text-secondary); }
+
+.bae-a-radio { display: flex; align-items: center; gap: var(--space-edge); min-height: 48px; font-size: var(--type-android-body-large-size); font-weight: var(--type-android-body-large-weight); line-height: var(--type-android-body-large-line-height); color: var(--text-primary); cursor: pointer; }
+.bae-a-radio-dot { position: relative; width: 20px; height: 20px; border-radius: 999px; box-sizing: border-box; flex: none; box-shadow: inset 0 0 0 2px var(--text-secondary); }
+.bae-a-radio-dot-on { box-shadow: inset 0 0 0 2px var(--accent); }
+.bae-a-radio-dot-on::after { content: ''; position: absolute; inset: 5px; border-radius: var(--radius-chip); background: var(--accent); }
+
+.bae-a-scrim { position: absolute; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.bae-a-dialog { padding: var(--space-section); border-radius: var(--radius-android-extra-large); background: var(--elevated); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-edge); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-dialog-title { margin: 0; font: var(--type-android-dialog-title-weight) var(--type-android-dialog-title-size)/var(--type-android-dialog-title-line-height) var(--font-android); color: var(--text-primary); }
+.bae-a-dialog-head { display: flex; flex-direction: column; gap: var(--space-related); }
+.bae-a-dialog-message { margin: 0; text-wrap: pretty; }
+.bae-a-dialog-actions { margin-top: var(--space-related); display: flex; justify-content: flex-end; gap: var(--space-related); }
+
+.bae-a-note { padding: var(--space-related) var(--space-page) 0; font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-divider { height: 1px; flex: none; background: var(--hairline); }
+.bae-a-cu { height: 100%; box-sizing: border-box; padding: var(--space-page); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.bae-a-cu-title { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-cu-actions { display: flex; gap: var(--space-related); margin-top: var(--space-group); }
+.bae-a-dialog { --bae-gap-bg: var(--elevated); }
+.bae-a-sheet { --bae-gap-bg: var(--surface); }
+.bae-a-iconbtn-off { opacity: 0.38; }
+.bae-a-iconbtn.bae-a-iconbtn-onfill { color: var(--on-fill); }
+.bae-a-topbar-menu { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-line); padding: 0 var(--space-related); min-height: 48px; border: 0; background: none; font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); color: var(--text-primary); fill: currentColor; cursor: pointer; }

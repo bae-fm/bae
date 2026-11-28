@@ -1,0 +1,26 @@
+.bae-art { position: relative; flex: none; width: 100%; aspect-ratio: 1; overflow: hidden; background-color: var(--missing-art); background-size: cover; }
+.bae-art-missing { background-image: none !important; }
+.bae-playlist-pic { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; flex: none; }
+.bae-art-shadow-tile { box-shadow: 0 9px 14px var(--shadow); }
+.bae-art-shadow-bar { box-shadow: 0 4px 8px var(--shadow); }
+/* ring: the open tile's accent ring, a gap of the window's background between it and the cover. */
+.bae-art-dimmed::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--background); opacity: calc(1 - var(--opacity-dimmed)); }
+.bae-tile-unplayable .bae-m-tile-title, .bae-tile-unplayable .bae-m-tile-artist, .bae-tile-unplayable .bae-m-tile-year, .bae-tile-unplayable .bae-m-atile-year, .bae-tile-unplayable .bae-a-tile-title, .bae-tile-unplayable .bae-a-tile-line { opacity: var(--opacity-dimmed); }
+.bae-art.bae-art-ring { overflow: visible; box-shadow: 0 0 0 4.5px var(--background), 0 0 0 7.5px var(--accent); }
+.bae-accent { color: var(--accent); fill: var(--accent); }
+.bae-muted { color: var(--text-secondary); }
+/* A Mac glyph's box holds the box it paints in, placed from it (Glyph). */
+.bae-glyph { flex: none; display: block; position: relative; }
+.bae-glyph-button { flex: none; display: block; position: relative; }
+.bae-ph { background: var(--missing-art); border-radius: var(--radius-bar); }
+.bae-waitarc { position: absolute; inset: 0; color: var(--accent); animation: bae-spin 1s linear infinite reverse; }
+.bae-seek { display: flex; align-items: center; gap: calc(var(--space-group) - var(--space-hairline)); width: 100%; }
+.bae-seek-time { flex: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.bae-seek-track { position: relative; flex: 1; border-radius: var(--radius-bar); background: var(--hairline); }
+.bae-seek-held { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: var(--accent-tint-strong); }
+.bae-seek-played { position: absolute; left: 0; top: 0; bottom: 0; min-width: 5px; border-radius: inherit; background: var(--accent); }
+.bae-seek-off .bae-seek-time { opacity: 0.5; }
+.bae-seek-thumb { position: absolute; top: 50%; width: 14px; height: 14px; translate: -50% -50%; border-radius: 999px; background: var(--accent); }
+.bae-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; background: var(--accent-tint-strong); color: var(--accent); font-weight: var(--type-strong-weight); font-family: var(--font-sans); }
+/* The Mac's initials, drawn on SwiftUI's line (Avatar's macInitials). */
+.bae-avatar-initials { display: block; overflow: visible; }

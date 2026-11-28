@@ -1,0 +1,185 @@
+  // ---- Library and playback ----
+  var AndroidSeekBar = SeekLine('bae-a');
+
+  // ---- macOS library ----
+  // The same on Android: the row's ⋮, its menu under it when `open`, with no item pressed, as a tap opens it; `off` dims it while none of its actions can run.
+  function AndroidMoreMenu(props) {
+    var btn = h(AndroidIconButton, { icon: 'more', label: 'More', off: props.off, menu: true });
+    if (!props.open) return btn;
+    return h('span', { className: 'bae-a-moremenu' }, btn, h(AndroidMenu, { top: 44, right: 0 }, list(props.items).map(function (t, i) {
+      return t === '-' ? h(AndroidMenuItem, { key: i, divider: true }) : h(AndroidMenuItem, { key: i }, t);
+    })));
+  }
+
+  // A Material menu: `AndroidMenuItem`s, a "Sort by" style label, dividers.
+  function AndroidMenu(props) {
+    // A menu sizes to its items; `width` is a minimum only a board that needs one passes. `top` defaults to 56, under a top bar; a `top` of 0 stays 0.
+    var style = { position: 'absolute', top: props.top != null ? Number(props.top) : 56 };
+    if (props.width != null) style.minWidth = Number(props.width);
+    if (props.left != null) style.left = Number(props.left); else style.right = Number(props.right != null ? props.right : 8);
+    return h('div', { className: 'bae-a-menu', role: 'menu', style: style }, props.children);
+  }
+  function AndroidMenuItem(props) {
+    if (props.divider) return h('div', { className: 'bae-a-menu-divider', role: 'separator' });
+    if (props.heading) return h('div', { className: 'bae-a-menu-heading' }, props.children);
+    // `label`: the item's name for a screen reader when it shows a picture in place of words, such as a row of stars.
+    return h('div', { className: cx('bae-a-menu-item', props.selected && 'bae-a-menu-item-on', props.pressed && 'bae-a-menu-item-pressed'), role: 'menuitem', 'aria-label': props.label },
+      h('span', null, props.children),
+      props.check != null ? h('span', { className: 'bae-a-menu-check', style: { opacity: props.check ? 1 : 0 } }, h(Material, { name: 'check', size: 'large' })) : null);
+  }
+
+  // ---- Android library ----
+
+  function AndroidPlayPause(props) {
+    // The button is the glyph and 8dp around it, which the waiting arc rings.
+    var icon = props.size || 'large', box = 'calc(' + iconSize(icon, true) + ' + 16px)';
+    return h('button', { type: 'button', className: 'bae-a-playpause', style: { width: box, height: box }, 'aria-label': props.playing || props.waiting ? 'Pause' : 'Play' },
+      props.waiting ? h('svg', { className: 'bae-waitarc', style: { width: box, height: box }, viewBox: '0 0 48 48', 'aria-hidden': true }, h('path', { d: 'M24 1.25A22.75 22.75 0 0 1 46.75 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.5, strokeLinecap: 'round' })) : null,
+      h(Glyph, { name: props.playing || props.waiting ? 'pause' : 'play', size: icon }));
+  }
+
+  // The playing track on Android: its cover beside its title and artist.
+  function AndroidNowPlayingTrack(props) {
+    // One button that opens the full player, named as TalkBack reads the merged track.
+    return h('button', { type: 'button', className: 'bae-a-np-info', 'aria-label': props.artist ? 'Now playing, ' + props.title + ' by ' + props.artist : props.title }, h(Artwork, { title: props.album || props.title, size: 'size-android-bar-artwork', radius: 'radius-artwork', missing: props.noCover }),
+      h('div', { className: 'bae-a-np-text', 'aria-hidden': true }, h('div', { className: 'bae-a-np-title' }, props.title), h('div', { className: 'bae-a-np-sub' }, props.artist)));
+  }
+
+  // Previous, play and pause, next. `large` is the full player's: bigger buttons, spread across the sheet; `waiting` draws the arc around play while the track waits on storage.
+  function AndroidTransport(props) {
+    var large = !!props.large;
+    return h('div', { className: cx('bae-a-transport', large && 'bae-a-transport-large') },
+      h(AndroidIconButton, { box: large ? 56 : 40, size: large ? 'androidTransport' : null, icon: 'previous', label: 'Previous' }),
+      h(AndroidPlayPause, { playing: props.playing, waiting: props.waiting, size: large ? 'androidTransportPlay' : null }),
+      h(AndroidIconButton, { box: large ? 56 : 40, size: large ? 'androidTransport' : null, icon: 'next', label: 'Next' }));
+  }
+
+  function AndroidNowPlayingBar(props) {
+    if (!props.title && !props.error) return null;
+    return h('div', { className: 'bae-a-npbar' },
+      h('div', { className: 'bae-a-np-row' },
+        props.error ? h('div', { className: 'bae-a-np-info bae-a-np-error' }, props.error) : h(AndroidNowPlayingTrack, { title: props.title, artist: props.artist, album: props.album, noCover: props.noCover }),
+        h(AndroidTransport, { playing: props.playing, waiting: props.waiting }),
+        props.castOff ? null : h(AndroidIconButton, { box: 40, icon: 'cast', label: 'Play on…', tone: props.casting ? 'accent' : 'muted' }),
+        h(AndroidIconButton, { box: 40, icon: 'queue', label: 'Queue' }),
+        h(AndroidIconButton, { box: 40, icon: 'repeat', label: 'Repeat', tone: props.repeat ? 'accent' : 'muted' })),
+      h(AndroidSeekBar, { held: props.held, elapsed: props.elapsed, duration: props.duration }));
+  }
+
+  // The library header while searching: Close search, and the search field, an editable text field holding what was typed (`search`) with its Clear search button. The field is the whole pill, as AndroidSearchBar.kt's BasicTextField takes its decoration box, and holds Clear search. While the field is empty the prompt shows as text under it, as the app draws its placeholder Text behind the field, and the prompt also names the field, as Android names an empty field by the text its decoration box draws.
+  function AndroidSearchBar(props) {
+    const prompt = 'Search albums, tracks, composers, and works';
+    return h('header', { className: 'bae-a-searchbar' }, h(AndroidIconButton, { icon: 'back', label: 'Close search' }),
+      h('div', { className: 'bae-a-searchfield' },
+        props.search ? null : h('span', { className: 'bae-a-search-prompt' }, prompt),
+        h('input', { className: cx('bae-a-searchinput', props.search && 'bae-a-searchinput-clearable'), type: 'text', defaultValue: props.search || '', spellCheck: false, 'aria-label': props.search ? null : prompt }),
+        props.search ? h(AndroidInlineIconButton, { icon: 'close', label: 'Clear search' }) : null));
+  }
+
+  // The Activity button, by what the sync queue does (`state`): moving spins, attention shows the warning mark, and paused (a queue held with nothing moving) shows a pause symbol so the hold can be seen. With nothing moving or held there is no button. Every state is one button named Activity, as Activity.kt's AndroidIconButton is; the moving spinner inside it stays a progress indicator, as TalkBack reads it.
+  function AndroidActivityButton(props) {
+    if (props.state === 'moving') return h('button', { type: 'button', className: 'bae-a-iconbtn', 'aria-label': 'Activity' }, h(AndroidSpinner, { size: 16 }));
+    if (props.state === 'attention') return h(AndroidIconButton, { icon: 'warning', label: 'Activity', tone: 'warning' });
+    if (props.state === 'paused') return h(AndroidIconButton, { icon: 'pause', label: 'Activity' });
+    return null;
+  }
+
+  // The library's header: the view's title, which opens the view menu, then search, the Activity button (`sync`), ⋮ and the avatar; `collapsed` once the grid scrolls; `searching` swaps it for `AndroidSearchBar`.
+  function AndroidLibraryHeader(props) {
+    var collapsed = !!props.collapsed;
+    if (props.searching) return h(AndroidSearchBar, { search: props.search });
+    return h('header', { className: cx('bae-a-libheader', collapsed && 'bae-a-libheader-collapsed') },
+      h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-a-libhead-title' }, h('span', null, props.view || 'Albums'), h(Glyph, { name: 'down', size: collapsed ? 'small' : 'medium', className: 'bae-a-libhead-chevron' })),
+      h(AndroidIconButton, { icon: 'search', label: 'Search' }),
+      h(AndroidActivityButton, { state: props.sync }),
+      h(AndroidIconButton, { icon: 'more', label: 'More options' }),
+      // The person's picture, or initials, ends the bar and opens their menu: Add device, Invite someone, Playlists, History, Settings. `avatar`: their name (the boards' person is Ana); `avatarImage`: their picture.
+      h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Your menu', className: 'bae-a-iconbtn' }, h(Avatar, { name: props.avatar || 'Ana', image: props.avatarImage, size: 32, android: true })));
+  }
+
+  function AndroidLibraryScreen(props) {
+    var split = splitOverlays(props.children);
+    return h('div', { className: 'bae-a-screen bae-a-libscreen', style: { width: Number(props.width || 412), height: Number(props.height || 916) } },
+      h(AndroidLibraryHeader, { view: props.view, collapsed: props.collapsed, searching: props.searching, search: props.search, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage }),
+      h('main', { className: 'bae-a-libbody' }, split.content),
+      h(AndroidNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, casting: props.casting, repeat: props.repeat, error: props.barError }),
+      split.over);
+  }
+
+  // A page about one thing under its back bar. The page's content carries its own padding, as each page's list does in the app (the album's in `AndroidAlbumDetailContent`).
+  function AndroidDetailScreen(props) {
+    var split = splitOverlays(props.children);
+    return h('div', { className: 'bae-a-screen bae-a-libscreen', style: { width: Number(props.width || 412), height: Number(props.height || 916) } },
+      h(AndroidTopBar, { backLabel: props.back ? 'Back to ' + props.back : 'Back to library', more: props.menu ? (props.menuLabel || 'Album options') : null }),
+      h('main', { className: 'bae-a-libbody' }, split.content),
+      h(AndroidNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, casting: props.casting, repeat: props.repeat }),
+      split.over);
+  }
+
+  // The album page below its bar: its blocks (the header, the release's controls, the tracks, the credits) in a 16dp column, 8dp apart.
+  function AndroidAlbumDetailContent(props) {
+    return h('div', { className: 'bae-a-albumcontent' }, props.children);
+  }
+
+  function AndroidAlbumGrid(props) {
+    return h('div', { className: 'bae-a-grid' }, props.children);
+  }
+
+  // An album's tile: one button that opens the album, named by its title and line, as TalkBack reads the merged tile. `unplayable`: only another device holds the album's files, so its cover and words show dimmed; the tile still opens the album.
+  function AndroidAlbumTile(props) {
+    return h('button', { type: 'button', className: cx('bae-plainbtn', 'bae-a-tile', props.unplayable && 'bae-tile-unplayable') },
+      h(Artwork, { title: props.title, missing: props.noCover, radius: 'radius-cover', dimmed: props.unplayable }),
+      h('div', { className: 'bae-a-tile-title' }, props.title),
+      h('div', { className: 'bae-a-tile-line' }, props.line));
+  }
+
+  function AndroidArtistGroupHeading(props) {
+    if (props.pinned) return h('div', { className: 'bae-a-artisthead-pinned' }, h(Artwork, { title: props.name, size: 32, round: true, missing: props.noImage }), h('div', { className: 'bae-a-artisthead-name' }, props.name));
+    return h('div', { className: 'bae-a-artisthead' }, h(Artwork, { title: props.name, size: 'size-android-row-artwork', round: true, missing: props.noImage }),
+      h('div', null, h('div', { className: 'bae-a-artisthead-name' }, props.name), h('div', { className: 'bae-a-artisthead-count' }, props.count)));
+  }
+
+  // A track row's lead on Android: the track's number, or on the current track Play, or the playing mark while it plays. A screen reader names the playing mark Now playing and the Play mark Paused.
+  function AndroidTrackLead(props) {
+    return h('span', { className: 'bae-a-track-lead' }, props.current ? h(Glyph, { name: props.playing ? 'nowplaying' : 'play', size: 'large', className: 'bae-accent', label: props.playing ? 'Now playing' : 'Paused' }) : h('span', { className: 'bae-a-track-pos' }, props.position));
+  }
+
+  // `work`: the work the track records, with its composer, on a line under the row.
+  function AndroidTrackRow(props) {
+    var row = h('div', { className: 'bae-a-track' },
+      h(AndroidTrackLead, { position: props.position, current: props.current, playing: props.playing }),
+      h('div', { className: 'bae-a-track-text' }, h('div', { className: cx('bae-a-track-title', props.current && 'bae-accent') }, props.title), props.artist ? h('div', { className: 'bae-a-track-artist' }, props.artist) : null),
+      h('span', { className: 'bae-a-track-time' }, props.duration),
+      h(AndroidIconButton, { icon: 'more', label: 'Track options', tone: 'muted' }));
+    return props.work ? h('div', null, row, h('div', { className: 'bae-a-track-work' }, props.work)) : row;
+  }
+
+  function AndroidEyebrow(props) { return h('div', { className: 'bae-a-eyebrow' }, props.children); }
+
+  function AndroidAlbumHeader(props) {
+    var mark = albumMark(props.rating, props.ratingSystem, 12, 'bae-a-albumhead-mark');
+    return h('div', { className: 'bae-a-albumhead' }, h(Artwork, { title: props.title, size: 150, radius: 'radius-cover', missing: props.noCover }),
+      h('div', { className: 'bae-a-albumhead-text' }, h('div', { className: 'bae-a-albumhead-title' }, props.title), h('div', { className: 'bae-a-albumhead-artist' }, props.artist), props.year || mark ? h('div', { className: 'bae-a-albumhead-fact' }, props.year, props.year && mark ? ' · ' : null, mark) : null,
+        props.edition ? h('div', { className: 'bae-a-albumhead-fact bae-a-albumhead-release bae-a-albumhead-gap' }, props.edition) : null, props.copy ? h('div', { className: 'bae-a-albumhead-fact bae-a-albumhead-release' }, props.copy) : null,
+        // `unplayable`: only another device holds the files, so the words Not on this device stand where Play stood, and the info button opens a sheet that names the device.
+        props.unplayable ? h('div', { className: 'bae-a-albumhead-actions' }, h('span', { className: 'bae-a-albumhead-unplayable' }, 'Not on this device'), h(AndroidIconButton, { icon: 'info', label: 'Show where it is', size: 'medium', tone: 'muted' })) : null,
+        props.children ? h('div', { className: 'bae-a-albumhead-actions' }, props.children) : null));
+  }
+
+  // The album page's pin control for one release while a pin is under way or has failed, as AndroidDownloadControlContainer draws it: Queued to pin, with Cancel; Pinning with its bar and bytes and Cancel pinning; Could not pin with Details and Retry, and Cancel. Pin and Unpin are items of the album's ⋮ menu. Nothing says how many wait ahead or what holds the queue back.
+  function AndroidPinControl(props) {
+    var s = props.state || 'queued';
+    function btn(text) { return h(AndroidButton, { kind: 'outlined' }, text); }
+    var line = function (t) { return h('span', { className: 'bae-a-fineline' }, t); };
+    var body =
+      s === 'downloading' ? [h(AndroidProgress, { key: 'p', name: 'Pinning', value: Number(props.progress || 0.4) }), h('span', { key: 'b', className: 'bae-a-fine' }, 'Pinning · ' + (props.bytes || '120 MB of 300 MB')), h('div', { key: 'c' }, btn('Cancel pinning'))] :
+      s === 'failed' ? [h(AndroidNotice, { key: 'e', quiet: true, tone: 'danger', title: 'Could not pin', secondary: 'Details', action: 'Retry' }), h('div', { key: 'r' }, btn('Cancel'))] :
+      h('div', { className: 'bae-a-dlrow' }, line('Queued to pin'), btn('Cancel'));
+    return h('div', { className: 'bae-a-dl' }, body);
+  }
+
+  // The album page's upload line, as ReleaseUploadLine draws it: the phase core words, Queued to upload while the files wait; a missing original (`missing`) as a quiet warning notice naming it.
+  function AndroidUploadLine(props) {
+    return h('div', { className: 'bae-a-dl' }, h('span', { className: 'bae-a-fineline' }, props.phase || 'Queued to upload'),
+      props.missing ? h(AndroidNotice, { quiet: true, tone: 'warning', title: props.missing + ' is missing', subtitle: 'Restore it to finish uploading.' }) : null);
+  }

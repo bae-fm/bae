@@ -1,0 +1,32 @@
+.bae-a-act { --bae-a-act-gutter: calc(round(var(--type-android-body-size) * 1.19, 0.5px) + var(--space-edge)); display: flex; flex-direction: column; gap: var(--space-related); padding: 0 var(--space-edge) var(--space-edge); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
+.bae-a-act-text { padding-left: var(--bae-a-act-gutter); }
+.bae-a-actproblems > .bae-divider { margin-left: var(--bae-a-act-gutter); }
+.bae-a-act-title { font: var(--type-android-heading-weight) var(--type-android-heading-size)/var(--type-android-heading-line-height) var(--font-android); }
+.bae-a-actproblems { display: flex; flex-direction: column; }
+.bae-a-act-block { display: flex; flex-direction: column; gap: var(--space-inline); }
+.bae-a-act-sub { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-act-tap { border-radius: var(--radius-android-extra-small); }
+.bae-a-actxfer { display: flex; flex-direction: column; gap: var(--space-related); padding-top: var(--space-related); padding-bottom: var(--space-related); }
+.bae-a-actxfer-line { display: flex; justify-content: space-between; align-items: center; gap: var(--space-related); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
+.bae-a-actxfer-end { display: flex; align-items: center; gap: var(--space-related); }
+
+/* Downloads */
+.bae-a-dlbar { flex: none; display: flex; align-items: center; gap: var(--space-inline); height: 64px; box-sizing: border-box; padding: 0 var(--space-inline); background: var(--background); }
+.bae-a-dlbar-title { flex: 1; font: var(--type-android-bar-title-weight) var(--type-android-bar-title-size)/var(--type-android-bar-title-line-height) var(--font-android); }
+.bae-a-seg-field { display: flex; flex-direction: column; gap: var(--space-related); }
+.bae-a-seg-label { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-seg-helper { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
+/* Each segment draws its 40 px pill; the 4 px above and below make the 48 px touch target, as Material's segmented button does. */
+.bae-a-seg { display: flex; padding: var(--space-inline) 0; }
+/* A segment's words and check are the primary text wherever the control sits, as the app colours both, so a dialog's secondary text never greys them. */
+.bae-a-seg-btn { position: relative; isolation: isolate; flex: 1; height: 40px; display: flex; align-items: center; justify-content: center; gap: var(--space-compact); font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); color: var(--text-primary); fill: currentColor; }
+.bae-a-seg-btn::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 1px solid var(--hairline-strong); border-left-width: 0; }
+.bae-a-seg-btn:first-child::before { border-left-width: 1px; border-radius: 999px 0 0 999px; }
+.bae-a-seg-btn:last-child::before { border-radius: 0 999px 999px 0; }
+.bae-a-seg-on::before { background: var(--accent-tint); }
+.bae-a-dlrow2 { display: flex; flex-direction: column; gap: var(--space-inline); padding: var(--space-group) var(--space-edge); border-bottom: 1px solid var(--hairline); }
+.bae-a-dlrow2-head { display: flex; align-items: center; gap: var(--space-related); }
+.bae-a-dlrow2-head > .bae-a-librow-title { flex: 1; min-width: 0; }
+.bae-a-dlrow2-gone { font-weight: var(--type-android-body-weight); color: var(--text-secondary); }
+.bae-a-pinrow-bar { padding: var(--space-inline) 0 var(--space-line); }
+.bae-a-fine { font: var(--type-android-fine-weight) var(--type-android-fine-size) var(--font-android); }

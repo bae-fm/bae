@@ -1,0 +1,36 @@
+/* ---- previews ---- */
+
+.bae-preview { margin: 0; padding: var(--space-edge); background: var(--elevated); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); display: flex; flex-direction: column; gap: var(--space-group); }
+/* An Android preview's own text keeps Chrome's line: each Android component sets its own, and the Mac body line above is not Android's. */
+.bae-preview-android { font-family: var(--font-android); line-height: normal; background: var(--background); }
+.bae-preview-row { display: flex; align-items: center; gap: var(--space-edge); }
+/* Each row and its cell start on a whole point, as the app's shot starts its view: a row's length along the page's flow rounds up to the next whole point, and the cell sits at the row's top, so no centring moves it off the point. */
+.bae-preview-row { flex-basis: calc-size(max-content, round(up, size, 1px)); }
+.bae-preview-row-wide { align-items: flex-start; }
+.bae-preview-row-wide > .bae-preview-name { padding-top: calc(var(--space-compact) + var(--space-hairline)); }
+/* A wide row's component fills its cell's width, unless the component or its wrapper sets a width of its own. */
+.bae-preview-row-wide > .bae-preview-cell { flex-direction: column; align-items: stretch; }
+/* A component's own flex, meant for the row or column the app places it in, would size its height here. */
+.bae-preview-row-wide > .bae-preview-cell > * { flex: none; }
+/* A row of a component drawn at a fixed width, such as a window, takes the component's width, past the page's edge, so the row's picture holds the whole component. */
+.bae-preview-row-wide > .bae-preview-cell-fit { flex: none; }
+/* An Android wide row draws at the phone's width, 412dp, as the app's screen shots take it. */
+.bae-preview-android .bae-preview-row-wide > .bae-preview-cell { flex: none; width: 412px; }
+.bae-preview-name { width: 110px; flex: none; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-preview-cell { flex: 1; min-width: 0; align-self: flex-start; display: flex; align-items: center; }
+.bae-preview-slot { padding: var(--space-group); border: 1px dashed var(--hairline-strong); border-radius: var(--radius-card); color: var(--text-secondary); }
+.bae-swatch { flex: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
+
+/* Scan code: what to do, the QR code, its buttons, then when it ends. */
+.bae-scan { display: flex; flex-direction: column; align-items: center; gap: var(--space-edge); padding: var(--space-related) 0; text-align: center; text-wrap: pretty; }
+.bae-scan-text { margin-bottom: var(--space-related); }
+/* Each app draws its QR code black on white in every theme, the standard's colours and no theme colour: Core Image's on the Mac (QRCode.swift), QRCodeImage's on Android. */
+.bae-scan-qr { padding: calc(var(--space-related) + var(--space-line)); border-radius: var(--radius-field); background: #FFFFFF; line-height: 0; }
+.bae-scan-qr svg { fill: #000000; display: block; }
+.bae-scan-qr-modules { padding: 0; border-radius: 0; }
+.bae-scan-qr-bitmap { padding: 0; border-radius: 0; }
+.bae-scan-buttons { display: flex; justify-content: center; gap: var(--space-related); margin-top: calc(-1 * var(--space-inline)); }
+.bae-spinner { animation: bae-spin 0.9s linear infinite; flex: none; }
+.bae-spinner-spokes { animation-duration: 0.8s; animation-timing-function: steps(8); }
+@keyframes bae-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bae-spinner { animation-duration: 2.4s; } }

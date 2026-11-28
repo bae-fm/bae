@@ -68,17 +68,17 @@ class DesignScriptTests(unittest.TestCase):
     def test_bundle_sources_parse_as_one_script(self) -> None:
         sources = "design/system/components/src"
         found = self.run_check(
-            {f"{sources}/00-a.js": "(function () {\n", f"{sources}/99-b.js": "})();\n"}
+            {f"{sources}/shared/00-a.js": "var a = 1;\n", f"{sources}/mac/10-b.js": "function b() { return a; }\n"}
         )
         self.assertEqual((found.returncode, found.stderr), (0, ""))
 
     def test_a_bundle_source_missing_a_parenthesis_fails_in_its_file(self) -> None:
         sources = "design/system/components/src"
         found = self.run_check(
-            {f"{sources}/00-a.js": "(function () {\n", f"{sources}/99-b.js": "f(1;\n})();\n"}
+            {f"{sources}/shared/00-a.js": "var a = 1;\n", f"{sources}/mac/10-b.js": "f(1;\n"}
         )
         self.assertEqual(found.returncode, 1)
-        self.assertIn(f"{sources}/99-b.js:1:", found.stderr)
+        self.assertIn(f"{sources}/mac/10-b.js:1:", found.stderr)
 
 
 if __name__ == "__main__":

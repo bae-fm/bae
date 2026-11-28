@@ -1,0 +1,96 @@
+.bae-m-iconbtn-on { color: var(--accent); }
+
+/* Storage Manager */
+/* macOS draws no ring on the window's sides or bottom, so the window paints only its background up to its rounded edge; the toolbar covers the top edge. */
+.bae-m-storewin { position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--background); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-storewin-bar { flex: none; position: relative; height: 52px; background: var(--background); display: flex; align-items: center; padding: 0 var(--space-inline) 0 108px; }
+.bae-m-storewin > .bae-m-lights { top: 19px; left: 19px; z-index: 1; }
+.bae-m-storewin-centre { position: absolute; inset: 0; width: fit-content; height: fit-content; margin: auto; }
+.bae-m-storewin-item { width: 36px; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+.bae-m-storewin-title { font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); }
+.bae-m-storewin-body { flex: 1; min-height: 0; display: flex; }
+.bae-m-storewin-list { flex: 1; min-width: 440px; display: flex; flex-direction: column; overflow: hidden; }
+.bae-m-storewin-table { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow-x: auto; margin: 0 calc(var(--space-related) + var(--space-line)); }
+.bae-m-storewin-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.bae-m-storewin-inspector { width: 440px; flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--hairline); background: var(--background); overflow: hidden; }
+.bae-m-table { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-table-head, .bae-m-table-row { display: grid; grid-template-columns: var(--bae-cols); align-items: center; }
+.bae-m-table-head { height: 28px; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); box-shadow: inset 0 -1px var(--hairline); }
+.bae-m-table-th { align-self: stretch; padding: 0 var(--space-compact); display: flex; align-items: center; gap: var(--space-inline); border: 0; border-left: 1px solid var(--hairline); background: none; font: inherit; color: inherit; text-align: left; cursor: default; }
+.bae-m-table-th:first-child { border-left: 0; }
+.bae-m-table-right { justify-content: flex-end; text-align: right; }
+.bae-m-table-body { flex: 1; min-height: 0; overflow: hidden; }
+.bae-m-table-tr { border-radius: var(--radius-chip); }
+.bae-m-table-alt { background: var(--hover); }
+.bae-m-table-row { height: 28px; border-radius: var(--radius-chip); }
+/* A storage state that stands still (Local, Pinned, Cloud, Queued, Waiting, Error): a plain word in the row's text, with no chip; a problem's word in its tone's colour. Its type is the cell text role. */
+.bae-m-storeword { font: var(--type-cell-weight) var(--type-cell-size)/var(--type-cell-line-height) var(--font-sans); color: var(--text-primary); text-align: start; white-space: nowrap; }
+.bae-m-storeword-tone { color: var(--bae-tone); }
+.bae-m-table-selected { background: var(--accent-tint); }
+.bae-m-table-td { padding: 0 var(--space-inline); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
+.bae-m-storecell-num { margin-left: auto; }
+.bae-m-relcell { display: flex; align-items: center; gap: var(--space-related); min-width: 0; }
+.bae-m-progchip { position: relative; display: inline-flex; overflow: hidden; padding: var(--space-line) var(--space-compact); border-radius: var(--radius-chip); font: var(--type-chip-weight) var(--type-chip-size)/var(--type-chip-line-height) var(--font-sans); color: var(--text-primary); background: var(--accent-tint); }
+.bae-m-progchip-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent-tint-strong); }
+.bae-m-progchip-label { position: relative; }
+.bae-m-storefoot { flex: none; display: flex; align-items: center; gap: var(--space-group); padding: var(--space-related) var(--space-edge); border-top: 1px solid var(--hairline); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-storefoot-q { display: inline-flex; align-items: center; gap: var(--space-compact); color: var(--text-secondary); }
+/* The rate is a native label as wide as its widest text, with the label's 2pt inset each side; the hidden first line sets that width, and the rate draws over it from the left, in a box as wide as the label's. AppKit measures the label's text at its own width, not rounded to the half point as a SwiftUI Text is. */
+.bae-m-storefoot-rate { display: inline-grid; }
+.bae-m-storefoot-rate > span { grid-area: 1 / 1; width: auto; padding: 0 var(--space-line); }
+.bae-m-storefoot-rate > span:first-child { visibility: hidden; }
+/* The pause button is its glyph alone, as AppKit's borderless button is, not a line of text around it. */
+.bae-m-storefoot-qbtn { display: flex; }
+.bae-m-tsum { display: flex; flex-direction: column; gap: calc(var(--space-related) + var(--space-line)); padding: calc(var(--space-group) + var(--space-line)) var(--space-edge); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); border-bottom: 1px solid var(--hairline); }
+.bae-m-tsum-line { display: flex; align-items: center; gap: var(--space-related); }
+.bae-m-readout { display: flex; flex-direction: column; gap: calc(var(--space-related) + var(--space-line)); }
+.bae-m-readout-line { display: flex; justify-content: space-between; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-readout-bar .bae-progress-track { height: 4px; }
+.bae-m-filerow { padding: var(--space-related) var(--space-edge); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-filerow-name { position: relative; display: flex; white-space: pre; }
+.bae-m-filerow-name > span { min-width: 0; overflow: hidden; }
+.bae-m-filerow-full-name { position: absolute; inset: 0; opacity: 0; }
+.bae-m-filerow-start { text-overflow: ellipsis; }
+.bae-m-filerow-end { display: flex; justify-content: flex-end; }
+.bae-m-filerow-name > [aria-hidden] { user-select: none; }
+.bae-m-filerow-selected { background: var(--accent-tint); }
+.bae-m-filedet { margin-top: auto; background: var(--elevated); padding: calc(var(--space-group) + var(--space-line)) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; gap: var(--space-group); border-top: 1px solid var(--hairline); }
+.bae-m-filedet-head { display: flex; justify-content: space-between; gap: var(--space-related); font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); }
+.bae-m-filedet-grid { display: grid; grid-template-columns: 84px 1fr; gap: var(--space-compact) var(--space-group); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+.bae-m-filedet-grid-wide { grid-template-columns: 140px 1fr; gap: var(--space-inline) var(--space-group); font-size: var(--type-body-size); font-weight: var(--type-body-weight); line-height: var(--type-body-line-height); }
+/* An error's Retry: the box's top-right corner, level with the line; the open Details run the full width under it. */
+
+/* Sync activity */
+/* The one face of every Mac popover: the raised colour, a card's corners, a hairline edge and a shadow, with the arrow on the side that faces what opened it. The hairline comes first, so it draws over the shadow as the app draws it. */
+.bae-m-popover { position: absolute; z-index: 9; background: var(--elevated); border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--hairline), 0 10px 30px var(--shadow); padding: var(--space-inline) calc(var(--space-group) + var(--space-line)) calc(var(--space-group) + var(--space-line)); }
+.bae-m-popover-flush { padding: 0; }
+.bae-m-popover-body { position: relative; max-height: 462px; overflow: hidden; }
+.bae-m-popover-arrow { position: absolute; top: -7px; right: 40px; width: 14px; height: 14px; background: var(--elevated); transform: rotate(45deg); }
+.bae-m-popover-arrow-below { top: auto; bottom: -7px; }
+.bae-m-actlist { display: flex; flex-direction: column; }
+.bae-m-actrow { padding: 0 var(--space-group); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-actline { padding: calc(var(--space-related) + var(--space-line)) 0; }
+.bae-m-actxfer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-related); }
+/* A transfer line carries words and a bar, so it gets a group's room above and below, more than a one-line row. */
+.bae-m-actline-xfer { display: flex; flex-direction: column; gap: var(--space-related); padding: var(--space-group) 0 calc(var(--space-group) + var(--space-inline)); }
+.bae-m-actxfer-end { display: flex; align-items: center; gap: var(--space-compact); }
+.bae-m-actfoot { display: flex; margin-top: var(--space-group); }
+.bae-m-actrow-sub { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); margin-top: var(--space-line); }
+
+.bae-m-switch-off { opacity: 0.45; }
+
+/* Formats pane: button-style toggles, the token field */
+/* A multi-line field's chrome: 8pt above and below its line, 10pt at its sides, as the app's boxed multi-line field pads it. */
+.bae-m-tokenfield { min-height: 17px; padding: var(--space-related) var(--space-field-inset); border-radius: var(--radius-control); background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); display: flex; row-gap: var(--space-compact); flex-wrap: wrap; align-items: center; }
+/* A value is macOS's own token (NSTokenField's): the system's blue, its words in the field's font, small corners, no ×. Typed text sits between the tokens as typed, its spaces kept: they are the spacing, so a token keeps only a hair of margin of its own. */
+.bae-m-token { margin: 0 var(--space-line); padding: 0 var(--space-related); border-radius: var(--radius-chip); background: var(--accent-tint); color: var(--accent); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); white-space: nowrap; }
+.bae-m-tokenfield-error { box-shadow: inset 0 0 0 1px var(--danger), 0 0 0 3px color-mix(in srgb, var(--danger) 35%, transparent); }
+.bae-m-tokentext { white-space: pre; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); }
+.bae-m-filename { padding: calc(var(--space-related) + var(--space-line)) var(--space-group); display: flex; flex-direction: column; gap: var(--space-related); }
+.bae-m-filename-label { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); }
+.bae-m-filename-add { display: flex; gap: var(--space-compact); flex-wrap: wrap; align-items: center; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-filename-preview { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+/* The name sits in the preview's line, as the app sets both in one Text: at the line's top and on the detail line, so its taller mono line does not make the line taller than the detail line. */
+.bae-m-filename-name { font: var(--type-mono-weight) var(--type-mono-size)/var(--type-detail-line-height) var(--font-mono); vertical-align: top; }
+/* The dashed edge is drawn inside the value, as the app strokes an overlay, so it adds nothing to its width. */
+.bae-m-tokenadd { padding: var(--space-hairline) var(--space-compact); border-radius: var(--radius-chip); outline: 1px dashed var(--hairline-strong); outline-offset: -1px; color: var(--text-primary); }

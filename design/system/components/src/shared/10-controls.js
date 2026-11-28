@@ -1,0 +1,54 @@
+  // ---- macOS ----
+
+  // A text field drawn as the text it holds, with no box of its own, for a field that sits inside another control's frame (a search capsule, a filter row): `label` names it, `placeholder` shows while it is empty.
+  function bareInput(props) {
+    return h('input', { type: 'text', className: cx('bae-m-bareinput', props.className), defaultValue: props.value || '', placeholder: props.placeholder, 'aria-label': props.label, spellCheck: false });
+  }
+
+  // A code as people read it: groups of four characters with a space between, the way Settings shows a restore code. Spaces typed or pasted drop first.
+  function groupCode(value) {
+    var run = String(value || '').replace(/\s+/g, '');
+    return run ? run.match(/.{1,4}/g).join(' ') : '';
+  }
+
+  // A labelled bar: `label` shows above it and names it; `name` names a bar whose words sit elsewhere, without showing them. The Mac's bar is 4pt.
+  function Progress(prefix) {
+    return function (props) {
+      // A board passes value as text ("0.45"), so a number in any form is a known amount; no value is a wait of no known length, a moving bar.
+      var value = props.value == null || props.value === '' ? NaN : Number(props.value);
+      var known = !isNaN(value);
+      return h('div', { className: prefix + '-progress' },
+        props.label ? h('div', null, props.label) : null,
+        h(ProgressBar, { value: known ? value : null, android: prefix === 'bae-a', label: props.label || props.name }));
+    };
+  }
+  // macOS draws its indeterminate spinner as eight spokes fading round the wheel, turning a spoke at a time; Android draws Material's ring with an arc.
+  function Spinner(prefix, size) {
+    return function (props) {
+      var s = Number(props.size || size);
+      var spin = prefix === 'bae-m'
+        ? h('svg', { className: 'bae-spinner bae-spinner-spokes', width: s, height: s, viewBox: '0 0 24 24', role: 'progressbar', 'aria-label': props.label || 'Loading', fill: 'none' },
+          [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return h('line', { key: i, x1: 12, y1: 2.5, x2: 12, y2: 7.5, stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeOpacity: 1 - i * 0.11, transform: 'rotate(' + (-i * 45) + ' 12 12)' }); }))
+        : h('svg', { className: 'bae-spinner', width: s, height: s, viewBox: '0 0 24 24', role: 'progressbar', 'aria-label': props.label || 'Loading', fill: 'none' },
+          h('circle', { cx: 12, cy: 12, r: 10.5, stroke: 'currentColor', strokeOpacity: 0.2, strokeWidth: 2.5 }),
+          h('path', { d: 'M12 1.5a10.5 10.5 0 0 1 10.5 10.5', stroke: 'currentColor', strokeWidth: 2.5, strokeLinecap: 'round' }));
+      // `onfill` draws the ring in the on-fill colour, for a spinner on the dark backdrop.
+      var cls = cx(prefix + '-spinner', props.onfill && prefix + '-spinner-onfill');
+      return props.label ? h('span', { className: cls }, spin, h('span', null, props.label)) : h('span', { className: cls }, spin);
+    };
+  }
+
+  // The accents in the order the appearance settings offer them.
+  var ACCENTS = ['blue', 'orchid', 'pink', 'lime', 'mint', 'sky'];
+
+  // `named`: the group carries its name for a screen reader, as the Mac's does; Android's group is unnamed, as Compose's selectable group is, and the Accent row over it names it.
+  function accentPicker(className, named) {
+    return function (props) {
+      var s = React.useState(props.selected || 'pink');
+      var chosen = s[0];
+      return h('div', { className: className, role: 'radiogroup', 'aria-label': named ? props.label || 'Accent' : null }, ACCENTS.map(function (a) {
+        return h('button', { key: a, type: 'button', role: 'radio', 'aria-checked': a === chosen, 'aria-label': a.charAt(0).toUpperCase() + a.slice(1),
+          className: cx('bae-swatch', a === chosen && 'bae-swatch-on'), style: { background: 'var(--accent-' + a + '-fill)' }, onClick: function () { s[1](a); } });
+      }));
+    };
+  }

@@ -1,0 +1,202 @@
+/* ==== part: import ==== */.bae-m-tertiary { color: var(--text-tertiary); }
+.bae-m-card { background: var(--surface); border-radius: var(--radius-card); }
+.bae-m-eyebrowtxt { font: var(--type-eyebrow-weight) var(--type-eyebrow-size)/var(--type-eyebrow-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-ifiles { display: flex; flex-direction: column; gap: var(--space-related); }
+.bae-m-iimages { display: flex; gap: var(--space-related); }
+.bae-m-ifile { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-related) var(--space-line); border-top: 1px solid var(--hairline); }
+.bae-m-ifile:first-child { border-top: 0; }
+.bae-m-ifile-size { flex: none; margin-left: auto; font-size: var(--type-cell-size); font-weight: var(--type-cell-weight); line-height: var(--type-cell-line-height); }
+.bae-m-formhead { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); padding-bottom: var(--space-inline); border-bottom: 1px solid var(--hairline); }
+.bae-m-isb { width: 420px; flex: none; height: 100%; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--hairline); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-isb-tabs { display: flex; gap: var(--space-inline); padding: var(--space-related); }
+.bae-m-isb-tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--space-compact); padding: var(--space-compact) var(--space-related); border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--type-strong-size); font-weight: var(--type-strong-weight); line-height: var(--type-strong-line-height); }
+.bae-m-isb-tab-on { color: var(--accent); background: var(--accent-tint); }
+.bae-m-isb-filter { height: 36px; display: flex; align-items: center; gap: var(--space-related); padding: 0 var(--space-group); }
+.bae-m-isb-ind { position: relative; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+.bae-m-isb-dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
+.bae-m-isb-list { flex: 1; overflow: hidden; }
+.bae-m-igh { display: flex; align-items: center; gap: var(--space-compact); padding: var(--space-related) var(--space-group) var(--space-inline); font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-irow { position: relative; display: flex; align-items: center; gap: var(--space-related); padding: var(--space-compact) var(--space-group); }
+.bae-m-irow-grouped { padding-left: calc(var(--space-section) + var(--space-compact)); }
+.bae-m-irow-rail { position: absolute; left: 16px; top: 0; bottom: 0; width: 1px; background: var(--hairline); }
+.bae-m-irow-selected { background: var(--accent-tint); }
+.bae-m-irow-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: var(--space-line); }
+.bae-m-irow-t { display: flex; align-items: center; gap: var(--space-compact); font: var(--type-row-title-weight) var(--type-row-title-size)/var(--type-row-title-line-height) var(--font-sans); min-width: 0; }
+.bae-m-irow-folder { display: flex; align-items: center; gap: var(--space-compact); min-width: 0; }
+.bae-m-irow-sub { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-irow-step { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+.bae-m-pline { display: flex; align-items: center; gap: var(--space-related); min-width: 0; color: var(--text-secondary); }
+.bae-m-pline-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bae-m-pline-bar.bae-progress-track { flex: 1 1 0; min-width: 48px; height: 4px; }
+.bae-m-pline-detail { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bae-m-ifl { display: flex; align-items: center; gap: var(--space-related); }
+/* The pane scrolls, so it reaches the window's bottom edge and its content runs under that edge; a band of padding below a scrolling pane would cut its content off above the edge. */
+.bae-m-ipane { flex: 1; min-width: 0; height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-group); padding: var(--space-section) var(--space-section) 0; box-sizing: border-box; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-isplit { display: flex; height: 100%; }
+.bae-m-ipane-empty { flex: 1; display: flex; }
+.bae-m-reditor { display: flex; flex-direction: column; gap: var(--space-group); }
+.bae-m-idraft { display: flex; flex-direction: column; gap: var(--space-group); padding: var(--space-edge) var(--space-section); }
+.bae-m-idraft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-related); }
+.bae-m-idraft-trail { display: flex; align-items: center; gap: var(--space-related); margin-left: auto; }
+.bae-m-idraft-reading { display: flex; align-items: center; gap: var(--space-related); margin-right: var(--space-inline); }
+.bae-m-idraft-head { display: flex; gap: var(--space-group); }
+/* The cover is a picture: off, it takes no click and keeps its look. */
+.bae-m-idraft-cover:disabled { opacity: 1; }
+.bae-m-idraft-id { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.bae-m-idraft-grid { display: grid; grid-template-columns: 64px 1fr; align-items: baseline; gap: var(--space-compact) var(--space-group); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+/* A label sits on its value's first text baseline, so a list fact's name heads its first row. */
+.bae-m-idraft-grid > .bae-muted { justify-self: end; text-align: right; font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); }
+.bae-m-relfields { display: flex; flex-direction: column; gap: var(--space-group); }
+.bae-m-idraft-records { display: flex; gap: calc(var(--space-related) + var(--space-line)); align-items: center; padding-top: var(--space-related); border-top: 1px solid var(--hairline); }
+/* The link-out arrow is larger than the text beside it; held to the text's line height, it never makes the line taller. */
+.bae-m-irow-noarrow { flex: none; width: var(--icon-medium); height: var(--icon-medium); }
+.bae-m-reclinks { display: flex; flex-wrap: wrap; gap: var(--space-inline) var(--space-group); min-width: 0; }
+.bae-m-reclink { display: inline-flex; align-items: center; gap: var(--space-inline); font: var(--type-chip-weight) var(--type-chip-size)/var(--type-chip-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-itable-scroll { overflow-x: auto; }
+/* The table is never narrower than its columns' floors and the four gaps between them, as the app's table is. */
+.bae-m-itable { display: flex; flex-direction: column; min-width: calc(160px + 52px + 120px + 100px + 88px + 4 * var(--space-related)); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-itable-row { display: grid; grid-template-columns: minmax(160px, 1.2fr) 52px minmax(120px, 1fr) minmax(100px, 1fr) 88px; gap: var(--space-related); align-items: center; }
+.bae-m-itable-head { padding-bottom: var(--space-compact); }
+.bae-m-itable-side { padding: var(--space-edge) 0 var(--space-compact); }
+.bae-m-itable-side-first { padding-top: var(--space-line); }
+.bae-m-itable-track { min-height: 40px; border-top: 1px solid var(--hairline); }
+.bae-m-itable-playing { background: var(--accent-tint); }
+.bae-m-isrc { display: flex; align-items: center; gap: var(--space-related); min-width: 0; }
+/* The Play button's empty column on a track the save adds: the button's glyph is icon-chip, 10px wide. */
+.bae-m-isrc-noplay { flex: none; width: 10px; }
+.bae-m-icue { display: flex; align-items: center; gap: var(--space-related); padding: var(--space-related) 0; border-top: 1px solid var(--hairline); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-icue-disc { display: inline-flex; align-items: center; gap: var(--space-inline); padding: var(--space-line) var(--space-compact); border-radius: var(--radius-chip); background: var(--hover); }
+.bae-m-fo { display: flex; flex-direction: column; overflow: hidden; }
+.bae-m-fo-head { position: relative; height: 42px; display: flex; align-items: center; padding: 0 var(--space-group); }
+.bae-m-fo-sec { height: 32px; display: flex; align-items: center; gap: var(--space-compact); padding: 0 var(--space-group); }
+.bae-m-fo-dim { opacity: 0.55; }
+.bae-m-fo-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-related); padding: var(--space-section) var(--space-edge); }
+/* The empty zone's own padding is all the space around it, as the app draws it. Alone in the section, it takes back the section's padding; under the band, the section's gap above it and its padding below. */
+.bae-m-fo-empty-alone { margin-block: calc(-1 * var(--space-inline)) calc(-1 * var(--space-group)); }
+.bae-m-fo-empty-below { margin-block: calc(-1 * var(--space-group)); }
+.bae-m-fo-status { margin-left: auto; display: inline-flex; align-items: center; }
+.bae-m-fo-body { display: flex; flex-direction: column; gap: var(--space-group); padding: var(--space-inline) var(--space-group) var(--space-group); }
+.bae-m-band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-compact); }
+/* A chip: its label in the chip type, then its value on a dark inset of the chip's fill, in the detail type. Off is an outline, on the hover fill, found the accent's tint. */
+.bae-m-idchip { display: inline-flex; align-items: center; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; gap: var(--space-compact); padding: calc(var(--space-line) + var(--space-hairline)) calc(var(--space-compact) + var(--space-hairline)); border-radius: var(--radius-chip); text-align: start; }
+.bae-m-idchip-name, .bae-m-idchip-more { font: var(--type-chip-weight) var(--type-chip-size)/var(--type-chip-line-height) var(--font-sans); color: var(--bae-idchip-name); }
+.bae-m-idchip-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--bae-idchip-value); background: color-mix(in srgb, var(--background) 70%, transparent); border-radius: calc(var(--radius-chip) - var(--space-hairline)); padding: var(--space-hairline) calc(var(--space-compact) - var(--space-hairline)); margin: calc(-1 * var(--space-line)) calc(var(--space-line) - var(--space-compact)) calc(-1 * var(--space-line)) 0; }
+.bae-m-idchip-off, .bae-m-idchip-dash { --bae-idchip-name: var(--text-tertiary); --bae-idchip-value: var(--text-tertiary); }
+.bae-m-idchip-off { box-shadow: inset 0 0 0 1px var(--hairline); }
+.bae-m-idchip-on { --bae-idchip-name: var(--text-tertiary); --bae-idchip-value: color-mix(in srgb, var(--text-primary) 50%, var(--text-secondary)); background: var(--hover); }
+.bae-m-idchip-found { --bae-idchip-name: color-mix(in srgb, var(--text-primary) 75%, transparent); --bae-idchip-value: var(--text-primary); background: color-mix(in srgb, var(--accent) 26%, transparent); }
+/* The title search's fields: each is a value's inset, as wide as its words. Only the last pulls into the chip's end padding, as a value does. */
+.bae-m-idchip-field { border: 0; outline: none; field-sizing: content; min-width: 2ch; margin: calc(-1 * var(--space-line)) 0; }
+.bae-m-idchip-field:last-child { margin-right: calc(var(--space-line) - var(--space-compact)); }
+.bae-m-idchip-dashmark { width: 8px; height: 1.5px; background: var(--hairline-strong); }
+/* What follows a value while a lookup of it is out or has failed: Searching… in the chip type in tertiary text, whatever the look; or the warning glyph and Retry, a compact space apart. The toggle of a chip that offers Retry draws as its parts, in the chip's own row. */
+.bae-m-idchip-wait { font: var(--type-chip-weight) var(--type-chip-size)/var(--type-chip-line-height) var(--font-sans); color: var(--text-tertiary); white-space: nowrap; }
+.bae-m-idchip-failed { display: inline-flex; align-items: center; gap: var(--space-compact); }
+.bae-m-idchip-warn { display: inline-flex; }
+.bae-m-idchip-toggle { display: contents; }
+/* The ISRC chip's +N: a button after the first code, in the label's colour, whose popover lists every code, a line each, under it. */
+.bae-m-idchip-more { display: inline-flex; }
+.bae-m-idchip-more > button { font: inherit; color: inherit; }
+/* The popover is drawn after the band, or after a chip on its own, and hangs from the middle of the open +N button's foot. The scope keeps each band's popover on its own button. */
+.bae-m-band, .bae-m-idchip-shown { position: relative; anchor-scope: --bae-idchip-more; }
+.bae-m-idchip-shown { display: inline-flex; max-width: 100%; }
+.bae-m-idchip-more-open { anchor-name: --bae-idchip-more; }
+.bae-m-idchip-pop { position: absolute; position-anchor: --bae-idchip-more; left: anchor(center); top: anchor(bottom); }
+.bae-m-idchip-codes { padding: var(--space-group); display: flex; flex-direction: column; gap: var(--space-line); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+/* Find online's pressings: one grid that every album and row shares, each on the grid's columns (subgrid). The kinds' names sit a line's space above the albums, and the albums a section's space apart. */
+.bae-m-ptable { display: grid; column-gap: var(--space-edge); row-gap: var(--space-line); }
+.bae-m-ptable-kinds, .bae-m-ptable-groups, .bae-m-rgroup, .bae-m-rcard, .bae-m-rcard-head, .bae-m-prow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.bae-m-ptable-groups { row-gap: var(--space-section); }
+.bae-m-ptable-kinds { padding: 0 var(--space-related); }
+.bae-m-ptable-kind { justify-self: center; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
+.bae-m-rgroup { row-gap: var(--space-line); }
+.bae-m-rcard-head { align-items: center; padding: 0 var(--space-related) var(--space-related); }
+.bae-m-rcard-cover { grid-column: 1; display: flex; }
+.bae-m-rcard-text { grid-column: 2 / -1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.bae-m-rcard-text > span { max-width: 100%; }
+.bae-m-rcard-rule { grid-column: 1 / -1; height: 1px; background: var(--hairline); margin: 0 var(--space-related) var(--space-line); }
+.bae-m-prow { column-gap: var(--space-edge); align-items: center; padding: var(--space-compact) var(--space-related); border-radius: var(--radius-control); }
+.bae-m-prow-selected { background: var(--accent-tint); box-shadow: inset 0 0 0 1px var(--accent-tint-strong); }
+.bae-m-prow-inlibrary { opacity: 0.55; }
+.bae-m-prow-cell { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A cell of one value holds it as a flex item, so the value takes the half-point width of a Text and the column after it starts where the app starts it. */
+.bae-m-prow-text { display: flex; }
+/* The year cell is at least as wide as an album's 40pt cover, so the year column, with the row's inset, is at least 48pt. The label cell is at least 200pt, its space after it included. */
+.bae-m-prow-year { min-width: 40px; }
+/* The label takes a related space more after it, and the details a group's before the identifier columns. */
+.bae-m-prow-label { box-sizing: border-box; min-width: 200px; padding-right: var(--space-related); }
+.bae-m-prow-details { padding-right: var(--space-group); }
+.bae-m-prow-details-line { display: grid; align-items: center; column-gap: var(--space-compact); }
+/* Each word is a column of its own that grows to the word's width, so the words share the line as the details' texts do (MacPressingRow). */
+.bae-m-prow-words { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); column-gap: var(--space-related); }
+.bae-m-prow-words > span, .bae-m-prow-notes { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-m-prow-notes { font-style: italic; }
+.bae-m-prow-inlib { display: inline-flex; align-items: center; gap: var(--space-inline); }
+.bae-m-prow-mark { justify-self: center; }
+.bae-m-prow-dot { display: block; width: 6px; height: 6px; border-radius: 999px; background: var(--text-secondary); }
+.bae-m-prow-chevron { grid-column: -2; justify-self: end; display: inline-flex; }
+.bae-m-bulk { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-group); }
+.bae-m-bulklist { border-radius: var(--radius-card); background: var(--hover); box-shadow: inset 0 0 0 1px var(--hairline); overflow: hidden; }
+.bae-m-bulkgrp + .bae-m-bulkgrp { border-top: 1px solid var(--hairline); }
+.bae-m-bulkrow { display: flex; width: 100%; box-sizing: border-box; align-items: center; gap: var(--space-group); padding: var(--space-related) var(--space-group); border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.bae-m-bulkrow-off { opacity: 0.4; }
+.bae-m-idraft-album { display: flex; align-items: center; gap: var(--space-related); margin-top: var(--space-compact); }
+/* The import pane's own buttons, drawn with bae-plainbtn: each takes the box its words and glyphs need. */
+.bae-m-igh { width: 100%; box-sizing: border-box; text-align: start; }
+.bae-m-ifl-tab, .bae-m-ifl-reveal { flex: none; display: inline-flex; align-items: center; }
+.bae-m-iartist { align-self: flex-start; box-sizing: border-box; max-width: calc(100% + 6px); min-width: 0; height: 22px; margin: 0 0 0 calc(-1 * var(--space-compact)); padding: 0 var(--space-compact); display: inline-flex; align-items: center; gap: var(--space-inline); border-radius: var(--radius-chip); color: var(--text-primary); font: inherit; text-align: left; }
+.bae-m-iartist.bae-muted { color: var(--text-secondary); }
+.bae-m-iartist:hover, .bae-m-iartist:focus-visible { background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); }
+.bae-m-iartist-column { align-self: stretch; width: calc(100% + 6px); }
+.bae-m-idraft-audio { font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); }
+.bae-m-idraft-details { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-compact) calc(var(--space-related) + var(--space-line)); min-height: 22px; }
+.bae-m-idraft-detail { display: inline-flex; align-items: center; gap: var(--space-inline); }
+.bae-m-iimage { display: block; border-radius: var(--radius-artwork); }
+.bae-m-ifile { width: 100%; box-sizing: border-box; text-align: start; }
+.bae-m-fo-sec { width: 100%; box-sizing: border-box; text-align: start; }
+.bae-m-fo-back { display: flex; align-items: center; gap: var(--space-inline); }
+.bae-m-reclink { text-decoration: none; }
+.bae-m-reclink-button { padding: 0; border: 0; background: none; cursor: default; }
+/* A field drawn as the value it holds: the field's fill shows under the pointer and while it has focus. It pulls out by its padding so its words keep the column's edge. */
+.bae-m-icell { box-sizing: border-box; min-width: 0; width: calc(100% + 6px); height: 22px; margin: 0 0 0 calc(-1 * var(--space-compact)); padding: 0 var(--space-compact); border: 0; border-radius: var(--radius-chip); background: none; outline: none; color: var(--text-primary); font: inherit; text-overflow: ellipsis; }
+.bae-m-icell::placeholder { color: var(--text-tertiary); }
+.bae-m-icell:disabled { opacity: var(--opacity-off); }
+.bae-m-icell:hover:not(:disabled), .bae-m-icell:focus { background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); }
+.bae-m-icell.bae-m-icell-large { height: 30px; font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans); }
+.bae-m-icell.bae-m-icell-quiet { color: var(--text-tertiary); }
+/* A fitted field is as wide as its value, up to its column's edge, and 96pt while empty, so there is somewhere to click. */
+.bae-m-icell.bae-m-icell-fit { width: auto; max-width: calc(100% + var(--space-compact)); field-sizing: content; min-width: 2ch; }
+.bae-m-icell.bae-m-icell-fit:placeholder-shown { min-width: 96px; }
+/* In the identity's column a fitted field keeps its own width. */
+.bae-m-idraft-id > .bae-m-icell-fit { align-self: flex-start; }
+.bae-m-idraft-entry { display: flex; align-items: center; gap: var(--space-compact); min-width: 0; }
+/* One row of a list of fields: each field and ⊗ as wide as its content. Where they don't all fit, the widest field is cut first, so ⊗ ends at the column's edge, as an HStack divides its width. */
+.bae-m-idraft-fields { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); align-items: center; gap: var(--space-compact); min-width: 0; }
+.bae-m-idraft-media { gap: var(--space-group); }
+.bae-m-idraft-add { flex: none; display: inline-flex; align-items: center; gap: var(--space-line); }
+/* The Country menu drawn open (`countryOpen`), under its face as a pull-down menu. */
+.bae-m-idraft-pop { position: relative; display: inline-flex; }
+.bae-m-idraft-popmenu { position: absolute; top: 100%; left: -8px; margin-top: var(--space-inline); z-index: 5; }
+.bae-m-idraft-cell { display: flex; align-items: center; min-width: 0; min-height: 24px; }
+.bae-m-itable-cell { display: flex; align-items: center; min-width: 0; }
+.bae-m-ifile-damaged { flex: none; display: inline-flex; align-items: center; gap: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--warning); }
+.bae-m-ifile-play { flex: none; margin-left: auto; display: inline-flex; align-items: center; }
+.bae-m-ifile-play + .bae-m-ifile-size { margin-left: 0; }
+/* The search field's three sizes: the title bar's rounded field, a toolbar's filter, and a field with no box that fills the rest of its row. */
+.bae-m-sfield { display: flex; align-items: center; }
+.bae-m-sfield-search { width: 300px; height: 28px; box-sizing: border-box; gap: var(--space-related); padding: 0 var(--space-group); border-radius: 999px; background: var(--well); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-sfield-focused { box-shadow: inset 0 0 0 1px var(--accent); }
+.bae-m-sfield-filter { display: inline-flex; gap: var(--space-compact); width: 160px; height: 24px; box-sizing: border-box; padding: 0 var(--space-related); border-radius: var(--radius-artwork); background: var(--field); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-sfield-inline { flex: 1; min-width: 0; gap: var(--space-related); }
+.bae-m-isummary { min-width: 0; display: flex; flex-direction: column; gap: var(--space-line); }
+.bae-m-isummary-title { font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-m-isummary-artist { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-m-isummary-facts { padding-top: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-m-isummary-audio { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
+.bae-m-answer { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-line); }
+.bae-m-answer-sub { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
+.bae-m-srcline { display: flex; align-items: center; gap: var(--space-compact); padding-left: var(--space-group); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-iempty { height: 100%; box-sizing: border-box; padding: var(--space-page); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--space-group); }
+.bae-m-iempty-art { margin-bottom: calc(var(--space-section) - var(--space-group)); }
+.bae-m-iempty-line { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-iempty-actions { display: flex; gap: var(--space-related); }

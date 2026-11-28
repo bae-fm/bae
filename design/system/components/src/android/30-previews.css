@@ -1,0 +1,13 @@
+.bae-a-accents { display: flex; justify-content: space-between; }
+.bae-a-accents .bae-swatch { width: 36px; height: 36px; }
+.bae-a-accents .bae-swatch-on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text-primary); }
+.bae-a-scan .bae-scan-text { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-scan .bae-scan-text { color: var(--text-primary); }
+/* A nested row joins the switch row above it into one piece of the card: no gap, no corners between them, and set in from the card's edge. */
+.bae-a-row-nested { padding-top: 0; min-height: 0; padding-left: calc(var(--space-edge) + var(--space-section)); }
+/* The card finds the pair itself, whether a row is the card's child or sits in a tile of its own: the tile above a nested row loses its bottom corners, the nested row's tile its top corners and the gap. */
+.bae-a-card > :not(.sc-host-x):has(+ .bae-a-row-nested), .bae-a-card > :not(.sc-host-x):has(+ * .bae-a-row-nested), .bae-a-card > .sc-host-x:has(+ .bae-a-row-nested) > *, .bae-a-card > .sc-host-x:has(+ * .bae-a-row-nested) > * { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.bae-a-card > .bae-a-row-nested, .bae-a-card > :not(.sc-host-x):has(.bae-a-row-nested), .bae-a-card > .sc-host-x > .bae-a-row-nested, .bae-a-card > .sc-host-x > :has(.bae-a-row-nested) { margin-top: calc(-1 * var(--space-line)); border-top-left-radius: 0; border-top-right-radius: 0; }
+.bae-a-spinner { display: flex; width: fit-content; align-items: center; gap: var(--space-group); color: var(--accent); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
+.bae-a-spinner > span { color: var(--text-secondary); }
+.bae-a-spinner-onfill { color: var(--on-fill); }

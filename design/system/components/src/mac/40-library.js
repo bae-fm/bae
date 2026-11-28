@@ -1,0 +1,318 @@
+  // ---- Library and playback ----
+  var MacSeekBar = SeekLine('bae-m');
+
+  // ---- macOS library ----
+
+  function MacIconButton(props) {
+    return h('button', { type: 'button', disabled: props.off ? true : null, className: cx('bae-m-iconbtn', props.active && 'bae-m-iconbtn-on', props.faint && 'bae-m-iconbtn-faint', props.small && 'bae-m-iconbtn-small', props.boxed && 'bae-m-iconbtn-boxed', props.overlay && 'bae-m-iconbtn-overlay', props.off && 'bae-off'), 'aria-label': props.label || props.icon, 'aria-haspopup': props.menu ? 'menu' : null, 'aria-expanded': props.menu ? !!props.active : null, title: props.help || props.label },
+      h(Glyph, { set: 'mac', name: props.icon, size: props.size || 'large' }));
+  }
+
+  // A row's ⋯ button with the row's actions in its menu: a row offers its actions here, not as a button of each. `open` draws the menu under it, the button as it is while closed, as AppKit leaves a menu's button, `items` its entries ("-" for a line between groups), `highlighted` the one under the pointer; `off` dims it while none of its actions can run. `boxed` fills it as a push button, for a page's header; `overlay` makes it a round button on a dark fill, for a place on a cover.
+  function MacMoreMenu(props) {
+    var btn = h(MacIconButton, { icon: 'ellipsis', size: 'medium', label: props.label || 'More', menu: true, off: props.off, boxed: props.boxed, overlay: props.overlay });
+    if (!props.open) return btn;
+    return h('span', { className: 'bae-m-moremenu' }, btn, h('div', { className: 'bae-m-moremenu-pop' }, h(MacMenu, null, list(props.items).map(function (t, i) {
+      return t === '-' ? h(MacMenuItem, { key: i, divider: true }) : h(MacMenuItem, { key: i, highlighted: t === props.highlighted }, t);
+    }))));
+  }
+
+  function MacPlayPause(props) {
+    // A button named by what it does, as the app's.
+    var button = h('button', { type: 'button', className: 'bae-m-playpause', 'aria-label': props.playing ? 'Pause' : 'Play' },
+      h(Glyph, { set: 'mac', name: props.playing ? 'pause' : 'play', size: 'large' }));
+    if (!props.waiting) return button;
+    // While the track waits on storage, the arc turns over the button: a progress indicator of its own beside it, which VoiceOver reads as Downloading the track… before the button, as the app's overlay.
+    return h('span', { className: 'bae-m-playpause-wait' },
+      h('svg', { className: 'bae-waitarc', width: 48, height: 48, viewBox: '0 0 48 48', role: 'progressbar', 'aria-label': 'Downloading the track…' }, h('path', { d: 'M24 1.25A22.75 22.75 0 0 1 46.75 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.5, strokeLinecap: 'round' })),
+      button);
+  }
+
+  // Shuffle, previous, play and pause, next, repeat; `shuffle` and `repeat` light theirs while on, `waiting` draws the arc around play while the track waits on storage.
+  function MacTransport(props) {
+    return h('div', { className: 'bae-m-transport' },
+      h(MacIconButton, { icon: 'shuffle', label: props.shuffle ? 'Turn off shuffle' : 'Shuffle', active: props.shuffle }),
+      h(MacIconButton, { icon: 'previous', label: 'Previous' }),
+      h(MacPlayPause, { playing: props.playing, waiting: props.waiting }),
+      h(MacIconButton, { icon: 'next', label: 'Next' }),
+      h(MacIconButton, { icon: 'repeat', label: 'Repeat', active: props.repeat }));
+  }
+
+  // Mute and the volume slider, filled to `volume` (0 to 1). `noVolume`: playing on a receiver that takes no volume from bae (a UPnP renderer with no volume control): no Mute and no slider, and a line naming where the volume is set.
+  function MacVolumeSlider(props) {
+    if (props.noVolume) return h('span', { className: 'bae-m-np-novolume' }, 'Volume is set on ' + props.noVolume);
+    return h('div', { className: 'bae-m-volumeslider' },
+      h(MacIconButton, { icon: 'speaker', label: 'Mute' }),
+      h('div', { className: 'bae-m-volume', role: 'slider', 'aria-label': 'Volume', 'aria-valuenow': Math.round((props.volume != null ? Number(props.volume) : 0.7) * 100) }, h('div', { style: { width: ((props.volume != null ? Number(props.volume) : 0.7) * 100) + '%' } })));
+  }
+
+  function MacNowPlayingBar(props) {
+    var none = !props.title;
+    return h('div', { className: 'bae-m-npbar' },
+      // The playing track: one button, its cover beside its title and artist, named as VoiceOver reads the merged track.
+      h('div', { className: 'bae-m-np-left' }, none ? null : h('button', { type: 'button', className: 'bae-plainbtn bae-m-nptrack', 'aria-label': props.artist ? 'Now playing, ' + props.title + ' by ' + props.artist : props.title },
+        h(Artwork, { title: props.album || props.title, size: 'size-bar-artwork', radius: 'radius-artwork', shadow: 'bar', missing: props.noCover }),
+        h('div', { className: 'bae-m-np-text', 'aria-hidden': true }, h('div', { className: 'bae-m-np-title' }, props.title), h('div', { className: 'bae-m-np-sub' }, props.artist)))),
+      h('div', { className: 'bae-m-np-center' },
+        h(MacTransport, { playing: props.playing, waiting: props.waiting, shuffle: props.shuffle, repeat: props.repeat }),
+        h(MacSeekBar, { held: props.held, elapsed: props.elapsed, duration: props.duration, off: none })),
+      h('div', { className: 'bae-m-np-right' },
+        h(MacIconButton, { icon: 'cast', label: 'Play on…', help: props.casting ? 'Playing on ' + props.casting : null, active: !!props.casting }),
+        h(MacIconButton, { icon: 'queue', label: 'Queue', active: props.queueOpen }),
+        h(MacVolumeSlider, { volume: props.volume, noVolume: props.noVolume })));
+  }
+
+  // Library and Import, the main window's two sections; `section` is the one showing.
+  function MacSectionTabs(props) {
+    var section = props.section || 'Library';
+    return h('div', { className: 'bae-m-sections', role: 'tablist' }, ['Library', 'Import'].map(function (s) {
+      return h('span', { key: s, role: 'tab', 'aria-selected': s === section, className: cx('bae-m-section-tab', s === section && 'bae-m-section-tab-on') }, s);
+    }));
+  }
+
+  // The title bar's Activity button, by what the sync queue does (`state`): moving spins, attention shows the warning mark, and paused (a queue held, Paused or Waiting for network, with nothing moving) shows a pause symbol so the hold can be seen. With nothing moving or held there is no button.
+  function MacActivityButton(props) {
+    // Every state is one button named Activity, as VoiceOver reads it in the app; what it shows inside is drawing only.
+    if (props.state === 'moving') return h('button', { type: 'button', className: 'bae-m-iconbtn', title: 'Activity', 'aria-label': 'Activity' }, h('span', { 'aria-hidden': true, style: { display: 'flex' } }, h(MacSpinner, { size: 14 })));
+    if (props.state === 'attention') return h('button', { type: 'button', className: 'bae-m-iconbtn', title: 'Activity', 'aria-label': 'Activity' }, h(StatusGlyph, { tone: 'warning', set: 'mac', size: 'large', weight: 'medium' }));
+    if (props.state === 'paused') return h(MacIconButton, { icon: 'pause', label: 'Activity' });
+    return null;
+  }
+
+  // The person's picture, or initials, that opens their menu: Add device…, Invite someone… (or Set up a cloud home…), Playlists, History, Settings…. `name`: their name (the boards' person is Ana); `image`: their picture.
+  function MacAvatarButton(props) {
+    return h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Your menu', className: 'bae-m-iconbtn bae-m-avatarbtn' }, h(Avatar, { name: props.name || 'Ana', image: props.image, size: 22 }));
+  }
+
+  // The main window's title bar: the section tabs in the middle, then the search field, the Activity button (`sync`) and the avatar at the end.
+  function MacTitleBar(props) {
+    return h('header', { className: 'bae-m-titlebar' },
+      h('div', { className: 'bae-m-titlebar-center' }, h(MacSectionTabs, { section: props.section })),
+      h('div', { className: 'bae-m-titlebar-trail' },
+        h(MacSearchField, { value: props.search, focused: props.searchFocused }),
+        h(MacActivityButton, { state: props.sync }),
+        h(MacAvatarButton, { name: props.avatar, image: props.avatarImage })));
+  }
+
+  // The main window's frame, its own as in the app (MainWindowChrome): the rounded window with the traffic lights, the title bar over the library or Import and the side pane, then the now playing bar.
+  function MacMainWindow(props) {
+    return h('div', { className: 'bae-m-mainwin', style: { width: Number(props.width || 1200), height: Number(props.height || 760), flex: 'none' } }, macLights(false, props.inactive),
+      h(MacTitleBar, { section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage }),
+      h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, kids(props.children).filter(function (c) { var p = inner(c); return !(p && p.type === MacQueuePanel); })), kids(props.children).filter(function (c) { var p = inner(c); return p && p.type === MacQueuePanel; })),
+      h(MacNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, shuffle: props.shuffle, repeat: props.repeat, casting: props.casting, noVolume: props.noVolume, queueOpen: props.queueOpen }));
+  }
+
+  function MacLibraryHeading(props) {
+    var collapsed = !!props.collapsed;
+    return h('div', { className: cx('bae-m-libhead', collapsed && 'bae-m-libhead-collapsed') },
+      // The view's name is a menu of the library's views.
+      h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-plainbtn bae-m-libhead-title' }, props.view || 'Albums', h('span', { className: 'bae-m-libhead-chevron', 'aria-hidden': true }, h(Glyph, { set: 'mac', name: 'down', size: collapsed ? 'badge' : 'medium' }))),
+      h('div', { className: 'bae-m-libhead-trail' }, props.children));
+  }
+
+  // As many columns as the width holds tiles of 200 or more, as the app fits them.
+  function MacAlbumGrid(props) {
+    return h('div', { className: 'bae-m-grid' }, props.children);
+  }
+
+  // `unplayable`: only another device holds the album's files, so its cover and words show dimmed; the tile still opens the album. With no `artist`, the tile has no credit line, as under an artist's group when that artist is the album's only credit.
+  function MacAlbumTile(props) {
+    return h('div', { className: cx('bae-m-tile', props.selected && 'bae-m-tile-selected', props.unplayable && 'bae-tile-unplayable') },
+      h('div', { className: 'bae-m-tile-art' },
+        h(Artwork, { title: props.title, missing: props.noCover, radius: 'radius-cover', shadow: 'tile', ring: props.open, dimmed: props.unplayable }),
+        props.hover ? h('span', { className: 'bae-m-tile-menu' }, h(MacMoreMenu, { overlay: true, label: 'Album options' })) : null),
+      h('div', { className: 'bae-m-tile-title' }, props.title),
+      props.artist ? h('div', { className: 'bae-m-tile-artist' }, props.artist) : null,
+      h('div', { className: 'bae-m-tile-year' }, props.year || ' '));
+  }
+
+  // A track row's lead: the track's number; under the pointer (`hover`) a Play button, or Pause on the current track while it plays; on the current track otherwise the speaker, which a screen reader names Now playing.
+  // The three stay in the lead's layout, one cell over the other, and only the shown one draws, so the lead, and the row, keep one size in every state, as the app's lead does.
+  function MacTrackLead(props) {
+    var pause = props.current && props.playing;
+    var shown = props.hover ? 'button' : props.current ? 'speaker' : 'number';
+    var off = function (state) { return shown !== state && 'bae-m-track-lead-off'; };
+    return h('span', { className: 'bae-m-track-lead' },
+      h('span', { className: cx('bae-m-track-pos', off('number')) }, props.position),
+      h('button', { type: 'button', className: cx('bae-plainbtn', off('button')), 'aria-label': pause ? 'Pause' : 'Play' }, h(Glyph, { set: 'mac', name: pause ? 'pause' : 'play', size: 'medium' })),
+      h(Glyph, { set: 'mac', name: 'speaker', size: 'small', className: cx('bae-accent', off('speaker')), label: 'Now playing' }));
+  }
+
+  // One track of an album's list. `picked`: among the tracks picked together, on the soft accent, and marked selected, as the app marks the row's texts. `rating`: the row of an album's list, which keeps a slot for the track's stars after the row (0 leaves the slot empty, as the app does for a track nobody rated). `ratingSystem`: the library's system for tracks; `heart` fills the slot with a heart when the stars are three or more, `none` draws no slot.
+  function MacTrackRow(props) {
+    var row = h('div', { className: cx('bae-m-track', props.picked ? 'bae-m-track-picked' : props.hover && 'bae-m-track-hover', props.artist && 'bae-m-track-two'), 'aria-selected': props.picked ? 'true' : null },
+      h(MacTrackLead, { position: props.position, hover: props.hover, current: props.current, playing: props.playing }),
+      h('div', { className: 'bae-m-track-text' },
+        h('div', { className: cx('bae-m-track-title', props.current && 'bae-accent') }, props.title),
+        props.artist ? h('div', { className: 'bae-m-track-artist' }, props.artist) : null),
+      h('span', { className: 'bae-m-track-time' }, props.duration));
+    // Every album list keeps a slot for the track's stars after the row, empty when you gave it none, so every row's duration lines up.
+    if (props.ratingSystem === 'none') return row;
+    var n = Number(props.rating || 0), heart = props.ratingSystem === 'heart', shown = heart ? n >= 3 : n > 0;
+    return h('div', { className: 'bae-m-track-rated' }, h('div', { className: 'bae-m-track-rated-row' }, row),
+      h('span', { className: cx('bae-m-track-stars', !shown && 'bae-m-track-stars-none'), 'aria-hidden': !shown || null }, heart ? h(Heart, { set: 'mac', on: true, size: 10 }) : h(Stars, { value: n, size: 10 })));
+  }
+
+  // The eyebrow has no space of its own: each place that shows one spaces it, as the app's places do.
+  function MacEyebrow(props) { return h('div', { className: 'bae-m-eyebrow' }, props.children); }
+
+  // `options`: the page's ⋯ button at the right with these actions in its menu, as an album's options button; `optionsOpen` draws the menu open, `highlighted` the item under the pointer.
+  function MacDetailHeader(props) {
+    return h('div', { className: 'bae-m-dethead' },
+      h(Artwork, { title: props.name, size: 72, radius: 'radius-cover', missing: props.noImage }),
+      h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { className: 'bae-m-dethead-name' }, props.name), h('div', { className: 'bae-m-dethead-count' }, props.count)),
+      props.options ? h(MacMoreMenu, { label: props.optionsLabel || 'Options', items: props.options, open: props.optionsOpen, highlighted: props.highlighted }) : null);
+  }
+
+  // A playlist page's head, laid out as the album page's: the picture beside a column of the name (up to two lines), the owner on a line of their own, the facts line (count and length), then Play and the ⋯ under the text, at its start. The ⋯ menu offers Shuffle to everyone, then the owner's `options`; `optionsOpen` draws it open, `highlighted` the item under the pointer. The picture is as tall as the text column. `sharing`: on the person's own playlist, who sees it, as a lock (Only me) or people (Everyone) glyph at the facts line's end; a playlist someone else shared shows nothing about sharing.
+  function MacPlaylistHeader(props) {
+    var shared = props.sharing ? h('span', { className: 'bae-m-plpage-sharing', role: 'img', 'aria-label': props.sharing, title: props.sharing }, h(Glyph, { set: 'mac', name: props.sharing === 'Everyone' ? 'people' : 'lock', size: 'small' })) : null;
+    return h('div', { className: 'bae-m-plpage-head' },
+      h(PlaylistPicture, { covers: props.covers, size: 103, radius: 'radius-cover' }),
+      h('div', { className: 'bae-m-plpage-text' },
+        h('h1', { className: 'bae-m-plpage-name' }, props.name),
+        h(MacPersonTag, { name: props.owner, strong: true }),
+        h('div', { className: 'bae-m-plpage-facts' }, [props.count, props.length].join(' · '), shared),
+        h('div', { className: 'bae-m-plpage-actions' },
+          h(MacButton, { kind: 'primary' }, 'Play'),
+          h(MacMoreMenu, { boxed: true, label: 'Playlist options', items: ['Shuffle'].concat(list(props.options)).join(','), open: props.optionsOpen, highlighted: props.highlighted }))));
+  }
+
+  // A playlist's page inside the side pane's Playlists tab, whose head shows the back button to the list (`MacQueuePanel`'s `back`): its header (`MacPlaylistHeader`, which takes the same props), then its tracks as children, `MacListRow`s.
+  function MacPlaylistPage(props) {
+    return h('section', { className: 'bae-m-plpage' },
+      h(MacPlaylistHeader, { name: props.name, owner: props.owner, covers: props.covers, count: props.count, length: props.length, sharing: props.sharing, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted }),
+      h('div', { className: 'bae-m-plpage-tracks' }, props.children));
+  }
+
+  // A queued track: the playlist page's row, the cover beside the title over the artists, the length at the end; under the pointer (`hover`) the row tints and Remove from queue joins the end.
+  function MacQueueRow(props) {
+    return h(MacListRow, { cover: 40, title: props.title, sub: props.artist, album: props.album, duration: props.duration, hover: props.hover, remove: 'Remove from queue' });
+  }
+
+
+  // The close control of a docked pane and of an open album: an × in a round, quiet fill.
+  function MacCloseButton(props) {
+    return h('button', { type: 'button', className: 'bae-m-close', 'aria-label': props.label || 'Close', title: props.label || 'Close' }, h(Glyph, { set: 'mac', name: 'close', size: 'medium' }));
+  }
+
+  // The choice of an album's release, one segment for each of `releases` (comma-separated), `selected` the one showing; an album of one release has no choice to draw.
+  function MacReleasePicker(props) {
+    var releases = list(props.releases);
+    if (releases.length < 2) return null;
+    return h(MacSegmentedControl, { options: releases.join(','), selected: props.selected || releases[0] });
+  }
+  // The popover of the catalogs' links, 320pt wide, centred under the facts button with its arrow pointing at it. It is a window of its own, so it comes after everything the header or the panel draws.
+  function releaseRecordsPopover(records) {
+    return h('div', { className: 'bae-m-albumfacts-pop' }, h(MacPopover, { flush: true, width: 320, top: 0, right: 0, arrow: 160 }, h('div', { className: 'bae-m-albumfacts-card' }, h(MacRecordLinks, { records: records }))));
+  }
+
+  function MacAlbumHeader(props) {
+    var picker = h(MacReleasePicker, { releases: props.releases, selected: props.release });
+    var popover = props.recordsOpen && list(props.records).length > 0;
+    return h('div', { className: cx('bae-m-albumhead', popover && 'bae-m-albumhead-open') },
+      h('h2', { className: 'bae-m-albumpanel-title' }, props.title),
+      h('div', { className: 'bae-m-albumpanel-sub' }, h('span', { className: 'bae-muted' }, props.artist), props.year ? [h('span', { key: 'd', className: 'bae-m-tertiary' }, '·'), h('span', { key: 'y', className: 'bae-m-tertiary' }, props.year)] : null),
+      list(props.releases).length > 1 ? h('div', { className: 'bae-m-albumpanel-releases' }, picker) : null,
+      releaseFactsLine(props),
+      // `unplayable`: where the files are, when only another device holds them; Play gives way to the words Not on this device, whose help tag names the device (`unplayableHover` draws it showing).
+      h('div', { className: 'bae-m-albumpanel-actions' }, props.unplayable ? h(MacHelpTag, { text: props.unplayableHover ? props.unplayable : null }, h('span', { className: 'bae-m-albumpanel-unplayable' }, 'Not on this device')) : h(MacButton, { kind: 'primary' }, 'Play'), h(MacMoreMenu, { boxed: true, label: 'Album options', items: props.options, open: props.optionsOpen, highlighted: props.highlighted }),
+        albumMark(props.rating, props.ratingSystem, 13, 'bae-m-albumpanel-rating', 'mac')),
+      popover ? releaseRecordsPopover(props.records) : null);
+  }
+
+  // A help tag: the short words macOS shows under the pointer after it rests on a control (SwiftUI's `.help`), drawn under the control it describes; with no `text`, only the control.
+  function MacHelpTag(props) {
+    return h('span', { className: 'bae-m-helptag-anchor' }, props.children, props.text ? h('span', { role: 'tooltip', className: 'bae-m-helptag' }, props.text) : null);
+  }
+
+  // An album's credits: the Credits heading over its role and name pairs (`credits`: "Role: name" pairs separated by semicolons, as `MacFactsGrid` takes them).
+  function MacAlbumCredits(props) {
+    return h('div', { className: 'bae-m-albumcredits' }, h(MacFormHeading, null, 'Credits'), h(MacFactsGrid, { facts: props.credits, wide: true }));
+  }
+
+  // The works an album's tracks record: the Works heading over one line a work, its track's number, the work's title in the accent, a button that opens the work's page, and its composer (`works`: "number|title|composer" entries separated by semicolons).
+  function MacAlbumWorks(props) {
+    var works = String(props.works || '').split(';').map(function (w) { return w.split('|').map(function (x) { return x.trim(); }); }).filter(function (w) { return w[1]; });
+    return h('div', { className: 'bae-m-albumcredits' }, h(MacFormHeading, null, 'Works'),
+      h('div', { className: 'bae-m-albumworks' }, works.map(function (w, i) {
+        return h('div', { key: i, className: 'bae-m-albumworks-row' }, h('span', { className: 'bae-muted bae-num bae-m-albumworks-pos' }, w[0]), h('button', { type: 'button', className: 'bae-plainbtn bae-accent' }, w[1]), w[2] ? h('span', { className: 'bae-muted' }, '· ' + w[2]) : null);
+      })));
+  }
+
+  // The album opened in the grid: a panel under the album's row, its 340pt cover beside its header (`MacAlbumHeader`, which takes the same props), then its tracks, credits and works as children, then the release's audio line (`audio`). The catalogs' popover (`recordsOpen`) comes last.
+  function MacAlbumPanel(props) {
+    return h('section', { className: 'bae-m-albumpanel' },
+      h('span', { className: 'bae-m-albumpanel-close' }, h(MacCloseButton)),
+      h(Artwork, { title: props.title, size: 340, radius: 'radius-cover', missing: props.noCover, className: 'bae-m-albumpanel-cover' }),
+      h('div', { className: 'bae-m-albumpanel-body' },
+        h(MacAlbumHeader, { title: props.title, artist: props.artist, year: props.year, releases: props.releases, release: props.release, edition: props.edition, copy: props.copy, records: props.records, recordsHover: props.recordsHover, recordsAnchor: props.recordsOpen, unplayable: props.unplayable, unplayableHover: props.unplayableHover, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted, rating: props.rating, ratingSystem: props.ratingSystem }),
+        h('div', { className: 'bae-m-albumpanel-tracks bae-m-albumpanel-tracks-rated' }, props.children),
+        props.audio ? h('div', { className: 'bae-m-albumpanel-audio' }, props.audio) : null),
+      props.recordsOpen && list(props.records).length ? releaseRecordsPopover(props.records) : null);
+  }
+
+  // A side's tracks in two columns once it has more than eight.
+  // `heading`: the side's name ("Side A"), an eyebrow over its tracks.
+  function MacTrackColumns(props) {
+    var cols = h('div', { className: 'bae-m-trackcols' }, props.children);
+    return props.heading ? h(React.Fragment, null, h('div', { className: 'bae-m-trackcols-heading' }, h(MacEyebrow, null, props.heading)), cols) : cols;
+  }
+
+  // Artists and composers: the list on the left, the selected one's page on the right.
+  function MacBrowseSplit(props) {
+    var list = kids(props.children);
+    return h('div', { className: 'bae-m-split' },
+      h('div', { className: 'bae-m-split-list' }, list[0]),
+      h('div', { className: 'bae-m-split-detail' }, list.slice(1)));
+  }
+
+  // The tile is one button that opens the album, named by its title and year. `unplayable`: dimmed as `MacAlbumTile` draws it.
+  function MacArtistAlbumTile(props) {
+    return h('button', { type: 'button', className: cx('bae-plainbtn bae-m-atile', props.unplayable && 'bae-tile-unplayable') }, h(Artwork, { title: props.title, radius: 'radius-artwork', missing: props.noCover, dimmed: props.unplayable }),
+      h('div', { className: 'bae-m-tile-title' }, props.title), h('div', { className: 'bae-m-atile-year' }, props.year || ' '));
+  }
+
+
+  // An artist page's albums, `MacArtistAlbumTile`s as children, as many to a row as fit.
+  function MacArtistAlbumGrid(props) {
+    return h('div', { className: 'bae-m-artistgrid' }, props.children);
+  }
+
+  // An artist page's other names: the Also credited as label over the field that adds one, with Add, which stays off until the field holds a name (`value`).
+  function MacArtistOtherNames(props) {
+    return h('div', { className: 'bae-m-othernames' },
+      h('div', { className: 'bae-m-othernames-label' }, 'Also credited as'),
+      h('div', { className: 'bae-m-othernames-add' }, h(MacTextField, { placeholder: 'Another name', value: props.value }), h(MacButton, { off: !props.value }, 'Add')));
+  }
+
+  // One sort criterion: its field's menu, its direction (`direction`: up or down) and, when the sort has several criteria (`removable`), remove.
+  function MacSortPill(props) {
+    var down = props.direction === 'down';
+    return h('span', { className: 'bae-m-sortpill' },
+      // The field is a menu of the fields.
+      h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-plainbtn bae-m-sortpill-field' }, props.field, h(Glyph, { set: 'mac', name: 'down', size: 'badge', text: true, className: 'bae-muted' })),
+      // The arrow, arrow.up or arrow.down in the 8.5 by 11 pt frame the app sets, flips it.
+      h(Glyph, { set: 'mac', name: down ? 'arrowDown' : 'arrowUp', size: 'small', frame: [8.5, 11], button: down ? 'Descending' : 'Ascending', className: 'bae-muted' }),
+      props.removable ? h('button', { type: 'button', className: 'bae-plainbtn bae-muted', 'aria-label': 'Remove sort criterion' }, h(Glyph, { set: 'mac', name: 'close', size: 'badge' })) : null);
+  }
+
+  // The sort's criteria (`criteria`: "Field:down,Field:up"), each a `MacSortPill`; then + to add one, while a field of the list (`fields`, the albums' Title, Artist, Year and Date added unless given) is still unused.
+  function MacSortCriteria(props) {
+    var items = String(props.criteria || 'Date added:down').split(',').map(function (c) { var p = c.trim().split(':'); return { field: p[0], dir: p[1] || 'up' }; });
+    return h('div', { className: 'bae-m-sortrow' },
+      items.map(function (it, i) { return h(MacSortPill, { key: i, field: it.field, direction: it.dir, removable: items.length > 1 }); }),
+      list(props.fields || 'Title, Artist, Year, Date added').every(function (f) { return items.some(function (it) { return it.field === f; }); }) ? null : h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-plainbtn bae-m-sortadd', 'aria-label': 'Add sort criterion' }, h(Glyph, { set: 'mac', name: 'add', size: 'medium' })));
+  }
+
+  // A checkbox and its label, as wide as its content, as AppKit sizes a checkbox. `detail`: the label in the detail type, as under an alert's message. The check lies over the box, as the app overlays it, so a checked box lines up with the row as an empty one does.
+  function MacCheckbox(props) {
+    return h('label', { className: cx('bae-m-checkbox', props.detail && 'bae-m-checkbox-detail'), role: 'checkbox', 'aria-checked': !!props.on }, h('span', { className: cx('bae-m-checkbox-box', props.on && 'bae-m-checkbox-on') }, props.on ? h('span', { className: 'bae-m-checkbox-mark' }, h(Glyph, { set: 'mac', name: 'checkmark', size: 'chip' })) : null), props.label);
+  }
+
+  // Heads an artist's albums when the grid is grouped by artist: the artist's picture, as the artist list draws it, beside the name over the album count. `noImage`: the artist has no picture.
+  function MacArtistGroupHeading(props) {
+    return h('div', { className: 'bae-m-groupheading' },
+      h(Artwork, { title: props.name, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.noImage }),
+      h('div', { className: 'bae-m-groupheading-text' }, h('h2', { className: 'bae-m-groupheading-name' }, props.name), h('div', { className: 'bae-m-groupheading-count' }, props.count)));
+  }

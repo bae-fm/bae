@@ -1,0 +1,14 @@
+/* centered: a view that failed whole: the glyph over the words, everything centred in the space it's given, the title in secondary text, the buttons in one row under it. */
+.bae-notice.bae-notice-centered { flex: 1; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-related); padding: var(--space-section); text-align: center; }
+.bae-notice-centered .bae-notice-body { flex: none; }
+.bae-notice-centered .bae-m-notice, .bae-notice-centered .bae-a-notice { align-items: center; gap: var(--space-group); }
+/* Under a subtitle the centred title is the line to read: primary text, the subtitle, glyph and buttons staying grey. A title alone stays grey. */
+.bae-notice-centered .bae-notice-title-strong { color: var(--text-primary); }
+.bae-notice-centered-row { display: flex; align-items: center; gap: var(--space-group); }
+.bae-notice-centered-title { display: flex; align-items: flex-start; gap: var(--space-compact); }
+.bae-notice-centered-sub { color: var(--text-secondary); }
+/* muted: a status glyph in the message's own grey, saying only that something went wrong (a failed view's centred notice). */
+.bae-status-glyph.bae-status-glyph-muted { color: var(--text-secondary); }
+/* stage: on the lightbox's dark stage, in the stage's text colours, sized to its words; its buttons take their own stage variant. */
+.bae-notice-stage { --text-primary: var(--on-fill); --text-secondary: var(--on-fill-secondary); --text-tertiary: var(--on-fill-secondary); }
+.bae-notice.bae-notice-centered.bae-notice-stage { min-height: 0; padding: 0; }

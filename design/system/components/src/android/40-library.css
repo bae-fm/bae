@@ -1,0 +1,125 @@
+/* Android */
+.bae-a-libscreen { font-family: var(--font-android); }
+.bae-a-libheader { flex: none; display: flex; align-items: center; padding: var(--space-related) var(--space-inline) 0 var(--space-edge); background: var(--background); }
+.bae-a-libheader-collapsed { padding: var(--space-inline) var(--space-inline) var(--space-inline) var(--space-edge); background: var(--surface); }
+.bae-a-libhead-title { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; text-align: start; cursor: pointer; display: flex; align-items: center; gap: var(--space-compact); font: var(--type-android-display-weight) var(--type-android-display-size)/var(--type-android-display-line-height) var(--font-android); letter-spacing: -1.1px; }
+.bae-a-libhead-title > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-a-libheader-collapsed .bae-a-libhead-title { font: var(--type-android-title-weight) var(--type-android-title-size)/var(--type-android-title-line-height) var(--font-android); letter-spacing: -0.3px; }
+.bae-a-libhead-chevron { color: var(--text-secondary); fill: currentColor; }
+.bae-a-iconbtn .bae-glyph { fill: currentColor; }
+.bae-a-iconbtn { color: var(--text-primary); }
+/* tonal: Material's filled tonal icon button at its extra-small size, a 32dp tinted container (the touch target stays 48dp), for a control inside a line, such as the Activity sheet's Pause. */
+.bae-a-iconbtn-tonal { width: 32px; height: 32px; border-radius: 999px; background: var(--accent-tint); }
+.bae-a-iconbtn-muted { color: var(--text-secondary); }
+.bae-a-iconbtn-accent { color: var(--accent); }
+.bae-a-iconbtn-warning { color: var(--warning-icon); }
+.bae-a-iconbtn-inverse { color: var(--background); }
+.bae-a-iconbtn-box-32 { width: 32px; height: 32px; }
+.bae-a-iconbtn-box-40 { width: var(--size-android-bar-button); height: var(--size-android-bar-button); }
+.bae-a-iconbtn-box-56 { width: 56px; height: 56px; }
+.bae-a-searchbar { flex: none; display: flex; align-items: center; gap: var(--space-inline); padding: var(--space-related); background: var(--surface); }
+.bae-a-searchfield { position: relative; isolation: isolate; flex: 1; min-width: 0; height: var(--size-android-field); box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; padding: 0 var(--space-edge); border-radius: 999px; background: var(--elevated); font-size: var(--type-android-body-large-size); font-weight: var(--type-android-body-large-weight); line-height: var(--type-android-body-large-line-height); fill: var(--text-secondary); }
+.bae-a-search-prompt { flex: 1; min-width: 0; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The field covers the whole pill, under the prompt and Clear search, and draws only what was typed; its text keeps the pill's inset and stops short of Clear search. */
+.bae-a-searchinput { position: absolute; inset: 0; z-index: -1; box-sizing: border-box; padding: 0 var(--space-edge); border: 0; border-radius: inherit; outline: none; background: none; color: var(--text-primary); font: inherit; text-overflow: ellipsis; }
+.bae-a-searchinput-clearable { padding-right: calc(2 * var(--space-edge) + var(--icon-android-medium)); }
+.bae-a-libbody { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.bae-a-albumcontent { padding: var(--space-edge); display: flex; flex-direction: column; gap: var(--space-related); }
+.bae-a-npbar { flex: none; display: flex; flex-direction: column; padding: var(--space-related) var(--space-group); background: var(--surface); box-shadow: inset 0 1px 0 var(--hairline); }
+.bae-a-np-row { display: flex; align-items: center; }
+.bae-a-np-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.bae-a-transport { display: flex; align-items: center; }
+.bae-a-transport-large { justify-content: center; gap: var(--space-section); }
+.bae-a-np-text { min-width: 0; }
+.bae-a-np-title { font: var(--type-android-row-title-weight) var(--type-android-row-title-size)/var(--type-android-row-title-line-height) var(--font-android); white-space: nowrap; overflow: hidden; }
+.bae-a-np-sub { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); white-space: nowrap; overflow: hidden; }
+.bae-a-playpause { border: 0; padding: 0; background: none; font: inherit; position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--text-primary); fill: currentColor; }
+.bae-a-seek { gap: var(--space-related); font: var(--type-android-fine-weight) var(--type-android-fine-size) var(--font-android); padding-top: var(--space-inline); }
+.bae-a-seek .bae-seek-track { height: 4px; border-radius: 999px; }
+.bae-a-seek-large .bae-seek-track { height: 16px; border-radius: 999px; background: var(--accent-tint-strong); overflow: visible; }
+.bae-a-seek-large .bae-seek-held { display: none; }
+.bae-a-seek-large .bae-seek-played { border-radius: 999px var(--radius-bar) var(--radius-bar) 999px; }
+.bae-a-seek-large .bae-seek-track::after { content: ''; position: absolute; right: 6px; top: 6px; width: 4px; height: 4px; border-radius: 999px; background: var(--accent); }
+.bae-a-seek-large .bae-seek-thumb { width: 4px; height: 44px; border-radius: 999px; box-shadow: 0 0 0 6px var(--bae-gap-bg); z-index: 1; }
+.bae-a-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-group); padding: var(--space-group); }
+.bae-a-tile { min-width: 0; display: flex; flex-direction: column; }
+.bae-a-tile .bae-art { margin-bottom: var(--space-compact); }
+.bae-a-tile-title { font: var(--type-android-row-title-weight) var(--type-android-row-title-size)/var(--type-android-row-title-line-height) var(--font-android); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-a-tile-line { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-a-artisthead { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-group); padding-top: var(--space-inline); }
+.bae-a-artisthead-pinned { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-group); margin: 0 calc(-1 * var(--space-group)); padding: var(--space-related) var(--space-group); background: var(--background); box-shadow: inset 0 -1px 0 var(--hairline); }
+.bae-a-artisthead-name { font: var(--type-android-heading-weight) var(--type-android-heading-size)/var(--type-android-heading-line-height) var(--font-android); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-a-artisthead-count { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-track { display: flex; align-items: center; padding: var(--space-related) 0; }
+.bae-a-track-lead { width: var(--size-android-track-position); flex: none; display: flex; }
+.bae-a-track-pos { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-track-text { flex: 1; min-width: 0; }
+.bae-a-track-title { font: var(--type-android-row-title-weight) var(--type-android-row-title-size)/var(--type-android-row-title-line-height) var(--font-android); white-space: nowrap; overflow: hidden; }
+.bae-a-track-artist { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); white-space: nowrap; overflow: hidden; }
+.bae-a-track-work { padding: 0 0 var(--space-compact) var(--size-android-track-position); font: var(--type-android-fine-weight) var(--type-android-fine-size) var(--font-android); color: var(--text-secondary); }
+.bae-a-track-time { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); padding-left: var(--space-related); }
+.bae-a-eyebrow { padding-top: var(--space-related); font: var(--type-android-eyebrow-weight) var(--type-android-eyebrow-size)/var(--type-android-eyebrow-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-albumhead { display: flex; align-items: flex-start; gap: var(--space-edge); }
+.bae-a-albumhead-text { min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
+.bae-a-albumhead-title { font: var(--type-android-hero-weight) var(--type-android-hero-size)/var(--type-android-hero-line-height) var(--font-android); letter-spacing: -0.5px; }
+.bae-a-albumhead-artist { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-albumhead-fact { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-a-albumhead-gap { margin-top: var(--space-line); }
+/* The rating sits centred on the year's line, as AndroidAlbumHeader.kt's Row centres it. */
+.bae-a-albumhead-mark { display: inline-flex; vertical-align: middle; }
+.bae-a-albumhead-release { color: var(--text-tertiary); }
+.bae-a-dl { display: flex; flex-direction: column; gap: var(--space-compact); }
+.bae-a-dlrow { display: flex; align-items: center; gap: var(--space-related); flex-wrap: wrap; }
+.bae-a-fineline { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-fine { font: var(--type-android-fine-weight) var(--type-android-fine-size) var(--font-android); color: var(--text-secondary); }
+.bae-a-menu { z-index: 5; width: max-content; padding: var(--space-related) 0; border-radius: var(--radius-android-extra-small); background: var(--elevated); box-shadow: 0 2px 6px var(--shadow), 0 1px 2px var(--shadow); font-family: var(--font-android); }
+.bae-a-menu-item { height: 48px; display: flex; align-items: center; gap: var(--space-group); padding: 0 var(--space-group); font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); color: var(--text-primary); }
+.bae-a-menu-item > span:first-child { flex: 1; display: flex; align-items: center; }
+.bae-a-menu-item-on { color: var(--accent); font-size: var(--type-android-strong-size); font-weight: var(--type-android-strong-weight); line-height: var(--type-android-strong-line-height); }
+.bae-a-menu-item-pressed { background: var(--pressed); }
+.bae-a-menu-check { display: inline-flex; fill: var(--accent); }
+.bae-a-menu-heading { padding: var(--space-inline) var(--space-group); font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-menu-divider { height: 1px; margin: var(--space-related) 0; background: var(--hairline); }
+.bae-a-searchsection { padding: var(--space-related) var(--space-edge); font: var(--type-android-heading-weight) var(--type-android-heading-size)/var(--type-android-heading-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-librow { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-related) var(--space-edge); }
+.bae-a-librow-text { flex: 1; min-width: 0; }
+.bae-a-librow-title { font: var(--type-android-row-title-weight) var(--type-android-row-title-size)/var(--type-android-row-title-line-height) var(--font-android); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-a-librow-sub { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-a-librow-trail { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
+/* A sheet is as tall as what it holds, as Material's modal sheet is, up to near the top of the screen; `top` pins a tall one (the queue, the player) to a height of its own. */
+.bae-a-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - var(--space-page)); padding-bottom: var(--space-section); box-sizing: border-box; overflow: hidden; border-radius: var(--radius-android-extra-large) var(--radius-android-extra-large) 0 0; background: var(--surface); font-family: var(--font-android); }
+/* The sheet's content sits in from its rounded edge: rows keep their own 16dp inset, the body adds space-related, so text starts 24dp in, and the title matches. */
+.bae-a-sheet-title { margin: 0; padding: 0 var(--space-section) var(--space-group); font: var(--type-android-bar-title-weight) var(--type-android-bar-title-size)/var(--type-android-bar-title-line-height) var(--font-android); color: var(--text-primary); }
+.bae-a-sheet-note { margin: 0; padding: 0 var(--space-section) var(--space-section); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-sheet-body { padding: 0 var(--space-related); }
+.bae-a-sheet-handle { width: 32px; height: 4px; margin: calc(var(--space-edge) + var(--space-compact)) auto; border-radius: 999px; background: var(--text-secondary); opacity: 0.4; }
+.bae-a-queuelabel { display: flex; align-items: center; padding: 0 var(--space-related) 0 var(--space-edge); min-height: 48px; }
+.bae-a-qrow { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-related) var(--space-inline) var(--space-related) var(--space-group); background: var(--surface); }
+.bae-a-qrow-drag { box-shadow: 0 4px 12px var(--shadow); }
+.bae-a-qrow-text { flex: 1; min-width: 0; }
+.bae-a-fullplayer { display: flex; flex-direction: column; padding: var(--space-related) var(--space-section); }
+.bae-a-fullplayer > .bae-a-iconbtn:first-child { margin-left: calc(-1 * var(--space-group)); margin-bottom: var(--space-related); }
+.bae-a-fp-title { margin-top: var(--space-section); font: var(--type-android-hero-weight) var(--type-android-hero-size)/var(--type-android-hero-line-height) var(--font-android); letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; }
+.bae-a-fp-artist { margin-bottom: var(--space-section); font: var(--type-android-heading-weight) var(--type-android-heading-size)/var(--type-android-heading-line-height) var(--font-android); color: var(--text-secondary); white-space: nowrap; overflow: hidden; }
+.bae-a-fp-repeat { display: flex; justify-content: center; margin-top: var(--space-edge); }
+.bae-a-fp-volume { display: flex; align-items: center; margin-top: var(--space-related); }
+.bae-a-castrow-wait { padding: var(--space-edge); }
+.bae-a-castrow { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-group) var(--space-edge); font-family: var(--font-android); }
+/* The receiver's words start space-edge after its icon, as Material's list items do: the row's gap and this margin add up to it. What ends the row keeps the row's gap. */
+.bae-a-castrow-icon { margin-right: calc(var(--space-edge) - var(--space-group)); }
+/* A long receiver name wraps to a second line, then ends in an ellipsis; the icon and the trailing control stay centred on the row. */
+.bae-a-castrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bae-a-castrow-name { font: var(--type-android-row-title-weight) var(--type-android-row-title-size)/var(--type-android-row-title-line-height) var(--font-android); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.bae-a-castrow-state { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--accent); }
+.bae-a-castrow-kind { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-checkrow { display: flex; align-items: center; gap: var(--space-related); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
+.bae-a-checkbox { width: 18px; height: 18px; margin: calc(var(--space-group) - var(--space-hairline)); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-bar); box-shadow: inset 0 0 0 2px var(--text-secondary); color: var(--background); fill: currentColor; }
+.bae-a-checkbox-on { background: var(--accent); box-shadow: none; }
+.bae-a-librow-part { padding-left: var(--space-page); }
+.bae-a-librow-inset .bae-a-librow-text { padding: var(--space-related) var(--space-edge); }
+.bae-a-moremenu { position: relative; display: inline-flex; }
+.bae-a-fp-novolume { justify-content: center; min-height: 48px; font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+/* Android's initials, in Roboto SemiBold as Avatar.kt draws them. */
+.bae-a-avatar { font-weight: var(--type-android-strong-weight); font-family: var(--font-android); }
+.bae-a-albumhead-actions { margin-top: auto; padding-top: var(--space-compact); display: flex; align-items: center; gap: var(--space-related); }
+.bae-a-albumhead-unplayable { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }

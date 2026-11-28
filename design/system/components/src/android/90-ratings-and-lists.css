@@ -1,0 +1,5 @@
+.bae-a-lrow { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-related) var(--space-edge); font-family: var(--font-android); }
+.bae-a-lrow-dragging { position: relative; z-index: 1; background: var(--elevated); box-shadow: 0 6px 18px var(--shadow); border-radius: var(--radius-card); }
+/* menu: the ⋮ sits 16dp after the row's text, as the row's own end padding, and its touch box overhangs the row's end. */
+.bae-a-lrow-menu { padding-right: var(--space-inline); }
+.bae-a-lrow-more { display: flex; margin-left: var(--space-inline); }
