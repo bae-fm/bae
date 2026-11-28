@@ -189,6 +189,10 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard:has(.match-scene){align-items:start;}
     .fcard:has(.match-scene) .ftext{padding-top:24px;}
   }
+  [data-match-scene]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s;}
+  .scene-fade{opacity:0;}
+  .scene-snap *{transition:none !important;}
+  .scene-paused,.scene-paused *{animation-play-state:paused !important;}
   .fcard h3{margin:0 0 var(--space-related);}
   .fcard p{margin:0;color:var(--text-secondary);}
 

@@ -44,7 +44,6 @@ export default {
     readingRipLog: 'Reading the rip log',
     computingDiscId: 'Computing the Disc ID',
     askingSources: 'Asking MusicBrainz and Discogs',
-    matched: 'Matched',
   },
   engineEyebrow: 'Native',
   engineTitle: ['Native apps on', 'every platform'],
