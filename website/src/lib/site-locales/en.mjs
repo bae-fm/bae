@@ -35,8 +35,8 @@ export default {
   rows: [
     {
       title: 'Folders to albums',
-      text: 'Point bae at your music folder. bae works out which release each album is and links it to the catalogs that describe it.',
-      list: ['Reads tags, rip logs and Disc IDs', 'Finds the release you have', 'Links to Wikipedia, Discogs and more'],
+      text: 'bae finds signals in your music files and looks them up in MusicBrainz and Discogs:',
+      list: ['Disc IDs from rip logs and CUE sheets', 'Barcodes from cover scans', 'Catalog numbers from covers, tags and file names', 'Tells CD rips from vinyl rips and downloads'],
     },
     {
       title: 'Artists, artwork and credits',
