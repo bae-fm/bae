@@ -88,7 +88,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
      front, mid, back or gone in the stack. A folder lower in the list draws on
      top of the ones above it, so the lower folders slide up over the first. */
   .ms-stack{position:relative;width:min(420px,100%);height:44px;flex:none;}
-  .ms-folder{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:flex-start;transform-origin:left center;gap:8px;padding:10px 12px 10px 9px;border-radius:10px;background:var(--elevated);border:1px solid var(--hairline);color:var(--text-tertiary);overflow:hidden;min-width:0;box-shadow:0 0 0 rgba(0,0,0,0);transition:color .3s,transform .9s cubic-bezier(.2,.8,.25,1),opacity .9s cubic-bezier(.2,.8,.25,1),box-shadow .9s cubic-bezier(.2,.8,.25,1);}
+  .ms-folder{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:flex-start;transform-origin:left center;gap:8px;padding:10px 12px 10px 9px;border-radius:10px;background:var(--elevated);border:1px solid var(--hairline);color:var(--text-tertiary);overflow:hidden;min-width:0;box-shadow:0 0 0 rgba(0,0,0,0);transition:color .3s,transform 1.2s cubic-bezier(.2,.8,.25,1),opacity 1.2s cubic-bezier(.2,.8,.25,1),box-shadow 1.2s cubic-bezier(.2,.8,.25,1);}
   .ms-folder:nth-child(1){z-index:1;}
   .ms-folder:nth-child(2){z-index:2;}
   .ms-folder:nth-child(3){z-index:3;}
@@ -100,13 +100,12 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-folder[data-p="l2"]{transform:translateY(104px);}
   .ms-folder[data-p="back"]{transform:translateY(-16px) scale(.88);opacity:.25;}
   .ms-folder[data-p="mid"]{transform:translateY(-8px) scale(.94);opacity:.55;}
-  .ms-folder[data-p="gone"]{opacity:0;transition:opacity .45s cubic-bezier(.2,.8,.25,1),transform .45s cubic-bezier(.2,.8,.25,1);}
+  .ms-folder[data-p="gone"]{opacity:0;transition:opacity .3s ease-out,transform .3s ease-out,box-shadow .3s ease-out;}
   .ms-folder.ms-active{color:var(--text-primary);}
   /* bae engages the front folder: it rises with a shadow, and the folders behind
-     it dim. A matched folder stays risen while it fades out. */
+     it stay in view, so the stack shows how many are left. A matched folder stays
+     risen while it fades out. */
   .match-scene.ms-engaged .ms-folder.ms-active[data-p="front"],.match-scene.ms-engaged .ms-folder[data-p="gone"]{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.5);}
-  .match-scene.ms-engaged .ms-folder[data-p="back"]{opacity:.12;}
-  .match-scene.ms-engaged .ms-folder[data-p="mid"]{opacity:.3;}
 
   /* The step line: the spinner stays put while the text cross-fades. Once a
      release is chosen, the line fades and its row closes. */
@@ -114,7 +113,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .match-scene.ms-chosen .ms-flow{height:0;margin:0;}
   .ms-status{position:relative;flex:1;min-width:0;height:20px;}
   /* A new step line fades in on the folders' curve and time; a finished one fades quickly. */
-  .ms-line{position:absolute;inset:0;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-primary);white-space:nowrap;transition:opacity .9s cubic-bezier(.2,.8,.25,1);}
+  .ms-line{position:absolute;inset:0;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-primary);white-space:nowrap;transition:opacity 1.2s cubic-bezier(.2,.8,.25,1);}
   .ms-line.ms-hidden{opacity:0;transition-duration:.3s;}
   /* The spinner's box matches the folder icon's 16px box and starts at the same
      10px from the folders' edge; its ring is 12px across, the width of the drawn
@@ -285,9 +284,9 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
           root.classList.add('ms-chosen');
           if (k === order.length - 1) return;
           await step(2000);
-          // At once: the matched folder and its album fade out, and the next
-          // folder comes forward with its first step. The album leaves the
-          // layout first, so the step line's row can open where it was.
+          // The matched folder and its album start to fade out; partway
+          // through, the next folder starts forward with its first step. The album leaves the
+          // layout, so the step line's row can open where it was.
           folders[order[k]].classList.remove('ms-active');
           const top = card.offsetTop + ident.offsetTop, left = card.offsetLeft + ident.offsetLeft;
           Object.assign(card.style, { position: 'absolute', inset: 'auto', top: `${top}px`, left: `${left}px`, width: `${card.offsetWidth}px`, height: `${card.offsetHeight}px` });
@@ -295,8 +294,10 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
           root.classList.remove('ms-has-card');
           void card.offsetHeight;
           card.classList.add('ms-out');
+          folders[order[k]].setAttribute('data-p', 'gone');
+          await step(120);
           engage(k + 1);
-          await step(250);
+          await step(180);
           card.remove();
         }
       },
