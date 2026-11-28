@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome: remove, unsent changes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.IosScreen">
+  <x-import component-from-global-scope="Bae.IosWelcomeHome"></x-import>
+  <x-import component-from-global-scope="Bae.IosAlert" title="Remove Home music from this iPhone?" message="The library will remain in the cloud and on your other devices." buttons="{{remove}}"><x-import component-from-global-scope="Bae.IosNotice" tone="warning" quiet="{{yes}}" title="Unsent changes will be lost"></x-import></x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true, remove: [{ label: 'Cancel' }, { label: 'Remove', preferred: true }] }; }
+}
+</script>
+</body>
+</html>

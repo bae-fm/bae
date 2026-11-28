@@ -1222,15 +1222,46 @@
         "components": [
           "IosSection",
           "IosList",
-          "IosRow"
+          "IosRow",
+          "IosNote"
+        ]
+      },
+      {
+        "name": "Menus",
+        "about": "What a button opens in place: a pull-down menu, and a row's ellipsis that opens one.",
+        "components": [
+          "IosMenu",
+          "IosMenuItem",
+          "IosMoreMenu"
         ]
       },
       {
         "name": "Alerts, sheets and popovers",
-        "about": "What opens over a screen, by what it asks: a decision in an alert, or a task in a sheet.",
+        "about": "What opens over a screen, by what it asks: a decision in an alert, a destructive choice in a confirmation dialog, or a task in a sheet.",
         "components": [
           "IosAlert",
+          "IosConfirmationDialog",
           "IosSheet"
+        ]
+      },
+      {
+        "name": "Waits, notices and errors",
+        "about": "What a screen shows while it waits, and what it says when something needs the person.",
+        "components": [
+          "IosNotice",
+          "IosSpinner",
+          "IosProgress"
+        ]
+      },
+      {
+        "name": "Welcome, joining and adding a device",
+        "about": "The first screen, with the libraries on this iPhone, and the steps that join a library or add this iPhone to one.",
+        "components": [
+          "IosWelcomeHome",
+          "IosWelcomeActions",
+          "IosStep",
+          "IosMatchCode",
+          "IosQRScanner"
         ]
       }
     ]

@@ -252,6 +252,7 @@
     var muted = !!look.centered;
     return h('span', { className: 'bae-notice-icon' }, look.android
       ? h(StatusGlyph, { tone: tone, set: 'ring', inline: true, muted: muted })
+      : look.ios ? h(StatusGlyph, { tone: tone, set: 'mac', size: tokenPoints('icon-large-ios'), weight: 'semibold', muted: muted })
       : h(StatusGlyph, { tone: tone, set: 'mac', size: 1.19 * tokenPoints(look.centered ? 'type-heading-size' : 'type-body-size'), weight: 'semibold', frame: look.centered ? [null, tokenPoints('type-heading-line-height')] : null, muted: muted }));
   }
   function NoticeBox(tone, icon, body, look) {

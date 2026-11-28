@@ -1,0 +1,17 @@
+<!-- @dsCard section="iOS" group="Waits, notices and errors" height=150 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosProgress</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Length unknown', h('div', { style: { padding: 'var(--space-edge)' } }, h(B.IosProgress, { label: 'Joining the library…' }))),
+    W('Length known', h('div', { style: { padding: 'var(--space-edge)' } }, h(B.IosProgress, { label: 'Joining the library…', value: '0.45' })))));
+</script>
+</body>
+</html>

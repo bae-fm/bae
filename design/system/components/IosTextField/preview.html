@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Fields" height=200 -->
+<!-- @dsCard section="iOS" group="Fields" height=420 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosTextField</title></head>
@@ -12,7 +12,10 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Placeholder', h(B.IosList, null, h(B.IosTextField, { placeholder: 'Library name' }))),
     W('Value', h(B.IosList, null, h(B.IosTextField, { value: 'Home' }))),
-    W('Focused', h(B.IosList, null, h(B.IosTextField, { value: 'Home', focused: true })))));
+    W('Focused', h(B.IosList, null, h(B.IosTextField, { value: 'Home', focused: true }))),
+    W('Title', h(B.IosList, null, h(B.IosTextField, { title: 'Library name', value: 'Home' }))),
+    W('Secret', h(B.IosList, null, h(B.IosTextField, { title: 'Library name', value: 'Home', secret: true }))),
+    W('Code', h(B.IosList, null, h(B.IosTextField, { code: true, value: 'Home' })))));
 </script>
 </body>
 </html>

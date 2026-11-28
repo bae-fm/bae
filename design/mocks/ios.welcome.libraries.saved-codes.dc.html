@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome: saved restore codes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.IosScreen">
+  <x-import component-from-global-scope="Bae.IosWelcomeHome">
+    <x-import component-from-global-scope="Bae.IosSection" title="Saved in iCloud Keychain" note="Restore codes your other Apple devices saved. Tap a library to restore it on this iPhone.">
+      <x-import component-from-global-scope="Bae.IosList">
+        <x-import component-from-global-scope="Bae.IosRow" title="Garden" subtitle="Dropbox · ana@example.com" button="{{yes}}"><x-import component-from-global-scope="Bae.IosMoreMenu"></x-import></x-import>
+        <x-import component-from-global-scope="Bae.IosRow" title="Restore code cannot be used" subtitle="Saved for a different library · 7f3c9a1e"><x-import component-from-global-scope="Bae.IosMoreMenu"></x-import></x-import>
+      </x-import>
+    </x-import>
+  </x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

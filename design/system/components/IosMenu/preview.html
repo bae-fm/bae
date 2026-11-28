@@ -1,0 +1,16 @@
+<!-- @dsCard section="iOS" group="Menus" height=300 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosMenu</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Items', h('div', { style: { position: 'relative', height: 240 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { icon: 'copy' }, 'Copy invite'), h(B.IosMenuItem, { icon: 'export' }, 'Share invite'), h(B.IosMenuItem, { divider: true }), h(B.IosMenuItem, { icon: 'close' }, 'Remove from this iPhone'))))));
+</script>
+</body>
+</html>

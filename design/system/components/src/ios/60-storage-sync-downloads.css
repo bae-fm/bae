@@ -1,0 +1,11 @@
+/* iOS's notice: body text, the glyph at the large icon's size, its buttons under the words. */
+.bae-i-notice-box { border-radius: var(--radius-card); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-i-notice-box.bae-notice-quiet { padding: var(--space-field-inset) 0; }
+.bae-i-notice { position: relative; display: flex; flex-direction: column; gap: var(--space-inline); }
+.bae-i-notice-top { display: flex; align-items: flex-start; gap: var(--space-group); }
+.bae-i-notice-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-line); }
+.bae-i-notice-words .bae-notice-subtitle { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-notice-below { align-self: flex-start; display: flex; align-items: center; gap: var(--space-edge); margin-top: var(--space-compact); }
+.bae-i-notice-dismiss { flex: none; display: flex; border: 0; padding: 0; background: none; color: var(--text-secondary); cursor: pointer; }
+.bae-notice-centered .bae-i-notice { align-items: center; gap: var(--space-group); }
+.bae-i-notice-box.bae-notice-centered .bae-notice-centered-title { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); color: var(--text-secondary); }

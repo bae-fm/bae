@@ -1,0 +1,26 @@
+<!-- @dsCard section="iOS" group="Waits, notices and errors" height=1100 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosNotice</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Neutral', h(B.IosNotice, { title: 'Could not reach the cloud.' })),
+    W('Info', h(B.IosNotice, { tone: 'info', title: 'Could not reach the cloud.' })),
+    W('Success', h(B.IosNotice, { tone: 'success', title: 'Could not reach the cloud.' })),
+    W('Warning', h(B.IosNotice, { tone: 'warning', title: 'Could not reach the cloud.' })),
+    W('Danger', h(B.IosNotice, { tone: 'danger', title: 'Could not reach the cloud.' })),
+    W('Danger, title and subtitle', h(B.IosNotice, { tone: 'danger', title: 'Could not reach the cloud.', subtitle: 'Your changes stay on this iPhone.' })),
+    W('Danger, Retry', h(B.IosNotice, { tone: 'danger', title: 'Could not reach the cloud.', action: 'Retry' })),
+    W('Danger, Details and Retry', h(B.IosNotice, { tone: 'danger', title: 'Could not reach the cloud.', secondary: 'Details', action: 'Retry' })),
+    W('Danger, quiet', h(B.IosNotice, { quiet: true, tone: 'danger', title: 'Could not reach the cloud.' })),
+    W('Danger, ×', h(B.IosNotice, { dismiss: true, tone: 'danger', title: 'Could not reach the cloud.' })),
+    W('Danger, centred (a failed view)', h(B.IosNotice, { layout: 'centered', quiet: true, tone: 'danger', title: 'Could not reach the cloud.', secondary: 'Details', action: 'Retry' }))));
+</script>
+</body>
+</html>

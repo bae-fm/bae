@@ -29,9 +29,10 @@
 
 /* A section: its title as a prominent header over the list, the list inset 16 points from the screen's edges, and its note under it in secondary text. */
 .bae-i-section { display: flex; flex-direction: column; padding: var(--space-section) var(--space-edge) 0; }
+.bae-i-section-flush { padding: 0; }
 .bae-i-section-title { margin: 0; padding: 0 var(--space-edge) var(--space-related); font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
 .bae-i-section-note { margin: 0; padding: var(--space-compact) var(--space-edge) 0; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
-.bae-i-list { display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius-card); overflow: hidden; }
+.bae-i-list { display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius-card); }
 
 /* A row: 44 points or more, 16 points in from the list's edges, and the hairline above every row but the first, from the text's left edge. */
 .bae-i-row { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
@@ -46,6 +47,7 @@
 .bae-i-row-subtitle[class*="bae-tone-"] { color: var(--bae-tone); }
 .bae-i-row-value { flex: none; max-width: 55%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-secondary); }
 .bae-i-row-trail { flex: none; display: flex; align-items: center; gap: var(--space-related); }
+.bae-i-row-value[class*="bae-tone-"] { color: var(--bae-tone); }
 .bae-i-row-chevron { flex: none; display: flex; color: var(--text-tertiary); }
 
 /* Buttons: the filled capsule in the accent, the tinted capsule on the accent's tint, and the plain words; a large one takes a field's height across its space. */
@@ -54,6 +56,7 @@
 .bae-i-btn-tinted { background: var(--accent-tint); color: var(--accent); }
 .bae-i-btn-plain { background: none; color: var(--accent); padding: 0; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-i-btn-large { display: flex; width: 100%; min-height: var(--size-field-ios); }
+.bae-i-btn-plain.bae-i-btn-large { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
 .bae-i-btn-destructive.bae-i-btn-filled { background: var(--danger); }
 .bae-i-btn-destructive:not(.bae-i-btn-filled) { color: var(--danger); }
 .bae-i-btn:disabled { opacity: var(--opacity-off); cursor: default; }
@@ -67,8 +70,14 @@
 
 /* A text field as a list's row. */
 .bae-i-field { display: flex; align-items: center; min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
+.bae-i-field { gap: var(--space-group); }
+.bae-i-field-title { flex: none; width: 120px; }
+.bae-i-field-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .bae-i-field-placeholder { color: var(--text-tertiary); }
-.bae-i-field-caret { width: 2px; height: 22px; border-radius: 999px; background: var(--accent); }
+.bae-i-field-caret-first { margin: 0 var(--space-hairline) 0 0; }
+.bae-i-field-code { align-items: flex-start; }
+.bae-i-field-code .bae-i-field-text { white-space: pre-wrap; word-spacing: var(--space-inline); font: var(--type-mono-ios-weight) var(--type-mono-ios-size)/var(--type-mono-ios-line-height) var(--font-mono); }
+.bae-i-field-caret { display: inline-block; vertical-align: text-bottom; width: 2px; height: 1lh; margin-left: var(--space-hairline); border-radius: 999px; background: var(--accent); }
 
 /* An alert: 270 points wide, its words centred over its buttons, a hairline above the buttons and between them. */
 .bae-i-scrim { position: absolute; inset: 0; z-index: 10; display: flex; background: var(--scrim); }
@@ -103,3 +112,40 @@
 .bae-i-keys-row-inset { padding: 0 var(--space-section); }
 .bae-i-key { flex: 1; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--control); font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
 .bae-i-key-mod { background: var(--tile); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+
+/* The spinner: iOS's eight spokes in secondary text, its words beside it in the footnote's size. The progress bar: a 4-point track. */
+.bae-i-spinner { display: inline-flex; align-items: center; gap: var(--space-related); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-progress { display: flex; flex-direction: column; gap: var(--space-related); text-align: left; color: var(--text-primary); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-i-progress .bae-progress-track { height: 4px; }
+
+/* A step that fills the screen: its title and text centred over its content. */
+.bae-i-step { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--space-section); padding: var(--space-section) var(--space-edge) var(--space-page); }
+.bae-i-step-head { display: flex; flex-direction: column; gap: var(--space-related); text-align: center; padding: 0 var(--space-edge); }
+.bae-i-step-title { margin: 0; font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); text-wrap: balance; }
+.bae-i-step-text { margin: 0; color: var(--text-secondary); text-wrap: pretty; }
+.bae-i-step-top { justify-content: flex-start; }
+.bae-i-step-top .bae-i-step-head { text-align: start; }
+.bae-i-note { padding: var(--space-related) var(--space-page) 0; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+
+/* A pull-down menu: 250 points wide, its items 44 points tall in body text, the symbol at the end. */
+.bae-i-menu { z-index: 5; width: max-content; padding: var(--space-compact) 0; border-radius: var(--radius-panel); background: var(--elevated); box-shadow: 0 8px 32px var(--shadow); }
+.bae-i-menu-item { min-height: 44px; display: flex; align-items: center; gap: var(--space-section); padding: 0 var(--space-edge); color: var(--text-primary); }
+.bae-i-menu-item-destructive { color: var(--danger); }
+.bae-i-menu-words { flex: 1; min-width: 0; }
+.bae-i-menu-check, .bae-i-menu-icon { flex: none; display: flex; }
+.bae-i-menu-divider { height: var(--space-related); background: var(--hairline); opacity: var(--opacity-dimmed); }
+.bae-i-more { flex: none; display: flex; align-items: center; justify-content: center; width: var(--size-hit-target-ios); height: var(--size-hit-target-ios); margin: calc(-1 * var(--space-field-inset)) calc(-1 * var(--space-field-inset)) calc(-1 * var(--space-field-inset)) 0; border: 0; padding: 0; background: none; color: var(--accent); cursor: pointer; }
+.bae-i-more:disabled { opacity: var(--opacity-off); cursor: default; }
+.bae-i-moremenu { position: relative; display: inline-flex; }
+
+/* A confirmation dialog: panels 8 points in from the screen's edges and above the home indicator, the words small and centred, each button 56 points tall, Cancel bold in its own panel. */
+.bae-i-confirm { width: 100%; display: flex; flex-direction: column; gap: var(--space-related); padding: 0 var(--space-related) calc(var(--space-section) + var(--space-field-inset)); box-sizing: border-box; }
+.bae-i-confirm-panel { display: flex; flex-direction: column; background: var(--elevated); border-radius: var(--radius-panel); overflow: hidden; }
+.bae-i-confirm-words { display: flex; flex-direction: column; gap: var(--space-line); padding: var(--space-edge); text-align: center; color: var(--text-secondary); }
+.bae-i-confirm-title { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); font-weight: var(--type-heading-ios-weight); }
+.bae-i-confirm-message { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-confirm-btn { min-height: 56px; border: 0; border-top: 1px solid var(--hairline); padding: 0 var(--space-edge); background: none; color: var(--accent); cursor: pointer; font: var(--type-content-title-ios-weight) var(--type-content-title-ios-size)/var(--type-content-title-ios-line-height) var(--font-sans); }
+.bae-i-confirm-words + .bae-i-confirm-btn { border-top: 1px solid var(--hairline); }
+.bae-i-confirm-panel > .bae-i-confirm-btn:first-child { border-top: 0; }
+.bae-i-confirm-btn-destructive { color: var(--danger); }
+.bae-i-confirm-cancel { font-weight: var(--type-heading-ios-weight); }

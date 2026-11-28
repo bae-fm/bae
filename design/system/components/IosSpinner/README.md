@@ -1,0 +1,5 @@
+# IosSpinner
+
+A wait with no known length, as UIActivityIndicatorView draws it: eight spokes in secondary text, fading round the wheel. `label` puts the words of the wait beside it.
+
+**In the code:** iOS: none yet.

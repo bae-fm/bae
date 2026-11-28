@@ -1,4 +1,6 @@
   // ---- iOS ----
+  var IosSpinner = Spinner('bae-i', 20);
+  var IosProgress = Progress('bae-i');
 
   // A glyph at an iOS icon token's size (`icon-small`, `icon-large`): the SF Symbol the app draws, at the token's iOS length.
   function iosGlyph(name, size, extra) {
@@ -10,7 +12,7 @@
     var content = [], over = [];
     kids(children).forEach(function (c) {
       var t = inner(c) && inner(c).type;
-      (t === IosAlert || t === IosSheet ? over : content).push(c);
+      (t === IosAlert || t === IosSheet || t === IosConfirmationDialog ? over : content).push(c);
     });
     return { content: content, over: over };
   }
@@ -35,7 +37,7 @@
         h('span', { className: 'bae-i-statusbar-battery' }, h('i'))));
   }
 
-  // A screen on an iPhone: the status bar, the navigation bar when the screen has a title, the screen's content, and the home indicator. `keyboard` draws the keyboard up and fits the screen above it. An `IosAlert` or `IosSheet` among the children draws over the whole screen.
+  // A screen on an iPhone: the status bar, the navigation bar when the screen has a title, the screen's content, and the home indicator. `keyboard` draws the keyboard up and fits the screen above it. An `IosAlert` or `IosSheet` among the children draws over the whole screen, or, with the keyboard up, over the space above it.
   function IosScreen(props) {
     var split = iosOverlays(props.children);
     var nav = props.title || props.back ? h(IosNavBar, { key: 'nav', title: props.title, large: props.large, back: props.back, backLabel: props.backLabel, trailing: props.trailing }) : null;
@@ -43,9 +45,9 @@
     return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       props.keyboard
-        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, nav, main), h(IosKeyboard))
+        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, nav, main, split.over.length ? split.over : null), h(IosKeyboard))
         : h(React.Fragment, null, nav, main, h('div', { className: 'bae-i-home', 'aria-hidden': true })),
-      split.over.length ? split.over : null);
+      !props.keyboard && split.over.length ? split.over : null);
   }
 
   // The keyboard, drawn plainly: three rows of letters, the bottom row with the space bar and return, and the home indicator under it.
@@ -65,9 +67,9 @@
       h('div', { className: 'bae-i-home bae-i-home-keyboard' }));
   }
 
-  // A section's title over its list, as iOS draws a prominent header, and the note under the list (`note`).
+  // A section's title over its list, as iOS draws a prominent header, and the note under the list (`note`). `flush` drops the space around it, for a section inside something that sets its own, such as an IosStep.
   function IosSection(props) {
-    return h('section', { className: 'bae-i-section' },
+    return h('section', { className: cx('bae-i-section', props.flush && 'bae-i-section-flush') },
       props.title ? h('h2', { className: 'bae-i-section-title' }, props.title) : null,
       props.children,
       props.note ? h('p', { className: 'bae-i-section-note' }, props.note) : null);
@@ -78,16 +80,16 @@
     return h('div', { className: 'bae-i-list' }, props.children);
   }
 
-  // One row of a list: `title`, a `subtitle` under it, a `value` at its end in secondary text, and a chevron when it opens a screen (`opens`). `action` draws the title in the accent, as a row that does something, and `destructive` in red. A control at the end, such as an `IosSwitch`, comes as the row's child. `icon` leads the row with an SF Symbol.
+  // One row of a list: `title`, a `subtitle` under it, a `value` at its end in secondary text, and a chevron when it opens a screen (`opens`). `action` draws the title in the accent, as a row that does something, and `destructive` in red. `tone` colours the subtitle, or the value when there is no subtitle. A control at the end, such as an `IosSwitch`, comes as the row's child. `icon` leads the row with an SF Symbol. `button` makes the whole row one to tap with no chevron, as a library on the welcome screen.
   function IosRow(props) {
     var trail = kids(props.children);
-    var tap = !!(props.opens || props.action || props.destructive);
+    var tap = !!(props.opens || props.action || props.destructive || props.button);
     return h('div', { className: cx('bae-i-row', props.subtitle && 'bae-i-row-two', props.off && 'bae-i-row-off'), role: tap ? 'button' : null, 'aria-disabled': props.off ? true : null },
       props.icon ? h('span', { className: 'bae-i-row-icon' }, iosGlyph(props.icon, 'icon-medium')) : null,
       h('div', { className: 'bae-i-row-lines' },
         h('div', { className: cx('bae-i-row-title', props.action && 'bae-i-row-action', props.destructive && 'bae-i-row-destructive') }, props.title),
         props.subtitle ? h('div', { className: cx('bae-i-row-subtitle', props.tone && 'bae-tone-' + props.tone) }, props.subtitle) : null),
-      props.value != null ? h('span', { className: 'bae-i-row-value' }, props.value) : null,
+      props.value != null ? h('span', { className: cx('bae-i-row-value', props.tone && !props.subtitle && 'bae-tone-' + props.tone) }, props.value) : null,
       trail.length ? h('span', { className: 'bae-i-row-trail' }, trail) : null,
       props.opens ? h('span', { className: 'bae-i-row-chevron', 'aria-hidden': true }, iosGlyph('forward', 'icon-small')) : null);
   }
@@ -110,15 +112,19 @@
       h('span', { className: 'bae-i-switch-knob' }));
   }
 
-  // A text field as a row of a list: its `value`, or its `placeholder` in tertiary text; `focused` draws the caret after the value.
+  // A text field as a row of a list: its `value`, or its `placeholder` in tertiary text; `focused` draws the caret after the value, or before the placeholder. `title` names the field at the row's start, as a form row does. `secret` draws the value as dots, and `code` draws a restore code or invite in monospaced groups of four over several lines.
   function IosTextField(props) {
     var empty = props.value == null || props.value === '';
-    return h('div', { className: cx('bae-i-field', props.focused && 'bae-i-field-focused'), role: 'textbox', 'aria-label': props.label || props.placeholder },
-      h('span', { className: cx('bae-i-field-text', empty && 'bae-i-field-placeholder') }, empty ? props.placeholder : props.value),
-      props.focused ? h('span', { className: 'bae-i-field-caret', 'aria-hidden': true }) : null);
+    var shown = empty ? props.placeholder : props.secret ? '\u2022'.repeat(String(props.value).length) : props.code ? groupCode(props.value) : props.value;
+    return h('div', { className: cx('bae-i-field', props.focused && 'bae-i-field-focused', props.code && 'bae-i-field-code'), role: 'textbox', 'aria-label': props.title || props.label || props.placeholder },
+      props.title ? h('span', { className: 'bae-i-field-title' }, props.title) : null,
+      h('span', { className: cx('bae-i-field-text', empty && 'bae-i-field-placeholder') },
+        props.focused && empty ? h('span', { className: 'bae-i-field-caret bae-i-field-caret-first', 'aria-hidden': true }) : null,
+        shown,
+        props.focused && !empty ? h('span', { className: 'bae-i-field-caret', 'aria-hidden': true }) : null));
   }
 
-  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, and its buttons, side by side when there are two and stacked when there are more. Each button is `{ label, preferred, destructive, cancel }`.
+  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more. Each button is `{ label, preferred, destructive, cancel }`.
   function IosAlert(props) {
     var buttons = props.buttons || [];
     var stacked = buttons.length > 2;
@@ -126,20 +132,73 @@
       h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-i-alert' },
         h('div', { className: 'bae-i-alert-words' },
           h('div', { className: 'bae-i-alert-title' }, props.title),
-          props.message ? h('div', { className: 'bae-i-alert-message' }, props.message) : null),
+          props.message ? h('div', { className: 'bae-i-alert-message' }, props.message) : null,
+          props.children),
         h('div', { className: cx('bae-i-alert-buttons', stacked && 'bae-i-alert-buttons-stacked') }, buttons.map(function (b, i) {
           return h('button', { key: i, type: 'button', className: cx('bae-i-alert-btn', b.preferred && 'bae-i-alert-btn-preferred', b.destructive && 'bae-i-alert-btn-destructive') }, b.label);
         }))));
   }
 
-  // A sheet from the foot of the screen over a dimmed screen, with its grabber, its `title` between Cancel and its action (`action`), and its content.
+  // A sheet from the foot of the screen over a dimmed screen, with its grabber, its `title` between Cancel and its action (`action`), and its content. A sheet that only shows something has `done`: Done at the end and no Cancel.
   function IosSheet(props) {
     return h('div', { className: 'bae-i-scrim bae-i-scrim-sheet' },
       h('div', { role: 'dialog', 'aria-label': props.title, className: 'bae-i-sheet', style: props.height ? { height: Number(props.height) } : null },
         h('div', { className: 'bae-i-sheet-grabber', 'aria-hidden': true }),
         h('div', { className: 'bae-i-sheet-bar' },
-          h('button', { type: 'button', className: 'bae-i-sheet-cancel' }, props.cancel || 'Cancel'),
+          props.done ? h('span') : h('button', { type: 'button', className: 'bae-i-sheet-cancel' }, props.cancel || 'Cancel'),
           h('h2', { className: 'bae-i-sheet-title' }, props.title),
-          props.action ? h('button', { type: 'button', className: 'bae-i-sheet-action', disabled: !!props.actionOff }, props.action) : h('span')),
+          props.done ? h('button', { type: 'button', className: 'bae-i-sheet-action' }, 'Done')
+            : props.action ? h('button', { type: 'button', className: 'bae-i-sheet-action', disabled: !!props.actionOff }, props.action) : h('span')),
         h('div', { className: 'bae-i-sheet-content' }, props.children)));
+  }
+
+  // A step of a flow that fills the screen: its `title` and the `text` under it, centred in the space, over its content (the children); `top` sets them at the top, aligned to the start.
+  function IosStep(props) {
+    return h('div', { className: cx('bae-i-step', props.top && 'bae-i-step-top') },
+      h('div', { className: 'bae-i-step-head' },
+        h('h2', { className: 'bae-i-step-title' }, props.title),
+        props.text ? h('p', { className: 'bae-i-step-text' }, props.text) : null),
+      props.children);
+  }
+
+  // A line of secondary text under a screen's content, in from the list's text edge.
+  function IosNote(props) {
+    return h('div', { className: 'bae-i-note' }, props.children);
+  }
+
+  // A pull-down menu, as UIMenu draws one under the button that opens it: rounded, on the elevated fill, an `IosMenuItem` per line. `top` and `right` (or `left`) place it in the screen.
+  function IosMenu(props) {
+    var style = { position: 'absolute', top: props.top != null ? Number(props.top) : 44 };
+    if (props.left != null) style.left = Number(props.left); else style.right = Number(props.right != null ? props.right : 16);
+    return h('div', { className: 'bae-i-menu', role: 'menu', style: style }, props.children);
+  }
+  // One line of an IosMenu: its words and, at its end, an SF Symbol (`icon`); `destructive` in red, `check` with a checkmark before the words, `divider` a thicker line between groups.
+  function IosMenuItem(props) {
+    if (props.divider) return h('div', { className: 'bae-i-menu-divider', role: 'separator' });
+    return h('div', { className: cx('bae-i-menu-item', props.destructive && 'bae-i-menu-item-destructive'), role: 'menuitem' },
+      props.check != null ? h('span', { className: 'bae-i-menu-check', style: { opacity: props.check ? 1 : 0 } }, iosGlyph('checkmark', 'icon-medium')) : null,
+      h('span', { className: 'bae-i-menu-words' }, props.children),
+      props.icon ? h('span', { className: 'bae-i-menu-icon' }, iosGlyph(props.icon, 'icon-medium')) : null);
+  }
+  // A row's ellipsis button in the accent, and its menu under it when `open`: `items` as words joined by commas, `-` for a divider. `off` dims it while none of its actions can run.
+  function IosMoreMenu(props) {
+    var btn = h('button', { type: 'button', className: 'bae-i-more', 'aria-label': 'More', 'aria-haspopup': 'menu', disabled: !!props.off }, iosGlyph('ellipsis', 'icon-large'));
+    if (!props.open) return btn;
+    return h('span', { className: 'bae-i-moremenu' }, btn, h(IosMenu, { top: 36, right: 0 }, list(props.items).map(function (t, i) {
+      return t === '-' ? h(IosMenuItem, { key: i, divider: true }) : h(IosMenuItem, { key: i }, t);
+    })));
+  }
+
+  // A destructive choice, as iOS asks it: a panel at the foot of the screen over a dimmed screen, its `title` and `message` small and centred over its buttons, and Cancel in a panel of its own under them. Each button is `{ label, destructive }`; `destructive` draws it in red.
+  function IosConfirmationDialog(props) {
+    return h('div', { className: 'bae-i-scrim bae-i-scrim-sheet' },
+      h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-i-confirm' },
+        h('div', { className: 'bae-i-confirm-panel' },
+          props.title || props.message ? h('div', { className: 'bae-i-confirm-words' },
+            props.title ? h('div', { className: 'bae-i-confirm-title' }, props.title) : null,
+            props.message ? h('div', { className: 'bae-i-confirm-message' }, props.message) : null) : null,
+          (props.buttons || []).map(function (b, i) {
+            return h('button', { key: i, type: 'button', className: cx('bae-i-confirm-btn', b.destructive && 'bae-i-confirm-btn-destructive') }, b.label);
+          })),
+        h('div', { className: 'bae-i-confirm-panel' }, h('button', { type: 'button', className: 'bae-i-confirm-btn bae-i-confirm-cancel' }, props.cancel || 'Cancel'))));
   }

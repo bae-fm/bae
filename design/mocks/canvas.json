@@ -40,7 +40,7 @@
    "title": "Add this device: code ended",
    "w": 412,
    "x": 492,
-   "y": 4448
+   "y": 8636
   },
   "android.welcome.add-this-device.waiting.dc.html": {
    "h": 916,
@@ -48,7 +48,7 @@
    "title": "Add this device: waiting",
    "w": 412,
    "x": 0,
-   "y": 4448
+   "y": 8636
   },
   "android.album.delete.dc.html": {
    "h": 916,
@@ -248,7 +248,7 @@
    "title": "Enter code",
    "w": 412,
    "x": 0,
-   "y": 8320
+   "y": 15300
   },
   "android.welcome.add-code.adding.dc.html": {
    "h": 916,
@@ -256,7 +256,7 @@
    "title": "Adding this device",
    "w": 412,
    "x": 1476,
-   "y": 8320
+   "y": 15300
   },
   "android.welcome.add-code.s3-key-needed.dc.html": {
    "h": 916,
@@ -264,7 +264,7 @@
    "title": "The code read, S3 key needed",
    "w": 412,
    "x": 984,
-   "y": 8320
+   "y": 15300
   },
   "android.welcome.add-code.scanning.dc.html": {
    "h": 916,
@@ -272,7 +272,7 @@
    "title": "Scanning a code",
    "w": 412,
    "x": 492,
-   "y": 8320
+   "y": 15300
   },
   "mac.welcome.add-code.entering.dc.html": {
    "h": 600,
@@ -280,7 +280,7 @@
    "title": "MacOS: Enter code",
    "w": 690,
    "x": 0,
-   "y": 9716
+   "y": 18092
   },
   "mac.welcome.add-code.adding.dc.html": {
    "h": 600,
@@ -288,7 +288,7 @@
    "title": "MacOS: adding, downloading the library",
    "w": 690,
    "x": 3920,
-   "y": 9716
+   "y": 18092
   },
   "mac.welcome.add-code.s3-key-needed.dc.html": {
    "h": 600,
@@ -296,7 +296,7 @@
    "title": "MacOS: the code read, S3 key needed",
    "w": 690,
    "x": 1960,
-   "y": 9716
+   "y": 18092
   },
   "mac.welcome.add-code.scanning.dc.html": {
    "h": 600,
@@ -304,7 +304,7 @@
    "title": "MacOS: scanning a code",
    "w": 690,
    "x": 2940,
-   "y": 9716
+   "y": 18092
   },
   "mac.welcome.add-code.half-typed.dc.html": {
    "h": 600,
@@ -312,7 +312,7 @@
    "title": "MacOS: Enter code, half typed",
    "w": 690,
    "x": 980,
-   "y": 9716
+   "y": 18092
   },
   "android.settings.devices.dc.html": {
    "h": 916,
@@ -824,7 +824,7 @@
    "title": "Join: invite ended",
    "w": 412,
    "x": 984,
-   "y": 3052
+   "y": 5844
   },
   "android.welcome.join.name.dc.html": {
    "h": 916,
@@ -832,7 +832,7 @@
    "title": "Join: your name",
    "w": 412,
    "x": 0,
-   "y": 3052
+   "y": 5844
   },
   "android.welcome.join.waiting.dc.html": {
    "h": 916,
@@ -840,7 +840,7 @@
    "title": "Join: waiting",
    "w": 412,
    "x": 492,
-   "y": 3052
+   "y": 5844
   },
   "android.album.page.dc.html": {
    "h": 916,
@@ -1216,7 +1216,7 @@
    "title": "MacOS: Add this device: code ended",
    "w": 690,
    "x": 1914,
-   "y": 4448
+   "y": 8636
   },
   "mac.welcome.add-this-device.waiting.dc.html": {
    "h": 600,
@@ -1224,7 +1224,7 @@
    "title": "MacOS: Add this device: waiting",
    "w": 690,
    "x": 1144,
-   "y": 4448
+   "y": 8636
   },
   "mac.settings.appearance.dc.html": {
    "h": 600,
@@ -1376,7 +1376,7 @@
    "title": "MacOS: Join: invite ended",
    "w": 690,
    "x": 3176,
-   "y": 3052
+   "y": 5844
   },
   "mac.welcome.join.name.dc.html": {
    "h": 600,
@@ -1384,7 +1384,7 @@
    "title": "MacOS: Join: your name",
    "w": 690,
    "x": 1636,
-   "y": 3052
+   "y": 5844
   },
   "mac.welcome.join.waiting.dc.html": {
    "h": 600,
@@ -1392,7 +1392,7 @@
    "title": "MacOS: Join: waiting",
    "w": 690,
    "x": 2406,
-   "y": 3052
+   "y": 5844
   },
   "mac.settings.library.dc.html": {
    "h": 600,
@@ -2064,7 +2064,7 @@
    "title": "MacOS: Welcome: your libraries",
    "w": 690,
    "x": 4588,
-   "y": 1656
+   "y": 3052
   },
   "mac.welcome.delete-never-synced.dc.html": {
    "h": 600,
@@ -2072,7 +2072,7 @@
    "title": "MacOS: Delete: never synced",
    "w": 690,
    "x": 9208,
-   "y": 1656
+   "y": 3052
   },
   "mac.welcome.remove.dc.html": {
    "h": 600,
@@ -2080,7 +2080,7 @@
    "title": "MacOS: Remove: confirm",
    "w": 690,
    "x": 7668,
-   "y": 1656
+   "y": 3052
   },
   "mac.welcome.remove.failed.dc.html": {
    "h": 600,
@@ -2088,7 +2088,7 @@
    "title": "MacOS: Remove: failed",
    "w": 690,
    "x": 10748,
-   "y": 1656
+   "y": 3052
   },
   "mac.welcome.remove.unsent-changes.dc.html": {
    "h": 600,
@@ -2096,7 +2096,7 @@
    "title": "MacOS: Remove: confirm, unsent changes",
    "w": 690,
    "x": 8438,
-   "y": 1656
+   "y": 3052
   },
   "mac.welcome.remove.removing.dc.html": {
    "h": 600,
@@ -2104,7 +2104,7 @@
    "title": "MacOS: Remove: removing",
    "w": 690,
    "x": 9978,
-   "y": 1656
+   "y": 3052
   },
   "android.settings.list.dc.html": {
    "h": 916,
@@ -2136,7 +2136,7 @@
    "title": "The library did not open",
    "w": 412,
    "x": 984,
-   "y": 5844
+   "y": 11428
   },
   "android.welcome.opening.finding-libraries.dc.html": {
    "h": 916,
@@ -2144,7 +2144,7 @@
    "title": "Finding your libraries",
    "w": 412,
    "x": 0,
-   "y": 5844
+   "y": 11428
   },
   "android.welcome.opening.start-failed.dc.html": {
    "h": 916,
@@ -2152,7 +2152,7 @@
    "title": "Bae couldn\u2019t start",
    "w": 412,
    "x": 1476,
-   "y": 5844
+   "y": 11428
   },
   "android.welcome.opening.steps.dc.html": {
    "h": 916,
@@ -2160,7 +2160,7 @@
    "title": "Opening, rebuilding indexes",
    "w": 412,
    "x": 492,
-   "y": 5844
+   "y": 11428
   },
   "mac.welcome.opening.finding-libraries.dc.html": {
    "h": 600,
@@ -2168,7 +2168,7 @@
    "title": "MacOS: finding your libraries",
    "w": 900,
    "x": 0,
-   "y": 7240
+   "y": 14220
   },
   "mac.welcome.opening.library-locked.dc.html": {
    "h": 600,
@@ -2176,7 +2176,7 @@
    "title": "MacOS: Library locked",
    "w": 690,
    "x": 1960,
-   "y": 7240
+   "y": 14220
   },
   "mac.welcome.opening.steps.dc.html": {
    "h": 600,
@@ -2184,7 +2184,7 @@
    "title": "MacOS: opening, updating the library",
    "w": 900,
    "x": 980,
-   "y": 7240
+   "y": 14220
   },
   "android.settings.people.dc.html": {
    "h": 916,
@@ -2440,7 +2440,7 @@
    "title": "Reset from cloud?",
    "w": 412,
    "x": 492,
-   "y": 10796
+   "y": 19172
   },
   "android.welcome.reset.offered.dc.html": {
    "h": 916,
@@ -2448,7 +2448,7 @@
    "title": "Reset offered: no Back",
    "w": 412,
    "x": 0,
-   "y": 10796
+   "y": 19172
   },
   "android.welcome.reset.unfinished.dc.html": {
    "h": 916,
@@ -2456,7 +2456,7 @@
    "title": "Finish resetting",
    "w": 412,
    "x": 1476,
-   "y": 10796
+   "y": 19172
   },
   "android.welcome.opening.resetting.dc.html": {
    "h": 916,
@@ -2464,7 +2464,7 @@
    "title": "Resetting",
    "w": 412,
    "x": 984,
-   "y": 10796
+   "y": 19172
   },
   "mac.welcome.reset.failed.dc.html": {
    "h": 600,
@@ -2472,7 +2472,7 @@
    "title": "MacOS: reset failed",
    "w": 690,
    "x": 2940,
-   "y": 12192
+   "y": 21964
   },
   "mac.welcome.reset.offered.dc.html": {
    "h": 600,
@@ -2480,7 +2480,7 @@
    "title": "MacOS: Reset offered",
    "w": 690,
    "x": 0,
-   "y": 12192
+   "y": 21964
   },
   "mac.welcome.reset.unfinished.dc.html": {
    "h": 600,
@@ -2488,7 +2488,7 @@
    "title": "MacOS: finish resetting",
    "w": 690,
    "x": 3920,
-   "y": 12192
+   "y": 21964
   },
   "mac.welcome.reset.unfinished-failed.dc.html": {
    "h": 600,
@@ -2496,7 +2496,7 @@
    "title": "MacOS: finishing the reset failed",
    "w": 690,
    "x": 4900,
-   "y": 12192
+   "y": 21964
   },
   "mac.welcome.reset.unfinished-sign-in-refused.dc.html": {
    "h": 600,
@@ -2504,7 +2504,7 @@
    "title": "MacOS: finishing the reset needs a sign-in",
    "w": 690,
    "x": 5880,
-   "y": 12192
+   "y": 21964
   },
   "mac.welcome.opening.resetting.dc.html": {
    "h": 600,
@@ -2512,7 +2512,7 @@
    "title": "MacOS: resetting",
    "w": 900,
    "x": 1960,
-   "y": 12192
+   "y": 21964
   },
   "android.settings.restore-code.printed.dc.html": {
    "h": 792,
@@ -2888,7 +2888,7 @@
    "title": "Welcome: your libraries",
    "w": 412,
    "x": 0,
-   "y": 1656
+   "y": 3052
   },
   "android.welcome.remove.dc.html": {
    "h": 916,
@@ -2896,7 +2896,7 @@
    "title": "Remove: confirm",
    "w": 412,
    "x": 1968,
-   "y": 1656
+   "y": 3052
   },
   "android.welcome.remove.failed.dc.html": {
    "h": 916,
@@ -2904,7 +2904,7 @@
    "title": "Remove: failed",
    "w": 412,
    "x": 3444,
-   "y": 1656
+   "y": 3052
   },
   "android.welcome.remove.unsent-changes.dc.html": {
    "h": 916,
@@ -2912,7 +2912,7 @@
    "title": "Remove: confirm, unsent changes",
    "w": 412,
    "x": 2460,
-   "y": 1656
+   "y": 3052
   },
   "android.welcome.remove.removing.dc.html": {
    "h": 916,
@@ -2920,7 +2920,7 @@
    "title": "Remove: removing",
    "w": 412,
    "x": 2952,
-   "y": 1656
+   "y": 3052
   },
   "android.welcome.libraries.none.dc.html": {
    "page": "welcome",
@@ -3168,7 +3168,7 @@
    "title": "Welcome: a library\u2019s menu",
    "w": 412,
    "x": 492,
-   "y": 1656
+   "y": 3052
   },
   "android.welcome.library-details.dc.html": {
    "h": 916,
@@ -3176,7 +3176,7 @@
    "title": "Welcome: a library\u2019s details",
    "w": 412,
    "x": 984,
-   "y": 1656
+   "y": 3052
   },
   "android.welcome.add-library.dc.html": {
    "h": 916,
@@ -3184,7 +3184,7 @@
    "title": "Welcome: add library",
    "w": 412,
    "x": 3936,
-   "y": 1656
+   "y": 3052
   },
   "android.welcome.library-details.unsent-changes.dc.html": {
    "h": 916,
@@ -3192,7 +3192,7 @@
    "title": "Welcome: a library\u2019s details, unsent changes",
    "w": 412,
    "x": 1476,
-   "y": 1656
+   "y": 3052
   },
   "mac.welcome.library-menu.dc.html": {
    "h": 600,
@@ -3200,7 +3200,7 @@
    "title": "MacOS: Welcome: a library\u2019s menu",
    "w": 690,
    "x": 5358,
-   "y": 1656
+   "y": 3052
   },
   "mac.welcome.library-details.dc.html": {
    "h": 680,
@@ -3208,7 +3208,7 @@
    "title": "MacOS: Welcome: a library\u2019s details",
    "w": 690,
    "x": 6128,
-   "y": 1656
+   "y": 3052
   },
   "mac.welcome.library-details.unsent-changes.dc.html": {
    "h": 680,
@@ -3216,7 +3216,7 @@
    "title": "MacOS: Welcome: a library\u2019s details, unsent changes",
    "w": 690,
    "x": 6898,
-   "y": 1656
+   "y": 3052
   },
   "mac.welcome.add-library.dc.html": {
    "h": 600,
@@ -3224,7 +3224,7 @@
    "title": "MacOS: Welcome: add library",
    "w": 690,
    "x": 11518,
-   "y": 1656
+   "y": 3052
   },
   "mac.activity.panel.problem-open.dc.html": {
    "h": 760,
@@ -3264,7 +3264,7 @@
    "title": "MacOS: Reset from cloud: confirm",
    "w": 690,
    "x": 980,
-   "y": 12192
+   "y": 21964
   },
   "android.settings.playback.receiver-menu.dc.html": {
    "h": 916,
@@ -3520,7 +3520,7 @@
    "title": "MacOS: Create: your name",
    "w": 690,
    "x": 0,
-   "y": 13272
+   "y": 23044
   },
   "android.welcome.libraries.saved-codes.dc.html": {
    "h": 916,
@@ -3528,7 +3528,7 @@
    "title": "Welcome: saved restore codes",
    "w": 412,
    "x": 0,
-   "y": 14240
+   "y": 24012
   },
   "android.welcome.saved-code.delete.dc.html": {
    "h": 916,
@@ -3536,7 +3536,7 @@
    "title": "Welcome: delete a saved restore code",
    "w": 412,
    "x": 492,
-   "y": 14240
+   "y": 24012
   },
   "mac.welcome.libraries.saved-codes.dc.html": {
    "h": 600,
@@ -3544,7 +3544,7 @@
    "title": "MacOS: Welcome: saved restore codes",
    "w": 690,
    "x": 984,
-   "y": 14240
+   "y": 24012
   },
   "mac.welcome.saved-code.delete.dc.html": {
    "h": 600,
@@ -3552,7 +3552,7 @@
    "title": "MacOS: Welcome: delete a saved restore code",
    "w": 690,
    "x": 1754,
-   "y": 14240
+   "y": 24012
   },
   "mac.settings.sync.setup-undone.dc.html": {
    "h": 600,
@@ -3616,7 +3616,7 @@
    "title": "MacOS: Welcome: a library failed to open",
    "w": 690,
    "x": 4588,
-   "y": 2376
+   "y": 3772
   },
   "android.playback.queue.dragging.dc.html": {
    "h": 916,
@@ -3632,7 +3632,7 @@
    "title": "MacOS: Welcome: a library that cannot be read",
    "w": 690,
    "x": 0,
-   "y": 15556
+   "y": 26724
   },
   "android.welcome.libraries.unreadable.dc.html": {
    "h": 916,
@@ -3640,7 +3640,7 @@
    "title": "Welcome: a library that cannot be read",
    "w": 412,
    "x": 786,
-   "y": 15556
+   "y": 26724
   },
   "mac.album.record-sides.dc.html": {
    "h": 1100,
@@ -3888,7 +3888,7 @@
    "title": "MacOS: Welcome: an unfinished join that cannot be read",
    "w": 690,
    "x": 1802,
-   "y": 15556
+   "y": 26724
   },
   "mac.welcome.libraries.discard-join.dc.html": {
    "h": 600,
@@ -3896,7 +3896,7 @@
    "title": "MacOS: Welcome: discard an unfinished join that cannot be read",
    "w": 690,
    "x": 2588,
-   "y": 15556
+   "y": 26724
   },
   "android.welcome.libraries.damaged-join.dc.html": {
    "h": 916,
@@ -3904,7 +3904,7 @@
    "title": "Welcome: an unfinished join that cannot be read",
    "w": 412,
    "x": 3374,
-   "y": 15556
+   "y": 26724
   },
   "android.welcome.libraries.discard-join.dc.html": {
    "h": 916,
@@ -3912,7 +3912,7 @@
    "title": "Welcome: discard an unfinished join that cannot be read",
    "w": 412,
    "x": 3882,
-   "y": 15556
+   "y": 26724
   },
   "mac.welcome.opening.uncounted.dc.html": {
    "h": 600,
@@ -3920,7 +3920,7 @@
    "title": "MacOS: opening: a step that counts nothing",
    "w": 900,
    "x": 4390,
-   "y": 15556
+   "y": 26724
   },
   "android.welcome.opening.uncounted.dc.html": {
    "h": 916,
@@ -3928,7 +3928,7 @@
    "title": "Opening: a step that counts nothing",
    "w": 412,
    "x": 5386,
-   "y": 15556
+   "y": 26724
   },
   "all.settings.sync.states-table.dc.html": {
    "h": 2098,
@@ -4232,7 +4232,7 @@
    "title": "The library's data is damaged",
    "w": 412,
    "x": 1968,
-   "y": 5844
+   "y": 11428
   },
   "mac.playback.queue.track-removed.dc.html": {
    "h": 760,
@@ -4609,6 +4609,278 @@
    "w": 1400,
    "x": 7916,
    "y": 4700
+  },
+  "ios.welcome.libraries.unreadable.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: a library that cannot be read",
+   "w": 402,
+   "x": 786,
+   "y": 28120
+  },
+  "ios.welcome.libraries.damaged-join.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: an unfinished join that cannot be read",
+   "w": 402,
+   "x": 3374,
+   "y": 28120
+  },
+  "ios.welcome.libraries.discard-join.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: discard an unfinished join that cannot be read",
+   "w": 402,
+   "x": 3882,
+   "y": 28120
+  },
+  "ios.welcome.opening.uncounted.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Opening: a step that counts nothing",
+   "w": 402,
+   "x": 5386,
+   "y": 28120
+  },
+  "ios.welcome.libraries.saved-codes.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: saved restore codes",
+   "w": 402,
+   "x": 0,
+   "y": 25408
+  },
+  "ios.welcome.saved-code.delete.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: delete a saved restore code",
+   "w": 402,
+   "x": 492,
+   "y": 25408
+  },
+  "ios.welcome.reset.confirm.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Reset from cloud?",
+   "w": 402,
+   "x": 492,
+   "y": 20568
+  },
+  "ios.welcome.reset.offered.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Reset offered: no Back",
+   "w": 402,
+   "x": 0,
+   "y": 20568
+  },
+  "ios.welcome.reset.unfinished.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Finish resetting",
+   "w": 402,
+   "x": 1476,
+   "y": 20568
+  },
+  "ios.welcome.opening.resetting.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Resetting",
+   "w": 402,
+   "x": 984,
+   "y": 20568
+  },
+  "ios.welcome.add-code.entering.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Enter code",
+   "w": 402,
+   "x": 0,
+   "y": 16696
+  },
+  "ios.welcome.add-code.adding.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Adding this device",
+   "w": 402,
+   "x": 1476,
+   "y": 16696
+  },
+  "ios.welcome.add-code.s3-key-needed.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "The code read, S3 key needed",
+   "w": 402,
+   "x": 984,
+   "y": 16696
+  },
+  "ios.welcome.add-code.scanning.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Scanning a code",
+   "w": 402,
+   "x": 492,
+   "y": 16696
+  },
+  "ios.welcome.opening.failed.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "The library did not open",
+   "w": 402,
+   "x": 984,
+   "y": 12824
+  },
+  "ios.welcome.opening.finding-libraries.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Finding your libraries",
+   "w": 402,
+   "x": 0,
+   "y": 12824
+  },
+  "ios.welcome.opening.start-failed.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Bae couldn\u2019t start",
+   "w": 402,
+   "x": 1476,
+   "y": 12824
+  },
+  "ios.welcome.opening.steps.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Opening, rebuilding indexes",
+   "w": 402,
+   "x": 492,
+   "y": 12824
+  },
+  "ios.welcome.opening.damaged.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "The library's data is damaged",
+   "w": 402,
+   "x": 1968,
+   "y": 12824
+  },
+  "ios.welcome.add-this-device.ended.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Add this device: code ended",
+   "w": 402,
+   "x": 492,
+   "y": 10032
+  },
+  "ios.welcome.add-this-device.waiting.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Add this device: waiting",
+   "w": 402,
+   "x": 0,
+   "y": 10032
+  },
+  "ios.welcome.join.ended.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Join: invite ended",
+   "w": 402,
+   "x": 984,
+   "y": 7240
+  },
+  "ios.welcome.join.name.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Join: your name",
+   "w": 402,
+   "x": 0,
+   "y": 7240
+  },
+  "ios.welcome.join.waiting.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Join: waiting",
+   "w": 402,
+   "x": 492,
+   "y": 7240
+  },
+  "ios.welcome.libraries.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: your libraries",
+   "w": 402,
+   "x": 0,
+   "y": 4448
+  },
+  "ios.welcome.remove.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Remove: confirm",
+   "w": 402,
+   "x": 1968,
+   "y": 4448
+  },
+  "ios.welcome.remove.failed.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Remove: failed",
+   "w": 402,
+   "x": 3444,
+   "y": 4448
+  },
+  "ios.welcome.remove.unsent-changes.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Remove: confirm, unsent changes",
+   "w": 402,
+   "x": 2460,
+   "y": 4448
+  },
+  "ios.welcome.remove.removing.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Remove: removing",
+   "w": 402,
+   "x": 2952,
+   "y": 4448
+  },
+  "ios.welcome.library-menu.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: a library\u2019s menu",
+   "w": 402,
+   "x": 492,
+   "y": 4448
+  },
+  "ios.welcome.library-details.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: a library\u2019s details",
+   "w": 402,
+   "x": 984,
+   "y": 4448
+  },
+  "ios.welcome.add-library.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: add library",
+   "w": 402,
+   "x": 3936,
+   "y": 4448
+  },
+  "ios.welcome.library-details.unsent-changes.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: a library\u2019s details, unsent changes",
+   "w": 402,
+   "x": 1476,
+   "y": 4448
+  },
+  "ios.welcome.libraries.none.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Welcome: a new device",
+   "w": 402,
+   "x": 0,
+   "y": 1656
   }
  },
  "createdOnFiles": {
@@ -4773,7 +5045,16 @@
   "code-unplayable-tiles",
   "code-long-catalog",
   "code-identify",
-  "code-identify-records-differ"
+  "code-identify-records-differ",
+  "row-ios-welcome-9",
+  "row-ios-welcome-8",
+  "row-ios-welcome-7",
+  "row-ios-welcome-6",
+  "row-ios-welcome-5",
+  "row-ios-welcome-4",
+  "row-ios-welcome-3",
+  "row-ios-welcome-2",
+  "row-ios-welcome-1"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -4922,7 +5203,7 @@
    "text": "What the code needs for these boards:\n- Both: the welcome's buttons are Scan code and Enter code, and the code says what it is for (spec/bae.md \u00a75.6 \u201cA new phone's first screen\u201d). macOS keeps Create new library beside them. Android has them today as Scan a code and Enter a code (strings.xml onboarding_scan_code, onboarding_enter_code), which drop the \u201ca\u201d, as the spec writes them; macOS shows Join library and Add device, which open the same scan-or-type screen (WelcomeChooseView.swift). bae change, the spec's macOS sentence in the same commit.\n- Android: the welcome screen has no library list (ui/onboarding). With libraries on the device, it gets one: each library\u2019s name, which opens it, and a \u22ee menu with Details\u2026 (a sheet with its last known sync status, colored as in Settings: Synced, or \u201cUnsent changes\u201d when this device holds some; when it last synced; and its provider, account and folder) and Remove\u2026, whose confirm is \u201cRemove \u201c<name>\u201d from this device?\u201d. Its Remove is in the accent, not red: the library stays in the cloud and on the person's other devices, so nothing is lost (red is kept for Delete and Reset this device). With unsent changes the confirm leads with an amber card, a warning sign and \u201cUnsent changes will be lost\u201d, then \u201cThe library will remain in the cloud and on your other devices.\u201d It shows no counts: the catalog\u2019s counted sentences (core.library.removal.unsent_writes and unsent_files) give way to the one line, and the spec\u2019s \u201cthe confirmation counts it\u201d changes with it. The list ends in an Add library row that opens a sheet with Scan code and Enter code, in place of the buttons on the screen. While a removal runs, the row shows its step with a spinner in place of the \u22ee. One that fails shows an alert, \u201cCouldn\u2019t remove \u201c<name>\u201d\u201d, with the error\u2019s line and Cancel and Retry, and the row goes back to its name; the spec\u2019s \u201cA removal that fails says why on the row, with Retry in place of Remove\u201d changes with it. bae change.\n- macOS: the list shows each library\u2019s name, which opens it on a click, and a \u22ef button with Details\u2026 (a popover off the \u22ef with its last known sync status, when it last synced, its provider, account and folder; it closes on a click outside) and Remove\u2026; right-clicking a row shows the same two. An Add library\u2026 button under the list opens a menu of Create new library\u2026, Scan code\u2026 and Enter code\u2026. While a removal runs, the row shows its step with a spinner in place of the \u22ef; one that fails shows an alert, \u201cCouldn\u2019t remove \u201c<name>\u201d\u201d, with the error\u2019s line and Retry and Cancel. With unsent changes the confirm shows the amber \u201cUnsent changes will be lost\u201d card. Remove is the default button, in the accent, not red, since nothing leaves the cloud. Today the rows have Open and Remove buttons and a second line (LocalLibrariesSection.swift), and a failed removal shows a callout above the list (RemovalErrorCallout, WelcomeChooseView.swift). bae change.\n- macOS: \u201cRemove \u201c<name>\u201d from this Mac?\u201d / \u201cThe library will remain in the cloud and on your other devices.\u201d Today \u201cRemove this library from this Mac?\u201d (LibrarySettingsTab.swift:133) and \u201cThis Mac leaves the library, then its copy is deleted. Removing needs a connection to your storage. \u2026\u201d (LibraryRemovalConfirmation.swift:22). bae change.\n- Joining from an invite: after the code reads, the person types their name (empty field, placeholder \u201cAppears on your profile, ratings and playlists\u201d), then waits on the code: \u201cTell <inviter> this code\u201d, the code, and a spinner with \u201cWaiting for <inviter> to let you in\u2026\u201d. No expiry, no countdown, no Check now: it checks every 5 seconds on its own while the screen is open, and on the doubling waits when it isn't. Today the name comes from the invite and the person types none, and the waiting screen shows the number, until when it waits, the next check and Check now (OnboardingScreen.kt:321, BootstrapCodeView.swift). The inviter's name needs the invite to carry it. coven change, then bae (the People note).\n- Invite ended: one screen, \u201cThis invite has ended. Ask <inviter> for a new one.\u201d, for a decline, a cancel, an expiry, or the inviting device gone. It shows when the waiting device finds the ended marker where its request was, or loses access to the storage: the decline takes the sharing back in the same pass, so access can go before the marker is read. Today a permission error reaches the app as it is (coven spec \u00a713.2: \u201cProvider permission errors reach the app, even when they come from access being taken back\u201d), and the ended text lists every cause (strings.xml onboarding_invite_ended). coven change (a join whose storage access is gone ends as an ended invite does), then bae.\n- Adding this device (a pairing code, scanned or typed on the welcome): \u201cCheck that your other device shows this code\u201d with \u201cThen add this device there.\u201d under it, the code, a spinner and \u201cWaiting for your other device\u2026\u201d, no Check now: it checks every 5 seconds while open. Declined, closed on the other device or lost access: \u201cThis code has ended. Open Add device on your other device for a new one.\u201d Today Welcome's Add device takes a restore code.\n- Android\u2019s new device: the sheep and \u201cbae\u201d centered in the space above the buttons, with \u201cYour music, everywhere\u201d under them, as on the Mac.\n- Both: the sheep and the word bob separately on Welcome, with the glow behind the sheep, as the design system\u2019s Logo section says, and stops with reduced motion.\n- Both: \u201cYour music, everywhere\u201d under the logo, in place of \u201cGet started with your music library.\u201d\n- macOS: one layout for the buttons, with or without libraries: Create new library on top as the default button, then Scan code and Enter code side by side under it, the three 240 wide. On a new Mac the logo and the buttons sit centered in the window. Today a new Mac stacks the three, each 240 wide (firstRunActions, WelcomeChooseView.swift:220), and with libraries they're a row of small buttons (populatedActions, :240).",
    "w": 420,
    "x": 12748,
-   "y": 1656
+   "y": 3052
   },
   "composers-today": {
    "fill": "blue",
@@ -4990,7 +5271,7 @@
   "row-code-android": {
    "page": "welcome",
    "x": 0,
-   "y": 8080,
+   "y": 15060,
    "text": "Entering a code: Android",
    "kind": "title1",
    "w": 240,
@@ -4999,7 +5280,7 @@
   "row-code-mac": {
    "page": "welcome",
    "x": 0,
-   "y": 9476,
+   "y": 17852,
    "text": "Entering a code: macOS",
    "kind": "title1",
    "w": 240,
@@ -5012,7 +5293,7 @@
    "text": "What looks unintended:\n- A half-typed code shows \u201cSomething went wrong with your settings.\u201d while you type.\n- After a menu-opened Join or Restore, Back and a failed open land on that screen with the failure hidden.",
    "w": 460,
    "x": 5880,
-   "y": 9716
+   "y": 18092
   },
   "row-composers-android": {
    "kind": "title1",
@@ -5404,7 +5685,7 @@
   "row-open-android": {
    "page": "welcome",
    "x": 0,
-   "y": 5604,
+   "y": 11188,
    "text": "Opening: Android",
    "kind": "title1",
    "w": 240,
@@ -5417,12 +5698,12 @@
    "text": "What looks unintended:\n- A library that won't open leaves Android on this screen with no button: no way to other libraries or to restore.\n- Android has no way to create a library.\n- A step with nothing to count draws an empty bar, both apps.",
    "w": 460,
    "x": 1968,
-   "y": 5844
+   "y": 11428
   },
   "row-open-mac": {
    "page": "welcome",
    "x": 0,
-   "y": 7000,
+   "y": 13980,
    "text": "Opening: macOS",
    "kind": "title1",
    "w": 240,
@@ -5467,7 +5748,7 @@
   "row-reset-android": {
    "page": "welcome",
    "x": 0,
-   "y": 10556,
+   "y": 18932,
    "text": "Resetting this device: Android",
    "kind": "title1",
    "w": 240,
@@ -5480,12 +5761,12 @@
    "text": "What looks unintended:\n- Reset offered has no Cancel and no Back.\n- Reset is started inside a tap with nothing catching a refused library id.",
    "w": 460,
    "x": 1968,
-   "y": 10796
+   "y": 19172
   },
   "row-reset-mac": {
    "page": "welcome",
    "x": 0,
-   "y": 11952,
+   "y": 21724,
    "text": "Resetting this device: macOS",
    "kind": "title1",
    "w": 240,
@@ -5678,7 +5959,7 @@
    "text": "Your libraries and removing one",
    "w": 240,
    "x": 0,
-   "y": 1416
+   "y": 2812
   },
   "row-welcome-add": {
    "kind": "title1",
@@ -5687,7 +5968,7 @@
    "text": "Adding this device from another of yours",
    "w": 240,
    "x": 0,
-   "y": 4208
+   "y": 8396
   },
   "row-welcome-join": {
    "kind": "title1",
@@ -5696,7 +5977,7 @@
    "text": "Joining from an invite",
    "w": 240,
    "x": 0,
-   "y": 2812
+   "y": 5604
   },
   "search-today": {
    "fill": "blue",
@@ -5767,7 +6048,7 @@
    "text": "Removing and deleting:\nneither asks for device authentication. A library that was never synced offers Delete instead of Remove, on Android and macOS.",
    "w": 380,
    "x": 12288,
-   "y": 1656
+   "y": 3052
   },
   "work-folder-name": {
    "fill": "blue",
@@ -5865,7 +6146,7 @@
    "text": "The removing row\u2019s second line is the step the removal is on, from core\u2019s catalog (core.library.closing_step.*):\n- Stopping playback\u2026\n- Stopping sync\u2026\n- Finishing background work\u2026\n- Closing the library\u2026\n- Leaving the library\u2026\n- Deleting this device\u2019s files\u2026\nA library that has to open first, to count what it hasn\u2019t sent, can show (core.library.open_step.*):\n- Updating the library\u2026\n- Rebuilding the library\u2019s indexes\u2026\nIf the removal fails, the alert\u2019s text is the error\u2019s own line from core (core.error.category.*), such as \u201cCouldn\u2019t reach the cloud. Check your connection and try again.\u201d",
    "w": 412,
    "x": 2952,
-   "y": 2612
+   "y": 5404
   },
   "activity-progress": {
    "fill": "blue",
@@ -5937,7 +6218,7 @@
   "row-welcome-create": {
    "page": "welcome",
    "x": 0,
-   "y": 13032,
+   "y": 22804,
    "text": "Creating a library",
    "kind": "title1",
    "w": 240,
@@ -5949,12 +6230,12 @@
    "text": "What the code needs for this board:\n- Create new library\u2026 (the first-run button and the Add library menu, both with the ellipsis now) opens this step before anything is created: \u201cStart a new library\u201d, Your name (placeholder \u201cAppears on your profile, ratings and playlists\u201d), Cancel and Create, as joining asks (MacJoinName). Today Create starts at once with nothing asked (WelcomeChooseView.swift:274-296). bae change.\n- Create makes the library and the creator's profile with that name in one go: create_library takes the name (bae-bridge/src/host.rs:557 takes only the library's name, generated when none). Every member then has a name, so an invite reads the profile's name with no case for a missing one. bae change.\n- Create stays dimmed while the name is blank. Then the creating steps, as today.\n- Android has no Create, and gets none: a phone can't import music, so it joins a library a Mac made (decisions.md, 2026-11-11).\nEvery locale.",
    "w": 420,
    "x": 770,
-   "y": 13272
+   "y": 23044
   },
   "row-saved-codes": {
    "page": "welcome",
    "x": 0,
-   "y": 14100,
+   "y": 23872,
    "text": "Saved restore codes",
    "kind": "title1",
    "w": 240,
@@ -5965,7 +6246,7 @@
    "size": 24,
    "w": 460,
    "x": 2524,
-   "y": 14240,
+   "y": 24012,
    "text": "These boards (built in 17b9b0a3b):\n- Both: the restore codes saved for libraries not on this device show on Welcome under Your libraries, one row each: the library's name over its provider and account; a code bae can't read says \u201cRestore code can\u2019t be used\u201d over why and the library id. Each row ends in a \u22ef / \u22ee menu with Delete\u2026, which asks first. The Mac's section is \u201cSaved in iCloud Keychain\u201d, with its line under the box.\n- macOS: Restore is a button on the row. Android: tapping the row restores, as its note says."
   },
   "row-sync-more": {
@@ -5983,7 +6264,7 @@
    "text": "What the code needs for these boards:\n- An unfinished join whose saved state cannot be read: its row, titled \"Unfinished join that cannot be read\" with the library\u2019s id under it, and Discard\u2026, which asks first and then discards it (coven discard_unfinished_installation) and lists the libraries again. An unfinished restore is the same with \"Unfinished restore that cannot be read\" and \"Discard the unfinished restore?\". Today coven\u2019s listing fails naming the store and the apps show nothing. bae change, every locale.\n- Android: a library that failed to open shows Could not open under its row, with Details and Reset from cloud\u2026, as the Mac\u2019s list does.",
    "w": 420,
    "x": 5894,
-   "y": 15556
+   "y": 26724
   },
   "row-play-pin-android": {
    "kind": "title1",
@@ -6156,6 +6437,87 @@
    "w": 720,
    "x": 0,
    "y": -520
+  },
+  "row-ios-welcome-9": {
+   "x": 0,
+   "y": 27880,
+   "text": "Libraries that cannot be read: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 5788,
+   "page": "welcome"
+  },
+  "row-ios-welcome-8": {
+   "x": 0,
+   "y": 25168,
+   "text": "Saved restore codes: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 894,
+   "page": "welcome"
+  },
+  "row-ios-welcome-7": {
+   "x": 0,
+   "y": 20328,
+   "text": "Resetting this device: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1878,
+   "page": "welcome"
+  },
+  "row-ios-welcome-6": {
+   "x": 0,
+   "y": 16456,
+   "text": "Entering a code: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1878,
+   "page": "welcome"
+  },
+  "row-ios-welcome-5": {
+   "x": 0,
+   "y": 12584,
+   "text": "Opening: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 2370,
+   "page": "welcome"
+  },
+  "row-ios-welcome-4": {
+   "x": 0,
+   "y": 9792,
+   "text": "Adding this device from another of yours: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 894,
+   "page": "welcome"
+  },
+  "row-ios-welcome-3": {
+   "x": 0,
+   "y": 7000,
+   "text": "Joining from an invite: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1386,
+   "page": "welcome"
+  },
+  "row-ios-welcome-2": {
+   "x": 0,
+   "y": 4208,
+   "text": "Your libraries and removing one: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 4338,
+   "page": "welcome"
+  },
+  "row-ios-welcome-1": {
+   "x": 0,
+   "y": 1416,
+   "text": "A new device: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 402,
+   "page": "welcome"
   }
  },
  "order": [
@@ -6709,7 +7071,41 @@
   "mac.playback.cast-pin.pairing.dc.html",
   "mac.playback.cast-pin.refused.dc.html",
   "mac.playback.cast-pin.pairing-lost.dc.html",
-  "all.playback.cast-pin.words-table.dc.html"
+  "all.playback.cast-pin.words-table.dc.html",
+  "ios.welcome.add-code.adding.dc.html",
+  "ios.welcome.add-code.entering.dc.html",
+  "ios.welcome.add-code.s3-key-needed.dc.html",
+  "ios.welcome.add-code.scanning.dc.html",
+  "ios.welcome.add-library.dc.html",
+  "ios.welcome.add-this-device.ended.dc.html",
+  "ios.welcome.add-this-device.waiting.dc.html",
+  "ios.welcome.join.ended.dc.html",
+  "ios.welcome.join.name.dc.html",
+  "ios.welcome.join.waiting.dc.html",
+  "ios.welcome.libraries.damaged-join.dc.html",
+  "ios.welcome.libraries.dc.html",
+  "ios.welcome.libraries.discard-join.dc.html",
+  "ios.welcome.libraries.none.dc.html",
+  "ios.welcome.libraries.saved-codes.dc.html",
+  "ios.welcome.libraries.unreadable.dc.html",
+  "ios.welcome.library-details.dc.html",
+  "ios.welcome.library-details.unsent-changes.dc.html",
+  "ios.welcome.library-menu.dc.html",
+  "ios.welcome.opening.damaged.dc.html",
+  "ios.welcome.opening.failed.dc.html",
+  "ios.welcome.opening.finding-libraries.dc.html",
+  "ios.welcome.opening.resetting.dc.html",
+  "ios.welcome.opening.start-failed.dc.html",
+  "ios.welcome.opening.steps.dc.html",
+  "ios.welcome.opening.uncounted.dc.html",
+  "ios.welcome.remove.dc.html",
+  "ios.welcome.remove.failed.dc.html",
+  "ios.welcome.remove.removing.dc.html",
+  "ios.welcome.remove.unsent-changes.dc.html",
+  "ios.welcome.reset.confirm.dc.html",
+  "ios.welcome.reset.offered.dc.html",
+  "ios.welcome.reset.unfinished.dc.html",
+  "ios.welcome.saved-code.delete.dc.html"
  ],
  "pages": [
   {

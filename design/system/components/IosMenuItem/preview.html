@@ -1,0 +1,19 @@
+<!-- @dsCard section="iOS" group="Menus" height=380 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosMenuItem</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Default', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, null, 'Copy invite')))),
+    W('Icon', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { icon: 'copy' }, 'Copy invite')))),
+    W('Checked', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { check: true }, 'Copy invite')))),
+    W('Destructive', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { destructive: true }, 'Copy invite'))))));
+</script>
+</body>
+</html>

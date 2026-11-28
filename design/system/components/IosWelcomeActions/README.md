@@ -1,0 +1,5 @@
+# IosWelcomeActions
+
+The welcome screen's two ways into a library, each a large button across the screen: Scan code, filled, and Enter code, plain words in the accent, so one button has colour. `IosWelcomeHome` draws it on an iPhone that has no library yet.
+
+**In the code:** iOS: none yet.
