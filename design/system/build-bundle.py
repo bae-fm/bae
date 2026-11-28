@@ -3,9 +3,10 @@
 
 The design system's format takes one classic script, components/bundle.js. Its
 sources are in components/src/, one folder for what every platform shares and
-one for each platform's components: shared/, mac/ and android/, read in
-that order and, in each, in file-name order, as one function that this script
-opens and closes. Each folder's 99-export.js registers that folder's components
+one for each platform's components: shared/, mac/ and android/. Each file is
+named for its area (40-library.js), and the files are read area by area in
+file-name order, an area's files in the order shared, mac, android, as one
+function that this script opens and closes. Each folder's 99-export.js registers that folder's components
 on window.Bae, and a platform's folder registers only components named for the
 platform (Mac..., Android...). Line 1 of the result is the header the
 format reads: the namespace and the components, in the order groups.json lists
@@ -18,7 +19,8 @@ from assets/Logos go in as data URIs with the size of each one's viewBox,
 along with assets/Logos/forms.json, and each drawing of assets/Symbols goes in
 as its viewBox and paths, so the bundle needs no files beside it.
 The style sheet's parts are in the same folders, joined in the same order, which
-is the order of the cascade.
+is the order of the cascade: an area's rules come after every earlier area's,
+and a platform's rules for an area after the shared ones.
 
 Usage: build-bundle.py [components-dir]   (default: components beside this file)
 """
@@ -72,11 +74,13 @@ FOLDERS = {"shared": None, "mac": "Mac", "android": "Android"}
 
 
 def parts(suffix):
-    """The source files that end in <suffix>, folder by folder in FOLDERS' order."""
+    """The source files that end in <suffix>, by file name, and for one name in FOLDERS' order."""
     stray = sorted(path.name for path in (components / "src").iterdir() if path.name not in FOLDERS)
     if stray:
         sys.exit(f"{components / 'src'} holds {', '.join(stray)}; each source goes in one of {', '.join(FOLDERS)}")
-    return [path for folder in FOLDERS for path in sorted((components / "src" / folder).glob("*" + suffix))]
+    folders = list(FOLDERS)
+    found = [path for folder in FOLDERS for path in (components / "src" / folder).glob("*" + suffix)]
+    return sorted(found, key=lambda path: (path.name, folders.index(path.parent.name)))
 
 
 sources = parts(".js")

@@ -9,8 +9,8 @@
 // "React", source + ...)`. A component preview holds inline classic scripts,
 // which the browser runs as they stand. The .js files in the folders of
 // design/system/components/src are the parts of bundle.js
-// (design/system/build-bundle.py joins them, folder by folder in FOLDERS' order
-// and in file-name order in each, into one function in one classic script), so
+// (design/system/build-bundle.py joins them by file name, and for one name in
+// FOLDERS' order, into one function in one classic script), so
 // a change to one parses the whole bundle.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -75,12 +75,17 @@ function parseHtml(file) {
 
 // bundle.js as build-bundle.py writes it, less its header and the data URIs.
 function parseBundle() {
-  const names = FOLDERS.filter((folder) => existsSync(join(SOURCES, folder))).flatMap((folder) =>
-    readdirSync(join(SOURCES, folder))
-      .filter((name) => name.endsWith(".js"))
-      .sort()
-      .map((name) => join(folder, name)),
-  );
+  const names = FOLDERS.filter((folder) => existsSync(join(SOURCES, folder)))
+    .flatMap((folder) =>
+      readdirSync(join(SOURCES, folder))
+        .filter((name) => name.endsWith(".js"))
+        .map((name) => join(folder, name)),
+    )
+    .sort((a, b) => {
+      const [fa, na] = a.split("/");
+      const [fb, nb] = b.split("/");
+      return na < nb ? -1 : na > nb ? 1 : FOLDERS.indexOf(fa) - FOLDERS.indexOf(fb);
+    });
   const parts = ["(function () {\n"]
     .concat(names.map((name) => readFileSync(join(SOURCES, name), "utf8").replace(/@@[\w.-]+@@/g, "A")))
     .concat(["})();\n"]);
