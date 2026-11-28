@@ -158,7 +158,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
      finishes, the card closes around the album's cover and text. */
   .ms-frame{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:88px;box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);opacity:0;transition:opacity .35s,left .6s cubic-bezier(.2,.8,.25,1),top .6s cubic-bezier(.2,.8,.25,1),width .6s cubic-bezier(.2,.8,.25,1),height .6s cubic-bezier(.2,.8,.25,1),border-radius .6s;}
   .match-scene.ms-scanning .ms-frame,.match-scene.ms-has-card .ms-frame{opacity:1;}
-  .match-scene.ms-done .ms-frame{border-radius:16px;}
+  @media(min-width:861px){.match-scene.ms-done .ms-frame{border-radius:16px;}}
   /* The finished album keeps the folder it came from above its card, at the
      folder's own size, with an arrow in the middle from the folder down to the
      card. */
@@ -184,7 +184,9 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-ht .ms-more{max-height:0;overflow:hidden;opacity:0;font-size:13px;color:var(--text-tertiary);transition:max-height .6s cubic-bezier(.2,.8,.25,1),opacity .5s;}
   .match-scene.ms-done .ms-year{opacity:1;}
   .match-scene.ms-done .ms-ht .ms-more{max-height:20px;opacity:1;}
-  .match-scene.ms-done .ms-card .ms-art{width:84px;height:84px;}
+  /* On wide windows the finished card grows; on narrow ones it keeps its size and
+     only fills in its added lines. */
+  @media(min-width:861px){.match-scene.ms-done .ms-card .ms-art{width:84px;height:84px;}}
   .ms-skel .ms-ht{gap:8px;}
   .ms-sk{display:block;border-radius:4px;background:var(--hairline);animation:ms-pulse 1.4s ease-in-out infinite;}
   .ms-art.ms-sk{border-radius:8px;}
@@ -309,16 +311,20 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
     }
 
     // Moves the album's card to the middle of the scene, 20px above center, with
-    // its folder above it and an arrow between, and draws the card 1.1 times as
-    // large, at the size it grows to: the cover's finished size, and the text with
-    // its added lines.
-    const finishedArt = 84;
-    const finishedScale = 1.1;
+    // its folder above it and an arrow between, at the size it grows to: the
+    // cover's finished size, and the text with its added lines. On wide windows
+    // the card grows: a larger cover, 22px around the cover and text instead of
+    // 12px, and 1.1 times as large. The card takes the folder's width, which the
+    // folder has from the start.
+    const wide = window.matchMedia('(min-width: 861px)');
     const finishedRise = 20;
     const arrowGap = 36;
     const stackBox = root.querySelector<HTMLElement>('.ms-stack')!;
     const arrow = root.querySelector<SVGElement>('.ms-arrow')!;
     function center(card: HTMLElement) {
+      const finishedArt = wide.matches ? 84 : 64;
+      const finishedScale = wide.matches ? 1.1 : 1;
+      const pad = wide.matches ? 22 : 12;
       const head = card.querySelector<HTMLElement>('.ms-head')!;
       const text = head.querySelector<HTMLElement>('.ms-ht')!;
       const more = Array.from(text.querySelectorAll<HTMLElement>('.ms-more'));
@@ -326,16 +332,17 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
       const width = finishedArt + parseFloat(getComputedStyle(head).columnGap) + text.offsetWidth;
       const height = Math.max(finishedArt, textHeight);
       // The card, in the scene's coordinates once it has moved and grown.
-      const cardWidth = finishedScale * (width + 44);
-      const cardHeight = finishedScale * (height + 44);
+      const folderWidth = stackBox.clientWidth - 16;
+      const cardWidth = Math.max(finishedScale * (width + 2 * pad), folderWidth);
+      const cardHeight = finishedScale * (height + 2 * pad);
       const folderHeight = front.offsetHeight;
       const cardLeft = (root.clientWidth - cardWidth) / 2;
       const cardTop = root.clientHeight / 2 - finishedRise - (cardHeight - arrowGap - folderHeight) / 2;
-      const x = cardLeft + 22 * finishedScale - ident.offsetLeft;
-      const y = cardTop - finishedScale * (head.offsetTop - 22) - ident.offsetTop;
+      const x = cardLeft + pad * finishedScale - ident.offsetLeft;
+      const y = cardTop - finishedScale * (head.offsetTop - pad) - ident.offsetTop;
       ident.style.transform = `translate(${x}px, ${y}px) scale(${finishedScale})`;
-      // The card closes to 22px around the cover and text.
-      Object.assign(frame.style, { left: '-22px', top: `${head.offsetTop - 22}px`, width: `${width + 44}px`, height: `${height + 44}px` });
+      // The card closes around the cover and text.
+      Object.assign(frame.style, { left: `${-pad}px`, top: `${head.offsetTop - pad}px`, width: `${cardWidth / finishedScale}px`, height: `${height + 2 * pad}px` });
       // The folder moves straight down to above the card, keeping its size.
       front.style.transform = `translate(-8px, ${cardTop - arrowGap - folderHeight - stackBox.offsetTop}px)`;
       // The arrow runs down between them, in the middle.
