@@ -51,41 +51,6 @@ export default {
     "kloppend per uitgave"
   ],
   libraryText: "Zet de albums die je bezit in één bibliotheek en neem ze overal mee.",
-  cards: [
-    [
-      "Uitgaven, geen mappen",
-      "bae koppelt je muziekmappen aan uitgavemetadata en groepeert verschillende uitgaven van hetzelfde album.",
-      [
-        "Metadata",
-        "Hoes",
-        "Uitgaven"
-      ]
-    ],
-    [
-      "Hele bibliotheek, elk apparaat",
-      "Je cloud bewaart de bibliotheek. Tracks downloaden tijdens het afspelen; vastgezette uitgaven spelen offline.",
-      [
-        "Telefoon en desktop",
-        "Offline"
-      ]
-    ],
-    [
-      "Afspeeldetails",
-      "Albums bewaren details zoals kantwissels en CUE-pregaps.",
-      [
-        "CD-pregaps",
-        "Kantwissels"
-      ]
-    ],
-    [
-      "Jij beheert het",
-      "Je muziek en bestanden blijven van jou.",
-      [
-        "Je bestanden",
-        "Geen lock-in"
-      ]
-    ]
-  ],
   engineEyebrow: "Onder de motorkap",
   engineTitle: [
     "Native apps",

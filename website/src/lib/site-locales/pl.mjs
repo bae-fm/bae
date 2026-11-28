@@ -36,12 +36,6 @@ export default {
   libraryEyebrow: 'Biblioteka',
   libraryTitle: ['Cała kolekcja,', 'dokładna co do wydania'],
   libraryText: 'Zbierz albumy, które posiadasz, w jednej bibliotece i zabierz je ze sobą.',
-  cards: [
-    ['Wydania, nie foldery', 'Wskaż foldery z muzyką, a bae pomoże dopasować każdy z nich do właściwego wydania. Różne wydania tego samego albumu są grupowane razem.', ['Źródła metadanych', 'Okładki', 'Wydania pogrupowane']],
-    ['Cała biblioteka, każde urządzenie', 'Twoja chmura trzyma bibliotekę. Każde urządzenie widzi całość. Utwory pobierają się podczas odtwarzania; przypięte wydania grają offline.', ['Telefon i komputer', 'Przypięcia offline']],
-    ['Szczegóły odtwarzania', 'Albumy zachowują szczegóły odtwarzania: nagrania z winylu i kaset zatrzymują się przy zmianie strony. Arkusze CUE pozwalają odtwarzać CD pregaps.', ['CD pregaps', 'Zmiany strony winylu']],
-    ['Ty kontrolujesz', 'Twoja muzyka zostaje twoja. Twoje pliki zostają tam, gdzie je umieścisz. Ty kontrolujesz bibliotekę.', ['Twoje pliki', 'Bez zamknięcia']],
-  ],
   engineEyebrow: 'Pod spodem',
   engineTitle: ['Natywne aplikacje na', 'każdej platformie'],
   engineText:

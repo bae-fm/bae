@@ -51,41 +51,6 @@ export default {
     "sürüme göre doğru"
   ],
   libraryText: "Sahip olduğun albümleri tek bir kitaplığa koy ve her yere taşı.",
-  cards: [
-    [
-      "Klasör değil, sürüm",
-      "bae müzik klasörlerini sürüm metadatasıyla eşleştirir ve aynı albümün farklı sürümlerini birlikte gösterir.",
-      [
-        "Metadata",
-        "Kapak",
-        "Sürümler"
-      ]
-    ],
-    [
-      "Tüm kitaplık, her cihaz",
-      "Bulutun kitaplığı tutar. Parçalar çalarken indirilir; sabitlenen sürümler çevrimdışı çalar.",
-      [
-        "Telefon ve masaüstü",
-        "Çevrimdışı"
-      ]
-    ],
-    [
-      "Çalma ayrıntıları",
-      "Albümler yüz geçişleri ve CUE pregap gibi çalma ayrıntılarını korur.",
-      [
-        "CD pregap",
-        "Yüz geçişleri"
-      ]
-    ],
-    [
-      "Kontrol sende",
-      "Müziğin ve dosyaların senindir.",
-      [
-        "Dosyaların",
-        "Kilitlenme yok"
-      ]
-    ]
-  ],
   engineEyebrow: "İç yapı",
   engineTitle: [
     "Her platformda",

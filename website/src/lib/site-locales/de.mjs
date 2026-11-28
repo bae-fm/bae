@@ -36,12 +36,6 @@ export default {
   libraryEyebrow: 'Bibliothek',
   libraryTitle: ['Deine ganze Sammlung,', 'releasegenau'],
   libraryText: 'Bringe die Alben, die dir gehören, in eine Bibliothek und nimm sie überall mit.',
-  cards: [
-    ['Veröffentlichungen statt Ordner', 'Zeige bae deine Musikordner, und bae hilft, jeden der richtigen Veröffentlichung zuzuordnen. Verschiedene Veröffentlichungen desselben Albums werden gruppiert.', ['Metadatenquellen', 'Coverbilder', 'Veröffentlichungen gruppiert']],
-    ['Ganze Bibliothek, jedes Gerät', 'Deine Cloud hält die Bibliothek. Jedes Gerät sieht sie vollständig. Titel werden beim Abspielen geladen; angeheftete Veröffentlichungen spielen offline.', ['Telefon und Desktop', 'Offline angeheftet']],
-    ['Wiedergabedetails', 'Alben behalten ihre Wiedergabedetails: Vinyl- und Kassettenaufnahmen pausieren bei Seitenwechseln. CUE-Dateien ermöglichen CD-Pregaps.', ['CD-Pregaps', 'Vinyl-Seitenwechsel']],
-    ['Du kontrollierst sie', 'Deine Musik bleibt deine. Deine Dateien bleiben dort, wo du sie ablegst. Du kontrollierst deine Bibliothek.', ['Deine Dateien', 'Keine Bindung']],
-  ],
   engineEyebrow: 'Unter der Haube',
   engineTitle: ['Native Apps auf', 'jeder Plattform'],
   engineText:

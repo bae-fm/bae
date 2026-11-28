@@ -36,12 +36,6 @@ export default {
   libraryEyebrow: 'Biblioteca',
   libraryTitle: ['Toda a sua coleção,', 'fiel à edição'],
   libraryText: 'Coloque os álbuns que você possui em uma biblioteca e leve-os com você.',
-  cards: [
-    ['Edições, não pastas', 'Aponte para suas pastas de música, e o bae ajuda a combinar cada uma com a edição correta. Edições diferentes do mesmo álbum ficam agrupadas.', ['Fontes de metadados', 'Capas', 'Edições agrupadas']],
-    ['Biblioteca inteira, todos os dispositivos', 'Sua nuvem guarda a biblioteca. Cada dispositivo vê tudo. As faixas baixam ao tocar; itens fixados tocam offline.', ['Celular e desktop', 'Fixados offline']],
-    ['Detalhes de reprodução', 'Os álbuns mantêm detalhes de reprodução: gravações de vinil e fita pausam nas viradas de lado. Folhas CUE permitem tocar pregaps de CDs.', ['Pregaps de CD', 'Viradas de lado do vinil']],
-    ['Você controla', 'Sua música continua sua. Seus arquivos ficam onde você os colocou. Você controla sua biblioteca.', ['Seus arquivos', 'Sem aprisionamento']],
-  ],
   engineEyebrow: 'Por dentro',
   engineTitle: ['Apps nativos em', 'cada plataforma'],
   engineText:

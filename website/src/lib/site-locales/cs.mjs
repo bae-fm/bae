@@ -36,12 +36,6 @@ export default {
   libraryEyebrow: 'Knihovna',
   libraryTitle: ['Celá vaše sbírka,', 'přesná podle vydání'],
   libraryText: 'Dejte alba, která vlastníte, do jedné knihovny a vezměte je kamkoli.',
-  cards: [
-    ['Vydání, ne složky', 'Namiřte bae na své hudební složky a pomůže každou přiřadit ke správnému vydání. Různá vydání stejného alba se seskupí.', ['Zdroje metadat', 'Obaly', 'Seskupená vydání']],
-    ['Celá knihovna, každé zařízení', 'Váš cloud drží knihovnu. Každé zařízení ji vidí celou. Skladby se stahují při přehrávání; připnutá vydání hrají offline.', ['Telefon a počítač', 'Offline připnutí']],
-    ['Detaily přehrávání', 'Alba si drží detaily přehrávání: nahrávky z vinylu a kazet se pozastaví na přechodech stran. CUE soubory umožňují přehrávat CD pregaps.', ['CD pregaps', 'Přechody stran vinylu']],
-    ['Máte kontrolu', 'Vaše hudba zůstává vaše. Vaše soubory zůstávají tam, kam je dáte. Knihovnu ovládáte vy.', ['Vaše soubory', 'Bez uzamčení']],
-  ],
   engineEyebrow: 'Pod kapotou',
   engineTitle: ['Nativní aplikace na', 'každé platformě'],
   engineText:

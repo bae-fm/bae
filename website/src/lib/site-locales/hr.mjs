@@ -36,12 +36,6 @@ export default {
   libraryEyebrow: 'Biblioteka',
   libraryTitle: ['Cijela vaša kolekcija,', 'točna po izdanju'],
   libraryText: 'Stavite albume koje posjedujete u jednu biblioteku i ponesite ih svugdje.',
-  cards: [
-    ['Izdanja, ne mape', 'Usmjerite bae na svoje glazbene mape i pomoći će povezati svaku s pravim izdanjem. Različita izdanja istog albuma grupiraju se zajedno.', ['Izvori metapodataka', 'Omoti', 'Grupirana izdanja']],
-    ['Cijela biblioteka, svaki uređaj', 'Vaš oblak drži biblioteku. Svaki uređaj vidi sve. Pjesme se preuzimaju tijekom reprodukcije; prikvačena izdanja sviraju offline.', ['Telefon i računalo', 'Offline prikvačeno']],
-    ['Detalji reprodukcije', 'Albumi čuvaju detalje reprodukcije: snimke vinila i kazeta pauziraju na prijelazima strana. CUE datoteke omogućuju reprodukciju CD pregaps.', ['CD pregaps', 'Prijelazi strana vinila']],
-    ['Vi kontrolirate', 'Vaša glazba ostaje vaša. Vaše datoteke ostaju gdje ih stavite. Vi kontrolirate biblioteku.', ['Vaše datoteke', 'Bez zaključavanja']],
-  ],
   engineEyebrow: 'Ispod površine',
   engineTitle: ['Nativne aplikacije na', 'svakoj platformi'],
   engineText:

@@ -36,12 +36,6 @@ export default {
   libraryEyebrow: 'Biblioteca',
   libraryTitle: ['Toda tu colección,', 'fiel a cada edición'],
   libraryText: 'Reúne los álbumes que posees en una biblioteca y llévalos contigo.',
-  cards: [
-    ['Ediciones, no carpetas', 'Apunta bae a tus carpetas de música y te ayuda a emparejar cada una con la edición correcta. Distintas ediciones del mismo álbum se agrupan juntas.', ['Fuentes de metadatos', 'Portadas', 'Ediciones agrupadas']],
-    ['Toda la biblioteca, en cada dispositivo', 'Tu nube guarda la biblioteca. Cada dispositivo la ve completa. Las pistas se descargan al reproducirse; los anclajes funcionan sin conexión.', ['Teléfono y escritorio', 'Anclajes sin conexión']],
-    ['Detalles de reproducción', 'Los álbumes conservan sus detalles de reproducción: las grabaciones de vinilo y casete pausan entre caras. Las hojas CUE permiten reproducir pregaps de CD.', ['Pregaps de CD', 'Cambios de cara de vinilo']],
-    ['Tú tienes el control', 'Tu música sigue siendo tuya. Tus archivos se quedan donde los pones. Tú controlas tu biblioteca.', ['Tus archivos', 'Sin encierro']],
-  ],
   engineEyebrow: 'Por dentro',
   engineTitle: ['Apps nativas en', 'cada plataforma'],
   engineText:

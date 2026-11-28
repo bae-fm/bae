@@ -51,41 +51,6 @@ export default {
     "precisa per edizione"
   ],
   libraryText: "Porta gli album che possiedi in una sola libreria e portali con te.",
-  cards: [
-    [
-      "Release, non cartelle",
-      "bae abbina le cartelle musicali ai metadati della release e raggruppa release diverse dello stesso album.",
-      [
-        "Metadati",
-        "Copertina",
-        "Release"
-      ]
-    ],
-    [
-      "Tutta la libreria, ogni dispositivo",
-      "Il tuo cloud conserva la libreria. Le tracce vengono scaricate durante la riproduzione; le release fissate funzionano offline.",
-      [
-        "Telefono e desktop",
-        "Offline"
-      ]
-    ],
-    [
-      "Dettagli di riproduzione",
-      "Gli album conservano dettagli come cambi lato e pregap CUE.",
-      [
-        "Pregap CD",
-        "Cambi lato"
-      ]
-    ],
-    [
-      "Sotto il tuo controllo",
-      "La musica e i file restano tuoi.",
-      [
-        "I tuoi file",
-        "Nessun lock-in"
-      ]
-    ]
-  ],
   engineEyebrow: "Sotto il cofano",
   engineTitle: [
     "App native",

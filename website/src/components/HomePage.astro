@@ -18,6 +18,8 @@ interface Props {
 const { locale } = Astro.props;
 const localeMeta = localeInfo(locale);
 const text = landing[locale] ?? landing.en;
+// The feature rows, in English until a language has its own.
+const rows = text.rows ?? landing.en.rows;
 const href = (path: string) => localizePath(locale, path);
 const localeLinks = LOCALES.map((entry) => ({
   ...entry,
@@ -472,30 +474,33 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     <div class="fcard r">
       <div class="fscene"><MatchScene text={text.matchScene ?? landing.en.matchScene} /></div>
       <div class="ftext">
-        <h3 class="web-title">{text.cards[0][0]}</h3>
-        <p class="web-lead">{text.cards[0][1]}</p>
-        <ul class="checks">{text.cards[0][2].map((item) => <li>{item}</li>)}</ul>
+        <h3 class="web-title">{rows[0].title}</h3>
+        <p class="web-lead">{rows[0].text}</p>
+        {rows[0].list && <ul class="checks">{rows[0].list.map((item) => <li>{item}</li>)}</ul>}
+      </div>
+    </div>
+    <div class="fcard r">
+      <div class="fscene"></div>
+      <div class="ftext">
+        <h3 class="web-title">{rows[1].title}</h3>
+        <p class="web-lead">{rows[1].text}</p>
+        {rows[1].list && <ul class="checks">{rows[1].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
     <div class="fcard r">
       <div class="fscene"><DevicesScene text={text.devicesScene ?? landing.en.devicesScene} /></div>
       <div class="ftext">
-        <h3 class="web-title">{text.cards[1][0]}</h3>
-        <p class="web-lead">{text.cards[1][1]}</p>
+        <h3 class="web-title">{rows[2].title}</h3>
+        <p class="web-lead">{rows[2].text}</p>
+        {rows[2].list && <ul class="checks">{rows[2].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
     <div class="fcard r">
       <div class="fscene"></div>
       <div class="ftext">
-        <h3 class="web-title">{text.cards[2][0]}</h3>
-        <p class="web-lead">{text.cards[2][1]}</p>
-      </div>
-    </div>
-    <div class="fcard r">
-      <div class="fscene"></div>
-      <div class="ftext">
-        <h3 class="web-title">{text.cards[3][0]}</h3>
-        <p class="web-lead">{text.cards[3][1]}</p>
+        <h3 class="web-title">{rows[3].title}</h3>
+        <p class="web-lead">{rows[3].text}</p>
+        {rows[3].list && <ul class="checks">{rows[3].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
   </div>

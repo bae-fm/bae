@@ -36,12 +36,6 @@ export default {
   libraryEyebrow: 'Bibliothèque',
   libraryTitle: ['Toute votre collection,', 'fidèle aux éditions'],
   libraryText: 'Rassemblez les albums que vous possédez dans une bibliothèque, puis emportez-les partout.',
-  cards: [
-    ['Des éditions, pas des dossiers', "Indiquez vos dossiers de musique à bae, qui aide à associer chacun à la bonne édition. Les différentes éditions d'un même album sont regroupées.", ['Sources de métadonnées', 'Pochettes', 'Éditions regroupées']],
-    ['Toute la bibliothèque, sur chaque appareil', "Votre cloud contient la bibliothèque. Chaque appareil la voit en entier. Les pistes se téléchargent à la lecture ; les épingles fonctionnent hors ligne.", ['Téléphone et ordinateur', 'Épingles hors ligne']],
-    ['Détails de lecture', 'Les albums conservent leurs détails de lecture : les enregistrements vinyle et cassette marquent une pause aux changements de face. Les feuilles CUE permettent de lire les pregaps de CD.', ['Pregaps de CD', 'Changements de face vinyle']],
-    ['Vous la contrôlez', 'Votre musique reste à vous. Vos fichiers restent là où vous les mettez. Vous contrôlez votre bibliothèque.', ['Vos fichiers', 'Pas de verrouillage']],
-  ],
   engineEyebrow: 'Sous le capot',
   engineTitle: ['Apps natives sur', 'chaque plateforme'],
   engineText:

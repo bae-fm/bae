@@ -28,13 +28,30 @@ export default {
   cloudStorage: 'Your cloud storage',
   cloudEncrypted: 'encrypted data',
   libraryEyebrow: 'Curated',
-  libraryTitle: ['Your collection,', 'release-accurate'],
+  libraryTitle: ['Your whole collection,', 'release-accurate'],
   libraryText: 'Bring the albums you own into one library, then take them anywhere.',
-  cards: [
-    ['Artists, artwork and credits', 'bae identifies and enriches your collection with:', ['Cover and album art', 'Artist photos and bios', 'Track credits', 'Links to Wikipedia, Discogs and more']],
-    ['Whole library, every device', 'Your cloud holds the library. Every device sees it all. Tracks download as they play; pins play offline.', ['Phone & desktop', 'Offline pins']],
-    ['Playback details', 'Albums keep their playback details: vinyl and cassette recordings pause on side breaks. CUE sheets enable playing pregaps from CDs.', ['CD pregaps', 'Vinyl side breaks']],
-    ['You control it', 'Your music stays yours. Your files stay where you put them. You control your library.', ['Your files', 'No lock-in']],
+  // The feature rows: how bae gets an album's data, what that gives you, where
+  // you can use it and how it plays.
+  rows: [
+    {
+      title: 'Folders to albums',
+      text: 'Point bae at your music folder. bae works out which release each album is and links it to the catalogs that describe it.',
+      list: ['Reads tags, rip logs and Disc IDs', 'Finds the release you have', 'Links to Wikipedia, Discogs and more'],
+    },
+    {
+      title: 'Artists, artwork and credits',
+      text: 'bae fills in your albums with:',
+      list: ['Cover and album art', 'Artist photos and bios', 'Track credits', 'Composers and works'],
+    },
+    {
+      title: 'Whole library, every device',
+      text: 'Your cloud holds the library. Every device sees it all. Tracks download as they play; pins play offline.',
+    },
+    {
+      title: 'Authentic playback',
+      text: 'bae plays each release the way it was made:',
+      list: ['CD pregaps', 'Pauses between sides', 'Pauses between discs'],
+    },
   ],
   matchScene: {
     readingTags: 'Reading tags',

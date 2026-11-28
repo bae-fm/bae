@@ -51,41 +51,6 @@ export default {
     "đúng theo bản phát hành"
   ],
   libraryText: "Đưa các album bạn sở hữu vào một thư viện rồi mang đi mọi nơi.",
-  cards: [
-    [
-      "Bản phát hành, không phải thư mục",
-      "bae ghép thư mục nhạc với metadata bản phát hành và nhóm các bản khác nhau của cùng album.",
-      [
-        "Metadata",
-        "Bìa",
-        "Bản phát hành"
-      ]
-    ],
-    [
-      "Cả thư viện, mọi thiết bị",
-      "Cloud của bạn giữ thư viện. Track tải xuống khi phát; bản được ghim phát offline.",
-      [
-        "Điện thoại và máy tính",
-        "Offline"
-      ]
-    ],
-    [
-      "Chi tiết phát",
-      "Album giữ chi tiết như đổi mặt đĩa và CUE pregap.",
-      [
-        "CD pregap",
-        "Đổi mặt"
-      ]
-    ],
-    [
-      "Bạn kiểm soát",
-      "Nhạc và file vẫn là của bạn.",
-      [
-        "File của bạn",
-        "Không khóa"
-      ]
-    ]
-  ],
   engineEyebrow: "Bên trong",
   engineTitle: [
     "Ứng dụng native",
