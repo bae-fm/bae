@@ -359,11 +359,13 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
         card.classList.add('ms-in');
         choose(card);
         ident.appendChild(card);
-        ident.style.transition = frame.style.transition = front.style.transition = 'none';
+        // Every part takes its last-frame size at once, so the card is centered on
+        // the sizes it ends at.
+        root.classList.add('scene-snap');
         root.classList.add('ms-engaged', 'ms-has-group', 'ms-has-card', 'ms-has-labels', 'ms-chosen', 'ms-done');
         center(card);
         void ident.offsetHeight;
-        ident.style.transition = frame.style.transition = front.style.transition = '';
+        root.classList.remove('scene-snap');
       },
 
       reset() {
