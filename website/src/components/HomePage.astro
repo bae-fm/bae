@@ -179,22 +179,53 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   .fscene > .match-scene{max-width:420px;}
   .ftext{max-width:520px;}
   @media(min-width:861px){
-    /* The scene's column is as wide as the widest scene (440px) and the text takes the rest;
-       the gap between them shrinks from 80px as the viewport narrows. */
-    .fcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(32px,6vw,80px);padding:56px 0;text-align:start;}
+    /* Each row has the same space above and below it, which grows with the
+       window's height, so the rows stand apart. The scene's column is as wide as the
+       widest scene (440px) and the text takes the rest; the gap between them
+       shrinks from 120px as the viewport narrows. */
+    .fcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(48px,8vw,120px);padding:clamp(48px,6vh,80px) 0;border-top:none;text-align:start;}
     /* Text on the left, the scene on the right, starting at its column's left edge. */
-    .fcard .ftext{order:-1;}
+    .fcard .ftext{order:-1;max-width:440px;}
     .fcard .fscene{justify-content:flex-start;}
-    /* The releases scene grows downward from its folders as it plays, so its text
-       lines up with the folders at the top instead of the scene's middle. */
-    .fcard:has(.match-scene){align-items:start;}
-    .fcard:has(.match-scene) .ftext{padding-top:24px;}
+    /* The first row keeps a fixed space below the section's heading. */
+    .fcard:first-child{padding-top:110px;}
+
+    /* Text and scene line up near the top: the text starts 8px below the scene's
+       first element, the releases scene's Music folder (24px down its box, scaled)
+       and the devices scene's cloud. */
+    .fcard{align-items:start;}
+    .fcard .devices-scene{justify-content:flex-start;}
+    .fcard .ftext{padding-top:8px;}
+    .fcard:has(.match-scene) .ftext{padding-top:calc(24px * var(--scene-zoom,1) + 8px);}
+  }
+  /* On wide windows the rows may widen past the page's column, up to 2200px with
+     64px at each side. The text and scene stay together as a pair centered in the
+     row. The row's title stays clearly smaller than the section's title, and its
+     text near the size of the section's text. The scenes grow with the window:
+     each draws at a scale that fits its column, 440px wide times the scale. */
+  @media(min-width:1200px){
+    .cards{max-width:none;width:min(2200px,100vw - 128px);margin-left:calc(50% - min(1100px,50vw - 64px));}
+    .fcard{grid-template-columns:minmax(0,440px) 440px;justify-content:center;gap:clamp(36px,calc(4vw - 28px),68px);}
+    .fcard .ftext{max-width:none;}
+    .fcard h3{font-size:clamp(26px,1.5vw,32px);}
+    .fcard p{font-size:16px;line-height:1.6;max-width:30em;}
+    .fcard{--scene-zoom:1;}
+    .fcard .fscene > *{zoom:var(--scene-zoom);width:440px;}
+    .fcard .fscene > .match-scene{width:420px;}
+  }
+  @media(min-width:1600px){
+    .fcard{grid-template-columns:minmax(0,440px) 450px;}
+    .fcard{--scene-zoom:1.02;}
+  }
+  @media(min-width:2000px){
+    .fcard{grid-template-columns:minmax(0,440px) 484px;}
+    .fcard{--scene-zoom:1.1;}
   }
   [data-match-scene],[data-devices-scene]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s;}
   .scene-fade{opacity:0;}
   .scene-snap *{transition:none !important;}
   .scene-paused,.scene-paused *{animation-play-state:paused !important;}
-  .fcard h3{margin:0 0 var(--space-related);}
+  .fcard h3{margin:0 0 12px;}
   .fcard p{margin:0;color:var(--text-secondary);}
 
   /* how it works diagram */
@@ -437,29 +468,29 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     <div class="fcard r">
       <div class="fscene"><MatchScene text={text.matchScene ?? landing.en.matchScene} /></div>
       <div class="ftext">
-        <h3 class="web-heading">{text.cards[0][0]}</h3>
-        <p class="web-body">{text.cards[0][1]}</p>
+        <h3 class="web-title">{text.cards[0][0]}</h3>
+        <p class="web-lead">{text.cards[0][1]}</p>
       </div>
     </div>
     <div class="fcard r">
       <div class="fscene"><DevicesScene text={text.devicesScene ?? landing.en.devicesScene} /></div>
       <div class="ftext">
-        <h3 class="web-heading">{text.cards[1][0]}</h3>
-        <p class="web-body">{text.cards[1][1]}</p>
+        <h3 class="web-title">{text.cards[1][0]}</h3>
+        <p class="web-lead">{text.cards[1][1]}</p>
       </div>
     </div>
     <div class="fcard r">
       <div class="fscene"></div>
       <div class="ftext">
-        <h3 class="web-heading">{text.cards[2][0]}</h3>
-        <p class="web-body">{text.cards[2][1]}</p>
+        <h3 class="web-title">{text.cards[2][0]}</h3>
+        <p class="web-lead">{text.cards[2][1]}</p>
       </div>
     </div>
     <div class="fcard r">
       <div class="fscene"></div>
       <div class="ftext">
-        <h3 class="web-heading">{text.cards[3][0]}</h3>
-        <p class="web-body">{text.cards[3][1]}</p>
+        <h3 class="web-title">{text.cards[3][0]}</h3>
+        <p class="web-lead">{text.cards[3][1]}</p>
       </div>
     </div>
   </div>
