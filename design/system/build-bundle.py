@@ -9,9 +9,11 @@ opens and closes. Each folder's 99-export.js registers that folder's components
 on window.Bae, and a platform's folder registers only components named for the
 platform (Mac..., Android...). Line 1 of the result is the header the
 format reads: the namespace and the components, in the order groups.json lists
-them. groups.json is the design system's table of contents: its groups in
-order, each with the components it holds directly and its subgroups, each
-with theirs. Each preview's @dsCard group names its component's group there. The drawings
+them. groups.json is the design system's table of contents: its sections in
+order (what every platform shares, then one per platform), each with its
+groups, each with the components it holds directly and its subgroups, each
+with theirs. Each preview's @dsCard section and group name its component's
+section and group there. The drawings
 from assets/Logos go in as data URIs with the size of each one's viewBox,
 along with assets/Logos/forms.json, and each drawing of assets/Symbols goes in
 as its viewBox and paths, so the bundle needs no files beside it.
@@ -108,17 +110,19 @@ if not names:
 
 groups_file = components.parent / "groups.json"
 order = {}
-for group in json.loads(groups_file.read_text()):
-    for listed in [group.get("components", [])] + [sub["components"] for sub in group.get("subgroups", [])]:
-        for name in listed:
-            order[name] = (len(order), group["name"])
+for section in json.loads(groups_file.read_text()):
+    for group in section["groups"]:
+        for listed in [group.get("components", [])] + [sub["components"] for sub in group.get("subgroups", [])]:
+            for name in listed:
+                order[name] = (len(order), section["name"], group["name"])
 for name in names:
     if name not in order:
         sys.exit(f"{groups_file.name} lists no group for the component {name}")
     first = (components / name / "preview.html").read_text().split("\n", 1)[0]
-    found = re.search(r'group="([^"]+)"', first)
-    if not found or found.group(1) != order[name][1]:
-        sys.exit(f'the first line of {name}/preview.html must give group="{order[name][1]}", its group in {groups_file.name}')
+    found = re.search(r'section="([^"]+)" group="([^"]+)"', first)
+    _, section, group = order[name]
+    if not found or found.groups() != (section, group):
+        sys.exit(f'the first line of {name}/preview.html must give section="{section}" group="{group}", its section and group in {groups_file.name}')
 names.sort(key=lambda name: order[name][0])
 header = {"format": 4, "namespace": "Bae", "components": [{"name": name} for name in names]}
 (components / "bundle.js").write_text("/* @ds-bundle: " + json.dumps(header, separators=(",", ":")) + " */\n" + body)
