@@ -193,8 +193,11 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard .ftext{display:contents;}
     .fcard .ftext > *{max-width:520px;}
     .fcard h3{order:1;}
-    .fcard p{order:2;}
-    .fcard .fscene{order:3;margin:var(--space-section) 0;padding:0 var(--space-group);box-sizing:border-box;}
+    /* The row's sentence is smaller than the section's intro, so the intro leads. */
+    .fcard p{order:2;font-size:15px;}
+    .center p{font-size:18px;line-height:1.45;}
+    /* The scene's own top padding gives the space under the sentence. */
+    .fcard .fscene{order:3;margin:0 0 var(--space-section);padding:0 var(--space-group);box-sizing:border-box;}
     /* The scene's step line names the clues as bae reads them, so on a phone the list would only repeat it. */
     .fcard ul.checks{display:none;}
     .fcard:has(ul.checks) .lead-colon{display:none;}
