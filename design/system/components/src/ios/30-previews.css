@@ -1,0 +1,4 @@
+/* An iOS preview draws on the screen's background in iOS's body text; a wide row holds a whole screen, 402 points across. */
+.bae-preview-ios { background: var(--background); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-preview-ios .bae-preview-row-wide > .bae-preview-cell { flex: none; width: 402px; }
+.bae-preview-ios .bae-preview-cell > .bae-i-list, .bae-preview-ios .bae-preview-cell > .bae-i-section { width: 402px; box-sizing: border-box; }

@@ -1,0 +1,105 @@
+/* ==== part: iOS ==== */
+/* An iPhone's screen: 402 by 874 points, its status bar 54 points, and the home indicator in the bottom 34. Text draws in iOS's sizes, from each text style's iOS values. */
+.bae-i-screen { position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--background); color: var(--text-primary); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-i-statusbar { flex: none; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-page); box-sizing: border-box; position: relative; }
+.bae-i-statusbar-time { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-statusbar-icons { display: flex; align-items: center; gap: var(--space-compact); }
+.bae-i-statusbar-signal { display: flex; align-items: flex-end; gap: var(--space-line); height: 12px; }
+.bae-i-statusbar-signal i { width: 3px; border-radius: 999px; background: currentColor; }
+.bae-i-statusbar-signal i:nth-child(1) { height: 4px; }
+.bae-i-statusbar-signal i:nth-child(2) { height: 6px; }
+.bae-i-statusbar-signal i:nth-child(3) { height: 9px; }
+.bae-i-statusbar-signal i:nth-child(4) { height: 12px; }
+.bae-i-statusbar-battery { width: 25px; height: 12px; box-sizing: border-box; border: 1px solid currentColor; border-radius: var(--radius-chip); padding: var(--space-hairline); }
+.bae-i-statusbar-battery i { display: block; width: 80%; height: 100%; border-radius: var(--radius-bar); background: currentColor; }
+.bae-i-screen-above { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.bae-i-main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.bae-i-home { flex: none; height: 34px; display: flex; align-items: flex-end; justify-content: center; }
+.bae-i-home::before { content: ""; width: 139px; height: 5px; margin-bottom: var(--space-related); border-radius: 999px; background: var(--text-primary); }
+.bae-i-home-keyboard { height: 26px; }
+
+/* The navigation bar: 44 points, the back button's chevron and words in the accent, the inline title centred, and the large title under the bar. */
+.bae-i-navbar { flex: none; display: flex; flex-direction: column; }
+.bae-i-navbar-row { position: relative; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-related); }
+.bae-i-navbar-back { display: flex; align-items: center; gap: var(--space-inline); border: 0; padding: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.bae-i-navbar-spacer { width: 1px; }
+.bae-i-navbar-title { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; max-width: 60%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-navbar-trailing { display: flex; align-items: center; gap: var(--space-group); color: var(--accent); }
+.bae-i-navbar-large { margin: 0; padding: 0 var(--space-edge) var(--space-related); font: var(--type-display-ios-weight) var(--type-display-ios-size)/var(--type-display-ios-line-height) var(--font-sans); }
+
+/* A section: its title as a prominent header over the list, the list inset 16 points from the screen's edges, and its note under it in secondary text. */
+.bae-i-section { display: flex; flex-direction: column; padding: var(--space-section) var(--space-edge) 0; }
+.bae-i-section-title { margin: 0; padding: 0 var(--space-edge) var(--space-related); font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-section-note { margin: 0; padding: var(--space-compact) var(--space-edge) 0; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-list { display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius-card); overflow: hidden; }
+
+/* A row: 44 points or more, 16 points in from the list's edges, and the hairline above every row but the first, from the text's left edge. */
+.bae-i-row { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
+.bae-i-row + .bae-i-row::before, .sc-host-x + .sc-host-x > .bae-i-row::before { content: ""; position: absolute; top: 0; left: var(--space-edge); right: 0; height: 1px; background: var(--hairline); }
+.bae-i-row-off { opacity: var(--opacity-off); }
+.bae-i-row-icon { flex: none; display: flex; color: var(--accent); }
+.bae-i-row-lines { flex: 1; min-width: 0; }
+.bae-i-row-title { overflow: hidden; text-overflow: ellipsis; }
+.bae-i-row-action { color: var(--accent); }
+.bae-i-row-destructive { color: var(--danger); }
+.bae-i-row-subtitle { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-row-subtitle[class*="bae-tone-"] { color: var(--bae-tone); }
+.bae-i-row-value { flex: none; max-width: 55%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-secondary); }
+.bae-i-row-trail { flex: none; display: flex; align-items: center; gap: var(--space-related); }
+.bae-i-row-chevron { flex: none; display: flex; color: var(--text-tertiary); }
+
+/* Buttons: the filled capsule in the accent, the tinted capsule on the accent's tint, and the plain words; a large one takes a field's height across its space. */
+.bae-i-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-compact); min-height: 34px; padding: 0 var(--space-edge); border: 0; border-radius: 999px; cursor: pointer; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-btn-filled { background: var(--accent-fill); color: var(--on-fill); }
+.bae-i-btn-tinted { background: var(--accent-tint); color: var(--accent); }
+.bae-i-btn-plain { background: none; color: var(--accent); padding: 0; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-i-btn-large { display: flex; width: 100%; min-height: var(--size-field-ios); }
+.bae-i-btn-destructive.bae-i-btn-filled { background: var(--danger); }
+.bae-i-btn-destructive:not(.bae-i-btn-filled) { color: var(--danger); }
+.bae-i-btn:disabled { opacity: var(--opacity-off); cursor: default; }
+
+/* The switch: 51 by 31 points, its knob 27 points across. */
+.bae-i-switch { position: relative; flex: none; width: 51px; height: 31px; border: 0; padding: 0; border-radius: 999px; cursor: pointer; background: var(--tile); }
+.bae-i-switch-on { background: var(--accent-fill); }
+.bae-i-switch-knob { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 999px; background: var(--on-fill); box-shadow: 0 2px 4px var(--shadow); }
+.bae-i-switch-on .bae-i-switch-knob { left: 22px; }
+.bae-i-switch-off { opacity: var(--opacity-off); cursor: default; }
+
+/* A text field as a list's row. */
+.bae-i-field { display: flex; align-items: center; min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
+.bae-i-field-placeholder { color: var(--text-tertiary); }
+.bae-i-field-caret { width: 2px; height: 22px; border-radius: 999px; background: var(--accent); }
+
+/* An alert: 270 points wide, its words centred over its buttons, a hairline above the buttons and between them. */
+.bae-i-scrim { position: absolute; inset: 0; z-index: 10; display: flex; background: var(--scrim); }
+.bae-i-scrim-alert { align-items: center; justify-content: center; }
+.bae-i-scrim-sheet { align-items: flex-end; }
+.bae-i-alert { width: 270px; display: flex; flex-direction: column; background: var(--elevated); border-radius: var(--radius-panel); overflow: hidden; text-align: center; }
+.bae-i-alert-words { display: flex; flex-direction: column; gap: var(--space-line); padding: var(--space-section) var(--space-edge) var(--space-edge); }
+.bae-i-alert-title { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-alert-message { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-alert-buttons { display: flex; border-top: 1px solid var(--hairline); }
+.bae-i-alert-buttons-stacked { flex-direction: column; }
+.bae-i-alert-btn { flex: 1; min-height: 44px; border: 0; padding: 0; background: none; color: var(--accent); cursor: pointer; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-i-alert-btn + .bae-i-alert-btn { border-left: 1px solid var(--hairline); }
+.bae-i-alert-buttons-stacked .bae-i-alert-btn + .bae-i-alert-btn { border-left: 0; border-top: 1px solid var(--hairline); }
+.bae-i-alert-btn-preferred { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-alert-btn-destructive { color: var(--danger); }
+
+/* A sheet: up from the foot of the screen with its corners rounded, its grabber, and its bar of Cancel, the title and its action. */
+.bae-i-sheet { width: 100%; display: flex; flex-direction: column; background: var(--background); border-radius: var(--radius-panel) var(--radius-panel) 0 0; overflow: hidden; }
+.bae-i-sheet-grabber { align-self: center; width: 36px; height: 5px; margin-top: var(--space-compact); border-radius: 999px; background: var(--hairline-strong); }
+.bae-i-sheet-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 44px; padding: 0 var(--space-edge); }
+.bae-i-sheet-title { margin: 0; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-sheet-cancel, .bae-i-sheet-action { border: 0; padding: 0; background: none; color: var(--accent); cursor: pointer; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-i-sheet-cancel { justify-self: start; }
+.bae-i-sheet-action { justify-self: end; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-sheet-action:disabled { color: var(--text-tertiary); }
+.bae-i-sheet-content { flex: 1; min-height: 0; overflow: hidden; }
+
+/* The keyboard, drawn plainly: keys 42 points tall on the keyboard's fill. */
+.bae-i-keyboard { flex: none; display: flex; flex-direction: column; gap: var(--space-group); padding: var(--space-related) var(--space-inline) 0; background: var(--surface); }
+.bae-i-keys-row { display: flex; gap: var(--space-compact); }
+.bae-i-keys-row-inset { padding: 0 var(--space-section); }
+.bae-i-key { flex: 1; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--control); font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
+.bae-i-key-mod { background: var(--tile); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }

@@ -1,0 +1,16 @@
+<!-- @dsCard section="iOS" group="Windows and screens" height=320 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosKeyboard</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Letters', h(B.IosKeyboard))));
+</script>
+</body>
+</html>

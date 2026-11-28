@@ -18,7 +18,7 @@ import vm from "node:vm";
 
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 const SOURCES = "design/system/components/src";
-const FOLDERS = ["shared", "mac", "android"];
+const FOLDERS = ["shared", "mac", "android", "ios"];
 
 function lineOf(text, index) {
   return text.slice(0, index).split("\n").length;

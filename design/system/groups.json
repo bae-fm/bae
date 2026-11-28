@@ -1187,5 +1187,52 @@
         ]
       }
     ]
+  },
+  {
+    "name": "iOS",
+    "about": "The iPhone app's components, drawn from the Android phone's screens with iOS's own controls and sizes.",
+    "groups": [
+      {
+        "name": "Windows and screens",
+        "about": "The frame every iOS board sits in: the screen with its status bar, navigation bar and home indicator, and the keyboard that shares the screen.",
+        "components": [
+          "IosScreen",
+          "IosNavBar",
+          "IosKeyboard"
+        ]
+      },
+      {
+        "name": "Buttons and choices",
+        "about": "The controls a person presses or sets.",
+        "components": [
+          "IosButton",
+          "IosSwitch"
+        ]
+      },
+      {
+        "name": "Fields",
+        "about": "Where a person types.",
+        "components": [
+          "IosTextField"
+        ]
+      },
+      {
+        "name": "Settings sections, boxes and rows",
+        "about": "How a settings screen is built: a section's title over an inset list of rows, and the note under it.",
+        "components": [
+          "IosSection",
+          "IosList",
+          "IosRow"
+        ]
+      },
+      {
+        "name": "Alerts, sheets and popovers",
+        "about": "What opens over a screen, by what it asks: a decision in an alert, or a task in a sheet.",
+        "components": [
+          "IosAlert",
+          "IosSheet"
+        ]
+      }
+    ]
   }
 ]

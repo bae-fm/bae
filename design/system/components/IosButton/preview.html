@@ -1,0 +1,21 @@
+<!-- @dsCard section="iOS" group="Buttons and choices" height=360 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosButton</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Filled', h(B.IosButton, null, 'Set up')),
+    N('Tinted', h(B.IosButton, { kind: 'tinted' }, 'Show code')),
+    N('Plain', h(B.IosButton, { kind: 'plain' }, 'Edit')),
+    N('Destructive', h(B.IosButton, { kind: 'tinted', destructive: true }, 'Remove')),
+    N('Off', h(B.IosButton, { off: true }, 'Set up')),
+    W('Large', h('div', { style: { padding: 'var(--space-edge)' } }, h(B.IosButton, { large: true }, 'Create library')))));
+</script>
+</body>
+</html>

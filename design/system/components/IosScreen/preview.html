@@ -1,0 +1,19 @@
+<!-- @dsCard section="iOS" group="Windows and screens" height=2000 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosScreen</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Large title', h(B.IosScreen, { title: 'Settings', large: true, height: 420 }, slot('The screen’s content'))),
+    W('Back', h(B.IosScreen, { title: 'Storage', back: 'Settings', height: 420 }, slot('The screen’s content'))),
+    W('Alert', h(B.IosScreen, { title: 'Storage', back: 'Settings', height: 420 }, slot('The screen’s content'), h(B.IosAlert, { title: 'Remove library from this iPhone?', buttons: [{ label: 'Cancel' }, { label: 'Remove', destructive: true }] }))),
+    W('Keyboard', h(B.IosScreen, { title: 'Library name', back: 'Library' }, h(B.IosSection, null, h(B.IosList, null, h(B.IosTextField, { value: 'Home', focused: true })))))));
+</script>
+</body>
+</html>

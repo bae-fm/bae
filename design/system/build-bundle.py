@@ -3,12 +3,12 @@
 
 The design system's format takes one classic script, components/bundle.js. Its
 sources are in components/src/, one folder for what every platform shares and
-one for each platform's components: shared/, mac/ and android/. Each file is
+one for each platform's components: shared/, mac/, android/ and ios/. Each file is
 named for its area (40-library.js), and the files are read area by area in
-file-name order, an area's files in the order shared, mac, android, as one
+file-name order, an area's files in the order shared, mac, android, ios, as one
 function that this script opens and closes. Each folder's 99-export.js registers that folder's components
 on window.Bae, and a platform's folder registers only components named for the
-platform (Mac..., Android...). Line 1 of the result is the header the
+platform (Mac..., Android..., Ios...). Line 1 of the result is the header the
 format reads: the namespace and the components, in the order groups.json lists
 them. groups.json is the design system's table of contents: its sections in
 order (what every platform shares, then one per platform), each with its
@@ -70,7 +70,7 @@ def box(path):
 
 
 components = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).with_name("components")
-FOLDERS = {"shared": None, "mac": "Mac", "android": "Android"}
+FOLDERS = {"shared": None, "mac": "Mac", "android": "Android", "ios": "Ios"}
 
 
 def parts(suffix):
