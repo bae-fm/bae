@@ -149,10 +149,12 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   /* The album: no height until it comes in, then it opens under the step line. */
   .ms-ident{position:relative;flex:none;align-self:flex-start;transform-origin:0 0;margin-left:40px;width:min(290px,100%);height:0;margin-top:0;transition:height .6s cubic-bezier(.2,.8,.25,1),margin-top .6s cubic-bezier(.2,.8,.25,1),transform 1.2s cubic-bezier(.2,.8,.25,1);}
   .match-scene.ms-scanning .ms-ident,.match-scene.ms-has-card .ms-ident{height:144px;margin-top:12px;}
-  /* The album opens on an outlined card, 12px outside the cover and rows, so its
-     edge lines up with the folder's and the cover with the folder's icon. When
+  /* The album opens on an outlined card, 12px outside the cover, so its edge
+     lines up with the folder's and the cover with the folder's icon. The release
+     rows reach 4px past the cover's edges, so the chosen row's fill is 8px inside
+     the card on its sides and bottom. When
      bae finishes, the card closes around the album's cover and text. */
-  .ms-frame{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:calc(100% + 24px);box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);opacity:0;transition:opacity .35s,left .6s cubic-bezier(.2,.8,.25,1),top .6s cubic-bezier(.2,.8,.25,1),width .6s cubic-bezier(.2,.8,.25,1),height .6s cubic-bezier(.2,.8,.25,1),border-radius .6s;}
+  .ms-frame{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:calc(100% + 20px);box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);opacity:0;transition:opacity .35s,left .6s cubic-bezier(.2,.8,.25,1),top .6s cubic-bezier(.2,.8,.25,1),width .6s cubic-bezier(.2,.8,.25,1),height .6s cubic-bezier(.2,.8,.25,1),border-radius .6s;}
   .match-scene.ms-scanning .ms-frame,.match-scene.ms-has-card .ms-frame{opacity:1;}
   .match-scene.ms-done .ms-frame{border-radius:16px;}
   /* From the second step, a skeleton marks where the album will open; the album
@@ -171,8 +173,8 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
      the cover grown to fit them. */
   .match-scene.ms-done .ms-folder{opacity:0;}
   .match-scene.ms-done .ms-card .ms-pr{opacity:0;}
-  .ms-year{opacity:0;transition:opacity .5s .3s;}
-  .ms-ht .ms-more{max-height:0;overflow:hidden;opacity:0;font-size:13px;color:var(--text-tertiary);transition:max-height .6s cubic-bezier(.2,.8,.25,1),opacity .5s .3s;}
+  .ms-year{opacity:0;transition:opacity .5s;}
+  .ms-ht .ms-more{max-height:0;overflow:hidden;opacity:0;font-size:13px;color:var(--text-tertiary);transition:max-height .6s cubic-bezier(.2,.8,.25,1),opacity .5s;}
   .match-scene.ms-done .ms-year{opacity:1;}
   .match-scene.ms-done .ms-ht .ms-more{max-height:20px;opacity:1;}
   .match-scene.ms-done .ms-card .ms-art{width:84px;height:84px;}
@@ -188,7 +190,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-ht{display:flex;flex-direction:column;gap:1px;min-width:0;}
   .ms-ht b{font-weight:600;}
   .ms-ht span{font-size:14px;color:var(--text-secondary);}
-  .ms-pr{position:relative;display:flex;margin-left:-8px;align-items:center;gap:9px;height:36px;box-sizing:border-box;padding:0 12px;border-radius:9px;font-size:14px;color:var(--text-secondary);transition:color .35s,opacity .4s;}
+  .ms-pr{position:relative;display:flex;margin:0 -4px;align-items:center;gap:9px;height:36px;box-sizing:border-box;padding:0 8px;border-radius:9px;font-size:14px;color:var(--text-secondary);transition:color .35s,opacity .4s;}
   .ms-pr > *{position:relative;}
   /* The chosen row's fill and its brighter bar fade in as layers. */
   .ms-pr::before{content:"";position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--accent) 16%,transparent);opacity:0;transition:opacity .35s;}
