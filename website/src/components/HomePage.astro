@@ -169,8 +169,26 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   .eyebrow{text-transform:uppercase;color:var(--accent-pink);margin-bottom:var(--space-group);}
   h2.sech{margin:0 0 var(--space-group);}
   .center p{color:var(--text-secondary);margin:0;}
-  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--space-edge);}
-  .fcard{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius-panel);padding:var(--space-section);}
+  /* The rows are as wide as the text (520px), the gap (80px) and the scene (440px), centered. */
+  .cards{display:flex;flex-direction:column;max-width:1040px;margin:0 auto;}
+  .fcard{display:flex;flex-direction:column;align-items:center;gap:var(--space-section);padding:48px 0;border-top:1px solid var(--hairline);text-align:center;}
+  .fcard:first-child{border-top:none;}
+  .fscene{display:flex;justify-content:center;width:100%;min-height:300px;}
+  .fscene > *{width:100%;max-width:440px;}
+  .fscene > .match-scene{max-width:420px;}
+  .ftext{max-width:520px;}
+  @media(min-width:861px){
+    /* The scene's column is as wide as the widest scene (440px) and the text takes the rest;
+       the gap between them shrinks from 80px as the viewport narrows. */
+    .fcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(32px,6vw,80px);padding:56px 0;text-align:start;}
+    /* Text on the left, the scene on the right, starting at its column's left edge. */
+    .fcard .ftext{order:-1;}
+    .fcard .fscene{justify-content:flex-start;}
+    /* The releases scene grows downward from its folders as it plays, so its text
+       lines up with the folders at the top instead of the scene's middle. */
+    .fcard:has(.match-scene){align-items:start;}
+    .fcard:has(.match-scene) .ftext{padding-top:24px;}
+  }
   .fcard h3{margin:0 0 var(--space-related);}
   .fcard p{margin:0;color:var(--text-secondary);}
 
@@ -287,7 +305,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   footer a{color:var(--text-secondary);} footer a:hover{color:var(--accent-pink);}
   footer .cp{color:var(--text-tertiary);}
 
-  @media(max-width:860px){.heroin{grid-template-columns:1fr;}.herosheep{order:-1;}.cards{grid-template-columns:1fr;}header.hero{padding-bottom:24px;}.sec{padding:52px 0;}}
+  @media(max-width:860px){.heroin{grid-template-columns:1fr;}.herosheep{order:-1;}header.hero{padding-bottom:24px;}.sec{padding:52px 0;}}
   @media(max-width:560px){
     .heroin{gap:42px;}
     .dek{margin-top:var(--space-page);}
@@ -412,21 +430,32 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   </div>
   <div class="cards">
     <div class="fcard r">
-      <MatchScene text={text.matchScene ?? landing.en.matchScene} />
-      <h3 class="web-heading">{text.cards[0][0]}</h3>
-      <p class="web-body">{text.cards[0][1]}</p>
-    </div>
-    <div class="fcard r d1">
-      <h3 class="web-heading">{text.cards[1][0]}</h3>
-      <p class="web-body">{text.cards[1][1]}</p>
+      <div class="fscene"><MatchScene text={text.matchScene ?? landing.en.matchScene} /></div>
+      <div class="ftext">
+        <h3 class="web-heading">{text.cards[0][0]}</h3>
+        <p class="web-body">{text.cards[0][1]}</p>
+      </div>
     </div>
     <div class="fcard r">
-      <h3 class="web-heading">{text.cards[2][0]}</h3>
-      <p class="web-body">{text.cards[2][1]}</p>
+      <div class="fscene"></div>
+      <div class="ftext">
+        <h3 class="web-heading">{text.cards[1][0]}</h3>
+        <p class="web-body">{text.cards[1][1]}</p>
+      </div>
     </div>
-    <div class="fcard r d1">
-      <h3 class="web-heading">{text.cards[3][0]}</h3>
-      <p class="web-body">{text.cards[3][1]}</p>
+    <div class="fcard r">
+      <div class="fscene"></div>
+      <div class="ftext">
+        <h3 class="web-heading">{text.cards[2][0]}</h3>
+        <p class="web-body">{text.cards[2][1]}</p>
+      </div>
+    </div>
+    <div class="fcard r">
+      <div class="fscene"></div>
+      <div class="ftext">
+        <h3 class="web-heading">{text.cards[3][0]}</h3>
+        <p class="web-body">{text.cards[3][1]}</p>
+      </div>
     </div>
   </div>
 </div></section>
