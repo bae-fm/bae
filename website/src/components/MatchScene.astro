@@ -1,8 +1,9 @@
 ---
-// The scene on the "Releases, not folders" card: three folders in a list roll
-// up into a stack, and bae matches them one at a time, front to back. For each
-// folder the step line names what bae compares, the album and its releases
-// open under it, and bae picks one release. The artists, albums and labels are
+// The scene on the "Artists, artwork and credits" card: three folders in a Music
+// folder, drawn as a tree, roll up into a stack, and bae matches them one at a time, front to back. For each
+// folder the step line names what bae compares, a skeleton of the album opens
+// under it from the second step, the album and its releases fill it, and bae
+// picks one release. The artists, albums and labels are
 // made up.
 interface Props {
   text: {
@@ -70,25 +71,37 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
         <span class="web-mono">{name}</span>
       </div>
     ))}
+    <div class="ms-tree" aria-hidden="true">
+      <div class="ms-root"><svg viewBox="0 0 24 24"><path d={folderPath} /></svg><span class="web-mono">Music/</span></div>
+      <svg class="ms-branch" width="30" height="168"><path d="M18.5 28V164M18.5 60H28M18.5 112H28M18.5 164H28" /></svg>
+    </div>
   </div>
   <div class="ms-flow"><div class="ms-status"></div></div>
-  <div class="ms-ident"></div>
+  <div class="ms-ident">
+    <div class="ms-skel" aria-hidden="true">
+      <div class="ms-head"><i class="ms-art ms-sk"></i><div class="ms-ht"><i class="ms-sk" style="width:160px;height:12px"></i><i class="ms-sk" style="width:104px;height:10px"></i></div></div>
+      <div class="ms-pr"><i class="ms-sk" style="width:26px;height:10px"></i><i class="ms-sk" style="width:36px;height:10px"></i><i class="ms-sk" style="flex:1;margin-right:32px;height:8px"></i></div>
+      <div class="ms-pr"><i class="ms-sk" style="width:26px;height:10px"></i><i class="ms-sk" style="width:36px;height:10px"></i><i class="ms-sk" style="flex:1;margin-right:48px;height:8px"></i></div>
+    </div>
+  </div>
   <script type="application/json" data-match-albums set:html={JSON.stringify(albums)} />
 </div>
 
 <style is:global>
-  /* The folders span the scene. The step line starts at the folders' left edge;
-     the album opens under it in a 290px column centered under the folders. */
+  /* The Music folder's row is at the top, and its folders are 28px in, under it.
+     The folders rise to the top row to stack, without moving sideways. The step line
+     starts at the folders' left edge; the album opens under it in a 290px column whose cover starts 12px in, under the drawn
+     folder in the folder's icon, and whose release text starts 4px further in. */
   .match-scene{position:relative;height:300px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px 0 8px;}
   .match-scene .a1{background:linear-gradient(135deg,#5b6cf0,#c46ad6);}
   .match-scene .a2{background:linear-gradient(135deg,#f08a5b,#d6467a);}
   .match-scene .a3{background:linear-gradient(135deg,#3fb6a8,#2d6ec9);}
 
-  /* Folders. Each one's data-p names its place: l0 to l2 in the list, then
-     front, mid, back or gone in the stack. A folder lower in the list draws on
+  /* Folders. Each one's data-p names its place: l0 to l2 in the tree under the
+     Music folder, then front, mid, back or gone in the stack. A folder lower in the list draws on
      top of the ones above it, so the lower folders slide up over the first. */
   .ms-stack{position:relative;width:min(420px,100%);height:44px;flex:none;}
-  .ms-folder{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:flex-start;transform-origin:left center;gap:8px;padding:10px 12px 10px 9px;border-radius:10px;background:var(--elevated);border:1px solid var(--hairline);color:var(--text-tertiary);overflow:hidden;min-width:0;box-shadow:0 0 0 rgba(0,0,0,0);transition:color .3s,transform 1.2s cubic-bezier(.2,.8,.25,1),opacity 1.2s cubic-bezier(.2,.8,.25,1),box-shadow 1.2s cubic-bezier(.2,.8,.25,1);}
+  .ms-folder{position:absolute;left:28px;right:0;top:0;display:flex;align-items:center;justify-content:flex-start;transform-origin:left center;gap:8px;padding:10px 12px 10px 9px;border-radius:10px;background:var(--elevated);border:1px solid var(--hairline);color:var(--text-tertiary);overflow:hidden;min-width:0;box-shadow:0 0 0 rgba(0,0,0,0);transition:color .3s,transform 1.2s cubic-bezier(.2,.8,.25,1),opacity 1.2s cubic-bezier(.2,.8,.25,1),box-shadow 1.2s cubic-bezier(.2,.8,.25,1);}
   .ms-folder:nth-child(1){z-index:1;}
   .ms-folder:nth-child(2){z-index:2;}
   .ms-folder:nth-child(3){z-index:3;}
@@ -96,8 +109,17 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   /* The icon's drawn folder starts 2px inside its 16px box, so with the 1px border and
      9px padding the drawn folder starts 12px in, in line with the album's cover. */
   .ms-folder svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;}
-  .ms-folder[data-p="l1"]{transform:translateY(52px);}
-  .ms-folder[data-p="l2"]{transform:translateY(104px);}
+  .ms-folder[data-p="l0"]{transform:translateY(40px);}
+  .ms-folder[data-p="l1"]{transform:translateY(92px);}
+  .ms-folder[data-p="l2"]{transform:translateY(144px);}
+  /* The Music folder heads the tree, with a branch to each folder in it. The
+     tree fades as the folders leave it for the stack. */
+  .ms-tree{position:absolute;left:0;right:0;top:0;pointer-events:none;transition:opacity 1.2s cubic-bezier(.2,.8,.25,1);}
+  .ms-stack:has(.ms-folder:not([data-p^="l"])) .ms-tree{opacity:0;}
+  .ms-root{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 9px;border:1px solid transparent;color:var(--text-secondary);}
+  .ms-root span{font-size:12px;}
+  .ms-root svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;}
+  .ms-branch{position:absolute;left:0;top:0;overflow:visible;fill:none;stroke:var(--hairline);stroke-width:1;}
   .ms-folder[data-p="back"]{transform:translateY(-16px) scale(.88);opacity:.25;}
   .ms-folder[data-p="mid"]{transform:translateY(-8px) scale(.94);opacity:.55;}
   .ms-folder[data-p="gone"]{opacity:0;transition:opacity .3s ease-out,transform .3s ease-out,box-shadow .3s ease-out;}
@@ -107,9 +129,10 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
      risen while it fades out. */
   .match-scene.ms-engaged .ms-folder.ms-active[data-p="front"],.match-scene.ms-engaged .ms-folder[data-p="gone"]{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.5);}
 
-  /* The step line: the spinner stays put while the text cross-fades. Once a
-     release is chosen, the line fades and its row closes. */
-  .ms-flow{flex:none;align-self:stretch;display:flex;align-items:center;height:36px;margin:0;padding-left:10px;box-sizing:border-box;transition:height .5s cubic-bezier(.2,.8,.25,1),margin .5s cubic-bezier(.2,.8,.25,1);}
+  /* The step line: the spinner stays put while the text cross-fades. The row
+     starts 3px up so the line is 16px under the risen folder and 16px over the
+     album. Once a release is chosen, the line fades and its row closes. */
+  .ms-flow{flex:none;align-self:stretch;display:flex;align-items:center;height:52px;margin:-3px 0 0;padding-left:38px;box-sizing:border-box;transition:height .5s cubic-bezier(.2,.8,.25,1),margin .5s cubic-bezier(.2,.8,.25,1);}
   .match-scene.ms-chosen .ms-flow{height:0;margin:0;}
   .ms-status{position:relative;flex:1;min-width:0;height:20px;}
   /* A new step line fades in on the folders' curve and time; a finished one fades quickly. */
@@ -129,8 +152,16 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-text .ms-v{color:var(--text-tertiary);}
 
   /* The album: no height until it comes in, then it opens under the step line. */
-  .ms-ident{position:relative;flex:none;width:min(290px,100%);height:0;margin-top:0;transition:height .6s cubic-bezier(.2,.8,.25,1),margin-top .6s cubic-bezier(.2,.8,.25,1);}
-  .match-scene.ms-has-card .ms-ident{height:144px;margin-top:8px;}
+  .ms-ident{position:relative;flex:none;align-self:flex-start;margin-left:40px;width:min(290px,100%);height:0;margin-top:0;transition:height .6s cubic-bezier(.2,.8,.25,1),margin-top .6s cubic-bezier(.2,.8,.25,1);}
+  .match-scene.ms-scanning .ms-ident,.match-scene.ms-has-card .ms-ident{height:144px;margin-top:0;}
+  /* From the second step, a skeleton marks where the album will open; the album
+     fades in over it. */
+  .ms-skel{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transition:opacity .35s;}
+  .match-scene.ms-scanning .ms-skel{opacity:1;}
+  .match-scene.ms-has-card .ms-skel{opacity:0;}
+  .ms-skel .ms-ht{gap:8px;}
+  .ms-sk{display:block;border-radius:4px;background:var(--hairline);animation:ms-pulse 1.4s ease-in-out infinite;}
+  .ms-art.ms-sk{border-radius:8px;}
   .match-scene.ms-chosen .ms-ident{margin-top:16px;}
   .ms-card{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transition:opacity .4s;}
   .ms-card.ms-in{opacity:1;}
@@ -138,12 +169,12 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
      the next folder. */
   .ms-card.ms-out{opacity:0;transition:opacity .25s ease-out;}
   .ms-card > *{flex:none;}
-  .ms-head{display:flex;align-items:center;gap:14px;font-size:17px;margin-bottom:8px;padding-left:12px;}
+  .ms-head{display:flex;align-items:center;gap:14px;font-size:17px;margin-bottom:8px;}
   .ms-art{width:64px;height:64px;border-radius:8px;flex:none;}
   .ms-ht{display:flex;flex-direction:column;gap:1px;min-width:0;}
   .ms-ht b{font-weight:600;}
   .ms-ht span{font-size:14px;color:var(--text-secondary);}
-  .ms-pr{position:relative;display:flex;align-items:center;gap:12px;height:36px;box-sizing:border-box;padding:0 12px;border-radius:9px;font-size:14px;color:var(--text-secondary);transition:color .35s;}
+  .ms-pr{position:relative;display:flex;margin-left:-8px;align-items:center;gap:12px;height:36px;box-sizing:border-box;padding:0 12px;border-radius:9px;font-size:14px;color:var(--text-secondary);transition:color .35s;}
   .ms-pr > *{position:relative;}
   /* The chosen row's fill and its brighter bar fade in as layers. */
   .ms-pr::before{content:"";position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--accent) 16%,transparent);opacity:0;transition:opacity .35s;}
@@ -154,6 +185,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-pr.ms-on{color:var(--text-primary);}
   .ms-pr.ms-on::before,.ms-pr.ms-on .ms-bar::after,.ms-pr.ms-on .ms-tick{opacity:1;}
   @keyframes ms-spin{to{transform:rotate(360deg);}}
+  @keyframes ms-pulse{50%{opacity:.45;}}
 </style>
 
 <script>
@@ -258,7 +290,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
         root.querySelectorAll('.ms-card').forEach((card) => card.remove());
         status.replaceChildren();
         folders.forEach((f) => f.classList.remove('ms-active'));
-        root.classList.remove('ms-engaged', 'ms-has-card', 'ms-chosen');
+        root.classList.remove('ms-engaged', 'ms-scanning', 'ms-has-card', 'ms-chosen');
         list();
       },
 
@@ -272,6 +304,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
           for (const next of album.steps.slice(1)) {
             await step(1600);
             nextStep(next);
+            root.classList.add('ms-scanning');
           }
           const card = cardFor(album);
           ident.appendChild(card);
@@ -291,7 +324,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
           const top = card.offsetTop + ident.offsetTop, left = card.offsetLeft + ident.offsetLeft;
           Object.assign(card.style, { position: 'absolute', inset: 'auto', top: `${top}px`, left: `${left}px`, width: `${card.offsetWidth}px`, height: `${card.offsetHeight}px` });
           root.appendChild(card);
-          root.classList.remove('ms-has-card');
+          root.classList.remove('ms-scanning', 'ms-has-card');
           void card.offsetHeight;
           card.classList.add('ms-out');
           folders[order[k]].setAttribute('data-p', 'gone');
