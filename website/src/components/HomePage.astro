@@ -227,6 +227,10 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   .scene-paused,.scene-paused *{animation-play-state:paused !important;}
   .fcard h3{margin:0 0 12px;}
   .fcard p{margin:0;color:var(--text-secondary);}
+  /* A row's list: each item after a pink check. */
+  .fcard ul.checks{list-style:none;margin:10px 0 0;padding:0;}
+  .fcard ul.checks li{position:relative;margin:4px 0 0;padding-left:26px;color:var(--text-secondary);font-size:16px;line-height:1.6;}
+  .fcard ul.checks li::before{content:"✓";position:absolute;left:2px;color:var(--accent-pink);}
 
   /* how it works diagram */
   .diagram{display:flex;align-items:stretch;gap:0;margin-top:var(--space-related);}
@@ -470,6 +474,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="ftext">
         <h3 class="web-title">{text.cards[0][0]}</h3>
         <p class="web-lead">{text.cards[0][1]}</p>
+        <ul class="checks">{text.cards[0][2].map((item) => <li>{item}</li>)}</ul>
       </div>
     </div>
     <div class="fcard r">

@@ -28,10 +28,10 @@ export default {
   cloudStorage: 'Your cloud storage',
   cloudEncrypted: 'encrypted data',
   libraryEyebrow: 'Curated',
-  libraryTitle: ['Your whole collection,', 'release-accurate'],
+  libraryTitle: ['Your collection,', 'release-accurate'],
   libraryText: 'Bring the albums you own into one library, then take them anywhere.',
   cards: [
-    ['Releases, not folders', 'Point it at your music folders, and bae helps match each to the right release. Different releases of the same album are grouped together.', ['Metadata sources', 'Cover art', 'Releases grouped']],
+    ['Artists, artwork and credits', 'bae identifies and enriches your collection with:', ['Cover and album art', 'Artist photos and bios', 'Track credits', 'Links to Wikipedia, Discogs and more']],
     ['Whole library, every device', 'Your cloud holds the library. Every device sees it all. Tracks download as they play; pins play offline.', ['Phone & desktop', 'Offline pins']],
     ['Playback details', 'Albums keep their playback details: vinyl and cassette recordings pause on side breaks. CUE sheets enable playing pregaps from CDs.', ['CD pregaps', 'Vinyl side breaks']],
     ['You control it', 'Your music stays yours. Your files stay where you put them. You control your library.', ['Your files', 'No lock-in']],
