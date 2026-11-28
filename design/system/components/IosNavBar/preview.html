@@ -11,8 +11,8 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Inline title', h(B.IosNavBar, { title: 'Storage', back: 'Settings' })),
-    W('Large title', h(B.IosNavBar, { title: 'Settings', large: true })),
-    W('Trailing', h(B.IosNavBar, { title: 'Playlist', back: 'Library', trailing: h(B.IosButton, { kind: 'plain' }, 'Edit') }))));
+    W('Large title', h(B.IosNavBar, { title: 'Storage', back: 'Settings', large: true })),
+    W('Trailing', h(B.IosNavBar, { title: 'Storage', back: 'Settings', trailing: h(B.IosButton, { kind: 'plain' }, 'Edit') }))));
 </script>
 </body>
 </html>

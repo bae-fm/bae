@@ -10,8 +10,8 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Two buttons', h('div', { style: { position: 'relative', height: 260 } }, h(B.IosAlert, { title: 'Remove library from this iPhone?', message: 'Its files stay in the cloud.', buttons: [{ label: 'Cancel' }, { label: 'Remove', destructive: true }] }))),
-    W('Stacked', h('div', { style: { position: 'relative', height: 300 } }, h(B.IosAlert, { title: 'Couldn’t reach the cloud', buttons: [{ label: 'Try again', preferred: true }, { label: 'Details' }, { label: 'Cancel' }] })))));
+    W('Two buttons', h('div', { style: { position: 'relative', height: 260 } }, h(B.IosAlert, { title: 'Remove library from this iPhone?', message: 'Its files stay in the cloud.', buttons: [{ label: 'Cancel' }, { label: 'Remove', preferred: true }] }))),
+    W('Stacked', h('div', { style: { position: 'relative', height: 300 } }, h(B.IosAlert, { title: 'Remove library from this iPhone?', message: 'Its files stay in the cloud.', buttons: [{ label: 'Remove from this iPhone', preferred: true }, { label: 'Delete from every device', destructive: true }, { label: 'Cancel' }] })))));
 </script>
 </body>
 </html>

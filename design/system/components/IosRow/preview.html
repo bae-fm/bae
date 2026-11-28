@@ -11,12 +11,12 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Opens', h(B.IosList, null, h(B.IosRow, { title: 'Storage', opens: true }))),
-    W('Value', h(B.IosList, null, h(B.IosRow, { title: 'Name', value: 'Home', opens: true }))),
-    W('Subtitle', h(B.IosList, null, h(B.IosRow, { title: 'Sync', subtitle: 'Synced a minute ago', opens: true }))),
-    W('Switch', h(B.IosList, null, h(B.IosRow, { title: 'Restore on launch' }, h(B.IosSwitch, { on: true, label: 'Restore on launch' })))),
-    W('Icon', h(B.IosList, null, h(B.IosRow, { title: 'Add device', icon: 'add', action: true }))),
-    W('Action', h(B.IosList, null, h(B.IosRow, { title: 'Show restore code', action: true }))),
-    W('Destructive', h(B.IosList, null, h(B.IosRow, { title: 'Remove library', destructive: true }))),
+    W('Value', h(B.IosList, null, h(B.IosRow, { title: 'Storage', value: 'On this iPhone', opens: true }))),
+    W('Subtitle', h(B.IosList, null, h(B.IosRow, { title: 'Storage', subtitle: 'On this iPhone', opens: true }))),
+    W('Switch', h(B.IosList, null, h(B.IosRow, { title: 'Storage' }, h(B.IosSwitch, { on: true, label: 'Storage' })))),
+    W('Icon', h(B.IosList, null, h(B.IosRow, { title: 'Storage', icon: 'add', action: true }))),
+    W('Action', h(B.IosList, null, h(B.IosRow, { title: 'Storage', action: true }))),
+    W('Destructive', h(B.IosList, null, h(B.IosRow, { title: 'Storage', destructive: true }))),
     W('Off', h(B.IosList, null, h(B.IosRow, { title: 'Storage', opens: true, off: true })))));
 </script>
 </body>
