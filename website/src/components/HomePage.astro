@@ -19,7 +19,9 @@ const { locale } = Astro.props;
 const localeMeta = localeInfo(locale);
 const text = landing[locale] ?? landing.en;
 // The feature rows, in English until a language has its own.
-const rows = text.rows ?? landing.en.rows;
+// A row's sentence that ends in a colon leads into the row's list: on narrow
+// windows the scene sits between them, so the colon shows as a period there.
+const rows = (text.rows ?? landing.en.rows).map((row) => ({ ...row, lead: row.text.replace(/:$/, ''), colon: row.text.endsWith(':') }));
 const href = (path: string) => localizePath(locale, path);
 const localeLinks = LOCALES.map((entry) => ({
   ...entry,
@@ -139,7 +141,8 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   }
 
   /* hero */
-  header.hero{padding:130px 0 70px;position:relative;}
+  /* The sheep's glow reaches past a narrow window's edges; the hero clips it there so the page never scrolls sideways. */
+  header.hero{padding:130px 0 70px;position:relative;overflow-x:clip;}
   .heroin{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:var(--space-page);align-items:center;}
   h1.jumbo{margin:0;margin-top:var(--space-page);}
   h1.jumbo .pink{color:var(--accent-pink);} h1.jumbo .violet{color:var(--accent-orchid);}
@@ -175,10 +178,28 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   /* The rows are as wide as the text (520px), the gap (80px) and the scene (440px), centered. */
   .cards{display:flex;flex-direction:column;max-width:1040px;margin:0 auto;}
   .fcard{display:flex;flex-direction:column;align-items:center;gap:var(--space-section);padding:48px 0;border-top:1px solid var(--hairline);text-align:center;}
-  .fcard:first-child{border-top:none;}
+  /* The first row sits close under the section's intro, so the rows read as part of the section. */
+  .fcard:first-child{border-top:none;padding-top:0;}
+  /* A row's title stays clearly smaller than the section's title above the rows; wide windows set a larger size below. */
+  .fcard h3{font-size:24px;}
   .fscene{display:flex;justify-content:center;width:100%;min-height:300px;}
   .fscene > *{width:100%;max-width:440px;}
   .fscene > .match-scene{max-width:420px;}
+  .lead-period{display:none;}
+  /* On narrow windows a row reads top to bottom: its title and sentence, then
+     its scene. */
+  @media(max-width:860px){
+    .fcard{gap:0;}
+    .fcard .ftext{display:contents;}
+    .fcard .ftext > *{max-width:520px;}
+    .fcard h3{order:1;}
+    .fcard p{order:2;}
+    .fcard .fscene{order:3;margin:var(--space-section) 0;padding:0 var(--space-group);box-sizing:border-box;}
+    /* The scene's step line names the clues as bae reads them, so on a phone the list would only repeat it. */
+    .fcard ul.checks{display:none;}
+    .fcard:has(ul.checks) .lead-colon{display:none;}
+    .fcard:has(ul.checks) .lead-period{display:inline;}
+  }
   .ftext{max-width:520px;}
   @media(min-width:861px){
     /* Each row has the same space above and below it, which grows with the
@@ -189,8 +210,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     /* Text on the left, the scene on the right, starting at its column's left edge. */
     .fcard .ftext{order:-1;max-width:440px;}
     .fcard .fscene{justify-content:flex-start;}
-    /* The first row keeps a fixed space below the section's heading. */
-    .fcard:first-child{padding-top:110px;}
+    .fcard:first-child{padding-top:55px;}
 
     /* Text and scene line up near the top: the text starts 8px below the scene's
        first element, the releases scene's Music folder (24px down its box, scaled)
@@ -241,12 +261,19 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   .dico{width:54px;height:54px;border-radius:var(--radius-panel);display:grid;place-items:center;}
   .dico.big{width:64px;height:64px;}
   .dsub{text-transform:uppercase;color:var(--text-tertiary);}
+  .dtext{display:flex;flex-direction:column;align-items:center;gap:var(--space-field-inset);}
   .dwire{flex:0 0 auto;align-self:center;position:relative;display:grid;place-items:center;min-width:108px;min-height:50px;padding:0 var(--space-compact);}
   .dwire::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;transform:translateY(-50%);background:var(--hairline);}
   @media(max-width:860px){
     .diagram{flex-direction:column;align-items:stretch;}
     .dnode,.dnode.dhub{flex:none;}
-    .dwire{width:100%;min-height:58px;}
+    /* On narrow windows each device is a compact row: a smaller icon, then its
+       name and what it holds, with short wires between. */
+    .dnode{flex-direction:row;justify-content:flex-start;text-align:start;gap:var(--space-group);padding:var(--space-group) var(--space-edge);}
+    .dtext{align-items:flex-start;gap:2px;}
+    .dico,.dico.big{width:40px;height:40px;flex:none;}
+    .dico svg{width:20px;height:20px;}
+    .dwire{width:100%;min-height:24px;}
     .dwire::before{left:50%;right:auto;top:0;bottom:0;height:auto;width:1px;transform:translateX(-50%);}
   }
 
@@ -348,6 +375,8 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   footer .cp{color:var(--text-tertiary);}
 
   @media(max-width:860px){.heroin{grid-template-columns:1fr;}.herosheep{order:-1;}header.hero{padding-bottom:24px;}.sec{padding:52px 0;}}
+  /* With the sheep above the text there is no room beside it, so the sheep draws smaller in a box as wide as the text, up to 440px, with the notes at the box's top left and bottom right corners, just overlapping the sheep. */
+  @media(max-width:860px){.herosheep{width:100%;}.sheepbox{width:100%;max-width:440px;margin:0 auto;display:flex;justify-content:center;padding:64px 0;}.sheepbox img{width:180px;height:auto;}.note.one{top:0;left:0;right:auto;}.note.two{bottom:0;right:0;left:auto;}}
   @media(max-width:560px){
     .heroin{gap:42px;}
     .dek{margin-top:var(--space-page);}
@@ -446,20 +475,20 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   <div class="diagram r d1">
     <div class="dnode">
       <div class="dico" style="background:color-mix(in srgb, var(--accent-orchid) calc(var(--opacity-tint) * 100%), transparent);color:var(--accent-orchid)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
-      <div class="dname web-subheading">{text.desktop}</div>
-      <div class="dsub web-eyebrow">{text.holdsKeys}</div>
+      <div class="dtext"><div class="dname web-subheading">{text.desktop}</div>
+      <div class="dsub web-eyebrow">{text.holdsKeys}</div></div>
     </div>
     <div class="dwire"></div>
     <div class="dnode dhub">
       <div class="dico big" style="background:color-mix(in srgb, var(--accent-sky) calc(var(--opacity-tint) * 100%), transparent);color:var(--accent-sky)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18.5h10.8a4.2 4.2 0 0 0 .2-8.4 5.8 5.8 0 0 0-11 1.8A3.4 3.4 0 0 0 6.5 18.5"/></svg></div>
-      <div class="dname web-subheading">{text.cloudStorage}</div>
-      <div class="dsub web-eyebrow">{text.cloudEncrypted}</div>
+      <div class="dtext"><div class="dname web-subheading">{text.cloudStorage}</div>
+      <div class="dsub web-eyebrow">{text.cloudEncrypted}</div></div>
     </div>
     <div class="dwire"></div>
     <div class="dnode">
       <div class="dico" style="background:color-mix(in srgb, var(--accent-pink) calc(var(--opacity-tint) * 100%), transparent);color:var(--accent-pink-fill)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div>
-      <div class="dname web-subheading">{text.phone}</div>
-      <div class="dsub web-eyebrow">{text.holdsKeys}</div>
+      <div class="dtext"><div class="dname web-subheading">{text.phone}</div>
+      <div class="dsub web-eyebrow">{text.holdsKeys}</div></div>
     </div>
   </div>
 </div></section>
@@ -475,7 +504,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="fscene"><MatchScene text={text.matchScene ?? landing.en.matchScene} /></div>
       <div class="ftext">
         <h3 class="web-title">{rows[0].title}</h3>
-        <p class="web-lead">{rows[0].text}</p>
+        <p class="web-lead">{rows[0].lead}{rows[0].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</p>
         {rows[0].list && <ul class="checks">{rows[0].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
@@ -483,7 +512,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="fscene"></div>
       <div class="ftext">
         <h3 class="web-title">{rows[1].title}</h3>
-        <p class="web-lead">{rows[1].text}</p>
+        <p class="web-lead">{rows[1].lead}{rows[1].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</p>
         {rows[1].list && <ul class="checks">{rows[1].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
@@ -491,7 +520,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="fscene"><DevicesScene text={text.devicesScene ?? landing.en.devicesScene} /></div>
       <div class="ftext">
         <h3 class="web-title">{rows[2].title}</h3>
-        <p class="web-lead">{rows[2].text}</p>
+        <p class="web-lead">{rows[2].lead}{rows[2].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</p>
         {rows[2].list && <ul class="checks">{rows[2].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
@@ -499,7 +528,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="fscene"></div>
       <div class="ftext">
         <h3 class="web-title">{rows[3].title}</h3>
-        <p class="web-lead">{rows[3].text}</p>
+        <p class="web-lead">{rows[3].lead}{rows[3].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</p>
         {rows[3].list && <ul class="checks">{rows[3].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
