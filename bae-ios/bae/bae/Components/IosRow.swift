@@ -1,0 +1,255 @@
+import BaeKit
+import SwiftUI
+
+/// The colour of an `IosRow`'s title.
+enum IosRowLook {
+    case plain
+    /// A row that does something: the title in the accent.
+    case action
+    /// A row that removes or discards: the title in red.
+    case destructive
+}
+
+/// What a tap anywhere on an `IosRow` does.
+enum IosRowPress {
+    /// Opens a screen: a chevron ends the row.
+    case opens(() -> Void)
+    /// Runs something, with no chevron, as an action row or a library on the
+    /// welcome screen.
+    case runs(() -> Void)
+    /// Chooses the row from a list of choices: the chosen row ends in a
+    /// checkmark in the accent.
+    case chooses(isChosen: Bool, () -> Void)
+}
+
+/// What leads an `IosRow`, before its text.
+enum IosRowLead {
+    /// An SF Symbol, in the accent.
+    case symbol(String)
+    /// A person's picture, or their initials while they have none.
+    case avatar(initials: String, picture: Image?)
+}
+
+/// One row of an `IosList`: the `title`, a `subtitle` under it, a `value` at
+/// its end in secondary text, and a control such as an `IosSwitch` at the end
+/// (`trailing`). `look` draws the title in the accent, as a row that does
+/// something, or in red. `tone` colours the subtitle, or the value when there
+/// is no subtitle, in a status's colour. `lead` leads the row with an SF
+/// Symbol in the accent, or a person's picture or initials, and then the
+/// hairline above the row starts at the text. `tag` puts a status chip after
+/// the title. `press` says what a tap does: open a screen, with a chevron at
+/// the end; run something; or choose the row from a list of choices, with a
+/// checkmark on the chosen one. `off` dims the row while it can't be used.
+struct IosRow<Trailing: View>: View {
+    typealias Look = IosRowLook
+    typealias Press = IosRowPress
+    typealias Lead = IosRowLead
+
+    private let title: Text
+    private let subtitle: Text?
+    private let value: Text?
+    private let tone: StatusTone?
+    private let look: Look
+    private let lead: Lead?
+    private let tag: Text?
+    private let press: Press?
+    private let isOff: Bool
+    private let trailing: Trailing
+
+    init(
+        _ title: Text,
+        subtitle: Text? = nil,
+        value: Text? = nil,
+        tone: StatusTone? = nil,
+        look: Look = .plain,
+        lead: Lead? = nil,
+        tag: Text? = nil,
+        press: Press? = nil,
+        off: Bool = false,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.value = value
+        self.tone = tone
+        self.look = look
+        self.lead = lead
+        self.tag = tag
+        self.press = press
+        self.isOff = off
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        pressable
+            .disabled(isOff)
+            .opacity(isOff ? ThemeOpacity.off : 1)
+            .containerValue(\.iosListTextStart, textStart)
+    }
+
+    @ViewBuilder
+    private var pressable: some View {
+        switch press {
+        case nil:
+            content.accessibilityElement(children: .combine)
+        case .opens(let action), .runs(let action):
+            Button(action: action) { content }
+                .buttonStyle(IosRowPressStyle())
+        case .chooses(let isChosen, let action):
+            Button(action: action) { content }
+                .buttonStyle(IosRowPressStyle())
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
+        }
+    }
+
+    private var content: some View {
+        HStack(spacing: ThemeSpace.group) {
+            if let lead {
+                LeadView(lead: lead)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: ThemeSpace.related) {
+                    title
+                        .themeText(.body)
+                        .foregroundStyle(titleColor)
+                    if let tag {
+                        StatusChip(tag)
+                    }
+                }
+                if let subtitle {
+                    subtitle
+                        .themeText(.detail)
+                        .foregroundStyle(tone?.color ?? Theme.textSecondary)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let value {
+                value
+                    .themeText(.body)
+                    .lineLimit(1)
+                    .foregroundStyle(
+                        subtitle == nil
+                            ? tone?.color ?? Theme.textSecondary
+                            : Theme.textSecondary
+                    )
+            }
+            trailing
+            end
+        }
+        .padding(.vertical, ThemeSpace.fieldInset)
+        .padding(.horizontal, ThemeSpace.edge)
+        .frame(minHeight: ThemeSize.hitTarget)
+        .contentShape(.rect)
+    }
+
+    /// The checkmark of a chosen row, or the chevron of a row that opens a
+    /// screen.
+    @ViewBuilder
+    private var end: some View {
+        switch press {
+        case .opens:
+            Image(systemName: "chevron.forward")
+                .themeIcon(.small)
+                .foregroundStyle(Theme.textTertiary)
+                .accessibilityHidden(true)
+        case .chooses(let isChosen, _):
+            Image(systemName: "checkmark")
+                .themeIcon(.medium)
+                .foregroundStyle(Theme.accent)
+                .opacity(isChosen ? 1 : 0)
+                .accessibilityHidden(true)
+        case .runs, nil:
+            EmptyView()
+        }
+    }
+
+    private var titleColor: Color {
+        switch look {
+        case .plain: Theme.textPrimary
+        case .action: Theme.accent
+        case .destructive: Theme.danger
+        }
+    }
+
+    /// Where the row's text starts: after the lead's column for a person's
+    /// picture, else at the row's inset.
+    private var textStart: CGFloat {
+        guard case .avatar = lead else { return ThemeSpace.edge }
+        return ThemeSpace.edge + ThemeSize.rowArtwork + ThemeSpace.group
+    }
+}
+
+extension IosRow where Trailing == EmptyView {
+    init(
+        _ title: Text,
+        subtitle: Text? = nil,
+        value: Text? = nil,
+        tone: StatusTone? = nil,
+        look: Look = .plain,
+        lead: Lead? = nil,
+        tag: Text? = nil,
+        press: Press? = nil,
+        off: Bool = false
+    ) {
+        self.init(
+            title,
+            subtitle: subtitle,
+            value: value,
+            tone: tone,
+            look: look,
+            lead: lead,
+            tag: tag,
+            press: press,
+            off: off
+        ) {
+            EmptyView()
+        }
+    }
+}
+
+/// The symbol or the person's picture that leads a row.
+private struct LeadView: View {
+    let lead: IosRowLead
+
+    var body: some View {
+        switch lead {
+        case .symbol(let name):
+            Image(systemName: name)
+                .themeIcon(.medium)
+                .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
+        case .avatar(let initials, let picture):
+            ZStack {
+                Circle().fill(Theme.accentStrong)
+                if let picture {
+                    picture.resizable().scaledToFill()
+                }
+                else {
+                    // The design system sets the initials at 40% of the
+                    // picture's size.
+                    Text(verbatim: initials)
+                        .font(
+                            .system(
+                                size: ThemeSize.rowArtwork * 0.4,
+                                weight: ThemeText.strong.weight
+                            )
+                        )
+                        .foregroundStyle(Theme.accent)
+                }
+            }
+            .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
+            .clipShape(.circle)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+/// A row's press: the pressed fill under the whole row while a finger is
+/// on it.
+private struct IosRowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Theme.pressed : .clear)
+    }
+}
