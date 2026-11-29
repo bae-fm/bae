@@ -72,7 +72,7 @@ public struct SwitchStyle: ToggleStyle {
             .contentShape(Capsule())
             .onTapGesture {
                 guard isEnabled else { return }
-                configuration.isOn.toggle()
+                configuration.isOn = !configuration.isOn
             }
             .accessibilityRepresentation {
                 Toggle(configuration).toggleStyle(.switch)
