@@ -183,7 +183,7 @@ final class IosSeekLineView: UIView {
             show(nil)
             return
         }
-        if let current = self.source, !current.isSame(as: source) {
+        if let current = self.source, current != source {
             dropped = nil
         }
         self.source = source

@@ -96,7 +96,7 @@ struct IosFullPlayer: View {
         }
         .foregroundStyle(Theme.textPrimary)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background.ignoresSafeArea())
+        .background(Theme.background)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Now playing"))
     }
