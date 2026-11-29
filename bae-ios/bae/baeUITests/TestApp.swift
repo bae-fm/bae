@@ -88,6 +88,26 @@ extension XCTestCase {
     /// `library` names, and return once the library screen shows.
     @MainActor
     func launchApp(library: LibraryFixture = LibraryFixture()) throws -> XCUIApplication {
+        let app = try startApp(createsLibrary: true, library: library)
+        // The library screen's bar shows More once the library is open.
+        guard app.buttons["More"].waitForExistence(timeout: 30) else {
+            throw LibraryDidNotOpen()
+        }
+        return app
+    }
+
+    /// Launch the app as on an iPhone with no library, in a fresh temporary
+    /// bae directory with its keys in an in-memory keychain.
+    @MainActor
+    func launchAppWithNoLibrary() throws -> XCUIApplication {
+        try startApp(createsLibrary: false, library: LibraryFixture())
+    }
+
+    @MainActor
+    private func startApp(
+        createsLibrary: Bool,
+        library: LibraryFixture
+    ) throws -> XCUIApplication {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(
@@ -100,7 +120,9 @@ extension XCTestCase {
 
         let app = XCUIApplication()
         app.launchEnvironment["BAE_UI_TESTING"] = "1"
-        app.launchEnvironment["BAE_UI_TESTING_CREATE_LIBRARY"] = "1"
+        if createsLibrary {
+            app.launchEnvironment["BAE_UI_TESTING_CREATE_LIBRARY"] = "1"
+        }
         // The app's log, at every level, which the test attaches and, when it
         // failed, prints into the job log.
         let appLog = root.appendingPathComponent("app.log")
@@ -129,10 +151,6 @@ extension XCTestCase {
                     "---- accessibility tree of \(name) ----\n\(shown)\n---- end ----"
                 )
             }
-        }
-        // The library screen's bar shows More once the library is open.
-        guard app.buttons["More"].waitForExistence(timeout: 30) else {
-            throw LibraryDidNotOpen()
         }
         return app
     }

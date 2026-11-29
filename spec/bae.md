@@ -106,20 +106,21 @@ while it runs hands the launch to the running copy; a launch that can't hand
 over, logged, takes over when that copy is gone.
 
 The Android app is the full phone app. On iOS, bae-ios contains the phone
-app's start-up and release machinery, the library screens and a launch
-screen. Each phone screen that bae-ios adds matches its iOS board, not the
-Android app's screen. At launch the iOS app opens the first library on the
-iPhone and shows the library screen, as the Android app does: the Albums,
-Artists and Composers views, the artist, composer, work and album pages,
-the Libraries screen, the mini player and Activity, with errors in alerts.
-The mini player's track opens the full player, which opens the queue and
-the Play on sheet, and the person's menu opens History. The lock screen and
-Control Center show the playing track and play, pause, skip and seek it, as
-Android's media session does. A pushed screen closes with a swipe from the screen's leading edge. When
-the iPhone has no library that opens, the launch screen shows the step that
-stopped the launch and its error, the names of the libraries on this device,
-or why bae could not read them. The other phone features in the table don't
-run on iOS yet.
+app's start-up and release machinery, the welcome and opening screens and
+the library screens. Each phone screen that bae-ios adds matches its iOS
+board, not the Android app's screen. At launch the iOS app opens the first
+library on the iPhone and shows the library screen, as the Android app
+does: the Albums, Artists and Composers views, the artist, composer, work
+and album pages, the Libraries screen, the mini player and Activity, with
+errors in alerts. The mini player's track opens the full player, which
+opens the queue and the Play on sheet, and the person's menu opens History.
+The lock screen and Control Center show the playing track and play, pause,
+skip and seek it, as Android's media session does. A pushed screen closes
+with a swipe from the screen's leading edge. When the iPhone has no
+library, the iOS app opens on the welcome, and the screens of §5.6 and
+§6.4 restore, join, add this iPhone, open, reset and remove libraries as
+the Android app's do. The other phone features in the table don't run on
+iOS yet.
 
 ### 1.2 Two editions
 
@@ -3944,9 +3945,9 @@ removed by an admin gets only **OK**: its person does the step.
 A new phone's first screen shows bae's name and "Your music, everywhere".
 The screen offers **Scan code** and **Enter code**. An invite
 joins someone's library, and the person's own restore code adds this device to
-theirs. An Android phone that holds libraries lists them under **Your libraries**,
+theirs. A phone that holds libraries lists them under **Your libraries**,
 ending in **Add library**, which opens a sheet with **Scan code** and **Enter
-code** in place of the buttons, each library opening on a tap, with a ⋮ menu holding
+code** in place of the buttons, each library opening on a tap, with a More menu (⋮ on Android, ⋯ on iOS) holding
 **Details…** for a library that opens, and **Remove…** (§6.4); a library whose name the phone cannot read has a **Remove…** button on its row in place of the menu. **Details…** shows, in a sheet, the library's sync
 status as this phone last knew it (as on a Mac, below), when it last synced, and
 its provider, account and folder. The Sync page offers *Open in browser*.
@@ -3965,7 +3966,7 @@ when the device holds none: *Unfinished join that cannot be read* with the
 library's id and **Discard…**, which asks "Discard the unfinished
 join?" ("It did not finish, and this Mac cannot read what it saved. Discarding
 removes it from this Mac. The library in the cloud is not touched." on a Mac, "phone" on
-Android) with **Discard** and **Cancel**. **Discard** deletes the unfinished
+Android and "iPhone" on iOS) with **Discard** and **Cancel**. **Discard** deletes the unfinished
 installation from this device and lists what is under way again, so another unreadable one shows its own row and a join
 that can resume goes on; a discard that fails says why where the listing's
 failures show, and the row stays. A join whose request was sent stays pending in the
@@ -4020,7 +4021,9 @@ join takes it with its wait for approval. A code that doesn't read, and a
 restore or join that fails, says so on the sheet, to try again; a join
 under way, whose code bae kept, offers **Join** there to resume it. On Android the
 code screen calls a restore code's action adding this device: the button is
-**Add**, and a typed restore code waits for it. A saved code, in iCloud Keychain
+**Add**, and a typed restore code waits for it. On iOS, as on a Mac, **Enter
+code** opens a sheet over the first screen with one field and **Continue**,
+and a typed code starts when the person chooses it. A saved code, in iCloud Keychain
 or on an Android phone, and a restore over this device's copy (§6.4), say
 **Restore**. On a Mac the restore over this device's copy reads its code
 when the person chooses **Restore**, not as it is typed, so a half-typed code
@@ -4086,8 +4089,8 @@ Dan taps **Scan code** and scans Ana's screen, or Ana sends him the code and
 he taps **Enter code** and pastes it. After the code reads, his phone asks his
 name on a step of its own, "You are invited to Household", with **Your name**
 empty (its placeholder says it appears on his profile, ratings and playlists),
-and **Join**, off while the field is blank; **Cancel** (a Mac) or Back (Android)
-returns to the first screen. A code whose library already has a join under way
+and **Join**, off while the field is blank; **Cancel** (a Mac) or Back (Android
+and iOS) returns to the first screen. A code whose library already has a join under way
 on his phone goes on with that join instead, with no name step, since coven
 refuses a second, different name. He then joins under that name, which coven
 refuses only by its rule for names, and the step says so. His waiting screen
@@ -4244,14 +4247,14 @@ tablet gets the code one of these ways:
   the code decodes.
 
 The first screen lists saved codes after Your libraries. The list is titled
-*Saved in iCloud Keychain* on a Mac and *Saved on this device* on Android,
+*Saved in iCloud Keychain* on a Mac and an iPhone and *Saved on this device* on Android,
 and explains what the codes are. Each row offers a menu. The list shows
 each library's name as Carol's devices last saw it (§5.1), then its provider
 and account. Dropbox and OneDrive show the account's email; S3 shows the S3 storage's name and
 endpoint; iCloud shows iCloud. Two libraries can share a name, and a rename
 none of her devices has seen yet leaves the old one, so the location is what
 tells them apart. On a Mac a row has a **Restore** button, and the restore screen for a saved code shows both. On
-an Android phone a tap restores at once, as a scanned code does; only an S3
+a phone a tap restores at once, as a scanned code does; only an S3
 code with no key saved beside it stops first, on a screen that shows both and
 asks for the key, and a failed restore returns to that screen, to try again. A
 code deleted since the list was read returns to the first screen, saying it is
@@ -5022,9 +5025,10 @@ that bae will discard edits on this device that haven't synced. bae warned
 the person before they chose, so bae shows nothing after; bae doesn't
 present coven's reset notice. When sync
 finds another installation, the screen says why and offers *Reset from cloud…*. Either way, *Reset from cloud…* opens an
-alert (a dialog on Android), titled "Reset from cloud?", which gives the
+alert (a dialog on Android, a confirmation dialog on iOS), titled "Reset from cloud?", which gives the
 warning, with *Reset* and *Cancel*. Leaving the
-screen without resetting, by *Cancel* on a Mac or Back on Android, returns to
+screen without resetting, by *Cancel* on a Mac, Back on Android or a swipe
+from the screen's leading edge on iOS, returns to
 the open library, to the Mac's library list, or on a phone with no library
 open, to onboarding. A reset that fails returns to that screen saying
 "Could not reset from cloud", with *Retry*, which resets again without the
@@ -5129,19 +5133,22 @@ fail, saying the laptop left the library and its files are still on it.
 
 - **The confirmation.** On a Mac, Remove asks "Remove “Household” from this
   Mac?", naming the library, and Delete asks "Delete “Household”?"; on Android
-  Remove asks "Remove “Household” from this device?". Remove says
+  Remove asks "Remove “Household” from this device?", and on iOS "Remove
+  “Household” from this iPhone?". Remove says
   "The library will remain in the cloud and on your other devices." Delete says
   the library isn't synced, so it will be deleted for good, and that the audio
-  files stay in their folders. The first screens on a Mac and on Android ask this way,
-  and neither platform's Settings removes the library. On a Mac, a library that
-  doesn't sync offers *Delete* in place of *Remove*. Neither platform
+  files stay in their folders. The first screens on a Mac, on Android and on
+  iOS ask this way, and no platform's Settings removes the library. A
+  phone's Libraries screen offers the same menu on each row: removing the
+  open library closes it first, then the first screen shows and asks. On a Mac, a library that
+  doesn't sync offers *Delete* in place of *Remove*. No platform
   asks the person to unlock the device first: the confirmation is the only step.
   *Remove* leaves the library in the cloud and is the Mac alert's default.
-  On Android's first screen no library is open, so a library that opens is
+  On a phone's first screen no library is open, so a library that opens is
   opened to count what it hasn't sent and again to leave its store. Its row
-  shows each step and offers no menu during removal. Android can remove a
+  shows each step and offers no menu during removal. A phone can remove a
   library that cannot open, as on a Mac. A removal that fails, or the count
-  before it, shows an alert on a Mac and a dialog on Android, "Could not remove
+  before it, shows an alert on a Mac and iOS and a dialog on Android, "Could not remove
   “Household”", with the error's line, *Retry* and *Cancel*: *Retry* counts and
   asks again, or runs again the removal the person confirmed, and the row goes
   back to its name; one that left the store but not this
@@ -6100,7 +6107,9 @@ library of a readable code and names none for an unreadable one.
 
 When the system keychain refuses a library's key for now, the Mac shows the
 keychain screen and opens the library again once the person unlocks the
-keychain, and Android shows the failed open with *Retry*.
+keychain, and Android shows the failed open with *Retry*. iOS shows the
+failed open with *Retry* and opens the library again once the person
+unlocks the iPhone.
 
 **How far an open has come.** Opening a library can take a while on a large
 one: after an app update it runs the migrations the library hasn't run, and
@@ -6114,8 +6123,8 @@ step and how far it has come while opening or switching libraries,
 restoring over this device's copy, and, on the Mac, counting what removing
 a closed library would lose. During a wait the app names what it is doing.
 At launch it can be finding the device's libraries or opening the library.
-On the Mac it can also be setting a library up, closing it, removing it or
-resetting from cloud. A reset says "Resetting from cloud…" until it first
+On the Mac it can also be setting a library up, and on the Mac and the
+iPhone closing it, removing it or resetting from cloud. A reset says "Resetting from cloud…" until it first
 reports a step.
 
 **How far a setup has come.** Creating a library, a restore and a join each

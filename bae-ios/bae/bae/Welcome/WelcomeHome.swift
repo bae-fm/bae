@@ -1,0 +1,378 @@
+import BaeKit
+import SwiftUI
+import os.log
+
+private let logger = Logger.bae("WelcomeHome")
+
+/// The welcome's first screen: the libraries on this iPhone, each opening on
+/// a tap, with its More menu of Details… and Remove…, ending in Add library,
+/// which opens a sheet of Scan code and Enter code; an unfinished join this
+/// iPhone can't read, with Discard…; and the restore codes saved in iCloud
+/// Keychain for libraries not on it, each restoring on a tap, with Delete…
+/// in its More menu. An iPhone with none of these shows the larger logo over
+/// Scan code and Enter code. While a removal runs, its row shows each step,
+/// and nothing else can be opened or added until it ends.
+struct WelcomeHome: View {
+    /// The library to ask about removing once the list shows it, after the
+    /// open library closed for that; it is asked about once.
+    let askingToRemove: String?
+    /// The library whose unfinished join or restore on this iPhone can't be
+    /// read, listed as a row that offers to discard it.
+    let unreadableInstallation: String?
+    /// Why listing the joins or restores under way failed.
+    let resumeError: DisplayError?
+    let onDiscardInstallation: (String) async -> Void
+    let onOpen: (BridgeLibrary) -> Void
+    /// A removal left the store but not this iPhone's files for it.
+    let onFilesRemain: (DisplayError?) -> Void
+    let onScanCode: () -> Void
+    let onEnterCode: () -> Void
+    let onRestoreSaved: (SavedRestoreCode) -> Void
+
+    @Environment(LibrarySetup.self)
+    private var setup
+    @Environment(LibraryRemovals.self)
+    private var removals
+
+    @State
+    private var listings = WelcomeListings()
+    @State
+    private var asked = false
+    @State
+    private var pending: PendingRemoval?
+    @State
+    private var details: BridgeLibrary?
+    @State
+    private var addingLibrary = false
+    /// The unreadable unfinished join the person is asked to discard.
+    @State
+    private var discarding: String?
+    @State
+    private var shownError: DisplayError?
+
+    var body: some View {
+        IosScreen {
+            content
+        }
+        .overlay {
+            LibraryRemovalAlerts(
+                pending: $pending,
+                failed: removals.failed,
+                onRemove: removal.remove,
+                onRetry: removal.retry,
+                onDismissFailure: removals.dismissFailure
+            )
+        }
+        .failureAlert($shownError)
+        .sheet(item: $details) { library in
+            LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
+                .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $addingLibrary) {
+            IosSheet(Text("Add library"), end: .cancel) {
+                actions
+                    .padding(.vertical, ThemeSpace.section)
+            }
+            .presentationDetents([.height(Self.addLibraryHeight)])
+        }
+        .confirmationDialog(
+            Text("Discard the unfinished join?"),
+            isPresented: Binding(
+                get: { discarding != nil },
+                set: { if !$0 { discarding = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: discarding
+        ) { libraryId in
+            Button(role: .destructive) {
+                Task { await onDiscardInstallation(libraryId) }
+            } label: {
+                Text("Discard")
+            }
+        } message: { _ in
+            Text(
+                "It did not finish, and this iPhone cannot read what it saved. Discarding removes it from this iPhone. The library in the cloud is not touched."
+            )
+        }
+        .task {
+            await listings.load(from: setup)
+            askIfAsked()
+        }
+    }
+
+    /// The Add library sheet's height, as the board draws it.
+    private static var addLibraryHeight: CGFloat { 240 }
+
+    private var actions: IosWelcomeActions {
+        IosWelcomeActions(
+            onScanCode: {
+                addingLibrary = false
+                onScanCode()
+            },
+            onEnterCode: {
+                addingLibrary = false
+                onEnterCode()
+            },
+            off: isBusy
+        )
+    }
+
+    private var isBusy: Bool {
+        removals.removing != nil || removals.opening != nil
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch listings.localLibraries {
+        case .loading:
+            Color.clear
+        case .loaded(let libraries)
+        where libraries.isEmpty && unreadableInstallation == nil
+            && resumeError == nil && savedCodesShown == false:
+            IosWelcomeHome(empty: actions)
+        case .loaded, .failed:
+            IosWelcomeHome {
+                if let resumeError {
+                    IosNotice(Text(verbatim: resumeError.line), tone: .danger)
+                        .padding(.horizontal, ThemeSpace.edge)
+                        .padding(.top, ThemeSpace.section)
+                }
+                librariesSection
+            } children: {
+                SavedCodesSection(
+                    codes: listings.savedCodes,
+                    off: isBusy,
+                    onRestore: onRestoreSaved
+                )
+            }
+        }
+    }
+
+    /// Whether the saved codes, or the failure to read them, show.
+    private var savedCodesShown: Bool {
+        listings.savedCodes.list.failure != nil
+            || listings.savedCodes.list.value?.isEmpty == false
+    }
+
+    private var librariesSection: some View {
+        IosSection(Text("Your libraries")) {
+            if let failure = listings.localLibraries.failure {
+                IosNotice(
+                    Text("Could not load your libraries"),
+                    subtitle: Text(verbatim: failure.line),
+                    tone: .danger
+                )
+                .padding(.bottom, ThemeSpace.related)
+            }
+            IosList {
+                ForEach(listings.localLibraries.value ?? []) { library in
+                    LibraryRow(
+                        library: library,
+                        press: opens(library) ? .runs { onOpen(library) } : nil,
+                        off: isBusy,
+                        opening: removals.opening?.libraryId == library.id
+                            ? removals.opening?.progress.steps : nil,
+                        removing: removals.removing?.libraryId == library.id
+                            ? removals.removing?.steps.steps : nil,
+                        actions: LibraryRowActions(
+                            onDetails: { details = $0 },
+                            onRemove: removal.ask
+                        )
+                    )
+                }
+                if let unreadableInstallation {
+                    IosRow(
+                        Text("Unfinished join that cannot be read"),
+                        subtitle: Text(verbatim: unreadableInstallation),
+                        off: isBusy
+                    ) {
+                        IosButton(Text("Discard…"), kind: .plain) {
+                            discarding = unreadableInstallation
+                        }
+                    }
+                }
+                IosRow(
+                    Text("Add library"),
+                    look: .action,
+                    lead: .symbol("plus"),
+                    press: .runs { addingLibrary = true },
+                    off: isBusy
+                )
+            }
+        }
+    }
+
+    /// Whether a tap goes on with `library`: every library but one whose
+    /// settings or name can't be read.
+    private func opens(_ library: BridgeLibrary) -> Bool {
+        switch library.state {
+        case .unreadable, .nameUnreadable: false
+        case .openable, .replacementUnfinished, .deletionUnfinished: true
+        }
+    }
+
+    /// Ask about the library the open library closed for, once the list
+    /// holds it.
+    private func askIfAsked() {
+        guard !asked, let askingToRemove else { return }
+        asked = true
+        guard
+            let library = listings.localLibraries.value?
+                .first(where: { $0.id == askingToRemove })
+        else {
+            logger.error("\(askingToRemove) to remove isn't listed")
+            return
+        }
+        removal.ask(library)
+    }
+
+    private var removal: ClosedLibraryRemoval {
+        ClosedLibraryRemoval(
+            removals: removals,
+            relist: { await listings.load(from: setup) },
+            onAsk: { pending = $0 },
+            onFilesRemain: onFilesRemain
+        )
+    }
+}
+
+/// The restore codes saved in iCloud Keychain for libraries not on this
+/// iPhone, each restoring on a tap, with Delete… in its More menu, which
+/// asks first; or why they could not be read.
+private struct SavedCodesSection: View {
+    let codes: SavedRestoreCodes
+    let off: Bool
+    let onRestore: (SavedRestoreCode) -> Void
+
+    @Environment(LibrarySetup.self)
+    private var setup
+
+    var body: some View {
+        content
+            .confirmationDialog(
+                Text("Delete this restore code?"),
+                isPresented: Binding(
+                    get: { codes.pendingDelete != nil },
+                    set: { if !$0 { codes.dismissDelete() } }
+                ),
+                titleVisibility: .visible,
+                presenting: codes.pendingDelete
+            ) { entry in
+                Button(role: .destructive) {
+                    // The person confirmed; the delete finishes even if the
+                    // welcome closes meanwhile.
+                    Task { await codes.delete(entry, from: setup) }
+                } label: {
+                    Text("Delete")
+                }
+            } message: { entry in
+                Text(verbatim: Self.deleteMessage(entry))
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let failure = codes.list.failure {
+            IosNotice(
+                Text("Could not read restore codes from your keychain"),
+                subtitle: Text(verbatim: failure.line),
+                tone: .danger
+            )
+            .padding(.horizontal, ThemeSpace.edge)
+            .padding(.top, ThemeSpace.section)
+        }
+        else if let entries = codes.list.value, !entries.isEmpty {
+            IosSection(
+                Text("Saved in iCloud Keychain"),
+                note: Text(
+                    "Restore codes your other Apple devices saved. Tap a library to restore it on this iPhone."
+                )
+            ) {
+                if let deleteError = codes.deleteError {
+                    IosNotice(
+                        Text("Could not delete the restore code"),
+                        subtitle: Text(verbatim: deleteError.line),
+                        tone: .danger
+                    )
+                    .padding(.bottom, ThemeSpace.related)
+                }
+                IosList {
+                    ForEach(entries, id: \.libraryId) { entry in
+                        SavedCodeRow(
+                            entry: entry,
+                            off: off || codes.deletingLibraryId != nil,
+                            onRestore: onRestore,
+                            onDelete: { codes.askToDelete(entry) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /// That the code goes from iCloud Keychain on all the person's Apple
+    /// devices and nothing else does, naming the library when the code says
+    /// which it is for.
+    private static func deleteMessage(_ entry: SavedRestoreEntry) -> String {
+        switch entry {
+        case .readable(let saved):
+            String(
+                localized:
+                    "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
+            )
+        case .unreadable:
+            String(
+                localized:
+                    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
+            )
+        }
+    }
+}
+
+/// One saved restore code: a readable code shows the library's name over
+/// its provider and account, and restores on a tap; one bae can't read says
+/// why, with its library id. Both end in a More menu holding Delete….
+private struct SavedCodeRow: View {
+    let entry: SavedRestoreEntry
+    let off: Bool
+    let onRestore: (SavedRestoreCode) -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        IosRow(
+            Text(verbatim: title),
+            subtitle: Text(verbatim: detail),
+            press: press,
+            off: off
+        ) {
+            IosMoreMenu {
+                Button(action: onDelete) {
+                    Text("Delete…")
+                }
+            }
+        }
+    }
+
+    private var press: IosRowPress? {
+        guard case .readable(let saved) = entry else { return nil }
+        return .runs { onRestore(saved) }
+    }
+
+    private var title: String {
+        switch entry {
+        case .readable(let saved): saved.info.name
+        case .unreadable: String(localized: "Restore code cannot be used")
+        }
+    }
+
+    private var detail: String {
+        switch entry {
+        case .readable(let saved):
+            saved.info.location.accountLabel.map {
+                "\(saved.info.location.displayName) · \($0)"
+            } ?? saved.info.location.accountLine
+        case .unreadable(let libraryId, let reason):
+            "\(reason.label) · \(libraryId)"
+        }
+    }
+}

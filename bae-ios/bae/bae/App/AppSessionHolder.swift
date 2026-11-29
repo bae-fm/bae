@@ -5,18 +5,36 @@ import os.log
 
 private let logger = Logger.bae("AppSessionHolder")
 
-/// The app's one open library and what the app shows around it: at launch it
-/// lists this iPhone's libraries and opens the first that opens, and a switch
-/// opens another in its place.
+/// The app's one open library and what the app shows around it. At launch
+/// it finishes a removal an earlier run left with files to delete, else
+/// lists this iPhone's libraries and opens the first, or shows the welcome
+/// when it holds none. Each call it runs for a screen, such as opening,
+/// closing, removing or resetting a library, shows its steps and ends in a
+/// screen.
 @MainActor
 @Observable
 final class AppSessionHolder {
     private(set) var screen: AppScreen
 
+    /// The open library; a session stops being current before it starts
+    /// closing.
+    @ObservationIgnored
+    private(set) var current: AppService?
+    @ObservationIgnored
+    let host: BridgeHost?
+    @ObservationIgnored
+    let launchProblems: LaunchProblems
+    /// What the welcome lists and starts: the libraries, saved restore codes,
+    /// restores and joins.
+    @ObservationIgnored
+    let setup: LibrarySetup?
+    /// Removing libraries from where the welcome and Libraries list them.
+    @ObservationIgnored
+    let removals: LibraryRemovals?
+    @ObservationIgnored
+    let bugReports: BugReports
     @ObservationIgnored
     private let diagnostics: BridgeDiagnostics
-    @ObservationIgnored
-    private let bugReports: BugReports
     @ObservationIgnored
     private let mediaControlService = MediaControlService()
     /// The library whose open the keychain refused while this iPhone was
@@ -25,9 +43,12 @@ final class AppSessionHolder {
     private var lockedOpen: String?
     @ObservationIgnored
     private var unlockObserver: (any NSObjectProtocol)?
+    /// The wait for core to decide the open library's copy is behind.
+    @ObservationIgnored
+    private var copyResetWait: Task<Void, Never>?
     @ObservationIgnored
     private lazy var opener: LibrarySessionOpener<AppHandle, AppService>? = {
-        guard case .ready(let host) = launch else { return nil }
+        guard let host else { return nil }
         #if DEBUG
         let fixture = UITestFixture(
             path: AppRuntime.libraryFixtureForUITesting(environment: environment)
@@ -67,8 +88,6 @@ final class AppSessionHolder {
             }
         )
     }()
-    @ObservationIgnored
-    private let launch: AppLaunch
     /// The process's environment, which names a UI test's launch.
     @ObservationIgnored
     private let environment: [String: String]
@@ -79,52 +98,397 @@ final class AppSessionHolder {
         diagnostics: BridgeDiagnostics,
         bugReports: BugReports
     ) {
-        self.launch = launch
         self.environment = environment
         self.diagnostics = diagnostics
         self.bugReports = bugReports
         switch launch {
-        case .ready: screen = .findingLibraries
-        case .failed: screen = .launch(launch)
+        case .ready(let host, let problems):
+            self.host = host
+            launchProblems = problems
+            setup = LibrarySetup.live(
+                host: host,
+                deviceName: Self.deviceName,
+                bugReporter: bugReports
+            )
+            removals = LibraryRemovals.live(host: host, bugReporter: bugReports)
+            screen = .loading(.findingLibraries)
+        case .failed(let error):
+            host = nil
+            launchProblems = .none
+            setup = nil
+            removals = nil
+            screen = .failed(ScreenFailure(step: .startup, error: error))
         }
     }
 
-    /// List this iPhone's libraries and open the first, as the launch does;
-    /// with none to open, show the launch screen.
+    /// The name this iPhone joins a library under.
+    static var deviceName: String { UIDevice.current.name }
+
+    /// Find this iPhone's libraries and open the first, as the launch does.
     func start() async {
-        guard case .findingLibraries = screen, case .ready(let host) = launch
-        else { return }
+        guard case .loading(.findingLibraries) = screen, host != nil else {
+            return
+        }
         watchForUnlock()
-        let listing: BridgeLibraryListing
+        await openDiscoveredOrOnboard()
+    }
+
+    /// Finish a removal an earlier run left with files to delete, else open
+    /// the first library listed, or show the welcome when there is none. A
+    /// removal that stopped before its store was deleted says so on the
+    /// library that opens. A failed listing shows as a failure, not as an
+    /// iPhone with no library, so the person isn't asked to restore a
+    /// library that is already here; a cancelled one shows the welcome.
+    func openDiscoveredOrOnboard() async {
+        guard let host else { return }
+        screen = .loading(.findingLibraries)
+        var notice: DisplayError?
+        let libraries: [BridgeLibrary]
         do {
-            listing = try await host.initialLibraries(
-                uiTestDevice: uiTestDevice
-            )
+            if let unfinished = try await host.unfinishedRemoval() {
+                logger.error(
+                    "A library removal didn't finish: \(String(reflecting: unfinished.error))"
+                )
+                if unfinished.filesRemain {
+                    screen = .removalIncomplete(DisplayError(unfinished.error))
+                    return
+                }
+                notice = DisplayError(unfinished.error)
+            }
+            libraries =
+                try await host.initialLibraries(
+                    uiTestDevice: uiTestDevice
+                )
+                .libraries
         }
         catch {
-            // The launch screen lists the libraries again and says why it
-            // couldn't.
-            logger.error(
-                "Failed to list libraries: \(String(reflecting: error))"
-            )
-            screen = .launch(launch)
+            logger.error("Failed to list libraries: \(String(reflecting: error))")
+            guard let shown = DisplayError(error) else {
+                screen = .onboarding(askingToRemove: nil)
+                return
+            }
+            screen = .failed(ScreenFailure(step: .libraryList, error: shown))
             return
         }
         // Core lists the active library first.
-        guard let library = listing.libraries.first, library.isOpenable else {
-            screen = .launch(launch)
+        guard let first = libraries.first else {
+            screen = .onboarding(askingToRemove: nil)
             return
         }
-        open(libraryId: library.id)
+        openListed(first, notice: notice)
     }
 
-    /// Open `library` in place of the open one, which closes once the new one
-    /// is up; when the open fails, the open library stays and says why.
+    /// Go on with a library a list shows: open it, or finish the reset,
+    /// restore or removal of this iPhone's copy that stopped partway, which
+    /// only then opens it. `notice` shows over the library once it opens.
+    func openListed(_ library: BridgeLibrary, notice: DisplayError? = nil) {
+        switch library.state {
+        case .replacementUnfinished(let by, _):
+            finish(libraryId: library.id, by: by)
+        case .deletionUnfinished:
+            screen = .recovery(.deletionUnfinished(libraryId: library.id, nil))
+        case .openable, .unreadable, .nameUnreadable:
+            openLibrary(library.id, notice: notice)
+        }
+    }
+
+    /// Open `libraryId`, showing its steps, in place of the open library,
+    /// which closes once the new one is up. A failed open shows the screen
+    /// core's failure offers, or, after a switch, the library still open,
+    /// which says why.
+    func openLibrary(_ libraryId: String, notice: DisplayError? = nil) {
+        guard let opener, let host else {
+            preconditionFailure("a library opens only on a ready host")
+        }
+        if let current, current.libraryId == libraryId {
+            screen = .libraryOpen(current)
+            return
+        }
+        let progress = LibraryOpenProgress(host: host, bugReporter: bugReports)
+        screen = .opening(progress)
+        opener.open(libraryId: libraryId, progress: progress) {
+            [weak self] outcome in
+            self?.apply(outcome, libraryId: libraryId, notice: notice)
+        }
+    }
+
+    /// Open what a restore, a join or a device reset produced, on the store
+    /// it carries, which is never opened again by id. `warning` is what a
+    /// restore or join that finished partly reported, and `notice` what to
+    /// tell the person once the library opens; the warning shows first.
+    func openBootstrapped(
+        _ library: OpenedLibrary,
+        warning: BridgeError?,
+        notice: DisplayError?
+    ) {
+        guard let opener else {
+            preconditionFailure("a library opens only on a ready host")
+        }
+        let libraryId = library.libraryId()
+        let shown = warning.flatMap { DisplayError($0) } ?? notice
+        screen = .loading(.opening)
+        opener.open(
+            makeHandle: {
+                try library.open(restorePlayback: RestorePlayback.isOn)
+            }
+        ) { [weak self] outcome in
+            guard let self else { return }
+            switch outcome {
+            case .opened(let service):
+                install(service, notice: shown)
+            case .superseded:
+                logger.debug("The restored library's open was superseded")
+            case .keychainLocked:
+                showFailedBootstrappedOpen(
+                    libraryId,
+                    DisplayError(
+                        line: localizedCoreString("core.error.keyring.locked")
+                    )
+                )
+            case .failed(let error):
+                logger.error(
+                    "Failed to open the restored library: \(String(reflecting: error))"
+                )
+                showFailedBootstrappedOpen(libraryId, DisplayError(error))
+            }
+        }
+    }
+
+    /// Open `library` in place of the open one, as the Libraries screen
+    /// does.
     func switchLibrary(_ library: BridgeLibrary) {
-        guard case .libraryOpen(let open) = screen,
-            open.libraryId != library.id
-        else { return }
-        self.open(libraryId: library.id)
+        guard current?.libraryId != library.id else { return }
+        openListed(library)
+    }
+
+    /// Run the failed step again: open the library again, or list the
+    /// libraries again.
+    func retry(_ failure: ScreenFailure) {
+        switch failure.step {
+        case .libraryOpen(let libraryId):
+            openLibrary(libraryId)
+        case .libraryList:
+            Task { await openDiscoveredOrOnboard() }
+        case .startup, .deviceReset, .removal:
+            preconditionFailure("only an open or a listing offers Retry here")
+        }
+    }
+
+    /// Close the open library and show the welcome, which asks to remove
+    /// it as it shows: removing the open library closes it first.
+    func leaveLibrary() {
+        guard let open = current else {
+            preconditionFailure("only an open library is left")
+        }
+        current = nil
+        Task {
+            await closeShowing(open)
+            screen = .onboarding(askingToRemove: open.libraryId)
+        }
+    }
+
+    /// A removal from where the welcome lists libraries left the store but
+    /// not this iPhone's files for it: the screen that finishes deleting
+    /// them.
+    func showRemovalIncomplete(_ error: DisplayError?) {
+        screen = .removalIncomplete(error)
+    }
+
+    /// The open library, or the welcome when none is open.
+    var openOrOnboarding: AppScreen {
+        current.map { .libraryOpen($0) } ?? .onboarding(askingToRemove: nil)
+    }
+}
+
+// MARK: - Opening and closing
+
+/// What an open's outcome shows, and the steps that make a session the open
+/// library and close it.
+extension AppSessionHolder {
+    /// What the open library's screens ask of the app around it.
+    private var sessionActions: SessionActions {
+        SessionActions(
+            listLibraries: { [weak self] in
+                guard let host = self?.host else {
+                    preconditionFailure("the app outlives its libraries")
+                }
+                return try await host.listLibraries().libraries
+            },
+            switchLibrary: { [weak self] in self?.switchLibrary($0) },
+            resetDevice: { [weak self] reset in
+                guard let self, let libraryId = current?.libraryId else {
+                    return
+                }
+                Task { await self.resetDevice(libraryId, reset: reset, notice: nil) }
+            },
+            restoreFromCode: { [weak self] in self?.presentDeviceRestore() },
+            leaveLibrary: { [weak self] in self?.leaveLibrary() }
+        )
+    }
+
+    private func apply(
+        _ outcome: LibrarySessionOpener<AppHandle, AppService>.Outcome,
+        libraryId: String,
+        notice: DisplayError?
+    ) {
+        switch outcome {
+        case .opened(let service):
+            lockedOpen = nil
+            install(service, notice: notice)
+        case .keychainLocked:
+            lockedOpen = libraryId
+            showFailedOpen(
+                libraryId,
+                DisplayError(
+                    line: localizedCoreString("core.error.keyring.locked")
+                ),
+                offer: .nothing
+            )
+        case .superseded:
+            logger.debug("Library open superseded before it could land")
+        case .failed(let error):
+            logger.error(
+                "Failed to open \(libraryId): \(String(reflecting: error))"
+            )
+            switch error {
+            case BridgeOpenError.ReplacementUnfinished(let by, _):
+                finish(libraryId: libraryId, by: by)
+            case BridgeOpenError.ResetFromCloud(let error):
+                showFailedOpen(libraryId, DisplayError(error), offer: .resetFromCloud)
+            case BridgeOpenError.DeletionUnfinished(let error):
+                showFailedOpen(libraryId, DisplayError(error), offer: .finishRemoval)
+            default:
+                showFailedOpen(libraryId, DisplayError(error), offer: .nothing)
+            }
+        }
+    }
+
+    /// What the app offers after a failed open, as core's failure says.
+    private enum OpenFailureOffer {
+        case resetFromCloud
+        case finishRemoval
+        case nothing
+    }
+
+    /// Show `shown`, why opening `libraryId` failed, on the screen `offer`
+    /// names: the reset's offer, the removal's finish, or else the library
+    /// still open, which says why, or the failure with Retry. A failure core
+    /// says has nothing to show leaves the open library or the welcome.
+    private func showFailedOpen(
+        _ libraryId: String,
+        _ shown: DisplayError?,
+        offer: OpenFailureOffer
+    ) {
+        guard let shown else {
+            screen = openOrOnboarding
+            return
+        }
+        let failure = ScreenFailure(
+            step: .libraryOpen(libraryId: libraryId),
+            error: shown
+        )
+        switch offer {
+        case .resetFromCloud:
+            screen = .recovery(.resetOffered(libraryId: libraryId, failure))
+        case .finishRemoval:
+            screen = .recovery(.deletionUnfinished(libraryId: libraryId, nil))
+        case .nothing:
+            if let current {
+                screen = .libraryOpen(current)
+                current.showError(shown)
+            }
+            else {
+                screen = .failed(failure)
+            }
+        }
+    }
+
+    private func showFailedBootstrappedOpen(
+        _ libraryId: String,
+        _ shown: DisplayError?
+    ) {
+        guard let shown else {
+            screen = openOrOnboarding
+            return
+        }
+        screen = .failed(
+            ScreenFailure(step: .libraryOpen(libraryId: libraryId), error: shown)
+        )
+    }
+
+    /// Make `service` the open library in place of any other, which closes
+    /// first, showing its steps, then show it, with `notice` over it.
+    private func install(_ service: AppService, notice: DisplayError?) {
+        let previous = current
+        current = nil
+        // The system's Now Playing controls drive one library at a time.
+        previous?.deactivateMediaControls()
+        Task {
+            if let previous {
+                await closeShowing(previous)
+            }
+            current = service
+            service.wireUp(actions: sessionActions)
+            waitForCopyReset(service)
+            screen = .libraryOpen(service)
+            if let notice {
+                service.showError(notice)
+            }
+        }
+    }
+
+    /// Close `open`, showing its steps until it has closed. The library is
+    /// closed whether or not closing it fails.
+    func closeShowing(_ open: AppService) async {
+        guard let host else { return }
+        copyResetWait?.cancel()
+        copyResetWait = nil
+        let steps = LibraryClosingSteps(host: host, bugReporter: bugReports)
+        screen = .closing(steps, .closing)
+        do {
+            try await open.close(showing: steps)
+        }
+        catch {
+            logger.error(
+                "Failed to close \(open.libraryId): \(String(reflecting: error))"
+            )
+        }
+    }
+
+    /// Wait for core to decide that `service`'s copy is behind and must
+    /// reset, which core decides at most once for the open library, and run
+    /// the reset. A library that closes first ends the wait with nothing to
+    /// show; any other failure of the wait is a bug.
+    private func waitForCopyReset(_ service: AppService) {
+        let libraryId = service.libraryId
+        copyResetWait = Task { [weak self] in
+            let reset: BridgeCopyReset
+            do {
+                reset = try await service.copyReset()
+            }
+            catch BridgeError.Cancelled {
+                logger.debug(
+                    "The wait for a copy reset of \(libraryId) ended because its library closed"
+                )
+                return
+            }
+            catch BridgeError.ShuttingDown {
+                logger.debug(
+                    "The wait for a copy reset of \(libraryId) ended because bae is shutting down"
+                )
+                return
+            }
+            catch is CancellationError {
+                return
+            }
+            catch {
+                let detail = String(reflecting: error)
+                logger.error("The wait for a copy reset of \(libraryId) failed: \(detail)")
+                self?.bugReports.report(operation: "AppHandle.copyReset", detail: detail)
+                return
+            }
+            await self?.resetCopyBehind(libraryId, reset: reset)
+        }
     }
 
     /// The device a UI test's launch that asks for a library stands for;
@@ -138,106 +502,6 @@ final class AppSessionHolder {
         #endif
     }
 
-    /// This iPhone's libraries, the active one first.
-    private func listLibraries() async throws -> [BridgeLibrary] {
-        guard case .ready(let host) = launch else {
-            preconditionFailure("an open library has a ready host")
-        }
-        return try await host.listLibraries().libraries
-    }
-
-    private func open(libraryId: String) {
-        guard let opener, case .ready(let host) = launch else {
-            preconditionFailure("a library opens only on a ready host")
-        }
-        let replaced: AppService?
-        if case .libraryOpen(let open) = screen {
-            replaced = open
-        }
-        else {
-            replaced = nil
-            screen = .opening
-        }
-        let progress = LibraryOpenProgress(host: host, bugReporter: bugReports)
-        opener.open(libraryId: libraryId, progress: progress) {
-            [weak self] outcome in
-            self?.apply(outcome, libraryId: libraryId, replacing: replaced)
-        }
-    }
-
-    private func apply(
-        _ outcome: LibrarySessionOpener<AppHandle, AppService>.Outcome,
-        libraryId: String,
-        replacing replaced: AppService?
-    ) {
-        switch outcome {
-        case .opened(let service):
-            lockedOpen = nil
-            // The system's Now Playing controls drive one library at a time.
-            replaced?.deactivateMediaControls()
-            service.wireUp(
-                actions: SessionActions(
-                    listLibraries: { [weak self] in
-                        guard let self else {
-                            preconditionFailure("the app outlives its libraries")
-                        }
-                        return try await listLibraries()
-                    },
-                    switchLibrary: { [weak self] in self?.switchLibrary($0) }
-                )
-            )
-            screen = .libraryOpen(service)
-            if let replaced {
-                close(replaced, reportingTo: service)
-            }
-        case .keychainLocked:
-            lockedOpen = libraryId
-            show(
-                DisplayError(
-                    line: localizedCoreString("core.error.keyring.locked")
-                ),
-                replacing: replaced
-            )
-        case .superseded:
-            logger.debug("Library open superseded before it could land")
-        case .failed(let error):
-            logger.error(
-                "Failed to open \(libraryId): \(String(reflecting: error))"
-            )
-            guard let replaced else {
-                screen = .launch(.stopped(at: .opening, by: error))
-                return
-            }
-            replaced.showError(error)
-        }
-    }
-
-    /// Say why an open didn't land: on the open library, or on the launch
-    /// screen when none is open.
-    private func show(_ error: DisplayError, replacing replaced: AppService?) {
-        guard let replaced else {
-            screen = .launch(.failed(.opening, error.line))
-            return
-        }
-        replaced.showError(error)
-    }
-
-    /// Close the library the open one replaced, saying on the open one why it
-    /// couldn't.
-    private func close(_ replaced: AppService, reportingTo open: AppService) {
-        Task {
-            do {
-                try await replaced.close(showing: nil)
-            }
-            catch {
-                logger.error(
-                    "Failed to close \(replaced.libraryId): \(String(reflecting: error))"
-                )
-                open.showError(error)
-            }
-        }
-    }
-
     /// Open the library the keychain refused once this iPhone unlocks.
     private func watchForUnlock() {
         guard unlockObserver == nil else { return }
@@ -249,8 +513,245 @@ final class AppSessionHolder {
             MainActor.assumeIsolated {
                 guard let self, let libraryId = self.lockedOpen else { return }
                 self.lockedOpen = nil
-                self.open(libraryId: libraryId)
+                self.openLibrary(libraryId)
             }
+        }
+    }
+}
+
+// MARK: - Recovery
+
+/// The calls that recover a library that didn't open or can't sync:
+/// resetting this iPhone's copy, restoring it with the person's current
+/// restore code, finishing either when it stopped partway, and finishing a
+/// removal.
+extension AppSessionHolder {
+    /// The reset for `libraryId`, whose warning the caller shows before
+    /// confirming it.
+    func prepareDeviceReset(_ libraryId: String) throws -> BridgeDeviceReset {
+        guard let host else {
+            preconditionFailure("a reset runs only on a ready host")
+        }
+        return try host.prepareDeviceReset(
+            libraryId: libraryId,
+            deviceName: Self.deviceName
+        )
+    }
+
+    /// Reset from cloud after the person accepted `reset`'s warning, or
+    /// without one when core decided it: the open session of that library
+    /// closes first, then coven loads the library from storage again under
+    /// a new device id, and `notice`, when there is one, shows over it. A
+    /// failed reset shows the screen that offers it, with why.
+    func resetDevice(
+        _ libraryId: String,
+        reset: BridgeDeviceReset,
+        notice: DisplayError?
+    ) async {
+        if let open = current, open.libraryId == libraryId {
+            current = nil
+            await closeShowing(open)
+        }
+        await resetShowing(
+            libraryId,
+            failed: { .resetOffered(libraryId: libraryId, $0) },
+            notice: notice
+        ) { setup in
+            try await reset.confirm(setup: setup)
+        }
+    }
+
+    /// Core decided `reset`: another installation uses this iPhone's id and
+    /// this copy is the one behind. Reset `libraryId` at once, without the
+    /// warning; once the library opens again, the reset's notice names the
+    /// edits and files this copy had not sent and did not keep.
+    func resetCopyBehind(_ libraryId: String, reset: BridgeCopyReset) async {
+        logger.info(
+            "Another installation uses this device's id; resetting \(libraryId) at once"
+        )
+        let notice = reset.notice.map { DisplayError(line: $0.text) }
+        let prepared: BridgeDeviceReset
+        do {
+            prepared = try prepareDeviceReset(libraryId)
+        }
+        catch {
+            logger.error(
+                "Preparing the reset of \(libraryId) failed: \(String(reflecting: error))"
+            )
+            if let open = current, open.libraryId == libraryId {
+                current = nil
+                await closeShowing(open)
+            }
+            screen = .recovery(
+                .resetOffered(
+                    libraryId: libraryId,
+                    DisplayError(error)
+                        .map {
+                            ScreenFailure(step: .deviceReset, error: $0)
+                        }
+                )
+            )
+            return
+        }
+        await resetDevice(libraryId, reset: prepared, notice: notice)
+    }
+
+    /// Finish a reset of `libraryId` that stopped partway, from what core
+    /// kept, with no warning: the person accepted it when the reset began.
+    /// A failed finish shows the screen that finishes it, with why.
+    func finishReset(_ libraryId: String) async {
+        guard let host else { return }
+        await resetShowing(
+            libraryId,
+            failed: { .resetUnfinished(libraryId: libraryId, $0) },
+            notice: nil
+        ) { setup in
+            // A reset under way goes on whatever is cancelled, so nothing
+            // cancels this.
+            try await host.resumeReplacement(
+                libraryId: libraryId,
+                by: .reset,
+                setup: setup,
+                cancellation: BridgeCancellation()
+            )
+        }
+    }
+
+    /// Finish the reset or restore of `libraryId` that stopped partway,
+    /// which `by` names: a reset runs at once, and a restore on the screen
+    /// that finishes it, which begins at once and takes the person's current
+    /// restore code too.
+    func finish(libraryId: String, by: BridgeReplacedBy) {
+        switch by {
+        case .reset:
+            Task { await finishReset(libraryId) }
+        case .restore:
+            screen = .recovery(.restoreUnfinished(libraryId: libraryId))
+        }
+    }
+
+    /// Leave a recovery screen without running its call: back to the open
+    /// library, or to the welcome, since that library opens only once its
+    /// call runs.
+    func leaveRecovery() {
+        screen = openOrOnboarding
+    }
+
+    /// Close the open library and offer restoring it with the person's
+    /// current restore code, after another of their devices replaced their
+    /// keys.
+    func presentDeviceRestore() {
+        guard let open = current else {
+            preconditionFailure(
+                "the Sync page asks for a restore only while its library is open"
+            )
+        }
+        current = nil
+        Task {
+            await closeShowing(open)
+            screen = .recovery(.restoreOffered(libraryId: open.libraryId))
+        }
+    }
+
+    /// Finish removing `libraryId`, whose removal stopped partway: core tells
+    /// the library's other devices this one left, if it hadn't, then deletes
+    /// its copy. Then the next library opens, or the welcome shows. A
+    /// failure stays on the screen that finishes it, with why.
+    func finishDeletion(_ libraryId: String) async {
+        guard let host else { return }
+        let steps = LibraryClosingSteps(host: host, bugReporter: bugReports)
+        screen = .closing(steps, .removing)
+        let removal: BridgeLibraryRemoval
+        do {
+            removal = try await host.finishDeletion(
+                libraryId: libraryId,
+                closing: steps.closing
+            )
+        }
+        catch {
+            logger.error(
+                "Finishing the removal of \(libraryId) failed: \(String(reflecting: error))"
+            )
+            screen = .recovery(
+                .deletionUnfinished(
+                    libraryId: libraryId,
+                    ScreenFailure(step: .removal, error: DisplayError(error))
+                )
+            )
+            return
+        }
+        switch removal {
+        case .removed:
+            await openDiscoveredOrOnboard()
+        case .unfinished(let leftover):
+            logger.error(
+                "\(libraryId) left its store but its files remain: \(String(reflecting: leftover.error))"
+            )
+            screen = .removalIncomplete(DisplayError(leftover.error))
+        }
+    }
+
+    /// Finish deleting the files of libraries that already left their
+    /// stores, then go on as the launch does.
+    func retryRemoval() async {
+        guard let host else { return }
+        let steps = LibrarySetupSteps(host: host, bugReporter: bugReports)
+        screen = .finishingRemovals(steps)
+        do {
+            try await host.finishRemovals(setup: steps.setup)
+        }
+        catch {
+            logger.error(
+                "Finishing the library removal failed: \(String(reflecting: error))"
+            )
+            screen = .removalIncomplete(DisplayError(error))
+            return
+        }
+        await openDiscoveredOrOnboard()
+    }
+
+    /// Run `reset` on `libraryId`, showing where it stands, and open what it
+    /// produced, with `notice` over it. A failed reset shows `failed` with
+    /// why.
+    private func resetShowing(
+        _ libraryId: String,
+        failed: (ScreenFailure?) -> Recovery,
+        notice: DisplayError?,
+        reset: (BridgeLibrarySetup) async throws -> BridgeBootstrapResult
+    ) async {
+        guard let host else { return }
+        screen = .resetting(nil)
+        let steps = DeviceResetSteps(host: host, bugReporter: bugReports)
+        screen = .resetting(steps)
+        let result: BridgeBootstrapResult
+        do {
+            result = try await reset(steps.setup)
+        }
+        catch {
+            steps.stop()
+            logger.error(
+                "Resetting \(libraryId) failed: \(String(reflecting: error))"
+            )
+            screen = .recovery(
+                failed(
+                    DisplayError(error)
+                        .map {
+                            ScreenFailure(step: .deviceReset, error: $0)
+                        }
+                )
+            )
+            return
+        }
+        steps.stop()
+        switch result {
+        case .opened(let library):
+            openBootstrapped(library, warning: nil, notice: notice)
+        case .published(let library, let warning):
+            openBootstrapped(library, warning: warning, notice: notice)
+        case .declined, .joinRequestSent, .callUnderWay, .savedCodeRemoved:
+            preconditionFailure(
+                "a device reset reads no code and runs on a library this iPhone lists"
+            )
         }
     }
 }

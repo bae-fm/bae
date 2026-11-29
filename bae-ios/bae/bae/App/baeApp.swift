@@ -47,8 +47,8 @@ struct BaeApp: App {
         }
     }
 
-    /// Bring up crash reporting, bae's directory, the host, and the keychain,
-    /// stopping at the first that fails, named by its step.
+    /// Bring up crash reporting, bae's directory and the host, stopping at
+    /// the first that fails.
     private static func launch(
         diagnostics: BridgeDiagnostics,
         environment: [String: String]
@@ -63,9 +63,10 @@ struct BaeApp: App {
             )
         }
         catch {
-            return .stopped(at: .startup, by: error)
+            logger.error("Launch stopped at startup: \(String(reflecting: error))")
+            return .failed(DisplayError(error))
         }
-        return .ready(host)
+        return .ready(host, .none)
     }
 
     /// The process's host. A UI test's launch keeps bae's directory in a

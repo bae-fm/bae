@@ -1,39 +1,153 @@
 import BaeKit
 import SwiftUI
 
-/// The app's one window: the launch's wait, the launch screen, or the open
-/// library.
+/// The app's one window: a call in flight with its steps, the welcome, the
+/// open library, a screen that recovers a library, or what stopped the
+/// launch. Every screen but the open library lists what launch found wrong
+/// above it; the open library lists it in its Activity sheet.
 struct ContentView: View {
     let holder: AppSessionHolder
 
+    @State
+    private var problemDetails: DisplayError?
+
     var body: some View {
-        Group {
-            switch holder.screen {
-            case .findingLibraries, .opening:
-                LaunchWaitView()
-            case .launch(let launch):
-                LaunchView(launch: launch)
-            case .libraryOpen(let service):
-                LibraryOpenScreen(service: service)
-                    .id(ObjectIdentifier(service))
+        services {
+            VStack(spacing: 0) {
+                if !isLibraryOpen {
+                    LaunchProblemNotices(problems: holder.launchProblems) {
+                        problemDetails = $0
+                    }
+                }
+                screen
             }
+            .background(Theme.background)
+            .failureAlert($problemDetails)
         }
+        .environment(\.launchProblems, holder.launchProblems)
         .task { await holder.start() }
+    }
+
+    private var isLibraryOpen: Bool {
+        if case .libraryOpen = holder.screen { return true }
+        return false
+    }
+
+    /// `content` with what the welcome and the Libraries screen read, once
+    /// launch brought the host up.
+    @ViewBuilder
+    private func services(@ViewBuilder _ content: () -> some View) -> some View {
+        if let setup = holder.setup, let removals = holder.removals {
+            content()
+                .environment(setup)
+                .environment(removals)
+        }
+        else {
+            content()
+        }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
+        switch holder.screen {
+        case .loading(let work):
+            InProgressScreen {
+                IosSpinner(work.title)
+            }
+        case .opening(let progress):
+            StepsScreen(steps: progress.steps, title: LoadingWork.opening.title)
+        case .closing(let steps, let work):
+            StepsScreen(steps: steps.steps, title: work.title)
+        case .finishingRemovals(let steps):
+            StepsScreen(steps: steps.steps, title: LoadingWork.removing.title)
+        case .resetting(let reset):
+            ResettingScreen(reset: reset)
+        case .onboarding(let askingToRemove):
+            WelcomeScreen(
+                askingToRemove: askingToRemove,
+                onLibraryReady: { library, warning in
+                    holder.openBootstrapped(library, warning: warning, notice: nil)
+                },
+                onOpen: { holder.openListed($0) },
+                onFilesRemain: { holder.showRemovalIncomplete($0) }
+            )
+        case .libraryOpen(let service):
+            LibraryOpenScreen(service: service)
+                .id(ObjectIdentifier(service))
+        case .recovery(let recovery):
+            RecoveryScreen(recovery: recovery, holder: holder)
+                .id(recovery.libraryId)
+        case .removalIncomplete(let error):
+            RemovalIncompleteScreen(error: error) {
+                Task { await holder.retryRemoval() }
+            }
+        case .failed(let failure):
+            FailedScreen(failure: failure) { holder.retry(failure) }
+        }
     }
 }
 
-/// The sheep and the wordmark over a spinner, while the launch lists the
-/// libraries or opens one.
-private struct LaunchWaitView: View {
+/// The screen that recovers a library that didn't open or can't sync, with
+/// its one call.
+private struct RecoveryScreen: View {
+    let recovery: Recovery
+    let holder: AppSessionHolder
+
+    @Environment(LibrarySetup.self)
+    private var setup
+
     var body: some View {
-        VStack(spacing: ThemeSpace.edge) {
-            Image("SheepIcon")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 96, height: 96)
-            IosSpinner()
+        switch recovery {
+        case .resetOffered(let libraryId, let failure):
+            ResetOfferedScreen(
+                libraryId: libraryId,
+                failure: failure,
+                prepare: { try holder.prepareDeviceReset(libraryId) },
+                onReset: { reset in
+                    Task { await holder.resetDevice(libraryId, reset: reset, notice: nil) }
+                }
+            )
+            // The board draws no back button; the edge swipe leaves without
+            // resetting, as Back does on Android.
+            .environment(\.iosBack, holder.leaveRecovery)
+        case .restoreOffered(let libraryId):
+            RestoreOverScreen(
+                form: form(.restoreOver(libraryId: libraryId)),
+                title: Text("Restore this library"),
+                message: Text(
+                    verbatim: localizedCoreString("core.sync.restore_device.warning")
+                ),
+                // Going back opens the library again as it was.
+                onBack: { holder.openLibrary(libraryId) }
+            )
+        case .resetUnfinished(let libraryId, let failure):
+            ResetUnfinishedScreen(failure: failure) {
+                Task { await holder.finishReset(libraryId) }
+            }
+            .environment(\.iosBack, holder.leaveRecovery)
+        case .restoreUnfinished(let libraryId):
+            RestoreOverScreen(
+                form: form(.finishRestore(libraryId: libraryId)),
+                title: Text("Finish restoring this library"),
+                message: Text(
+                    verbatim: localizedCoreString(bridgeRecoveryLines().restoreUnfinished)
+                ),
+                // The library opens only once the restore finishes, so going
+                // back leaves it waiting.
+                onBack: holder.leaveRecovery
+            )
+        case .deletionUnfinished(let libraryId, let failure):
+            DeletionUnfinishedScreen(
+                failure: failure,
+                onFinish: { Task { await holder.finishDeletion(libraryId) } },
+                onLeave: holder.leaveRecovery
+            )
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
+    }
+
+    private func form(_ entry: BootstrapCodeForm.Entry) -> BootstrapCodeForm {
+        setup.bootstrapForm(entry: entry) { library, warning in
+            holder.openBootstrapped(library, warning: warning, notice: nil)
+        }
     }
 }

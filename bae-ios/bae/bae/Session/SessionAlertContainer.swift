@@ -26,37 +26,7 @@ struct SessionAlertContainer: View {
     private func alert(_ message: SessionMessage) -> some View {
         switch message {
         case .failure(let error, let retry):
-            if error.isBug {
-                IosAlert(
-                    Text(verbatim: error.line),
-                    message: Text("Copy the details and send them with a bug report."),
-                    isPresented: isPresented,
-                    buttons: [IosAlertButton(Text("OK"), preferred: true)]
-                ) {
-                    details(error)
-                }
-            }
-            else if let retry {
-                IosAlert(
-                    Text(verbatim: error.line),
-                    isPresented: isPresented,
-                    buttons: [
-                        IosAlertButton(Text("Cancel")),
-                        IosAlertButton(Text("Retry"), preferred: true, action: retry),
-                    ]
-                ) {
-                    details(error)
-                }
-            }
-            else {
-                IosAlert(
-                    Text(verbatim: error.line),
-                    isPresented: isPresented,
-                    buttons: [IosAlertButton(Text("OK"), preferred: true)]
-                ) {
-                    details(error)
-                }
-            }
+            FailureAlert(error, retry: retry, isPresented: isPresented)
         case .added(let count):
             IosAlert(
                 Text("Added \(count) tracks to queue"),
@@ -72,13 +42,6 @@ struct SessionAlertContainer: View {
             ) {
                 IosErrorDetails(problem.error.detailText)
             }
-        }
-    }
-
-    @ViewBuilder
-    private func details(_ error: DisplayError) -> some View {
-        if error.detail != nil {
-            IosErrorDetails(error.detailText)
         }
     }
 }
