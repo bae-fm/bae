@@ -75,6 +75,9 @@ struct IosNavBar<Trailing: View>: View {
                         back.themeText(.body)
                     }
                     .foregroundStyle(Theme.accent)
+                    // The button is the chevron's and the words' whole box,
+                    // to a finger and to VoiceOver, as the board's is.
+                    .contentShape([.interaction, .accessibility], .rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(backLabel ?? back)
