@@ -52,8 +52,8 @@ const album = {
   ],
   // The album's releases; bae chooses the one marked chosen.
   releases: [
-    { format: 'CD', year: '2003', label: 'Northlight', catalog: 'NL-0301', details: '', chosen: false },
-    { format: 'CD', year: '2013', label: 'Northlight', catalog: 'NL-0413', details: 'Remastered', chosen: true },
+    { format: 'CD', year: '2003', label: 'Northlight Recordings', shortLabel: 'Northlight', catalog: 'NL-0301', details: '', chosen: false },
+    { format: 'CD', year: '2013', label: 'Northlight Recordings', shortLabel: 'Northlight', catalog: 'NL-0413', details: 'Remastered', chosen: true },
   ],
 };
 
@@ -201,6 +201,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-ht{display:flex;flex-direction:column;gap:1px;min-width:0;}
   .ms-ht b{font-weight:600;}
   .ms-ht span{font-size:14px;color:var(--text-secondary);}
+  .ms-ht .ms-more span{font-size:inherit;color:inherit;}
   .ms-pr{position:relative;display:flex;margin:0 -6px;align-items:center;gap:9px;height:36px;overflow:hidden;box-sizing:border-box;padding:0 10px;border-radius:9px;font-size:14px;color:var(--text-secondary);transition:color .35s,opacity .4s,height .5s cubic-bezier(.2,.8,.25,1);}
   .ms-pr > *{position:relative;}
   /* The chosen row's fill and its brighter bar fade in as layers. */
@@ -213,6 +214,10 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-pr .ms-lab{position:absolute;left:0;top:50%;transform:translateY(-50%);white-space:nowrap;opacity:0;transition:opacity .4s;}
   .match-scene.ms-has-labels .ms-card .ms-bar{opacity:0;}
   .match-scene.ms-has-labels .ms-lab{opacity:1;}
+  /* Narrow windows show the label's shorter name, so its row and the album's
+     edition line fit. */
+  .match-scene .ms-ht .ms-short,.match-scene .ms-lab .ms-short{display:none;}
+  @media(max-width:860px){.match-scene .ms-ht .ms-long,.match-scene .ms-lab .ms-long{display:none;}.match-scene .ms-ht .ms-short,.match-scene .ms-lab .ms-short{display:inline;}}
   .ms-pr .ms-bar::after{content:"";position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--text-primary) 22%,transparent);opacity:0;transition:opacity .35s;}
   .ms-pr .ms-tick{flex:none;margin-left:auto;color:var(--accent);opacity:0;transition:opacity .3s;}
   .ms-pr.ms-on{color:var(--text-primary);}
@@ -233,7 +238,8 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
     releasesAt: number;
     labelsAt: number;
     steps: [string, string][];
-    releases: { format: string; year: string; label: string; catalog: string; details: string; chosen: boolean }[];
+    // A release's label, and the shorter name that narrow windows show.
+    releases: { format: string; year: string; label: string; shortLabel: string; catalog: string; details: string; chosen: boolean }[];
   };
 
   function escape(value: string) {
@@ -249,11 +255,12 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
     // its year unless it is the album's, its label and its catalog number; its
     // media and details, and the length.
     const release = album.releases.find((r) => r.chosen)!;
-    const edition = [release.year === album.year ? '' : release.year, release.label, release.catalog].filter(Boolean).join(' · ');
+    const labelHtml = ({ label, shortLabel }: Album['releases'][number]) => `<span class="ms-long">${escape(label)}</span><span class="ms-short">${escape(shortLabel)}</span>`;
+    const edition = [release.year === album.year ? '' : release.year, labelHtml(release), escape(release.catalog)].filter(Boolean).join(' · ');
     const copy = [release.format, release.details, album.length].filter(Boolean).join(' · ');
-    let html = `<div class="ms-head"><i class="ms-art ${album.art}"></i><div class="ms-ht"><b>${escape(album.title)}</b><span>${escape(album.artist)}<span class="ms-year"> · ${album.year}</span></span><span class="ms-more">${escape(edition)}</span><span class="ms-more">${escape(copy)}</span></div></div>`;
-    for (const { format, year, label, catalog, chosen } of album.releases) {
-      html += `<div class="ms-pr" data-chosen="${chosen ? 1 : 0}"><span class="ms-fmt">${format}</span><span>${year}</span><span class="ms-detail"><span class="ms-bar"></span><span class="ms-lab">${escape(label)} · ${escape(catalog)}</span></span><span class="ms-tick">✓</span></div>`;
+    let html = `<div class="ms-head"><i class="ms-art ${album.art}"></i><div class="ms-ht"><b>${escape(album.title)}</b><span>${escape(album.artist)}<span class="ms-year"> · ${album.year}</span></span><span class="ms-more">${edition}</span><span class="ms-more">${escape(copy)}</span></div></div>`;
+    for (const r of album.releases) {
+      html += `<div class="ms-pr" data-chosen="${r.chosen ? 1 : 0}"><span class="ms-fmt">${r.format}</span><span>${r.year}</span><span class="ms-detail"><span class="ms-bar"></span><span class="ms-lab">${labelHtml(r)} · ${escape(r.catalog)}</span></span><span class="ms-tick">✓</span></div>`;
     }
     card.innerHTML = html;
     return card;
