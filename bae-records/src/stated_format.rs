@@ -63,19 +63,15 @@ pub fn whole_file_track_audio(
         ids.new_id().to_string(),
         now,
     );
-    let span = SegmentSpan::whole_file();
-    let segment = DbAudioSegment {
-        id: ids.new_id().to_string(),
-        audio_format_id: audio_format.id.clone(),
-        segment_index: 0,
-        role: DbAudioSegmentRole::Main,
-        file_id: file_id.to_string(),
-        start_sample: span.start_sample,
-        end_sample: span.end_sample,
-        start_byte: span.start_byte,
-        end_byte: span.end_byte,
-        created_at: now,
-    };
+    let segment = DbAudioSegment::new(
+        &audio_format.id,
+        0,
+        DbAudioSegmentRole::Main,
+        file_id,
+        SegmentSpan::whole_file(),
+        ids,
+        now,
+    );
     Ok((audio_format, segment))
 }
 

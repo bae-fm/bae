@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use crate::folder_scanner::unusable_format;
 use crate::types::{CueFlacAnalysis, TrackAudio, TrackFile};
 use crate::ImportError;
-use bae_records::{DbAudioFormat, DbAudioSegment, DbAudioSegmentRole, SegmentSpan};
+use bae_records::{DbAudioFormat, DbAudioSegment};
 
 mod cue_segments;
 
@@ -90,29 +90,6 @@ fn cue_backed_audio_format(
         now,
     )
     .with_pregaps(audio_pregap_samples, generated_pregap_samples))
-}
-
-pub(super) fn audio_segment(
-    audio_format_id: &str,
-    segment_index: i64,
-    role: DbAudioSegmentRole,
-    file_id: &str,
-    span: SegmentSpan,
-    ids: &dyn coven::IdSource,
-    now: time::UtcDateTime,
-) -> DbAudioSegment {
-    DbAudioSegment {
-        id: ids.new_id().to_string(),
-        audio_format_id: audio_format_id.to_string(),
-        segment_index,
-        role,
-        file_id: file_id.to_string(),
-        start_sample: span.start_sample,
-        end_sample: span.end_sample,
-        start_byte: span.start_byte,
-        end_byte: span.end_byte,
-        created_at: now,
-    }
 }
 
 /// Where a CUE image's bytes are read from when the build searches it for

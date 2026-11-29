@@ -2,9 +2,7 @@
 //! and main segments, by sample, and the bytes a seek to each boundary lands
 //! on.
 
-use super::{
-    audio_segment, cue_audio_file, cue_track_by_playable_index, ensure_probe_audio_format,
-};
+use super::{cue_audio_file, cue_track_by_playable_index, ensure_probe_audio_format};
 use crate::types::CueFlacAnalysis;
 use crate::ImportError;
 use bae_audio::ProbeResult;
@@ -138,7 +136,7 @@ pub(super) fn cue_segments(
         let start_byte = cue_segment_byte(byte_landings_by_file, pregap_path, start_sample);
         let end_byte = end_sample
             .and_then(|sample| cue_segment_byte(byte_landings_by_file, pregap_path, sample));
-        segments.push(audio_segment(
+        segments.push(DbAudioSegment::new(
             audio_format_id,
             segments.len() as i64,
             DbAudioSegmentRole::AudioPregap,
@@ -162,7 +160,7 @@ pub(super) fn cue_segments(
     let start_byte = cue_segment_byte(byte_landings_by_file, main_path, start_sample);
     let end_byte =
         end_sample.and_then(|sample| cue_segment_byte(byte_landings_by_file, main_path, sample));
-    segments.push(audio_segment(
+    segments.push(DbAudioSegment::new(
         audio_format_id,
         segments.len() as i64,
         DbAudioSegmentRole::Main,

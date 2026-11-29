@@ -559,6 +559,31 @@ pub struct DbAudioSegment {
 }
 
 impl DbAudioSegment {
+    /// The segment `segment_index` of the audio format `audio_format_id`, in
+    /// `role`: the window `span` of the file `file_id`.
+    pub fn new(
+        audio_format_id: &str,
+        segment_index: i64,
+        role: DbAudioSegmentRole,
+        file_id: &str,
+        span: SegmentSpan,
+        ids: &dyn coven::IdSource,
+        now: UtcDateTime,
+    ) -> Self {
+        DbAudioSegment {
+            id: ids.new_id().to_string(),
+            audio_format_id: audio_format_id.to_string(),
+            segment_index,
+            role,
+            file_id: file_id.to_string(),
+            start_sample: span.start_sample,
+            end_sample: span.end_sample,
+            start_byte: span.start_byte,
+            end_byte: span.end_byte,
+            created_at: now,
+        }
+    }
+
     /// The row's window within its backing file.
     pub fn span(&self) -> SegmentSpan {
         SegmentSpan {
