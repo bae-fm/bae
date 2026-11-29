@@ -18,11 +18,10 @@ fn album_identity_is_exposed_without_a_pressing_or_draft_claim() {
 
 #[test]
 fn pressing_identity_keeps_its_known_parent() {
-    let record = bae_catalogs::records::ReleaseRecord::new(
+    let record = bae_catalogs::records::ReleaseRecord::stored(
         &MetadataRef::new(Catalog::Discogs, "42").unwrap(),
         Some("73".into()),
-    )
-    .unwrap();
+    );
     let value = serde_json::to_value(AutomationReleaseRecord::from_core(record)).unwrap();
     assert_eq!(
         value,

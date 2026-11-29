@@ -633,7 +633,7 @@ async fn a_row_says_whether_the_library_holds_its_release() {
     let album = bae_util::test_ids::test_uuid("album");
     bae_records::test_fixtures::album_with_releases(&records, &album, "Album", &[&release]).await;
     let held = MetadataRef::new(Catalog::MusicBrainz, "mb-1").unwrap();
-    let record = bae_catalogs::records::ReleaseRecord::new(&held, None).unwrap();
+    let record = bae_catalogs::records::ReleaseRecord::stored(&held, None);
     records.insert_release_records(&release, &[record]).await.unwrap();
     let run = started_search(&tables, &key).await;
     let found = ["mb-1", "mb-2"].map(|id| search_result(LookupCatalog::MusicBrainz, id));

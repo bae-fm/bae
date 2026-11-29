@@ -61,15 +61,14 @@ async fn library_album(store: &bae_store::Store, title: &str, release: &str) -> 
     let release_id = bae_util::test_ids::test_uuid(&format!("{title} release"));
     bae_records::test_fixtures::album_with_releases(&records, &album_id, title, &[&release_id])
         .await;
-    let record = bae_catalogs::records::ReleaseRecord::new(
+    let record = bae_catalogs::records::ReleaseRecord::stored(
         &bae_catalogs::records::MetadataRef::new(
             bae_catalogs::catalog::Catalog::MusicBrainz,
             release,
         )
         .unwrap(),
         Some("mb-group".to_string()),
-    )
-    .unwrap();
+    );
     records.insert_release_records(&release_id, &[record]).await.unwrap();
     album_id
 }

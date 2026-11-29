@@ -86,19 +86,17 @@ fn make_track(release_id: &str, number: i32) -> DbTrack {
 /// Exactly one record of a release reads its draft; these fixtures put that on
 /// MusicBrainz, so a release carrying both records still has one.
 fn mb_identity(group: &str, release: &str) -> ReleaseRecord {
-    ReleaseRecord::new(
+    ReleaseRecord::stored(
         &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, release).unwrap(),
         Some(group.to_string()),
     )
-    .unwrap()
 }
 
 fn discogs_identity(master: &str, release: &str) -> ReleaseRecord {
-    ReleaseRecord::new(
+    ReleaseRecord::stored(
         &bae_catalogs::records::MetadataRef::new(Catalog::Discogs, release).unwrap(),
         Some(master.to_string()),
     )
-    .unwrap()
 }
 
 /// Insert an album + release with the supplied identity rows. Mirrors
@@ -435,11 +433,10 @@ async fn two_albums() -> (Records, TestFolder, DbAlbum, DbAlbum) {
 async fn the_applied_record_decides_between_two_albums() {
     let (db, _tmp, x, y) = two_albums().await;
     let pressing = |catalog, release: &str, album: &str| {
-        ReleaseRecord::new(
+        ReleaseRecord::stored(
             &bae_catalogs::records::MetadataRef::new(catalog, release).unwrap(),
             Some(album.to_string()),
         )
-        .unwrap()
     };
     let musicbrainz_applied = vec![
         pressing(Catalog::MusicBrainz, "mb-rel-new", "mb-rg-x"),
@@ -459,19 +456,17 @@ async fn the_applied_record_decides_between_two_albums() {
 async fn an_applied_record_naming_no_album_takes_its_partner_s() {
     let (db, _tmp, _x, y) = two_albums().await;
     let records = vec![
-        ReleaseRecord::new(
+        ReleaseRecord::stored(
             &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-rel-new").unwrap(),
             Some("mb-rg-unknown".to_string()),
-        )
-        .unwrap(),
+        ),
         discogs_identity("d-master-y", "d-rel-new"),
     ];
     assert_eq!(album_for_import(&db, &records).await, Some(y.id));
-    let neither = vec![ReleaseRecord::new(
+    let neither = vec![ReleaseRecord::stored(
         &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-rel-new").unwrap(),
         Some("mb-rg-unknown".to_string()),
-    )
-    .unwrap()];
+    )];
     assert_eq!(album_for_import(&db, &neither).await, None);
 }
 
@@ -506,11 +501,10 @@ const ARTIST_1: &str = "6c441836-aef7-4239-8a84-5336c4cce52c";
 const RELEASE_1: &str = "c0218676-4c47-4eb7-8d65-57a8d328c3d1";
 
 fn record(source: Catalog, release_id: &str) -> ReleaseRecord {
-    ReleaseRecord::new(
+    ReleaseRecord::stored(
         &bae_catalogs::records::MetadataRef::new(source, release_id).unwrap(),
         Some(format!("group-{release_id}")),
     )
-    .unwrap()
 }
 
 /// The id of each release record.
@@ -611,7 +605,7 @@ async fn library_statuses_answer_every_check_in_order() {
     records.insert_release_records(RELEASE_ID, &[ReleaseRecord::album(&group)]).await.unwrap();
     let pressing =
         bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "pressing-1").unwrap();
-    let other_records = [ReleaseRecord::new(&pressing, Some("group-1".to_string())).unwrap()];
+    let other_records = [ReleaseRecord::stored(&pressing, Some("group-1".to_string()))];
     records.insert_release_records(OTHER_RELEASE_ID, &other_records).await.unwrap();
     let check = |release_id: &str, group: Option<&str>| LibraryCheck {
         release_id: release_id.to_string(),

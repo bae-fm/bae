@@ -86,12 +86,6 @@ impl MetadataRef {
         &self.key
     }
 
-    /// The same catalog's reference for another key, such as the album a
-    /// pressing belongs to.
-    pub fn sibling(&self, key: impl Into<String>) -> Result<Self, InvalidCatalogKey> {
-        Self::new(self.catalog, key)
-    }
-
     /// The page the catalog publishes for the release this key names.
     pub fn release_page(&self) -> Url {
         page(self.catalog.release_address(&self.key))
@@ -177,15 +171,6 @@ pub enum ReleaseRecord {
 }
 
 impl ReleaseRecord {
-    /// A pressing, and the key of its album on the same catalog.
-    pub fn new(
-        release: &MetadataRef,
-        album_key: Option<String>,
-    ) -> Result<Self, InvalidCatalogKey> {
-        let album = album_key.map(|key| release.sibling(key)).transpose()?;
-        Ok(Self::Pressing { release: release.clone(), album })
-    }
-
     /// A pressing on a catalog that answers lookups, and the key of its
     /// album there. Any key makes valid pages on such a catalog, so nothing
     /// refuses one.

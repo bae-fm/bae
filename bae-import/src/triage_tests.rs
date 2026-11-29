@@ -27,18 +27,16 @@ fn a_person_s_draft_states_no_folder_check() {
 /// of those documents hands them over.
 fn described_in() -> Vec<bae_catalogs::records::ReleaseRecord> {
     vec![
-        bae_catalogs::records::ReleaseRecord::new(
+        bae_catalogs::records::ReleaseRecord::stored(
             &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-1".to_string())
                 .unwrap(),
             None,
-        )
-        .unwrap(),
-        bae_catalogs::records::ReleaseRecord::new(
+        ),
+        bae_catalogs::records::ReleaseRecord::stored(
             &bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "discogs-1".to_string())
                 .unwrap(),
             None,
-        )
-        .unwrap(),
+        ),
     ]
 }
 

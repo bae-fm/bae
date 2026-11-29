@@ -20,15 +20,14 @@ async fn release_metadata_edit_preserves_records_and_audio() {
         &[("track.flac", bae_records::source_audio::SourceAudioLayout::File)],
     )
     .await;
-    let identity = bae_catalogs::records::ReleaseRecord::new(
+    let identity = bae_catalogs::records::ReleaseRecord::stored(
         &bae_catalogs::records::MetadataRef::new(
             bae_catalogs::catalog::Catalog::MusicBrainz,
             "source-release",
         )
         .unwrap(),
         Some("source-group".to_string()),
-    )
-    .unwrap();
+    );
     manager
         .records
         .insert_release_records(&release.id, std::slice::from_ref(&identity))

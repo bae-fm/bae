@@ -7,12 +7,11 @@ use bae_records::{DbAlbum, DbAlbumArtist, DbRelease};
 use time::UtcDateTime;
 
 fn discogs_identity(group: &str, release: &str) -> bae_catalogs::records::ReleaseRecord {
-    bae_catalogs::records::ReleaseRecord::new(
+    bae_catalogs::records::ReleaseRecord::stored(
         &bae_catalogs::records::MetadataRef::new(bae_catalogs::catalog::Catalog::Discogs, release)
             .unwrap(),
         Some(group.to_string()),
     )
-    .unwrap()
 }
 
 /// Insert `album`, then one release under it per `(group, release)` MusicBrainz
@@ -469,11 +468,11 @@ async fn album_records_merge_albums_but_never_match_pressings() {
     // Numeric Discogs release and master identifiers can coincide; their kinds
     // still denote different objects: a pressing "42" with no album names no
     // album the album record "42" files.
-    let pressing =
-        ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "42").unwrap(), Some("42".into()))
-            .unwrap();
-    let ungrouped =
-        ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "42").unwrap(), None).unwrap();
+    let pressing = ReleaseRecord::stored(
+        &MetadataRef::new(Catalog::Discogs, "42").unwrap(),
+        Some("42".into()),
+    );
+    let ungrouped = ReleaseRecord::stored(&MetadataRef::new(Catalog::Discogs, "42").unwrap(), None);
     assert_eq!(name(vec![ungrouped.clone()]).await, None);
     assert_eq!(name(vec![pressing.clone()]).await, Some(album.id.clone()));
     let checks = [
@@ -515,8 +514,7 @@ async fn ungrouped_pressings_do_not_invent_album_matches() {
     manager.records.insert_album(&album).await.unwrap();
     let release = create_test_release(&album.id);
     manager.records.insert_release(&release).await.unwrap();
-    let records =
-        [ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "42").unwrap(), None).unwrap()];
+    let records = [ReleaseRecord::stored(&MetadataRef::new(Catalog::Discogs, "42").unwrap(), None)];
     manager.records.insert_release_records(&release.id, &records).await.unwrap();
     assert_eq!(manager.records.get_release_records(&release.id).await.unwrap(), records);
     // A copy of the ungrouped pressing files under its album; an album record
@@ -622,11 +620,10 @@ async fn the_records_target_statement_files_a_release_as_records_change_does() {
         filed(
             manager,
             &alone,
-            vec![ReleaseRecord::new(
+            vec![ReleaseRecord::stored(
                 &MetadataRef::new(Catalog::Discogs, "d-ungrouped").unwrap(),
                 None
-            )
-            .unwrap()]
+            )]
         )
         .await,
         Filed::Held(alone_album.id.clone()),

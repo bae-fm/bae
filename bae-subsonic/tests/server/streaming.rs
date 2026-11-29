@@ -420,8 +420,7 @@ async fn musicbrainz_id_surfaces_when_present() {
     for (record, expected) in [
         (bae_catalogs::records::ReleaseRecord::album(&group), None),
         (
-            bae_catalogs::records::ReleaseRecord::new(&pressing, Some(group.key().to_string()))
-                .unwrap(),
+            bae_catalogs::records::ReleaseRecord::stored(&pressing, Some(group.key().to_string())),
             Some(pressing.key()),
         ),
     ] {

@@ -557,7 +557,7 @@ pub(super) async fn insert_n_tracks(records: &bae_records::Records, release_id: 
 /// Exactly one record of a release reads its draft; these fixtures put that on
 /// MusicBrainz, so a release carrying both records still has one.
 pub(super) fn mb_identity(group: &str, release: &str) -> bae_catalogs::records::ReleaseRecord {
-    bae_catalogs::records::ReleaseRecord::new(
+    bae_catalogs::records::ReleaseRecord::stored(
         &bae_catalogs::records::MetadataRef::new(
             bae_catalogs::catalog::Catalog::MusicBrainz,
             release,
@@ -565,7 +565,6 @@ pub(super) fn mb_identity(group: &str, release: &str) -> bae_catalogs::records::
         .unwrap(),
         Some(group.to_string()),
     )
-    .unwrap()
 }
 
 /// An import error that crosses into a library error stays the refusal it

@@ -193,13 +193,10 @@ async fn a_claimed_release_stored_again_stores_the_records_again() {
         (Catalog::MusicBrainz, "mb-xref".to_owned(), Some("mb-xref-group".to_owned()));
     assert!(!stored_records(&db, &hash).await.contains(&cross_linked));
     let mut fuller = discogs_release(2222, 909090);
-    fuller.other_records.push(
-        ReleaseRecord::new(
-            &MetadataRef::new(Catalog::MusicBrainz, "mb-xref".to_owned()).unwrap(),
-            Some("mb-xref-group".to_owned()),
-        )
-        .unwrap(),
-    );
+    fuller.other_records.push(ReleaseRecord::stored(
+        &MetadataRef::new(Catalog::MusicBrainz, "mb-xref".to_owned()).unwrap(),
+        Some("mb-xref-group".to_owned()),
+    ));
     ImportTables::new(db.clone()).replace_link(&hash, Some(&link), &[fuller]).await.unwrap();
     assert!(stored_records(&db, &hash).await.contains(&cross_linked));
 }

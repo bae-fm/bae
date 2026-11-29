@@ -46,15 +46,14 @@ async fn library_of(kind: Kind, rows: u64) -> Library {
     let paths: Vec<String> = (0..rows).map(|row| format!("Album {row:04}")).collect();
     match kind {
         Kind::Imported => {
-            let pressing = bae_catalogs::records::ReleaseRecord::new(
+            let pressing = bae_catalogs::records::ReleaseRecord::stored(
                 &bae_catalogs::records::MetadataRef::new(
                     bae_catalogs::catalog::Catalog::MusicBrainz,
                     "mb-release",
                 )
                 .unwrap(),
                 Some("mb-group".to_string()),
-            )
-            .unwrap();
+            );
             for path in &paths {
                 lib.run(lib.scan(path)).await;
                 lib.run(lib.import_uploading(
