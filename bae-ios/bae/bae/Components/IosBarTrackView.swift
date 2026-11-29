@@ -21,7 +21,6 @@ final class IosBarTrackView: UIProgressView {
     var share: Double? {
         didSet {
             guard share != oldValue else { return }
-            progress = Float(share ?? 0)
             layOutFill()
         }
     }
