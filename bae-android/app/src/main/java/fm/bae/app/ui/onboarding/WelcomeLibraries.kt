@@ -82,11 +82,13 @@ internal data class FailedRemoval(
 /**
  * What the welcome does with a listed library beyond removing it: [onOpen]
  * opens it, and [onFilesRemain] goes on to delete the files of one that left
- * its store but not this device.
+ * its store but not this device. [removalAsks] carries each library the
+ * Libraries screen closed to remove.
  */
 internal class WelcomeLibraryActions(
     val onOpen: (BridgeLibrary) -> Unit,
     val onFilesRemain: (DisplayError?) -> Unit,
+    val removalAsks: ReceiveChannel<BridgeLibrary>,
 )
 
 /** Where a removal reports its steps: the open's, when it opens the library, and the removal's own. */

@@ -43,11 +43,12 @@ import fm.bae.app.ui.components.ScreenFailureNotice
 import fm.bae.app.ui.components.SnackbarLift
 import fm.bae.app.ui.library.LibraryScreen
 import fm.bae.app.ui.onboarding.OnboardingScreen
-import fm.bae.app.ui.onboarding.RemovalAsks
 import fm.bae.app.ui.onboarding.RestoreOver
 import fm.bae.app.ui.onboarding.WelcomeLibraryActions
 import fm.bae.app.ui.playback.CastCodeDialog
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -154,6 +155,8 @@ private fun AppScreenRouter(
 ) {
     val context = LocalContext.current
     val scope = rememberScreenScope()
+    val removalAsks = remember { Channel<BridgeLibrary>(Channel.CONFLATED) }
+    val routing = Routing(context, scope, onScreen, removalAsks)
     when (val current = screen) {
         is AppScreen.InProgress -> {
             InProgressScreen(current)
@@ -168,8 +171,9 @@ private fun AppScreenRouter(
                 restoreOver = null,
                 libraryActions =
                     WelcomeLibraryActions(
-                        onOpen = { library -> openListed(context, scope, library, onScreen) },
+                        onOpen = { library -> routing.openListed(library) },
                         onFilesRemain = { error -> onScreen(AppScreen.RemovalIncomplete(error)) },
+                        removalAsks = removalAsks,
                     ),
             )
         }
@@ -183,7 +187,7 @@ private fun AppScreenRouter(
                     shortcutAction = shortcutAction,
                     onShortcutHandled = onShortcutHandled,
                     snackbarHostState = snackbarHostState,
-                    actions = sessionActions(context, scope, current.session, oauthProviders, onScreen),
+                    actions = routing.sessionActions(current.session, oauthProviders),
                 )
             }
         }
@@ -299,12 +303,7 @@ private fun RestoreOverScreen(
  * or removal of this device's copy that stopped partway, which only then
  * opens it.
  */
-private fun openListed(
-    context: Context,
-    scope: CoroutineScope,
-    library: BridgeLibrary,
-    onScreen: (AppScreen) -> Unit,
-) {
+private fun Routing.openListed(library: BridgeLibrary) {
     when (val state = library.state) {
         is BridgeLibraryState.ReplacementUnfinished -> {
             scope.launch { AppSessionHolder.finish(context, library.id, state.by, onScreen) }
@@ -320,16 +319,25 @@ private fun openListed(
     }
 }
 
-/** What the open library's screens ask of the app, each running in [scope] and ending in a screen. */
-private fun sessionActions(
-    context: Context,
-    scope: CoroutineScope,
+/**
+ * Where the router's screens run what they ask of the app: in [scope], each
+ * ending in a screen through [onScreen]. [removalAsks] takes each library the
+ * Libraries screen closes to remove, for the welcome to ask about.
+ */
+private class Routing(
+    val context: Context,
+    val scope: CoroutineScope,
+    val onScreen: (AppScreen) -> Unit,
+    val removalAsks: SendChannel<BridgeLibrary>,
+)
+
+/** What the open library's screens ask of the app, each running in the routing's scope and ending in a screen. */
+private fun Routing.sessionActions(
     session: OpenLibrary,
     oauthProviders: OAuthProviders?,
-    onScreen: (AppScreen) -> Unit,
 ) = SessionActions(
     oauthProviders = oauthProviders,
-    switchLibrary = { library -> openListed(context, scope, library, onScreen) },
+    switchLibrary = { library -> openListed(library) },
     resetDevice = { reset ->
         scope.launch {
             AppSessionHolder.resetOffered(context, session.libraryId, reset, onScreen)
@@ -339,7 +347,7 @@ private fun sessionActions(
     leaveLibrary = { askToRemove ->
         scope.launch {
             AppSessionHolder.closeForLibraries(context, onScreen)
-            askToRemove?.let(RemovalAsks::ask)
+            askToRemove?.let { removalAsks.trySend(it) }
         }
     },
     reloadLibraries = { scope.launch { AppSessionHolder.reloadLibraries(context) } },

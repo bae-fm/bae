@@ -109,9 +109,10 @@ internal fun OnboardingScreen(
             )
         }
     val actions by rememberUpdatedState(libraryActions)
+    val removalAsks = libraryActions?.removalAsks
     val libraries =
-        remember(restoreOver?.libraryId) {
-            if (restoreOver != null) {
+        remember(restoreOver?.libraryId, removalAsks) {
+            if (restoreOver != null || removalAsks == null) {
                 null
             } else {
                 WelcomeLibraries(
@@ -122,7 +123,7 @@ internal fun OnboardingScreen(
                     ),
                     errorDisplay = { context.displayError(it) },
                     onFilesRemain = { actions?.onFilesRemain?.invoke(it) },
-                    removalAsks = RemovalAsks.asks,
+                    removalAsks = removalAsks,
                 )
             }
         }
