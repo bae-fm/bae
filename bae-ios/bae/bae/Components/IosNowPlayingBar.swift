@@ -142,6 +142,14 @@ struct IosNowPlayingBar: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(trackName(title: title, artist: artist))
+    }
+
+    /// What VoiceOver calls the track: what plays and who it is by, or its
+    /// title alone when no artist is credited.
+    private func trackName(title: String, artist: String?) -> Text {
+        guard let artist else { return Text(verbatim: title) }
+        return Text("Now playing, \(title) by \(artist)")
     }
 }
