@@ -74,7 +74,7 @@ struct IosCastRow: View {
                         Text("Playing").foregroundStyle(Theme.accent)
                     }
                     else {
-                        Self.kindName(kind).foregroundStyle(Theme.textSecondary)
+                        Text(verbatim: kind.productName).foregroundStyle(Theme.textSecondary)
                     }
                 }
                 .themeText(.detail)
@@ -132,15 +132,6 @@ struct IosCastRow: View {
         case .cast: "hifispeaker"
         case .airPlay: "airplayvideo"
         case .dlna: "tv"
-        }
-    }
-
-    /// The name of a receiver's kind.
-    private static func kindName(_ kind: BridgeRendererKind) -> Text {
-        switch kind {
-        case .cast: Text(verbatim: "Chromecast")
-        case .airPlay: Text(verbatim: "AirPlay")
-        case .dlna: Text(verbatim: "UPnP")
         }
     }
 }
