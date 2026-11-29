@@ -13,14 +13,14 @@ struct IosCloudHome<Notice: View>: View {
     private let location: BridgeStorageLocation
     private let keyId: String?
     private let onReplaceKey: () -> Void
-    private let onOpenFolder: () -> Void
+    private let onOpenFolder: (BridgeFolderLabel) -> Void
     private let notice: Notice
 
     init(
         _ location: BridgeStorageLocation,
         keyId: String?,
         onReplaceKey: @escaping () -> Void,
-        onOpenFolder: @escaping () -> Void,
+        onOpenFolder: @escaping (BridgeFolderLabel) -> Void,
         @ViewBuilder notice: () -> Notice
     ) {
         self.location = location
@@ -64,7 +64,11 @@ struct IosCloudHome<Notice: View>: View {
             }
             if let folder = location.folderLabel {
                 IosRow(Text("Folder"), value: Text(verbatim: folder.name))
-                IosRow(Text("Open in browser"), look: .action, press: .runs(onOpenFolder))
+                IosRow(
+                    Text("Open in browser"),
+                    look: .action,
+                    press: .runs { onOpenFolder(folder) }
+                )
             }
         case .cloudKit:
             EmptyView()
@@ -77,7 +81,7 @@ extension IosCloudHome where Notice == EmptyView {
         _ location: BridgeStorageLocation,
         keyId: String?,
         onReplaceKey: @escaping () -> Void,
-        onOpenFolder: @escaping () -> Void
+        onOpenFolder: @escaping (BridgeFolderLabel) -> Void
     ) {
         self.init(
             location,

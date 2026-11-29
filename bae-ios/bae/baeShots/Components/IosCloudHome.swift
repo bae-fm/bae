@@ -15,7 +15,7 @@ extension ShotScene {
                 BoardSync.s3,
                 keyId: BoardSync.newKey,
                 onReplaceKey: {},
-                onOpenFolder: {}
+                onOpenFolder: { _ in }
             ) {
                 S3KeyLineNotice(line: .saved(oldKey: BoardSync.oldKey), onDismiss: {})
             }
@@ -35,6 +35,6 @@ extension ShotScene {
         _ location: BridgeStorageLocation,
         keyId: String? = nil
     ) -> some View {
-        IosCloudHome(location, keyId: keyId, onReplaceKey: {}, onOpenFolder: {})
+        IosCloudHome(location, keyId: keyId, onReplaceKey: {}, onOpenFolder: { _ in })
     }
 }

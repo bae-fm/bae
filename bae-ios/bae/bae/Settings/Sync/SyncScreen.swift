@@ -99,11 +99,9 @@ struct SyncScreen: View {
             location,
             keyId: accessKeyId,
             onReplaceKey: keyReplacement.open,
-            onOpenFolder: {
+            onOpenFolder: { folder in
                 failure = nil
-                openFolderPage(location.folderLabel, openURL: openURL, bugReports: bugReports) {
-                    failure = $0
-                }
+                openFolderPage(folder, openURL: openURL, bugReports: bugReports) { failure = $0 }
             }
         ) {
             if let line = keyReplacement.line {

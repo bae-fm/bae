@@ -233,7 +233,7 @@ struct SyncFixButton: View {
 
     private func openFolder() {
         openFolderPage(
-            location?.folderLabel,
+            of: location,
             openURL: openURL,
             bugReports: bugReports
         ) {

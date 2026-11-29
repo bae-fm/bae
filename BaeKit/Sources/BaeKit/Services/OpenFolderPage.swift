@@ -3,26 +3,44 @@ import os.log
 
 private let logger = Logger.bae("OpenFolderPage")
 
-/// Open `folder`'s page at its provider, and hand `failed` why when nothing
-/// opened it. coven records an https address for every Dropbox and OneDrive
-/// folder, and core offers Open in browser only for such a folder, so a
-/// missing folder or an address Foundation can't read is a broken guarantee,
-/// reported as a bug.
+/// Open the page of the folder `location` keeps the library in, for sync's
+/// Open in browser fix, and hand `failed` why when nothing opened it. Core
+/// offers the fix only for a Dropbox or OneDrive folder, which the config
+/// records, so a location with no folder is a bug: the status and the config
+/// disagree, and the fix reports it.
 @MainActor
 public func openFolderPage(
-    _ folder: BridgeFolderLabel?,
+    of location: BridgeStorageLocation?,
     openURL: OpenURLAction,
     bugReports: BugReports,
     failed: @escaping (DisplayError) -> Void
 ) {
-    guard let folder else {
+    guard let folder = location?.folderLabel else {
         brokenGuarantee(
-            "Open in browser showed for storage with no folder",
+            "sync offered Open in browser for storage with no folder",
             bugReports,
             failed
         )
         return
     }
+    openFolderPage(
+        folder,
+        openURL: openURL,
+        bugReports: bugReports,
+        failed: failed
+    )
+}
+
+/// Open `folder`'s page at its provider, and hand `failed` why when nothing
+/// opened it. coven records only an https address, so one Foundation can't
+/// read is a broken guarantee, reported as a bug.
+@MainActor
+public func openFolderPage(
+    _ folder: BridgeFolderLabel,
+    openURL: OpenURLAction,
+    bugReports: BugReports,
+    failed: @escaping (DisplayError) -> Void
+) {
     guard let url = URL(string: folder.webUrl) else {
         brokenGuarantee(
             "the folder's web address isn't a URL: \(folder.webUrl)",
