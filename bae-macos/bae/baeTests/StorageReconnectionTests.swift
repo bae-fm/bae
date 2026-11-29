@@ -29,7 +29,7 @@ struct StorageReconnectionTests {
     func stepsWhileRunning() async {
         let reconnection = StorageReconnection()
         let (signedIn, signIn) = AsyncStream.makeStream(of: Void.self)
-        reconnection.run(sync: Self.sync()) { _ in
+        let running = reconnection.run(sync: Self.sync()) { _ in
             for await _ in signedIn { break }
             return BridgeStorageSetup(
                 location: .dropbox(
@@ -44,7 +44,7 @@ struct StorageReconnectionTests {
         #expect(reconnection.steps != nil)
 
         signIn.yield()
-        await reconnection.ended()
+        await running.value
 
         #expect(!reconnection.isRunning)
         #expect(reconnection.steps == nil)
@@ -54,10 +54,10 @@ struct StorageReconnectionTests {
     @Test("a failed sign-in shows why once it ends")
     func failureShows() async {
         let reconnection = StorageReconnection()
-        reconnection.run(sync: Self.sync()) { _ in
+        await reconnection.run(sync: Self.sync()) { _ in
             throw BridgeError.Diagnostic(category: .network, detail: "offline")
         }
-        await reconnection.ended()
+        .value
 
         #expect(reconnection.steps == nil)
         #expect(reconnection.error?.line != nil)
@@ -66,7 +66,7 @@ struct StorageReconnectionTests {
     @Test("a cancelled sign-in shows nothing")
     func cancelShowsNothing() async {
         let reconnection = StorageReconnection()
-        reconnection.run(sync: Self.sync()) { _ in
+        let running = reconnection.run(sync: Self.sync()) { _ in
             try await Task.sleep(for: .seconds(3600))
             throw BridgeError.Diagnostic(
                 category: .network,
@@ -74,7 +74,7 @@ struct StorageReconnectionTests {
             )
         }
         reconnection.cancel()
-        await reconnection.ended()
+        await running.value
 
         #expect(!reconnection.isRunning)
         #expect(reconnection.error == nil)
