@@ -83,13 +83,12 @@ struct IosSegmentedControl<Option: Hashable>: View {
                 maxHeight: .infinity
             )
             .background {
-                if isChosen {
-                    ShadowedFace(
-                        cornerRadius: ThemeRadius.control,
-                        blur: Self.shadowBlur,
-                        offset: Self.shadowOffset
-                    )
-                }
+                ShadowedFace(
+                    cornerRadius: ThemeRadius.control,
+                    blur: Self.shadowBlur,
+                    offset: Self.shadowOffset
+                )
+                .opacity(isChosen ? 1 : 0)
             }
             .contentShape(.rect)
             .onTapGesture { selection = option }
