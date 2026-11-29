@@ -33,7 +33,6 @@ import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.RemoveLibraryDialog
-import fm.bae.app.ui.settings.isUnopenableListing
 import fm.bae.app.ui.settings.libraryDetail
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
@@ -185,10 +184,9 @@ private fun WelcomeLibraryRow(
         title = library.title(),
         subtitle = problem?.text,
         tone = problem?.tone,
-        // A library whose settings or name can't be read offers nothing to open.
         enabled = !busy,
         onClick =
-            if (!library.state.isUnopenableListing()) {
+            if (library.offersOpen) {
                 { callbacks.onOpen(library) }
             } else {
                 null

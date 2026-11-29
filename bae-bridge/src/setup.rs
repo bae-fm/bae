@@ -46,6 +46,7 @@ impl BridgeLibrary {
             name,
             path,
             is_active,
+            offers_open: state.offers_open(),
             state: match state {
                 bae_app_dir::LibraryState::Openable(storage) => {
                     crate::types::BridgeLibraryState::Openable {

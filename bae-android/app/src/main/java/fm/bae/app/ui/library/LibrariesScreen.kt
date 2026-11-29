@@ -20,7 +20,6 @@ import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.settings.ReadFailure
-import fm.bae.app.ui.settings.isUnopenableListing
 import fm.bae.app.ui.settings.libraryDetail
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge.BridgeLibrary
@@ -111,9 +110,8 @@ private fun LibraryRow(
         title = library.title(),
         subtitle = detail.text,
         tone = detail.tone,
-        // One whose reset or restore stopped partway opens to finish it.
         onClick =
-            if (!isActive && !library.state.isUnopenableListing()) {
+            if (!isActive && library.offersOpen) {
                 { onSwitchLibrary(library) }
             } else {
                 null

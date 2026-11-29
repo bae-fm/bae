@@ -364,6 +364,7 @@ object BridgeFixtures {
             path = "/tmp/$id",
             state = BridgeLibraryState.Openable(BridgeStorageLocation.S3("music", "us-east-1", null, null)),
             isActive = false,
+            offersOpen = true,
         )
 
     fun config(libraryId: String = "lib-1"): BridgeConfig =

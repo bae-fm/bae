@@ -146,7 +146,8 @@ enum BoardLibrary {
                     folderLabel: nil
                 )
             ),
-            isActive: true
+            isActive: true,
+            offersOpen: true
         ),
         BridgeLibrary(
             id: "records",
@@ -160,7 +161,8 @@ enum BoardLibrary {
                     profile: nil
                 )
             ),
-            isActive: false
+            isActive: false,
+            offersOpen: true
         ),
     ]
 

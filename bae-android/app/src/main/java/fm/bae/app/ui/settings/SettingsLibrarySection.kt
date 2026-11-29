@@ -187,10 +187,6 @@ internal fun libraryDetail(library: BridgeLibrary): LibraryDetail {
     }
 }
 
-/** Whether the library is listed but offers nothing to open: its settings or its name can't be read. */
-internal fun BridgeLibraryState.isUnopenableListing(): Boolean =
-    this is BridgeLibraryState.Unreadable || this is BridgeLibraryState.NameUnreadable
-
 /** The line a library row shows under its name, and the tone it is in. */
 internal data class LibraryDetail(
     val text: String,

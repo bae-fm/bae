@@ -118,6 +118,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
                                                         ),
                                                     ),
                                                 isActive = true,
+                                                offersOpen = true,
                                             ),
                                             PreviewData.library(id = "lib-2", name = "Odile’s records", isActive = false),
                                         ),

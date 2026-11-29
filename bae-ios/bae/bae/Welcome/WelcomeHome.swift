@@ -167,7 +167,7 @@ struct WelcomeHome: View {
                 ForEach(listings.localLibraries.value ?? []) { library in
                     LibraryRow(
                         library: library,
-                        press: opens(library) ? .runs { onOpen(library) } : nil,
+                        press: library.offersOpen ? .runs { onOpen(library) } : nil,
                         off: isBusy,
                         opening: removals.opening?.libraryId == library.id
                             ? removals.opening?.progress.steps : nil,
@@ -198,15 +198,6 @@ struct WelcomeHome: View {
                     off: isBusy
                 )
             }
-        }
-    }
-
-    /// Whether a tap goes on with `library`: every library but one whose
-    /// settings or name can't be read.
-    private func opens(_ library: BridgeLibrary) -> Bool {
-        switch library.state {
-        case .unreadable, .nameUnreadable: false
-        case .openable, .replacementUnfinished, .deletionUnfinished: true
         }
     }
 

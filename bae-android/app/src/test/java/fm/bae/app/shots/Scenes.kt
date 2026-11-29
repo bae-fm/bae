@@ -356,6 +356,7 @@ internal val sceneLibrary =
                 ),
             ),
         isActive = false,
+        offersOpen = true,
     )
 
 /**

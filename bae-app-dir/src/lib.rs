@@ -363,6 +363,18 @@ pub enum LibraryState {
     DeletionUnfinished,
 }
 
+impl LibraryState {
+    /// Whether opening the library goes on: it opens, or opening it finishes
+    /// the reset, restore or removal that stopped partway. A library whose
+    /// settings or name can't be read offers nothing to open.
+    pub fn offers_open(&self) -> bool {
+        match self {
+            Self::Openable(_) | Self::ReplacementUnfinished(_) | Self::DeletionUnfinished => true,
+            Self::Unreadable(_) | Self::NameUnreadable => false,
+        }
+    }
+}
+
 /// The library a registered id names: a UUID, never a path.
 pub fn parse_library_id(library_id: &str) -> Result<coven::StoreId, AppDirError> {
     Ok(coven::StoreId(uuid::Uuid::parse_str(library_id).map_err(|error| {

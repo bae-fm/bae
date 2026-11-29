@@ -83,7 +83,8 @@ struct WelcomeListingsTests {
             name: "Library",
             path: "/libraries/library-1",
             state: .openable(storage: nil),
-            isActive: false
+            isActive: false,
+            offersOpen: true
         )
         let listings = WelcomeListings()
         await listings.load(from: setup)

@@ -48,12 +48,14 @@ private fun library(
     id: String,
     name: String?,
     state: BridgeLibraryState,
+    offersOpen: Boolean = true,
 ) = BridgeLibrary(
     id = id,
     name = name,
     path = "/libraries/$id",
     state = state,
     isActive = false,
+    offersOpen = offersOpen,
 )
 
 private val synced =
@@ -77,7 +79,7 @@ private val other =
 private val noStorage = library("none", "No Storage Library", BridgeLibraryState.Openable(storage = null))
 private val removalStopped = library("stopped", "Half Removed", BridgeLibraryState.DeletionUnfinished("core.error.deletion_unfinished"))
 
-private val nameUnreadable = library("6f1c2a9e-4b7d", null, BridgeLibraryState.NameUnreadable)
+private val nameUnreadable = library("6f1c2a9e-4b7d", null, BridgeLibraryState.NameUnreadable, offersOpen = false)
 
 /** What the welcome's library core was asked, in order, and what it answers. */
 private class FakeLibraries(

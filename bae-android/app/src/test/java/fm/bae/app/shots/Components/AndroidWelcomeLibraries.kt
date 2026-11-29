@@ -42,4 +42,5 @@ internal val nameUnreadable =
         path = "/libraries/6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14",
         state = BridgeLibraryState.NameUnreadable,
         isActive = false,
+        offersOpen = false,
     )

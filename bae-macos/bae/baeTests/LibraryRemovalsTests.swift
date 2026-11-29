@@ -36,13 +36,17 @@ private final class WatchedRemovals {
     weak var removals: LibraryRemovals?
 }
 
-private func library(_ state: BridgeLibraryState) -> BridgeLibrary {
+private func library(
+    _ state: BridgeLibraryState,
+    offersOpen: Bool = true
+) -> BridgeLibrary {
     BridgeLibrary(
         id: "library-1",
         name: "Library",
         path: "/libraries/library-1",
         state: state,
-        isActive: false
+        isActive: false,
+        offersOpen: offersOpen
     )
 }
 
@@ -54,7 +58,8 @@ private let unopenable: [BridgeLibrary] = [
     library(
         .unreadable(
             error: .Diagnostic(category: .config, detail: "settings")
-        )
+        ),
+        offersOpen: false
     ),
     library(
         .replacementUnfinished(

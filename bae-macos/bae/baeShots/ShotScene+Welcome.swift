@@ -821,6 +821,7 @@ extension PreviewData {
         name: "Odile’s records",
         path: "/Users/preview/Music/bae/Odile’s records",
         state: .openable(storage: nil),
-        isActive: false
+        isActive: false,
+        offersOpen: true
     )
 }

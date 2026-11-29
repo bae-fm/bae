@@ -178,6 +178,10 @@ pub struct BridgeLibrary {
     pub path: String,
     pub state: BridgeLibraryState,
     pub is_active: bool,
+    /// Whether opening it goes on: it opens, or opening it finishes the
+    /// reset, restore or removal that stopped partway. False when its
+    /// settings or name can't be read. Mirrors `LibraryState::offers_open`.
+    pub offers_open: bool,
 }
 
 /// The libraries registered on this device, in the order the device lists

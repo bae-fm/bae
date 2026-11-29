@@ -20,7 +20,8 @@ enum BoardWelcome {
                 )
             )
         ),
-        isActive: false
+        isActive: false,
+        offersOpen: true
     )
 
     /// Odile’s records, which never synced.
@@ -29,7 +30,8 @@ enum BoardWelcome {
         name: "Odile’s records",
         path: "/libraries/records",
         state: .openable(storage: nil),
-        isActive: false
+        isActive: false,
+        offersOpen: true
     )
 
     /// The libraries the welcome boards list.
@@ -42,7 +44,8 @@ enum BoardWelcome {
         name: nil,
         path: "/libraries/6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14",
         state: .nameUnreadable,
-        isActive: false
+        isActive: false,
+        offersOpen: false
     )
 
     /// How Home music stands in its details: in sync, or holding changes

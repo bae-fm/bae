@@ -171,6 +171,17 @@ fn a_panicking_store_listing_is_a_bug_not_a_configuration() {
     assert_eq!(AppDirError::from(coven::StoreListError::from(unreadable)).category(), C::Config);
 }
 
+/// Opening goes on for a library that opens or that stopped partway through
+/// a reset, restore or removal, and not for one whose settings or name can't
+/// be read.
+#[test]
+fn opening_goes_on_unless_the_settings_or_name_are_unreadable() {
+    assert!(LibraryState::Openable(None).offers_open());
+    assert!(LibraryState::ReplacementUnfinished(coven::ReplacedBy::Restore).offers_open());
+    assert!(LibraryState::DeletionUnfinished.offers_open());
+    assert!(!LibraryState::NameUnreadable.offers_open());
+}
+
 fn listed(id: &str, active: bool, openable: bool) -> LibraryInfo {
     LibraryInfo {
         id: id.into(),
