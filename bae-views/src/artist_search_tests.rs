@@ -4,7 +4,7 @@
 
 use super::{
     ArtistSearchBeforeParams, ArtistSearchCountParams, ArtistSearchKeyAtParams,
-    ArtistSearchWindowParams,
+    ArtistSearchRequest, ArtistSearchWindowParams,
 };
 use crate::LibrarySearchQuery;
 use crate::*;
@@ -32,8 +32,8 @@ async fn seeded() -> (Store, bae_util::test_files::TestFolder) {
     (db, tmp)
 }
 
-fn query(text: &str) -> Option<LibrarySearchQuery> {
-    LibrarySearchQuery::parse(text)
+fn query(text: &str) -> Option<ArtistSearchRequest> {
+    LibrarySearchQuery::parse(text).map(ArtistSearchRequest::finding)
 }
 
 /// A window of the first `limit` rows found.
@@ -296,4 +296,38 @@ async fn artist_search_reads_scan_no_artists() {
             "{steps:?}"
         );
     }
+}
+
+/// A merge's picker never finds the artist it leaves out, and reads how many
+/// albums credit each artist it finds, none for an artist on no album.
+#[tokio::test]
+async fn a_search_leaves_out_the_artist_it_excludes_and_counts_albums() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    RecordsFixture::new()
+        .artist(FIRST, "Artist Name A")
+        .artist(SECOND, "Artist Name B")
+        .artist(THIRD, "Artist Name C")
+        .album("5e0f5d97-0b4c-4d87-9e96-4a7d7e3d4e05", "Album Title", None, &[SECOND])
+        .release("5e0f5d97-0b4c-4d87-9e96-4a7d7e3d4e05", "6f1a6ea8-1c5d-4e98-8fa7-5b8e8f4e5f06")
+        .write(&test_records(&db))
+        .await;
+    let request = ArtistSearchRequest {
+        query: LibrarySearchQuery::parse("artist name").unwrap(),
+        excluding: Some(FIRST.to_string()),
+    };
+    let views = LibraryViews::new(db.clone());
+
+    let window = views
+        .subscribe_artist_search_window(Some(request.clone()), first(10))
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    let count = views.subscribe_artist_search_count(Some(request)).next_inline().await.unwrap();
+
+    let found: Vec<(&str, i64)> =
+        window.rows.iter().map(|(row, _)| (row.artist.id.as_str(), row.album_count)).collect();
+    assert_eq!(found, [(SECOND, 1), (THIRD, 0)]);
+    assert_eq!(count.unwrap(), 2);
 }

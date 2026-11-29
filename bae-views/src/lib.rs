@@ -70,7 +70,7 @@ pub use sync_activity::{
 
 pub use album::{AlbumCounts, AlbumDetailProjection};
 pub use artist::ArtistDetailProjection;
-pub use artist_search::DbArtistSearchRow;
+pub use artist_search::{ArtistSearchRequest, DbArtistSearchRow};
 pub use composer::WorkDetailProjection;
 pub use composer_detail::ComposerDetailProjection;
 pub use library_search::{resolve_library_search_projection, LibrarySearchProjection};

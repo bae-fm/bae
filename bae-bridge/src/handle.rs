@@ -93,6 +93,7 @@ macro_rules! forward {
     };
 }
 
+mod artist_edits;
 mod base;
 mod cloud_operations;
 mod configuration;

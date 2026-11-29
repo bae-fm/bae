@@ -163,3 +163,65 @@ fn setting_up_s3_storage_writes_its_steps() {
     );
     app.close_library(None).unwrap();
 }
+
+/// A merge's picker finds every artist its text matches but the one merged,
+/// each as the artist list shows it; merging leaves one artist under the
+/// kept name, which an edit then renames.
+#[test]
+fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
+    let album = |title: &str, artist: &str| bae_library::FixtureAlbum {
+        title: title.to_string(),
+        artists: vec![artist.to_string()],
+        tracks: vec!["Track Title".to_string()],
+        cover: None,
+    };
+    let handle = bridge_handle_holding(&bae_library::LibraryFixture {
+        albums: vec![album("First Album", "Artist Name A"), album("Second Album", "Artist Name B")],
+        watched_folders: Vec::new(),
+        playing: None,
+        other_device: None,
+    });
+    let runtime = &handle.handle().runtime;
+    let artists = || {
+        let list = crate::types::BridgeList::Artists { sort: Vec::new() };
+        let view = handle.handle().subscribe_list_view(list, 0, 9).unwrap();
+        let value = runtime.block_on(view.next()).expect("artist window value");
+        let crate::types::BridgeListRows::Artists { rows } = value.rows else {
+            panic!("the artist list's window holds artists");
+        };
+        rows.into_iter().map(|row| (row.artist_id, row.name)).collect::<Vec<_>>()
+    };
+    let listed = artists();
+    let (first, second) = (listed[0].0.clone(), listed[1].0.clone());
+
+    let merge_list = crate::types::BridgeList::ArtistMerge {
+        artist_id: first.clone(),
+        text: "artist name".to_string(),
+    };
+    let view = handle.handle().subscribe_list_view(merge_list, 0, 9).unwrap();
+    let found = runtime.block_on(view.next()).expect("merge picker value");
+    let crate::types::BridgeListRows::Artists { rows } = found.rows else {
+        panic!("a merge's picker holds artists as the artist list shows them");
+    };
+    let found: Vec<(&str, u64)> =
+        rows.iter().map(|row| (row.artist_id.as_str(), row.count_line.count)).collect();
+    assert_eq!(found, [(second.as_str(), 1)]);
+
+    let survivor = runtime
+        .block_on(Arc::clone(handle.handle()).merge_artists(
+            first.clone(),
+            second.clone(),
+            crate::types::BridgeKeptName::Other,
+        ))
+        .expect("merge the artists");
+    assert_eq!(artists(), [(survivor.clone(), "Artist Name B".to_string())]);
+
+    runtime
+        .block_on(Arc::clone(handle.handle()).edit_artist(
+            survivor.clone(),
+            "Renamed Artist".to_string(),
+            crate::types::BridgeArtistPictureChange::Keep,
+        ))
+        .expect("rename the artist");
+    assert_eq!(artists(), [(survivor, "Renamed Artist".to_string())]);
+}

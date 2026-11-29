@@ -36,6 +36,9 @@ impl AppHandle {
             BridgeList::ArtistSearch { text } => {
                 services.artist_search_list(BridgeList::search_query(&text))
             }
+            BridgeList::ArtistMerge { artist_id, text } => {
+                services.artist_merge_list(artist_id, BridgeList::search_query(&text))
+            }
             BridgeList::History { person } => {
                 services.history_list(BridgeList::history_filter(person)?)
             }
@@ -131,6 +134,9 @@ impl AppHandle {
             BridgeList::ArtistSearch { text } => {
                 self.services.subscribe_artist_search_count(BridgeList::search_query(&text))
             }
+            BridgeList::ArtistMerge { artist_id, text } => self
+                .services
+                .subscribe_artist_merge_count(artist_id, BridgeList::search_query(&text)),
             BridgeList::History { person } => {
                 self.services.subscribe_history_count(BridgeList::history_filter(person)?)
             }

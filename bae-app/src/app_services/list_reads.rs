@@ -79,18 +79,54 @@ impl AppServices {
     /// The reads of the artists the picker's `query` finds; a blank text
     /// (`None`) finds none.
     pub fn artist_search_list(&self, query: Option<bae_views::LibrarySearchQuery>) -> ListReads {
-        let (window_query, position_query) = (query.clone(), query.clone());
+        self.artist_search_reads(
+            query.map(bae_views::ArtistSearchRequest::finding),
+            bae_views::artist_search::resolve_artist_search_window,
+        )
+    }
+
+    /// The reads of the artists a merge's picker finds for `query`, every
+    /// artist but `artist_id`, each as the artist list shows it; a blank text
+    /// (`None`) finds none.
+    pub fn artist_merge_list(
+        &self,
+        artist_id: String,
+        query: Option<bae_views::LibrarySearchQuery>,
+    ) -> ListReads {
+        self.artist_search_reads(
+            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(artist_id) }),
+            bae_views::artist_search::resolve_artist_merge_window,
+        )
+    }
+
+    /// The reads of the artists `request` finds, each window's rows as
+    /// `resolve` shows them.
+    fn artist_search_reads(
+        &self,
+        request: Option<bae_views::ArtistSearchRequest>,
+        resolve: fn(
+            bae_store::list_windows::WindowRead<bae_views::DbArtistSearchRow>,
+        ) -> bae_views::ListWindowValue,
+    ) -> ListReads {
+        let (window_request, position_request) = (request.clone(), request.clone());
         list_reads(
             self,
             move |services, window| {
-                services.subscribe_artist_search_window(window_query.clone(), window)
+                list_window(
+                    &services.inner.manager,
+                    services
+                        .inner
+                        .views
+                        .subscribe_artist_search_window(window_request.clone(), window),
+                    resolve,
+                )
             },
             move |services, key| {
-                services.subscribe_artist_search_position(position_query.clone(), key)
+                services.subscribe_artist_search_position(position_request.clone(), key)
             },
             move |services, position| {
-                let query = query.clone();
-                async move { services.inner.views.artist_search_key_at(query, position).await }
+                let request = request.clone();
+                async move { services.inner.views.artist_search_key_at(request, position).await }
             },
         )
     }
@@ -353,33 +389,37 @@ impl AppServices {
         )
     }
 
-    /// One window of the artists the picker's `query` finds; a blank text
-    /// (`None`) finds none.
-    pub fn subscribe_artist_search_window(
-        &self,
-        query: Option<bae_views::LibrarySearchQuery>,
-        window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
-        list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_artist_search_window(query, window),
-            bae_views::artist_search::resolve_artist_search_window,
-        )
-    }
-
     /// How many artists the picker's `query` finds.
     pub fn subscribe_artist_search_count(
         &self,
         query: Option<bae_views::LibrarySearchQuery>,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        list_rows(&self.inner.manager, self.inner.views.subscribe_artist_search_count(query))
+        self.subscribe_artist_request_count(query.map(bae_views::ArtistSearchRequest::finding))
     }
 
-    /// How many of the artists the picker's `query` finds come before the
-    /// row at `key`.
-    pub fn subscribe_artist_search_position(
+    /// How many artists a merge's picker finds for `query`, every artist but
+    /// `artist_id`.
+    pub fn subscribe_artist_merge_count(
         &self,
+        artist_id: String,
         query: Option<bae_views::LibrarySearchQuery>,
+    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+        self.subscribe_artist_request_count(
+            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(artist_id) }),
+        )
+    }
+
+    fn subscribe_artist_request_count(
+        &self,
+        request: Option<bae_views::ArtistSearchRequest>,
+    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+        list_rows(&self.inner.manager, self.inner.views.subscribe_artist_search_count(request))
+    }
+
+    /// How many of the artists `request` finds come before the row at `key`.
+    fn subscribe_artist_search_position(
+        &self,
+        query: Option<bae_views::ArtistSearchRequest>,
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(

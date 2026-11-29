@@ -19,6 +19,7 @@ import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumPlace
 import uniffi.bae_bridge.BridgeAlbumSearchResult
+import uniffi.bae_bridge.BridgeArtistPictureChange
 import uniffi.bae_bridge.BridgeBrowseTrack
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCacheLimitChoice
@@ -40,6 +41,7 @@ import uniffi.bae_bridge.BridgeInviteAccess
 import uniffi.bae_bridge.BridgeInviteLifetime
 import uniffi.bae_bridge.BridgeInviteScreenHold
 import uniffi.bae_bridge.BridgeJoinRequest
+import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
@@ -283,6 +285,7 @@ internal open class FakeAppHandle(
             BridgeList.Downloads,
             is BridgeList.Upcoming,
             is BridgeList.ArtistSearch,
+            is BridgeList.ArtistMerge,
             is BridgeList.Storage,
             is BridgeList.History,
             -> {
@@ -859,6 +862,20 @@ internal open class FakeAppHandle(
     override suspend fun setAvatar(bytes: ByteArray?) {
         unfaked("setAvatar")
     }
+
+    override suspend fun editArtist(
+        artistId: String,
+        name: String,
+        picture: BridgeArtistPictureChange,
+    ) {
+        unfaked("editArtist")
+    }
+
+    override suspend fun mergeArtists(
+        artistId: String,
+        otherArtistId: String,
+        kept: BridgeKeptName,
+    ): String = unfaked("mergeArtists")
 
     override suspend fun setHistorySharing(sharing: BridgeHistorySharing) {
         unfaked("setHistorySharing")
