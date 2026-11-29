@@ -19,8 +19,9 @@ const { locale } = Astro.props;
 const localeMeta = localeInfo(locale);
 const text = landing[locale] ?? landing.en;
 // The feature rows, in English until a language has its own.
-// A row's sentence that ends in a colon leads into the row's list: on narrow
-// windows the scene sits between them, so the colon shows as a period there.
+// A row's sentence that ends in a colon leads into the row's list, which narrow
+// windows hide: there the row shows its phone sentence, or the colon shows as a
+// period.
 const rows = (text.rows ?? landing.en.rows).map((row) => ({ ...row, lead: row.text.replace(/:$/, ''), colon: row.text.endsWith(':') }));
 const href = (path: string) => localizePath(locale, path);
 const localeLinks = LOCALES.map((entry) => ({
@@ -185,7 +186,8 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   .fscene{display:flex;justify-content:center;width:100%;min-height:300px;}
   .fscene > *{width:100%;max-width:440px;}
   .fscene > .match-scene{max-width:420px;}
-  .lead-period{display:none;}
+  .lead-period,.lead-phone{display:none;}
+  @media(max-width:860px){.lead-wide{display:none;}.lead-phone{display:inline;}}
   /* On narrow windows a row reads top to bottom: its title and sentence, then
      its scene. */
   @media(max-width:860px){
@@ -513,7 +515,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="fscene"><MatchScene text={text.matchScene ?? landing.en.matchScene} /></div>
       <div class="ftext">
         <h3 class="web-title">{rows[0].title}</h3>
-        <p class="web-lead">{rows[0].lead}{rows[0].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</p>
+        <p class="web-lead">{rows[0].phoneText ? <><span class="lead-wide">{rows[0].text}</span><span class="lead-phone">{rows[0].phoneText}</span></> : <>{rows[0].lead}{rows[0].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
         {rows[0].list && <ul class="checks">{rows[0].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
@@ -521,7 +523,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="fscene"></div>
       <div class="ftext">
         <h3 class="web-title">{rows[1].title}</h3>
-        <p class="web-lead">{rows[1].lead}{rows[1].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</p>
+        <p class="web-lead">{rows[1].phoneText ? <><span class="lead-wide">{rows[1].text}</span><span class="lead-phone">{rows[1].phoneText}</span></> : <>{rows[1].lead}{rows[1].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
         {rows[1].list && <ul class="checks">{rows[1].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
@@ -529,7 +531,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="fscene"><DevicesScene text={text.devicesScene ?? landing.en.devicesScene} /></div>
       <div class="ftext">
         <h3 class="web-title">{rows[2].title}</h3>
-        <p class="web-lead">{rows[2].lead}{rows[2].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</p>
+        <p class="web-lead">{rows[2].phoneText ? <><span class="lead-wide">{rows[2].text}</span><span class="lead-phone">{rows[2].phoneText}</span></> : <>{rows[2].lead}{rows[2].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
         {rows[2].list && <ul class="checks">{rows[2].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
@@ -537,7 +539,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="fscene"></div>
       <div class="ftext">
         <h3 class="web-title">{rows[3].title}</h3>
-        <p class="web-lead">{rows[3].lead}{rows[3].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</p>
+        <p class="web-lead">{rows[3].phoneText ? <><span class="lead-wide">{rows[3].text}</span><span class="lead-phone">{rows[3].phoneText}</span></> : <>{rows[3].lead}{rows[3].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
         {rows[3].list && <ul class="checks">{rows[3].list.map((item) => <li>{item}</li>)}</ul>}
       </div>
     </div>
