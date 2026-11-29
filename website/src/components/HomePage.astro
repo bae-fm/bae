@@ -4,6 +4,7 @@ import Chip from './Chip.astro';
 import Logo from './Logo.astro';
 import DevicesScene from './DevicesScene.astro';
 import MatchScene from './MatchScene.astro';
+import DetailsScene from './DetailsScene.astro';
 import Symbol from './Symbol.astro';
 import StatusGlyph from './StatusGlyph.astro';
 import sheepUrl from '../../../design/system/assets/Logos/bae-sheep.svg?url';
@@ -185,7 +186,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   .fcard h3{font-size:27px;}
   .fscene{display:flex;justify-content:center;width:100%;min-height:300px;}
   .fscene > *{width:100%;max-width:440px;}
-  .fscene > .match-scene{max-width:420px;}
+  .fscene > .match-scene,.fscene > .details-scene{max-width:420px;}
   .lead-period,.lead-phone{display:none;}
   @media(max-width:860px){.lead-wide{display:none;}.lead-phone{display:inline;}}
   /* On narrow windows a row reads top to bottom: its title and sentence, then
@@ -229,7 +230,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard{align-items:start;}
     .fcard .devices-scene{justify-content:flex-start;}
     .fcard .ftext{padding-top:8px;}
-    .fcard:has(.match-scene) .ftext{padding-top:calc(24px * var(--scene-zoom,1) + 8px);}
+    .fcard:has(.match-scene) .ftext,.fcard:has(.details-scene) .ftext{padding-top:calc(24px * var(--scene-zoom,1) + 8px);}
   }
   /* On wide windows the rows may widen past the page's column, up to 2200px with
      64px at each side. The text and scene stay together as a pair centered in the
@@ -244,7 +245,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard p{font-size:16px;line-height:1.6;max-width:30em;}
     .fcard{--scene-zoom:1;}
     .fcard .fscene > *{zoom:var(--scene-zoom);width:440px;}
-    .fcard .fscene > .match-scene{width:420px;}
+    .fcard .fscene > .match-scene,.fcard .fscene > .details-scene{width:420px;}
   }
   @media(min-width:1600px){
     .fcard{grid-template-columns:minmax(0,440px) 450px;}
@@ -254,7 +255,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard{grid-template-columns:minmax(0,440px) 484px;}
     .fcard{--scene-zoom:1.1;}
   }
-  [data-match-scene],[data-devices-scene]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s;}
+  [data-match-scene],[data-details-scene],[data-devices-scene]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s;}
   .scene-fade{opacity:0;}
   .scene-snap *{transition:none !important;}
   .fcard h3{margin:0 0 12px;}
@@ -519,7 +520,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       </div>
     </div>
     <div class="fcard r">
-      <div class="fscene"></div>
+      <div class="fscene"><DetailsScene /></div>
       <div class="ftext">
         <h3 class="web-title">{rows[1].title}</h3>
         <p class="web-lead">{rows[1].phoneText ? <><span class="lead-wide">{rows[1].text}</span><span class="lead-phone">{rows[1].phoneText}</span></> : <>{rows[1].lead}{rows[1].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
