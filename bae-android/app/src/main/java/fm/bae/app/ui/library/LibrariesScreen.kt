@@ -27,8 +27,8 @@ import uniffi.bae_bridge.BridgeLibrary
 
 /**
  * The Libraries screen, from the library screen's ⋮ menu: each library on
- * this device with its provider and account, the open one chosen. A tap on
- * another opens it in place of the open one.
+ * this device with its provider and account. A tap on another opens it in
+ * place of the open one.
  */
 @Composable
 internal fun LibrariesScreen(
@@ -97,8 +97,8 @@ internal fun LibrariesList(
 
 /**
  * One library: its name over its provider and account, or why it doesn't
- * open. The open library is chosen and offers nothing; a library whose
- * settings or name can't be read offers nothing either.
+ * open. The open library offers nothing, and neither does a library whose
+ * settings or name can't be read.
  */
 @Composable
 private fun LibraryRow(
@@ -111,7 +111,6 @@ private fun LibraryRow(
         title = library.title(),
         subtitle = detail.text,
         tone = detail.tone,
-        selected = isActive,
         // One whose reset or restore stopped partway opens to finish it.
         onClick =
             if (!isActive && !library.state.isUnopenableListing()) {
