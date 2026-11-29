@@ -10,11 +10,22 @@ enum AppLaunch {
         /// Opening the library the launch chose.
         case opening
 
-        /// The step as the launch screen and the log name it.
+        /// The step as the log names it.
         var name: String {
             switch self {
             case .startup: "startup"
             case .opening: "opening the library"
+            }
+        }
+
+        /// The launch screen's headline for the step that failed, in the
+        /// person's language.
+        var title: String {
+            switch self {
+            case .startup:
+                localizedCoreString("ui.load_error.startup.title")
+            case .opening:
+                localizedCoreString("ui.load_error.library_open.title")
             }
         }
     }

@@ -23,7 +23,7 @@ struct LaunchView: View {
             case .ready(let host):
                 LibraryCount(host: host)
             case .failed(let step, let error):
-                Text(verbatim: "Launch stopped at \(step.name).")
+                Text(verbatim: step.title)
                 Text(verbatim: error)
                     .foregroundStyle(.secondary)
             }
