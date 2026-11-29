@@ -174,6 +174,8 @@ pub struct AppleSize {
     pub macos: f64,
     /// A Dynamic Type style, so iOS text follows the person's text size.
     pub ios: String,
+    /// The style's line height in points at the default text size.
+    pub ios_line: f64,
     /// The macOS line height in points, for a role whose lines are not the
     /// font's own height.
     pub macos_line: Option<f64>,
@@ -214,19 +216,21 @@ impl Weight {
     }
 }
 
-/// The Dynamic Type styles an iOS size can name.
-const IOS_TEXT_STYLES: &[&str] = &[
-    "largeTitle",
-    "title",
-    "title2",
-    "title3",
-    "headline",
-    "subheadline",
-    "body",
-    "callout",
-    "footnote",
-    "caption",
-    "caption2",
+/// The Dynamic Type styles an iOS size can name, each with its line height in
+/// points at the default (Large) text size, as Apple's type ramp gives it and
+/// the boards draw it.
+const IOS_TEXT_STYLES: &[(&str, f64)] = &[
+    ("largeTitle", 41.0),
+    ("title", 34.0),
+    ("title2", 28.0),
+    ("title3", 25.0),
+    ("headline", 22.0),
+    ("subheadline", 20.0),
+    ("body", 22.0),
+    ("callout", 21.0),
+    ("footnote", 18.0),
+    ("caption", 16.0),
+    ("caption2", 13.0),
 ];
 
 #[derive(Deserialize)]
@@ -559,13 +563,21 @@ fn read_text(raw: &RawType, problems: &mut Vec<String>) -> BTreeMap<String, Text
             let apple = match apple {
                 Some(style) => match style.ios {
                     Some(ios) => {
-                        if !IOS_TEXT_STYLES.contains(&ios.as_str()) {
+                        let Some(&(_, ios_line)) =
+                            IOS_TEXT_STYLES.iter().find(|(name, _)| *name == ios.as_str())
+                        else {
                             problems.push(format!(
                                 "tokens.json text style `{}`: `{ios}` is not a Dynamic Type style",
                                 style.name
                             ));
-                        }
-                        Some(AppleSize { macos: style.size, ios: ios.clone(), macos_line: style.line })
+                            return None;
+                        };
+                        Some(AppleSize {
+                            macos: style.size,
+                            ios: ios.clone(),
+                            ios_line,
+                            macos_line: style.line,
+                        })
                     }
                     None => {
                         problems.push(format!(

@@ -14,15 +14,34 @@ extension View {
 
 /// On macOS, gives text the letter spacing of its role and the line height
 /// the role names, if any: each line is that tall, and so is a single line. A
-/// role that names none keeps its font's own line height.
+/// role that names none keeps its font's own line height. On iOS, gives each
+/// line the line height of the role's Dynamic Type style at the person's text
+/// size, its spare height half above the words and half below, as the boards
+/// draw it.
 private struct ThemeTextLine: ViewModifier {
     let text: ThemeText
+
+    #if os(iOS)
+        @Environment(\.dynamicTypeSize)
+        private var dynamicTypeSize
+    #endif
 
     func body(content: Content) -> some View {
         #if os(macOS)
             lined(content.tracking(text.macOSTracking))
         #else
+            let spare = text.iOSSpareLineHeight(
+                at: UITraitCollection(
+                    preferredContentSizeCategory: UIContentSizeCategory(
+                        dynamicTypeSize
+                    )
+                )
+            )
+            // SwiftUI puts the spacing between lines only, so half of it goes
+            // above the first line and half below the last.
             content
+                .lineSpacing(spare)
+                .padding(.vertical, spare / 2)
         #endif
     }
 
@@ -148,6 +167,30 @@ extension ThemeText {
         /// `adjustsFontForContentSizeCategory` to follow a change of the
         /// text size.
         public var uiFont: UIFont {
+            UIFontMetrics(forTextStyle: uiTextStyle).scaledFont(for: largeFont)
+        }
+
+        /// The height of one line of the role at the person's text size, as
+        /// the boards draw it: its Dynamic Type style's line height. A UIKit
+        /// label that draws the role is this tall for each line.
+        public var uiLineHeight: CGFloat {
+            UIFontMetrics(forTextStyle: uiTextStyle).scaledValue(for: iOSLine)
+        }
+
+        /// How much taller the role's line is than its font's own line at
+        /// `traits`' text size.
+        func iOSSpareLineHeight(at traits: UITraitCollection) -> CGFloat {
+            let metrics = UIFontMetrics(forTextStyle: uiTextStyle)
+            let font = metrics.scaledFont(
+                for: largeFont,
+                compatibleWith: traits
+            )
+            let line = metrics.scaledValue(for: iOSLine, compatibleWith: traits)
+            return max(0, line - font.lineHeight)
+        }
+
+        /// The role's font at the default (Large) text size.
+        private var largeFont: UIFont {
             let style = uiTextStyle
             let size =
                 UIFont.preferredFont(
@@ -164,7 +207,7 @@ extension ThemeText {
                     weight: platformWeight
                 )
                 : UIFont.systemFont(ofSize: size, weight: platformWeight)
-            return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
+            return font
         }
 
         private var uiTextStyle: UIFont.TextStyle {

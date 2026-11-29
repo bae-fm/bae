@@ -126,7 +126,7 @@ final class IosSeekLineView: UIView {
     override var intrinsicContentSize: CGSize {
         CGSize(
             width: UIView.noIntrinsicMetric,
-            height: Self.thickness + ThemeSpace.compact + elapsed.font.lineHeight
+            height: Self.thickness + ThemeSpace.compact + ThemeText.detail.uiLineHeight
         )
     }
 
@@ -138,7 +138,7 @@ final class IosSeekLineView: UIView {
         super.layoutSubviews()
         line.frame = CGRect(x: 0, y: 0, width: bounds.width, height: Self.thickness)
         let timesY = line.frame.maxY + ThemeSpace.compact
-        let height = elapsed.font.lineHeight
+        let height = ThemeText.detail.uiLineHeight
         elapsed.frame = CGRect(x: 0, y: timesY, width: bounds.width / 2, height: height)
         left.frame = CGRect(
             x: bounds.width / 2,

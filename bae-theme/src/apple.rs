@@ -95,10 +95,12 @@ fn write_swift(out: &mut String, theme: &Theme) -> std::fmt::Result {
     out.push_str(
         "\n/// A text style: its font, the letter spacing macOS draws it with, and\n\
          /// the size, style, weight and design AppKit and UIKit text draw it\n\
-         /// with. iOS text sets no letter spacing.\npublic struct ThemeText: Sendable {\n    \
+         /// with, and its iOS line height at the default text size. iOS text\n\
+         /// sets no letter spacing.\npublic struct ThemeText: Sendable {\n    \
          public let font: Font\n    public let macOSTracking: CGFloat\n    \
          public let macOSSize: CGFloat\n    \
-         public let macOSLine: CGFloat?\n    public let iOSStyle: Font.TextStyle\n    public let weight: Font.Weight\n    \
+         public let macOSLine: CGFloat?\n    public let iOSStyle: Font.TextStyle\n    \
+         public let iOSLine: CGFloat\n    public let weight: Font.Weight\n    \
          public let monospaced: Bool\n}\n\n\
          extension ThemeText {\n",
     );
@@ -109,7 +111,7 @@ fn write_swift(out: &mut String, theme: &Theme) -> std::fmt::Result {
             out,
             "    public static let {role} = ThemeText(\n        font: .theme(\n            macOS: {},\n            \
              iOS: .{},\n            weight: {},\n            design: {design}\n        ),\n        \
-             macOSTracking: {},\n        macOSSize: {},\n        macOSLine: {},\n        iOSStyle: .{},\n        weight: {},\n        \
+             macOSTracking: {},\n        macOSSize: {},\n        macOSLine: {},\n        iOSStyle: .{},\n        iOSLine: {},\n        weight: {},\n        \
              monospaced: {}\n    )",
             apple.macos,
             apple.ios,
@@ -118,6 +120,7 @@ fn write_swift(out: &mut String, theme: &Theme) -> std::fmt::Result {
             apple.macos,
             apple.macos_line.map_or("nil".to_string(), |line| line.to_string()),
             apple.ios,
+            apple.ios_line,
             text.weight.swift(),
             text.monospaced
         )?;

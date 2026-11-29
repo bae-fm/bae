@@ -162,10 +162,10 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
     /// The view's height: one line of the step's words, then for a bar the
     /// gap and the track.
     var height: CGFloat {
-        let line = label.font.lineHeight.rounded(.up)
         switch look {
-        case .bar: return line + ThemeSpace.related + track.thickness
-        case .note: return line
+        case .bar:
+            ThemeText.body.uiLineHeight + ThemeSpace.related + track.thickness
+        case .note: ThemeText.detail.uiLineHeight
         }
     }
 
