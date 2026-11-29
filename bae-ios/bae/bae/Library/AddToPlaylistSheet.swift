@@ -95,3 +95,14 @@ struct AddToPlaylistSheet: View, Identifiable {
         dismiss()
     }
 }
+
+extension LiveReadState<BridgePlaylistListing> {
+    /// Whether a track's menu offers Add to playlist…: unless the read
+    /// says the person can make no playlist. While the playlists are read,
+    /// or after the read failed, the sheet shows the wait or the failure
+    /// with Retry.
+    var offersAddToPlaylist: Bool {
+        if case .read(let listing) = self { return listing.canCreate }
+        return true
+    }
+}

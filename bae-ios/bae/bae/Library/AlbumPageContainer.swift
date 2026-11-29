@@ -118,7 +118,7 @@ private struct AlbumScreen: View {
                     detail: detail,
                     rating: shownRating(detail.rating),
                     onPickRelease: onPickRelease,
-                    onAddToPlaylist: canCreatePlaylists ? { adding = $0 } : nil
+                    onAddToPlaylist: playlists.offersAddToPlaylist ? { adding = $0 } : nil
                 )
             }
         } nowPlaying: {
@@ -164,13 +164,6 @@ private struct AlbumScreen: View {
                 "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
             )
         }
-    }
-
-    /// Whether the person can make playlists, so a track's menu offers Add
-    /// to playlist….
-    private var canCreatePlaylists: Bool {
-        if case .read(let listing) = playlists { return listing.canCreate }
-        return false
     }
 
     /// The album's rating, with a heart the person chose in place of the

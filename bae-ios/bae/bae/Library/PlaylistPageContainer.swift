@@ -90,7 +90,7 @@ private struct PlaylistScreen: View {
                     case .read(let detail):
                         PlaylistEntries(
                             detail: detail,
-                            canAddToPlaylists: canCreate,
+                            canAddToPlaylists: playlists.offersAddToPlaylist,
                             onAddToPlaylist: { adding = $0 }
                         ) {
                             deleteFailureNotice
@@ -133,13 +133,6 @@ private struct PlaylistScreen: View {
         } message: {
             Text("bae will delete this playlist from every device. Its tracks stay in the library.")
         }
-    }
-
-    /// Whether the person can make playlists, so a track's menu offers Add
-    /// to playlist….
-    private var canCreate: Bool {
-        if case .read(let listing) = playlists { return listing.canCreate }
-        return false
     }
 
     private var deleteTitle: Text {
