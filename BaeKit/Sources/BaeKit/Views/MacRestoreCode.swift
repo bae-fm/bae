@@ -73,7 +73,7 @@ public struct MacRestoreCode<Header: View>: View {
     {
         HStack(spacing: ThemeSpace.related) {
             if shown {
-                Text(Self.spacedGroups(share.code))
+                Text(AttributedString(restoreCodeGroups: share.code))
                     .selectableCode(share.code)
                     // After `selectableCode`, so the text VoiceOver reads and
                     // the shots measure takes the mono font too.
@@ -126,21 +126,6 @@ public struct MacRestoreCode<Header: View>: View {
         }
     }
 
-    /// The code with 4 points more after each space, as the boards' word
-    /// spacing sets its groups apart.
-    private static func spacedGroups(_ code: String) -> AttributedString {
-        var spaced = AttributedString(code)
-        var index = spaced.startIndex
-        while index < spaced.endIndex {
-            let next = spaced.index(afterCharacter: index)
-            if spaced[index..<next].characters.first == " " {
-                spaced[index..<next].kern = 4
-            }
-            index = next
-        }
-        return spaced
-    }
-
     /// The notes under the code. The form that draws them as its footer sets
     /// their text style once, over both.
     private var caption: some View {
@@ -152,5 +137,22 @@ public struct MacRestoreCode<Header: View>: View {
                 Text("You will also need your S3 access key and secret.")
             }
         }
+    }
+}
+
+extension AttributedString {
+    /// A restore code in its groups of four with 4 points more after each
+    /// space, as the boards' word spacing sets the groups apart.
+    public init(restoreCodeGroups code: String) {
+        var spaced = AttributedString(code)
+        var index = spaced.startIndex
+        while index < spaced.endIndex {
+            let next = spaced.index(afterCharacter: index)
+            if spaced[index..<next].characters.first == " " {
+                spaced[index..<next].kern = 4
+            }
+            index = next
+        }
+        self = spaced
     }
 }

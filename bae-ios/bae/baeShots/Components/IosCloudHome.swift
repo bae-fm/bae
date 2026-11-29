@@ -1,0 +1,40 @@
+import BaeKit
+import SwiftUI
+
+@testable import baeViews
+
+extension ShotScene {
+    /// `IosCloudHome` on S3, with the key replaced, on Dropbox, on OneDrive
+    /// and on iCloud.
+    static let iosCloudHomeScenes: [ShotScene] = [
+        component("ios.component.cloud-home.s3") {
+            cloudHome(BoardSync.s3, keyId: BoardSync.oldKey)
+        },
+        component("ios.component.cloud-home.key-replaced") {
+            IosCloudHome(
+                BoardSync.s3,
+                keyId: BoardSync.newKey,
+                onReplaceKey: {},
+                onOpenFolder: {}
+            ) {
+                S3KeyLineNotice(line: .saved(oldKey: BoardSync.oldKey), onDismiss: {})
+            }
+        },
+        component("ios.component.cloud-home.dropbox") {
+            cloudHome(BoardSync.dropbox)
+        },
+        component("ios.component.cloud-home.onedrive") {
+            cloudHome(BoardSync.oneDrive)
+        },
+        component("ios.component.cloud-home.icloud") {
+            cloudHome(BoardSync.iCloud)
+        },
+    ]
+
+    private static func cloudHome(
+        _ location: BridgeStorageLocation,
+        keyId: String? = nil
+    ) -> some View {
+        IosCloudHome(location, keyId: keyId, onReplaceKey: {}, onOpenFolder: {})
+    }
+}

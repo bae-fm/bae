@@ -4,8 +4,9 @@ import SwiftUI
 /// A button, as the design system's `IosButton` draws one: `filled`, a
 /// capsule in the accent for the screen's one primary action; `tinted`, the
 /// accent on its tint, for the others; `plain`, the accent's words alone.
-/// `destructive` draws it in red, `large` at a field's height across its
-/// space, and `off` dims it while it can't run.
+/// `icon`, an SF Symbol, leads the words. `destructive` draws it in red,
+/// `large` at a field's height across its space, and `off` dims it while it
+/// can't run.
 struct IosButton: View {
     enum Kind {
         case filled
@@ -14,6 +15,7 @@ struct IosButton: View {
     }
 
     private let label: Text
+    private let icon: String?
     private let kind: Kind
     private let isDestructive: Bool
     private let isLarge: Bool
@@ -22,6 +24,7 @@ struct IosButton: View {
 
     init(
         _ label: Text,
+        icon: String? = nil,
         kind: Kind = .filled,
         destructive: Bool = false,
         large: Bool = false,
@@ -29,6 +32,7 @@ struct IosButton: View {
         action: @escaping () -> Void
     ) {
         self.label = label
+        self.icon = icon
         self.kind = kind
         self.isDestructive = destructive
         self.isLarge = large
@@ -37,16 +41,46 @@ struct IosButton: View {
     }
 
     var body: some View {
-        Button(action: action) { label }
-            .buttonStyle(
-                IosButtonStyle(
-                    kind: kind,
-                    isDestructive: isDestructive,
-                    isLarge: isLarge
-                )
-            )
-            .disabled(isOff)
-            .opacity(isOff ? ThemeOpacity.off : 1)
+        Button(action: action) {
+            IosButtonLabel(label, icon: icon)
+        }
+        .iosButtonStyle(kind, destructive: isDestructive, large: isLarge)
+        .disabled(isOff)
+        .opacity(isOff ? ThemeOpacity.off : 1)
+    }
+}
+
+/// An `IosButton`'s words, led by its icon when it has one, for a control
+/// that takes the button's look without being one, such as a share link.
+struct IosButtonLabel: View {
+    private let label: Text
+    private let icon: String?
+
+    init(_ label: Text, icon: String? = nil) {
+        self.label = label
+        self.icon = icon
+    }
+
+    var body: some View {
+        HStack(spacing: ThemeSpace.compact) {
+            if let icon {
+                Image(systemName: icon)
+                    .themeIcon(.medium)
+                    .accessibilityHidden(true)
+            }
+            label
+        }
+    }
+}
+
+extension View {
+    /// This control in an `IosButton`'s look of `kind`.
+    func iosButtonStyle(
+        _ kind: IosButton.Kind,
+        destructive: Bool = false,
+        large: Bool = false
+    ) -> some View {
+        buttonStyle(IosButtonStyle(kind: kind, isDestructive: destructive, isLarge: large))
     }
 }
 

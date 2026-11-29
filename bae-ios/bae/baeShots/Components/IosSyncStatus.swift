@@ -1,0 +1,49 @@
+import BaeKit
+import SwiftUI
+
+@testable import baeViews
+
+extension ShotScene {
+    /// `IosSyncStatus` signed out of S3: in its tone and with none; with its
+    /// cause; waiting, with the countdown under the cause; with its fix;
+    /// with when it last synced; and synced, in the success tone.
+    static let iosSyncStatusScenes: [ShotScene] = [
+        component("ios.component.sync-status.status") {
+            IosSyncStatus(signedOut, tone: .warning)
+        },
+        component("ios.component.sync-status.no-tone") {
+            IosSyncStatus(signedOut)
+        },
+        component("ios.component.sync-status.cause") {
+            IosSyncStatus(
+                signedOut,
+                tone: .warning,
+                cause: Text(verbatim: "Your changes stay on this device.")
+            )
+        },
+        component("ios.component.sync-status.countdown") {
+            IosSyncStatus(
+                Text(verbatim: "Waiting to sync"),
+                tone: .warning,
+                cause: Text(verbatim: "Dropbox asked bae to slow down.")
+            ) {
+                Text(verbatim: "Resuming in 42 seconds.")
+            }
+        },
+        component("ios.component.sync-status.fix") {
+            IosSyncStatus(
+                signedOut,
+                tone: .warning,
+                fix: IosSyncFix(label: Text(verbatim: "Sign in to S3"), action: {})
+            )
+        },
+        component("ios.component.sync-status.last-synced") {
+            IosSyncStatus(signedOut, tone: .warning, lastSynced: Text(verbatim: "3 days ago"))
+        },
+        component("ios.component.sync-status.tone-success") {
+            IosSyncStatus(signedOut, tone: .success)
+        },
+    ]
+
+    private static var signedOut: Text { Text(verbatim: "Signed out of S3") }
+}
