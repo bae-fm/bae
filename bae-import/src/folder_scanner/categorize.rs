@@ -424,25 +424,11 @@ pub(crate) fn categorize_library_files(
 /// not play — a codec bae does not decode, or a
 /// lossy stream whose bitrate could not be read.
 pub fn scanned_audio(probe: &bae_audio::ProbeResult) -> Option<ScannedAudio> {
-    if !probe.content_type.is_supported_audio() {
-        return None;
-    }
-    let bits_per_sample = probe.bits_per_sample.map(i64::from);
-    let bitrate_kbps = match bits_per_sample {
-        Some(_) => None,
-        None => Some(probe.bitrate_kbps?),
-    };
     Some(ScannedAudio {
         content_type: probe.content_type.clone(),
         container: probe.container.clone(),
         duration_ms: probe.duration.as_millis() as u64,
-        format: bae_types::audio_format::AudioFormat {
-            codec: probe.content_type.display_name().to_string(),
-            sample_rate_hz: i64::from(probe.sample_rate.get()),
-            bits_per_sample,
-            bitrate_kbps,
-            channels: i64::from(probe.channels.get()),
-        },
+        format: probe.playable_format()?,
     })
 }
 

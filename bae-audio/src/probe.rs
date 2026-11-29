@@ -6,6 +6,7 @@ use crate::avio::{
     close_input_and_free_custom_avio, file_avio_read_callback, file_avio_seek_callback,
     free_custom_avio_context, FileAvioContext, ReadableFile,
 };
+use bae_types::audio_format::AudioFormat;
 use bae_util::audio_container::AudioContainer;
 use bae_util::content_type::ContentType;
 use std::os::raw::{c_int, c_void};
@@ -36,6 +37,30 @@ pub struct ProbeResult {
     pub bitrate_kbps: Option<i64>,
     /// The stream's channel count.
     pub channels: std::num::NonZeroU32,
+}
+
+impl ProbeResult {
+    /// The stream's format as the library stores it, or `None` for audio bae
+    /// does not play: a codec bae does not decode, or a lossy stream whose
+    /// bitrate could not be read. Lossless audio states its bit depth, and
+    /// lossy audio its bitrate in its place.
+    pub fn playable_format(&self) -> Option<AudioFormat> {
+        if !self.content_type.is_supported_audio() {
+            return None;
+        }
+        let bits_per_sample = self.bits_per_sample.map(i64::from);
+        let bitrate_kbps = match bits_per_sample {
+            Some(_) => None,
+            None => Some(self.bitrate_kbps?),
+        };
+        Some(AudioFormat {
+            codec: self.content_type.display_name().to_string(),
+            sample_rate_hz: i64::from(self.sample_rate.get()),
+            bits_per_sample,
+            bitrate_kbps,
+            channels: i64::from(self.channels.get()),
+        })
+    }
 }
 
 /// Map a probe-reported `AVCodecID` to our codec-named `ContentType`.

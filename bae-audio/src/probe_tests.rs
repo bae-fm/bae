@@ -179,3 +179,43 @@ fn a_probe_gives_its_place_back_when_it_returns() {
     assert!(bae_util::test_files::open_in(lease.place_blocking(), &absent).is_err());
     assert_eq!(watch.holding(), 0, "a file that would not open gives its place back");
 }
+
+fn probed(content_type: ContentType, bits: Option<u32>, bitrate: Option<i64>) -> ProbeResult {
+    ProbeResult {
+        content_type,
+        container: AudioContainer::Flac,
+        duration: std::time::Duration::from_secs(1),
+        sample_rate: std::num::NonZeroU32::new(44_100).unwrap(),
+        bits_per_sample: bits,
+        bitrate_kbps: bitrate,
+        channels: std::num::NonZeroU32::new(2).unwrap(),
+    }
+}
+
+/// Lossless audio states its bit depth and no bitrate; lossy audio states
+/// its bitrate in its place, and is no format bae plays without one; a codec
+/// bae does not decode is none either.
+#[test]
+fn a_playable_format_states_bit_depth_or_bitrate() {
+    assert_eq!(
+        probed(ContentType::Flac, Some(16), Some(900)).playable_format(),
+        Some(AudioFormat {
+            codec: ContentType::Flac.display_name().to_string(),
+            sample_rate_hz: 44_100,
+            bits_per_sample: Some(16),
+            bitrate_kbps: None,
+            channels: 2,
+        })
+    );
+    assert_eq!(
+        probed(ContentType::Mp3, None, Some(320))
+            .playable_format()
+            .map(|format| (format.bits_per_sample, format.bitrate_kbps)),
+        Some((None, Some(320)))
+    );
+    assert_eq!(probed(ContentType::Mp3, None, None).playable_format(), None);
+    assert_eq!(
+        probed(ContentType::Other("codec:ac3".to_string()), Some(16), None).playable_format(),
+        None
+    );
+}
