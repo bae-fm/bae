@@ -1,5 +1,8 @@
 import BaeKit
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("PlaylistSheet")
 
 /// A playlist's name and who sees it, in a sheet titled `title` with Cancel
 /// and Done: Name, then Who sees it, Only me or Everyone, with the choice's
@@ -82,6 +85,7 @@ struct PlaylistSheet: View {
                 dismiss()
             }
             catch {
+                logger.error("save playlist failed: \(String(reflecting: error))")
                 failure = DisplayError(error)
                 saving = false
             }
