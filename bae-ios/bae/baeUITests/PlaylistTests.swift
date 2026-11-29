@@ -131,7 +131,11 @@ final class PlaylistTests: XCTestCase {
         first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(
                 forDuration: 1.0,
-                thenDragTo: second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.2))
+                thenDragTo: second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.2)),
+                // The list lifts the row only after the press, and drops it
+                // where the drag ends only once it has followed the drag.
+                withVelocity: .slow,
+                thenHoldForDuration: 0.5
             )
         let moved = expectation(
             for: NSPredicate { _, _ in first.frame.minY > second.frame.minY },
