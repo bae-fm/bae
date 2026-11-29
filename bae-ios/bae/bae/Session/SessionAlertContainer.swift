@@ -26,7 +26,7 @@ struct SessionAlertContainer: View {
     private func alert(_ message: SessionMessage) -> some View {
         switch message {
         case .failure(let error, let retry):
-            if error.line == localizedCoreString("core.error.category.internal") {
+            if error.isBug {
                 IosAlert(
                     Text(verbatim: error.line),
                     message: Text("Copy the details and send them with a bug report."),

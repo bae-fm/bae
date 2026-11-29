@@ -95,6 +95,13 @@ extension BridgeError {
     public var retryRuledOut: Bool {
         !bridgeErrorRetryCanHelp(error: self)
     }
+
+    /// Whether core files this error under the internal category: a bug of
+    /// bae's own.
+    public var isBug: Bool {
+        guard case .Diagnostic(.internal, _) = self else { return false }
+        return true
+    }
 }
 
 extension BridgeOpenError {
@@ -113,6 +120,7 @@ extension BridgeOpenError {
     public var localizedLine: String? { error.localizedLine }
     public var shownDetail: String? { error.shownDetail }
     public var retryRuledOut: Bool { error.retryRuledOut }
+    public var isBug: Bool { error.isBug }
 }
 
 /// A failed open's `localizedDescription` is the line of the failure it
@@ -168,6 +176,18 @@ extension BridgePlaybackErrorReason {
         switch self {
         case .diagnostic(let error):
             return error.retryRuledOut
+        case .syncDisconnected, .onOtherDevice, .originalMissing,
+            .audioOutput:
+            return false
+        }
+    }
+
+    /// Only the diagnostic arm can be a bug; the others are keyed failures
+    /// of this device's audio.
+    public var isBug: Bool {
+        switch self {
+        case .diagnostic(let error):
+            return error.isBug
         case .syncDisconnected, .onOtherDevice, .originalMissing,
             .audioOutput:
             return false
