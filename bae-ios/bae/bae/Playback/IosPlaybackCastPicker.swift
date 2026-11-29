@@ -5,8 +5,7 @@ import SwiftUI
 /// a receiver's refusal of the last cast, and the receivers, the one playing
 /// first with Disconnect, the one bae connects to saying so on its row. bae
 /// searches for receivers while the sheet is open, and the sheet closes once
-/// a cast it started plays. With Play on other devices off, it says where to
-/// turn it on.
+/// a cast it started plays, or once Play on other devices turns off.
 struct IosPlaybackCastPicker: View {
     @Environment(Cast.self)
     private var cast
@@ -29,19 +28,13 @@ struct IosPlaybackCastPicker: View {
     var body: some View {
         IosSheet(Text("Play on"), end: .done) {
             ScrollView {
-                if configStore.config.castEnabled {
-                    receivers
-                }
-                else {
-                    IosContentUnavailable(
-                        Text("Turn on Play on other devices in Settings › Playback.")
-                    )
-                }
+                receivers
             }
         }
         .presentationDetents([.medium, .large])
         .onChange(of: configStore.config.castEnabled, initial: true) { _, enabled in
             browse(enabled)
+            if !enabled { dismiss() }
         }
         .onChange(of: castStart.started) {
             if castStart.didStart(asked) { dismiss() }

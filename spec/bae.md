@@ -5795,9 +5795,8 @@ while the Play on picker or the Playback settings are open, and on Android the s
 count as open only while the app is on screen. The two share one search: the
 second to open joins it and keeps what it found, and it ends when the last of
 them closes or Play on other devices is turned off. Desktops and Android browse the network
-themselves. On iOS the full player's Play on… opens the Play on sheet
-whether or not Play on other devices is on; while it is off, the sheet says
-to turn it on in Settings › Playback and searches for nothing.
+themselves. While Play on other devices is off, Android's and iOS's
+players offer no Play on.
 The picker and the settings list the receivers found, by name, after the receiver
 playback is on, which stays listed while a new search hasn't found it
 again. bae keeps what discovery found in a device-local table, which it empties

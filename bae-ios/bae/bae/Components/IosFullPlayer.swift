@@ -16,9 +16,10 @@ enum IosFullPlayerVolume {
 /// time left, previous, play or pause and next, the volume, and at its foot
 /// Play on…, the queue and repeat. `waiting` turns a spinner in play's place
 /// while the track waits on storage; a track with no `cover` draws the
-/// cover's tile with no picture; `casting` draws Play on in the accent while
-/// a receiver plays; a receiver that takes no volume from bae names where
-/// the volume is set in place of the slider.
+/// cover's tile with no picture; with no `playOn` action the foot has no Play
+/// on…, as while playing on other devices is off; `casting` draws Play on in
+/// the accent while a receiver plays; a receiver that takes no volume from
+/// bae names where the volume is set in place of the slider.
 struct IosFullPlayer: View {
     private let title: String
     private let artist: String?
@@ -154,9 +155,11 @@ struct IosFullPlayer: View {
     private var foot: some View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
-            button("airplayvideo", Text("Play on…"), action: actions.playOn)
-                .foregroundStyle(isCasting ? Theme.accent : Theme.textSecondary)
-            Spacer(minLength: 0)
+            if let playOn = actions.playOn {
+                button("airplayvideo", Text("Play on…"), action: playOn)
+                    .foregroundStyle(isCasting ? Theme.accent : Theme.textSecondary)
+                Spacer(minLength: 0)
+            }
             button("list.bullet", Text("Queue"), action: actions.queue)
                 .foregroundStyle(Theme.textSecondary)
             Spacer(minLength: 0)
@@ -207,7 +210,8 @@ struct IosFullPlayerActions {
     /// The level a volume drag ends on, which returns once playback stores
     /// it.
     let setVolume: (Float) async -> Void
-    let playOn: () -> Void
+    /// Open the Play on sheet; `nil` while playing on other devices is off.
+    let playOn: (() -> Void)?
     let queue: () -> Void
     /// Set the repeat mode to the one given.
     let setRepeat: (BridgeRepeatMode) -> Void

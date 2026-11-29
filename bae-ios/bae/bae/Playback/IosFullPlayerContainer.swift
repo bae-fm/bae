@@ -16,6 +16,8 @@ struct IosFullPlayerContainer: View {
     private var playback
     @Environment(CastStore.self)
     private var castStore
+    @Environment(ConfigStore.self)
+    private var configStore
     @Environment(PlaybackScreens.self)
     private var screens
     @Environment(SessionMessages.self)
@@ -89,7 +91,8 @@ struct IosFullPlayerContainer: View {
                 next: { playback.nextTrack() },
                 dragVolume: { playback.setVolumeLive($0) },
                 setVolume: setVolume,
-                playOn: { screens.setCastPickerOpen(true) },
+                playOn: configStore.config.castEnabled
+                    ? { screens.setCastPickerOpen(true) } : nil,
                 queue: { isQueueOpen = true },
                 setRepeat: { playback.setRepeatMode($0) }
             )
