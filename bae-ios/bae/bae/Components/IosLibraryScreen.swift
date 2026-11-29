@@ -21,9 +21,9 @@ struct IosLibraryScreen<
     private let content: Content
     private let nowPlaying: NowPlaying
 
-    /// Whether the content scrolled the large title under the bar.
+    /// How far the content has scrolled from its top.
     @State
-    private var isCollapsed = false
+    private var scrolled: CGFloat = 0
     /// The height of the title and the search field over the content.
     @State
     private var headerHeight: CGFloat = 0
@@ -67,11 +67,10 @@ struct IosLibraryScreen<
                             )
                     }
                 }
-                .onScrollGeometryChange(for: Bool.self) { geometry in
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
                     geometry.contentOffset.y + geometry.contentInsets.top
-                        > headerHeight - Self.searchFieldHeight
-                } action: { _, collapsed in
-                    isCollapsed = collapsed
+                } action: { _, offset in
+                    scrolled = offset
                 }
             }
         }
@@ -90,11 +89,16 @@ struct IosLibraryScreen<
         .padding(.horizontal, ThemeSpace.related)
         .frame(height: Self.barHeight)
         .overlay {
-            titleMenu(large: false)
-                .opacity(isCollapsed ? 1 : 0)
-                .allowsHitTesting(isCollapsed)
-                .accessibilityHidden(!isCollapsed)
+            if isCollapsed {
+                titleMenu(large: false)
+            }
         }
+    }
+
+    /// Whether the content scrolled the large title under the bar; never
+    /// before the header has measured itself.
+    private var isCollapsed: Bool {
+        headerHeight > 0 && scrolled > headerHeight - Self.searchFieldHeight
     }
 
     private var header: some View {
