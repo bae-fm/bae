@@ -2,15 +2,20 @@ import SwiftUI
 
 /// Wraps its subviews onto as many rows as they need, like text — the chip
 /// field, the add-token row and the records row all overflow a single line.
-struct FlowLayout: Layout {
+public struct FlowLayout: Layout {
     /// The gap between two items on one row.
-    var spacing: CGFloat = 5
+    public var spacing: CGFloat = 5
     /// The gap between two rows. The same as `spacing` unless the caller says
     /// otherwise: a row of links sits closer to the next row than its links
     /// sit to each other.
-    var rowSpacing: CGFloat?
+    public var rowSpacing: CGFloat?
 
-    func sizeThatFits(
+    public init(spacing: CGFloat = 5, rowSpacing: CGFloat? = nil) {
+        self.spacing = spacing
+        self.rowSpacing = rowSpacing
+    }
+
+    public func sizeThatFits(
         proposal: ProposedViewSize,
         subviews: Subviews,
         cache: inout Void
@@ -19,7 +24,7 @@ struct FlowLayout: Layout {
         return arrange(subviews, in: width).size
     }
 
-    func placeSubviews(
+    public func placeSubviews(
         in bounds: CGRect,
         proposal: ProposedViewSize,
         subviews: Subviews,
