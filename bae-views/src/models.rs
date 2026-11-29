@@ -114,6 +114,16 @@ pub(crate) fn album_count_line(count: u64) -> bae_types::count_label::CountLabel
 }
 
 impl DbArtistSummary {
+    /// `artist` as an artist row shows it: with its image at `image_version`,
+    /// and `album_count` albums crediting it.
+    pub(crate) fn of(artist: DbArtist, image_version: Option<String>, album_count: i64) -> Self {
+        Self {
+            image: bae_records::artist_image_ref(&artist.id, image_version),
+            artist,
+            album_count,
+        }
+    }
+
     /// The line under the artist's name in its list, its detail and search:
     /// how many albums credit it.
     pub fn count_line(&self) -> bae_types::count_label::CountLabel {

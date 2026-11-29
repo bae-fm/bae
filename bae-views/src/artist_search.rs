@@ -326,11 +326,7 @@ pub fn resolve_artist_merge_window(read: WindowRead<DbArtistSearchRow>) -> crate
     crate::ListWindowValue::of(read, |rows| {
         crate::ListRows::Artists(
             rows.into_iter()
-                .map(|row| DbArtistSummary {
-                    image: bae_records::artist_image_ref(&row.artist.id, row.image_version),
-                    artist: row.artist,
-                    album_count: row.album_count,
-                })
+                .map(|row| DbArtistSummary::of(row.artist, row.image_version, row.album_count))
                 .collect(),
         )
     })

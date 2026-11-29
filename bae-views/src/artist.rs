@@ -185,13 +185,11 @@ coven::fragment!(
 impl ListedArtist {
     /// The artist as its row shows it.
     pub(crate) fn into_summary(self) -> Result<DbArtistSummary, DbError> {
-        let artist = self.artist.into_artist()?;
-        let version = self.image.and_then(ArtistImageVersion::into_version);
-        Ok(DbArtistSummary {
-            image: bae_records::artist_image_ref(&artist.id, version),
-            artist,
-            album_count: self.album_count,
-        })
+        Ok(DbArtistSummary::of(
+            self.artist.into_artist()?,
+            self.image.and_then(ArtistImageVersion::into_version),
+            self.album_count,
+        ))
     }
 }
 
