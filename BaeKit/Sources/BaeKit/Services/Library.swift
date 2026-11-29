@@ -77,6 +77,12 @@ public final class Library: Sendable, Observable {
     /// Opens the live list of the artists that match an artist picker's
     /// text; each text gets its own list.
     public let artistSearch: ArtistSearchOpener
+    /// Opens the live list of the artists a merge's picker finds for its
+    /// text, every artist but the one merged, each as the artist list shows
+    /// it; each text gets its own list.
+    public let artistMergeSearch:
+        @Sendable (_ artistId: String, _ text: String)
+            -> BridgeListQueries<BridgeArtistSummary>
     /// The Storage Manager list under one sort, filter and search text.
     public let storageList:
         @Sendable (
@@ -116,6 +122,8 @@ public final class Library: Sendable, Observable {
         @Sendable (_ enabled: Bool) async throws -> Void
     /// The writes that make a playlist and change one.
     public let playlistWrites: PlaylistWrites
+    /// The writes that edit an artist and merge two.
+    public let artistWrites: ArtistWrites
     /// The tracks from the anchor to the target, both included, in the order
     /// their release lists them, which core reads: what a shift-click picks.
     public let trackIdsBetween:
@@ -209,6 +217,11 @@ public final class Library: Sendable, Observable {
         artistSearch: @escaping ArtistSearchOpener = { _ in
             fatalError("Library artist search is not installed")
         },
+        artistMergeSearch:
+            @escaping @Sendable (String, String)
+            -> BridgeListQueries<BridgeArtistSummary> = { _, _ in
+                fatalError("Library artist merge search is not installed")
+            },
         storageList:
             @escaping @Sendable (
                 BridgeStorageSort, BridgeStorageFilter, String
@@ -245,6 +258,7 @@ public final class Library: Sendable, Observable {
             _ in throw StubError.notImplemented
         },
         playlistWrites: PlaylistWrites = PlaylistWrites(),
+        artistWrites: ArtistWrites = ArtistWrites(),
         trackIdsBetween:
             @escaping @Sendable (String, String) async throws -> [String] = {
                 _,
@@ -282,6 +296,7 @@ public final class Library: Sendable, Observable {
         self.playlistDetail = playlistDetail
         self.albumSelection = albumSelection
         self.artistSearch = artistSearch
+        self.artistMergeSearch = artistMergeSearch
         self.storageList = storageList
         self.historyList = historyList
         self.storageSelection = storageSelection
@@ -291,6 +306,7 @@ public final class Library: Sendable, Observable {
         self.resolveToTrackIds = resolveToTrackIds
         self.setLibraryFullWidth = setLibraryFullWidth
         self.playlistWrites = playlistWrites
+        self.artistWrites = artistWrites
         self.trackIdsBetween = trackIdsBetween
         self.setRating = setRating
         self.setHearted = setHearted
@@ -334,6 +350,7 @@ extension Library {
                 AlbumSelectionQuery(handle.subscribeAlbumSelection())
             },
             artistSearch: Self.artistSearch(handle),
+            artistMergeSearch: Self.artistMergeSearch(handle),
             storageList: Self.storageList(handle),
             historyList: Self.historyList(handle),
             storageSelection: {
@@ -354,6 +371,7 @@ extension Library {
                 try await handle.setLibraryFullWidth(enabled: $0)
             },
             playlistWrites: .live(handle),
+            artistWrites: .live(handle),
             trackIdsBetween: Self.trackIdsBetween(handle),
             setRating: {
                 try await handle.setRating(target: $0, stars: $1)
@@ -609,6 +627,20 @@ extension Library {
                 handle: handle,
                 list: .artistSearch(text: text),
                 rows: Self.artistSearchRows
+            )
+        }
+    }
+
+    /// Opens, through `handle`, the list of artists a merge's picker finds
+    /// for each text the person types.
+    private static func artistMergeSearch(
+        _ handle: any AppHandleProtocol
+    ) -> @Sendable (String, String) -> BridgeListQueries<BridgeArtistSummary> {
+        { artistId, text in
+            BridgeListQueries(
+                handle: handle,
+                list: .artistMerge(artistId: artistId, text: text),
+                rows: Self.artistRows
             )
         }
     }

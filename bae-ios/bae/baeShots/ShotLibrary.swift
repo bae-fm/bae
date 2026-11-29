@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 @testable import BaeKit
 @testable import baeViews
@@ -124,10 +125,11 @@ final class ShotLibrary {
     }
 
     /// `screen` in this library, ready once the scene's reads and pictures
-    /// have answered and `isReady` holds.
+    /// have answered and `isReady` holds, and drawn once `isDrawn` holds.
     func stage(
         _ screen: some View,
-        isReady: @escaping @MainActor () -> Bool = { true }
+        isReady: @escaping @MainActor () -> Bool = { true },
+        isDrawn: @escaping @MainActor (UIView) -> Bool = { _ in true }
     ) -> ShotStage {
         let answers = answers
         let images = images
@@ -179,7 +181,8 @@ final class ShotLibrary {
                 ),
             isReady: {
                 answers.value == 0 && images.unansweredImages == 0 && isReady()
-            }
+            },
+            isDrawn: isDrawn
         )
     }
 }

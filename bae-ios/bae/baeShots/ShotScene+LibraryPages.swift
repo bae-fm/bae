@@ -15,6 +15,35 @@ extension ShotScene {
         ShotScene(id: "ios.library.artist.other-names") {
             artistPage(BoardLibrary.slowOrchards)
         },
+        ShotScene(id: "ios.library.artist.menu", taps: "More") {
+            artistPage(BoardLibrary.maraQuill)
+        },
+        ShotScene(id: "ios.library.artist.edit", taps: ["More", "Edit artist…"]) {
+            artistPage(BoardLibrary.maraQuill)
+        },
+        // The board's field holds what the person typed, so the shot opens
+        // the sheet over the page with that text, as the page opens it.
+        ShotScene(id: "ios.library.artist.merge") {
+            let detail = BoardLibrary.maraQuill
+            return artistPage(detail, focusing: true) { page in
+                page.sheet(isPresented: .constant(true)) {
+                    ArtistMergeSheet(artist: detail.artist, text: .constant("Mara")) { _ in }
+                }
+            }
+        },
+        // The alert the page shows once the person picks the other artist.
+        ShotScene(id: "ios.library.artist.merge-confirm") {
+            let detail = BoardLibrary.maraQuill
+            return artistPage(detail) { page in
+                page.overlay {
+                    ArtistMergeAlert(
+                        artist: detail.artist,
+                        other: BoardLibrary.maraMergeCandidates[0],
+                        isPresented: .constant(true)
+                    ) { _ in }
+                }
+            }
+        },
         ShotScene(id: "ios.library.composer") {
             let shot = ShotLibrary()
             let composer = shot.awaited(
@@ -69,19 +98,38 @@ extension ShotScene {
         },
     ]
 
-    /// `detail`'s page, opened from Albums.
-    private static func artistPage(_ detail: BridgeArtistDetail) -> ShotStage {
+    /// `detail`'s page, opened from Albums, with what `over` draws over it;
+    /// with `focusing`, drawn once a field it shows has the focus. A merge's
+    /// field finds the board's artists.
+    private static func artistPage<Over: View>(
+        _ detail: BridgeArtistDetail,
+        focusing: Bool = false,
+        over: (ArtistPageContainer) -> Over
+    ) -> ShotStage {
         let shot = ShotLibrary()
         let artist = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
                 (id: String) in id == detail.artist.artistId ? detail : nil
             }
         )
-        shot.library = Library(artistDetail: { artist })
+        let candidates = BridgeListQueries.fixed(
+            BoardLibrary.maraMergeCandidates,
+            answers: shot.answers
+        )
+        shot.library = Library(
+            artistDetail: { artist },
+            artistMergeSearch: { _, _ in candidates }
+        )
         shot.playing()
-        return shot.stage(
+        let page = over(
             ArtistPageContainer(artistId: detail.artist.artistId, back: Text("Albums"))
         )
+        return shot.stage(page, isDrawn: { focusing ? $0.windowHoldsFocus : true })
+    }
+
+    /// `detail`'s page, opened from Albums.
+    private static func artistPage(_ detail: BridgeArtistDetail) -> ShotStage {
+        artistPage(detail) { $0 }
     }
 
     /// Ada Lindqvist's page, opened from Composers, as `shot` reads it.

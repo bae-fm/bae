@@ -68,6 +68,13 @@ enum BoardLibrary {
 
     // MARK: Artists
 
+    /// The artists the merge board's field finds for "Mara": every artist
+    /// whose name holds it but Mara Quill, whose page the merge started on.
+    static let maraMergeCandidates = [
+        artist("Mara Quil", albums: 1),
+        artist("Mara Quill Quartet", albums: 2),
+    ]
+
     /// Mara Quill's page: four albums, and no other name.
     static let maraQuill = BridgeArtistDetail(
         artist: artist("Mara Quill", albums: 4),
