@@ -6,9 +6,9 @@ private let logger = Logger.bae("Artwork")
 
 /// A square picture, a cover or a person's picture, read from the image
 /// store at the size it takes: the plain missing-art tile while it has none
-/// or before it loads. `round` crops it to a circle, else to `cornerRadius`;
-/// `dimmed` draws it at the dimmed opacity, as an album this iPhone can't
-/// play.
+/// or before it loads, and a retry button when its load fails. `round` crops
+/// it to a circle, else to `cornerRadius`; `dimmed` draws it at the dimmed
+/// opacity, as an album this iPhone can't play.
 struct Artwork: View {
     private let content: ImageContent?
     private let cornerRadius: CGFloat
@@ -22,9 +22,13 @@ struct Artwork: View {
     /// The side the picture takes on screen; 0 until it is laid out.
     @State
     private var side: CGFloat = 0
-    /// The last load's picture and the content and side it is of.
+    /// How many times the person retried a failed load; part of the load's
+    /// identity, so a retry starts it again.
     @State
-    private var loaded: Loaded?
+    private var attempt = 0
+    /// The last load's outcome and the content it is of.
+    @State
+    private var lastLoad: Load?
 
     init(
         _ content: ImageContent?,
@@ -42,10 +46,15 @@ struct Artwork: View {
         Rectangle()
             .fill(Theme.missingArt)
             .overlay {
-                if let loaded, loaded.content == content {
-                    Image(uiImage: loaded.image.image)
-                        .resizable()
-                        .scaledToFill()
+                if let lastLoad, lastLoad.content == content {
+                    switch lastLoad.outcome {
+                    case .loaded(let image):
+                        Image(uiImage: image.image)
+                            .resizable()
+                            .scaledToFill()
+                    case .failed:
+                        retryButton
+                    }
                 }
             }
             .aspectRatio(1, contentMode: .fit)
@@ -56,8 +65,26 @@ struct Artwork: View {
             } action: {
                 side = $0
             }
-            .task(id: Request(content: content, side: side)) { await load() }
-            .accessibilityHidden(true)
+            .task(id: Request(content: content, side: side, attempt: attempt)) {
+                await load()
+            }
+    }
+
+    /// A failed load's tile: a tap asks for the picture again.
+    private var retryButton: some View {
+        Button {
+            attempt += 1
+        } label: {
+            Theme.accentSoft
+                .overlay {
+                    Image(systemName: "arrow.clockwise.circle.fill")
+                        .font(ThemeIcon.large.font)
+                        .foregroundStyle(Theme.accent)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Try loading the image again"))
     }
 
     private var shape: AnyShape {
@@ -73,7 +100,7 @@ struct Artwork: View {
             pointSize: side,
             displayScale: displayScale
         ) {
-            loaded = Loaded(content: content, image: cached)
+            lastLoad = Load(content: content, outcome: .loaded(cached))
             return
         }
         do {
@@ -83,8 +110,11 @@ struct Artwork: View {
                     pointSize: side,
                     displayScale: displayScale
                 )
-            else { return }
-            loaded = Loaded(content: content, image: image)
+            else {
+                lastLoad = nil
+                return
+            }
+            lastLoad = Load(content: content, outcome: .loaded(image))
         }
         catch is CancellationError {
             return
@@ -93,16 +123,23 @@ struct Artwork: View {
             logger.error(
                 "Failed to load \(content): \(String(reflecting: error))"
             )
+            lastLoad = Load(content: content, outcome: .failed)
         }
     }
 
     private struct Request: Hashable {
         let content: ImageContent?
         let side: CGFloat
+        let attempt: Int
     }
 
-    private struct Loaded {
+    private struct Load {
         let content: ImageContent
-        let image: DecodedImage
+        let outcome: Outcome
+    }
+
+    private enum Outcome {
+        case loaded(DecodedImage)
+        case failed
     }
 }
