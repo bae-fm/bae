@@ -4,8 +4,8 @@ import SwiftUI
 /// Storage: what this iPhone keeps for the open library, which it follows
 /// while it shows, with Clear cache, Keep up to, Ask before unpinning and,
 /// while a reset's data is here, its deletion. Nothing shows under the
-/// title until a measurement arrives; the store shows a failed one in an
-/// alert, as on a Mac.
+/// title before the first measurement, and a failed measurement replaces
+/// the lists with why, and Retry.
 struct StorageScreen: View {
     let back: Text
 
@@ -14,10 +14,18 @@ struct StorageScreen: View {
 
     var body: some View {
         IosScreen(Text("Storage"), back: back) {
-            ScrollView {
-                if let storage = store.storage {
-                    StorageLists(storage: storage)
+            GeometryReader { screen in
+                ScrollView {
+                    switch store.measurement {
+                    case .loading:
+                        EmptyView()
+                    case .loaded(let storage):
+                        StorageLists(storage: storage)
+                    case .failed(let error):
+                        SettingsReadFailure(error: error, retry: store.retry)
+                    }
                 }
+                .environment(\.iosScreenRemainingHeight, screen.size.height)
             }
         }
         .task { await store.follow() }

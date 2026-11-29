@@ -22,7 +22,8 @@ struct StorageSettingsTab: View {
 
     var body: some View {
         StorageSettingsForm(
-            storage: store.storage,
+            measurement: store.measurement,
+            onRetry: { store.retry() },
             asksBeforeUnpinning: askBinding,
             onClearCache: { Task { await store.clearCache() } },
             onSetCacheLimit: { choice in
@@ -65,9 +66,11 @@ struct StorageSettingsTab: View {
 /// The Storage pane drawn from values: it reads no app state and does
 /// nothing itself, so the pane's states can be previewed and shot.
 struct StorageSettingsForm: View {
-    /// What the device keeps; nil before core's first value, when only the
-    /// Unpin switch shows.
-    let storage: BridgeDeviceStorage?
+    /// What the device keeps, or why it could not be read; before core's
+    /// first value only the Unpin switch shows.
+    let measurement: SectionLoad<BridgeDeviceStorage>
+    /// Reads the storage again after a failure.
+    let onRetry: () -> Void
     @Binding
     var asksBeforeUnpinning: Bool
     let onClearCache: () -> Void
@@ -81,8 +84,18 @@ struct StorageSettingsForm: View {
         }
     }
 
+    private var storage: BridgeDeviceStorage? { measurement.value }
+
     private var form: some View {
         Form {
+            if let failure = measurement.failure {
+                MacSection {
+                    MacNotice(
+                        error: failure,
+                        action: failure.retryAction(perform: onRetry)
+                    )
+                }
+            }
             if let storage {
                 MacSection {
                     MacStorageUsage(usage: StorageUsage(storage))

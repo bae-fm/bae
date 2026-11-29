@@ -5,14 +5,20 @@ import os.log
 private let logger = Logger.bae("DeviceStorageStore")
 
 /// What this device keeps for the open library, read while a screen shows it,
-/// and the three things that screen can do about it: clear the cache, set how
-/// much audio the cache keeps, and delete the data a reset left behind.
+/// or why the read failed, which the screen shows in place with Retry; and
+/// the three things that screen can do about it: clear the cache, set how
+/// much audio the cache keeps, and delete the data a reset left behind,
+/// whose failures go to `showError`.
 @MainActor
 @Observable
 public final class DeviceStorageStore {
-    /// What the device keeps, or nil before the first value and once no screen
-    /// follows it.
-    public private(set) var storage: BridgeDeviceStorage?
+    /// What the device keeps, or why it could not be read: loading before
+    /// the first answer and once no screen follows it.
+    public private(set) var measurement: SectionLoad<BridgeDeviceStorage> =
+        .loading
+
+    /// What the device keeps, while a measurement is in hand.
+    public var storage: BridgeDeviceStorage? { measurement.value }
 
     @ObservationIgnored
     private let subscribe: @MainActor () -> PulledValues<BridgeDeviceStorage>
@@ -22,12 +28,15 @@ public final class DeviceStorageStore {
     private let limit: @Sendable (BridgeCacheLimitChoice) async throws -> Void
     @ObservationIgnored
     private let deleteBeforeReset: @Sendable () async throws -> Void
-    /// Where a failed read or command is shown.
+    /// Where a failed command is shown.
     @ObservationIgnored
     private let showError: @MainActor (any Error) -> Void
     /// How many screens follow the storage now.
     @ObservationIgnored
     private var followers = 0
+    /// The read the followers share, while any follows.
+    @ObservationIgnored
+    private var pulls: ScreenSubscription<PulledValues<BridgeDeviceStorage>>?
 
     public convenience init(
         handle: AppHandle,
@@ -60,26 +69,52 @@ public final class DeviceStorageStore {
     }
 
     /// Follow the storage until the calling task is cancelled: a screen runs
-    /// it while it shows the storage.
+    /// it while it shows the storage, and the screens that follow at once
+    /// share one read.
     public func follow() async {
         followers += 1
-        let pulls = ScreenSubscription(
-            subscribe(),
-            onValue: { [weak self] storage in self?.storage = storage },
-            onError: { [weak self] error in
-                logger.error(
-                    "device storage read failed: \(String(reflecting: error))"
-                )
-                self?.showError(error)
-            }
-        )
+        if followers == 1 { pulls = start() }
         // Held until the task is cancelled, which ends the stream's wait.
         let (cancelled, holding) = AsyncStream.makeStream(of: Never.self)
         for await _ in cancelled {}
         holding.finish()
-        pulls.stop()
         followers -= 1
-        if followers == 0 { storage = nil }
+        if followers == 0 {
+            pulls?.stop()
+            pulls = nil
+            measurement = .loading
+        }
+    }
+
+    /// Read again after a failure, while a screen follows the storage.
+    public func retry() {
+        guard let current = pulls else {
+            logger.error(
+                "Retry of the device storage read came after no screen followed it"
+            )
+            return
+        }
+        current.stop()
+        pulls = start()
+    }
+
+    private func start() -> ScreenSubscription<
+        PulledValues<BridgeDeviceStorage>
+    > {
+        ScreenSubscription(
+            subscribe(),
+            onValue: { [weak self] storage in
+                self?.measurement = .loaded(storage)
+            },
+            onError: { [weak self] error in
+                logger.error(
+                    "device storage read failed: \(String(reflecting: error))"
+                )
+                // A cancelled read shows nothing and leaves the value as it was.
+                guard let shown = DisplayError(error) else { return }
+                self?.measurement = .failed(shown)
+            }
+        )
     }
 
     /// Remove the cached tracks, covers and pictures; pinned releases stay.
