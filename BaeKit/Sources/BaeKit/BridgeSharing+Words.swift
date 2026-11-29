@@ -1,9 +1,8 @@
-import BaeKit
 import Foundation
 
 extension BridgeSharing {
     /// Who sees a playlist, in the words the history setting uses.
-    var label: String {
+    public var label: String {
         switch self {
         case .private: String(localized: "Only me")
         case .household: String(localized: "Everyone")
@@ -11,7 +10,7 @@ extension BridgeSharing {
     }
 
     /// What the choice means, under the control that picks it.
-    var note: String {
+    public var note: String {
         switch self {
         case .private:
             String(localized: "Only you see this playlist.")
