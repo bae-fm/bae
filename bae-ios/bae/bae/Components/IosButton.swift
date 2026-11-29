@@ -1,0 +1,105 @@
+import BaeKit
+import SwiftUI
+
+/// A button, as the design system's `IosButton` draws one: `filled`, a
+/// capsule in the accent for the screen's one primary action; `tinted`, the
+/// accent on its tint, for the others; `plain`, the accent's words alone.
+/// `destructive` draws it in red, `large` at a field's height across its
+/// space, and `off` dims it while it can't run.
+struct IosButton: View {
+    enum Kind {
+        case filled
+        case tinted
+        case plain
+    }
+
+    private let label: Text
+    private let kind: Kind
+    private let isDestructive: Bool
+    private let isLarge: Bool
+    private let isOff: Bool
+    private let action: () -> Void
+
+    init(
+        _ label: Text,
+        kind: Kind = .filled,
+        destructive: Bool = false,
+        large: Bool = false,
+        off: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.label = label
+        self.kind = kind
+        self.isDestructive = destructive
+        self.isLarge = large
+        self.isOff = off
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) { label }
+            .buttonStyle(
+                IosButtonStyle(
+                    kind: kind,
+                    isDestructive: isDestructive,
+                    isLarge: isLarge
+                )
+            )
+            .disabled(isOff)
+            .opacity(isOff ? ThemeOpacity.off : 1)
+    }
+}
+
+private struct IosButtonStyle: ButtonStyle {
+    let kind: IosButton.Kind
+    let isDestructive: Bool
+    let isLarge: Bool
+
+    @Environment(\.accentChoice)
+    private var accent
+
+    /// A capsule's least height, as UIKit's medium capsule button draws it.
+    private static let capsuleHeight: CGFloat = 34
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .themeText(font)
+            .lineLimit(1)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(words)
+            .padding(.horizontal, kind == .plain ? 0 : ThemeSpace.edge)
+            .frame(
+                maxWidth: isLarge ? .infinity : nil,
+                minHeight: minHeight
+            )
+            .background(fill, in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? ThemeOpacity.dimmed : 1)
+    }
+
+    /// A plain button's words are body text, unless it is large; every
+    /// other button's are the headline's.
+    private var font: ThemeText {
+        kind == .plain && !isLarge ? .body : .heading
+    }
+
+    private var minHeight: CGFloat? {
+        if isLarge { return ThemeSize.field }
+        return kind == .plain ? nil : Self.capsuleHeight
+    }
+
+    private var words: AnyShapeStyle {
+        if kind == .filled { return AnyShapeStyle(Theme.onFill) }
+        if isDestructive { return AnyShapeStyle(Theme.danger) }
+        return AnyShapeStyle(Theme.accent)
+    }
+
+    private var fill: AnyShapeStyle {
+        switch kind {
+        case .filled where isDestructive: AnyShapeStyle(Theme.danger)
+        case .filled: AnyShapeStyle(accent.fillColor)
+        case .tinted: AnyShapeStyle(Theme.accentSoft)
+        case .plain: AnyShapeStyle(Color.clear)
+        }
+    }
+}
