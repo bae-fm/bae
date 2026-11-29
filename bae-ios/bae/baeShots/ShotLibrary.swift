@@ -25,6 +25,11 @@ final class ShotLibrary {
     let messages = SessionMessages()
     let membership = MembershipStore.stub(people: BoardLibrary.ana, selfIsAdmin: true)
     /// The library's reads; each list or page a scene shows answers here.
+    /// The open library's settings.
+    let configStore = ConfigStore(config: Config(bridge: BoardConfig.homeMusic))
+    /// This iPhone's library setup and removals, which the app's window
+    /// gives the open library's screens as it does the welcome's.
+    let iPhone = ShotWelcome(libraries: BoardLibrary.libraries)
     var library = Library()
     var launchProblems = LaunchProblems.none
     /// What the Libraries screen lists, and whether the scene waits for it.
@@ -134,6 +139,10 @@ final class ShotLibrary {
                 .environment(playbackStore)
                 .environment(castStore)
                 .environment(syncActivity)
+                .environment(configStore)
+                .environment(iPhone.setup)
+                .environment(iPhone.removals)
+                .environment(iPhone.bugReports)
                 .environment(membership)
                 .environment(messages)
                 .environment(Playback.stub())
