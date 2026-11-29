@@ -6,7 +6,8 @@ import SwiftUI
 /// system shows it (`rating`), the edition and copy lines, and the page's
 /// actions, such as Play, at the column's foot. `onCover`: the cover opens
 /// the release's images. `unplayable`: only another device holds the files,
-/// so Not on this device stands where the actions stood.
+/// so Not on this device and the button that says where it is, which runs
+/// `unplayable`, stand where the actions stood.
 struct IosAlbumHeader<Actions: View>: View {
     private let title: String
     private let artist: String
@@ -16,7 +17,7 @@ struct IosAlbumHeader<Actions: View>: View {
     private let rating: BridgeAlbumRating
     private let cover: ImageContent?
     private let onCover: (() -> Void)?
-    private let isUnplayable: Bool
+    private let unplayable: (() -> Void)?
     private let actions: Actions
 
     /// The cover's side, as the board draws it.
@@ -33,7 +34,7 @@ struct IosAlbumHeader<Actions: View>: View {
         rating: BridgeAlbumRating,
         cover: ImageContent?,
         onCover: (() -> Void)? = nil,
-        unplayable: Bool,
+        unplayable: (() -> Void)? = nil,
         @ViewBuilder actions: () -> Actions
     ) {
         self.title = title
@@ -44,7 +45,7 @@ struct IosAlbumHeader<Actions: View>: View {
         self.rating = rating
         self.cover = cover
         self.onCover = onCover
-        self.isUnplayable = unplayable
+        self.unplayable = unplayable
         self.actions = actions()
     }
 
@@ -69,10 +70,24 @@ struct IosAlbumHeader<Actions: View>: View {
                     fact(copy, color: Theme.textTertiary)
                 }
                 Spacer(minLength: ThemeSpace.compact)
-                if isUnplayable {
-                    Text("Not on this device")
-                        .themeText(.body)
-                        .foregroundStyle(Theme.textSecondary)
+                if let unplayable {
+                    HStack(spacing: 0) {
+                        Text("Not on this device")
+                            .themeText(.body)
+                            .foregroundStyle(Theme.textSecondary)
+                        Button(action: unplayable) {
+                            Image(systemName: "info.circle")
+                                .themeIcon(.medium)
+                                .frame(
+                                    minWidth: ThemeSize.hitTarget,
+                                    minHeight: ThemeSize.hitTarget
+                                )
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityLabel(Text("Show where it is"))
+                    }
                 }
                 else {
                     HStack(spacing: ThemeSpace.related) { actions }

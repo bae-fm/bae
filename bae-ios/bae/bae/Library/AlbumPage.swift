@@ -8,7 +8,8 @@ private let logger = Logger.bae("AlbumPage")
 /// Play, then each block core gives it, in order: the release picker, the
 /// catalog links, the transfer lines, the tracks under each side's or
 /// disc's heading, the credits, the other files and the audio line. The
-/// cover opens the release's images.
+/// cover opens the release's images, and a release only another device
+/// holds names the device in a sheet.
 struct AlbumPage: View {
     let detail: BridgeAlbumDetail
     /// The person's rating as the page shows it: a heart they chose shows
@@ -21,6 +22,8 @@ struct AlbumPage: View {
     private var playback
     @State
     private var showsGallery = false
+    @State
+    private var showsWhere = false
 
     var body: some View {
         let shown = detail.shownRelease
@@ -35,7 +38,7 @@ struct AlbumPage: View {
                 rating: rating,
                 cover: shown.cover.map(ImageContent.libraryImage),
                 onCover: shown.galleryItems.isEmpty ? nil : { showsGallery = true },
-                unplayable: release.unplayableLine != nil
+                unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
             ) {
                 IosButton(Text("Play")) {
                     playback.playRelease(shown.id, nil, false)
@@ -80,6 +83,12 @@ struct AlbumPage: View {
                 IosAlbumAudio(audio.text, spoken: audio.spokenText)
             }
         }
+        .sheet(
+            item: Binding(
+                get: { showsWhere ? release.unplayableLine.map(UnplayableSheet.init) : nil },
+                set: { showsWhere = $0 != nil }
+            )
+        ) { $0 }
         .fullScreenCover(
             isPresented: Binding(
                 get: { showsGallery && !shown.galleryItems.isEmpty },
@@ -106,6 +115,22 @@ struct AlbumPage: View {
             }
             return IosRecordLink(name: bridgeCatalogName(catalog: record.catalog), url: url)
         }
+    }
+}
+
+/// Where a release only another device holds is: a sheet titled "Not on
+/// this device" with Done, and core's words for the device ("On Ana's
+/// Mac").
+private struct UnplayableSheet: View, Identifiable {
+    let line: String
+
+    var id: String { line }
+
+    var body: some View {
+        IosSheet(Text("Not on this device"), end: .done) {
+            IosNote(Text(verbatim: line))
+        }
+        .presentationDetents([.medium])
     }
 }
 

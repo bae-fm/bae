@@ -2860,10 +2860,11 @@ A release with any audio file on another device only cannot play here. Every
 device shows it, and bae has no setting that hides it. Its album and release
 views show the words *Not on this device* in place of *Play*, and name that
 device, "On Ana's Mac", in the help tag macOS shows when the pointer rests on
-the words, and in a sheet that Android's info button opens. The
-sheet is titled *Not on this device* and says that line. On Android the page
-shows no Play, Shuffle, Play next or Add to queue for such a release, and no
-pin control; its upload line, when this device uploads some of its files, stays.
+the words, and in a sheet that the info button beside the words opens on
+Android and iOS, which VoiceOver on iOS names *Show where it is*. The sheet is
+titled *Not on this device* and says that line, and on iOS it closes with
+*Done*. On Android and iOS the page shows no Play, Shuffle, Play next or Add
+to queue for such a release, and no pin control; its upload line, when this device uploads some of its files, stays.
 The album still opens when this device cannot play its primary release,
 and its tile in the library grid shows dimmed, as does its tile on an
 artist's page on a Mac.
