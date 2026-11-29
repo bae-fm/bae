@@ -1,0 +1,133 @@
+import BaeKit
+import Foundation
+
+/// What the welcome boards draw: this iPhone's libraries, the restore codes
+/// saved in iCloud Keychain, the invite a join reads, and the steps of the
+/// calls the welcome runs.
+enum BoardWelcome {
+    /// Home music, kept in the person's Dropbox.
+    static let homeMusic = BridgeLibrary(
+        id: "home",
+        name: "Home music",
+        path: "/libraries/home",
+        state: .openable(
+            storage: .dropbox(
+                location: .appFolder,
+                accountLabel: "name@example.com",
+                folderLabel: nil
+            )
+        ),
+        isActive: false
+    )
+
+    /// Odile’s records, which never synced.
+    static let odilesRecords = BridgeLibrary(
+        id: "records",
+        name: "Odile’s records",
+        path: "/libraries/records",
+        state: .openable(storage: nil),
+        isActive: false
+    )
+
+    /// The libraries the welcome boards list.
+    static let libraries = [homeMusic, odilesRecords]
+
+    /// A library whose name this iPhone can't read, which its row names by
+    /// its id.
+    static let nameUnreadable = BridgeLibrary(
+        id: "6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14",
+        name: nil,
+        path: "/libraries/6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14",
+        state: .nameUnreadable,
+        isActive: false
+    )
+
+    /// The library whose unfinished join this iPhone can't read.
+    static let unreadableInstallationId = "3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81"
+
+    /// The restore codes the saved-codes board lists: a Dropbox library's,
+    /// and one saved for a different library, which can't be used.
+    static var savedCodes: [BridgeSavedRestoreEntry] {
+        [
+            .readable(
+                code: PreviewSavedRestoreCode(
+                    BridgeSavedRestoreCodeInfo(
+                        name: "Garden",
+                        libraryId: "saved-garden",
+                        location: .dropbox(
+                            location: .appFolder,
+                            accountLabel: "ana@example.com",
+                            folderLabel: nil
+                        ),
+                        oauthAccess: .dropbox(access: .appFolder),
+                        hasS3Credentials: false
+                    )
+                )
+            ),
+            .unreadable(libraryId: "7f3c9a1e", reason: .otherLibrary),
+        ]
+    }
+
+    /// Ana's invite to Home music, kept in her Dropbox.
+    static let invite = BridgeInviteInfo(
+        metadata: BridgeCodeMetadata(
+            libraryId: "home",
+            memberId: "ana",
+            provider: .dropbox,
+            location: .dropbox(
+                location: .appFolder,
+                accountLabel: "name@example.com",
+                folderLabel: nil
+            ),
+            oauthAccess: nil,
+            carriesS3Key: false
+        ),
+        libraryName: "Home music",
+        inviter: "Ana"
+    )
+
+    /// The code a join or a pairing shows both devices.
+    static let confirmation = "412 778"
+
+    /// A restore code for an S3 library whose key the code doesn't hold.
+    static let s3RestoreCode = BridgeCodeInfo.restore(
+        metadata: BridgeCodeMetadata(
+            libraryId: "home",
+            memberId: "ana",
+            provider: .s3,
+            location: .s3(
+                bucket: "music-library",
+                region: "us-east-1",
+                endpoint: nil,
+                profile: nil
+            ),
+            oauthAccess: nil,
+            carriesS3Key: false
+        )
+    )
+
+    /// The restore code the Enter code board shows typed.
+    static let restoreCode = "CVR1UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XT"
+
+    /// A restore loading the library from its storage, `done` of ten parts
+    /// in.
+    static func loadingSteps(done: UInt64) -> LatestSource<BridgeBootstrapStep> {
+        LatestStream.bootstrapSteps(
+            holding: .loading(
+                progress: BridgeLoadProgress(
+                    step: .streamingLibrary,
+                    key: "core.library.load_step.streaming_library",
+                    done: done,
+                    total: 10,
+                    fraction: Double(done) / 10
+                )
+            )
+        )
+        .only
+    }
+
+    /// An open of a library at `step`.
+    static func openSteps(_ step: BridgeOpenProgress) -> LatestSource<BridgeOpenProgress> {
+        LatestStream.openProgress(holding: step).only
+    }
+}

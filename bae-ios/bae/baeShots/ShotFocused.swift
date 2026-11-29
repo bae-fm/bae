@@ -21,19 +21,26 @@ private struct ShotFocused: ViewModifier {
 }
 
 extension ShotStage {
-    /// `view`, drawn once a text field in it has the focus that
-    /// `shotFocused` gives it and `isReady` holds.
+    /// `view`, drawn once a text field in it, or in a sheet it presents, has
+    /// the focus, such as the focus `shotFocused` gives it, and `isReady`
+    /// holds.
     init(
         focusing view: some View,
         isReady: @escaping @MainActor () -> Bool = { true }
     ) {
-        self.init(view, isReady: isReady, isDrawn: { $0.holdsFirstResponder })
+        self.init(view, isReady: isReady, isDrawn: { $0.windowHoldsFocus })
     }
 }
 
 extension UIView {
+    /// Whether a view in this view's window has the focus: the window holds
+    /// what the view presents over itself, such as a sheet.
+    var windowHoldsFocus: Bool {
+        (window ?? self).holdsFirstResponder
+    }
+
     /// Whether this view or a view inside it has the focus.
-    fileprivate var holdsFirstResponder: Bool {
+    private var holdsFirstResponder: Bool {
         isFirstResponder || subviews.contains { $0.holdsFirstResponder }
     }
 }
