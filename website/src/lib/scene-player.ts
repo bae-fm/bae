@@ -1,18 +1,16 @@
-// Plays a card's scene once: it starts when the scene reaches the middle of
-// the viewport, pauses while the scene is out of the viewport, and stays on its
-// last frame when it ends. A click or tap plays it again from the start. One
-// scene plays at a time: when a scene starts, every other scene goes back to its
-// first frame and waits to start again when it next reaches the middle. A scene
-// that reaches the middle starts only once at least 70% of the last scene to
-// start is off the screen.
+// Plays a card's scene: it plays from the start each time it reaches the middle
+// of the viewport, unless it is already playing, and stays on its last frame when
+// it ends. A scene that leaves the screen while it plays jumps to its last frame.
+// A click or tap plays it again from the start. One scene plays at a time: when a
+// scene starts, a scene that is playing jumps to its last frame.
 
 export type Scene = {
   // Runs the scene once. Every wait goes through `step` and every timed change
-  // through `tween`, so that both stop while the scene is paused.
+  // through `tween`, so that both end when the scene stops.
   play: (step: Step, tween: Tween) => Promise<void>;
   // Puts the scene back in its first frame.
   reset: () => void;
-  // Draws the scene's last frame, for people who ask for reduced motion.
+  // Draws the scene's last frame from its first frame.
   still: () => void;
 };
 
@@ -22,20 +20,11 @@ export type Tween = (ms: number, frame: (progress: number) => void) => Promise<v
 class Replaced extends Error {}
 
 type Player = {
-  // Stops the scene and puts it back on its first frame.
+  // Stops the scene if it plays and puts it on its last frame.
   stop: () => void;
-  // Starts the scene if it waits in the middle of the viewport.
-  startIfReady: () => void;
-  // Whether more than 30% of the scene is on the screen.
-  showing: boolean;
 };
 
 const players = new Set<Player>();
-// The last scene to start, which holds back the others while more than 30% of it
-// is on the screen.
-let current: Player | null = null;
-
-const heldBack = (player: Player) => current !== null && current !== player && current.showing;
 
 export function playScene(root: HTMLElement, scene: Scene) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -44,24 +33,17 @@ export function playScene(root: HTMLElement, scene: Scene) {
   }
 
   let generation = 0;
+  // A scene waits on its first frame until it first plays, and is done on its
+  // last frame once it ends or stops.
   let state: 'waiting' | 'playing' | 'done' = 'waiting';
-  let paused = false;
-
-  const setPaused = (value: boolean) => {
-    paused = value;
-    root.classList.toggle('scene-paused', value);
-  };
 
   const tween: Tween = (ms, frame) => {
     const mine = generation;
     return new Promise((resolve, reject) => {
-      let elapsed = 0;
-      let last = performance.now();
+      const begin = performance.now();
       const tick = (now: number) => {
         if (mine !== generation) return reject(new Replaced());
-        if (!paused) elapsed += now - last;
-        last = now;
-        const progress = Math.min(1, elapsed / ms);
+        const progress = Math.min(1, (now - begin) / ms);
         frame(progress);
         if (progress < 1) requestAnimationFrame(tick);
         else resolve();
@@ -72,36 +54,37 @@ export function playScene(root: HTMLElement, scene: Scene) {
 
   const step: Step = (ms) => tween(ms, () => {});
 
-  const toFirstFrame = () => {
+  // Puts the scene on its first frame, or with `last` on its last frame, with no
+  // transitions.
+  const snapTo = (last: boolean) => {
     root.classList.add('scene-snap');
     scene.reset();
+    if (last) scene.still();
     void root.offsetHeight;
     root.classList.remove('scene-snap', 'scene-fade');
   };
 
   const stop = () => {
-    // A waiting scene is already on its first frame, unless a click is fading it out.
-    if (state === 'waiting' && !root.classList.contains('scene-fade')) return;
+    if (state !== 'playing') return;
     generation++;
-    state = 'waiting';
-    setPaused(false);
-    toFirstFrame();
+    state = 'done';
+    snapTo(true);
   };
-  let inBand = false;
-  const player: Player = {
-    stop,
-    startIfReady: () => {
-      if (inBand && state === 'waiting' && !heldBack(player)) start();
-    },
-    showing: false,
-  };
-  players.add(player);
+  players.add({ stop });
 
-  const start = async () => {
-    for (const other of players) if (other !== player) other.stop();
-    current = player;
+  // Plays the scene from its first frame. A scene that is not on its first frame
+  // fades out before it goes back there.
+  const play = async () => {
+    for (const other of players) if (other.stop !== stop) other.stop();
+    const mine = ++generation;
+    const fade = state !== 'waiting';
     state = 'playing';
-    setPaused(false);
+    if (fade) {
+      root.classList.add('scene-fade');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      if (mine !== generation) return;
+      snapTo(false);
+    }
     try {
       await scene.play(step, tween);
       state = 'done';
@@ -110,37 +93,19 @@ export function playScene(root: HTMLElement, scene: Scene) {
     }
   };
 
-  root.addEventListener('click', async () => {
-    const mine = ++generation;
-    root.classList.add('scene-fade');
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    if (mine !== generation) return;
-    toFirstFrame();
-    start();
-  });
+  root.addEventListener('click', play);
 
-  // The band in the middle fifth of the viewport: a scene starts, or goes on
-  // after a pause, once it overlaps the band.
+  // The band in the middle fifth of the viewport: a scene that is not playing
+  // plays from the start once it overlaps the band.
   new IntersectionObserver(
     (entries) => {
-      inBand = entries.some((entry) => entry.isIntersecting);
-      if (!inBand) return;
-      if (state === 'playing') setPaused(false);
-      else player.startIfReady();
+      if (entries.some((entry) => entry.isIntersecting) && state !== 'playing') play();
     },
     { rootMargin: '-40% 0px -40% 0px' },
   ).observe(root);
 
-  // Whether the scene is on the screen at all, and whether more than 30% of it
-  // is. Once 70% of the last scene to start has left the screen, a scene waiting
-  // in the middle starts.
-  new IntersectionObserver(
-    (entries) => {
-      const entry = entries[entries.length - 1];
-      if (state === 'playing' && !entry.isIntersecting) setPaused(true);
-      player.showing = entry.intersectionRatio > 0.3;
-      if (current === player && !player.showing) for (const other of players) other.startIfReady();
-    },
-    { threshold: [0, 0.3] },
-  ).observe(root);
+  // A playing scene that leaves the screen jumps to its last frame.
+  new IntersectionObserver((entries) => {
+    if (!entries[entries.length - 1].isIntersecting) stop();
+  }).observe(root);
 }
