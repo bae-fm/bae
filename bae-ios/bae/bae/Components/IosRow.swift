@@ -41,6 +41,8 @@ enum IosRowLead {
 /// the title. `press` says what a tap does: open a screen, with a chevron at
 /// the end; run something; or choose the row from a list of choices, with a
 /// checkmark on the chosen one. `off` dims the row while it can't be used.
+/// The trailing control stays apart from the row's press and words, so a
+/// tap and VoiceOver reach it on its own.
 struct IosRow<Trailing: View>: View {
     typealias Look = IosRowLook
     typealias Press = IosRowPress
@@ -82,11 +84,23 @@ struct IosRow<Trailing: View>: View {
     }
 
     var body: some View {
-        pressable
-            .disabled(isOff)
-            .opacity(isOff ? ThemeOpacity.off : 1)
-            .containerValue(\.iosListTextStart, textStart)
+        HStack(spacing: 0) {
+            pressable
+            if hasTrailing {
+                trailing
+                    .padding(.trailing, ThemeSpace.edge)
+            }
+        }
+        .frame(minHeight: ThemeSize.hitTarget)
+        .disabled(isOff)
+        .opacity(isOff ? ThemeOpacity.off : 1)
+        .containerValue(\.iosListTextStart, textStart)
     }
+
+    /// Whether the row ends in a control of its own, such as a switch or a
+    /// More menu, which stays outside the row's press and its words, so that
+    /// a tap and VoiceOver reach it apart from the row.
+    private var hasTrailing: Bool { Trailing.self != EmptyView.self }
 
     @ViewBuilder
     private var pressable: some View {
@@ -135,11 +149,11 @@ struct IosRow<Trailing: View>: View {
                             : Theme.textSecondary
                     )
             }
-            trailing
             end
         }
         .padding(.vertical, ThemeSpace.fieldInset)
-        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.leading, ThemeSpace.edge)
+        .padding(.trailing, hasTrailing ? ThemeSpace.group : ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
         // The row is its whole box, to a finger and to VoiceOver, as the
         // board's is.
