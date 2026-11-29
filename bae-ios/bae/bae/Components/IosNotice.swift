@@ -11,7 +11,9 @@ struct IosNoticeButton {
 /// its buttons, plain buttons in the accent under the words. `look` draws it
 /// on the tone's fill (`filled`), with no fill (`quiet`), or in the middle of
 /// what failed whole (`centered`), where the primary button is a tinted one
-/// beside the secondary. `onDismiss` ends the words in ×.
+/// beside the secondary, or so on the gallery's dark stage
+/// (`centeredOnStage`), in the stage's text colours. `onDismiss` ends the
+/// words in ×.
 struct IosNotice: View {
     private let title: Text
     private let subtitle: Text?
@@ -43,7 +45,7 @@ struct IosNotice: View {
     }
 
     var body: some View {
-        if look == .centered {
+        if look == .centered || look == .centeredOnStage {
             centered
         }
         else {
@@ -54,15 +56,22 @@ struct IosNotice: View {
     private var centered: some View {
         VStack(spacing: ThemeSpace.group) {
             HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.related) {
-                StatusGlyph(tone, muted: true)
-                    .themeIcon(.medium)
+                if look == .centeredOnStage, let symbol = tone.symbol {
+                    Image(systemName: symbol)
+                        .themeIcon(.medium)
+                        .accessibilityHidden(true)
+                }
+                else {
+                    StatusGlyph(tone, muted: true)
+                        .themeIcon(.medium)
+                }
                 title.themeText(.heading)
             }
-            .foregroundStyle(Theme.textSecondary)
+            .foregroundStyle(look.secondaryText)
             if let subtitle {
                 subtitle
                     .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(look.secondaryText)
             }
             if primary != nil || secondary != nil {
                 HStack(spacing: ThemeSpace.related) {

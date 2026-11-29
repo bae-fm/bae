@@ -3124,10 +3124,11 @@ pinned file goes.
 A file downloads when it is first read: a cover when it is first shown, a
 track as it plays. Over budget, the least recently used go first. Covers are
 never pinned; an evicted one is fetched again the next time it is shown.
-The Mac lightbox and Android gallery name the image while it loads.
+The Mac lightbox and the Android and iOS galleries name the image while it
+loads.
 
-**Zooming a picture.** The Mac lightbox and the Android gallery zoom any
-picture they show, however large, from tiles that core cuts: a library
+**Zooming a picture.** The Mac lightbox and the Android and iOS galleries zoom
+any picture they show, however large, from tiles that core cuts: a library
 release's cover or image file, and on the Mac a catalog's image and a picture
 of the import list. The viewer first shows the picture fitted to the screen,
 as a copy, and asks core for its tiles once the person zooms past it, so
