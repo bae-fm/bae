@@ -97,8 +97,7 @@ final class AppSessionHolder {
         watchForUnlock()
         let listing: BridgeLibraryListing
         do {
-            listing = try await discoverInitialLibraries(
-                host: host,
+            listing = try await host.initialLibraries(
                 uiTestDevice: uiTestDevice
             )
         }

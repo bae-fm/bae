@@ -237,8 +237,7 @@ extension AppDelegate {
             await removals.loadUnfinished()
             do {
                 show(
-                    try await discoverInitialLibraries(
-                        host: host,
+                    try await host.initialLibraries(
                         uiTestDevice: uiTestDevice
                     )
                 )
