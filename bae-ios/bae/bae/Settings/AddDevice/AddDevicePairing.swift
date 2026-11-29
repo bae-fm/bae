@@ -13,28 +13,40 @@ private let logger = Logger.bae("AddDevicePairing")
 @MainActor
 @Observable
 final class AddDevicePairing {
-    /// Where the pairing's start stands while it shows: nil while bae makes
-    /// its code, else the pairing or why it could not start.
-    private(set) var started: Result<BridgeAddDevice, DisplayError>?
-    /// Whether the person has Add device open: its sheet, or its request's
-    /// alert.
-    private(set) var isOpen = false
+    /// Where Add device stands.
+    enum Phase {
+        /// The person has not opened Add device, or closed it.
+        case closed
+        /// bae makes the pairing's code.
+        case starting
+        /// The pairing started, and its sheet or its request's alert shows.
+        case started(BridgeAddDevice)
+        /// The pairing could not start, for this reason.
+        case failed(DisplayError)
+    }
+
+    private(set) var phase = Phase.closed
     /// Why the last decision on a request failed, until the next one.
     private(set) var decisionError: DisplayError?
-    /// Whether a decision on the request runs.
-    var isDeciding: Bool { deciding != nil }
 
     @ObservationIgnored
     private var pairing: Task<Void, Never>?
+    @ObservationIgnored
     private var deciding: Task<Void, Never>?
+
+    /// Whether the person has Add device open: its sheet, or its request's
+    /// alert.
+    var isOpen: Bool {
+        if case .closed = phase { return false }
+        return true
+    }
 
     /// Start a pairing and follow it in `store` until the person closes Add
     /// device, then end it.
     func open(sync: Sync, store: MembershipStore) {
         pairing?.cancel()
-        started = nil
+        phase = .starting
         decisionError = nil
-        isOpen = true
         pairing = Task {
             let adding: BridgeAddDevice
             do {
@@ -49,10 +61,10 @@ final class AddDevicePairing {
                 // A failure with no line is a cancellation from core: the
                 // sheet keeps its spinner until it closes.
                 guard let shown = DisplayError(error) else { return }
-                started = .failure(shown)
+                phase = .failed(shown)
                 return
             }
-            started = .success(adding)
+            phase = .started(adding)
             await store.followAddDevice(adding.id, endingWith: sync.addDevice.end)
         }
     }
@@ -63,8 +75,13 @@ final class AddDevicePairing {
         pairing = nil
         deciding?.cancel()
         deciding = nil
-        isOpen = false
-        started = nil
+        phase = .closed
+    }
+
+    /// The sheet went away: close Add device, unless the sheet went to make
+    /// way for a request's alert.
+    func sheetDismissed(in store: MembershipStore) {
+        if !face(in: store).isRequest { close() }
     }
 
     /// Add or decline `request`, with `decision`.
@@ -86,7 +103,15 @@ final class AddDevicePairing {
     /// What Add device shows of the pairing whose status `store` follows:
     /// its code until the pairing has started and reports.
     func face(in store: MembershipStore) -> AddDeviceFace {
-        guard case .success = started else { return .code }
+        guard case .started = phase else { return .code }
         return store.addDeviceStatus?.face ?? .code
+    }
+}
+
+extension AddDeviceFace {
+    /// Whether a new device's request waits for the person's decision.
+    var isRequest: Bool {
+        if case .request = self { return true }
+        return false
     }
 }

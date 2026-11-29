@@ -27,11 +27,7 @@ private struct AddDeviceSheetModifier: ViewModifier {
                 isPresented: Binding(
                     get: { pairing.isOpen && !face.isRequest },
                     set: { shown in
-                        // The sheet also goes while the request's alert
-                        // shows; only the person closes Add device.
-                        if !shown, !pairing.face(in: store).isRequest {
-                            pairing.close()
-                        }
+                        if !shown { pairing.sheetDismissed(in: store) }
                     }
                 )
             ) {
@@ -108,10 +104,11 @@ struct AddDeviceSheet: View {
                 )
             )
         case .code, .request, .declined:
-            switch pairing.started {
-            case nil:
+            switch pairing.phase {
+            case .starting, .closed:
+                // A closed pairing's sheet still shows as it slides away.
                 waiting(Text("Making a code for your new device…"))
-            case .success(let adding):
+            case .started(let adding):
                 ScrollView {
                     // Copy code and Share hand out the code to type; on S3
                     // the QR code holds the key too, so a device that scans
@@ -131,7 +128,7 @@ struct AddDeviceSheet: View {
                     .padding(.vertical, ThemeSpace.section)
                     .padding(.horizontal, ThemeSpace.edge)
                 }
-            case .failure(let error):
+            case .failed(let error):
                 IosNotice(Text(verbatim: error.line), tone: .danger)
                     .padding(ThemeSpace.edge)
             }
@@ -144,13 +141,5 @@ extension AddDeviceSheet {
     private func waiting(_ words: Text) -> some View {
         IosSpinner(words)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-extension AddDeviceFace {
-    /// Whether a new device's request waits for the person's decision.
-    fileprivate var isRequest: Bool {
-        if case .request = self { return true }
-        return false
     }
 }
