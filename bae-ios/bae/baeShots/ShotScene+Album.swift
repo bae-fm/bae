@@ -5,7 +5,8 @@ import SwiftUI
 
 extension ShotScene {
     /// The album page (`ios.album.`) as each board draws it: opened from
-    /// Albums, with the boards' track in the bar; and its gallery.
+    /// Albums, with the boards' track in the bar, its menu, dialogs and
+    /// sheets opened by the taps that open them; and its gallery.
     static let albumScenes: [ShotScene] = [
         ShotScene(id: "ios.album.page") {
             albumPage(BoardAlbum.lowTideHours)
@@ -108,6 +109,46 @@ extension ShotScene {
                 }
             )
         },
+        ShotScene(id: "ios.album.menu", taps: "Album options") {
+            albumPage(BoardAlbum.lowTideHours.pinned)
+        },
+        ShotScene(id: "ios.album.rate", taps: ["Album options", "Rate"]) {
+            var detail = BoardAlbum.lowTideHours.pinned
+            detail.rating = .stars(
+                mine: .four,
+                raters: [.you, .person(name: "Ana", stars: .five)]
+            )
+            return albumPage(detail)
+        },
+        ShotScene(id: "ios.album.rating.heart", taps: "Album options") {
+            var detail = BoardAlbum.lowTideHours.pinned
+            detail.rating = .heart(hearted: true, hearters: [.you, .person(name: "Ana")])
+            return albumPage(detail)
+        },
+        ShotScene(id: "ios.album.rating.none", taps: "Album options") {
+            var detail = BoardAlbum.lowTideHours.pinned
+            detail.rating = .hidden
+            return albumPage(detail)
+        },
+        ShotScene(id: "ios.album.set-primary-release", taps: "Album options") {
+            var detail = BoardAlbum.lowTideHours.pinned
+            detail.shownReleaseCanBecomePrimary = true
+            return albumPage(detail)
+        },
+        ShotScene(id: "ios.album.delete", taps: ["Album options", "Delete album…"]) {
+            albumPage(BoardAlbum.lowTideHours.pinned)
+        },
+        ShotScene(id: "ios.album.unpin", taps: ["Album options", "Unpin"]) {
+            albumPage(BoardAlbum.lowTideHours.pinned)
+        },
+        ShotScene(id: "ios.album.on-another-device-sheet", taps: "Show where it is") {
+            albumPage(
+                BoardAlbum.lowTideHours.changingRelease { release in
+                    release.playability = .onOtherDevice(device: .active(name: "Ana's Mac"))
+                    release.offersPlayback = false
+                }
+            )
+        },
         ShotScene(id: "ios.album.gallery") {
             let shot = ShotLibrary()
             let release = BoardAlbum.lowTideHours.shownRelease
@@ -176,6 +217,14 @@ extension BridgeAlbumDetail {
         change(&detail.shownRelease)
         detail.releases = [detail.shownRelease]
         return detail
+    }
+
+    /// The album with its shown release pinned on this iPhone, which its
+    /// menu offers to unpin.
+    fileprivate var pinned: Self {
+        changingRelease { release in
+            release.storageActions = [.unpin]
+        }
     }
 
     /// The album with a pin of its shown release `status`, which the page
