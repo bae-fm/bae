@@ -3,7 +3,8 @@
 // scene identified, as bae shows it, fills in. Each part pulses while bae
 // fetches it: the cover, then the artist's photo and bio, the track credits and a
 // track's composer and work, which each open a section of the card as a skeleton
-// that the details replace. The artists, people, labels and works are made up.
+// that the details replace. Once all of it has filled in, the card swells and
+// glows for a moment. The artists, people, labels and works are made up.
 const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
 ---
 <div class="details-scene" data-details-scene>
@@ -84,6 +85,12 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
   .dt-creds span{color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .dt-sk .dt-creds{row-gap:9px;}
   .dt-creds .dt-skl:nth-child(odd){justify-self:end;}
+  /* When every part has filled in, the card swells a little as its border
+     lights up with a soft glow, then settles back. */
+  .details-scene.dt-twinkle .dt-card{animation:dt-confirm 1.1s cubic-bezier(.2,.8,.25,1);}
+  @keyframes dt-confirm{
+    25%{transform:scale(1.015);border-color:color-mix(in srgb,var(--accent) 55%,var(--hairline));box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent),0 0 24px color-mix(in srgb,var(--accent) 18%,transparent);}
+  }
   @keyframes dt-pulse{50%{opacity:.45;}}
   @keyframes dt-pulse-color{50%{background-color:color-mix(in srgb,var(--hairline) 45%,var(--surface));}}
 </style>
@@ -99,7 +106,7 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
         root.classList.add(...states.filter((s) => s !== 'dt-art-wait'));
       },
       reset() {
-        root.classList.remove(...states);
+        root.classList.remove('dt-twinkle', ...states);
       },
       async play(step) {
         // Each part opens pulsing while bae fetches it, then fills in.
@@ -111,6 +118,8 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
           await step(1100);
           root.classList.add(fills[i]);
         }
+        await step(400);
+        root.classList.add('dt-twinkle');
       },
     });
   }
