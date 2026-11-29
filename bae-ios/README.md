@@ -4,10 +4,9 @@ The iOS skeleton: start-up and release machinery, not a UI. Launch starts
 telemetry (`BaeDiagnostics.configure`), crash reporting
 (`BaeCrashReporting.configure`), bae's directory, the host and the keychain,
 and one screen shows the sheep, the wordmark, and either the step that stopped
-the launch or what the host's library listing returned. The phone UI is
-rebuilt from the Android app later; until then this app has no views, stores
-or strings to update when a bridge shape changes. It only has to keep
-compiling against the regenerated bindings and pass the iOS CI job.
+the launch or what the host's library listing returned. Each phone screen
+that this app adds matches its iOS board (`design/mocks/ios.*.dc.html`), not
+the Android app's screen.
 
 ## Setting up the Xcode project
 
