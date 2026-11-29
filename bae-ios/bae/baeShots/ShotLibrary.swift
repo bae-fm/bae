@@ -10,7 +10,8 @@ import UIKit
 /// alerts, with the environment an open library gives its screens. Its
 /// reads answer with fixed rows the scene sets (`library`), and its stores
 /// hold what the board shows: the track playing in the bar (`playing()`),
-/// what sync does, the person, and the launch's problems.
+/// what sync does, the person, the launch's problems, and the settings
+/// and the pin queue the Settings and Pinning screens read (`settings`).
 ///
 /// A scene sets up its library, then builds its screen with `stage`, which
 /// is ready once every read the scene waits for (`awaited`) has handed its
@@ -28,8 +29,13 @@ final class ShotLibrary {
     /// restore code from here.
     var sync = Sync.stub()
     let castStore = CastStore()
+    var castStart = CastStart.stub()
     let messages = SessionMessages()
-    let membership = MembershipStore.stub(people: BoardLibrary.ana, selfIsAdmin: true)
+    var membership = MembershipStore.stub(people: BoardLibrary.ana, selfIsAdmin: true)
+    let syncStatus = SyncStatusStore(snapshot: BoardSettings.synced)
+    /// The Settings and Pinning screens' reads, which answer nothing until
+    /// the scene sets what its screen shows.
+    var settings = BoardSettings.calls()
     /// The library's reads; each list or page a scene shows answers here.
     /// The open library's settings.
     let configStore = ConfigStore(config: Config(bridge: BoardConfig.homeMusic))
@@ -149,6 +155,15 @@ final class ShotLibrary {
         }
     }
 
+    /// `value`, answered once to the screen that reads it, which the scene
+    /// waits for until it reaches the screen.
+    func awaited<Value: Sendable>(
+        _ value: Value
+    ) -> @MainActor @Sendable () -> PulledValues<Value> {
+        let values = FirstAnswer(answers).counting(.fixed(value))
+        return { values }
+    }
+
     /// `screen` in this library, ready once the scene's reads and pictures
     /// have answered and `isReady` holds, and drawn once `isDrawn` holds.
     func stage(
@@ -159,9 +174,11 @@ final class ShotLibrary {
         let answers = answers
         let images = images
         let downloadStore = downloadStore
+        let defaults = BoardSettings.defaults()
         return ShotStage(
             NavigationStack { screen }
                 .environment(\.openLibraryRoute, { _ in })
+                .defaultAppStorage(defaults)
                 .overlay {
                     IosSidePauseContainer()
                     CastRefusalAlertContainer()
@@ -169,7 +186,8 @@ final class ShotLibrary {
                     SessionAlertContainer()
                 }
                 .environment(PlaybackScreens())
-                .environment(CastStart.stub())
+                .environment(castStart)
+                .environment(Cast.stub())
                 .environment(library)
                 .environment(images)
                 .environment(playbackStore)
@@ -187,6 +205,8 @@ final class ShotLibrary {
                 .environment(sync)
                 .environment(Downloads.stub())
                 .environment(downloadStore)
+                .environment(syncStatus)
+                .environment(settings)
                 .environment(\.launchProblems, launchProblems)
                 .environment(\.sessionActions, sessionActions),
             isReady: {

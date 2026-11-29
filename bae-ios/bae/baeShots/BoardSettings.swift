@@ -1,0 +1,220 @@
+import Foundation
+
+@testable import BaeKit
+@testable import baeViews
+
+/// What the Settings boards show: Home music in Dropbox, synced, pausing
+/// between sides, with the System theme, the Midnight
+/// tone and the Pink accent; its ratings, its receivers, and the pin queue
+/// the Pinning boards list.
+enum BoardSettings {
+    /// The open library's settings as the Settings boards show them,
+    /// pausing between sides, with Play on other devices on when
+    /// `castEnabled`.
+    static func config(castEnabled: Bool = false) -> Config {
+        var config = BoardConfig.homeMusic
+        config.pauseBetweenSides = true
+        config.castEnabled = castEnabled
+        return Config(bridge: config)
+    }
+
+    /// The app's own settings as the boards show them: the System theme,
+    /// the Midnight tone, the Pink accent, and restoring on launch.
+    @MainActor
+    static func defaults() -> UserDefaults {
+        let name = "fm.bae.shots.settings"
+        guard let defaults = UserDefaults(suiteName: name) else {
+            preconditionFailure("a shot's defaults open under their suite name")
+        }
+        defaults.removePersistentDomain(forName: name)
+        defaults.set(SurfaceTone.midnight.rawValue, forKey: "appearance.tone")
+        return defaults
+    }
+
+    static let synced = snapshot(.fixtureSynced)
+    static let offline = snapshot(.fixtureOffline)
+    /// A library whose cloud has no room left.
+    static let cloudFull = snapshot(
+        BridgeSyncShown(
+            status: .storageFull,
+            statusKey: "core.sync.status.storage_full",
+            shortStatusKey: "core.sync.status.storage_full",
+            tone: .danger,
+            cause: nil,
+            fix: nil,
+            lastSynced: nil
+        )
+    )
+
+    private static func snapshot(_ shown: BridgeSyncShown) -> BridgeSyncStatusSnapshot {
+        BridgeSyncStatusSnapshot(
+            shown: shown,
+            setupRunning: false,
+            hasCloudHome: true,
+            undoneSetup: nil
+        )
+    }
+
+    /// Stars for albums and Heart for tracks, which an admin can change.
+    static func ratings(canChange: Bool) -> BridgeRatingSystems {
+        BridgeRatingSystems(albums: .stars, tracks: .heart, canChange: canChange)
+    }
+
+    /// Ana, counted with another person and three devices in all.
+    static let people = BridgePeople(
+        own: BoardLibrary.ana.own,
+        others: [],
+        people: 2,
+        devices: 3
+    )
+
+    /// Ana renaming the library to Our music, `state`.
+    static func rename(_ state: BridgeAdminChangeState)
+        -> [BridgeAdminChangePlace: [BridgeAdminChange]]
+    {
+        [
+            .library: [
+                BridgeAdminChange(
+                    operation: 1,
+                    change: .renameLibrary(name: "Our music"),
+                    state: state
+                )
+            ]
+        ]
+    }
+
+    static let livingRoom = receiver("living-room", "Living Room", .cast)
+    static let kitchen = receiver("kitchen", "Kitchen", .airPlay)
+    static let den = receiver("den", "Den receiver", .dlna)
+
+    /// Playing on Living Room, with Kitchen and Den receiver found.
+    static let receivers = BridgeCastReceiverList(
+        casting: livingRoom,
+        found: [kitchen, den],
+        isEmpty: false
+    )
+
+    private static func receiver(
+        _ id: String,
+        _ name: String,
+        _ kind: BridgeRendererKind
+    ) -> BridgeCastReceiver {
+        BridgeCastReceiver(
+            id: id,
+            name: name,
+            kind: kind,
+            model: nil,
+            address: "192.168.1.42",
+            takesVolume: true
+        )
+    }
+
+    /// Late Arrivals pinning 120 MB of its 344 MB, then Winter Kitchen and
+    /// Glass Harbor queued.
+    static let pinQueue: [BridgeDownloadOp] = [
+        pin("late-arrivals", "Late Arrivals", files: 10, megabytes: 344, state: .active),
+        pin("winter-kitchen", "Winter Kitchen", files: 10, megabytes: 331, state: .queued),
+        pin("glass-harbor", "Glass Harbor", files: 9, megabytes: 356, state: .queued),
+    ]
+
+    static let pinCounts = counts(queued: 2, active: 1, failed: 0)
+
+    /// The pin queue's latest progress: Late Arrivals 120 MB in.
+    static let pinProgress: LatestStream<BridgeDownloadTransferProgress> = .downloads(
+        holding: [
+            "late-arrivals": BridgeDownloadTransferProgress(
+                bytesDone: 120_000_000,
+                bytesTotal: 344_000_000,
+                fraction: 0.35,
+                throughputBps: nil
+            )
+        ]
+    )
+
+    /// Late Arrivals failed, then a release the library has since dropped,
+    /// queued.
+    static let failedPinQueue: [BridgeDownloadOp] = [
+        pin(
+            "late-arrivals",
+            "Late Arrivals",
+            files: 10,
+            megabytes: 344,
+            state: .failed(error: "Dropbox answered 503: service unavailable")
+        ),
+        pin("dropped", nil, files: 4, megabytes: 120, state: .queued),
+    ]
+
+    static let failedPinCounts = counts(queued: 1, active: 0, failed: 1)
+
+    static let noPinCounts = counts(queued: 0, active: 0, failed: 0)
+
+    private static func pin(
+        _ id: String,
+        _ title: String?,
+        files: UInt64,
+        megabytes: UInt64,
+        state: BridgeDownloadState
+    ) -> BridgeDownloadOp {
+        BridgeDownloadOp(
+            releaseId: id,
+            kind: .pin,
+            fileCount: files,
+            totalSize: megabytes * 1_000_000,
+            release: title.map { BridgeQueuedRelease(title: $0) },
+            createdAt: 0,
+            state: state
+        )
+    }
+
+    private static func counts(queued: UInt32, active: UInt32, failed: UInt32)
+        -> BridgeDownloadCounts
+    {
+        BridgeDownloadCounts(
+            total: BridgeDownloadProgress(queued: queued, active: active, failed: failed),
+            hasEntries: queued + active + failed > 0,
+            hasFailures: failed > 0,
+            wait: nil
+        )
+    }
+
+    /// Settings reads that answer nothing and writes that do nothing, for a
+    /// scene to fill in with what its screen shows.
+    static func calls(
+        libraryName: @escaping @MainActor @Sendable () -> PulledValues<String> = unanswered,
+        ratingSystems: @escaping @MainActor @Sendable () -> PulledValues<BridgeRatingSystems> =
+            unanswered,
+        unmeteredOnly: @escaping @MainActor @Sendable () -> PulledValues<Bool> = unanswered,
+        deviceStorage: @escaping @MainActor @Sendable () -> PulledValues<BridgeDeviceStorage> =
+            unanswered,
+        downloadCounts: @escaping @MainActor @Sendable () -> PulledValues<BridgeDownloadCounts> =
+            unanswered,
+        downloadList: @escaping @Sendable () -> BridgeListQueries<BridgeDownloadOp> = {
+            BridgeListQueries.fixed([], answers: UnansweredCount())
+        }
+    ) -> SettingsCalls {
+        SettingsCalls(
+            libraryName: libraryName,
+            ratingSystems: ratingSystems,
+            setRatingSystem: { _, _ in },
+            unmeteredOnly: unmeteredOnly,
+            setUnmeteredOnly: { _ in },
+            deviceStorage: deviceStorage,
+            clearCache: {},
+            setCacheLimit: { _ in },
+            deleteDataFromBeforeReset: {},
+            downloadCounts: downloadCounts,
+            downloadList: downloadList,
+            retryDownloads: {}
+        )
+    }
+
+    /// A read that never answers.
+    @MainActor
+    @Sendable
+    static func unanswered<Value: Sendable>() -> PulledValues<Value> {
+        PulledValues(read: {
+            try await Task.sleep(for: .seconds(3600))
+            throw CancellationError()
+        })
+    }
+}
