@@ -8,29 +8,27 @@ struct IosTransferPause {
     let action: () -> Void
 }
 
-/// A transfer in the Activity sheet: its `label` and `count` over a bar
-/// filled to the share of its batch's bytes done, which follows the line's
-/// stream each display frame (with no `bar`, a moving bar). `pause` ends the
-/// line in Pause or Resume.
+/// How far a transfer has come.
+enum IosTransferProgress {
+    /// Work with no count, such as syncing: a moving bar and no Pause.
+    case indeterminate
+    /// A batch: its count, a bar filled to the share of its bytes done,
+    /// which follows the stream each display frame, and Pause or Resume.
+    case counted(count: String, bar: LatestSource<Double>, pause: IosTransferPause)
+}
+
+/// A transfer in the Activity sheet: its `label` over its bar, with the
+/// count and Pause of a counted transfer.
 struct IosTransferLine: View {
     private let label: String
-    private let count: String?
-    private let bar: LatestSource<Double>?
-    private let pause: IosTransferPause?
+    private let progress: IosTransferProgress
 
     /// The bar's thickness, as `IosProgress` draws its track.
     private static var thickness: CGFloat { 4 }
 
-    init(
-        label: String,
-        count: String?,
-        bar: LatestSource<Double>?,
-        pause: IosTransferPause?
-    ) {
+    init(label: String, progress: IosTransferProgress) {
         self.label = label
-        self.count = count
-        self.bar = bar
-        self.pause = pause
+        self.progress = progress
     }
 
     var body: some View {
@@ -38,12 +36,10 @@ struct IosTransferLine: View {
             HStack(spacing: ThemeSpace.related) {
                 Text(verbatim: label)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let count {
+                if case .counted(let count, _, let pause) = progress {
                     Text(verbatim: count)
                         .monospacedDigit()
                         .foregroundStyle(Theme.textSecondary)
-                }
-                if let pause {
                     Button(action: pause.action) {
                         Image(systemName: pause.paused ? "play.fill" : "pause.fill")
                             .themeIcon(.medium)
@@ -60,6 +56,14 @@ struct IosTransferLine: View {
             IosFollowingBar(source: bar, thickness: Self.thickness) { $0 }
                 .frame(height: Self.thickness)
                 .accessibilityLabel(Text(verbatim: label))
+        }
+    }
+
+    /// The bar's stream; nil draws a moving bar.
+    private var bar: LatestSource<Double>? {
+        switch progress {
+        case .indeterminate: nil
+        case .counted(_, let bar, _): bar
         }
     }
 }

@@ -153,34 +153,36 @@ private struct ActivitySheetContent: View {
         if activity.syncing {
             IosTransferLine(
                 label: localizedCoreString("core.activity.syncing"),
-                count: nil,
-                bar: nil,
-                pause: nil
+                progress: .indeterminate
             )
         }
         if let uploads = activity.uploads {
             let paused = uploads.wait == .paused(by: .person)
             IosTransferLine(
                 label: localizedCoreString("core.activity.uploading"),
-                count: uploads.wait?.text ?? uploads.batch.text,
-                bar: store.bar(.uploads),
-                pause: IosTransferPause(paused: paused) {
-                    messages.perform("set uploads paused") {
-                        try await sync.setSyncPaused(!paused)
+                progress: .counted(
+                    count: uploads.wait?.text ?? uploads.batch.text,
+                    bar: store.bar(.uploads),
+                    pause: IosTransferPause(paused: paused) {
+                        messages.perform("set uploads paused") {
+                            try await sync.setSyncPaused(!paused)
+                        }
                     }
-                }
+                )
             )
         }
         if let pins = activity.pins {
             IosTransferLine(
                 label: localizedCoreString("core.activity.pinning"),
-                count: pins.wait?.text ?? pins.batch.text,
-                bar: store.bar(.pins),
-                pause: IosTransferPause(paused: pins.paused) {
-                    messages.perform("set downloads paused") {
-                        try await downloads.setDownloadsPaused(!pins.paused)
+                progress: .counted(
+                    count: pins.wait?.text ?? pins.batch.text,
+                    bar: store.bar(.pins),
+                    pause: IosTransferPause(paused: pins.paused) {
+                        messages.perform("set downloads paused") {
+                            try await downloads.setDownloadsPaused(!pins.paused)
+                        }
                     }
-                }
+                )
             )
         }
     }
