@@ -116,8 +116,9 @@ public final class AddDevicePairing {
             return
         }
         guard case .waiting(let request?) = store.addDeviceStatus else {
-            logger.notice(
-                "No request to decide on; the pairing's status is \(String(describing: store.addDeviceStatus))"
+            let status = String(describing: store.addDeviceStatus)
+            logger.warning(
+                "No request to decide on; the pairing's status is \(status)"
             )
             return
         }
