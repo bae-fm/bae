@@ -22,9 +22,12 @@ private struct ShotFocused: ViewModifier {
 
 extension ShotStage {
     /// `view`, drawn once a text field in it has the focus that
-    /// `shotFocused` gives it.
-    init(focusing view: some View) {
-        self.init(view, isDrawn: { $0.holdsFirstResponder })
+    /// `shotFocused` gives it and `isReady` holds.
+    init(
+        focusing view: some View,
+        isReady: @escaping @MainActor () -> Bool = { true }
+    ) {
+        self.init(view, isReady: isReady, isDrawn: { $0.holdsFirstResponder })
     }
 }
 
