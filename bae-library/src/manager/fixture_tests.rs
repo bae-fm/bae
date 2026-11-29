@@ -327,11 +327,9 @@ async fn fixture_candidates_carry_what_their_states_name() {
     );
 }
 
-/// A disc image in `folder`: ten seconds of silent CD audio as a WAV file, and
-/// a sheet carving it into two tracks, the second after an INDEX 00 two
-/// seconds before its INDEX 01. Returns the sheet's path.
-fn fixture_disc_image(folder: &TestFolder) -> std::path::PathBuf {
-    let samples: u32 = 44_100 * 10;
+/// `seconds` of silent stereo 16-bit CD audio as a WAV file's bytes.
+fn silent_wav(seconds: u32) -> Vec<u8> {
+    let samples: u32 = 44_100 * seconds;
     let data_size = samples * 4;
     let mut wav = Vec::with_capacity(44 + data_size as usize);
     wav.extend_from_slice(b"RIFF");
@@ -347,7 +345,14 @@ fn fixture_disc_image(folder: &TestFolder) -> std::path::PathBuf {
     wav.extend_from_slice(b"data");
     wav.extend_from_slice(&data_size.to_le_bytes());
     wav.resize(44 + data_size as usize, 0);
-    folder.write("disc.wav", wav);
+    wav
+}
+
+/// A disc image in `folder`: ten seconds of silent CD audio as a WAV file, and
+/// a sheet carving it into two tracks, the second after an INDEX 00 two
+/// seconds before its INDEX 01. Returns the sheet's path.
+fn fixture_disc_image(folder: &TestFolder) -> std::path::PathBuf {
+    folder.write("disc.wav", silent_wav(10));
     folder.write(
         "disc.cue",
         "PERFORMER \"Artist Name\"\n\
@@ -385,7 +390,7 @@ async fn a_fixtures_playing_album_lays_its_tracks_over_the_disc_image() {
         .write_fixture(&fixture_playing(crate::FixturePlaying {
             title: "Album Title".to_string(),
             artists: vec!["Artist Name".to_string()],
-            cue_sheet: sheet,
+            audio: crate::FixturePlayingAudio::CueSheet(sheet),
             track: 2,
             position_ms: 0,
         }))
@@ -442,7 +447,7 @@ async fn playback_resumes_the_fixtures_playing_album_in_the_pregap() {
         .write_fixture(&fixture_playing(crate::FixturePlaying {
             title: "Album Title".to_string(),
             artists: vec!["Artist Name".to_string()],
-            cue_sheet: sheet,
+            audio: crate::FixturePlayingAudio::CueSheet(sheet),
             track: 2,
             position_ms: 0,
         }))
@@ -483,4 +488,143 @@ async fn playback_resumes_the_fixtures_playing_album_in_the_pregap() {
     .expect("playback restores the fixture's track at its pregap")
     .unwrap();
     playback.shutdown().await;
+}
+
+/// Three tracks of silent CD audio in `folder`, one WAV file each, of 3, 4
+/// and 5 seconds, titled in order.
+fn fixture_track_files(folder: &TestFolder) -> crate::FixturePlayingAudio {
+    let tracks = [("First Track", 3), ("Second Track", 4), ("Third Track", 5)]
+        .into_iter()
+        .enumerate()
+        .map(|(index, (title, seconds))| crate::FixturePlayingTrack {
+            title: title.to_string(),
+            file: folder.write(format!("{:02}.wav", index + 1), silent_wav(seconds)),
+        })
+        .collect();
+    crate::FixturePlayingAudio::TrackFiles(tracks)
+}
+
+/// The playing album of track files is laid out as an import lays out a
+/// folder of track files: each track plays its own file whole, which the
+/// library reads from the user's own file.
+#[tokio::test]
+async fn a_fixtures_playing_album_plays_each_track_file_whole() {
+    let (test, temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let audio = fixture_track_files(&temp_dir);
+
+    manager
+        .write_fixture(&fixture_playing(crate::FixturePlaying {
+            title: "Album Title".to_string(),
+            artists: vec!["Artist Name".to_string()],
+            audio,
+            track: 2,
+            position_ms: 0,
+        }))
+        .await
+        .unwrap();
+
+    let albums = views(manager).get_albums(&[]).await.unwrap();
+    let release_id =
+        manager.records.get_releases_for_album(&albums[0].id).await.unwrap()[0].id.clone();
+    let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();
+    assert_eq!(
+        tracks.iter().map(|track| (track.title.as_str(), track.duration_ms)).collect::<Vec<_>>(),
+        [("First Track", 3_000), ("Second Track", 4_000), ("Third Track", 5_000)]
+    );
+    let files = manager.get_files_for_release(&release_id).await.unwrap();
+    for (track, name) in tracks.iter().zip(["01.wav", "02.wav", "03.wav"]) {
+        let audio =
+            bae_records::ResolvedTrackAudio::resolve(&manager.records, &track.id).await.unwrap();
+        assert_eq!(audio.pregap(), std::time::Duration::ZERO);
+        let segment = audio.whole_file().expect("the track plays its file whole");
+        let file = files
+            .iter()
+            .find(|file| file.id == segment.file_id)
+            .expect("the track's file is the release's");
+        assert_eq!(file.original_filename, name);
+        assert_eq!(
+            manager.file_local_path(&file.id).await.unwrap(),
+            Some(temp_dir.path().join(name)),
+            "the file is the user's own"
+        );
+    }
+}
+
+/// Playback starts on the fixture's resume row of an album of track files:
+/// paused on the track it names, where it names.
+#[tokio::test(flavor = "multi_thread")]
+async fn playback_resumes_the_fixtures_playing_track_file() {
+    let (test, temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let audio = fixture_track_files(&temp_dir);
+    manager
+        .write_fixture(&fixture_playing(crate::FixturePlaying {
+            title: "Album Title".to_string(),
+            artists: vec!["Artist Name".to_string()],
+            audio,
+            track: 2,
+            position_ms: 1_000,
+        }))
+        .await
+        .unwrap();
+    let album_id = views(manager).get_albums(&[]).await.unwrap()[0].id.clone();
+    let release_id = manager.records.get_releases_for_album(&album_id).await.unwrap()[0].id.clone();
+    let second_track =
+        manager.records.get_tracks_for_release(&release_id).await.unwrap()[1].id.clone();
+
+    let (device, _capture, _audio_clock) = bae_playback::test_capture::manual_capture_device();
+    let playback = test
+        .library
+        .start_playback_on(device, bae_playback::test_capture::wall_playback_clock(), true)
+        .await;
+    let values = manager.values_until_closed(manager.subscribe_now_playing());
+    let mut positions = playback.subscribe_positions();
+    let restored = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+        loop {
+            let value = values.next().await.expect("the playback values resolve");
+            if let bae_playback::PlaybackState::Paused { track, .. } = value.playback.state {
+                return track;
+            }
+        }
+    })
+    .await
+    .expect("playback resumes the fixture's track");
+    assert_eq!(restored.track.track_id, second_track);
+    tokio::time::timeout(
+        bae_util::test_channels::HANG_GUARD,
+        positions.wait_for(|positions| {
+            positions.library.as_ref().is_some_and(|position| {
+                position.track_id == second_track && position.position_ms == 1_000
+            })
+        }),
+    )
+    .await
+    .expect("playback restores the fixture's track where it was")
+    .unwrap();
+    playback.shutdown().await;
+}
+
+/// A fixture names its playing album's audio by a sheet or by track files,
+/// under the key of each.
+#[test]
+fn a_fixtures_playing_album_reads_its_sheet_or_its_track_files() {
+    let read = |audio: &str| {
+        let json = format!(
+            r#"{{"albums": [], "watched_folders": [], "playing": {{"title": "Album Title",
+            "artists": ["Artist Name"], {audio}, "track": 1, "position_ms": 0}}}}"#
+        );
+        serde_json::from_str::<crate::LibraryFixture>(&json).unwrap().playing.unwrap().audio
+    };
+    assert!(matches!(
+        read(r#""cue_sheet": "/disc.cue""#),
+        crate::FixturePlayingAudio::CueSheet(sheet) if sheet == std::path::Path::new("/disc.cue")
+    ));
+    let crate::FixturePlayingAudio::TrackFiles(tracks) =
+        read(r#""track_files": [{"title": "First Track", "file": "/01.wav"}]"#)
+    else {
+        panic!("a fixture of track files reads as track files");
+    };
+    assert_eq!(tracks[0].title, "First Track");
+    assert_eq!(tracks[0].file, std::path::Path::new("/01.wav"));
 }

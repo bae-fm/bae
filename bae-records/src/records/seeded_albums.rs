@@ -1,6 +1,6 @@
 //! Whole albums written in one transaction, for the library fixture a debug
-//! UI test opens the app on. A phone's fixture writes albums whose tracks play
-//! nothing: only the desktop lays out audio files.
+//! UI test opens the app on: each album's tracks play nothing, or play the
+//! audio files the album carries.
 
 use super::*;
 
@@ -16,14 +16,12 @@ pub struct SeededAlbum {
     pub tracks: Vec<DbTrack>,
     pub cover: Option<NewCover>,
     /// `None` for an album whose tracks play nothing.
-    #[cfg(desktop)]
     pub audio: Option<SeededAudio>,
 }
 
 /// The audio of a [`SeededAlbum`]'s tracks: the release's files, each the
 /// user's own file read for the cloud as a cloud import stages it, and how
 /// each track's audio is laid out in them.
-#[cfg(desktop)]
 pub struct SeededAudio {
     pub files: Vec<(NewReleaseFile, coven::PreparedUserFile)>,
     pub audio_formats: Vec<DbAudioFormat>,
@@ -32,13 +30,11 @@ pub struct SeededAudio {
 
 /// The rows of the seeded albums' files and layouts, in album order, and the
 /// user's own files they reference, in the same order.
-#[cfg(desktop)]
 struct SeededFiles {
     originals: Vec<coven::PreparedUserFile>,
     layouts: Vec<(Vec<NewReleaseFile>, Vec<DbAudioFormat>, Vec<DbAudioSegment>)>,
 }
 
-#[cfg(desktop)]
 impl SeededFiles {
     /// Take each album's audio out of `albums`, in order.
     fn take(albums: &mut [SeededAlbum]) -> Self {
@@ -104,7 +100,6 @@ impl Records {
         // as coven files in album order, which the rows then reference.
         let covers_to_stage: Vec<NewCover> =
             albums.iter().filter_map(|seeded| seeded.cover.clone()).collect();
-        #[cfg(desktop)]
         let (albums, seeded_files) = {
             let mut albums = albums;
             let files = SeededFiles::take(&mut albums);
@@ -148,7 +143,6 @@ impl Records {
                         }
                     }
                     // The files go in after every release.
-                    #[cfg(desktop)]
                     seeded_files.insert(tx)?;
                     Ok(())
                 },
