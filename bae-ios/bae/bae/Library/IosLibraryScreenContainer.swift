@@ -27,13 +27,13 @@ struct IosLibraryScreenContainer: View {
             switch browse.view {
             case .albums:
                 AlbumGridContainer(
-                    criteria: browse.albumCriteria,
+                    criteria: [browse.albumSort],
                     groupByArtist: browse.groupByArtist
                 )
             case .artists:
-                ArtistListContainer(criteria: browse.artistCriteria)
+                ArtistListContainer(criteria: [browse.artistSort])
             case .composers:
-                ComposerListContainer(criteria: browse.composerCriteria)
+                ComposerListContainer(criteria: [browse.composerSort])
             }
         } nowPlaying: {
             IosNowPlayingBarContainer()
@@ -58,12 +58,12 @@ private struct LibraryMoreMenu: View {
         }
         switch browse.view {
         case .albums:
-            Toggle("Descending", isOn: $browse.albumsDescending)
+            Toggle("Descending", isOn: $browse.albumSort.direction.isDescending)
             Toggle("Group by artist", isOn: $browse.groupByArtist)
         case .artists:
-            Toggle("Descending", isOn: $browse.artistsDescending)
+            Toggle("Descending", isOn: $browse.artistSort.direction.isDescending)
         case .composers:
-            Toggle("Descending", isOn: $browse.composersDescending)
+            Toggle("Descending", isOn: $browse.composerSort.direction.isDescending)
         }
         Divider()
         Button {
@@ -80,7 +80,7 @@ private struct LibraryMoreMenu: View {
     private var sortFields: some View {
         switch browse.view {
         case .albums:
-            Picker(selection: $browse.albumSort) {
+            Picker(selection: $browse.albumSort.field) {
                 Text("Title").tag(BridgeSortField.title)
                 Text("Artist").tag(BridgeSortField.artist)
                 Text("Year").tag(BridgeSortField.year)
@@ -90,7 +90,7 @@ private struct LibraryMoreMenu: View {
             }
             .pickerStyle(.inline)
         case .artists:
-            Picker(selection: $browse.artistSort) {
+            Picker(selection: $browse.artistSort.field) {
                 Text("Name").tag(BridgeArtistSortField.name)
                 Text("Albums").tag(BridgeArtistSortField.albumCount)
             } label: {
@@ -98,7 +98,7 @@ private struct LibraryMoreMenu: View {
             }
             .pickerStyle(.inline)
         case .composers:
-            Picker(selection: $browse.composerSort) {
+            Picker(selection: $browse.composerSort.field) {
                 Text("Name").tag(BridgeComposerSortField.name)
                 Text("Works").tag(BridgeComposerSortField.workCount)
                 Text("Releases").tag(BridgeComposerSortField.linkedReleaseCount)

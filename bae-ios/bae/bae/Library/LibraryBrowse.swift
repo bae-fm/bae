@@ -22,32 +22,21 @@ enum LibraryView: CaseIterable {
 @Observable
 final class LibraryBrowse {
     var view = LibraryView.albums
-    var albumSort = BridgeSortField.dateAdded
-    var albumsDescending = true
+    var albumSort = BridgeSortCriterion(field: .dateAdded, direction: .descending)
     var groupByArtist = false
-    var artistSort = BridgeArtistSortField.name
-    var artistsDescending = false
-    var composerSort = BridgeComposerSortField.name
-    var composersDescending = false
+    var artistSort = BridgeArtistSortCriterion(field: .name, direction: .ascending)
+    var composerSort = BridgeComposerSortCriterion(field: .name, direction: .ascending)
+}
 
-    var albumCriteria: [BridgeSortCriterion] {
-        [BridgeSortCriterion(field: albumSort, direction: direction(albumsDescending))]
-    }
-
-    var artistCriteria: [BridgeArtistSortCriterion] {
-        [BridgeArtistSortCriterion(field: artistSort, direction: direction(artistsDescending))]
-    }
-
-    var composerCriteria: [BridgeComposerSortCriterion] {
-        [
-            BridgeComposerSortCriterion(
-                field: composerSort,
-                direction: direction(composersDescending)
-            )
-        ]
-    }
-
-    private func direction(_ descending: Bool) -> BridgeSortDirection {
-        descending ? .descending : .ascending
+extension BridgeSortDirection {
+    /// The direction as the More menu's Descending switch sets it.
+    var isDescending: Bool {
+        get {
+            if case .descending = self { return true }
+            return false
+        }
+        set {
+            self = newValue ? .descending : .ascending
+        }
     }
 }
