@@ -5802,9 +5802,9 @@ while the Play on picker or the Playback settings are open, and on Android the s
 count as open only while the app is on screen. The two share one search: the
 second to open joins it and keeps what it found, and it ends when the last of
 them closes or Play on other devices is turned off. Desktops, Android and iOS browse the network
-themselves. On iOS the first search makes the system ask the person to let bae
+themselves. On macOS and iOS the first search makes the system ask the person to let bae
 use the local network, under the line "bae searches your local network for
-receivers, such as speakers and TVs, to play your music on.", in the phone's
+receivers, such as speakers and TVs, to play your music on.", in the device's
 language. While the person refuses, the search finds no receivers. While Play on other devices is off, Android's and iOS's
 players offer no Play on.
 The picker and the settings list the receivers found, by name, after the receiver

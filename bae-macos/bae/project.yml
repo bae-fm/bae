@@ -68,7 +68,11 @@ targets:
         BaeCovenRev: $(BAE_COVEN_REV)
         BaeSentryDsn: $(BAE_SENTRY_DSN)
         NSCameraUsageDescription: bae uses the camera to scan restore codes and invitations.
-        NSLocalNetworkUsageDescription: bae finds speakers and TVs on your local network.
+        NSLocalNetworkUsageDescription: bae searches your local network for receivers, such as speakers and TVs, to play your music on.
+        NSBonjourServices:
+          - _airplay._tcp
+          - _googlecast._tcp
+          - _raop._tcp
         CFBundleDocumentTypes:
           - CFBundleTypeName: Folder
             LSItemContentTypes:
