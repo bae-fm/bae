@@ -78,9 +78,7 @@ final class AppSessionHolder {
         guard case .ready(let host) = launch else { return nil }
         #if DEBUG
         let fixture = UITestFixture(
-            path: AppRuntime.libraryFixtureForUITesting(
-                environment: ProcessInfo.processInfo.environment
-            )
+            path: AppRuntime.libraryFixtureForUITesting(environment: environment)
         )
         #endif
         return LibrarySessionOpener<AppHandle, AppService>(
@@ -119,13 +117,18 @@ final class AppSessionHolder {
     }()
     @ObservationIgnored
     private let launch: AppLaunch
+    /// The process's environment, which names a UI test's launch.
+    @ObservationIgnored
+    private let environment: [String: String]
 
     init(
         launch: AppLaunch,
+        environment: [String: String],
         diagnostics: BridgeDiagnostics,
         bugReports: BugReports
     ) {
         self.launch = launch
+        self.environment = environment
         self.diagnostics = diagnostics
         self.bugReports = bugReports
         switch launch {
@@ -144,7 +147,7 @@ final class AppSessionHolder {
         do {
             listing = try await discoverInitialLibraries(
                 host: host,
-                environment: ProcessInfo.processInfo.environment
+                environment: environment
             )
         }
         catch {

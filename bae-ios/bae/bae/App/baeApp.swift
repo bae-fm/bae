@@ -27,9 +27,14 @@ struct BaeApp: App {
             edition: appEdition,
             bugReporter: bugReports
         )
+        let environment = ProcessInfo.processInfo.environment
         _holder = State(
             initialValue: AppSessionHolder(
-                launch: Self.launch(diagnostics: diagnostics),
+                launch: Self.launch(
+                    diagnostics: diagnostics,
+                    environment: environment
+                ),
+                environment: environment,
                 diagnostics: diagnostics,
                 bugReports: bugReports
             )
@@ -44,10 +49,12 @@ struct BaeApp: App {
 
     /// Bring up crash reporting, bae's directory, the host, and the keychain,
     /// stopping at the first that fails, named by its step.
-    private static func launch(diagnostics: BridgeDiagnostics) -> AppLaunch {
+    private static func launch(
+        diagnostics: BridgeDiagnostics,
+        environment: [String: String]
+    ) -> AppLaunch {
         BaeCrashReporting.configure(edition: appEdition)
         logger.info("application launched")
-        let environment = ProcessInfo.processInfo.environment
         let host: BridgeHost
         do {
             host = try makeHost(
