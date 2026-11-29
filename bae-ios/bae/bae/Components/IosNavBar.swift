@@ -6,7 +6,8 @@ import SwiftUI
 /// VoiceOver where the words leave it out), the `title` centred, or under the
 /// bar at the large title's size (`large`) on a screen at the top of its
 /// stack, and the screen's own actions at the end (`trailing`). The back
-/// button closes the screen. `IosScreen` draws it when the screen has a
+/// button closes the screen, or runs the environment's `iosBack` on a screen
+/// no navigation stack pushed. `IosScreen` draws it when the screen has a
 /// title or a back button.
 ///
 /// bae draws its own because the system's bar draws the back button as a
@@ -20,6 +21,8 @@ struct IosNavBar<Trailing: View>: View {
 
     @Environment(\.dismiss)
     private var dismiss
+    @Environment(\.iosBack)
+    private var iosBack
 
     /// The bar's height, as UIKit's navigation bar draws it.
     private static var height: CGFloat { 44 }
@@ -59,7 +62,12 @@ struct IosNavBar<Trailing: View>: View {
         HStack(spacing: 0) {
             if let back {
                 Button {
-                    dismiss()
+                    if let iosBack {
+                        iosBack()
+                    }
+                    else {
+                        dismiss()
+                    }
                 } label: {
                     HStack(spacing: ThemeSpace.inline) {
                         Image(systemName: "chevron.backward")

@@ -8,19 +8,25 @@ enum IosSheetEnd {
     case action(Text, off: Bool, run: () -> Void)
     /// A sheet that only shows something: Done at the end and no Cancel.
     case done
+    /// A sheet whose content offers the choices, such as two large buttons:
+    /// Cancel alone.
+    case cancel
 }
 
 /// The content of a sheet up from the foot of the screen, which the system's
 /// sheet presents over a dimmed screen: its grabber, its bar of Cancel, the
-/// `title` and its action, or of the title and Done (`end`), and its content.
-/// Cancel and Done close the sheet; the action runs, and its caller closes
-/// the sheet when the task is done.
+/// `title` and its action, or of the title and Done, or of Cancel and the
+/// title (`end`), and its content. Cancel runs `onCancel` when given, such
+/// as going back to the sheet's step before, and otherwise closes the
+/// sheet, as Done does; the action runs, and its caller closes the sheet
+/// when the task is done.
 ///
 /// The sheet draws its own grabber and corners, since the system's grabber
 /// draws in the system's grey.
 struct IosSheet<Content: View>: View {
     private let title: Text
     private let end: IosSheetEnd
+    private let onCancel: (() -> Void)?
     private let content: Content
 
     @Environment(\.dismiss)
@@ -30,9 +36,15 @@ struct IosSheet<Content: View>: View {
     private static var grabberWidth: CGFloat { 36 }
     private static var grabberHeight: CGFloat { 5 }
 
-    init(_ title: Text, end: IosSheetEnd, @ViewBuilder content: () -> Content) {
+    init(
+        _ title: Text,
+        end: IosSheetEnd,
+        onCancel: (() -> Void)? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
         self.title = title
         self.end = end
+        self.onCancel = onCancel
         self.content = content()
     }
 
@@ -53,12 +65,18 @@ struct IosSheet<Content: View>: View {
         .presentationBackground(Theme.background)
     }
 
-    /// Cancel, the title and the action, or the title and Done.
+    /// Cancel, the title and the action; the title and Done; or Cancel and
+    /// the title.
     private var bar: some View {
         HStack(spacing: 0) {
-            if case .action = end {
+            if end.hasCancel {
                 Button {
-                    dismiss()
+                    if let onCancel {
+                        onCancel()
+                    }
+                    else {
+                        dismiss()
+                    }
                 } label: {
                     Text("Cancel").themeText(.body)
                 }
@@ -82,6 +100,8 @@ struct IosSheet<Content: View>: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.accent)
+            case .cancel:
+                EmptyView()
             }
         }
         .overlay {
@@ -92,5 +112,15 @@ struct IosSheet<Content: View>: View {
         }
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
+    }
+}
+
+extension IosSheetEnd {
+    /// Whether the bar starts with Cancel.
+    fileprivate var hasCancel: Bool {
+        switch self {
+        case .action, .cancel: true
+        case .done: false
+        }
     }
 }

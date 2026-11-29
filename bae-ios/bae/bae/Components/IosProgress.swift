@@ -2,17 +2,29 @@ import BaeKit
 import SwiftUI
 import UIKit
 
+/// How an `IosProgress` shows its step.
+enum IosProgressLook {
+    /// The step's words in body text over its bar.
+    case bar
+    /// The step's words alone in secondary detail text, as a row's subtitle
+    /// whose row shows a spinner already.
+    case note
+}
+
 /// A wait as a bar: the step a long call runs (`title`) over a 4-point track,
 /// filled to the step's `fraction` (0 to 1), or a moving fill while the step
-/// counts nothing (nil). The bar follows its call's stream (`steps`): SwiftUI
-/// places it once, and a UIKit view reads the key's latest step on each
-/// display frame, so a step's progress never reruns SwiftUI's update.
-/// Between steps it draws nothing. VoiceOver reads the step and its share
-/// done.
+/// counts nothing (nil); with the `note` look, the step's words alone. The
+/// bar follows its call's stream (`steps`): SwiftUI places it once, and a
+/// UIKit view reads the key's latest step on each display frame, so a step's
+/// progress never reruns SwiftUI's update. Between steps it takes no room,
+/// and a step starting or ending tells `onStepping`, so SwiftUI swaps what
+/// it shows only then. VoiceOver reads the step and its share done.
 struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
     private let steps: LatestSource<Step>
     private let title: (Step) -> String
     private let fraction: (Step) -> Double?
+    private let look: IosProgressLook
+    private let onStepping: (Bool) -> Void
 
     @Environment(\.accentChoice)
     private var accent
@@ -22,20 +34,25 @@ struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
     init(
         steps: LatestSource<Step>,
         title: @escaping (Step) -> String,
-        fraction: @escaping (Step) -> Double?
+        fraction: @escaping (Step) -> Double?,
+        look: IosProgressLook = .bar,
+        onStepping: @escaping (Bool) -> Void = { _ in }
     ) {
         self.steps = steps
         self.title = title
         self.fraction = fraction
+        self.look = look
+        self.onStepping = onStepping
     }
 
     func makeUIView(context _: Context) -> IosProgressUIView<Step> {
-        IosProgressUIView()
+        IosProgressUIView(look: look)
     }
 
     func updateUIView(_ view: IosProgressUIView<Step>, context _: Context) {
         view.accent = UIColor(accent.color(in: colorScheme))
         view.describe(title: title, fraction: fraction)
+        view.onStepping = onStepping
         view.follow(steps)
     }
 
@@ -53,46 +70,125 @@ struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
     ) -> CGSize? {
         CGSize(
             width: proposal.replacingUnspecifiedDimensions().width,
-            height: view.height
+            height: view.stepping ? view.height : 0
         )
     }
 }
 
+extension IosProgress where Step: ProgressStep {
+    /// A bar that words each step by its own title and counts it by its own
+    /// fraction.
+    init(
+        steps: LatestSource<Step>,
+        look: IosProgressLook = .bar,
+        onStepping: @escaping (Bool) -> Void = { _ in }
+    ) {
+        self.init(
+            steps: steps,
+            title: { $0.title },
+            fraction: { $0.fraction },
+            look: look,
+            onStepping: onStepping
+        )
+    }
+}
+
+/// What shows while a call runs: `idle` until the call runs a step, then the
+/// step over its bar in its place, or with the `note` look its words alone.
+/// With no call to follow, `idle` alone. Whether a step runs is read from the
+/// call's stream as the bar starts to follow it, and set as the native bar
+/// tells a step starting or ending.
+struct IosProgressContainer<Step: ProgressStep, Idle: View>: View {
+    private let steps: LatestSource<Step>?
+    private let look: IosProgressLook
+    private let idle: Idle
+    @State
+    private var stepping: Bool
+
+    init(
+        steps: LatestSource<Step>?,
+        look: IosProgressLook = .bar,
+        @ViewBuilder idle: () -> Idle
+    ) {
+        self.steps = steps
+        self.look = look
+        self.idle = idle()
+        _stepping = State(initialValue: steps?.holdsValue ?? false)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !stepping || steps == nil {
+                idle
+            }
+            if let steps {
+                IosProgress(steps: steps, look: look) { started in
+                    stepping = started
+                }
+            }
+        }
+        .onChange(of: steps) { _, steps in
+            stepping = steps?.holdsValue ?? false
+        }
+    }
+}
+
 /// The step's words in body text over the track and its fill in the accent,
-/// set from the stream on each display frame by `FrameFollowing`.
+/// or the words alone in secondary detail text, set from the stream on each
+/// display frame by `FrameFollowing`.
 final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
     private let label = UILabel()
     private let track = IosBarTrackView(thickness: 4)
+    private let look: IosProgressLook
     private lazy var following = FrameFollowing<Step>(view: self) {
         [weak self] step in
         self?.show(step)
     }
     private var title: (Step) -> String = { _ in "" }
     private var fraction: (Step) -> Double? = { _ in nil }
+    var onStepping: (Bool) -> Void = { _ in }
+    /// Whether the view shows a step.
+    private(set) var stepping = false
+    /// Whether the view is starting to follow a stream, which shows what the
+    /// stream holds during SwiftUI's update of the view.
+    private var joining = false
 
     var accent: UIColor {
         get { track.accent }
         set { track.accent = newValue }
     }
 
-    /// The bar's height: one line of the step's words, the gap, the track.
+    /// The view's height: one line of the step's words, then for a bar the
+    /// gap and the track.
     var height: CGFloat {
-        label.font.lineHeight.rounded(.up) + ThemeSpace.related
-            + track.thickness
+        let line = label.font.lineHeight.rounded(.up)
+        switch look {
+        case .bar: return line + ThemeSpace.related + track.thickness
+        case .note: return line
+        }
     }
 
-    init() {
+    init(look: IosProgressLook) {
+        self.look = look
         super.init(frame: .zero)
-        label.font = ThemeText.body.uiFont
+        switch look {
+        case .bar:
+            label.font = ThemeText.body.uiFont
+            label.textColor = UIColor(Theme.textPrimary)
+            label.isAccessibilityElement = false
+            track.isAccessibilityElement = true
+            track.accessibilityTraits = .updatesFrequently
+            addSubview(track)
+        case .note:
+            label.font = ThemeText.detail.uiFont
+            label.textColor = UIColor(Theme.textSecondary)
+            label.isAccessibilityElement = true
+            label.accessibilityTraits = .updatesFrequently
+        }
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = UIColor(Theme.textPrimary)
         label.textAlignment = .natural
         label.lineBreakMode = .byTruncatingTail
         addSubview(label)
-        addSubview(track)
-        label.isAccessibilityElement = false
-        track.isAccessibilityElement = true
-        track.accessibilityTraits = .updatesFrequently
         isHidden = true
     }
 
@@ -110,9 +206,14 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
         self.fraction = fraction
     }
 
-    /// Follow `steps`, showing at once what it holds.
+    /// Follow `steps`, showing at once what it holds. That show tells
+    /// `onStepping` nothing: it runs in SwiftUI's update of the view, which
+    /// mustn't change SwiftUI's state, and the view's container reads where a
+    /// stream it starts to follow stands itself.
     func follow(_ steps: LatestSource<Step>) {
+        joining = true
         following.follow(steps)
+        joining = false
     }
 
     func stopFollowing() {
@@ -122,6 +223,10 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let width = bounds.width
+        guard look == .bar else {
+            label.frame = bounds
+            return
+        }
         let labelHeight = bounds.height - ThemeSpace.related - track.thickness
         label.frame = CGRect(x: 0, y: 0, width: width, height: labelHeight)
         track.frame = CGRect(
@@ -133,18 +238,26 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
     }
 
     private func show(_ step: Step?) {
-        isHidden = step == nil
-        guard let step else { return }
-        let words = title(step)
-        if label.text != words {
-            label.text = words
-            track.accessibilityLabel = words
+        if let step {
+            let words = title(step)
+            if label.text != words {
+                label.text = words
+                track.accessibilityLabel = words
+            }
+            let done = fraction(step)
+            track.accessibilityValue = done?
+                .formatted(
+                    .percent.precision(.fractionLength(0))
+                )
+            track.share = done
         }
-        let done = fraction(step)
-        track.accessibilityValue = done?
-            .formatted(
-                .percent.precision(.fractionLength(0))
-            )
-        track.share = done
+        let stepping = step != nil
+        isHidden = !stepping
+        guard stepping != self.stepping else { return }
+        self.stepping = stepping
+        invalidateIntrinsicContentSize()
+        if !joining {
+            onStepping(stepping)
+        }
     }
 }
