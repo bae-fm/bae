@@ -226,6 +226,7 @@ struct IosPlaybackQueue: View {
             let detail = "a drop in the \(lane) lane from \(from) found no row"
             logger.error("Reorder sent nothing: \(detail)")
             bugReports.report(operation: "move a queued track", detail: detail)
+            failure = DisplayError(BridgeError.Diagnostic(category: .internal, detail: detail))
             return
         }
         moves[lane] = LaneMove(entryId: entryId, from: from, to: to)
