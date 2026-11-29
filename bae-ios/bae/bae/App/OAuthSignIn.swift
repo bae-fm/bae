@@ -123,8 +123,26 @@ private final class WebSignIn: OAuthPresenterCallback {
                 detail: "the sign-in address names no redirect: \(authorizationUrl)"
             )
         }
-        return try await MainActor.run { WebSignInSession(url: url, scheme: scheme) }
+        return
+            try await MainActor.run {
+                guard let window = Self.keyWindow() else {
+                    logger.error("No window is key to show the sign-in page over")
+                    throw BridgeOAuthPresentationError.Failed(
+                        detail: "no window is key to show the sign-in page over"
+                    )
+                }
+                return WebSignInSession(url: url, scheme: scheme, window: window)
+            }
             .run()
+    }
+
+    /// The app's key window, which the sign-in page shows over.
+    @MainActor
+    private static func keyWindow() -> UIWindow? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first { $0.isKeyWindow }
     }
 
     /// The scheme of the redirect the authorization address asks the
@@ -145,11 +163,14 @@ private final class WebSignInSession: NSObject,
 {
     private let url: URL
     private let scheme: String
+    /// The window the page shows over.
+    private let window: UIWindow
     private var session: ASWebAuthenticationSession?
 
-    init(url: URL, scheme: String) {
+    init(url: URL, scheme: String, window: UIWindow) {
         self.url = url
         self.scheme = scheme
+        self.window = window
     }
 
     func run() async throws -> String {
@@ -197,12 +218,7 @@ private final class WebSignInSession: NSObject,
     nonisolated func presentationAnchor(
         for _: ASWebAuthenticationSession
     ) -> ASPresentationAnchor {
-        MainActor.assumeIsolated {
-            UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap(\.windows)
-                .first { $0.isKeyWindow } ?? ASPresentationAnchor()
-        }
+        MainActor.assumeIsolated { window }
     }
 }
 #endif
