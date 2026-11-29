@@ -112,7 +112,8 @@ Android app's screen. At launch the iOS app opens the first library on the
 iPhone and shows the library screen, as the Android app does: the Albums,
 Artists and Composers views, the artist, composer, work and album pages,
 the Libraries screen, the mini player and Activity, with errors in alerts.
-A pushed screen closes with a swipe from the screen's leading edge. When
+The lock screen and Control Center show the playing track and play, pause,
+skip and seek it, as Android's media session does. A pushed screen closes with a swipe from the screen's leading edge. When
 the iPhone has no library that opens, the launch screen shows the step that
 stopped the launch and its error, the names of the libraries on this device,
 or why bae could not read them. The other phone features in the table don't

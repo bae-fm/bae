@@ -91,9 +91,9 @@ public final class MediaControlService: @unchecked Sendable {
         return false
     }
 
-    #if os(macOS)
-        var activeSession: ActiveMediaSession?
-    #endif
+    /// The library whose transport the remote commands drive; nil while no
+    /// library is open.
+    var activeSession: ActiveMediaSession?
 
     /// `now` is the clock the elapsed time is measured against, which the
     /// system moves Now Playing's elapsed time forward by.

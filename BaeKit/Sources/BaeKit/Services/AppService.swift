@@ -233,11 +233,20 @@ open class AppService: @unchecked Sendable, Observable {
                 playbackStore: playbackStore
             )
         }
-
-        public func deactivateMediaControls() {
-            mediaControlService.deactivate(playbackStore: playbackStore)
+    #else
+        public func activateMediaControls() {
+            mediaControlService.activate(
+                playback: playback,
+                playbackStore: playbackStore
+            )
         }
+    #endif
 
+    public func deactivateMediaControls() {
+        mediaControlService.deactivate(playbackStore: playbackStore)
+    }
+
+    #if os(macOS)
         public func registerArtworkAnalyzer(
             _ analyzer: ArtworkAnalyzerCallback
         ) {

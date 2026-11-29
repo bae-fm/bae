@@ -173,6 +173,8 @@ final class AppSessionHolder {
         switch outcome {
         case .opened(let service):
             lockedOpen = nil
+            // The system's Now Playing controls drive one library at a time.
+            replaced?.deactivateMediaControls()
             service.wireUp(
                 actions: SessionActions(
                     listLibraries: { [weak self] in

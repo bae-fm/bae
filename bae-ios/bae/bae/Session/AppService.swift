@@ -72,10 +72,12 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     }
 
     /// Start the library's subscriptions, with what its screens do to the
-    /// session. Called once after construction.
+    /// session, and give the lock screen and Control Center its playback.
+    /// Called once after construction.
     func wireUp(actions: SessionActions) {
         self.actions = actions
         startCommonSubscriptions()
+        activateMediaControls()
     }
 
     func installEnvironment<Content: View>(_ content: Content) -> some View {
