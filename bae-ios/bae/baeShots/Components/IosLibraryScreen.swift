@@ -48,8 +48,9 @@ extension ShotScene {
                         }
                         // The person's picture, as the library's bar draws
                         // Ana's: her initial, with no picture.
-                        Avatar(initials: "A", picture: nil, size: 32)
-                            .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
+                        IosPersonMenuButton(initials: "A", picture: nil) {
+                            Button("History") {}
+                        }
                     } viewMenu: {
                         EmptyView()
                     } content: {

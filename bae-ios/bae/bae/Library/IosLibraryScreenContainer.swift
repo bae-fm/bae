@@ -130,26 +130,16 @@ private struct PersonPictureContainer: View {
     @Environment(\.openLibraryRoute)
     private var open
 
-    /// The picture's side, as the board draws it.
-    private static var side: CGFloat { 32 }
-
     var body: some View {
         if let profile = membership.selfProfile {
-            Menu {
+            IosPersonMenuButton(profile: profile) {
                 Button("Playlists") {
                     open(.playlists)
                 }
                 Button("History") {
                     open(.history)
                 }
-            } label: {
-                Avatar(profile: profile, size: Self.side)
-                    .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
-                    .contentShape(.rect)
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: profile.name))
         }
     }
 }

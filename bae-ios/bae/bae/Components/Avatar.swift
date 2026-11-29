@@ -39,15 +39,3 @@ struct Avatar: View {
         .accessibilityHidden(true)
     }
 }
-
-extension Avatar {
-    /// A person's picture from their profile: the avatar it names, or their
-    /// initials while it names none.
-    init(profile: BridgePersonProfile, size: CGFloat) {
-        self.init(
-            initials: profile.initials,
-            picture: profile.avatarVersion.map { (profile.id, $0) },
-            size: size
-        )
-    }
-}
