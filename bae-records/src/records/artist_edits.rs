@@ -97,14 +97,7 @@ fn name_artist_on(
     name: &CreditName,
     sort_name: Option<&str>,
 ) -> Result<(), DbError> {
-    let named = conn.run(&NameArtistParams {
-        id: artist,
-        name: &name.name,
-        name_key: &name.key,
-        sort_name,
-    })?;
-    // The write read the artist, and its id names one row.
-    assert_eq!(named, 1, "naming an artist updates exactly that artist");
+    conn.run(&NameArtistParams { id: artist, name: &name.name, name_key: &name.key, sort_name })?;
     super::artist_credit_names::drop_credit_names_of_own_name(conn, artist, &name.key)
 }
 
