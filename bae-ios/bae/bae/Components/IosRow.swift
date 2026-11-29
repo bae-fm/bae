@@ -92,7 +92,7 @@ struct IosRow<Trailing: View>: View {
     private var pressable: some View {
         switch press {
         case nil:
-            content.accessibilityElement(children: .combine)
+            content
         case .opens(let action), .runs(let action):
             Button(action: action) { content }
                 .buttonStyle(IosRowPressStyle())
