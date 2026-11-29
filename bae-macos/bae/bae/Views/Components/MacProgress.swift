@@ -2,71 +2,12 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-/// A step a long call runs, as a progress line shows it: its name, and how
-/// much of it is done, nil while there is nothing to count.
-protocol ProgressStep: Sendable, Equatable {
-    var title: String { get }
-    var fraction: Double? { get }
-}
-
-extension BridgeOpenProgress: ProgressStep {
-    var title: String { localizedCoreString(key) }
-}
-
-extension BridgeBootstrapStep: ProgressStep {
-    var title: String {
-        switch self {
-        case .opening(let progress):
-            progress.title
-        case .loading(let progress):
-            localizedCoreString(progress.key)
-        }
-    }
-    var fraction: Double? {
-        switch self {
-        case .opening(let progress):
-            progress.fraction
-        case .loading(let progress):
-            progress.fraction
-        }
-    }
-}
-
-extension BridgeClosingProgress: ProgressStep {
-    var title: String { localizedCoreString(key) }
-    /// A close's steps count nothing.
-    var fraction: Double? { nil }
-}
-
 extension BridgeCatalogApplyStep: ProgressStep {
-    var title: String { bridgeCatalogApplyStepLine(step: self).localizedLine }
+    public var title: String {
+        bridgeCatalogApplyStepLine(step: self).localizedLine
+    }
     /// A read of a catalog counts nothing.
-    var fraction: Double? { nil }
-}
-
-extension BridgeStorageSetupProgress: ProgressStep {
-    var title: String {
-        localizedCoreString(key)
-    }
-}
-
-extension BridgeSetupProgress: ProgressStep {
-    var title: String { localizedCoreString(key) }
-}
-
-extension SetupLine: ProgressStep {
-    var title: String {
-        switch self {
-        case .step(let progress): progress.title
-        case .storage(let progress): progress.title
-        }
-    }
-    var fraction: Double? {
-        switch self {
-        case .step(let progress): progress.fraction
-        case .storage(let progress): progress.fraction
-        }
-    }
+    public var fraction: Double? { nil }
 }
 
 /// How a call's step shows. `line` is the name over its bar in a pane or
