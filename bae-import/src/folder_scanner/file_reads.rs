@@ -49,7 +49,7 @@ pub(super) enum Refusal {
     /// It holds no stream bae plays.
     Unplayable,
     /// Its stream states `bits` bits per sample, more than
-    /// [`MAX_BIT_DEPTH`].
+    /// [`MAX_BIT_DEPTH`](bae_records::stated_format::MAX_BIT_DEPTH).
     TooDeep { bits: u32 },
 }
 
@@ -835,7 +835,7 @@ fn probe(
             Playability::Refused(Refusal::Unplayable)
         }
         Ok(probe) => match (scanned_audio(&probe), probe.bits_per_sample) {
-            (Some(_), Some(bits)) if bits > MAX_BIT_DEPTH => {
+            (Some(_), Some(bits)) if bits > bae_records::stated_format::MAX_BIT_DEPTH => {
                 info!("Invalid candidate: {} is {bits}-bit audio", file.relative_path);
                 Playability::Refused(Refusal::TooDeep { bits })
             }

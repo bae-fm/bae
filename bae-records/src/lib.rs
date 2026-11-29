@@ -13,6 +13,7 @@ mod release_file_role;
 pub mod release_storage;
 mod resolved_track_audio;
 pub mod source_audio;
+pub mod stated_format;
 pub mod stored_name;
 pub mod synced;
 mod upload_progress;

@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use crate::folder_scanner::track_bit_depth;
+use crate::folder_scanner::unusable_format;
 use crate::types::{CueFlacAnalysis, TrackAudio, TrackFile};
 use crate::ImportError;
 use bae_records::{DbAudioFormat, DbAudioSegment, DbAudioSegmentRole, SegmentSpan};
@@ -83,34 +83,13 @@ fn cue_backed_audio_format(
         db_track_id,
         probe.content_type.clone(),
         probe.sample_rate,
-        track_bit_depth(&audio.path, probe.bits_per_sample.map(i64::from))?,
+        bae_records::stated_format::stored_bit_depth(probe.bits_per_sample.map(i64::from))
+            .map_err(|refused| unusable_format(&audio.path, refused))?,
         probe.channels,
         id,
         now,
     )
     .with_pregaps(audio_pregap_samples, generated_pregap_samples))
-}
-
-/// Build an audio format for a per-track file from the scan's authoritative facts.
-fn standalone_audio_format(
-    db_track_id: &str,
-    file_path: &Path,
-    source_audio: &crate::folder_scanner::ScannedAudio,
-    id: String,
-    now: time::UtcDateTime,
-) -> Result<bae_records::DbAudioFormat, ImportError> {
-    // A per-track file is its own whole-file source; the sample window lives in
-    // its `audio_format_segments` row.
-    let probe = source_audio.probe(file_path)?;
-    Ok(DbAudioFormat::new(
-        db_track_id,
-        source_audio.content_type.clone(),
-        probe.sample_rate,
-        track_bit_depth(file_path, source_audio.format.bits_per_sample)?,
-        probe.channels,
-        id,
-        now,
-    ))
 }
 
 pub(super) fn audio_segment(
@@ -225,23 +204,16 @@ pub fn build_audio_formats(
                 let file_id = file_ids.get(file_path).ok_or_else(|| ImportError::Internal {
                     detail: format!("No DbFile registered for track source {file_path:?}"),
                 })?;
-                let af = standalone_audio_format(
+                let (format, segment) = bae_records::stated_format::whole_file_track_audio(
                     &db_track.id,
-                    file_path,
-                    source_audio,
-                    ids.new_id().to_string(),
-                    now,
-                )?;
-                let segment = audio_segment(
-                    &af.id,
-                    0,
-                    DbAudioSegmentRole::Main,
                     file_id,
-                    SegmentSpan::whole_file(),
+                    source_audio.content_type.clone(),
+                    &source_audio.format,
                     ids,
                     now,
-                );
-                BuiltAudioFormat { format: af, segments: vec![segment] }
+                )
+                .map_err(|refused| unusable_format(file_path, refused))?;
+                BuiltAudioFormat { format, segments: vec![segment] }
             }
         };
 

@@ -2,9 +2,7 @@
 //! out a folder of track files: each track plays its file whole.
 
 use super::*;
-use bae_records::{
-    DbAudioFormat, DbAudioSegment, DbAudioSegmentRole, NewReleaseFile, SeededAudio, SegmentSpan,
-};
+use bae_records::{NewReleaseFile, SeededAudio};
 
 impl LibraryManager {
     /// `playing` as the album its write inserts, each track playing its file
@@ -82,6 +80,15 @@ impl LibraryManager {
                 self.ids.new_id().to_string(),
                 added,
             );
+            let (audio_format, segment) = bae_records::stated_format::whole_file_track_audio(
+                &db_track.id,
+                &file.id,
+                probe.content_type.clone(),
+                &format,
+                self.ids.as_ref(),
+                added,
+            )
+            .map_err(|refused| invalid(&refused.to_string()))?;
             // What a scan reads of it, as an import records it.
             file.source_audio = Some(bae_records::source_audio::SourceAudioFile {
                 layout: Some(bae_records::source_audio::SourceAudioLayout::File),
@@ -90,33 +97,12 @@ impl LibraryManager {
                 container: probe.container.clone(),
                 duration_ms,
             });
-            let audio_format = DbAudioFormat::new(
-                &db_track.id,
-                probe.content_type.clone(),
-                probe.sample_rate,
-                probe.bits_per_sample.and_then(std::num::NonZeroU32::new),
-                probe.channels,
-                self.ids.new_id().to_string(),
-                added,
-            );
-            let span = SegmentSpan::whole_file();
-            audio.audio_segments.push(DbAudioSegment {
-                id: self.ids.new_id().to_string(),
-                audio_format_id: audio_format.id.clone(),
-                segment_index: 0,
-                role: DbAudioSegmentRole::Main,
-                file_id: file.id.clone(),
-                start_sample: span.start_sample,
-                end_sample: span.end_sample,
-                start_byte: span.start_byte,
-                end_byte: span.end_byte,
-                created_at: added,
-            });
             let attachment = coven::prepare_user_file(&track.file, &lease, |_| {})
                 .await
                 .map_err(|error| invalid(&error.to_string()))?;
             audio.files.push((file, attachment));
             audio.audio_formats.push(audio_format);
+            audio.audio_segments.push(segment);
             seeded.tracks.push(db_track);
         }
         let current = current.ok_or_else(|| {

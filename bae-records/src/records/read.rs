@@ -506,22 +506,14 @@ pub(super) fn track_audio_count(
         .ok_or_else(|| format!("track {track_id} has {column} {raw}, not a count above zero"))
 }
 
-/// A track's stored bit depth: absent for lossy audio, else 1 to 32.
+/// A track's stored bit depth: absent for lossy audio, else 1 to
+/// [`crate::stated_format::MAX_BIT_DEPTH`].
 pub(super) fn track_bit_depth(
     raw: Option<i64>,
     track_id: &str,
 ) -> Result<Option<std::num::NonZeroU32>, String> {
-    let Some(raw) = raw else {
-        return Ok(None);
-    };
-    u32::try_from(raw)
-        .ok()
-        .filter(|bits| (1..=32).contains(bits))
-        .and_then(std::num::NonZeroU32::new)
-        .map(Some)
-        .ok_or_else(|| {
-            format!("track {track_id} has bits_per_sample {raw}, not a depth of 1 to 32")
-        })
+    crate::stated_format::stored_bit_depth(raw)
+        .map_err(|refused| format!("track {track_id} bits_per_sample {refused}"))
 }
 
 #[cfg(test)]

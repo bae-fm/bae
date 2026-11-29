@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::ImportError;
+use bae_records::stated_format::{stored_bit_depth, stored_count, UnstorableFormat};
 use std::num::NonZeroU32;
 
 // ── Public types ────────────────────────────────────────────────────────────
@@ -103,49 +104,26 @@ impl ScannedAudio {
     /// an error naming the file when a stored sample rate, channel count or
     /// bit depth is one bae cannot play.
     pub(crate) fn probe(&self, source: &Path) -> Result<bae_audio::ProbeResult, ImportError> {
+        let unusable = |refused| unusable_format(source, refused);
         Ok(bae_audio::ProbeResult {
             content_type: self.content_type.clone(),
             container: self.container.clone(),
             duration: std::time::Duration::from_millis(self.duration_ms),
-            sample_rate: track_audio_count(source, "sample rate", self.format.sample_rate_hz)?,
-            bits_per_sample: track_bit_depth(source, self.format.bits_per_sample)?
+            sample_rate: stored_count("sample rate", self.format.sample_rate_hz)
+                .map_err(unusable)?,
+            bits_per_sample: stored_bit_depth(self.format.bits_per_sample)
+                .map_err(unusable)?
                 .map(NonZeroU32::get),
             bitrate_kbps: self.format.bitrate_kbps,
-            channels: track_audio_count(source, "channel count", self.format.channels)?,
+            channels: stored_count("channel count", self.format.channels).map_err(unusable)?,
         })
     }
 }
 
-/// A track's sample rate or channel count as its audio format row stores it:
-/// above zero and within a `u32`. `source` names the file it was read from.
-fn track_audio_count(source: &Path, quantity: &str, raw: i64) -> Result<NonZeroU32, ImportError> {
-    u32::try_from(raw).ok().and_then(NonZeroU32::new).ok_or_else(|| ImportError::UnusableFile {
-        detail: format!("{} states {quantity} {raw}", source.display()),
-    })
-}
-
-/// The most bits per sample audio can state for bae to import it.
-pub(crate) const MAX_BIT_DEPTH: u32 = 32;
-
-/// A track's bit depth as its audio format row stores it: none for lossy
-/// audio, else 1 to [`MAX_BIT_DEPTH`].
-pub(crate) fn track_bit_depth(
-    source: &Path,
-    raw: Option<i64>,
-) -> Result<Option<NonZeroU32>, ImportError> {
-    raw.map(|raw| {
-        u32::try_from(raw)
-            .ok()
-            .filter(|bits| (1..=MAX_BIT_DEPTH).contains(bits))
-            .and_then(NonZeroU32::new)
-            .ok_or_else(|| ImportError::UnusableFile {
-                detail: format!(
-                    "{} states a {raw}-bit depth; bae stores 1 to 32 bits",
-                    source.display()
-                ),
-            })
-    })
-    .transpose()
+/// The import's refusal of the file at `source`, whose stated format no
+/// track's audio format row stores.
+pub(crate) fn unusable_format(source: &Path, refused: UnstorableFormat) -> ImportError {
+    ImportError::UnusableFile { detail: format!("{} {refused}", source.display()) }
 }
 
 /// The job the scan proposes for a file. Every file the scan finds carries

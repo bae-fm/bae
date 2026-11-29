@@ -23,7 +23,9 @@ pub enum InvalidReason {
     #[error("{count} damaged audio files")]
     DamagedAudio { count: u32 },
     /// The audio file `name`, its path within the folder, states `bits` bits
-    /// per sample: more than [`MAX_BIT_DEPTH`], which is all bae imports.
+    /// per sample: more than
+    /// [`MAX_BIT_DEPTH`](bae_records::stated_format::MAX_BIT_DEPTH), which is
+    /// all bae imports.
     #[error("{name} is {bits}-bit audio")]
     DeepAudio { name: String, bits: u32 },
     #[error("no valid audio files")]
@@ -86,7 +88,8 @@ pub enum ProposedRole {
     DamagedAudio {
         damage: AudioDamage,
     },
-    /// Audio stating `bits` bits per sample, more than [`MAX_BIT_DEPTH`].
+    /// Audio stating `bits` bits per sample, more than
+    /// [`MAX_BIT_DEPTH`](bae_records::stated_format::MAX_BIT_DEPTH).
     DeepAudio {
         bits: u32,
     },
