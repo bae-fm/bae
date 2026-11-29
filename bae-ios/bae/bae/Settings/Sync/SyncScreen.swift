@@ -72,10 +72,15 @@ struct SyncScreen: View {
                 .padding(.bottom, ThemeSpace.section)
             }
         }
-        .onAppear {
-            // Every iPhone library has a cloud home, which the code opens.
-            guard configStore.storage != nil else { return }
-            reveal.open { [sync] in try await sync.generateRestoreCode() }
+        // The code opens the library's cloud home, so bae makes it once the
+        // page knows the library's storage, and drops it if the storage goes.
+        .onChange(of: configStore.storage != nil, initial: true) { _, hasStorage in
+            if hasStorage {
+                reveal.open { [sync] in try await sync.generateRestoreCode() }
+            }
+            else {
+                reveal.close()
+            }
         }
         .onDisappear { reveal.close() }
         .sheet(
