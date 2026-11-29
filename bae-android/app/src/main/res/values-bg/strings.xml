@@ -75,6 +75,17 @@
     <string name="composer_detail_load_failed">Този композитор не можа да бъде зареден</string>
     <string name="library_read_failed">Библиотеката не можа да бъде прочетена</string>
     <string name="artist_also_credited_as">Също кредитиран като</string>
+    <string name="artist_options">Опции за изпълнителя</string>
+    <string name="artist_edit">Редактиране на изпълнителя…</string>
+    <string name="artist_merge">Обединяване на изпълнителя…</string>
+    <string name="artist_edit_title">Редактиране на изпълнителя</string>
+    <string name="artist_change_picture">Промяна на снимката…</string>
+    <string name="artist_name">Име</string>
+    <string name="artist_merge_title">Обединяване на %1$s с</string>
+    <string name="artist_merge_field">Изпълнител</string>
+    <string name="artist_merge_confirm_title">Да се обединят ли %1$s и %2$s?</string>
+    <string name="artist_merge_confirm_message">Албумите, песните и участията им ще се показват под един изпълнител. Изберете кое име да остане.</string>
+    <string name="artist_merge_action">Обединяване</string>
     <string name="composer_detail_not_found">Данните за композитора не са намерени</string>
     <string name="search_section_recordings">Записи</string>
     <string name="search_section_credits">Кредити</string>

@@ -75,6 +75,17 @@
     <string name="composer_detail_load_failed">Tohoto skladatele se nepodařilo načíst</string>
     <string name="library_read_failed">Knihovnu se nepodařilo přečíst</string>
     <string name="artist_also_credited_as">Uváděn také jako</string>
+    <string name="artist_options">Možnosti interpreta</string>
+    <string name="artist_edit">Upravit interpreta…</string>
+    <string name="artist_merge">Sloučit interpreta…</string>
+    <string name="artist_edit_title">Upravit interpreta</string>
+    <string name="artist_change_picture">Změnit obrázek…</string>
+    <string name="artist_name">Název</string>
+    <string name="artist_merge_title">Sloučit %1$s s</string>
+    <string name="artist_merge_field">Interpret</string>
+    <string name="artist_merge_confirm_title">Sloučit %1$s a %2$s?</string>
+    <string name="artist_merge_confirm_message">Jejich alba, skladby a uvedení se zobrazí u jednoho interpreta. Vyberte, který název zůstane.</string>
+    <string name="artist_merge_action">Sloučit</string>
     <string name="composer_detail_not_found">Detail skladatele nebyl nalezen</string>
     <string name="search_section_recordings">Nahrávky</string>
     <string name="search_section_credits">Kredity</string>

@@ -75,6 +75,17 @@
     <string name="composer_detail_load_failed">Dieser Komponist konnte nicht geladen werden</string>
     <string name="library_read_failed">Deine Mediathek konnte nicht gelesen werden</string>
     <string name="artist_also_credited_as">Auch genannt als</string>
+    <string name="artist_options">Künstleroptionen</string>
+    <string name="artist_edit">Künstler bearbeiten…</string>
+    <string name="artist_merge">Künstler zusammenführen…</string>
+    <string name="artist_edit_title">Künstler bearbeiten</string>
+    <string name="artist_change_picture">Bild ändern…</string>
+    <string name="artist_name">Name</string>
+    <string name="artist_merge_title">%1$s zusammenführen mit</string>
+    <string name="artist_merge_field">Künstler</string>
+    <string name="artist_merge_confirm_title">%1$s und %2$s zusammenführen?</string>
+    <string name="artist_merge_confirm_message">Ihre Alben, Titel und Mitwirkungen erscheinen unter einem Künstler. Wähle den Namen, der bleibt.</string>
+    <string name="artist_merge_action">Zusammenführen</string>
     <string name="composer_detail_not_found">Komponistendetails nicht gefunden</string>
     <string name="search_section_recordings">Aufnahmen</string>
     <string name="search_section_credits">Credits</string>

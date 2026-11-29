@@ -79,6 +79,17 @@
     <string name="composer_detail_load_failed">Tätä säveltäjää ei voitu ladata</string>
     <string name="library_read_failed">Kirjastoasi ei voitu lukea</string>
     <string name="artist_also_credited_as">Mainitaan myös nimellä</string>
+    <string name="artist_options">Esittäjän valinnat</string>
+    <string name="artist_edit">Muokkaa esittäjää…</string>
+    <string name="artist_merge">Yhdistä esittäjä…</string>
+    <string name="artist_edit_title">Muokkaa esittäjää</string>
+    <string name="artist_change_picture">Vaihda kuva…</string>
+    <string name="artist_name">Nimi</string>
+    <string name="artist_merge_title">Yhdistä %1$s esittäjään</string>
+    <string name="artist_merge_field">Esittäjä</string>
+    <string name="artist_merge_confirm_title">Yhdistetäänkö %1$s ja %2$s?</string>
+    <string name="artist_merge_confirm_message">Heidän albuminsa, kappaleensa ja tekijätietonsa näkyvät yhden esittäjän alla. Valitse nimi, joka säilyy.</string>
+    <string name="artist_merge_action">Yhdistä</string>
     <string name="composer_detail_not_found">Säveltäjän tietoja ei löytynyt</string>
     <string name="search_section_recordings">Äänitteet</string>
     <string name="search_section_credits">Tekijät</string>

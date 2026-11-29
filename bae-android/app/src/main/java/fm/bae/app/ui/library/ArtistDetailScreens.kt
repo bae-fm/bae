@@ -11,6 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -27,6 +30,7 @@ import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeArtistDetail
+import uniffi.bae_bridge.BridgeArtistSummary
 
 @Composable
 internal fun ArtistDetailScreen(
@@ -44,11 +48,32 @@ internal fun ArtistDetailScreen(
             session.libraryQueries.artist.deactivate(artistId)
         }
     }
+    // The page's artist: the one the read shows, which after a merge may be the artist this one merged into.
+    val artist = ((query as? LiveQueryState.Answered)?.value)?.artist
+    var task by remember(artistId) { mutableStateOf<ArtistTask>(ArtistTask.None) }
+    if (artist != null && task == ArtistTask.PickingMerge) {
+        ArtistMergeScreen(
+            session = session,
+            artist = artist,
+            onPick = { task = ArtistTask.ConfirmingMerge(it) },
+            onBack = { task = ArtistTask.None },
+        )
+        return
+    }
     AndroidDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
+        actions = {
+            if (artist != null) {
+                ArtistOptionsMenu(
+                    onEdit = { task = ArtistTask.Editing },
+                    onMerge = { task = ArtistTask.PickingMerge },
+                )
+            }
+        },
     ) {
+        if (artist != null) ArtistTaskDialogs(session, artist, task, onDone = { task = ArtistTask.None })
         when (val answer = query) {
             is LiveQueryState.Failed -> {
                 AndroidErrorLine(
@@ -78,8 +103,48 @@ internal fun ArtistDetailScreen(
     }
 }
 
+/** The dialog the page's [task] opens over it: the artist's edit, or the name a merge keeps. */
 @Composable
-private fun ArtistDetailContent(
+private fun ArtistTaskDialogs(
+    session: OpenLibrary,
+    artist: BridgeArtistSummary,
+    task: ArtistTask,
+    onDone: () -> Unit,
+) {
+    when (task) {
+        ArtistTask.Editing -> {
+            ArtistEditDialog(
+                artist = artist,
+                onSave = { name, picture ->
+                    session.messages.perform("edit artist ${artist.artistId}") {
+                        session.appHandle.editArtist(artist.artistId, name, picture)
+                    }
+                },
+                onDismiss = onDone,
+                onUnreadablePicture = session.messages::show,
+            )
+        }
+
+        is ArtistTask.ConfirmingMerge -> {
+            ArtistMergeDialog(
+                artist = artist,
+                other = task.other,
+                onMerge = { kept ->
+                    session.messages.perform("merge artist ${artist.artistId} with ${task.other.artistId}") {
+                        session.appHandle.mergeArtists(artist.artistId, task.other.artistId, kept)
+                    }
+                },
+                onDismiss = onDone,
+            )
+        }
+
+        ArtistTask.None, ArtistTask.PickingMerge -> {}
+    }
+}
+
+/** The artist's page below its bar: its row, its other names and its albums. The shots draw it too. */
+@Composable
+internal fun ArtistDetailContent(
     detail: BridgeArtistDetail,
     onSelectAlbum: (String) -> Unit,
 ) {

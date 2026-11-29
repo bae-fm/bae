@@ -102,6 +102,26 @@ internal class ArtistPageStore(
     override fun open(parameter: BridgeArtistSortCriterion) = library.artistList(parameter)
 }
 
+/** What a merge's picker searches: the artists [text] finds, every one but [artistId]. */
+internal data class ArtistMergeSearch(
+    val artistId: String,
+    val text: String,
+)
+
+/** The artists a merge's picker finds; this store opens a new read for each text. */
+internal class ArtistMergePageStore(
+    private val library: Library,
+    appContext: Context,
+    errors: ErrorDisplays,
+    scope: CoroutineScope,
+) : ListBrowserPageStore<ArtistMergeSearch, BridgeArtistSummary>(
+        appContext,
+        errors,
+        scope,
+    ) {
+    override fun open(parameter: ArtistMergeSearch) = library.artistMergeList(parameter.artistId, parameter.text)
+}
+
 internal class ComposerPageStore(
     private val library: Library,
     appContext: Context,
@@ -172,6 +192,7 @@ internal class BrowserPageStores(
 ) {
     val albums = AlbumPageStore(library, appContext, errors, scope)
     val artists = ArtistPageStore(library, appContext, errors, scope)
+    val artistMerge = ArtistMergePageStore(library, appContext, errors, scope)
     val composers = ComposerPageStore(library, appContext, errors, scope)
     val composerRows = ComposerDetailRowsPageStore(library, appContext, errors, scope)
     val downloads = DownloadPageStore(library, appContext, errors, scope)

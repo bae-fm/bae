@@ -178,6 +178,15 @@ class Library(
             (rows as? BridgeListRows.Artists)?.rows ?: error("the artist list delivered rows of another list")
         }
 
+    /** The artists a merge's picker finds for [text], every artist but [artistId], as the artist list shows them. */
+    internal fun artistMergeList(
+        artistId: String,
+        text: String,
+    ): ListReads<BridgeArtistSummary> =
+        listReads(BridgeList.ArtistMerge(artistId, text)) { rows ->
+            (rows as? BridgeListRows.Artists)?.rows ?: error("a merge's picker delivered rows of another list")
+        }
+
     /** History's plays, newest first: everyone's with a null [person], else those of the person with that member id. */
     internal fun historyList(person: String?): ListReads<BridgeHistoryPlay> =
         listReads(BridgeList.History(person)) { rows ->

@@ -581,7 +581,15 @@ artist's own name prints the new one. A new name that folds to the old one
 keeps the artist's sort name; any other new name drops it, because a sort
 name sorts the name it was made for. A picked picture is stored as the
 artist's image (§4.1), and removing the picture leaves the artist with none.
-Editing an artist deleted or merged away meanwhile is refused. When an edit
+Editing an artist deleted or merged away meanwhile is refused. On Android, the
+artist page's More menu (⋮) offers **Edit artist…** and **Merge artist…**.
+Edit artist opens a dialog with the artist's picture, **Change picture…**,
+which opens the system's photo picker, **Remove picture** while there is a
+picture, and the name; **Save** writes both. Merge artist opens a screen whose
+field finds the other artist among every artist but the page's own, each with
+its album count; picking one asks which of the two names the merged artist
+keeps, the page's own chosen first, and **Merge** writes the merge. The page
+then shows the merged artist. When an edit
 or a merge gives an artist a name that one of its other names, or another
 name of an artist merged into it, folds to, that name is no other name any
 more, and its credits print the artist's own name.

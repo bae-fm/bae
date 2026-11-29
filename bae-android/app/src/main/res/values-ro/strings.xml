@@ -80,6 +80,17 @@
     <string name="composer_detail_load_failed">Acest compozitor nu a putut fi încărcat</string>
     <string name="library_read_failed">Biblioteca ta nu a putut fi citită</string>
     <string name="artist_also_credited_as">Creditat și ca</string>
+    <string name="artist_options">Opțiuni pentru artist</string>
+    <string name="artist_edit">Editează artistul…</string>
+    <string name="artist_merge">Unește artistul…</string>
+    <string name="artist_edit_title">Editează artistul</string>
+    <string name="artist_change_picture">Schimbă imaginea…</string>
+    <string name="artist_name">Nume</string>
+    <string name="artist_merge_title">Unește %1$s cu</string>
+    <string name="artist_merge_field">Artist</string>
+    <string name="artist_merge_confirm_title">Unești %1$s și %2$s?</string>
+    <string name="artist_merge_confirm_message">Albumele, piesele și mențiunile lor apar sub un singur artist. Alege numele care rămâne.</string>
+    <string name="artist_merge_action">Unește</string>
     <string name="composer_detail_not_found">Detaliile compozitorului nu au fost găsite</string>
     <string name="search_section_recordings">Înregistrări</string>
     <string name="search_section_credits">Contribuții</string>

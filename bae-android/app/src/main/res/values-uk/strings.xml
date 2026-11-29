@@ -75,6 +75,17 @@
     <string name="composer_detail_load_failed">Не вдалося завантажити цього композитора</string>
     <string name="library_read_failed">Не вдалося прочитати вашу бібліотеку</string>
     <string name="artist_also_credited_as">Також зазначається як</string>
+    <string name="artist_options">Параметри виконавця</string>
+    <string name="artist_edit">Редагувати виконавця…</string>
+    <string name="artist_merge">Об’єднати виконавця…</string>
+    <string name="artist_edit_title">Редагувати виконавця</string>
+    <string name="artist_change_picture">Змінити зображення…</string>
+    <string name="artist_name">Назва</string>
+    <string name="artist_merge_title">Об’єднати %1$s з</string>
+    <string name="artist_merge_field">Виконавець</string>
+    <string name="artist_merge_confirm_title">Об’єднати %1$s і %2$s?</string>
+    <string name="artist_merge_confirm_message">Їхні альбоми, треки й згадки показуватимуться під одним виконавцем. Виберіть назву, яка залишиться.</string>
+    <string name="artist_merge_action">Об’єднати</string>
     <string name="composer_detail_not_found">Відомості про композитора не знайдено</string>
     <string name="search_section_recordings">Записи</string>
     <string name="search_section_credits">Автори</string>
