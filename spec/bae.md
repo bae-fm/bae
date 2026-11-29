@@ -352,7 +352,8 @@ readers. The menu offers *Shuffle*, *Play next*, *Add to queue*, *Rate*,
 *Pin* or *Unpin* and the album's other items, then *Delete album…*. While a
 pin of the shown release waits, runs or has failed, the page shows its
 status and offers Cancel and, after a failure, Retry. The menu offers
-neither Pin nor Unpin during that time. When the album grid groups by
+neither Pin nor Unpin during that time. The iOS album page shows the same
+status and offers the same buttons. When the album grid groups by
 artist, each group shows the artist's picture, name and album count, and
 the group heading opens the artist. The grid keeps the current group's
 artist identifiable while the person scrolls. Each album in a group shows
@@ -2253,7 +2254,7 @@ album's, a gallery entry's number and what it shows (front, back, booklet and
 the archive's other types) and the archive's comment, joined by the language's
 separator. A release's gallery holds its cover and each image bae can show, a JPEG, PNG, GIF or WebP, and names its cover Cover and an image file by its
 filename. A cover made from one of the release's image files is that file's entry, named Cover, so
-the picture shows once, first; a cover made from art in an audio file, or that keeps a catalog image of its own, is an entry of its own, first. On Android the album page's cover opens the gallery only when the
+the picture shows once, first; a cover made from art in an audio file, or that keeps a catalog image of its own, is an entry of its own, first. On Android and iOS the album page's cover opens the gallery only when the
 release has gallery items, and the gallery shows its page counter, with the
 number of items as its total, only when it holds more than one. Saving the cover picked, in the import's picker or a library
 release's, can download it from its catalog or read it from the release's
