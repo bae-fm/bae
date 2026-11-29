@@ -1,0 +1,82 @@
+import BaeKit
+import Foundation
+import Testing
+
+@testable import bae
+
+/// Signing in to the library's storage again from the Sync page: the
+/// setup's steps show while the sign-in runs, a failure shows once it ends,
+/// and a cancelled sign-in shows nothing.
+@Suite("Storage reconnection", .timeLimit(.minutes(1)))
+@MainActor
+struct StorageReconnectionTests {
+    private static func sync() -> Sync {
+        Sync(followStorageSetup: {
+            StorageSetupFollowing(
+                staging: BridgeStorageSetupProgress(
+                    step: .connecting,
+                    key: "core.library.storage_setup_step.connecting",
+                    done: 0,
+                    total: 1,
+                    fraction: nil
+                ),
+                finishing: false
+            )
+        })
+    }
+
+    @Test("the steps show while the sign-in runs and go once it signs in")
+    func stepsWhileRunning() async {
+        let reconnection = StorageReconnection()
+        let (signedIn, signIn) = AsyncStream.makeStream(of: Void.self)
+        reconnection.run(sync: Self.sync()) { _ in
+            for await _ in signedIn { break }
+            return BridgeStorageSetup(
+                location: .dropbox(
+                    location: .appFolder,
+                    accountLabel: nil,
+                    folderLabel: nil
+                ),
+                restoreCode: "CVR1"
+            )
+        }
+        #expect(reconnection.isRunning)
+        #expect(reconnection.steps != nil)
+
+        signIn.yield()
+        await reconnection.ended()
+
+        #expect(!reconnection.isRunning)
+        #expect(reconnection.steps == nil)
+        #expect(reconnection.error == nil)
+    }
+
+    @Test("a failed sign-in shows why once it ends")
+    func failureShows() async {
+        let reconnection = StorageReconnection()
+        reconnection.run(sync: Self.sync()) { _ in
+            throw BridgeError.Diagnostic(category: .network, detail: "offline")
+        }
+        await reconnection.ended()
+
+        #expect(reconnection.steps == nil)
+        #expect(reconnection.error?.line != nil)
+    }
+
+    @Test("a cancelled sign-in shows nothing")
+    func cancelShowsNothing() async {
+        let reconnection = StorageReconnection()
+        reconnection.run(sync: Self.sync()) { _ in
+            try await Task.sleep(for: .seconds(3600))
+            throw BridgeError.Diagnostic(
+                category: .network,
+                detail: "unreached"
+            )
+        }
+        reconnection.cancel()
+        await reconnection.ended()
+
+        #expect(!reconnection.isRunning)
+        #expect(reconnection.error == nil)
+    }
+}
