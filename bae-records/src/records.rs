@@ -129,7 +129,8 @@ mod tests;
 #[path = "records/covers_tests.rs"]
 mod covers_tests;
 
-#[cfg(any(test, feature = "test-utils", desktop))]
+// A debug build's library fixture writes release files on every device.
+#[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
 pub mod file_writes;
 pub mod image_writes;
 pub mod pressing_columns;
@@ -141,7 +142,7 @@ pub mod work_writes;
 pub mod write;
 
 use bae_store::query::*;
-#[cfg(any(test, feature = "test-utils", desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
 use file_writes::*;
 use image_writes::*;
 use read::*;

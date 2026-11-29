@@ -15,7 +15,7 @@ use bae_store::DbError;
 /// or one whose `exact_from` is before its own sample, are a bug in their
 /// maker: they panic in the store's work, which fails the write and comes
 /// back as a bug.
-#[cfg(any(test, feature = "test-utils", desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
 pub(super) fn encode(points: &[ScrubPoint]) -> Vec<u8> {
     assert!(!points.is_empty(), "a segment with no scrub points stores no row");
     let mut blob = Vec::with_capacity(points.len() * 8);
@@ -40,14 +40,14 @@ pub(super) fn encode(points: &[ScrubPoint]) -> Vec<u8> {
 }
 
 /// How far `to` is past `from`, less one.
-#[cfg(any(test, feature = "test-utils", desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
 fn step(from: u64, to: u64, what: &str, points: &[ScrubPoint]) -> u64 {
     to.checked_sub(from)
         .and_then(|step| step.checked_sub(1))
         .unwrap_or_else(|| panic!("scrub points out of {what} order: {points:?}"))
 }
 
-#[cfg(any(test, feature = "test-utils", desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
 fn push_varint(blob: &mut Vec<u8>, mut value: u64) {
     loop {
         let low = (value & 0x7f) as u8;
