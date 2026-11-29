@@ -10,6 +10,8 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     /// What the library's screens tell the person: errors and how many
     /// tracks an add put in the queue.
     let messages: SessionMessages
+    /// The Settings and Pinning screens' reads and writes.
+    let settingsCalls: SettingsCalls
     /// What the library's screens do to the session itself.
     private var actions: SessionActions?
     /// Sign in again to the library's Dropbox or OneDrive, with the setup
@@ -65,6 +67,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         #else
         signInAgain = nil
         #endif
+        settingsCalls = SettingsCalls(handle: appHandle)
         super
             .init(
                 appHandle: appHandle,
@@ -94,6 +97,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         }
         return installSharedEnvironment(content)
             .environment(messages)
+            .environment(settingsCalls)
             .environment(\.sessionActions, actions)
     }
 }

@@ -114,7 +114,10 @@ does: the Albums, Artists and Composers views, the artist, composer, work
 and album pages, the Libraries screen, the mini player and Activity, with
 errors in alerts. The mini player's track opens the full player, which
 opens the queue and the Play on sheet, and the person's menu opens Add
-device's sheet, Playlists and History. The Activity sheet's sync failure
+device's sheet, Playlists and History. The person's menu, after a divider,
+and the library screen's More menu, after Libraries, open Settings and its
+pages (§9.5), and the Activity sheet's Pinning line opens the Pinning screen
+(§4.3). The Activity sheet's sync failure
 opens the Sync page, which shows the sync status and its fix, the cloud
 home with Replace key on S3, and the restore code with Show code, Copy and
 Print, and whose fixes reset, restore or remove the library as the Android
@@ -3047,11 +3050,17 @@ Other devices go on showing the release without playing it.
   for Transfers and indicates whether uploads, downloads or both are paused.
   A paused file keeps its place. Changes to the library still sync. Neither pause limits
   speed.
-- **Transfers on Android.** Settings lists Appearance, Library, Playback,
-  Transfers, Storage (§4.7) and About. Each opens its own page, in the
-  order of the Mac's settings. Transfers opens a page with Pin over
-  Wi-Fi only, the setting above, and Pins at once, how many files are pinned at a time. A phone
-  never uploads release files, so Android has no pause.
+- **Transfers on the phones.** Settings on Android and iOS lists Appearance,
+  Library, Playback, Transfers, Storage (§4.7) and About. Each opens its own
+  page, in the order of the Mac's settings, and its row says where the page
+  stands: the theme, tone and accent ("System · Midnight · Pink"), the
+  library's name and sync state, what Playback has on (Appendix C), how many
+  pins run at once ("3 pins at once"), how much this phone keeps ("2.1 GB on
+  this iPhone") and the version. Transfers opens a page with Pin over Wi-Fi
+  only, the setting above, and Pins at once, how many files are pinned at a
+  time. When the phone can't read whether Pin over Wi-Fi only is on, its row
+  says so in its place. A phone never uploads release files, so the phones
+  have no pause.
 
 **The Storage manager** lists every release with its album's title and
 credits, its media, its files' count and total size, whether it is uploaded,
@@ -3260,7 +3269,11 @@ nothing of it pinned, and its row sorts first, reading Error, with Could not pin
 same way, reported as one, and the queue goes on to the next. The queue's
 Retry queues every failed pin again, each in its place; a release's own Retry
 queues only that release's failed pin. The phones' Pinning screen offers Pause
-while the queue holds an entry, and Retry while an entry has failed. Each entry keeps its release's file count and total size from the write that queued it, so its row (on a Mac's transfer queues and Android's Pinning screen) still says *Release no longer in library* and "4 files · 120 MB" once the library has dropped the release and its files. While a release's pin waits, its
+while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, from 1 up to the limit,
+or up to the count chosen when that is higher, then a quiet heading that sums
+up the queue and what holds it back ("1 pinning · 2 queued to pin · Paused"),
+then each entry in the order queued. With nothing queued it says "Nothing to
+pin". Each entry keeps its release's file count and total size from the write that queued it, so its row (on a Mac's transfer queues and the phones' Pinning screen) still says *Release no longer in library* and "4 files · 120 MB" once the library has dropped the release and its files. While a release's pin waits, its
 storage band offers Cancel pinning in Pin's place, which takes the entry out of
 the queue and removes what it downloaded. A failed download shows on its
 release in Storage Manager, whose *Retry* queues the release's pin again; nothing retries it on its own. A read that fails, as a
@@ -3531,13 +3544,15 @@ reset or a restore in place starts it at 20 GB again.
 installations resets kept on this device, after asking; Storage shows it while
 one is here. The library stays as it is.
 
-Storage follows Transfers in Settings on both platforms. After the
+Storage follows Transfers in Settings on every platform. After the
 total and breakdown, Cache offers *Clear cache* and *Keep up to*.
 Pinned offers *Ask before unpinning* (Appendix C). While this device
 holds a copy from before a reset, *From before the reset* offers
-*Delete…* for *Old library* on a Mac or *Delete this data* on Android.
-The apps update the page as measurements change. On Android, a measurement
-failure replaces the page's contents with the error.
+*Delete…* for *Old library* on a Mac or *Delete this data* on Android and
+iOS; on iOS it asks in a confirmation dialog. The apps update the page as
+measurements change. Before the first measurement the phones' page shows
+nothing under its title. On Android and iOS, a measurement failure replaces
+the page's contents with the error, centred on iOS.
 
 **Edge cases.**
 
@@ -3980,7 +3995,7 @@ The same write records what the change changes in the device-local
 the role, the person, the device, or for an approval the person it lets in
 and the name the invite gave them. coven records what kind of change it is and
 how it ended, so the row holds neither. Each change shows, in a box titled
-**Changes from this Mac** on a Mac and **Changes from this device** on Android,
+**Changes from this Mac** on a Mac and **Changes from this device** on Android and iOS,
 where the change is: a rename under the library's name on the Library page, a
 role change on that person's page above their role, and removing a person or a
 device and approving a request on People and devices. Each place shows only its
@@ -4790,7 +4805,8 @@ Pinning line ends in Pause or Resume too, and opens the Pinning screen. With
 nothing to show it says everything is up to date. The panel doesn't offer *Retry
 now*: the Sync page's fix does.
 
-**The Sync page.** The Library page's *Sync* control opens Sync. The Sync page shows
+**The Sync page.** The Library page's *Sync* control opens Sync, on the
+Mac and Android; the iPhone's has no Sync page yet. The Sync page shows
 *Status*, the state in words, what happened, what to do, and the button
 that does it, in that order. The page leaves out anything the state does
 not have. For states listed below under waits or failures, *Last synced*
@@ -5902,7 +5918,7 @@ it has one.
 
 **Finding receivers.** Play on other devices is off by default: it browses the local network
 and serves audio from this machine. While on, devices are searched for only
-while the Play on picker or the Playback settings are open, and on Android the settings
+while the Play on picker or the Playback settings are open, and on the phones the settings
 count as open only while the app is on screen. The two share one search: the
 second to open joins it and keeps what it found, and it ends when the last of
 them closes or Play on other devices is turned off. Desktops, Android and iOS browse the network
@@ -5954,12 +5970,13 @@ them Convert to, which sets the format of tracks a receiver can't play as they
 are. Picking a receiver plays on it, as in the picker. While a receiver
 plays, its row says Playing in place of its kind. Each receiver's menu offers
 *Details…* and offers *Disconnect* for the one playing. Details opens a
-sheet on Android and a popover on macOS, titled with the receiver's name and
+sheet on the phones and a popover on macOS, titled with the receiver's name and
 showing its Type, its Model, left out when it states none, and its Address; it
 shows no status, since the row already says Playing. The picker shows each
 receiver once the same way, with no separate row for the connection under way, and
 keeps Disconnect on the row of the receiver playing, with no menu on any row.
-The picker reports that it is looking until it gets the first answers.
+The picker reports that it is looking until it gets the first answers, and
+the phones' Playback settings say "Looking for receivers…" until then.
 The search has no end state while the settings are open.
 
 A UPnP renderer is known by its UDN, so it stays the same entry when its
@@ -6482,10 +6499,14 @@ For an admin, **Ratings** follows with **Albums** and **Tracks** pop-ups,
 each offering *Stars*, *Heart* and *None*. The section says "Applies to
 everyone in this library". A member can read each system and the note without changing the system.
 
-On Android, **Library** in Settings opens the Library page. The page offers
+On Android and iOS, **Library** in Settings opens the Library page. The page offers
 **Name**, with *Rename* for an admin, **Sync**, with its state, and
-**People and devices**. A phone's library always has storage. Each item
-opens its page.
+**People and devices**. Rename opens a field under which "Everyone in the
+library sees this name." A phone's library always has storage; on iOS a
+library without it is a bug, reported, and the page says "Something went
+wrong". On Android each item opens its page. On iOS Sync and People and
+devices open nothing yet, and the More menu's Libraries switches libraries
+instead.
 
 On a phone, the library screen's More menu (⋮ on Android) offers
 **Libraries**, which lists each library on the device with its storage
@@ -7088,7 +7109,11 @@ then Accent. Each control shows the current value. The apps start with the
 System theme, Plum tone and Pink accent. Accent offers Blue, Orchid, Pink,
 Lime, Mint and Sky, in that order. Every locale uses the labels Theme, Tone
 and Accent and names each accent. The app uses Pink when it cannot find the
-stored accent. On the Mac, Theme and Tone are pop-up buttons. Changing the
+stored accent. On the Mac, Theme and Tone are pop-up buttons; on the
+phones each opens a screen of checked rows, which stays open after a
+choice. On the phones, Settings' Playback row names what is on, "Pauses
+between sides · Restores on launch", or says "Off". iOS's About page shows
+the logo at 96 points over the version. Changing the
 app's Accent leaves system controls such as the menu bar and the save
 panel's Format pop-up as they were.
 On the Mac, VoiceOver reads the accent swatches as a radio group named

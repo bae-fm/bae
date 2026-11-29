@@ -1,0 +1,26 @@
+import BaeKit
+import SwiftUI
+
+/// About: bae's logo, 96 points wide, over the version installed.
+struct AboutScreen: View {
+    let back: Text
+
+    /// The logo's width, as the board draws it.
+    private static var logo: CGFloat { 96 }
+
+    var body: some View {
+        IosScreen(Text("About"), back: back) {
+            ScrollView {
+                Logo(size: Self.logo, bob: false, glow: false)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, ThemeSpace.page)
+                    .padding(.bottom, ThemeSpace.edge)
+                IosSection {
+                    IosList {
+                        IosRow(Text("Version"), value: Text(verbatim: AppVersion.shown))
+                    }
+                }
+            }
+        }
+    }
+}

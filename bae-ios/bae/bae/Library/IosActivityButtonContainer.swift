@@ -57,7 +57,8 @@ struct IosActivityButtonContainer: View {
 
 /// The Activity sheet's problems and transfers. A tap on a problem closes
 /// the sheet and opens an alert with its causes. Sync's own failure offers
-/// Open sync settings, which closes the sheet and opens the Sync page.
+/// Open sync settings, which closes the sheet and opens the Sync page, and a
+/// tap on the pinning line closes it and opens the Pinning screen.
 private struct ActivitySheetContent: View {
     @Binding
     var dismissed: Set<ActivityProblemID>
@@ -166,18 +167,25 @@ private struct ActivitySheetContent: View {
             )
         }
         if let pins = activity.pins {
-            IosTransferLine(
-                label: localizedCoreString("core.activity.pinning"),
-                progress: .counted(
-                    count: pins.wait?.text ?? pins.batch.text,
-                    bar: store.bar(.pins),
-                    pause: IosTransferPause(paused: pins.paused) {
-                        messages.perform("set downloads paused") {
-                            try await downloads.setDownloadsPaused(!pins.paused)
+            Button {
+                close()
+                open(.pinning)
+            } label: {
+                IosTransferLine(
+                    label: localizedCoreString("core.activity.pinning"),
+                    progress: .counted(
+                        count: pins.wait?.text ?? pins.batch.text,
+                        bar: store.bar(.pins),
+                        pause: IosTransferPause(paused: pins.paused) {
+                            messages.perform("set downloads paused") {
+                                try await downloads.setDownloadsPaused(!pins.paused)
+                            }
                         }
-                    }
+                    )
                 )
-            )
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
         }
     }
 }

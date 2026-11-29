@@ -56,6 +56,9 @@ struct LibraryOpenScreen: View {
         case .playlists: PlaylistsScreenContainer(back: back)
         case .playlist(let id): PlaylistPageContainer(playlistId: id, back: back)
         case .sync: SyncScreen(back: back)
+        case .settings: SettingsScreen(back: back)
+        case .settingsPage(let page): SettingsPageScreen(page: page, back: back)
+        case .pinning: DownloadsScreen(back: back)
         }
     }
 

@@ -44,6 +44,7 @@ struct BaeApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(holder: holder)
+                .appAppearance()
         }
     }
 

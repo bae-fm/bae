@@ -180,7 +180,8 @@ public struct MacAccentPicker: View {
 }
 
 extension AppearanceMode {
-    var title: String {
+    /// The words Settings names this choice by.
+    public var title: String {
         switch self {
         case .system:
             String(localized: "System", table: "Appearance", bundle: .module)
@@ -193,7 +194,8 @@ extension AppearanceMode {
 }
 
 extension SurfaceTone {
-    var title: String {
+    /// The words Settings names this choice by.
+    public var title: String {
         switch self {
         case .neutral:
             String(localized: "Neutral", table: "Appearance", bundle: .module)
@@ -212,7 +214,8 @@ extension SurfaceTone {
 }
 
 extension AccentChoice {
-    var title: String {
+    /// The words Settings names this choice by.
+    public var title: String {
         switch self {
         case .blue:
             String(localized: "Blue", table: "Appearance", bundle: .module)

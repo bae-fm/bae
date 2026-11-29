@@ -57,7 +57,8 @@ struct IosLibraryScreenContainer: View {
 }
 
 /// The library screen's More menu: the view's sort fields under Sort by,
-/// Descending, Group by artist on Albums, Shuffle library, and Libraries.
+/// Descending, Group by artist on Albums, Shuffle library, Libraries and
+/// Settings.
 private struct LibraryMoreMenu: View {
     @Bindable
     var browse: LibraryBrowse
@@ -88,6 +89,9 @@ private struct LibraryMoreMenu: View {
         }
         Button("Libraries") {
             open(.libraries)
+        }
+        Button("Settings") {
+            open(.settings)
         }
     }
 
@@ -127,7 +131,7 @@ private struct LibraryMoreMenu: View {
 
 /// The person's picture at the end of the library screen's bar, or their
 /// initials while they have none, which opens the person's menu: Add
-/// device, then Playlists and History.
+/// device, then Playlists and History, then Settings after a divider.
 /// Nothing until the library reads who they are.
 private struct PersonPictureContainer: View {
     let addDevice: AddDevicePairing
@@ -151,6 +155,10 @@ private struct PersonPictureContainer: View {
                 }
                 Button("History") {
                     open(.history)
+                }
+                Divider()
+                Button("Settings") {
+                    open(.settings)
                 }
             }
         }
