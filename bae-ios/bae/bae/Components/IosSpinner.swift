@@ -3,7 +3,8 @@ import SwiftUI
 
 /// A wait with no known length, as UIActivityIndicatorView draws it: the
 /// system's spokes in secondary text, and the words of the wait beside it
-/// when there are any.
+/// when there are any. VoiceOver names the spokes by those words, or Loading
+/// when there are none.
 struct IosSpinner: View {
     private let label: Text?
 
@@ -16,6 +17,7 @@ struct IosSpinner: View {
             ProgressView()
                 .progressViewStyle(.circular)
                 .tint(Theme.textSecondary)
+                .accessibilityLabel(label ?? Text("Loading"))
             if let label {
                 label
                     .themeText(.detail)
