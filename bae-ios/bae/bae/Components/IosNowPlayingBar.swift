@@ -12,10 +12,46 @@ enum IosNowPlayingBarTrack {
 
 extension View {
     /// The mini player placed over the foot of a screen, inset from its
-    /// sides and foot as the boards place an `IosNowPlayingBar`.
+    /// sides and foot as the boards place an `IosNowPlayingBar`, and gone
+    /// while the keyboard is open, which covers the foot.
     func iosMiniPlayerPlacement() -> some View {
-        padding(.horizontal, ThemeSpace.related)
-            .padding(.bottom, ThemeSpace.related)
+        modifier(IosMiniPlayerPlacement())
+    }
+}
+
+/// Places the mini player, and drops it while the keyboard is open: the
+/// screen's foot inset would otherwise lift it above the keyboard, where the
+/// boards and the Android app leave it under the keyboard.
+private struct IosMiniPlayerPlacement: ViewModifier {
+    @State
+    private var isKeyboardOpen = false
+
+    func body(content: Content) -> some View {
+        VStack(spacing: 0) {
+            if !isKeyboardOpen {
+                content
+                    .padding(.horizontal, ThemeSpace.related)
+                    .padding(.bottom, ThemeSpace.related)
+            }
+            // Listens while the bar is gone: a view with no content may
+            // never receive the notification that the keyboard closed.
+            Color.clear.frame(width: 0, height: 0)
+                .onReceive(
+                    NotificationCenter.default.publisher(
+                        for: UIResponder.keyboardWillShowNotification
+                    )
+                ) { _ in
+                    isKeyboardOpen = true
+                }
+                .onReceive(
+                    NotificationCenter.default.publisher(
+                        for: UIResponder.keyboardWillHideNotification
+                    )
+                ) { _ in
+                    isKeyboardOpen = false
+                }
+                .accessibilityHidden(true)
+        }
     }
 }
 
