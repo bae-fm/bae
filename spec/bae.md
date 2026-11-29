@@ -3948,10 +3948,10 @@ joins someone's library, and the person's own restore code adds this device to
 theirs. A phone that holds libraries lists them under **Your libraries**,
 ending in **Add library**, which opens a sheet with **Scan code** and **Enter
 code** in place of the buttons, each library opening on a tap, with a More menu (⋮ on Android, ⋯ on iOS) holding
-**Details…** for a library that opens, and **Remove…** (§6.4); a library whose name the phone cannot read has a **Remove…** button on its row in place of the menu. **Details…** shows, in a sheet, the library's sync
+**Details…** for a library that opens, and **Remove…** (§6.4); a library whose name the phone cannot read has a **Remove…** button on its row in place of the menu. On iOS, VoiceOver names each row's More button by the row's library, such as *Options for Home music*. **Details…** shows, in a sheet, the library's sync
 status as this phone last knew it (as on a Mac, below), when it last synced, and
 its provider, account and folder. The Sync page offers *Open in browser*.
-If the phone holds saved restore codes, it lists them after the libraries.
+If the phone holds saved restore codes, it lists them after the libraries. On iOS, VoiceOver names each code's More button by the code's row title in the same way.
 A Mac lists its libraries the same
 way under **Your libraries**: a click on one opens it, and its ⋯ button, or a
 right click, holds **Remove…**, or **Delete…** for one never synced. A

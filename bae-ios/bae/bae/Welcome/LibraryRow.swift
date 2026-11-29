@@ -11,7 +11,7 @@ struct LibraryRowActions {
 /// One library on this iPhone, where the welcome and the Libraries screen
 /// list them: its name, and under it `subtitle` or, in red, why it doesn't
 /// open, with its More menu of Details…, for a library that opens, and
-/// Remove…; a library whose name can't be read has Remove… alone, a button
+/// Remove…, which VoiceOver names by the library; a library whose name can't be read has Remove… alone, a button
 /// at the row's end. A tap runs `press`. While counting or removing opens
 /// the library, the step the open runs shows under the name, then the
 /// steps the removal runs, with a spinner in place of the menu; `off` dims
@@ -43,7 +43,7 @@ struct LibraryRow: View {
                     }
                 }
                 else {
-                    IosMoreMenu {
+                    IosMoreMenu(label: Text("Options for \(library.title)")) {
                         if library.isOpenable {
                             Button {
                                 actions.onDetails(library)

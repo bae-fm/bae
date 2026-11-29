@@ -329,7 +329,8 @@ private struct SavedCodesSection: View {
 
 /// One saved restore code: a readable code shows the library's name over
 /// its provider and account, and restores on a tap; one bae can't read says
-/// why, with its library id. Both end in a More menu holding Delete….
+/// why, with its library id. Both end in a More menu holding Delete…,
+/// which VoiceOver names by the row's title.
 private struct SavedCodeRow: View {
     let entry: SavedRestoreEntry
     let off: Bool
@@ -343,7 +344,7 @@ private struct SavedCodeRow: View {
             press: press,
             off: off
         ) {
-            IosMoreMenu {
+            IosMoreMenu(label: Text("Options for \(title)")) {
                 Button(action: onDelete) {
                     Text("Delete…")
                 }
