@@ -1,3 +1,4 @@
+import BaeKit
 import SwiftUI
 
 @testable import baeViews
@@ -7,10 +8,14 @@ extension ShotScene {
     static let iosRecordLinksScenes: [ShotScene] = [
         component("ios.component.record-links.default") {
             IosRecordLinks(
-                ["MusicBrainz", "Discogs", "Wikidata"]
-                    .map { name in
-                        IosRecordLink(name: name, address: "https://example.com/\(name)")
-                    }
+                [
+                    BridgeReleaseRecord(
+                        catalog: .musicBrainz,
+                        url: "https://example.com/musicbrainz"
+                    ),
+                    BridgeReleaseRecord(catalog: .discogs, url: "https://example.com/discogs"),
+                    BridgeReleaseRecord(catalog: .wikidata, url: "https://example.com/wikidata"),
+                ]
             ) { _ in }
         }
     ]

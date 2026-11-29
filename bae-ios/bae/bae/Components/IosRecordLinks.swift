@@ -1,37 +1,30 @@
 import BaeKit
 import SwiftUI
 
-/// One catalog that describes a release: its name and its page's address.
-struct IosRecordLink: Identifiable {
-    let name: String
-    let address: String
-
-    var id: String { address }
-}
-
 /// Every catalog that describes a release, under the header: a wrapped row of
-/// tinted buttons, in the order core lists them; a tap runs `open` with the
-/// catalog's link.
+/// tinted buttons, each named for its catalog, in the order core lists them;
+/// a tap runs `open` with the catalog's record.
 struct IosRecordLinks: View {
-    private let records: [IosRecordLink]
-    private let open: (IosRecordLink) -> Void
+    private let records: [BridgeReleaseRecord]
+    private let open: (BridgeReleaseRecord) -> Void
 
-    init(_ records: [IosRecordLink], open: @escaping (IosRecordLink) -> Void) {
+    init(_ records: [BridgeReleaseRecord], open: @escaping (BridgeReleaseRecord) -> Void) {
         self.records = records
         self.open = open
     }
 
     var body: some View {
         FlowLayout(spacing: ThemeSpace.related) {
-            ForEach(records) { record in
+            ForEach(records, id: \.url) { record in
+                let name = bridgeCatalogName(catalog: record.catalog)
                 IosButton(
-                    Text(verbatim: record.name) + Text(verbatim: " ")
+                    Text(verbatim: name) + Text(verbatim: " ")
                         + Text(Image(systemName: "arrow.up.right")),
                     kind: .tinted
                 ) {
                     open(record)
                 }
-                .accessibilityLabel(Text(verbatim: record.name))
+                .accessibilityLabel(Text(verbatim: name))
                 .accessibilityAddTraits(.isLink)
             }
         }

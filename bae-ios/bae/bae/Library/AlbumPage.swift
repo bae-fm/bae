@@ -62,12 +62,7 @@ struct AlbumPage: View {
                 }
             }
             if shown.hasRecords {
-                IosRecordLinks(
-                    shown.records.map {
-                        IosRecordLink(name: bridgeCatalogName(catalog: $0.catalog), address: $0.url)
-                    },
-                    open: openRecord
-                )
+                IosRecordLinks(shown.records, open: openRecord)
             }
             if shown.showsTransferLines {
                 ReleaseTransferLines(release: shown)
@@ -126,11 +121,11 @@ struct AlbumPage: View {
     /// Open a catalog's page in the browser. Core gives each record its
     /// page's address, so one that does not parse is a bug: bae reports it
     /// and shows it.
-    private func openRecord(_ record: IosRecordLink) {
-        guard let url = URL(string: record.address) else {
+    private func openRecord(_ record: BridgeReleaseRecord) {
+        guard let url = URL(string: record.url) else {
             let bug = logger.reportBug(
-                operation: "open the \(record.name) page",
-                detail: "the record's page is not an address: \(record.address)",
+                operation: "open the \(bridgeCatalogName(catalog: record.catalog)) page",
+                detail: "the record's page is not an address: \(record.url)",
                 to: bugReports
             )
             messages.show(bug)
