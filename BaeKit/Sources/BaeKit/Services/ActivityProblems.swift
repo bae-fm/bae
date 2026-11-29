@@ -1,20 +1,20 @@
-import BaeKit
-
-/// Which problems the Activity panel lists and which of them the person has
-/// dismissed: the app's own, then a failure to read sync's state, then sync's
-/// failure, then the Subsonic server not running. A dismissed problem stays out of the panel and the button's
-/// warning while it stays listed.
-struct ActivityProblems: Equatable {
+/// Which problems the Activity panel or sheet lists and which of them the
+/// person has dismissed: the app's own, then a failure to read sync's state,
+/// then sync's failure, then the Subsonic server not running. A dismissed
+/// problem stays out of the list and the button's warning while it stays
+/// listed.
+public struct ActivityProblems: Equatable {
     /// Every problem listed, in the panel's order.
-    let listed: [ActivityProblemID]
+    public let listed: [ActivityProblemID]
     /// The listed problems the person hasn't dismissed.
-    let shown: [ActivityProblemID]
+    public let shown: [ActivityProblemID]
 
-    init(
+    /// `subsonic` is nil on a device that runs no Subsonic server.
+    public init(
         app: [AppProblem],
         activity: BridgeSyncActivity?,
         error: DisplayError?,
-        subsonic: BridgeSubsonicStatus,
+        subsonic: BridgeSubsonicStatus?,
         dismissed: Set<ActivityProblemID>
     ) {
         var listed = app.map(\.id)
@@ -24,14 +24,14 @@ struct ActivityProblems: Equatable {
         if activity?.failure.flatMap({ DisplayError($0) }) != nil {
             listed.append(.syncFailure)
         }
-        if case .notRunning = subsonic {
+        if case .notRunning? = subsonic {
             listed.append(.subsonicNotRunning)
         }
         self.listed = listed
         shown = listed.filter { !dismissed.contains($0) }
     }
 
-    var needsAttention: Bool {
+    public var needsAttention: Bool {
         !shown.isEmpty
     }
 }

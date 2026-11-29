@@ -16,12 +16,6 @@ struct IosActivityButtonContainer: View {
     private var isSheetShown = false
 
     var body: some View {
-        let problems = ActivityProblems(
-            app: launchProblems.problems,
-            activity: store.activity,
-            readFailed: store.error != nil,
-            dismissed: dismissed
-        )
         Group {
             if let state = state(problems) {
                 IosActivityButton(state) {
@@ -35,8 +29,6 @@ struct IosActivityButtonContainer: View {
                 end: .done
             ) {
                 ActivitySheetContent(
-                    problems: problems,
-                    app: launchProblems.problems,
                     dismissed: $dismissed,
                     close: { isSheetShown = false }
                 )
@@ -45,11 +37,21 @@ struct IosActivityButtonContainer: View {
         }
     }
 
+    private var problems: ActivityProblems {
+        ActivityProblems(
+            app: launchProblems.problems,
+            activity: store.activity,
+            error: store.error,
+            subsonic: nil,
+            dismissed: dismissed
+        )
+    }
+
     /// The button's look: the warning mark while a problem needs the person,
     /// a spinner while bytes move, pause while a queue is held; no button
     /// with nothing moving, held or wrong.
     private func state(_ problems: ActivityProblems) -> IosActivityState? {
-        if !problems.shown.isEmpty { return .attention }
+        if problems.needsAttention { return .attention }
         guard let activity = store.activity else { return nil }
         if activity.moving { return .moving }
         if activity.held { return .paused }
@@ -57,42 +59,17 @@ struct IosActivityButtonContainer: View {
     }
 }
 
-/// Which problems the Activity sheet lists and which of them the person
-/// hasn't dismissed: the app's own, then a failure to read sync's state, then
-/// sync's failure.
-struct ActivityProblems {
-    /// The listed problems the person hasn't dismissed, in the sheet's
-    /// order.
-    let shown: [ActivityProblemID]
-
-    init(
-        app: [AppProblem],
-        activity: BridgeSyncActivity?,
-        readFailed: Bool,
-        dismissed: Set<ActivityProblemID>
-    ) {
-        var listed = app.map(\.id)
-        if readFailed {
-            listed.append(.syncStatusUnread)
-        }
-        if activity?.failure.flatMap({ DisplayError($0) }) != nil {
-            listed.append(.syncFailure)
-        }
-        shown = listed.filter { !dismissed.contains($0) }
-    }
-}
-
 /// The Activity sheet's problems and transfers. A tap on a problem closes
 /// the sheet and opens an alert with its causes.
 private struct ActivitySheetContent: View {
-    let problems: ActivityProblems
-    let app: [AppProblem]
     @Binding
     var dismissed: Set<ActivityProblemID>
     let close: () -> Void
 
     @Environment(SyncActivityStore.self)
     private var store
+    @Environment(\.launchProblems)
+    private var launchProblems
     @Environment(SessionMessages.self)
     private var messages
     @Environment(Sync.self)
@@ -101,6 +78,13 @@ private struct ActivitySheetContent: View {
     private var downloads
 
     var body: some View {
+        let problems = ActivityProblems(
+            app: launchProblems.problems,
+            activity: store.activity,
+            error: store.error,
+            subsonic: nil,
+            dismissed: dismissed
+        )
         IosActivity {
             ForEach(problems.shown, id: \.self) { id in
                 if let problem = problem(id) {
@@ -130,7 +114,7 @@ private struct ActivitySheetContent: View {
     private func problem(_ id: ActivityProblemID) -> AppProblem? {
         switch id {
         case .signInSettings, .libraryLoad:
-            return app.first { $0.id == id }
+            return launchProblems.problems.first { $0.id == id }
         case .syncStatusUnread:
             return store.error.map {
                 AppProblem(
