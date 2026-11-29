@@ -75,6 +75,9 @@ struct IosAlbumHeader<Actions: View>: View {
                         Text("Not on this device")
                             .themeText(.body)
                             .foregroundStyle(Theme.textSecondary)
+                            // The button's hit area starts above the words,
+                            // which VoiceOver still reads first.
+                            .accessibilitySortPriority(1)
                         Button(action: unplayable) {
                             Image(systemName: "info.circle")
                                 .themeIcon(.medium)
@@ -88,6 +91,7 @@ struct IosAlbumHeader<Actions: View>: View {
                         .foregroundStyle(Theme.accent)
                         .accessibilityLabel(Text("Show where it is"))
                     }
+                    .accessibilityElement(children: .contain)
                 }
                 else {
                     HStack(spacing: ThemeSpace.related) { actions }
