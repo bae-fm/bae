@@ -1,0 +1,25 @@
+/* The release picker, the pin control, the upload line and the catalog links under the album's head: 16 points in from the screen's edges. */
+.bae-i-relpick { padding: 0 var(--space-edge) var(--space-group); }
+.bae-i-pin { display: flex; flex-direction: column; gap: var(--space-compact); padding: 0 var(--space-edge) var(--space-group); text-align: start; }
+.bae-i-pin-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-related); }
+.bae-i-pin-words { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-reclinks { display: flex; flex-wrap: wrap; gap: var(--space-related); padding: 0 var(--space-edge) var(--space-group); }
+
+/* The credits, the audio and the files at the foot of the album page: each line 16 points in, the name or role at the start and the rest at the end. */
+.bae-i-credit, .bae-i-relfiles-row { position: relative; display: flex; justify-content: space-between; gap: var(--space-group); padding: var(--space-related) var(--space-edge); text-align: start; }
+.bae-i-credit-names { text-align: end; }
+.bae-i-relfiles-row + .bae-i-relfiles-row::before { content: ""; position: absolute; top: 0; left: var(--space-edge); right: 0; height: 1px; background: var(--hairline); }
+.bae-i-relfiles-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bae-i-relfiles-kind { flex: none; white-space: nowrap; }
+.bae-i-albumaudio { padding: var(--space-related) var(--space-edge) var(--space-section); color: var(--text-tertiary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+
+/* The gallery: the image centred on the backdrop in the stage's text colours, Close at the top end on the scrim, the caption at the foot. */
+.bae-i-lightbox { align-items: center; justify-content: center; background: var(--backdrop); color: var(--on-fill); }
+.bae-i-lightbox-close { position: absolute; top: var(--size-hit-target-ios); right: var(--space-edge); width: var(--size-hit-target-ios); height: var(--size-hit-target-ios); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; border-radius: 999px; background: var(--scrim); color: var(--on-fill); cursor: pointer; }
+.bae-i-lightbox-wait { display: flex; flex-direction: column; align-items: center; gap: var(--space-group); }
+.bae-i-lightbox-secondary { color: var(--on-fill-secondary); }
+.bae-i-lightbox-caption { position: absolute; left: 0; right: 0; bottom: 0; padding: var(--space-group) var(--space-edge) calc(var(--space-section) + var(--space-field-inset)); text-align: center; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+
+/* The playlist's head: the owner's picture beside their name in secondary text, and the sharing glyph after the facts. */
+.bae-i-plhead-owner { display: flex; align-items: center; gap: var(--space-compact); color: var(--text-secondary); }
+.bae-i-plhead-sharing { display: inline-flex; vertical-align: middle; margin-left: var(--space-compact); }

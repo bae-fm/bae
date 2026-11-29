@@ -1279,10 +1279,18 @@
       },
       {
         "name": "Album page",
-        "about": "The album page's centred head and its track rows.",
+        "about": "The album page: its head and track rows, the release picker, pin control, upload line and catalog links under the head, the credits, audio and files at its foot, and the gallery.",
         "components": [
           "IosAlbumHeader",
-          "IosTrackRow"
+          "IosTrackRow",
+          "IosReleasePicker",
+          "IosPinControl",
+          "IosUploadLine",
+          "IosRecordLinks",
+          "IosAlbumCredits",
+          "IosAlbumAudio",
+          "IosReleaseFiles",
+          "IosLightbox"
         ]
       },
       {
@@ -1306,6 +1314,13 @@
           "IosPinningScreen",
           "IosPinsAtOnce",
           "IosPinningRow"
+        ]
+      },
+      {
+        "name": "Playlists",
+        "about": "A playlist's page: its head over its tracks, which are library rows with More.",
+        "components": [
+          "IosPlaylistHeader"
         ]
       },
       {

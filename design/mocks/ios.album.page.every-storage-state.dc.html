@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Album: every storage state</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 402px; min-height: 1000px; box-sizing: border-box; padding: 0 0 var(--space-edge); background: var(--background); color: var(--text-primary); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans)"><x-import component-from-global-scope="Bae.IosListHeading" title="Pin"></x-import><div style="padding: 0 var(--space-edge) var(--space-compact); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans)">Queued to pin</div><x-import component-from-global-scope="Bae.IosPinControl" state="queued"></x-import><div style="padding: 0 var(--space-edge) var(--space-compact); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans)">Pinning</div><x-import component-from-global-scope="Bae.IosPinControl" state="downloading"></x-import><div style="padding: 0 var(--space-edge) var(--space-compact); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans)">Could not pin</div><x-import component-from-global-scope="Bae.IosPinControl" state="failed"></x-import><x-import component-from-global-scope="Bae.IosListHeading" title="Upload"></x-import><div style="padding: 0 var(--space-edge) var(--space-compact); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans)">Queued to upload</div><x-import component-from-global-scope="Bae.IosUploadLine"></x-import><div style="padding: 0 var(--space-edge) var(--space-compact); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans)">Held by a missing original</div><x-import component-from-global-scope="Bae.IosUploadLine" missing="01 Harbor Lights.flac"></x-import></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

@@ -25,4 +25,7 @@
 
 /* A queue row lifted to move: raised over the rows on the elevated fill, with no hairline. */
 .bae-i-librow-dragging { z-index: 1; background: var(--elevated); box-shadow: 0 8px 24px var(--shadow); }
+
+/* A row with More: the button takes the row's end, with no padding after it. */
+.bae-i-librow:has(> .bae-i-librow-more) { padding-right: 0; }
 .bae-i-librow-dragging::before, .bae-i-librow-dragging + .bae-i-librow::before, .sc-host-x:has(> .bae-i-librow-dragging) + .sc-host-x > .bae-i-librow::before { display: none; }

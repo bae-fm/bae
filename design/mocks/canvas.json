@@ -56,7 +56,7 @@
    "title": "Delete this album?",
    "w": 412,
    "x": 492,
-   "y": 3136
+   "y": 4532
   },
   "android.album.unpin.dc.html": {
    "h": 916,
@@ -64,7 +64,7 @@
    "title": "Unpin, asking first",
    "w": 412,
    "x": 3492,
-   "y": 3136
+   "y": 4532
   },
   "android.album.delete.failed.dc.html": {
    "h": 916,
@@ -72,7 +72,7 @@
    "title": "Delete failed",
    "w": 412,
    "x": 984,
-   "y": 3136
+   "y": 4532
   },
   "android.album.gallery.dc.html": {
    "h": 916,
@@ -80,7 +80,7 @@
    "title": "The gallery",
    "w": 412,
    "x": 1476,
-   "y": 3136
+   "y": 4532
   },
   "android.album.gallery.loading.dc.html": {
    "h": 916,
@@ -88,7 +88,7 @@
    "title": "The gallery, loading",
    "w": 412,
    "x": 1968,
-   "y": 3136
+   "y": 4532
   },
   "android.album.gallery.zoom-failed.dc.html": {
    "h": 916,
@@ -96,7 +96,7 @@
    "title": "The gallery, zoom failed",
    "w": 412,
    "x": 2460,
-   "y": 3136
+   "y": 4532
   },
   "android.album.menu.dc.html": {
    "h": 916,
@@ -104,7 +104,7 @@
    "title": "Album options",
    "w": 412,
    "x": 0,
-   "y": 3136
+   "y": 4532
   },
   "android.album.rate.dc.html": {
    "h": 916,
@@ -112,7 +112,7 @@
    "title": "Album: Rate",
    "w": 412,
    "x": 3984,
-   "y": 3136
+   "y": 4532
   },
   "mac.album.change-cover.dc.html": {
    "h": 1020,
@@ -120,7 +120,7 @@
    "title": "MacOS: Change cover",
    "w": 1200,
    "x": 7680,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.change-cover.no-linked-release.dc.html": {
    "h": 1020,
@@ -128,7 +128,7 @@
    "title": "MacOS: Change cover, no linked release",
    "w": 1200,
    "x": 8960,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.delete-album.dc.html": {
    "h": 1020,
@@ -136,7 +136,7 @@
    "title": "MacOS: Delete Album\u2026",
    "w": 1200,
    "x": 5120,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.delete-release.dc.html": {
    "h": 1020,
@@ -144,7 +144,7 @@
    "title": "MacOS: Delete Release",
    "w": 1200,
    "x": 6400,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.edit.dc.html": {
    "h": 1100,
@@ -152,7 +152,7 @@
    "title": "MacOS: Edit\u2026",
    "w": 1200,
    "x": 0,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.lightbox.dc.html": {
    "h": 1020,
@@ -160,7 +160,7 @@
    "title": "MacOS: the cover in the lightbox",
    "w": 1200,
    "x": 10240,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.lightbox.failed.dc.html": {
    "h": 1020,
@@ -168,7 +168,7 @@
    "title": "MacOS: lightbox, image failed",
    "w": 1200,
    "x": 11520,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.lightbox.zoom-failed.dc.html": {
    "h": 1020,
@@ -176,7 +176,7 @@
    "title": "MacOS: lightbox, zoom failed",
    "w": 1200,
    "x": 12800,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.save-as.dc.html": {
    "h": 1020,
@@ -184,7 +184,7 @@
    "title": "MacOS: Save as\u2026 on a track",
    "w": 1200,
    "x": 14620,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.storage.dc.html": {
    "h": 1020,
@@ -192,7 +192,7 @@
    "title": "MacOS: Storage\u2026",
    "w": 1200,
    "x": 1280,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.storage.on-another-mac.dc.html": {
    "h": 1020,
@@ -200,7 +200,7 @@
    "title": "MacOS: Storage\u2026, on another Mac",
    "w": 1200,
    "x": 3840,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.storage.uploading.dc.html": {
    "h": 1020,
@@ -208,7 +208,7 @@
    "title": "MacOS: Storage\u2026, uploading",
    "w": 1200,
    "x": 2560,
-   "y": 4532
+   "y": 7324
   },
   "android.settings.appearance.dc.html": {
    "h": 916,
@@ -456,7 +456,7 @@
    "title": "Who did what, and the works",
    "w": 412,
    "x": 1280,
-   "y": 7412
+   "y": 11600
   },
   "android.album.links-and-files.dc.html": {
    "h": 1160,
@@ -464,7 +464,7 @@
    "title": "Catalog links and the release\u2019s files",
    "w": 412,
    "x": 0,
-   "y": 8952
+   "y": 14536
   },
   "android.settings.playback.loudness.dc.html": {
    "h": 916,
@@ -496,7 +496,7 @@
    "title": "Set as primary release",
    "w": 412,
    "x": 492,
-   "y": 8952
+   "y": 14536
   },
   "android.album.rating.dc.html": {
    "h": 916,
@@ -504,7 +504,7 @@
    "title": "Rating an album",
    "w": 412,
    "x": 2560,
-   "y": 6012
+   "y": 8804
   },
   "android.storage.releases.dc.html": {
    "h": 916,
@@ -528,7 +528,7 @@
    "title": "Who did what, and the works, on the album",
    "w": 1200,
    "x": 0,
-   "y": 7412
+   "y": 11600
   },
   "mac.settings.playback.loudness.dc.html": {
    "h": 600,
@@ -568,7 +568,7 @@
    "title": "A track\u2019s menu, Rate",
    "w": 1200,
    "x": 1280,
-   "y": 6012
+   "y": 8804
   },
   "mac.album.rating.dc.html": {
    "h": 1020,
@@ -576,7 +576,7 @@
    "title": "Rating an album and its tracks",
    "w": 1200,
    "x": 0,
-   "y": 6012
+   "y": 8804
   },
   "mac.playback.queue.these-tracks.dc.html": {
    "h": 760,
@@ -1016,7 +1016,7 @@
    "title": "MacOS: the album menu",
    "w": 1200,
    "x": 1280,
-   "y": 1656
+   "y": 3052
   },
   "mac.library.albums.album-open.dc.html": {
    "h": 1020,
@@ -1032,7 +1032,7 @@
    "title": "MacOS: album with two releases, on another Mac",
    "w": 1200,
    "x": 0,
-   "y": 1656
+   "y": 3052
   },
   "mac.library.albums.dc.html": {
    "h": 760,
@@ -2560,7 +2560,7 @@
    "title": "MacOS: no matches",
    "w": 1200,
    "x": 1280,
-   "y": 1636
+   "y": 3032
   },
   "mac.search.results.dc.html": {
    "h": 760,
@@ -2568,7 +2568,7 @@
    "title": "MacOS: results",
    "w": 1200,
    "x": 0,
-   "y": 1636
+   "y": 3032
   },
   "mac.settings.automation.off.dc.html": {
    "h": 600,
@@ -2976,7 +2976,7 @@
    "title": "MacOS: Storage\u2026: every state",
    "w": 1452,
    "x": 15900,
-   "y": 4532
+   "y": 7324
   },
   "mac.album.storage.unpin.dc.html": {
    "h": 1020,
@@ -2984,7 +2984,7 @@
    "title": "MacOS: Unpin, asking first",
    "w": 1200,
    "x": 17432,
-   "y": 4532
+   "y": 7324
   },
   "android.album.page.every-storage-state.dc.html": {
    "h": 1000,
@@ -3352,7 +3352,7 @@
    "title": "MacOS: Save as\u2026 on a track, its Format menu",
    "w": 1200,
    "x": 12800,
-   "y": 5612
+   "y": 8404
   },
   "mac.album.save-as.edit-formats.dc.html": {
    "h": 1020,
@@ -3728,7 +3728,7 @@
    "title": "New playlist: for everyone",
    "w": 1200,
    "x": 0,
-   "y": 1660
+   "y": 3056
   },
   "android.playlists.new-playlist.dc.html": {
    "h": 916,
@@ -3736,7 +3736,7 @@
    "title": "New playlist",
    "w": 412,
    "x": 1296,
-   "y": 1660
+   "y": 3056
   },
   "android.playlists.menu.dc.html": {
    "h": 916,
@@ -3744,7 +3744,7 @@
    "title": "A playlist\u2019s options",
    "w": 412,
    "x": 1804,
-   "y": 1660
+   "y": 3056
   },
   "android.playlists.edit.dc.html": {
    "h": 916,
@@ -3752,7 +3752,7 @@
    "title": "Edit playlist",
    "w": 412,
    "x": 2312,
-   "y": 1660
+   "y": 3056
   },
   "android.playlists.delete.dc.html": {
    "h": 916,
@@ -3760,7 +3760,7 @@
    "title": "Delete a playlist",
    "w": 412,
    "x": 2820,
-   "y": 1660
+   "y": 3056
   },
   "android.playlists.track-menu.dc.html": {
    "h": 916,
@@ -3768,7 +3768,7 @@
    "title": "A playlist\u2019s track menu",
    "w": 412,
    "x": 3328,
-   "y": 1660
+   "y": 3056
   },
   "android.playlists.reordering.dc.html": {
    "h": 916,
@@ -3776,7 +3776,7 @@
    "title": "Reordering a playlist",
    "w": 412,
    "x": 3836,
-   "y": 1660
+   "y": 3056
   },
   "android.playlists.add-to-playlist.dc.html": {
    "h": 916,
@@ -3784,7 +3784,7 @@
    "title": "Add a track to a playlist",
    "w": 412,
    "x": 4344,
-   "y": 1660
+   "y": 3056
   },
   "mac.playlists.options.dc.html": {
    "h": 760,
@@ -3792,7 +3792,7 @@
    "title": "A playlist\u2019s options",
    "w": 1200,
    "x": 4852,
-   "y": 1660
+   "y": 3056
   },
   "mac.playlists.edit.dc.html": {
    "h": 760,
@@ -3800,7 +3800,7 @@
    "title": "Edit playlist",
    "w": 1200,
    "x": 6148,
-   "y": 1660
+   "y": 3056
   },
   "mac.playlists.delete.dc.html": {
    "h": 760,
@@ -3808,7 +3808,7 @@
    "title": "Delete a playlist",
    "w": 1200,
    "x": 7444,
-   "y": 1660
+   "y": 3056
   },
   "mac.playlists.track-menu.dc.html": {
    "h": 760,
@@ -3816,7 +3816,7 @@
    "title": "A playlist\u2019s track menu",
    "w": 1200,
    "x": 8740,
-   "y": 1660
+   "y": 3056
   },
   "mac.playlists.reordering.dc.html": {
    "h": 760,
@@ -3824,7 +3824,7 @@
    "title": "Reordering a playlist",
    "w": 1200,
    "x": 10036,
-   "y": 1660
+   "y": 3056
   },
   "mac.album.edit.album-picker.dc.html": {
    "h": 1100,
@@ -4360,7 +4360,7 @@
    "title": "Tracks dropped on an open playlist",
    "w": 1200,
    "x": 11332,
-   "y": 1660
+   "y": 3056
   },
   "mac.playback.side-history.empty.dc.html": {
    "h": 760,
@@ -4504,7 +4504,7 @@
    "title": "An album and its tracks under Heart",
    "w": 1200,
    "x": 3052,
-   "y": 6012
+   "y": 8804
   },
   "mac.album.track-menu-heart.dc.html": {
    "h": 1020,
@@ -4512,7 +4512,7 @@
    "title": "A track\u2019s menu under Heart",
    "w": 1200,
    "x": 4332,
-   "y": 6012
+   "y": 8804
   },
   "mac.album.rating.none.dc.html": {
    "h": 1020,
@@ -4520,7 +4520,7 @@
    "title": "An album and its tracks under None",
    "w": 1200,
    "x": 5612,
-   "y": 6012
+   "y": 8804
   },
   "mac.album.track-menu-none.dc.html": {
    "h": 1020,
@@ -4528,7 +4528,7 @@
    "title": "A track\u2019s menu under None",
    "w": 1200,
    "x": 6892,
-   "y": 6012
+   "y": 8804
   },
   "android.album.rating.heart.dc.html": {
    "h": 916,
@@ -4536,7 +4536,7 @@
    "title": "Album options under Heart",
    "w": 412,
    "x": 8172,
-   "y": 6012
+   "y": 8804
   },
   "android.album.rating.none.dc.html": {
    "h": 916,
@@ -4544,7 +4544,7 @@
    "title": "Album options under None",
    "w": 412,
    "x": 8664,
-   "y": 6012
+   "y": 8804
   },
   "mac.import.folder.audio-left-out.dc.html": {
    "h": 1100,
@@ -5993,6 +5993,278 @@
    "w": 402,
    "x": 1968,
    "y": 1656
+  },
+  "ios.album.links-and-files.dc.html": {
+   "h": 1118,
+   "page": "album",
+   "title": "Catalog links and the release\u2019s files",
+   "w": 402,
+   "x": 0,
+   "y": 15932
+  },
+  "ios.album.set-primary-release.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Set as primary release",
+   "w": 402,
+   "x": 492,
+   "y": 15932
+  },
+  "ios.album.credits.dc.html": {
+   "h": 1118,
+   "page": "album",
+   "title": "Who did what, and the works",
+   "w": 402,
+   "x": 1280,
+   "y": 12996
+  },
+  "ios.album.rating.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Rating an album",
+   "w": 402,
+   "x": 2560,
+   "y": 10200
+  },
+  "ios.album.rating.heart.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album options under Heart",
+   "w": 402,
+   "x": 8172,
+   "y": 10200
+  },
+  "ios.album.rating.none.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album options under None",
+   "w": 402,
+   "x": 8664,
+   "y": 10200
+  },
+  "ios.album.delete.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Delete this album?",
+   "w": 402,
+   "x": 492,
+   "y": 5928
+  },
+  "ios.album.unpin.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Unpin, asking first",
+   "w": 402,
+   "x": 3492,
+   "y": 5928
+  },
+  "ios.album.delete.failed.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Delete failed",
+   "w": 402,
+   "x": 984,
+   "y": 5928
+  },
+  "ios.album.gallery.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "The gallery",
+   "w": 402,
+   "x": 1476,
+   "y": 5928
+  },
+  "ios.album.gallery.loading.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "The gallery, loading",
+   "w": 402,
+   "x": 1968,
+   "y": 5928
+  },
+  "ios.album.gallery.zoom-failed.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "The gallery, zoom failed",
+   "w": 402,
+   "x": 2460,
+   "y": 5928
+  },
+  "ios.album.menu.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album options",
+   "w": 402,
+   "x": 0,
+   "y": 5928
+  },
+  "ios.album.rate.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album: Rate",
+   "w": 402,
+   "x": 3984,
+   "y": 5928
+  },
+  "ios.album.page.on-another-device.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album: not on this device",
+   "w": 402,
+   "x": 1476,
+   "y": 1656
+  },
+  "ios.album.page.pin-failed.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album: couldn\u2019t pin",
+   "w": 402,
+   "x": 984,
+   "y": 1656
+  },
+  "ios.album.page.pin-queued.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album: queued to pin",
+   "w": 402,
+   "x": 492,
+   "y": 1656
+  },
+  "ios.album.page.two-releases-pinning.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album: two releases, pinning",
+   "w": 402,
+   "x": 0,
+   "y": 1656
+  },
+  "ios.album.page.every-storage-state.dc.html": {
+   "h": 1000,
+   "page": "album",
+   "title": "Album: every storage state",
+   "w": 402,
+   "x": 1968,
+   "y": 1656
+  },
+  "ios.album.on-another-device-sheet.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album: not on this device, its sheet open",
+   "w": 402,
+   "x": 2460,
+   "y": 1656
+  },
+  "ios.playlists.new-playlist.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "New playlist",
+   "w": 402,
+   "x": 1296,
+   "y": 4452
+  },
+  "ios.playlists.menu.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "A playlist\u2019s options",
+   "w": 402,
+   "x": 1804,
+   "y": 4452
+  },
+  "ios.playlists.edit.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "Edit playlist",
+   "w": 402,
+   "x": 2312,
+   "y": 4452
+  },
+  "ios.playlists.delete.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "Delete a playlist",
+   "w": 402,
+   "x": 2820,
+   "y": 4452
+  },
+  "ios.playlists.track-menu.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "A playlist\u2019s track menu",
+   "w": 402,
+   "x": 3328,
+   "y": 4452
+  },
+  "ios.playlists.reordering.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "Reordering a playlist",
+   "w": 402,
+   "x": 3836,
+   "y": 4452
+  },
+  "ios.playlists.add-to-playlist.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "Add a track to a playlist",
+   "w": 402,
+   "x": 4344,
+   "y": 4452
+  },
+  "ios.playlists.playlist.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "A playlist",
+   "w": 402,
+   "x": 4332,
+   "y": 1656
+  },
+  "ios.playlists.list.dc.html": {
+   "h": 874,
+   "page": "playlists",
+   "title": "Playlists",
+   "w": 402,
+   "x": 3840,
+   "y": 1656
+  },
+  "ios.search.open.dc.html": {
+   "h": 874,
+   "page": "search",
+   "title": "Search open, before typing",
+   "w": 402,
+   "x": 0,
+   "y": 1636
+  },
+  "ios.search.results.failed.dc.html": {
+   "h": 874,
+   "page": "search",
+   "title": "Search failed",
+   "w": 402,
+   "x": 1968,
+   "y": 1636
+  },
+  "ios.search.results.none.dc.html": {
+   "h": 874,
+   "page": "search",
+   "title": "No results",
+   "w": 402,
+   "x": 1476,
+   "y": 1636
+  },
+  "ios.search.results.dc.html": {
+   "h": 874,
+   "page": "search",
+   "title": "Results",
+   "w": 402,
+   "x": 984,
+   "y": 1636
+  },
+  "ios.search.typing.dc.html": {
+   "h": 874,
+   "page": "search",
+   "title": "Typing: blank until results land",
+   "w": 402,
+   "x": 492,
+   "y": 1636
   }
  },
  "createdOnFiles": {
@@ -6207,7 +6479,15 @@
   "row-ios-sync-4",
   "row-ios-sync-3",
   "row-ios-sync-2",
-  "row-ios-sync-1"
+  "row-ios-sync-1",
+  "row-ios-album-5",
+  "row-ios-album-4",
+  "row-ios-album-3",
+  "row-ios-album-2",
+  "row-ios-album-1",
+  "row-ios-playlists-2",
+  "row-ios-playlists-1",
+  "row-ios-search-1"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -6388,7 +6668,7 @@
   "row-albact-android": {
    "page": "album",
    "x": 0,
-   "y": 2896,
+   "y": 4292,
    "text": "Album actions: Android",
    "kind": "title1",
    "w": 240,
@@ -6397,7 +6677,7 @@
   "row-albact-mac": {
    "page": "album",
    "x": 0,
-   "y": 4292,
+   "y": 7084,
    "text": "Album actions: macOS",
    "kind": "title1",
    "w": 240,
@@ -6419,7 +6699,7 @@
    "text": "Album states: macOS",
    "w": 240,
    "x": 0,
-   "y": 1416
+   "y": 2812
   },
   "row-code-android": {
    "page": "welcome",
@@ -6514,7 +6794,7 @@
   "row-exp-android": {
    "page": "album",
    "x": 0,
-   "y": 8712,
+   "y": 14296,
    "text": "Catalog links, files and primary release: Android",
    "kind": "title1",
    "w": 240,
@@ -6523,7 +6803,7 @@
   "row-exp-credits": {
    "page": "album",
    "x": 0,
-   "y": 7172,
+   "y": 11360,
    "text": "Who did what, and the works",
    "kind": "title1",
    "w": 240,
@@ -6559,7 +6839,7 @@
   "row-exp-ratings": {
    "page": "album",
    "x": 0,
-   "y": 5772,
+   "y": 8564,
    "text": "Ratings",
    "kind": "title1",
    "w": 240,
@@ -6941,7 +7221,7 @@
    "text": "Search: macOS",
    "w": 240,
    "x": 0,
-   "y": 1396
+   "y": 2792
   },
   "row-set-automation": {
    "page": "settings",
@@ -7139,7 +7419,7 @@
    "text": "Today's differences between the apps: macOS shows results in a card under the field and keeps the last results while typing; Android takes over the screen and goes blank until results land. macOS reports a failure in a window alert, Android inline. A track opens its album on Android; on macOS it also shows the track.",
    "w": 460,
    "x": 2560,
-   "y": 1636
+   "y": 3032
   },
   "setup-code-gaps": {
    "page": "sync-setup",
@@ -7324,7 +7604,7 @@
    "text": "What the code needs: one Files view.\n- A release's files that are no track (a rip log, a cover image) show the same way in three places: a Found folder's pane, an imported release's pane, and the album's Edit release sheet. One view draws them in all three (the design system's MacReleaseFiles): a ruled Files heading, a line per file with its size, a document opening on click.\n- Today these are three separate views: Found draws file rows inside its track table (ImportMappingTable), Imported has its own list (ImportedReleasePane.filesSection), and Edit release lists no files. Replace all three with the one view; don't add a fourth.",
    "w": 460,
    "x": -560,
-   "y": 4532
+   "y": 7324
   },
   "code-no-evidence-labels": {
    "page": "import",
@@ -7555,7 +7835,7 @@
   "row-playlist-actions": {
    "page": "playlists",
    "x": 0,
-   "y": 1420,
+   "y": 2816,
    "text": "Playlist actions",
    "kind": "title1",
    "w": 240,
@@ -8040,6 +8320,78 @@
    "w": 240,
    "maxW": 2370,
    "page": "sync"
+  },
+  "row-ios-album-5": {
+   "x": 0,
+   "y": 15692,
+   "text": "Catalog links, files and primary release: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 894,
+   "page": "album"
+  },
+  "row-ios-album-4": {
+   "x": 0,
+   "y": 12756,
+   "text": "Who did what, and the works: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1682,
+   "page": "album"
+  },
+  "row-ios-album-3": {
+   "x": 0,
+   "y": 9960,
+   "text": "Ratings: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 9066,
+   "page": "album"
+  },
+  "row-ios-album-2": {
+   "x": 0,
+   "y": 5688,
+   "text": "Album actions: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 4386,
+   "page": "album"
+  },
+  "row-ios-album-1": {
+   "x": 0,
+   "y": 1416,
+   "text": "Album states: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 2862,
+   "page": "album"
+  },
+  "row-ios-playlists-2": {
+   "x": 0,
+   "y": 4212,
+   "text": "Playlist actions: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 4746,
+   "page": "playlists"
+  },
+  "row-ios-playlists-1": {
+   "x": 0,
+   "y": 1416,
+   "text": "Playlists: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 4734,
+   "page": "playlists"
+  },
+  "row-ios-search-1": {
+   "x": 0,
+   "y": 1396,
+   "text": "Search: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 2370,
+   "page": "search"
   }
  },
  "order": [
@@ -8766,7 +9118,41 @@
   "ios.settings.sync.s3.dc.html",
   "ios.settings.sync.signed-out-dropbox.dc.html",
   "ios.settings.sync.signed-out-s3-sign-in.dc.html",
-  "ios.settings.sync.signed-out-s3.dc.html"
+  "ios.settings.sync.signed-out-s3.dc.html",
+  "ios.album.credits.dc.html",
+  "ios.album.delete.dc.html",
+  "ios.album.delete.failed.dc.html",
+  "ios.album.gallery.dc.html",
+  "ios.album.gallery.loading.dc.html",
+  "ios.album.gallery.zoom-failed.dc.html",
+  "ios.album.links-and-files.dc.html",
+  "ios.album.menu.dc.html",
+  "ios.album.on-another-device-sheet.dc.html",
+  "ios.album.page.every-storage-state.dc.html",
+  "ios.album.page.on-another-device.dc.html",
+  "ios.album.page.pin-failed.dc.html",
+  "ios.album.page.pin-queued.dc.html",
+  "ios.album.page.two-releases-pinning.dc.html",
+  "ios.album.rate.dc.html",
+  "ios.album.rating.dc.html",
+  "ios.album.rating.heart.dc.html",
+  "ios.album.rating.none.dc.html",
+  "ios.album.set-primary-release.dc.html",
+  "ios.album.unpin.dc.html",
+  "ios.playlists.add-to-playlist.dc.html",
+  "ios.playlists.delete.dc.html",
+  "ios.playlists.edit.dc.html",
+  "ios.playlists.list.dc.html",
+  "ios.playlists.menu.dc.html",
+  "ios.playlists.new-playlist.dc.html",
+  "ios.playlists.playlist.dc.html",
+  "ios.playlists.reordering.dc.html",
+  "ios.playlists.track-menu.dc.html",
+  "ios.search.open.dc.html",
+  "ios.search.results.dc.html",
+  "ios.search.results.failed.dc.html",
+  "ios.search.results.none.dc.html",
+  "ios.search.typing.dc.html"
  ],
  "pages": [
   {

@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Buttons and choices" height=230 -->
+<!-- @dsCard section="iOS" group="Buttons and choices" height=300 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosSegmentedControl</title></head>
@@ -13,7 +13,8 @@
   function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('Default', h(B.IosSegmentedControl, { label: 'Role', options: 'Member,Admin', selected: 'Member' })),
-    W('Wide', h('div', { style: { width: 370 } }, h(B.IosSegmentedControl, { label: 'Role', options: 'Member,Admin', selected: 'Member', wide: true })))));
+    W('Wide', h('div', { style: { width: 370 } }, h(B.IosSegmentedControl, { label: 'Role', options: 'Member,Admin', selected: 'Member', wide: true }))),
+    W('Wide, labels too long', h('div', { style: { width: 370 } }, h(B.IosSegmentedControl, { label: 'Release', options: 'First pressing,Twentieth anniversary remaster,Expanded edition', selected: 'First pressing', wide: true })))));
 </script>
 </body>
 </html>

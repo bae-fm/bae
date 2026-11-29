@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A playlist</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.IosDetailScreen" back="Playlists" menu="{{yes}}" menu-label="Playlist options" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" elapsed="1:42" duration="5:03">
+  <x-import component-from-global-scope="Bae.IosPlaylistHeader" covers="Low Tide Hours,Copper Sky,Small Hours,Paper Lanterns" name="Late night" owner="Ana" count="12 tracks" length="57 min" sharing="Everyone"></x-import><div><x-import component-from-global-scope="Bae.IosLibraryRow" title="Harbor Lights" subtitle="Mara Quill · Low Tide Hours" art="Low Tide Hours" trailing="4:32" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Copper Sky" subtitle="Odile Fen · Copper Sky" art="Copper Sky" trailing="3:58" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Night Ferry" subtitle="Mara Quill · Low Tide Hours" art="Low Tide Hours" trailing="4:36" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Small Hours" subtitle="Tomas Brell · Small Hours" art="Small Hours" trailing="6:10" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Paper Lanterns" subtitle="The Slow Orchards · Paper Lanterns" art="Paper Lanterns" trailing="5:01" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Slow Morning" subtitle="Mara Quill · Low Tide Hours" art="Low Tide Hours" trailing="10:22" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Harbor Wall" subtitle="Ines Varga Trio · Glass Harbor" art="Glass Harbor" trailing="3:12" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Lantern Walk" subtitle="The Slow Orchards · Paper Lanterns" art="Paper Lanterns" trailing="2:58" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Copper Wire" subtitle="Odile Fen · Copper Sky" art="Copper Sky" trailing="3:40" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Last Ferry Home" subtitle="Tomas Brell · Small Hours" art="Small Hours" trailing="3:05" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Salt Glass" subtitle="Ines Varga Trio · Glass Harbor" art="Glass Harbor" trailing="3:31" menu="Track options"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Tin Roof" subtitle="Mara Quill · Low Tide Hours" art="Low Tide Hours" trailing="5:41" menu="Track options"></x-import></div>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

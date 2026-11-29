@@ -34,7 +34,17 @@
     return { content: content, over: over };
   }
 
-  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search field under it; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field.
+  // The search field while Search is open, at the top of a library screen in the bar's place: the field with what the person typed (`search`) and its clear button, or the placeholder after the caret, and Cancel, which closes Search.
+  function iosActiveSearch(search) {
+    var caret = h('span', { className: 'bae-i-field-caret', 'aria-hidden': true });
+    return h('header', { className: 'bae-i-navbar' }, h('div', { className: 'bae-i-search-active' },
+      h('div', { className: 'bae-i-searchfield bae-i-searchfield-active', role: 'search' }, iosGlyph('search', 'icon-medium'),
+        search ? h('span', { className: 'bae-i-searchfield-value' }, search, caret) : h(React.Fragment, null, caret, h('span', null, 'Search albums, tracks, composers, and works')),
+        search ? h('button', { type: 'button', className: 'bae-i-searchfield-clear', 'aria-label': 'Clear' }, iosGlyph('xcircle', 'icon-medium')) : null),
+      h(IosButton, { kind: 'plain' }, 'Cancel')));
+  }
+
+  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search field under it; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's.
   function IosLibraryScreen(props) {
     var split = iosLibraryOverlays(props.children);
     var collapsed = !!props.collapsed;
@@ -42,7 +52,7 @@
       h('span', null, props.view || 'Albums'), iosGlyph('down', 'icon-small', { className: 'bae-i-libtitle-chevron' }));
     return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
-      h('header', { className: 'bae-i-navbar' },
+      props.searching ? iosActiveSearch(props.search) : h('header', { className: 'bae-i-navbar' },
         h('div', { className: 'bae-i-navbar-row' },
           h('span', { className: 'bae-i-navbar-spacer' }),
           collapsed ? title : null,
@@ -113,7 +123,7 @@
 
   // The album page's head: the cover beside a column as tall as it, of the title, the artist, the year and rating, the edition and copy, and the page's actions (the children), such as Play, at the column's foot. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
   function IosAlbumHeader(props) {
-    var mark = albumMark(props.rating, props.ratingSystem, 12, 'bae-i-albumhead-mark', 'mac');
+    var mark = albumMark(props.rating, props.ratingSystem, 13, 'bae-i-albumhead-mark', 'mac');
     return h('div', { className: 'bae-i-albumhead' },
       h(Artwork, { title: props.title, size: 150, radius: 'radius-cover', missing: props.noCover }),
       h('div', { className: 'bae-i-albumhead-text' },
