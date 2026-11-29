@@ -16,8 +16,6 @@ struct LibraryView: View {
     var configStore
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
-    @Environment(ReleaseEditor.self)
-    private var releaseEditor
     /// The header's collapse, fed by the panes' `reportsHeaderScroll`.
     @State
     private var headerCollapse = HeaderCollapse()
@@ -109,11 +107,11 @@ extension LibraryView {
     /// Delete the album `albumId`, closing its detail if it is open; a
     /// failure leaves the album in the grid and says why.
     private func deleteAlbum(_ albumId: String) {
-        let releaseEditor = releaseEditor
+        let library = library
         let uiStore = uiStore
         Task {
             do {
-                try await releaseEditor.deleteAlbum(albumId)
+                try await library.deleteAlbum(albumId)
                 if uiStore.selectedAlbumId == albumId {
                     uiStore.closeAlbumDetail()
                 }

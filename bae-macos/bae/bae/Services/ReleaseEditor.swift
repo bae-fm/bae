@@ -9,8 +9,7 @@ typealias AlbumSearchOpener =
     @Sendable (_ text: String) -> PulledValues<[BridgeAlbumSearchResult]>
 
 /// Release-level mutations and the cover lookups the editor needs.
-/// Covers cover changes, pinning, deleting a release or a whole album,
-/// primary-release selection, opening a release editor's form (whose
+/// Covers cover changes, pinning, deleting a release, opening a release editor's form (whose
 /// commands change it, apply a catalog, pick its album and save it), the
 /// search of the library's albums its album picker follows,
 /// reading one of a release's documents, and the lookups of the covers the
@@ -29,10 +28,6 @@ final class ReleaseEditor: Observable {
     let moveReleasesToThisDevice:
         @Sendable (_ releaseIds: [String], _ folder: URL) async throws -> Void
     let deleteRelease: @Sendable (_ releaseId: String) async throws -> Void
-    /// Delete an album: every release it holds and what each owns.
-    let deleteAlbum: @Sendable (_ albumId: String) async throws -> Void
-    let setPrimaryRelease:
-        @Sendable (_ albumId: String, _ releaseId: String) async throws -> Void
     /// Open a form of the caller's own on a release: the release's values
     /// as the library holds them, the draft read that follows the form, and
     /// the form's commands.
@@ -73,14 +68,6 @@ final class ReleaseEditor: Observable {
         deleteRelease: @escaping @Sendable (String) async throws -> Void = {
             _ in
         },
-        deleteAlbum: @escaping @Sendable (String) async throws -> Void = {
-            _ in
-        },
-        setPrimaryRelease:
-            @escaping @Sendable (String, String) async throws -> Void = {
-                _,
-                _ in
-            },
         openReleaseEdit:
             @escaping @Sendable (String) async throws -> OpenedReleaseEdit =
             { _ in throw StubError.notImplemented },
@@ -104,8 +91,6 @@ final class ReleaseEditor: Observable {
         moveReleasesToCloudAction = moveReleasesToCloud
         self.moveReleasesToThisDevice = moveReleasesToThisDevice
         self.deleteRelease = deleteRelease
-        self.deleteAlbum = deleteAlbum
-        self.setPrimaryRelease = setPrimaryRelease
         self.openReleaseEdit = openReleaseEdit
         self.readReleaseDocument = readReleaseDocument
         self.refreshCandidateCovers = refreshCandidateCovers
@@ -135,10 +120,6 @@ final class ReleaseEditor: Observable {
                 )
             },
             deleteRelease: { try await handle.deleteRelease(releaseId: $0) },
-            deleteAlbum: { try await handle.deleteAlbum(albumId: $0) },
-            setPrimaryRelease: {
-                try await handle.setPrimaryRelease(albumId: $0, releaseId: $1)
-            },
             openReleaseEdit: {
                 try await Self.openEdit(
                     handle,

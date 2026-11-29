@@ -193,12 +193,12 @@ struct AlbumDetailView: View {
             }
         }
         .deleteAlbumConfirmation(albumId: $albumIdPendingDelete) { albumId in
-            let releaseEditor = releaseEditor
+            let library = library
             // As for a release: the detail closes only once the delete
             // succeeds, and a failure keeps the album in view with the error.
             Task {
                 do {
-                    try await releaseEditor.deleteAlbum(albumId)
+                    try await library.deleteAlbum(albumId)
                     uiStore.closeAlbumDetail()
                 }
                 catch {
@@ -541,11 +541,11 @@ extension AlbumDetailView {
     }
 
     private func setPrimaryRelease(releaseId: String) {
-        let releaseEditor = releaseEditor
+        let library = library
         let albumId = albumId
         Task {
             do {
-                try await releaseEditor.setPrimaryRelease(albumId, releaseId)
+                try await library.setPrimaryRelease(albumId, releaseId)
             }
             catch {
                 // No line means a cancellation, which raises no alert. The

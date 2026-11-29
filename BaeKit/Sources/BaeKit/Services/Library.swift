@@ -130,6 +130,11 @@ public final class Library: Sendable, Observable {
     public let setHearted:
         @Sendable (_ target: BridgeRatingTarget, _ hearted: Bool)
             async throws -> Void
+    /// Delete an album: every release it holds and what each owns.
+    public let deleteAlbum: @Sendable (_ albumId: String) async throws -> Void
+    /// Make `releaseId` the album's primary release.
+    public let setPrimaryRelease:
+        @Sendable (_ albumId: String, _ releaseId: String) async throws -> Void
 
     public init(
         albumList:
@@ -250,7 +255,15 @@ public final class Library: Sendable, Observable {
             -> Void = { _, _ in throw StubError.notImplemented },
         setHearted:
             @escaping @Sendable (BridgeRatingTarget, Bool) async throws
-            -> Void = { _, _ in throw StubError.notImplemented }
+            -> Void = { _, _ in throw StubError.notImplemented },
+        deleteAlbum: @escaping @Sendable (String) async throws -> Void = {
+            _ in throw StubError.notImplemented
+        },
+        setPrimaryRelease:
+            @escaping @Sendable (String, String) async throws -> Void = {
+                _,
+                _ in throw StubError.notImplemented
+            }
     ) {
         self.albumList = albumList
         self.albumPlaceReads = albumPlaceReads
@@ -281,6 +294,8 @@ public final class Library: Sendable, Observable {
         self.trackIdsBetween = trackIdsBetween
         self.setRating = setRating
         self.setHearted = setHearted
+        self.deleteAlbum = deleteAlbum
+        self.setPrimaryRelease = setPrimaryRelease
     }
 
     #if DEBUG
@@ -345,6 +360,10 @@ extension Library {
             },
             setHearted: {
                 try await handle.setHearted(target: $0, hearted: $1)
+            },
+            deleteAlbum: { try await handle.deleteAlbum(albumId: $0) },
+            setPrimaryRelease: {
+                try await handle.setPrimaryRelease(albumId: $0, releaseId: $1)
             }
         )
     }
