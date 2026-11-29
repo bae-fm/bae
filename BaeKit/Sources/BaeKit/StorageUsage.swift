@@ -33,7 +33,7 @@ extension BridgeStorageKind {
     /// The accent whose selection step colors this kind, the same in both
     /// themes: blue, lime, orchid and mint keep apart for colour-blind
     /// viewers and each reaches 3:1 on the surface.
-    private var accent: AccentChoice {
+    public var accent: AccentChoice {
         switch self {
         case .pinned: .blue
         case .cache: .lime
