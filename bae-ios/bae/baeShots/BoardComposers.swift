@@ -1,0 +1,160 @@
+import BaeKit
+import Foundation
+
+/// The composers and works the library boards list and open: the
+/// Composers view, Ada Lindqvist's page and her Low Tide Suite's page.
+enum BoardComposers {
+    /// The composers the Composers view lists, by name.
+    static let composers: [BridgeComposerSummary] = [
+        composer("Ada Lindqvist", works: 6),
+        composer("Ines Varga", works: 1),
+        composer("Mara Quill", works: 4),
+        composer("Odile Fen", works: 3),
+        composer("Pell Marsh", works: 1),
+        composer("Tomas Brell", works: 2),
+    ]
+
+    /// Ada Lindqvist, whose page the composer boards open.
+    static let adaLindqvist = BridgeComposerDetail(
+        composer: composer("Ada Lindqvist", works: 6),
+        defaultWorkId: BoardLibrary.id("Low Tide Suite")
+    )
+
+    /// Ada Lindqvist's page under her row: her works with the suite's parts
+    /// set in, the releases that credit her, and the recordings that do.
+    static let adaLindqvistRows: [BridgeComposerDetailRow] = [
+        work("Low Tide Suite", cover: "Blue Room Sessions", heading: .works),
+        work("I. Ebb", cover: "Blue Room Sessions", part: true),
+        work("II. Slack Water", cover: "Blue Room Sessions", part: true),
+        work("III. Flood", cover: "Blue Room Sessions", part: true),
+        work("Harbor Waltz", cover: "Glass Harbor"),
+        work("Nocturne for Two Pianos", cover: "Small Hours"),
+        releaseCredit("Paper Lanterns", role: "Arranger", heading: .credits),
+        releaseCredit("Late Arrivals", role: "Orchestrator"),
+        trackCredit("Harbor Lights", on: "Low Tide Hours", heading: .recordings),
+        trackCredit("Night Ferry", on: "Copper Sky"),
+    ]
+    .enumerated()
+    .map { index, row in
+        BridgeComposerDetailRow(id: Int64(index), heading: row.heading, item: row.item)
+    }
+
+    /// The Low Tide Suite's page: its three parts, the two releases that
+    /// perform it and two of its recordings.
+    static let lowTideSuite = BridgeWorkDetail(
+        work: workSummary("Low Tide Suite", cover: "Blue Room Sessions"),
+        childWorks: ["I. Ebb", "II. Slack Water", "III. Flood"]
+            .map {
+                workSummary($0, cover: "Blue Room Sessions")
+            },
+        releases: [
+            BridgeWorkReleaseSummary(
+                releaseId: BoardLibrary.id("Blue Room Sessions release"),
+                albumId: BoardLibrary.id("Blue Room Sessions"),
+                albumTitle: "Blue Room Sessions",
+                name: .described(year: nil, media: [.worded(label: .verbatim(text: "CD"))]),
+                media: [],
+                cover: BoardArtwork.ref("Blue Room Sessions")
+            ),
+            BridgeWorkReleaseSummary(
+                releaseId: BoardLibrary.id("Glass Harbor release"),
+                albumId: BoardLibrary.id("Glass Harbor"),
+                albumTitle: "Glass Harbor",
+                name: .named(name: "LP · 2014 reissue"),
+                media: [],
+                cover: BoardArtwork.ref("Glass Harbor")
+            ),
+        ],
+        tracks: ["I. Ebb", "II. Slack Water"]
+            .map {
+                BridgeWorkTrackSummary(
+                    trackId: BoardLibrary.id("Low Tide Suite: \($0)"),
+                    trackTitle: "Low Tide Suite: \($0)",
+                    releaseId: BoardLibrary.id("Blue Room Sessions release"),
+                    albumId: BoardLibrary.id("Blue Room Sessions"),
+                    albumTitle: "Blue Room Sessions"
+                )
+            },
+        childWorkCount: 3,
+        releaseCount: 2,
+        trackCount: 2
+    )
+
+    private static func composer(_ name: String, works: Int) -> BridgeComposerSummary {
+        BridgeComposerSummary(
+            artistId: BoardLibrary.id(name),
+            name: name,
+            countLine: BridgeCountLabel(key: "core.library.work_count", count: UInt64(works)),
+            linkedReleaseCount: Int64(works),
+            image: BoardArtwork.ref(name, type: .artist)
+        )
+    }
+
+    private static func workSummary(_ title: String, cover: String) -> BridgeWorkSummary {
+        BridgeWorkSummary(
+            workId: BoardLibrary.id(title),
+            title: title,
+            composerNames: "Ada Lindqvist",
+            linkedReleaseCount: 2,
+            representativeCover: BoardArtwork.ref(cover)
+        )
+    }
+
+    /// A row of the composer page before core numbers it.
+    private struct ComposerRow {
+        let heading: BridgeComposerHeading?
+        let item: BridgeComposerDetailItem
+    }
+
+    private static func work(
+        _ title: String,
+        cover: String,
+        part: Bool = false,
+        heading: BridgeComposerHeading? = nil
+    ) -> ComposerRow {
+        ComposerRow(
+            heading: heading,
+            item: .work(work: workSummary(title, cover: cover), part: part)
+        )
+    }
+
+    private static func releaseCredit(
+        _ album: String,
+        role: String,
+        heading: BridgeComposerHeading? = nil
+    ) -> ComposerRow {
+        ComposerRow(
+            heading: heading,
+            item: .releaseCredit(
+                credit: BridgeReleaseRoleSummary(
+                    releaseId: BoardLibrary.id("\(album) release"),
+                    albumId: BoardLibrary.id(album),
+                    albumTitle: album,
+                    role: .word(role)
+                )
+            )
+        )
+    }
+
+    private static func trackCredit(
+        _ track: String,
+        on album: String,
+        heading: BridgeComposerHeading? = nil
+    ) -> ComposerRow {
+        ComposerRow(
+            heading: heading,
+            item: .trackCredit(
+                credit: BridgeTrackRoleSummary(
+                    trackId: BoardLibrary.id("\(album) \(track)"),
+                    trackTitle: track,
+                    releaseId: BoardLibrary.id("\(album) release"),
+                    albumId: BoardLibrary.id(album),
+                    albumTitle: album,
+                    artistId: BoardLibrary.id("Ada Lindqvist"),
+                    artistName: "Ada Lindqvist",
+                    role: .word("Composer")
+                )
+            )
+        )
+    }
+}

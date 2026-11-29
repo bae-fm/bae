@@ -1,0 +1,205 @@
+import Foundation
+import SwiftUI
+
+@testable import BaeKit
+@testable import baeViews
+
+/// The open library a board scene draws its screen in, as the app's
+/// `LibraryOpenScreen` draws it: in a navigation stack, under the session's
+/// alerts, with the environment an open library gives its screens. Its
+/// reads answer with fixed rows the scene sets (`library`), and its stores
+/// hold what the board shows: the track playing in the bar (`playing()`),
+/// what sync does, the person, and the launch's problems.
+///
+/// A scene sets up its library, then builds its screen with `stage`, which
+/// is ready once every read the scene waits for (`awaited`) has handed its
+/// first answer on to the screen, and every picture asked for has loaded.
+@MainActor
+final class ShotLibrary {
+    /// The reads and pictures asked for and not yet handed on.
+    let answers = UnansweredCount()
+    let images = BoardArtwork.store()
+    let playbackStore: PlaybackStore
+    let syncActivity = SyncActivityStore()
+    let castStore = CastStore()
+    let messages = SessionMessages()
+    let membership = MembershipStore.stub(people: BoardLibrary.ana, selfIsAdmin: true)
+    /// The library's reads; each list or page a scene shows answers here.
+    var library = Library()
+    var launchProblems = LaunchProblems.none
+    /// What the Libraries screen lists, and whether the scene waits for it.
+    private var libraries: (listed: [BridgeLibrary], answer: LockedCount)?
+
+    /// A library whose bar plays the boards' track 1:42 into 5:03, or
+    /// `elapsed` seconds in.
+    init(elapsed: Int64 = 102) {
+        playbackStore = PlaybackStore(
+            trackPositions: .trackPositions(
+                holding: [
+                    BoardAlbum.playingTrackId: BridgeTrackPosition(
+                        positionMs: elapsed * 1000,
+                        durationMs: 303_000,
+                        progress: Double(elapsed) / 303,
+                        seeks: 0
+                    )
+                ]
+            )
+        )
+    }
+
+    /// The boards' track playing in the bar, with its cover or without.
+    func playing(cover: Bool = true) {
+        playbackStore.apply(.playing(track: BoardAlbum.playingTrack(cover: cover)))
+    }
+
+    /// `list`, which the scene waits for until its first rows reach the
+    /// screen.
+    func awaited<Row: Sendable>(
+        _ list: BridgeListQueries<Row>
+    ) -> BridgeListQueries<Row> {
+        let answer = FirstAnswer(answers)
+        return BridgeListQueries(
+            view: { first, last in
+                let view = try list.view(first, last)
+                return ListViewQuery(
+                    setVisible: view.setVisible,
+                    values: answer.counting(view.values)
+                )
+            },
+            count: list.count,
+            sections: list.sections
+        )
+    }
+
+    /// `detail`, which the scene waits for until its first answer reaches
+    /// the screen.
+    func awaited<Value: Sendable, Id: Hashable & Sendable>(
+        _ detail: KeyedDetailQuery<Value, Id>
+    ) -> KeyedDetailQuery<Value, Id> {
+        KeyedDetailQuery(
+            setId: detail.setId,
+            values: FirstAnswer(answers).counting(detail.values)
+        )
+    }
+
+    /// A page read whose every id fails with `error`, which the scene
+    /// waits for until the failure reaches the screen.
+    func failing<Value: Sendable, Id: Hashable & Sendable>(
+        _ error: BridgeError
+    ) -> KeyedDetailQuery<Value, Id> {
+        let requests = FixedRequests<Id>(answers: answers)
+        return awaited(
+            KeyedDetailQuery(
+                setId: { requests.request($0) },
+                values: PulledValues(
+                    read: {
+                        _ = try await requests.take()
+                        throw error
+                    },
+                    cancel: { requests.close() }
+                )
+            )
+        )
+    }
+
+    /// List `libraries` as this iPhone's, which the scene waits for until
+    /// the Libraries screen has asked for them.
+    func listing(_ libraries: [BridgeLibrary]) {
+        answers.change(by: 1)
+        self.libraries = (libraries, LockedCount())
+    }
+
+    /// `screen` in this library, ready once the scene's reads and pictures
+    /// have answered and `isReady` holds.
+    func stage(
+        _ screen: some View,
+        isReady: @escaping @MainActor () -> Bool = { true }
+    ) -> ShotStage {
+        let answers = answers
+        let images = images
+        let libraries = libraries
+        return ShotStage(
+            NavigationStack { screen }
+                .environment(\.openLibraryRoute, { _ in })
+                .overlay {
+                    PlayFailureAlertContainer()
+                    SessionAlertContainer()
+                }
+                .environment(library)
+                .environment(images)
+                .environment(playbackStore)
+                .environment(castStore)
+                .environment(syncActivity)
+                .environment(membership)
+                .environment(messages)
+                .environment(Playback.stub())
+                .environment(Queue.stub())
+                .environment(Sync.stub())
+                .environment(Downloads.stub())
+                .environment(\.launchProblems, launchProblems)
+                .environment(
+                    \.sessionActions,
+                    SessionActions(
+                        listLibraries: {
+                            guard let libraries else {
+                                preconditionFailure("a scene lists the libraries it shows")
+                            }
+                            if libraries.answer.increment() == 1 {
+                                answers.change(by: -1)
+                            }
+                            return libraries.listed
+                        },
+                        switchLibrary: { _ in }
+                    )
+                ),
+            isReady: {
+                answers.value == 0 && images.unansweredImages == 0 && isReady()
+            }
+        )
+    }
+}
+
+/// One read a scene waits for, counted in `answers` from when the scene
+/// asks for it until its first value or failure has reached the screen: a
+/// screen pulls each value and hands it on before it pulls the next, so the
+/// second pull of any of the read's subscriptions marks the first answer
+/// handed on.
+private final class FirstAnswer: Sendable {
+    private let answers: UnansweredCount
+    private let handedOn = LockedCount()
+
+    init(_ answers: UnansweredCount) {
+        self.answers = answers
+        answers.change(by: 1)
+    }
+
+    /// `values`, whose second pull counts this read answered.
+    func counting<Value: Sendable>(
+        _ values: PulledValues<Value>
+    ) -> PulledValues<Value> {
+        let pulls = LockedCount()
+        return PulledValues(
+            read: {
+                if pulls.increment() == 2, self.handedOn.increment() == 1 {
+                    self.answers.change(by: -1)
+                }
+                return try await values.next()
+            },
+            cancel: { try await values.cancel() }
+        )
+    }
+}
+
+/// A count that pulls on any thread add to.
+private final class LockedCount: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    /// Add one, and return the count it makes.
+    func increment() -> Int {
+        lock.withLock {
+            count += 1
+            return count
+        }
+    }
+}

@@ -1,0 +1,155 @@
+import BaeKit
+import Foundation
+
+/// The album the library boards open, Low Tide Hours by Mara Quill, and
+/// its fourth track, which plays in the bar of every library board.
+enum BoardAlbum {
+    /// The tracks of Low Tide Hours, with their lengths in seconds, as the
+    /// album boards list them.
+    private static let lowTideHoursTracks: [(String, UInt64)] = [
+        ("Harbor Lights", 272), ("The Long Way Home", 312),
+        ("Second Floor", 225), ("Low Tide Hours", 303),
+        ("Tin Roof", 341), ("Margins", 295),
+        ("Weather Report Card", 276), ("Old Dog", 177),
+        ("Night Ferry", 276), ("Slow Morning", 622),
+    ]
+
+    /// The id of the track the bar plays, Low Tide Hours' fourth.
+    static let playingTrackId = trackId(4)
+
+    /// Low Tide Hours by Mara Quill, a 1992 CD on Harbor Records, its ten
+    /// tracks under no heading.
+    static let lowTideHours = albumDetail(
+        media: .worded(label: .verbatim(text: "CD")),
+        groups: [trackGroup(.flat, numbers: 1...10, positions: 1...10)]
+    )
+
+    /// Low Tide Hours on vinyl: its tracks under Side A and Side B, five
+    /// each.
+    static let lowTideHoursOnVinyl = albumDetail(
+        media: .worded(label: .localized(key: "core.pressing.medium.vinyl")),
+        groups: [
+            trackGroup(.sided(sideLetter: "A"), numbers: 1...5, positions: 1...5),
+            trackGroup(.sided(sideLetter: "B"), numbers: 6...10, positions: 1...5),
+        ]
+    )
+
+    /// The playing track's place in the bar: Low Tide Hours by Mara Quill,
+    /// with its cover.
+    static func playingTrack(cover: Bool = true) -> BridgeNowPlayingTrack {
+        BridgeNowPlayingTrack(
+            track: BridgePlayingTrack(trackId: playingTrackId, durationMs: 303_000),
+            display: .library(
+                display: BridgeTrackDisplay(
+                    title: "Low Tide Hours",
+                    artistLine: .named("Mara Quill"),
+                    albumId: BoardLibrary.id("Low Tide Hours"),
+                    releaseId: BoardLibrary.id("Low Tide Hours release"),
+                    albumTitle: "Low Tide Hours",
+                    coverImage: cover ? BoardArtwork.ref("Low Tide Hours") : nil
+                )
+            )
+        )
+    }
+
+    private static func trackId(_ number: Int) -> String {
+        BoardLibrary.id("Low Tide Hours track \(number)")
+    }
+
+    /// The tracks numbered `numbers` of Low Tide Hours, each showing its
+    /// place in `positions`, under `side`.
+    private static func trackGroup(
+        _ side: BridgeTrackSide,
+        numbers: ClosedRange<Int>,
+        positions: ClosedRange<Int>
+    ) -> BridgeTrackGroup {
+        let tracks = zip(numbers, positions)
+            .map { number, position in
+                let (title, seconds) = lowTideHoursTracks[number - 1]
+                return BridgeTrack(
+                    id: trackId(number),
+                    title: title,
+                    durationMs: seconds * 1000,
+                    durationClock: BridgeDurationClock(
+                        negative: false,
+                        hours: nil,
+                        minutes: UInt32(seconds / 60),
+                        seconds: UInt32(seconds % 60)
+                    ),
+                    artistLine: .named("Mara Quill"),
+                    displayArtist: nil,
+                    positionText: String(position),
+                    works: [],
+                    rating: .stars(mine: nil)
+                )
+            }
+        return BridgeTrackGroup(
+            side: side,
+            tracks: tracks,
+            totalDuration: nil,
+            showsTime: false,
+            secondColumnStart: nil
+        )
+    }
+
+    /// Low Tide Hours on Harbor Records, catalog number HR-1042, released
+    /// in the US, on `media`, its tracks in `groups`.
+    private static func albumDetail(
+        media: BridgeFactTerm,
+        groups: [BridgeTrackGroup]
+    ) -> BridgeAlbumDetail {
+        let album = BoardLibrary.bridgeAlbum("Low Tide Hours", "Mara Quill", 1992, cover: true)
+        let release = BridgeRelease(
+            id: album.primaryReleaseId,
+            albumId: album.id,
+            name: .named(name: "Low Tide Hours"),
+            distinctYear: nil,
+            labels: [BridgeLabelLine(names: ["Harbor Records"], catalogNumbers: ["HR-1042"])],
+            facts: BridgePressingFacts(
+                area: .country(code: "US"),
+                media: [],
+                status: nil,
+                packaging: nil,
+                discogsDetails: []
+            ),
+            areaTerms: [.worded(label: .localized(key: "core.pressing.country.us"))],
+            mediaTerms: [media],
+            pressingDetails: [],
+            storageState: .onOneDevice,
+            storageActions: [],
+            upload: nil,
+            transitioning: false,
+            tracks: groups.flatMap(\.tracks),
+            trackGroups: groups,
+            credits: [],
+            hasCredits: false,
+            performsWorks: false,
+            sourceAudio: nil,
+            otherFiles: [],
+            hasOtherFiles: false,
+            imageFiles: [],
+            galleryItems: [],
+            galleryItemCount: 0,
+            playability: .playable,
+            offersPlayback: true,
+            showsTransferLines: false,
+            moveToThisDevice: nil,
+            downloadStatus: nil,
+            records: [],
+            hasRecords: false,
+            totalDuration: .minutesOnly(minutes: 52),
+            fileCount: Int64(groups.flatMap(\.tracks).count),
+            totalSize: 300_000_000,
+            cover: album.cover
+        )
+        return BridgeAlbumDetail(
+            album: album,
+            releases: [release],
+            shownRelease: release,
+            shownReleaseIndex: 0,
+            shownReleaseCanBecomePrimary: false,
+            showsReleaseChoices: false,
+            rating: .stars(mine: nil, raters: nil)
+        )
+    }
+}
