@@ -8,6 +8,21 @@ enum LibraryRoute: Hashable {
     case work(id: String)
     case libraries
     case history
+    case playlists
+    case playlist(id: String)
+}
+
+extension LibraryRoute {
+    /// The words of the back button on a screen pushed over this one: the
+    /// screen's own title, for a screen that has one.
+    var backTitle: Text? {
+        switch self {
+        case .libraries: Text("Libraries")
+        case .history: Text("History")
+        case .playlists: Text("Playlists")
+        case .album, .artist, .composer, .work, .playlist: nil
+        }
+    }
 }
 
 extension EnvironmentValues {

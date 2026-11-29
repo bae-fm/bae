@@ -111,7 +111,8 @@ private struct LibraryMoreMenu: View {
 }
 
 /// The person's picture at the end of the library screen's bar, or their
-/// initials while they have none, which opens the person's menu: History.
+/// initials while they have none, which opens the person's menu: Playlists
+/// and History.
 /// Nothing until the library reads who they are.
 private struct PersonPictureContainer: View {
     @Environment(MembershipStore.self)
@@ -125,6 +126,9 @@ private struct PersonPictureContainer: View {
     var body: some View {
         if let profile = membership.selfProfile {
             Menu {
+                Button("Playlists") {
+                    open(.playlists)
+                }
                 Button("History") {
                     open(.history)
                 }

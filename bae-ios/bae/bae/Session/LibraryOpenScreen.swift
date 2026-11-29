@@ -53,15 +53,18 @@ struct LibraryOpenScreen: View {
         case .work(let id): WorkPageContainer(workId: id, back: back)
         case .libraries: LibrariesScreenContainer(back: back)
         case .history: IosHistory(back: back)
+        case .playlists: PlaylistsScreenContainer(back: back)
+        case .playlist(let id): PlaylistPageContainer(playlistId: id, back: back)
         }
     }
 
     /// The back button's words on `route`'s screen: the view it goes back
-    /// to when it is the first screen pushed over the library, else Back.
+    /// to when it is the first screen pushed over the library, else the
+    /// title of the screen it goes back to, or Back for a screen with none.
     private func backLabel(to route: LibraryRoute) -> Text {
         guard let index = path.firstIndex(of: route), index > 0 else {
             return browse.view.title
         }
-        return Text("Back")
+        return path[index - 1].backTitle ?? Text("Back")
     }
 }

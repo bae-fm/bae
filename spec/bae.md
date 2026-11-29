@@ -113,7 +113,8 @@ library on the iPhone and shows the library screen, as the Android app
 does: the Albums, Artists and Composers views, the artist, composer, work
 and album pages, the Libraries screen, the mini player and Activity, with
 errors in alerts. The mini player's track opens the full player, which
-opens the queue and the Play on sheet, and the person's menu opens History.
+opens the queue and the Play on sheet, and the person's menu opens Playlists
+and History.
 The lock screen and Control Center show the playing track and play, pause,
 skip and seek it, as Android's media session does. A pushed screen closes
 with a swipe from the screen's leading edge. When the iPhone has no
@@ -386,7 +387,7 @@ up a cloud home first. Your library and music stay on this Mac until you do."
 (an invite says "To invite someone, …"), with
 *Cancel* and *Set up a cloud home…*. On a Mac, Playlists and History open
 in the pane that switches between *Queue*, *Playlists* and *History*.
-On Android each opens its own screen with a back control.
+On Android and iOS each opens its own screen with a back control.
 
 A release has tracks, a cover, and the files its tracks play from. Its pressing
 facts are typed values in bae's own vocabulary (Appendix H), read from what the
@@ -3725,17 +3726,19 @@ or at the start of an empty playlist. bae indicates the destination during the
 drag and keeps it visible until the write returns. bae adds the tracks in one
 write in release order. If the library lacks any track or the playlist no
 longer holds the track that defines the destination, bae adds none and says why.
-On Android the Playlists screen, opened from the person's menu, lists the
-playlists and then *New playlist*, or shows *No playlists yet* and then *New
-playlist* when there are none. The button opens a dialog for the name and who
-sees it. Creating a playlist opens it. A person without a profile sees
+On Android and iOS the Playlists screen, opened from the person's menu, lists
+the playlists and then *New playlist*, or shows *No playlists yet* and then
+*New playlist* when there are none. The button opens a dialog, on iOS a sheet,
+for the name and who sees it. Creating a playlist opens it. A person without a profile sees
 *Playlists appear once you have a profile* and no button. The playlist page
 shows its picture, owner, count and, for the person's own playlists, who
 sees it, then Play. Its menu, *Playlist options* to screen readers, offers
 *Shuffle* to everyone, then *Edit playlist…* and *Delete playlist…* to the
 owner. The page shows its tracks in order with their credit lines and albums.
 Tapping a track plays from it. If someone deletes the playlist while it is
-open, the page says it is no longer in the library.
+open, the page says it is no longer in the library. The iOS playlist page
+does the same, with its back button named *Playlists* when Playlists opened
+it, and each track's menu *Track options* to VoiceOver.
 bae opens the New playlist and Edit playlist dialogs with the keyboard closed.
 The person taps *Name* to open the keyboard. On iOS they are sheets with
 *Cancel* and *Done*, as iOS sheets name their action, and *Done* stays off
@@ -3756,7 +3759,7 @@ neither and leaves the dialog open with its error. A track's menu on a playlist'
 next and Add to queue to everyone, and *Remove from playlist* to the owner. The
 owner reorders entries by dragging a row. The app indicates where the
 entry will go. Letting go moves it to the chosen place before or after
-another entry. On Android a screen reader also offers *Move up* and *Move down* on each of the
+another entry. On Android and iOS a screen reader also offers *Move up* and *Move down* on each of the
 owner's rows, each a move of one place, except *Move up* on the first entry and
 *Move down* on the last. The row stays where the person let it go until the write returns; then the
 page draws the entries as stored, so a write that fails
