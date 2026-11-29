@@ -3,21 +3,82 @@ package fm.bae.app.ui.onboarding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import fm.bae.app.AppSessionHolder
 import fm.bae.app.BaeLogger
+import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
+import fm.bae.app.data.LibraryClosingSteps
+import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.failure
 import fm.bae.app.ui.components.RemovalLoss
+import fm.bae.fastvalues.LatestSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryRemoval
+import uniffi.bae_bridge.BridgeLibraryStanding
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeOpenException
+import uniffi.bae_bridge.BridgeOpenProgress
 
 private val logger = BaeLogger("bae.LibraryRemovals")
+
+/** What [LibraryRemovals] calls on to read how a library stands and remove it. */
+internal class LibraryRemovalsCore(
+    /**
+     * How the library stands with its storage. The library the host has open
+     * answers from its live sync status; any other is read as it last stood,
+     * without opening it.
+     */
+    val libraryStanding: suspend (String) -> BridgeLibraryStanding,
+    /**
+     * Whether removing the library would discard changes this device hasn't
+     * sent. Asking opens it; the open's steps go to the callback.
+     */
+    val unsentBeforeRemoval: suspend (String, (LatestSource<BridgeOpenProgress>) -> Unit) -> Boolean,
+    /**
+     * Open the library and remove it, closing the handle it opened. An open that fails throws its
+     * `BridgeOpenException`, and a removal that fails its `BridgeException`.
+     */
+    val removeOpened: suspend (String, RemovalSteps) -> BridgeLibraryRemoval,
+    /** Remove a library that can't open, without opening it. */
+    val removeUnopenable: suspend (String, RemovalSteps) -> BridgeLibraryRemoval,
+) {
+    companion object {
+        /** The core over the process's [host], following each call's steps in [scope]. */
+        fun live(
+            host: BridgeHost,
+            scope: CoroutineScope,
+            bugs: BugReports,
+        ) = LibraryRemovalsCore(
+            libraryStanding = { host.libraryStanding(it) },
+            unsentBeforeRemoval = { libraryId, onOpening ->
+                LibraryOpenProgress(host, scope, bugs).use { progress ->
+                    onOpening(progress.steps)
+                    host.unsentBeforeRemoval(libraryId, progress.opening)
+                }
+            },
+            removeOpened = { libraryId, steps ->
+                LibraryClosingSteps(host, scope, bugs).use { closing ->
+                    LibraryOpenProgress(host, scope, bugs).use { progress ->
+                        steps.show(progress.steps, closing.steps)
+                        AppSessionHolder.removeClosedLibrary(host, libraryId, progress.opening, closing.closing)
+                    }
+                }
+            },
+            removeUnopenable = { libraryId, steps ->
+                LibraryClosingSteps(host, scope, bugs).use { closing ->
+                    steps.show(null, closing.steps)
+                    host.removeUnopenableLibrary(libraryId, closing.closing)
+                }
+            },
+        )
+    }
+}
 
 /**
  * The details and removal of the libraries on this device, offered on the
