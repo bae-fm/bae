@@ -33,6 +33,8 @@ pub struct FixtureOtherDeviceAlbum {
 #[cfg(feature = "other-device-staging")]
 pub struct OtherDeviceStaging {
     storage: std::sync::Arc<coven::MemoryStorage>,
+    /// The S3 location the storage takes, which the library sets up.
+    location: S3Location,
     installation: coven::Coven,
     /// The other device's app directory, a temporary folder that is removed
     /// with this staging.
@@ -48,8 +50,18 @@ impl OtherDeviceStaging {
         let storage = coven::MemoryStorage::builder_on(clock)
             .build()
             .map_err(|error| std::io::Error::other(error.to_string()))?;
+        let coven::StorageConfig::S3 { bucket, region, endpoint, profile } = storage.config()
+        else {
+            return Err(std::io::Error::other("the in-memory storage names no S3 location"));
+        };
         Ok(Self {
             storage: std::sync::Arc::new(storage),
+            location: S3Location {
+                bucket,
+                region,
+                endpoint: endpoint.map(|url| url.to_string()),
+                profile,
+            },
             installation: installation.another_device(app_dir.coven_app_dir()),
             _app_dir: app_dir,
         })
@@ -62,17 +74,32 @@ impl OtherDeviceStaging {
     }
 }
 
+/// The fields of an S3 location as the library's storage setup takes them.
+#[cfg(feature = "other-device-staging")]
+struct S3Location {
+    bucket: String,
+    region: String,
+    endpoint: Option<String>,
+    profile: Option<coven::S3Profile>,
+}
+
 /// The S3 key the staged library's storage takes on both devices: its id
 /// and its secret.
 #[cfg(feature = "other-device-staging")]
 const STAGING_KEY: (&str, &str) = ("staging-key", "staging-secret");
 
-/// How many sync passes a device of the staging runs before the fixture
-/// fails because what the device waits for never came. A pass over
-/// in-memory storage ends at once, and the first after a write can be one
-/// that began before it.
+/// Run one sync pass of `store` that begins after this call, as a retry's
+/// answer comes from a pass that takes the request; fail with what `what`
+/// waited for unless the pass reached its read end.
 #[cfg(feature = "other-device-staging")]
-const STAGING_PASSES: usize = 20;
+async fn synced_pass(store: &bae_store::Store, what: &str) -> Result<(), LibraryFixtureError> {
+    match store.retry_now().await.map_err(LibraryError::from)?.await {
+        coven::RetryOutcome::Synced { .. } => Ok(()),
+        outcome => {
+            Err(LibraryFixtureError::OtherDevice(format!("{what}: the pass ended {outcome:?}")))
+        }
+    }
+}
 
 #[cfg(feature = "other-device-staging")]
 impl LibraryManager {
@@ -87,20 +114,14 @@ impl LibraryManager {
         staging: &OtherDeviceStaging,
         added: impl Fn(usize) -> time::UtcDateTime,
     ) -> Result<(), LibraryFixtureError> {
-        let coven::StorageConfig::S3 { bucket, region, endpoint, profile } =
-            staging.storage.config()
-        else {
-            return Err(LibraryFixtureError::OtherDevice(
-                "the in-memory storage names no S3 location".to_string(),
-            ));
-        };
         let (key_id, secret) = STAGING_KEY;
+        let location = &staging.location;
         self.save_s3_config(
             crate::sync::S3ConfigData {
-                bucket,
-                region,
-                endpoint: endpoint.map(|url| url.to_string()),
-                profile,
+                bucket: location.bucket.clone(),
+                region: location.region.clone(),
+                endpoint: location.endpoint.clone(),
+                profile: location.profile,
                 access_key: key_id.to_string(),
                 secret_key: secret.to_string(),
             },
@@ -158,18 +179,16 @@ impl LibraryManager {
         let release_ids = written?;
         closed.map_err(LibraryError::from)?;
 
-        let mut outcome = None;
-        for _ in 0..STAGING_PASSES {
-            if self.holds_releases(&release_ids).await? {
-                return Ok(());
-            }
-            let answer = self.store.retry_now().await.map_err(LibraryError::from)?;
-            outcome = Some(answer.await);
+        // The other device's writes are in storage, so a pass that begins
+        // now applies them.
+        synced_pass(&self.store, "this device's pass after the other device's writes").await?;
+        if self.holds_releases(&release_ids).await? {
+            Ok(())
+        } else {
+            Err(LibraryFixtureError::OtherDevice(
+                "this device's pass after its writes left out its albums".to_string(),
+            ))
         }
-        Err(LibraryFixtureError::OtherDevice(format!(
-            "its albums never reached this device in {STAGING_PASSES} passes; the last ended \
-             {outcome:?}"
-        )))
     }
 
     /// On `store`, the other device's: write `other_device`'s albums, their
@@ -202,18 +221,15 @@ impl LibraryManager {
             .insert_seeded_albums(artists, albums)
             .await
             .map_err(LibraryError::from)?;
-        let mut outcome = None;
-        for _ in 0..STAGING_PASSES {
-            if store.unsent_before_removal().await.map_err(LibraryError::from)?.writes == 0 {
-                return Ok(release_ids);
-            }
-            let answer = store.retry_now().await.map_err(LibraryError::from)?;
-            outcome = Some(answer.await);
+        // A pass that begins after the insert sends its writes.
+        synced_pass(store, "the other device's pass after its writes").await?;
+        if store.unsent_before_removal().await.map_err(LibraryError::from)?.writes == 0 {
+            Ok(release_ids)
+        } else {
+            Err(LibraryFixtureError::OtherDevice(
+                "its pass after its writes left some unsent".to_string(),
+            ))
         }
-        Err(LibraryFixtureError::OtherDevice(format!(
-            "its writes never reached storage in {STAGING_PASSES} passes; the last ended \
-             {outcome:?}"
-        )))
     }
 
     /// Whether this library holds every release of `release_ids`.
