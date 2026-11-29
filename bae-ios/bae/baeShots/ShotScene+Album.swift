@@ -124,7 +124,6 @@ extension ShotScene {
                     ],
                     count: 4
                 )
-                .environment(BugReports(ShotBugReporter()))
             )
         },
     ]
@@ -186,12 +185,5 @@ extension BridgeAlbumDetail {
             release.downloadStatus = status
             release.showsTransferLines = true
         }
-    }
-}
-
-/// The bug reporter of a shot, which draws a screen that reports no bug.
-private final class ShotBugReporter: BridgeBugReporter {
-    func report(operation: String, detail: String) {
-        preconditionFailure("a shot reported a bug: \(operation) failed: \(detail)")
     }
 }
