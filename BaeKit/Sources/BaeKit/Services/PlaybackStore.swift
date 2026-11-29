@@ -15,6 +15,9 @@ private let logger = Logger.bae("PlaybackStore")
 public class PlaybackStore {
     /// What playback is doing to which track, as core's latest value says.
     public private(set) var nowPlaying: BridgePlaybackValueState = .stopped
+    /// Why the last read of playback's values failed, until a read returns
+    /// them again: what plays is not known meanwhile.
+    public private(set) var valuesReadFailure: DisplayError?
     /// The id of the side-pause prompt the person dismissed, which stays
     /// hidden while core's values keep naming it.
     private var dismissedSidePausePromptId: String?
@@ -114,9 +117,15 @@ public class PlaybackStore {
     /// different prompt shows it, since its id is not the dismissed one.
     public func apply(_ state: BridgePlaybackValueState) {
         nowPlaying = state
+        valuesReadFailure = nil
         if state.sidePausePrompt == nil {
             dismissedSidePausePromptId = nil
         }
+    }
+
+    /// A read of playback's values failed with `error`.
+    public func failValuesRead(_ error: any Error) {
+        valuesReadFailure = DisplayError(error)
     }
 
     /// Tracks went into Up Next: the queue button's badge shows how many.

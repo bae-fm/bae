@@ -59,7 +59,10 @@ final class CommonSubscriptions {
         playbackValues = ScreenSubscription(
             appHandle.subscribePlaybackValues(),
             onValue: applyPlayback,
-            onError: onError
+            onError: { [playbackStore] error in
+                playbackStore.failValuesRead(error)
+                onError(error)
+            }
         )
         playbackTimeline = ScreenSubscription(
             appHandle.subscribePlaybackTimeline(),
