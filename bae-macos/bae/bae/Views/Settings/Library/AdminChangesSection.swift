@@ -66,7 +66,7 @@ private struct AdminChangeRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
             HStack(spacing: ThemeSpace.related) {
-                Text(description)
+                Text(change.asked)
                     .themeText(.body)
                 Spacer()
                 switch change.state {
@@ -83,7 +83,7 @@ private struct AdminChangeRow: View {
                     dismissButton
                 }
             }
-            if let why {
+            if let why = change.endedWhy {
                 Text(why)
                     .themeText(.detail)
                     .foregroundStyle(Theme.textSecondary)
@@ -92,47 +92,8 @@ private struct AdminChangeRow: View {
         .padding(.vertical, ThemeSpace.line)
     }
 
-    /// Why a change ended without being made.
-    private var why: String? {
-        switch change.state {
-        case .waiting, .done: nil
-        case .refused(let reason): reason.label
-        case .stopped(let stop): stop.label
-        }
-    }
-
     private var dismissButton: some View {
         MacButton("Dismiss", action: onDismiss)
             .disabled(busy)
-    }
-
-    private var description: String {
-        switch change.change {
-        case .renameLibrary(let name):
-            String(localized: "Rename the library to \(name)")
-        case .setRole(_, let person, let role):
-            switch role {
-            case .admin:
-                String(localized: "Make \(personName(person)) an admin")
-            case .member:
-                String(localized: "Make \(personName(person)) a member")
-            }
-        case .removePerson(_, let person):
-            String(localized: "Remove \(personName(person))")
-        case .removeDevice(_, let name):
-            // A device this Mac hasn't read yet has no name to show.
-            if let name {
-                String(localized: "Remove \(name)")
-            }
-            else {
-                String(localized: "Remove a device")
-            }
-        case .approve(_, let person):
-            String(localized: "Let \(personName(person)) in")
-        }
-    }
-
-    private func personName(_ person: String?) -> String {
-        person ?? String(localized: "This person")
     }
 }
