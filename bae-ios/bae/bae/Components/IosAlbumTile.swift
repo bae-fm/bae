@@ -43,9 +43,7 @@ struct IosAlbumTile: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(title), \(line)"))
-        .accessibilityAddTraits(.isButton)
     }
 }
 

@@ -51,6 +51,7 @@ struct Artwork: View {
                         Image(uiImage: image.image)
                             .resizable()
                             .scaledToFill()
+                            .accessibilityHidden(true)
                     case .failed:
                         retryButton
                     }
