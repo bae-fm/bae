@@ -55,6 +55,8 @@ struct IosTextField: View {
                     .accessibilityHidden(true)
             }
             field
+                // A field with a prompt gives VoiceOver none of its label.
+                .accessibilityLabel(name)
                 .foregroundStyle(Theme.textPrimary)
                 .tint(Theme.accent)
                 .multilineTextAlignment(.leading)

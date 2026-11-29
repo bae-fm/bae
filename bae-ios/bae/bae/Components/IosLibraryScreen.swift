@@ -198,6 +198,8 @@ struct IosLibraryScreen<
                 .themeText(.body)
                 .foregroundStyle(Theme.textPrimary)
                 .tint(Theme.accent)
+                // A field with a prompt gives VoiceOver none of its label.
+                .accessibilityLabel(Text("Search"))
                 .focused($searchFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
