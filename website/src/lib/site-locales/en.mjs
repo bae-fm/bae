@@ -35,7 +35,7 @@ export default {
   rows: [
     {
       title: 'Folders to releases',
-      text: 'bae reads your rip logs, tags and cover scans, and automatically identifies each album in MusicBrainz and Discogs:',
+      text: 'bae reads your rip logs, tags and cover scans, and identifies each release in MusicBrainz and Discogs:',
       list: ['Disc IDs from rip logs', 'Barcodes from cover scans', 'Catalog numbers from covers, tags and file names', 'Tells CD rips from vinyl rips and downloads'],
     },
     {
