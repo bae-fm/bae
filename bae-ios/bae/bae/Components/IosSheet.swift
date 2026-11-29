@@ -82,7 +82,7 @@ struct IosSheet<Content: View>: View {
                 } label: {
                     Text("Cancel").themeText(.body)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IosSheetBarButtonStyle())
                 .foregroundStyle(Theme.accent)
             }
             Spacer(minLength: ThemeSpace.group)
@@ -91,7 +91,7 @@ struct IosSheet<Content: View>: View {
                 Button(action: run) {
                     label.themeText(.heading)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IosSheetBarButtonStyle())
                 .foregroundStyle(isOff ? Theme.textTertiary : Theme.accent)
                 .disabled(isOff)
             case .done:
@@ -100,7 +100,7 @@ struct IosSheet<Content: View>: View {
                 } label: {
                     Text("Done").themeText(.heading)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IosSheetBarButtonStyle())
                 .foregroundStyle(Theme.accent)
             case .cancel:
                 EmptyView()
@@ -124,5 +124,15 @@ extension IosSheetEnd {
         case .action, .cancel: true
         case .done: false
         }
+    }
+}
+
+/// A button of a sheet's bar: its words alone, dimmed while a finger is on
+/// it. An action that is off keeps the tertiary colour its bar gives it, with
+/// no dimming on top, as the board draws it.
+private struct IosSheetBarButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? ThemeOpacity.dimmed : 1)
     }
 }
