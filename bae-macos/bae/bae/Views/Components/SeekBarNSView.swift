@@ -126,7 +126,7 @@ final class SeekBarNSView: NSView {
 
         let font = NSFont.monospacedDigitSystemFont(
             ofSize: ThemeText.fine.macOSSize,
-            weight: ThemeText.fine.nsWeight
+            weight: ThemeText.fine.platformWeight
         )
         let color = NSColor(Theme.textSecondary)
 

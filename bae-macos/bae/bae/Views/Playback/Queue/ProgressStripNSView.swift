@@ -35,7 +35,7 @@ final class ProgressStripNSView: NSView {
         bar.setAccessibilityLabel(String(localized: "Playback position"))
         let font = NSFont.monospacedDigitSystemFont(
             ofSize: ThemeText.fine.macOSSize,
-            weight: ThemeText.fine.nsWeight
+            weight: ThemeText.fine.platformWeight
         )
         elapsedField = NSTextField(labelWithString: "")
         elapsedField.font = font

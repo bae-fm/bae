@@ -40,7 +40,7 @@ final class StreamLabelNSView: NSTextField {
         textColor = NSColor(Theme.textSecondary)
         font = NSFont.monospacedDigitSystemFont(
             ofSize: ThemeText.body.nsFont.pointSize,
-            weight: ThemeText.body.nsWeight
+            weight: ThemeText.body.platformWeight
         )
     }
 

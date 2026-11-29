@@ -67,7 +67,7 @@ final class TransferReadoutNSView: NSView {
         super.init(frame: .zero)
         let font = NSFont.monospacedDigitSystemFont(
             ofSize: ThemeText.detail.nsFont.pointSize,
-            weight: ThemeText.detail.nsWeight
+            weight: ThemeText.detail.platformWeight
         )
         for field in [bytesField, rateField] {
             field.font = font

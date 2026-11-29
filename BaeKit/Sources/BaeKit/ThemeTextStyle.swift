@@ -72,23 +72,42 @@ extension View {
 #if os(macOS)
     import AppKit
 
+    /// The weight AppKit draws a font at.
+    public typealias PlatformFontWeight = NSFont.Weight
+#else
+    import UIKit
+
+    /// The weight UIKit draws a font at.
+    public typealias PlatformFontWeight = UIFont.Weight
+#endif
+
+extension ThemeText {
+    /// The role's weight as AppKit or UIKit draws it.
+    public var platformWeight: PlatformFontWeight {
+        switch weight {
+        case .ultraLight: .ultraLight
+        case .thin: .thin
+        case .light: .light
+        case .medium: .medium
+        case .semibold: .semibold
+        case .bold: .bold
+        case .heavy: .heavy
+        case .black: .black
+        default: .regular
+        }
+    }
+}
+
+#if os(macOS)
     extension ThemeText {
         /// The role as an AppKit font, for AppKit text fields and drawing.
         public var nsFont: NSFont {
             monospaced
-                ? .monospacedSystemFont(ofSize: macOSSize, weight: nsWeight)
-                : .systemFont(ofSize: macOSSize, weight: nsWeight)
-        }
-
-        public var nsWeight: NSFont.Weight {
-            switch weight {
-            case .thin: .thin
-            case .medium: .medium
-            case .semibold: .semibold
-            case .bold: .bold
-            case .heavy: .heavy
-            default: .regular
-            }
+                ? .monospacedSystemFont(
+                    ofSize: macOSSize,
+                    weight: platformWeight
+                )
+                : .systemFont(ofSize: macOSSize, weight: platformWeight)
         }
     }
 
@@ -122,8 +141,6 @@ extension View {
 #endif
 
 #if os(iOS)
-    import UIKit
-
     extension ThemeText {
         /// The role as a UIKit font, for UIKit labels: its Dynamic Type
         /// style's size at the person's text size, in the role's weight and
@@ -142,8 +159,11 @@ extension View {
                 .pointSize
             let font =
                 monospaced
-                ? UIFont.monospacedSystemFont(ofSize: size, weight: uiWeight)
-                : UIFont.systemFont(ofSize: size, weight: uiWeight)
+                ? UIFont.monospacedSystemFont(
+                    ofSize: size,
+                    weight: platformWeight
+                )
+                : UIFont.systemFont(ofSize: size, weight: platformWeight)
             return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
         }
 
@@ -163,20 +183,6 @@ extension View {
             // theme-gen accepts only the styles above; a style a later
             // SwiftUI adds reads as body.
             @unknown default: .body
-            }
-        }
-
-        private var uiWeight: UIFont.Weight {
-            switch weight {
-            case .thin: .thin
-            case .medium: .medium
-            case .semibold: .semibold
-            case .bold: .bold
-            case .heavy: .heavy
-            case .black: .black
-            case .ultraLight: .ultraLight
-            case .light: .light
-            default: .regular
             }
         }
     }
