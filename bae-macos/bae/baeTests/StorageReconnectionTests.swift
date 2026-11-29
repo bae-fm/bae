@@ -26,10 +26,10 @@ struct StorageReconnectionTests {
     }
 
     @Test("the steps show while the sign-in runs and go once it signs in")
-    func stepsWhileRunning() async {
+    func stepsWhileRunning() async throws {
         let reconnection = StorageReconnection()
         let (signedIn, signIn) = AsyncStream.makeStream(of: Void.self)
-        let running = reconnection.run(sync: Self.sync()) { _ in
+        reconnection.run(sync: Self.sync()) { _ in
             for await _ in signedIn { break }
             return BridgeStorageSetup(
                 location: .dropbox(
@@ -44,7 +44,7 @@ struct StorageReconnectionTests {
         #expect(reconnection.steps != nil)
 
         signIn.yield()
-        await running.value
+        try await Wait.until { !reconnection.isRunning }
 
         #expect(!reconnection.isRunning)
         #expect(reconnection.steps == nil)
@@ -52,21 +52,21 @@ struct StorageReconnectionTests {
     }
 
     @Test("a failed sign-in shows why once it ends")
-    func failureShows() async {
+    func failureShows() async throws {
         let reconnection = StorageReconnection()
-        await reconnection.run(sync: Self.sync()) { _ in
+        reconnection.run(sync: Self.sync()) { _ in
             throw BridgeError.Diagnostic(category: .network, detail: "offline")
         }
-        .value
+        try await Wait.until { !reconnection.isRunning }
 
         #expect(reconnection.steps == nil)
         #expect(reconnection.error?.line != nil)
     }
 
     @Test("a cancelled sign-in shows nothing")
-    func cancelShowsNothing() async {
+    func cancelShowsNothing() async throws {
         let reconnection = StorageReconnection()
-        let running = reconnection.run(sync: Self.sync()) { _ in
+        reconnection.run(sync: Self.sync()) { _ in
             try await Task.sleep(for: .seconds(3600))
             throw BridgeError.Diagnostic(
                 category: .network,
@@ -74,7 +74,7 @@ struct StorageReconnectionTests {
             )
         }
         reconnection.cancel()
-        await running.value
+        try await Wait.until { !reconnection.isRunning }
 
         #expect(!reconnection.isRunning)
         #expect(reconnection.error == nil)

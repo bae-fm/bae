@@ -19,18 +19,17 @@ public final class StorageReconnection {
     public var isRunning: Bool { task != nil }
 
     /// Run `operation`, once `notification` has been posted when one is
-    /// given. The task it returns ends once the reconnect's outcome shows.
-    @discardableResult
+    /// given.
     public func run(
         sync: Sync,
         after notification: Notification.Name? = nil,
         _ operation:
             @escaping (BridgeLibrarySetup) async throws -> BridgeStorageSetup
-    ) -> Task<Void, Never> {
+    ) {
         error = nil
         let running = sync.followStorageSetup()
         steps = running
-        let task = Task {
+        task = Task {
             defer {
                 self.task = nil
                 steps = nil
@@ -55,8 +54,6 @@ public final class StorageReconnection {
                 self.error = DisplayError(error)
             }
         }
-        self.task = task
-        return task
     }
 
     public func cancel() {
