@@ -18,9 +18,9 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
 
     @State
     private var state = LiveReadState<Value>.reading
-    /// Moves with each Retry, which opens the read again.
+    /// The read that runs while the view shows; Retry replaces it.
     @State
-    private var attempt = 0
+    private var reading: ScreenSubscription<PulledValues<Value>>?
 
     init(
         open: @escaping () -> PulledValues<Value>,
@@ -36,19 +36,26 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
         // on an empty view, as a sheet draws while it reads.
         ZStack(alignment: .top) {
             Color.clear.frame(height: 0)
-            content(state) { attempt += 1 }
+            content(state, read)
         }
-        .task(id: attempt) {
-            let reading = ScreenSubscription(
-                open(),
-                onValue: { state = .read($0) },
-                onError: { error in
-                    guard let shown = DisplayError(error) else { return }
-                    state = .failed(shown)
-                }
-            )
+        .task {
+            read()
             await Task.untilCancelled()
-            reading.stop()
+            reading?.stop()
+            reading = nil
         }
+    }
+
+    /// Open the read, in place of the one that runs.
+    private func read() {
+        reading?.stop()
+        reading = ScreenSubscription(
+            open(),
+            onValue: { state = .read($0) },
+            onError: { error in
+                guard let shown = DisplayError(error) else { return }
+                state = .failed(shown)
+            }
+        )
     }
 }

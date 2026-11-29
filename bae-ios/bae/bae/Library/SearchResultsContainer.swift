@@ -20,13 +20,16 @@ struct SearchResultsContainer: View {
     private var messages
     @Environment(\.openLibraryRoute)
     private var open
+    /// The search that runs while the view shows, and the read of its
+    /// results; Retry replaces both.
     @State
-    private var search: LibrarySearch?
+    private var search:
+        (
+            search: LibrarySearch,
+            reading: ScreenSubscription<PulledValues<BridgeLibrarySearchSnapshot>>
+        )?
     @State
     private var state = LiveReadState<BridgeLibrarySearchSnapshot>.reading
-    /// Moves with each Retry, which opens the search again.
-    @State
-    private var attempt = 0
 
     var body: some View {
         // A view that is always there carries the task: SwiftUI runs no task
@@ -35,27 +38,33 @@ struct SearchResultsContainer: View {
             Color.clear.frame(height: 0)
             content
         }
-        .task(id: attempt) {
-            let search = library.librarySearch()
-            self.search = search
-            ask(search, text)
-            let reading = ScreenSubscription(
-                search.values,
-                onValue: { state = .read($0) },
-                onError: { error in
-                    guard let shown = DisplayError(error) else { return }
-                    state = .failed(shown)
-                }
-            )
+        .task {
+            openSearch()
             await Task.untilCancelled()
-            reading.stop()
-            self.search = nil
+            search?.reading.stop()
+            search = nil
         }
         .onChange(of: text) { _, text in
             if let search {
-                ask(search, text)
+                ask(search.search, text)
             }
         }
+    }
+
+    /// Open a search for the text, in place of the one that runs.
+    private func openSearch() {
+        search?.reading.stop()
+        let opened = library.librarySearch()
+        ask(opened, text)
+        let reading = ScreenSubscription(
+            opened.values,
+            onValue: { state = .read($0) },
+            onError: { error in
+                guard let shown = DisplayError(error) else { return }
+                state = .failed(shown)
+            }
+        )
+        search = (opened, reading)
     }
 
     /// Point the search at `text`. A query the search refuses shows as a
@@ -82,7 +91,7 @@ struct SearchResultsContainer: View {
                 Text("Search failed"),
                 tone: .danger,
                 look: .centered,
-                primary: IosNoticeButton(label: Text("Retry")) { attempt += 1 },
+                primary: IosNoticeButton(label: Text("Retry"), action: openSearch),
                 secondary: IosNoticeButton(label: Text("Details")) { messages.show(error) }
             )
             .padding(.horizontal, ThemeSpace.edge)

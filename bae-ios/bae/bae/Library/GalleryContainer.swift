@@ -86,10 +86,10 @@ private struct GalleryPage: View {
     /// until it is laid out.
     @State
     private var side: CGFloat = 0
-    /// Moves with each Retry, which loads the picture again and makes a new
-    /// tile source.
+    /// The load a Retry started, which the next Retry or a new size
+    /// replaces.
     @State
-    private var attempt = 0
+    private var retrying: Task<Void, Never>?
     @State
     private var phase = Phase.loading
     @State
@@ -99,11 +99,6 @@ private struct GalleryPage: View {
         case loading
         case loaded(DecodedImage)
         case failed(LightboxFailure)
-    }
-
-    private struct Request: Hashable {
-        let side: CGFloat
-        let attempt: Int
     }
 
     var body: some View {
@@ -123,10 +118,9 @@ private struct GalleryPage: View {
                     onFailure: { phase = .failed($0) },
                     onDismiss: onDismiss
                 )
-                .id(attempt)
             case .failed(let failure):
                 IosLightboxFailure(
-                    retry: failure.offersRetry ? { attempt += 1 } : nil,
+                    retry: failure.offersRetry ? retry : nil,
                     details: failure.error.map { error in { onDetails(error) } }
                 )
             }
@@ -139,9 +133,17 @@ private struct GalleryPage: View {
         .onChange(of: shown, initial: true) { _, shown in
             turn.set(shown ? .focused : .visible)
         }
-        .task(id: Request(side: side, attempt: attempt)) {
+        .task(id: side) {
+            retrying?.cancel()
             await load()
         }
+        .onDisappear { retrying?.cancel() }
+    }
+
+    /// Load the picture again, which builds the picture and its tiles anew.
+    private func retry() {
+        retrying?.cancel()
+        retrying = Task { await load() }
     }
 
     private func load() async {
