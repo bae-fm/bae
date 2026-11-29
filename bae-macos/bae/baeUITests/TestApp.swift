@@ -134,7 +134,7 @@ private func writeDiscImage(
         sheet += "    INDEX 01 \(cuePosition(seconds: seconds))\n"
         seconds += track.seconds
     }
-    try silentCDAudio(seconds: seconds)
+    try SilentCDAudio.wav(seconds: seconds)
         .write(to: folder.appendingPathComponent("disc.wav"))
     let sheetFile = folder.appendingPathComponent("disc.cue")
     try sheet.write(to: sheetFile, atomically: true, encoding: .utf8)

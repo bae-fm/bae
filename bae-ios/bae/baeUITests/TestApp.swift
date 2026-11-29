@@ -72,7 +72,7 @@ private struct EncodedFixture: Encodable {
                         let file = root.appendingPathComponent(
                             String(format: "%02d.wav", index + 1)
                         )
-                        try silentCDAudio(seconds: track.seconds).write(to: file)
+                        try SilentCDAudio.wav(seconds: track.seconds).write(to: file)
                         return TrackFile(title: track.title, file: file.path)
                     },
                 track: playing.track,
