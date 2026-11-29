@@ -7,11 +7,14 @@ enum AppLaunch {
     enum Step {
         /// Building bae's directory or the host.
         case startup
+        /// Opening the library the launch chose.
+        case opening
 
         /// The step as the launch screen and the log name it.
         var name: String {
             switch self {
             case .startup: "startup"
+            case .opening: "opening the library"
             }
         }
     }

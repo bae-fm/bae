@@ -1,0 +1,65 @@
+import BaeKit
+import SwiftUI
+
+/// An album's tile: one button that opens the album, its cover over its
+/// title and line. `unplayable`: only another device holds the album's files,
+/// so its cover and words show dimmed; the tile still opens the album.
+struct IosAlbumTile: View {
+    private let title: String
+    private let line: String
+    private let cover: ImageContent?
+    private let isUnplayable: Bool
+    private let action: () -> Void
+
+    init(
+        title: String,
+        line: String,
+        cover: ImageContent?,
+        unplayable: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.line = line
+        self.cover = cover
+        self.isUnplayable = unplayable
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                Artwork(cover, cornerRadius: ThemeRadius.cover, dimmed: isUnplayable)
+                    .padding(.bottom, ThemeSpace.compact)
+                Text(verbatim: title)
+                    .foregroundStyle(Theme.textPrimary)
+                Text(verbatim: line)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .themeText(.detail)
+            .lineLimit(1)
+            .opacity(isUnplayable ? ThemeOpacity.dimmed : 1)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(title), \(line)"))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// A tile's place while the grid has not read its album yet: the cover's
+/// plain tile, with no words.
+struct IosAlbumTilePlaceholder: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rectangle()
+                .fill(Theme.missingArt)
+                .aspectRatio(1, contentMode: .fit)
+                .clipShape(.rect(cornerRadius: ThemeRadius.cover))
+                .padding(.bottom, ThemeSpace.compact)
+            Text(verbatim: " ").themeText(.detail)
+            Text(verbatim: " ").themeText(.detail)
+        }
+        .accessibilityHidden(true)
+    }
+}

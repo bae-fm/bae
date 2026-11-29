@@ -106,11 +106,17 @@ while it runs hands the launch to the running copy; a launch that can't hand
 over, logged, takes over when that copy is gone.
 
 The Android app is the full phone app. On iOS, bae-ios contains the phone
-app's start-up and release machinery and one launch screen. Each phone screen
-that bae-ios adds matches its iOS board, not the Android app's screen. The
-launch screen shows the step that stopped the launch and its error, the names
-of the libraries on this device, or why bae could not read them. The iOS app
-opens no library, so none of the phone features in the table run there yet.
+app's start-up and release machinery, the library screens and a launch
+screen. Each phone screen that bae-ios adds matches its iOS board, not the
+Android app's screen. At launch the iOS app opens the first library on the
+iPhone and shows the library screen, as the Android app does: the Albums,
+Artists and Composers views, the artist, composer, work and album pages,
+the Libraries screen, the mini player and Activity, with errors in alerts.
+A pushed screen closes with a swipe from the screen's leading edge. When
+the iPhone has no library that opens, the launch screen shows the step that
+stopped the launch and its error, the names of the libraries on this device,
+or why bae could not read them. The other phone features in the table don't
+run on iOS yet.
 
 ### 1.2 Two editions
 
@@ -4645,7 +4651,7 @@ change box, which offers *Dismiss* once the change has ended and no retry,
 never in the panel. Nothing in the panel retries. A row shows no
 error: clicking it closes the panel and opens the alert with what to do and the
 causes (§9.6); on Android a tap closes the sheet and opens a dialog with the
-same words and causes. Each problem offers dismissal without fixing it. The
+same words and causes, and on iOS an alert. Each problem offers dismissal without fixing it. The
 problem still shows where the person can fix it, and a problem that leaves
 the list and comes back shows again. While a library is open these problems
 show only there. Then *Transfers* lists each operation and its progress.
@@ -5950,10 +5956,10 @@ session comes back at.
 A restart takes the queue up as it stood: the same order, the same history
 before the playing track, and the saved entry loaded paused at its position.
 Nothing is shuffled again. A deleted track leaves the stored queue with the
-library; when it was the one playing, nothing is resumed. Desktop apps restore
-on launch as a setting; off, the library opens with an empty queue and forgets
-what it played. Mobile apps always restore, and save as they go to the
-background.
+library; when it was the one playing, nothing is resumed. Each app restores
+on launch as a setting, on unless the person turns it off on a phone; off,
+the library opens with an empty queue and forgets what it played. Mobile
+apps save as they go to the background.
 
 A restart that can't read the saved entry, the queue or the volume resumes
 nothing and says why as a playback error. It never makes up a volume: the
@@ -6249,7 +6255,7 @@ played. A track the library no longer holds shows as a
 removed track (§7.1).
 
 The failure notice shows wherever the person is while the row holds a failure:
-an alert on macOS, a snackbar on Android. A second failure while the notice
+an alert on macOS and iOS, a snackbar on Android. A second failure while the notice
 shows replaces the first, and the notice shows the latest. When the notice
 ends (the person presses the alert's button or the snackbar's dismiss button,
 or the snackbar times out), bae clears the row's failure, so a later failure
@@ -6259,8 +6265,8 @@ reported as a bug, so the row, the audio and the screens agree.
 
 Each command that puts tracks into Up next (add to queue, play next, add a
 release, insert) adds only the tracks the library holds, and the screen that
-sent the command shows how many it added, on the queue button on macOS or in a
-snackbar on Android. When an add puts no tracks in, no screen shows a count,
+sent the command shows how many it added, on the queue button on macOS, in a
+snackbar on Android or in an alert on iOS. When an add puts no tracks in, no screen shows a count,
 and only the screen that sent an add shows its count.
 
 The operating system's media controls and Media3 move the position on
@@ -6342,6 +6348,11 @@ On Android, **Library** in Settings opens the Library page. The page offers
 **People and devices**. A phone's library always has storage. Each item
 opens its page. Settings offers switching to another library after Library.
 
+On iOS, the library screen's More menu offers **Libraries**, which lists each
+library on the iPhone with its storage provider and account. A tap on
+another library opens it in place of the open one. When it can't open, the
+open library stays and an alert says why.
+
 **Ratings** follows on the Library page. For an admin, **Albums** and
 **Tracks** show the current system and open the choices *Stars*, *Heart*
 and *None*. The section says "Applies to everyone in this library". A
@@ -6360,7 +6371,9 @@ message. A notice shows the category's line or gives the failure a title
 and says what to do. To see the causes, the person chooses *Details*.
 The details start with the category's line if the notice omitted it.
 The person can copy all the causes at once.
-Mac alerts and Android dialogs show the causes. On a Mac the app's alerts
+Mac and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
+"Something went wrong.", asks the person to copy the details and send them
+with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac the app's alerts
 and confirmations block pointer, keyboard and VoiceOver access to the
 frontmost window or its open sheet until the person dismisses the alert.
 VoiceOver announces a Mac alert by its title, and the alert holds its message

@@ -1,7 +1,7 @@
 import XCTest
 
-/// The app as it ships, launched with nothing added, shows the launch screen
-/// of a launch that brought up its host: the wordmark and how many libraries
+/// The app launched on an iPhone with no library shows the launch screen of
+/// a launch that brought up its host: the wordmark and how many libraries
 /// are on this device.
 final class LaunchScreenTests: XCTestCase {
     override func setUp() {
@@ -11,14 +11,12 @@ final class LaunchScreenTests: XCTestCase {
     @MainActor
     func testALaunchShowsTheLibrariesOnThisDevice() {
         let app = XCUIApplication()
+        // A fresh temporary bae directory, which holds no library.
+        app.launchEnvironment["BAE_UI_TESTING"] = "1"
         app.launch()
         XCTAssertTrue(app.staticTexts["bae"].waitForExistence(timeout: 30))
-        // The simulator's container can keep libraries from an earlier run.
-        let count = app.staticTexts
-            .matching(
-                NSPredicate(format: "label MATCHES %@", "[0-9]+ libraries on this device\\.")
-            )
-            .firstMatch
-        XCTAssertTrue(count.waitForExistence(timeout: 30))
+        XCTAssertTrue(
+            app.staticTexts["0 libraries on this device."].waitForExistence(timeout: 30)
+        )
     }
 }

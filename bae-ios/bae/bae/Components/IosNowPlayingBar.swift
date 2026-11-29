@@ -1,0 +1,129 @@
+import BaeKit
+import SwiftUI
+
+/// What the now-playing bar shows in the track's place.
+enum IosNowPlayingBarTrack {
+    /// The track's cover, title and artist, or in the artist's place, after
+    /// the Play on glyph in the accent, the receiver that plays it.
+    case track(title: String, artist: String?, cover: ImageContent?, casting: String?)
+    /// Why bae could not read what plays.
+    case failed(String)
+}
+
+/// The playing track in a bar that floats over the foot of a library screen:
+/// its cover, title and artist, then play or pause and next, and a line along
+/// its foot filled as far as the track has played, which follows the track's
+/// position each display frame. `waiting` turns a spinner in play's place
+/// while the track waits on storage.
+struct IosNowPlayingBar: View {
+    private let track: IosNowPlayingBarTrack
+    private let isPlaying: Bool
+    private let isWaiting: Bool
+    private let position: LatestSource<BridgeTrackPosition>?
+    private let onPlayPause: () -> Void
+    private let onNext: () -> Void
+
+    /// The played line's thickness, as the board draws it.
+    private static var lineThickness: CGFloat { 2 }
+
+    init(
+        track: IosNowPlayingBarTrack,
+        playing: Bool,
+        waiting: Bool,
+        position: LatestSource<BridgeTrackPosition>?,
+        onPlayPause: @escaping () -> Void,
+        onNext: @escaping () -> Void
+    ) {
+        self.track = track
+        self.isPlaying = playing
+        self.isWaiting = waiting
+        self.position = position
+        self.onPlayPause = onPlayPause
+        self.onNext = onNext
+    }
+
+    var body: some View {
+        HStack(spacing: ThemeSpace.related) {
+            info
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onPlayPause) {
+                Group {
+                    if isWaiting {
+                        IosSpinner()
+                    }
+                    else {
+                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                            .themeIcon(.large)
+                    }
+                }
+                .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isPlaying || isWaiting ? Text("Pause") : Text("Play"))
+            Button(action: onNext) {
+                Image(systemName: "forward.fill")
+                    .themeIcon(.large)
+                    .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Next"))
+        }
+        .foregroundStyle(Theme.textPrimary)
+        .padding(ThemeSpace.related)
+        .overlay(alignment: .bottom) {
+            if case .track = track {
+                IosFollowingBar(
+                    source: position,
+                    thickness: Self.lineThickness,
+                    rounded: false
+                ) { $0?.progress ?? 0 }
+                .frame(height: Self.lineThickness)
+                .accessibilityHidden(true)
+            }
+        }
+        .background(Theme.surfaceElevated, in: .rect(cornerRadius: ThemeRadius.panel))
+        .clipShape(.rect(cornerRadius: ThemeRadius.panel))
+        .shadow(color: Theme.shadow, radius: 16, y: 8)
+        .padding(.horizontal, ThemeSpace.related)
+        .padding(.bottom, ThemeSpace.related)
+    }
+
+    @ViewBuilder
+    private var info: some View {
+        switch track {
+        case .failed(let line):
+            Text(verbatim: line)
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(minHeight: ThemeSize.barArtwork)
+                .padding(.leading, ThemeSpace.related)
+        case .track(let title, let artist, let cover, let casting):
+            HStack(spacing: ThemeSpace.group) {
+                Artwork(cover)
+                    .frame(width: ThemeSize.barArtwork, height: ThemeSize.barArtwork)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: title)
+                        .themeText(.body)
+                    if let casting {
+                        HStack(spacing: ThemeSpace.inline) {
+                            Image(systemName: "airplayaudio")
+                                .themeIcon(.small)
+                            Text(verbatim: casting)
+                        }
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.accent)
+                    }
+                    else if let artist {
+                        Text(verbatim: artist)
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}

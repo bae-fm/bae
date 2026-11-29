@@ -8,7 +8,8 @@ import SwiftUI
 /// status bar, the home indicator and the keyboard, and fits the screen in
 /// the space above the keyboard. Settings screens hold `IosSection`s of
 /// `IosList`s. An `IosAlert` in the screen's overlay draws over the whole
-/// screen, the bars included.
+/// screen, the bars included. A screen pushed on a navigation stack closes
+/// with a swipe from the leading edge, as iOS's own screens do.
 struct IosScreen<Trailing: View, Content: View>: View {
     private let title: Text?
     private let isLarge: Bool
@@ -55,6 +56,7 @@ struct IosScreen<Trailing: View, Content: View>: View {
         .foregroundStyle(Theme.textPrimary)
         .background(Theme.background)
         .toolbar(.hidden, for: .navigationBar)
+        .iosSwipeBack()
     }
 }
 

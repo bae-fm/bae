@@ -1,0 +1,128 @@
+import BaeKit
+import SwiftUI
+
+/// One button of an `IosNotice`: its words and what it does.
+struct IosNoticeButton {
+    let label: Text
+    let action: () -> Void
+}
+
+/// A notice: the tone's glyph, its `title` and the `subtitle` under it, and
+/// its buttons, plain buttons in the accent under the words. `look` draws it
+/// on the tone's fill (`filled`), with no fill (`quiet`), or in the middle of
+/// what failed whole (`centered`), where the primary button is a tinted one
+/// beside the secondary. `onDismiss` ends the words in ×.
+struct IosNotice: View {
+    private let title: Text
+    private let subtitle: Text?
+    private let tone: StatusTone
+    private let look: NoticeLook
+    private let primary: IosNoticeButton?
+    private let secondary: IosNoticeButton?
+    private let onDismiss: (() -> Void)?
+
+    @Environment(\.colorScheme)
+    private var colorScheme
+
+    init(
+        _ title: Text,
+        subtitle: Text? = nil,
+        tone: StatusTone = .neutral,
+        look: NoticeLook = .filled,
+        primary: IosNoticeButton? = nil,
+        secondary: IosNoticeButton? = nil,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.tone = tone
+        self.look = look
+        self.primary = primary
+        self.secondary = secondary
+        self.onDismiss = onDismiss
+    }
+
+    var body: some View {
+        if look == .centered {
+            centered
+        }
+        else {
+            row
+        }
+    }
+
+    private var centered: some View {
+        VStack(spacing: ThemeSpace.group) {
+            HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.related) {
+                StatusGlyph(tone, muted: true)
+                    .themeIcon(.medium)
+                title.themeText(.heading)
+            }
+            .foregroundStyle(Theme.textSecondary)
+            if let subtitle {
+                subtitle
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if primary != nil || secondary != nil {
+                HStack(spacing: ThemeSpace.related) {
+                    if let secondary {
+                        IosButton(secondary.label, kind: .plain, action: secondary.action)
+                    }
+                    if let primary {
+                        IosButton(primary.label, kind: .tinted, action: primary.action)
+                    }
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var row: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+            HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.group) {
+                StatusGlyph(tone)
+                    .themeIcon(.medium)
+                    .frame(width: ThemeSize.lead)
+                VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                    title.themeText(.body)
+                    if let subtitle {
+                        subtitle
+                            .themeText(.detail)
+                            .foregroundStyle(look.secondaryText)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let onDismiss {
+                    Button(action: onDismiss) {
+                        Image(systemName: "xmark")
+                            .themeIcon(.small)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Dismiss"))
+                }
+            }
+            if primary != nil || secondary != nil {
+                HStack(spacing: ThemeSpace.edge) {
+                    if let secondary {
+                        IosButton(secondary.label, kind: .plain, action: secondary.action)
+                    }
+                    if let primary {
+                        IosButton(primary.label, kind: .plain, action: primary.action)
+                    }
+                }
+                .padding(.top, ThemeSpace.compact)
+                .padding(.leading, ThemeSize.lead + ThemeSpace.group)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .padding(look == .filled ? ThemeSpace.group : 0)
+        .padding(.vertical, look == .quiet ? ThemeSpace.fieldInset : 0)
+        .background(
+            look == .filled ? tone.noticeFill(in: colorScheme) : .clear,
+            in: .rect(cornerRadius: ThemeRadius.card)
+        )
+    }
+}

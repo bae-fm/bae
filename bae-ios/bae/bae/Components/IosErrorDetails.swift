@@ -1,0 +1,38 @@
+import BaeKit
+import SwiftUI
+import UIKit
+
+/// An error's details: the chain of causes in mono on a panel, with Copy at
+/// its corner, which copies them all.
+struct IosErrorDetails: View {
+    private let details: String
+
+    init(_ details: String) {
+        self.details = details
+    }
+
+    var body: some View {
+        Text(verbatim: details)
+            .themeText(.mono)
+            .foregroundStyle(Theme.textSecondary)
+            .multilineTextAlignment(.leading)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(ThemeSpace.related)
+            .padding(.trailing, ThemeSize.hitTarget)
+            .background(Theme.well, in: .rect(cornerRadius: ThemeRadius.control))
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    UIPasteboard.general.string = details
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                        .themeIcon(.small)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Copy details"))
+            }
+    }
+}

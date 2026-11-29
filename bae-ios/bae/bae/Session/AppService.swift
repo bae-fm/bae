@@ -1,0 +1,89 @@
+import BaeKit
+import SwiftUI
+
+/// The iPhone's `AppService`: the shared `BaeKit.AppService` base, which
+/// shows its errors in the session's alerts. Named to shadow the base, as the
+/// macOS app's is. One per open library: a switch builds a fresh one with
+/// fresh stores.
+@MainActor
+final class AppService: BaeKit.AppService, @unchecked Sendable {
+    /// What the library's screens tell the person: errors and how many
+    /// tracks an add put in the queue.
+    let messages: SessionMessages
+    /// What the library's screens do to the session itself.
+    private var actions: SessionActions?
+
+    // This is the composition root: every retained capability is constructed
+    // here and assigned directly to its owner before the superclass starts.
+    init(
+        appHandle: AppHandle,
+        mediaControlService: MediaControlService,
+        diagnostics: BridgeDiagnostics,
+        bugReports: BugReports,
+        config: BridgeConfig,
+        seed: LibrarySessionSeed,
+        host: BridgeHost
+    ) {
+        appHandle.tellDeviceTimeZone()
+        let messages = SessionMessages()
+        let playbackStore = PlaybackStore()
+        let cast = Cast(handle: appHandle)
+        let components = AppServiceComponents(
+            playbackStore: playbackStore,
+            configStore: ConfigStore(config: Config(bridge: config)),
+            syncStatusStore: SyncStatusStore(),
+            membershipStore: MembershipStore(
+                handle: appHandle,
+                bugReporter: bugReports
+            ),
+            syncActivityStore: SyncActivityStore(),
+            downloadStore: DownloadStore(),
+            castStore: CastStore(),
+            outboxStore: OutboxStore(uploadsPaused: seed.uploadsPaused),
+            library: Library(handle: appHandle),
+            playback: Playback(
+                handle: appHandle,
+                show: { messages.show($0) }
+            ),
+            queue: Queue(
+                handle: appHandle,
+                show: { messages.show($0) },
+                confirmAdded: { messages.showAdded($0) }
+            ),
+            imageStore: ImageStore(handle: appHandle),
+            sync: Sync(handle: appHandle, host: host, bugReporter: bugReports),
+            downloads: Downloads(handle: appHandle),
+            cast: cast,
+            castStart: CastStart(cast: cast, report: { messages.show($0) })
+        )
+        self.messages = messages
+        super
+            .init(
+                appHandle: appHandle,
+                mediaControlService: mediaControlService,
+                diagnostics: diagnostics,
+                bugReports: bugReports,
+                components: components
+            )
+    }
+
+    override func showError(_ error: DisplayError) {
+        messages.show(error)
+    }
+
+    /// Start the library's subscriptions, with what its screens do to the
+    /// session. Called once after construction.
+    func wireUp(actions: SessionActions) {
+        self.actions = actions
+        startCommonSubscriptions()
+    }
+
+    func installEnvironment<Content: View>(_ content: Content) -> some View {
+        guard let actions else {
+            preconditionFailure("a session shows its screens after wireUp")
+        }
+        return installSharedEnvironment(content)
+            .environment(messages)
+            .environment(\.sessionActions, actions)
+    }
+}
