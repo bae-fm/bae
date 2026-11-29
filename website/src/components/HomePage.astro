@@ -193,9 +193,6 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard .ftext{display:contents;}
     /* The scene's own empty space at its bottom adds to the row's. */
     .fcard{padding-bottom:24px;}
-    /* On phones the releases scene is as tall as its tallest frame, with its 8px bottom padding. */
-    .fcard .fscene:has(.match-scene){min-height:0;}
-    .fcard .fscene > .match-scene{height:289px;}
     /* The first row starts with a line like the rows after it, with the same
        space under the line. */
     .fcard:first-child{border-top:1px solid var(--hairline);margin-top:-22px;padding-top:48px;}

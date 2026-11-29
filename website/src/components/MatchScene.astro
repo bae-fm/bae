@@ -89,7 +89,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
      edge, and its folders are 16px in, under it. The folders rise to the top row
      and collapse into one, moving left to end up centered. The step line and the album's
      290px column under it are centered across the scene. */
-  .match-scene{position:relative;height:300px;box-sizing:border-box;text-align:start;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px 0 8px;}
+  .match-scene{position:relative;height:308px;box-sizing:border-box;text-align:start;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px 0 8px;}
   .match-scene .a1{background:linear-gradient(135deg,#5b6cf0,#c46ad6);}
   .match-scene .a2{background:linear-gradient(135deg,#f08a5b,#d6467a);}
   .match-scene .a3{background:linear-gradient(135deg,#3fb6a8,#2d6ec9);}
@@ -154,15 +154,15 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   /* The album's card is as wide as the folder: the scene less the folder's 16px
      indent, less the card's 12px on each side. */
   .ms-ident{position:relative;flex:none;transform-origin:0 0;align-self:center;width:calc(100% - 40px);height:0;margin-top:12px;transition:height .6s cubic-bezier(.2,.8,.25,1);}
-  .match-scene.ms-scanning .ms-ident,.match-scene.ms-has-card .ms-ident{height:150px;}
+  .match-scene.ms-scanning .ms-ident,.match-scene.ms-has-card .ms-ident{height:170px;}
   /* The album opens on an outlined card, 12px outside the cover, that holds its
      cover and title and its release rows. When bae chooses, the other releases
      go and the card closes up under the chosen one; when it finishes, the card
      closes around the album's cover and text, which take the chosen release's
      lines. */
-  .ms-frame{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:168px;box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);opacity:0;transition:opacity .35s,left .6s cubic-bezier(.2,.8,.25,1),top .6s cubic-bezier(.2,.8,.25,1),width .6s cubic-bezier(.2,.8,.25,1),height .6s cubic-bezier(.2,.8,.25,1),border-radius .6s;}
+  .ms-frame{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:188px;box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);opacity:0;transition:opacity .35s,left .6s cubic-bezier(.2,.8,.25,1),top .6s cubic-bezier(.2,.8,.25,1),width .6s cubic-bezier(.2,.8,.25,1),height .6s cubic-bezier(.2,.8,.25,1),border-radius .6s;}
   .match-scene.ms-scanning .ms-frame,.match-scene.ms-has-card .ms-frame{opacity:1;}
-  .match-scene.ms-chosen .ms-frame{height:132px;}
+  .match-scene.ms-chosen .ms-frame{height:152px;}
   /* When bae chooses, the step line goes; as the card closes, an arrow from the
      folder down to the album takes the ring's place, at the line's left end. */
   .ms-arrow{position:absolute;left:calc(50% - var(--line-w, 14px) / 2 + 1px);top:50%;width:14px;height:14px;margin:-7px 0 0 0;fill:none;stroke:var(--text-tertiary);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:0;pointer-events:none;transition:opacity .5s .2s;}
@@ -197,7 +197,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-card.ms-in{opacity:1;}
   .ms-card > *{flex:none;}
   .ms-head{align-self:flex-start;display:flex;align-items:center;gap:14px;font-size:17px;margin-bottom:14px;}
-  .ms-art{width:64px;height:64px;border-radius:8px;flex:none;}
+  .ms-art{width:84px;height:84px;border-radius:10px;flex:none;}
   .ms-ht{display:flex;flex-direction:column;gap:1px;min-width:0;}
   .ms-ht b{font-weight:600;}
   .ms-ht span{font-size:14px;color:var(--text-secondary);}
