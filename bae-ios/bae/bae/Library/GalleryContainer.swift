@@ -119,10 +119,7 @@ private struct GalleryPage: View {
                     onDismiss: onDismiss
                 )
             case .failed(let failure):
-                IosLightboxFailure(
-                    retry: failure.offersRetry ? retry : nil,
-                    details: failure.error.map { error in { onDetails(error) } }
-                )
+                failed(failure)
             }
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -138,6 +135,12 @@ private struct GalleryPage: View {
             await load()
         }
         .onDisappear { retrying?.cancel() }
+    }
+
+    private func failed(_ failure: LightboxFailure) -> IosLightboxFailure {
+        let retry: (() -> Void)? = failure.offersRetry ? { self.retry() } : nil
+        let details: (() -> Void)? = failure.error.map { error in { onDetails(error) } }
+        return IosLightboxFailure(retry: retry, details: details)
     }
 
     /// Load the picture again, which builds the picture and its tiles anew.
