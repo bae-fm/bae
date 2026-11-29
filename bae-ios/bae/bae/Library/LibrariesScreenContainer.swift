@@ -70,10 +70,17 @@ struct LibrariesScreenContainer: View {
     /// What a library's row says under its name: why it can't open, or the
     /// provider and account it is in.
     private func line(_ library: BridgeLibrary) -> String {
-        if let state = library.stateLine { return state }
-        guard case .openable(let storage) = library.state, let storage else {
+        switch library.state {
+        case .openable(let storage?):
+            return storage.accountLine
+        case .openable(nil):
             return localizedCloudProviderName(provider: nil)
+        case .unreadable, .nameUnreadable, .replacementUnfinished,
+            .deletionUnfinished:
+            guard let line = library.stateLine else {
+                preconditionFailure("a library that can't open says why")
+            }
+            return line
         }
-        return storage.accountLine
     }
 }
