@@ -44,9 +44,9 @@ impl ReleasePayloads {
                 PayloadSource::DiscogsMaster => LookupCatalog::Discogs,
                 _ => continue,
             };
-            if !admitted.iter().any(|album| {
-                album.catalog() == catalog.catalog() && album.key() == document.source_release_id
-            }) {
+            if !admitted
+                .contains(&MetadataRef::of_lookup(catalog, document.source_release_id.clone()))
+            {
                 continue;
             }
             documents.push((catalog, document.source_release_id.as_str(), document.json.as_str()));

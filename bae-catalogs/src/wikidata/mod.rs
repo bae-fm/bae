@@ -322,14 +322,20 @@ impl WikidataEntity {
     /// more of it.
     ///
     /// A value whose page would not be a valid address names no page bae can
-    /// open, and is skipped too.
+    /// open, and is skipped too, with a warning.
     pub fn catalog_pages(&self) -> Vec<CatalogPage> {
         let own = std::iter::once((Catalog::Wikidata, &self.item));
         let stated = CATALOG_PROPERTIES.iter().flat_map(|(property, catalog)| {
             self.claims.get(*property).into_iter().flatten().map(|value| (*catalog, value))
         });
         own.chain(stated)
-            .filter_map(|(catalog, key)| MetadataRef::new(catalog, key.clone()).ok())
+            .filter_map(|(catalog, key)| match MetadataRef::new(catalog, key.clone()) {
+                Ok(reference) => Some(reference),
+                Err(error) => {
+                    warn!(item = %self.item, %error, "Skipping a Wikidata value that makes no page address");
+                    None
+                }
+            })
             .map(CatalogPage::Group)
             .collect()
     }

@@ -38,11 +38,11 @@ fn page(address: String) -> Url {
     Url::parse(&address).expect("a checked key, or a key on a fixed host, makes a valid address")
 }
 
-/// The `catalog` and `key` a stored or serialized reference holds, read back
-/// through the same check as [`MetadataRef::new`].
-#[derive(Serialize, Deserialize)]
-struct RefFields<C> {
-    catalog: C,
+/// The `catalog` and `key` a serialized reference holds, read back through
+/// the same check as [`MetadataRef::new`].
+#[derive(Deserialize)]
+struct RefFields {
+    catalog: Catalog,
     key: String,
 }
 
@@ -52,7 +52,7 @@ struct RefFields<C> {
 /// pages are valid addresses: [`MetadataRef::new`] refuses a key whose pages
 /// would not be.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(into = "RefFields<Catalog>", try_from = "RefFields<Catalog>")]
+#[serde(try_from = "RefFields")]
 pub struct MetadataRef {
     catalog: Catalog,
     key: String,
@@ -110,16 +110,10 @@ impl MetadataRef {
     }
 }
 
-impl From<MetadataRef> for RefFields<Catalog> {
-    fn from(reference: MetadataRef) -> Self {
-        Self { catalog: reference.catalog, key: reference.key }
-    }
-}
-
-impl TryFrom<RefFields<Catalog>> for MetadataRef {
+impl TryFrom<RefFields> for MetadataRef {
     type Error = InvalidCatalogKey;
 
-    fn try_from(fields: RefFields<Catalog>) -> Result<Self, Self::Error> {
+    fn try_from(fields: RefFields) -> Result<Self, Self::Error> {
         Self::new(fields.catalog, fields.key)
     }
 }
@@ -128,7 +122,6 @@ impl TryFrom<RefFields<Catalog>> for MetadataRef {
 /// pick. A record naming any other catalog is a [`MetadataRef`]. Any key
 /// makes valid pages on a lookup catalog, so every key is one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(into = "RefFields<LookupCatalog>", from = "RefFields<LookupCatalog>")]
 pub struct LookupRef {
     catalog: LookupCatalog,
     key: String,
@@ -156,18 +149,6 @@ impl LookupRef {
 impl From<LookupRef> for MetadataRef {
     fn from(release: LookupRef) -> Self {
         Self { catalog: release.catalog.catalog(), key: release.key }
-    }
-}
-
-impl From<LookupRef> for RefFields<LookupCatalog> {
-    fn from(reference: LookupRef) -> Self {
-        Self { catalog: reference.catalog, key: reference.key }
-    }
-}
-
-impl From<RefFields<LookupCatalog>> for LookupRef {
-    fn from(fields: RefFields<LookupCatalog>) -> Self {
-        Self::new(fields.catalog, fields.key)
     }
 }
 
