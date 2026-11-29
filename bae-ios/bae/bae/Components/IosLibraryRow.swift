@@ -7,8 +7,25 @@ enum IosLibraryRowArt {
     case cover(ImageContent?)
     /// A person's or an artist's round picture.
     case picture(ImageContent?)
+    /// A playlist's picture: one cover, or four in a grid.
+    case playlist(BridgePlaylistCover)
     /// No art: the text starts at the row's inset.
     case none
+}
+
+/// One action of an `IosLibraryRow`'s More menu.
+struct IosLibraryRowAction {
+    let label: Text
+    /// The action removes something, so the menu draws it in red.
+    var destructive = false
+    let run: () -> Void
+}
+
+/// An `IosLibraryRow`'s More: what VoiceOver names it, such as Track
+/// options, and its actions in order.
+struct IosLibraryRowMenu {
+    let name: Text
+    let actions: [IosLibraryRowAction]
 }
 
 /// One row of a plain library list, such as the artist and composer lists
@@ -16,9 +33,11 @@ enum IosLibraryRowArt {
 /// its `subtitle`, and its `trailing` words. `part` sets the row in from its
 /// work's row, as a movement under its work. `lead` hangs a marker in a
 /// column before the art, aligned to its end, as History's times; `who`, the
-/// person who played it, adds their picture before the trailing words. A
+/// person who played it, adds their picture before the trailing words.
+/// `menu` ends the row in More, for the row's actions. `dragging` lifts the
+/// row off the list onto the elevated fill while a long press moves it. A
 /// hairline runs above the row from its text unless it is `first` in its
-/// run. A tap runs `action`.
+/// run or lifted. A tap runs `action`.
 struct IosLibraryRow: View {
     private let title: String
     private let subtitle: String?
@@ -28,6 +47,8 @@ struct IosLibraryRow: View {
     private let who: BridgePersonRef?
     private let isPart: Bool
     private let isFirst: Bool
+    private let menu: IosLibraryRowMenu?
+    private let isDragging: Bool
     private let action: (() -> Void)?
 
     init(
@@ -39,6 +60,8 @@ struct IosLibraryRow: View {
         who: BridgePersonRef? = nil,
         part: Bool = false,
         first: Bool,
+        menu: IosLibraryRowMenu? = nil,
+        dragging: Bool = false,
         action: (() -> Void)?
     ) {
         self.title = title
@@ -49,16 +72,46 @@ struct IosLibraryRow: View {
         self.who = who
         self.isPart = part
         self.isFirst = first
+        self.menu = menu
+        self.isDragging = dragging
         self.action = action
     }
 
     var body: some View {
-        if let action {
-            Button(action: action) { content }
-                .buttonStyle(IosLibraryRowPressStyle())
+        HStack(spacing: 0) {
+            if let action {
+                Button(action: action) { content }
+                    .buttonStyle(IosLibraryRowPressStyle())
+            }
+            else {
+                content.accessibilityElement(children: .combine)
+            }
+            if let menu {
+                Menu {
+                    ForEach(Array(menu.actions.enumerated()), id: \.offset) { _, item in
+                        Button(role: item.destructive ? .destructive : nil, action: item.run) {
+                            item.label
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .themeIcon(.medium)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                        .contentShape(.rect)
+                }
+                .accessibilityLabel(menu.name)
+            }
         }
-        else {
-            content.accessibilityElement(children: .combine)
+        .background(isDragging ? Theme.surfaceElevated : Theme.background)
+        .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Theme.hairline)
+                .frame(height: ThemeSpace.hairline)
+                .padding(.leading, textStart)
+                .opacity(isFirst || isDragging ? 0 : 1)
+                .accessibilityHidden(true)
         }
     }
 
@@ -102,16 +155,8 @@ struct IosLibraryRow: View {
         }
         .padding(.vertical, ThemeSpace.compact)
         .padding(.leading, isPart ? ThemeSpace.page : ThemeSpace.edge)
-        .padding(.trailing, ThemeSpace.edge)
+        .padding(.trailing, menu == nil ? ThemeSpace.edge : 0)
         .frame(minHeight: ThemeSize.hitTarget)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(Theme.hairline)
-                .frame(height: ThemeSpace.hairline)
-                .padding(.leading, textStart)
-                .opacity(isFirst ? 0 : 1)
-                .accessibilityHidden(true)
-        }
         .contentShape(.rect)
     }
 
@@ -123,6 +168,9 @@ struct IosLibraryRow: View {
                 .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
         case .picture(let picture):
             Artwork(picture, round: true)
+                .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
+        case .playlist(let cover):
+            PlaylistPicture(cover, cornerRadius: ThemeRadius.artwork)
                 .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
         case .none:
             EmptyView()
