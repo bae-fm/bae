@@ -1,7 +1,7 @@
 name: iOS build
 
 # Reusable debug CI gate, called per-commit by build.yml: cross-compiles
-# bae-bridge for iOS, builds the Xcode app (simulator), runs its unit tests on
+# bae-bridge for iOS, builds the Xcode app (simulator), runs its UI tests on
 # a simulator, and runs format, lint, dead-code and clippy checks. The iOS app
 # is a skeleton (launch, telemetry, crash reporting, one screen over one bridge
 # call), so it has no string catalog to check. Release-specific steps
@@ -116,7 +116,7 @@ jobs:
           "${XCODE_IOS_ARGS[@]}" \
           build
 
-    - name: Run the unit tests
+    - name: Run the UI tests
       if: ${{ !cancelled() && steps.build_ios.conclusion == 'success' }}
       # On a device of the type .app-build's `simulator ios` line names, as
       # builds' app builds run them. test.sh builds the app and its tests again

@@ -28,9 +28,10 @@ open bae.xcodeproj
 
 ## Running the tests
 
-The unit tests are in `bae/baeTests`, hosted in the app. `test.sh` builds the
-bridge, generates the project and builds the app and its tests, then runs
-them on the booted simulator whose id is in `BUILDS_SIMULATOR`:
+The UI tests are in `bae/baeUITests`: they launch the app as it ships and read
+its screen. `test.sh` builds the bridge, generates the project and builds the
+app and its tests, then runs them on the booted simulator whose id is in
+`BUILDS_SIMULATOR`:
 
 ```sh
 BUILDS_SIMULATOR=<device id> ./bae-ios/test.sh [<Type>[/<test>] ...]

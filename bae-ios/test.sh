@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Runs the iOS app's unit tests (baeTests) on an iOS simulator: with no names,
+# Runs the iOS app's UI tests (baeUITests) on an iOS simulator: with no names,
 # every test; with names, only the named Swift test types (`Type` or
-# `Type/test`). Fails when a name ran no tests: xcodebuild passes a filter that
-# matches nothing, such as a file name.
+# `Type/test`). The UI tests launch the app as it ships. Fails when a name ran
+# no tests: xcodebuild passes a filter that matches nothing, such as a file
+# name.
 #
 # `--build-only` compiles the app and its tests for the generic simulator
 # destination and runs nothing: `.app-build`'s `ios-tests` step.
@@ -44,12 +45,12 @@ source scripts/xcode-trees.sh
 
 ONLY_TESTING=()
 for name in "$@"; do
-    ONLY_TESTING+=("-only-testing:baeTests/$name")
+    ONLY_TESTING+=("-only-testing:baeUITests/$name")
 done
 
 RESULTS="$(mktemp -d)"
 trap 'rm -rf "$RESULTS"' EXIT
-BUNDLE="$RESULTS/baeTests.xcresult"
+BUNDLE="$RESULTS/baeUITests.xcresult"
 
 xcodebuild_tests() {
     xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme bae -configuration Debug \
@@ -78,6 +79,6 @@ fi
 # A build that failed before testing leaves no bundle; its own status says so.
 if [[ "$ACTION" != build-for-testing && -d "$BUNDLE" ]]; then
     xcrun xcresulttool get test-results tests --path "$BUNDLE" > "$RESULTS/tests.json"
-    python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" "$@" || status=1
+    python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" --bundle baeUITests "$@" || status=1
 fi
 exit "$status"
