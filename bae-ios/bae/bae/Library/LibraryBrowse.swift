@@ -16,12 +16,17 @@ enum LibraryView: CaseIterable {
     }
 }
 
-/// The library screen's view and how each view sorts, for as long as the
-/// library is open: Albums newest first, Artists and Composers by name.
+/// The library screen's view, how each view sorts, and Search, for as long
+/// as the library is open: Albums newest first, Artists and Composers by
+/// name, and Search closed.
 @MainActor
 @Observable
 final class LibraryBrowse {
     var view = LibraryView.albums
+    /// Whether Search holds the bar's place.
+    var searching = false
+    /// The text Search finds.
+    var searchText = ""
     var albumSort = BridgeSortCriterion(field: .dateAdded, direction: .descending)
     var groupByArtist = false
     var artistSort = BridgeArtistSortCriterion(field: .name, direction: .ascending)
