@@ -112,9 +112,8 @@ async fn an_edit_replaces_and_removes_the_picture() {
 async fn a_merge_keeps_the_smaller_id_under_the_kept_name() {
     let (records, _temp) = two_artists().await;
 
-    let survivor = records.merge_artists(SECOND, FIRST, KeptName::This).await.unwrap();
+    records.merge_artists(SECOND, FIRST, KeptName::This).await.unwrap();
 
-    assert_eq!(survivor, FIRST);
     let merged = artist(&records, FIRST).await;
     assert_eq!(
         (merged.name.as_str(), merged.sort_name, merged.discogs_artist_id.as_deref()),

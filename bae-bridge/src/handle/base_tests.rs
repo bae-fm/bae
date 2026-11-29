@@ -207,13 +207,15 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
         rows.iter().map(|row| (row.artist_id.as_str(), row.count_line.count)).collect();
     assert_eq!(found, [(second.as_str(), 1)]);
 
-    let survivor = runtime
+    runtime
         .block_on(Arc::clone(handle.handle()).merge_artists(
             first.clone(),
             second.clone(),
             crate::types::BridgeKeptName::Other,
         ))
         .expect("merge the artists");
+    // The artist with the smaller id survives the merge.
+    let survivor = first.clone().min(second.clone());
     assert_eq!(artists(), [(survivor.clone(), "Artist Name B".to_string())]);
 
     runtime

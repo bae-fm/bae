@@ -110,7 +110,7 @@ private struct ArtistPage: View {
         let merge = library.artistWrites.merge
         let (artistId, otherId) = (artist.artistId, other.artistId)
         messages.perform("merge artist \(artistId) with \(otherId)") {
-            _ = try await merge(artistId, otherId, kept)
+            try await merge(artistId, otherId, kept)
         }
     }
 

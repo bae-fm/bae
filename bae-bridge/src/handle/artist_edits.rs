@@ -12,13 +12,13 @@ forward! { async this => {
     }
 
     /// Merge the artists `artist_id` and `other_artist_id`, which the person
-    /// says are one, under the name `kept` names, and return the id of the
-    /// artist both show as, whose page shows them.
+    /// says are one, under the name `kept` names. The page of either shows
+    /// the artist both show as.
     fn merge_artists(
         artist_id: String,
         other_artist_id: String,
         kept: crate::types::BridgeKeptName,
-    ) -> String {
+    ) -> () {
         Ok(this.services.merge_artists(&artist_id, &other_artist_id, kept.into_core()).await?)
     }
 }}

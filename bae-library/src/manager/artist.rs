@@ -77,14 +77,13 @@ impl LibraryManager {
     }
 
     /// Merge the artists `artist_id` and `other_id`, which the person says
-    /// are one, under the name `kept` names, and return the artist both show
-    /// as.
+    /// are one, under the name `kept` names.
     pub async fn merge_artists(
         &self,
         artist_id: &str,
         other_id: &str,
         kept: bae_records::KeptName,
-    ) -> Result<String, LibraryError> {
+    ) -> Result<(), LibraryError> {
         Ok(self.records.merge_artists(artist_id, other_id, kept).await?)
     }
 

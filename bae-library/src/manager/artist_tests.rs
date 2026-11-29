@@ -497,9 +497,11 @@ async fn a_merge_leaves_one_artist_page_under_the_kept_name() {
         (CREDIT_ARTIST_B, CREDIT_ARTIST_A)
     };
 
-    let merged = manager.merge_artists(absorbed, survivor, bae_records::KeptName::This).await;
+    manager
+        .merge_artists(absorbed, survivor, bae_records::KeptName::This)
+        .await
+        .expect("merge the artists");
 
-    assert_eq!(merged.unwrap(), survivor);
     let page = artist_page(manager, survivor).await;
     assert_eq!(
         page.artist.artist.name,

@@ -10,12 +10,11 @@ public struct ArtistWrites: Sendable {
             _ artistId: String, _ name: String,
             _ picture: BridgeArtistPictureChange
         ) async throws -> Void
-    /// Merge two artists under the name `kept` names, and return the id of
-    /// the artist both show as.
+    /// Merge two artists under the name `kept` names.
     public let merge:
         @Sendable (
             _ artistId: String, _ otherArtistId: String, _ kept: BridgeKeptName
-        ) async throws -> String
+        ) async throws -> Void
 
     public init(
         edit:
@@ -24,7 +23,7 @@ public struct ArtistWrites: Sendable {
             },
         merge:
             @escaping @Sendable (String, String, BridgeKeptName) async throws
-            -> String = { _, _, _ in throw StubError.notImplemented }
+            -> Void = { _, _, _ in throw StubError.notImplemented }
     ) {
         self.edit = edit
         self.merge = merge

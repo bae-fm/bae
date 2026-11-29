@@ -154,10 +154,10 @@ impl Records {
     }
 
     /// Merge the artists `artist_id` and `other_id`, which the person says
-    /// are one, in one write, and return the artist both show as. The merge
-    /// is an import's (§2.3): the artist with the smaller id survives and
-    /// takes the other's catalog ids and picture where it lacks them, and
-    /// every credit of either shows the survivor. The survivor then goes by
+    /// are one, in one write. The merge is an import's (§2.3): the artist
+    /// with the smaller id survives and takes the other's catalog ids and
+    /// picture where it lacks them, and every credit of either shows the
+    /// survivor. The survivor then goes by
     /// the name `kept` names, with that artist's sort name. Either artist
     /// missing from the library as one of its own is refused.
     pub async fn merge_artists(
@@ -165,7 +165,7 @@ impl Records {
         artist_id: &str,
         other_id: &str,
         kept: KeptName,
-    ) -> Result<String, ArtistEditError> {
+    ) -> Result<(), ArtistEditError> {
         if artist_id == other_id {
             return Err(WriteError::Refused(ArtistEditRefusal::SameArtist(artist_id.to_owned())));
         }
@@ -198,7 +198,7 @@ impl Records {
                     },
                 )?;
                 name_artist_on(&sql, &survivor.id, &name, sort_name.as_deref())?;
-                Ok(survivor.id.clone())
+                Ok(())
             })
             .await
     }

@@ -875,7 +875,9 @@ internal open class FakeAppHandle(
         artistId: String,
         otherArtistId: String,
         kept: BridgeKeptName,
-    ): String = unfaked("mergeArtists")
+    ) {
+        unfaked("mergeArtists")
+    }
 
     override suspend fun setHistorySharing(sharing: BridgeHistorySharing) {
         unfaked("setHistorySharing")
