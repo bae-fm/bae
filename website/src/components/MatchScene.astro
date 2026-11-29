@@ -1,12 +1,12 @@
 ---
-// The scene on the "Artists, artwork and credits" card: three folders in a Music
-// folder, drawn as a tree, roll up into a stack, and bae matches the folder in
-// front. The step line names what bae compares, a skeleton of the album opens
-// under it from the second step, the album fills it once bae has its Disc ID,
-// the releases fill it at the next step, their labels at the step after, and bae
-// picks one release. Then the
-// folders go and the album shows as a release in bae. The artists, albums and labels are
-// made up.
+// The scene on the "Folders to albums" row: three folders in a Music folder,
+// drawn as a tree, roll up into a stack, and bae matches the folder in front.
+// The step line names what bae compares, a skeleton of the album opens under it
+// from the second step, the album fills it once bae has its Disc ID, the
+// releases fill it at the next step, their labels at the step after, and bae
+// picks one release. Then an arrow takes the step line's place, and the album
+// shows as a release in bae under its folder. The artists, albums and labels
+// are made up.
 interface Props {
   text: {
     readingTags: string;
@@ -72,7 +72,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
       <svg class="ms-branch" width="30" height="168"><path d="M6.5 28V164M6.5 60H16M6.5 112H16M6.5 164H16" /></svg>
     </div>
   </div>
-  <div class="ms-flow"><div class="ms-status"></div></div>
+  <div class="ms-flow"><div class="ms-status"></div><svg class="ms-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5V12M2.5 7.5 7 12l4.5-4.5" /></svg></div>
   <div class="ms-ident">
     <div class="ms-frame"></div>
     <div class="ms-skel" aria-hidden="true">
@@ -81,7 +81,6 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
       <div class="ms-pr"><i class="ms-sk" style="width:26px;height:10px"></i><i class="ms-sk" style="width:36px;height:10px"></i><i class="ms-sk" style="flex:1;margin-right:48px;height:8px"></i></div>
     </div>
   </div>
-  <svg class="ms-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5V12M2.5 7.5 7 12l4.5-4.5" /></svg>
   <script type="application/json" data-match-album set:html={JSON.stringify(album)} />
 </div>
 
@@ -126,11 +125,10 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   /* bae engages the front folder: it rises with a shadow. */
   .match-scene.ms-engaged .ms-folder.ms-active[data-p="front"]{transform:translate(-8px,-3px);box-shadow:0 14px 30px rgba(0,0,0,.5);}
 
-  /* The step line: the spinner stays put while the text cross-fades. The row
-     starts 9px up so the line is 10px under the risen folder and 16px over the
-     album's card. Once a release is chosen, the line fades and its row closes. */
-  .ms-flow{flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center;height:52px;margin:-9px 0 0;box-sizing:border-box;transition:height .5s cubic-bezier(.2,.8,.25,1),margin .5s cubic-bezier(.2,.8,.25,1);}
-  .match-scene.ms-chosen .ms-flow{height:0;margin:0;}
+  /* The step line: the ring stays put while the text cross-fades. The row
+     starts 7px up so the line is 16px under the risen folder and 16px over the
+     album's card. Once a release is chosen, the line fades and its row stays. */
+  .ms-flow{position:relative;flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center;height:50px;margin:-7px 0 0;box-sizing:border-box;transition:height .5s cubic-bezier(.2,.8,.25,1),margin .5s cubic-bezier(.2,.8,.25,1);}
   /* The line is as wide as its longest step, which the script measures, and is
      centered; the spinner and text start at its left, so the spinner stays put
      as the steps change. */
@@ -165,10 +163,9 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-frame{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:168px;box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);opacity:0;transition:opacity .35s,left .6s cubic-bezier(.2,.8,.25,1),top .6s cubic-bezier(.2,.8,.25,1),width .6s cubic-bezier(.2,.8,.25,1),height .6s cubic-bezier(.2,.8,.25,1),border-radius .6s;}
   .match-scene.ms-scanning .ms-frame,.match-scene.ms-has-card .ms-frame{opacity:1;}
   .match-scene.ms-chosen .ms-frame{height:132px;}
-  /* The finished album keeps the folder it came from above its card, at the
-     folder's own size, with an arrow in the middle from the folder down to the
-     card. */
-  .ms-arrow{position:absolute;left:0;top:0;width:14px;height:14px;fill:none;stroke:var(--text-tertiary);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:0;pointer-events:none;transition:opacity .5s .2s;}
+  /* When bae chooses, the step line goes; as the card closes, an arrow from the
+     folder down to the album takes the ring's place, at the line's left end. */
+  .ms-arrow{position:absolute;left:calc(50% - var(--line-w, 14px) / 2 + 1px);top:50%;width:14px;height:14px;margin:-7px 0 0 0;fill:none;stroke:var(--text-tertiary);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:0;pointer-events:none;transition:opacity .5s .2s;}
   .match-scene.ms-done .ms-arrow{opacity:1;}
   /* From the second step, a skeleton marks where the album will open; the album
      fades in over it. */
@@ -182,8 +179,8 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .match-scene:not(.ms-has-card) .ms-card .ms-pr{opacity:0;}
   .match-scene.ms-chosen .ms-card .ms-pr:not(.ms-on){opacity:0;height:0;}
   /* Once bae has chosen, the folders and the other releases go, and the album
-     moves to the middle of the scene as bae's album page shows it: its title,
-     its artist and year, and the chosen release's edition and copy lines. */
+     shows as bae's album page shows it, where it is: its title, its artist and
+     year, and the chosen release's edition and copy lines. */
   .match-scene.ms-done .ms-folder:not(.ms-active){opacity:0;}
   .match-scene.ms-done .ms-card .ms-pr{opacity:0;}
   .ms-year{opacity:0;transition:opacity .5s;}
@@ -194,7 +191,6 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-skel .ms-ht{gap:8px;}
   .ms-sk{display:block;border-radius:4px;background:var(--hairline);animation:ms-pulse 1.4s ease-in-out infinite;}
   .ms-art.ms-sk{border-radius:8px;}
-  .match-scene.ms-chosen .ms-ident{margin-top:28px;}
   .ms-card{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transition:opacity .4s;}
   .ms-card.ms-in{opacity:1;}
   .ms-card > *{flex:none;}
@@ -285,7 +281,9 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
       const texts = Array.from(status.querySelectorAll<HTMLElement>('.ms-text'));
       const sp = status.querySelector<HTMLElement>('.ms-sp')!;
       const gap = parseFloat(getComputedStyle(status.firstElementChild!).columnGap);
-      status.style.width = `${sp.offsetWidth + gap + Math.max(...texts.map((t) => t.offsetWidth))}px`;
+      const width = sp.offsetWidth + gap + Math.max(...texts.map((t) => t.offsetWidth));
+      status.style.width = `${width}px`;
+      status.parentElement!.style.setProperty('--line-w', `${width}px`);
       status.replaceChildren();
     }
 
@@ -316,63 +314,41 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
       next.classList.remove('ms-enter');
     }
 
-    // Moves the album's card to the middle of the scene, 20px above center, with
-    // its folder above it and an arrow between. The card keeps its width, the
-    // folder's, and closes to 12px around the cover and the text with its added
-    // lines.
+    // Closes the album's card, where it is, to 12px around the cover and the text
+    // with its added lines.
     const pad = 12;
-    const finishedRise = 20;
-    const arrowGap = 36;
-    const stackBox = root.querySelector<HTMLElement>('.ms-stack')!;
-    const arrow = root.querySelector<SVGElement>('.ms-arrow')!;
-    function center(card: HTMLElement) {
+    function close(card: HTMLElement) {
       const head = card.querySelector<HTMLElement>('.ms-head')!;
       const text = head.querySelector<HTMLElement>('.ms-ht')!;
       const more = Array.from(text.querySelectorAll<HTMLElement>('.ms-more'));
       const textHeight = more.reduce((h, line) => h - line.offsetHeight + line.scrollHeight, text.offsetHeight);
       const height = Math.max(head.querySelector<HTMLElement>('.ms-art')!.offsetHeight, textHeight);
-      // The card, in the scene's coordinates once it has moved.
-      const cardWidth = ident.offsetWidth + 2 * pad;
-      const cardHeight = height + 2 * pad;
-      const folderHeight = front.offsetHeight;
-      const cardLeft = (root.clientWidth - cardWidth) / 2;
-      const cardTop = root.clientHeight / 2 - finishedRise - (cardHeight - arrowGap - folderHeight) / 2;
-      const x = cardLeft + pad - ident.offsetLeft;
-      const y = cardTop - (head.offsetTop - pad) - ident.offsetTop;
-      ident.style.transform = `translate(${x}px, ${y}px)`;
-      // The card closes around the cover and text.
-      Object.assign(frame.style, { top: `${head.offsetTop - pad}px`, height: `${cardHeight}px` });
-      // The folder moves straight down to above the card, keeping its size.
-      front.style.transform = `translate(-8px, ${cardTop - arrowGap - folderHeight - stackBox.offsetTop}px)`;
-      // The arrow runs down between them, in the middle.
-      arrow.style.transform = `translate(${cardLeft + cardWidth / 2 - 7}px, ${cardTop - arrowGap + (arrowGap - 14) / 2}px)`;
+      Object.assign(frame.style, { top: `${head.offsetTop - pad}px`, height: `${height + 2 * pad}px` });
     }
 
     const choose = (card: HTMLElement) => card.querySelector('.ms-pr[data-chosen="1"]')!.classList.add('ms-on');
 
     playScene(root, {
       still() {
+        sizeLine();
         stack();
         front.classList.add('ms-active');
         const card = cardFor(album);
         card.classList.add('ms-in');
         choose(card);
         ident.appendChild(card);
-        // Every part takes its last-frame size at once, so the card is centered on
-        // the sizes it ends at.
+        // Every part takes its last-frame size at once, so the card closes on the
+        // sizes it ends at.
         root.classList.add('scene-snap');
         root.classList.add('ms-engaged', 'ms-has-group', 'ms-has-card', 'ms-has-labels', 'ms-chosen', 'ms-done');
-        center(card);
+        close(card);
         void ident.offsetHeight;
         root.classList.remove('scene-snap');
       },
 
       reset() {
         root.querySelectorAll('.ms-card').forEach((card) => card.remove());
-        ident.style.transform = '';
         frame.removeAttribute('style');
-        front.removeAttribute('style');
-        arrow.removeAttribute('style');
         status.replaceChildren();
         front.classList.remove('ms-active');
         root.classList.remove('ms-engaged', 'ms-scanning', 'ms-has-group', 'ms-has-card', 'ms-has-labels', 'ms-chosen', 'ms-done');
@@ -408,7 +384,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
         status.querySelector('.ms-line')!.classList.add('ms-hidden');
         root.classList.add('ms-chosen');
         await step(1100);
-        center(card);
+        close(card);
         root.classList.add('ms-done');
       },
     });
