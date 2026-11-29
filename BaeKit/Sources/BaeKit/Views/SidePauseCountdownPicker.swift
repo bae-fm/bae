@@ -35,7 +35,7 @@ public struct SidePauseCountdownPicker: View {
                 MacPopUpButton("Resume automatically", selection: binding) {
                     for choice in BridgeSidePauseCountdown.offered {
                         MacPopUpOption(
-                            verbatim: choiceTitle(choice),
+                            verbatim: choice.title,
                             value: choice
                         )
                     }
@@ -47,21 +47,11 @@ public struct SidePauseCountdownPicker: View {
             Picker("Resume automatically", selection: binding) {
                 ForEach(BridgeSidePauseCountdown.offered, id: \.self) {
                     choice in
-                    Text(choiceTitle(choice)).tag(choice)
+                    Text(choice.title).tag(choice)
                 }
             }
             .disabled(!Self.isEnabled(for: configStore.config))
         #endif
-    }
-
-    private func choiceTitle(_ choice: BridgeSidePauseCountdown) -> String {
-        guard let seconds = choice.seconds else {
-            return String(localized: "Never")
-        }
-        return String(
-            localized:
-                "After \(BridgeSidePauseCountdown.label(seconds: seconds))"
-        )
     }
 
     private var binding: Binding<BridgeSidePauseCountdown> {
@@ -88,6 +78,15 @@ extension BridgeSidePauseCountdown {
     public static let offered: [BridgeSidePauseCountdown] = [
         .off, .seconds5, .seconds15, .seconds30, .seconds45, .seconds60,
     ]
+
+    /// The choice in words: Never, or After and its length, from the app's
+    /// own string catalog.
+    public var title: String {
+        guard let seconds else {
+            return String(localized: "Never")
+        }
+        return String(localized: "After \(Self.label(seconds: seconds))")
+    }
 
     /// How long the pause lasts, or `nil` when it waits for Play.
     public var seconds: Int? {
