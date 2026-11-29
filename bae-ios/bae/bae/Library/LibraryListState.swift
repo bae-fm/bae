@@ -16,6 +16,9 @@ struct LibraryListState<
 
     @Environment(SessionMessages.self)
     private var messages
+    /// The first load Retry started.
+    @State
+    private var retryLoad = CancellableTaskSlot()
 
     init(
         _ list: PaginatedList<Row>,
@@ -30,13 +33,21 @@ struct LibraryListState<
     }
 
     var body: some View {
+        // A stack, not a Group, so the notice leaving as Retry's load starts
+        // doesn't cancel the load.
+        ZStack { content }
+            .onDisappear { retryLoad.cancel() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let error = list.initialLoadError {
             IosNotice(
                 failed,
                 tone: .danger,
                 look: .centered,
                 primary: IosNoticeButton(label: Text("Retry")) {
-                    Task { await list.loadInitial() }
+                    retryLoad.replace { [list] in await list.loadInitial() }
                 },
                 secondary: IosNoticeButton(label: Text("Details")) {
                     messages.show(error)

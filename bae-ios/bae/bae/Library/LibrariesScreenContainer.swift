@@ -14,6 +14,9 @@ struct LibrariesScreenContainer: View {
     private var actions
     @State
     private var read = Read.reading
+    /// The read Retry started.
+    @State
+    private var retryRead = CancellableTaskSlot()
 
     /// The screen's read of the libraries: not back yet, the libraries, or
     /// why it failed.
@@ -33,7 +36,7 @@ struct LibrariesScreenContainer: View {
                     DetailReadFailure(
                         title: Text("Could not load your libraries"),
                         error: error,
-                        retry: { Task { await list() } }
+                        retry: { retryRead.replace { await list() } }
                     )
                     .environment(\.iosScreenRemainingHeight, screen.size.height)
                 }
@@ -54,11 +57,17 @@ struct LibrariesScreenContainer: View {
             }
         }
         .task { await list() }
+        .onDisappear { retryRead.cancel() }
     }
 
     private func list() async {
         do {
-            read = .listed(try await actions.listLibraries())
+            let libraries = try await actions.listLibraries()
+            try Task.checkCancellation()
+            read = .listed(libraries)
+        }
+        catch is CancellationError {
+            return
         }
         catch {
             logger.error("Failed to list libraries: \(String(reflecting: error))")
