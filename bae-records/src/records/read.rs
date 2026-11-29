@@ -303,22 +303,17 @@ enum StoredRecord {
     Album { catalog: String, key: String },
 }
 
-/// The record `record` stores; a catalog name bae doesn't know is refused.
-fn record_of(
-    record: StoredRecord,
-) -> Result<
-    bae_catalogs::records::ReleaseRecord,
-    <bae_catalogs::catalog::Catalog as std::str::FromStr>::Err,
-> {
-    let identity = |catalog: String,
-                    key: String|
-     -> Result<_, <bae_catalogs::catalog::Catalog as std::str::FromStr>::Err> {
+/// The record `record` stores; a catalog name bae doesn't know, or a key
+/// whose page is not a valid address, is refused.
+fn record_of(record: StoredRecord) -> Result<bae_catalogs::records::ReleaseRecord, String> {
+    let identity = |catalog: String, key: String| -> Result<_, String> {
         let catalog: bae_catalogs::catalog::Catalog = catalog.parse()?;
-        Ok(bae_catalogs::records::MetadataRef::new(catalog, key))
+        bae_catalogs::records::MetadataRef::new(catalog, key).map_err(|error| error.to_string())
     };
     Ok(match record {
         StoredRecord::Pressing { catalog, key, album_key } => {
             bae_catalogs::records::ReleaseRecord::new(&identity(catalog, key)?, album_key)
+                .map_err(|error| error.to_string())?
         }
         StoredRecord::Album { catalog, key } => {
             bae_catalogs::records::ReleaseRecord::album(&identity(catalog, key)?)

@@ -60,11 +60,14 @@ async fn a_picked_release_writes_its_id_and_pressing_fields() {
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].catalog(), Catalog::Discogs);
     assert_eq!(
-        records[0].album_ref().expect("known parent album").key,
+        records[0].album_ref().expect("known parent album").key(),
         bae_catalogs::test_releases::discogs_fixture_id("master-exact")
     );
     assert_eq!(records[0].key(), release_id_key);
-    assert_eq!(records[0].url(), format!("https://www.discogs.com/release/{release_id_key}"));
+    assert_eq!(
+        records[0].page().as_str(),
+        format!("https://www.discogs.com/release/{release_id_key}")
+    );
 }
 
 /// The confirm form's overlay is the whole pressing block, applied on top of
@@ -332,7 +335,7 @@ async fn a_cross_link_writes_both_catalogs_records() {
         .iter()
         .find(|record| record.catalog() == Catalog::MusicBrainz)
         .expect("MusicBrainz record missing");
-    assert_eq!(mb.album_ref().expect("known parent album").key, "xref-mb-group-exact");
+    assert_eq!(mb.album_ref().expect("known parent album").key(), "xref-mb-group-exact");
     assert_eq!(mb.key(), mb_id);
 
     let discogs = records
@@ -340,7 +343,7 @@ async fn a_cross_link_writes_both_catalogs_records() {
         .find(|record| record.catalog() == Catalog::Discogs)
         .expect("Discogs record missing");
     assert_eq!(
-        discogs.album_ref().expect("known parent album").key,
+        discogs.album_ref().expect("known parent album").key(),
         bae_catalogs::test_releases::discogs_fixture_id("xref-d-master-exact")
     );
     assert_eq!(discogs.key(), discogs_id);
@@ -398,7 +401,7 @@ async fn a_pick_with_a_partner_writes_both_records() {
         .iter()
         .find(|record| record.catalog() == Catalog::MusicBrainz)
         .expect("MusicBrainz record missing");
-    assert_eq!(mb.album_ref().expect("known parent album").key, "partner-mb-group");
+    assert_eq!(mb.album_ref().expect("known parent album").key(), "partner-mb-group");
     assert_eq!(mb.key(), mb_id);
 
     let discogs = records
@@ -406,7 +409,7 @@ async fn a_pick_with_a_partner_writes_both_records() {
         .find(|record| record.catalog() == Catalog::Discogs)
         .expect("Discogs record missing");
     assert_eq!(
-        discogs.album_ref().expect("known parent album").key,
+        discogs.album_ref().expect("known parent album").key(),
         bae_catalogs::test_releases::discogs_fixture_id("partner-d-master")
     );
     assert_eq!(discogs.key(), discogs_id);
@@ -464,7 +467,7 @@ async fn a_partner_replaces_an_inferred_record_of_the_same_catalog() {
     assert_eq!(discogs.len(), 1, "one row per catalog");
     assert_eq!(discogs[0].key(), picked_id, "the picked release outranks the cross-referenced one");
     assert_eq!(
-        discogs[0].album_ref().expect("known parent album").key,
+        discogs[0].album_ref().expect("known parent album").key(),
         bae_catalogs::test_releases::discogs_fixture_id("picked-d-master")
     );
 }

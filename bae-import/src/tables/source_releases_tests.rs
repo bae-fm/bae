@@ -270,13 +270,13 @@ async fn a_stored_release_reads_back_its_album_links() {
     };
     assert_eq!(
         *album_links,
-        AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, "909")]),
+        AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, "909").unwrap()]),
         "the group's page links the master"
     );
     for stated in [
         AlbumLinks::Read(vec![
-            MetadataRef::new(Catalog::Discogs, "910"),
-            MetadataRef::new(Catalog::Discogs, "909"),
+            MetadataRef::new(Catalog::Discogs, "910").unwrap(),
+            MetadataRef::new(Catalog::Discogs, "909").unwrap(),
         ]),
         AlbumLinks::Read(Vec::new()),
         AlbumLinks::Unread,
@@ -454,7 +454,7 @@ async fn a_stored_release_carries_what_its_album_s_group_was_read_to_be() {
     use bae_catalogs::records::ReleaseRecord;
     use bae_catalogs::remote_image::RemoteCover;
 
-    let master = |key: &str| MetadataRef::new(Catalog::Discogs, key);
+    let master = |key: &str| MetadataRef::new(Catalog::Discogs, key).unwrap();
     let statements = || {
         vec![
             ("mb-group-same".to_string(), vec![master("909")]),
@@ -463,9 +463,9 @@ async fn a_stored_release_carries_what_its_album_s_group_was_read_to_be() {
     };
     let discogs = discogs_documents().extract().unwrap();
     let mut expected = discogs.clone();
-    expected
-        .other_records
-        .push(ReleaseRecord::album(&MetadataRef::new(Catalog::MusicBrainz, "mb-group-same")));
+    expected.other_records.push(ReleaseRecord::album(
+        &MetadataRef::new(Catalog::MusicBrainz, "mb-group-same").unwrap(),
+    ));
     expected.covers.album.push(RemoteCover::musicbrainz_release_group("mb-group-same"));
     expected.archive_groups.push("mb-group-same".to_string());
 
@@ -685,7 +685,7 @@ fn read_from(key: &str) -> Option<MetadataProvenance> {
 
 /// Whether `release` is stored, and how many rows hang off it.
 async fn stored(db: &Store, release: &LookupRef) -> (bool, i64) {
-    let (catalog, key) = (release.catalog.as_str(), release.key.clone());
+    let (catalog, key) = (release.catalog().as_str(), release.key().to_string());
     db.read(move |sql| {
         let row = bae_store::statement_row(
             &sql,
@@ -813,7 +813,7 @@ async fn stored_releases_with_their_joined_albums_are_one_statement() {
     let grouped =
         SourceRelease { source_group_id: Some("mb-group".to_string()), ..release("rel-grouped") };
     tables.save_source_release(&grouped).await.unwrap();
-    let master = MetadataRef::new(Catalog::Discogs, "7700");
+    let master = MetadataRef::new(Catalog::Discogs, "7700").unwrap();
     tables
         .replace_group_album_links(vec![("mb-group".to_string(), vec![master.clone()])])
         .await

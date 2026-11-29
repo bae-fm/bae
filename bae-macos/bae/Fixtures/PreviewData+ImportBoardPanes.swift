@@ -234,7 +234,9 @@ extension PreviewData {
             boardRecords("board-low-tide-hours") + [
                 BridgeReleaseRecord(
                     catalog: .discogs,
-                    url: "https://www.discogs.com/release/board-low-tide-hours"
+                    url: PreviewData.web(
+                        "https://www.discogs.com/release/board-low-tide-hours"
+                    )
                 )
             ]
         return paneFixture(
@@ -742,7 +744,9 @@ extension PreviewData {
                 BridgeReleaseGroupSource(
                     source: .musicBrainz,
                     groupUrl:
-                        "https://musicbrainz.org/release-group/board-copper-sky",
+                        PreviewData.web(
+                            "https://musicbrainz.org/release-group/board-copper-sky"
+                        ),
                     albumLinksUnread: false
                 )
             ],

@@ -888,7 +888,7 @@ pub(super) async fn store_two_pressings(
 }
 
 pub(super) fn album() -> AlbumLink {
-    AlbumLink::new([MetadataRef::new(bae_catalogs::catalog::Catalog::MusicBrainz, ALBUM)])
+    AlbumLink::new([MetadataRef::new(bae_catalogs::catalog::Catalog::MusicBrainz, ALBUM).unwrap()])
         .expect("one album")
 }
 

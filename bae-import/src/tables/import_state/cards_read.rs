@@ -267,6 +267,12 @@ fn source_of(
     group_url: Option<String>,
     unread: bool,
 ) -> Result<ReleaseGroupSource, DbError> {
+    let group_url = group_url
+        .map(|stored| {
+            url::Url::parse(&stored)
+                .map_err(|_unparsed| DbError::unreadable("a card's album page", stored))
+        })
+        .transpose()?;
     Ok(ReleaseGroupSource { source: catalog_of(catalog)?, group_url, album_links_unread: unread })
 }
 

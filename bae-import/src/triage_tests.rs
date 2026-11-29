@@ -28,13 +28,17 @@ fn a_person_s_draft_states_no_folder_check() {
 fn described_in() -> Vec<bae_catalogs::records::ReleaseRecord> {
     vec![
         bae_catalogs::records::ReleaseRecord::new(
-            &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-1".to_string()),
+            &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-1".to_string())
+                .unwrap(),
             None,
-        ),
+        )
+        .unwrap(),
         bae_catalogs::records::ReleaseRecord::new(
-            &bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "discogs-1".to_string()),
+            &bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "discogs-1".to_string())
+                .unwrap(),
             None,
-        ),
+        )
+        .unwrap(),
     ]
 }
 
@@ -80,7 +84,8 @@ fn an_album_link_reads_as_its_album() {
     let album = bae_identify::AlbumLink::new([bae_catalogs::records::MetadataRef::new(
         Catalog::MusicBrainz,
         "group-1",
-    )])
+    )
+    .unwrap()])
     .expect("one album");
     let records = album.records();
     assert_eq!(

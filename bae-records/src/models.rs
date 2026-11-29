@@ -284,8 +284,8 @@ impl LibraryCheck {
     /// The keys the pane checks `release` against the library by.
     pub fn of_release(release: &bae_catalogs::source_release::SourceRelease) -> Self {
         Self {
-            source: release.release.catalog.catalog(),
-            release_id: release.release.key.clone(),
+            source: release.release.catalog().catalog(),
+            release_id: release.release.key().to_string(),
             source_group_id: release.source_group_id.clone(),
         }
     }

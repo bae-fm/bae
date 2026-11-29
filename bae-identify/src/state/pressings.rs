@@ -105,7 +105,7 @@ pub(super) fn keys_of(
                 .iter()
                 .flat_map(|record| &record.links)
                 .filter_map(MetadataRef::lookup)
-                .find(|release| release.catalog == catalog);
+                .find(|release| release.catalog() == catalog);
             let keys: Vec<PressingKey> = match link {
                 Some(release) => vec![PressingKey::Link { release }],
                 None => {

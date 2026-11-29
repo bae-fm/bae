@@ -93,7 +93,11 @@ async fn library_album(
 
 /// A MusicBrainz pressing `key` of the group `mb-group`.
 fn group_pressing(key: &str) -> ReleaseRecord {
-    ReleaseRecord::new(&MetadataRef::new(Catalog::MusicBrainz, key), Some("mb-group".to_string()))
+    ReleaseRecord::new(
+        &MetadataRef::new(Catalog::MusicBrainz, key).unwrap(),
+        Some("mb-group".to_string()),
+    )
+    .unwrap()
 }
 
 async fn pane_draft(
@@ -685,9 +689,10 @@ async fn another_folder_s_draft_link_failures_and_skip_leave_the_pane_s_read_unm
     // A library release nothing of the pane names, for the other folder's
     // import to record.
     let elsewhere = ReleaseRecord::new(
-        &MetadataRef::new(Catalog::MusicBrainz, "mb-elsewhere"),
+        &MetadataRef::new(Catalog::MusicBrainz, "mb-elsewhere").unwrap(),
         Some("mb-elsewhere-group".to_string()),
-    );
+    )
+    .unwrap();
     library_album(&db, "Elsewhere", "2026-01-01T00:00:00Z", elsewhere).await;
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
     let mut live = tables.subscribe_import_candidate(Some(shown.key()));

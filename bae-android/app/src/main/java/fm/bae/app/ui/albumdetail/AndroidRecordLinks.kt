@@ -30,7 +30,7 @@ internal fun AndroidRecordLinks(
         records.forEach { record ->
             StatusChip(
                 text = "${catalogName(record.catalog)} ↗",
-                modifier = Modifier.clickable(role = Role.Button) { uriHandler.openUri(record.url) },
+                modifier = Modifier.clickable(role = Role.Button) { uriHandler.openUri(record.url.toString()) },
             )
         }
     }

@@ -269,9 +269,10 @@ fn one_release_group_identified_on_two_devices_is_one_album() {
                 .set_records(
                     &release_id,
                     vec![ReleaseRecord::new(
-                        &MetadataRef::new(Catalog::MusicBrainz, pressing),
+                        &MetadataRef::new(Catalog::MusicBrainz, pressing).unwrap(),
                         Some(MB_GROUP.to_string()),
-                    )],
+                    )
+                    .unwrap()],
                 )
                 .await
                 .unwrap();
@@ -299,9 +300,11 @@ fn the_same_record_set_on_two_devices_merges() {
         let (_, _, release_id) =
             remote_album_by(devices.a(), catalog_artist(Some(MB_ARTIST), None), "Album").await;
         let musicbrainz = ReleaseRecord::new(
-            &MetadataRef::new(Catalog::MusicBrainz, "7a3e1b2c-4d5e-4f60-8a9b-0c1d2e3f4a5b"),
+            &MetadataRef::new(Catalog::MusicBrainz, "7a3e1b2c-4d5e-4f60-8a9b-0c1d2e3f4a5b")
+                .unwrap(),
             Some(MB_GROUP.to_string()),
-        );
+        )
+        .unwrap();
         devices.a().manager().set_records(&release_id, vec![musicbrainz.clone()]).await.unwrap();
         devices
             .settle("the first record on both devices", async |_, database| {
@@ -311,9 +314,10 @@ fn the_same_record_set_on_two_devices_merges() {
 
         devices.pause().await;
         let discogs = ReleaseRecord::new(
-            &MetadataRef::new(Catalog::Discogs, "249504"),
+            &MetadataRef::new(Catalog::Discogs, "249504").unwrap(),
             Some("20170".to_string()),
-        );
+        )
+        .unwrap();
         for device in [devices.a(), devices.b()] {
             device
                 .manager()

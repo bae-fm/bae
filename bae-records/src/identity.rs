@@ -56,8 +56,8 @@ pub fn album_id_for_records(records: &[ReleaseRecord]) -> Option<String> {
     let groups = records.iter().filter_map(ReleaseRecord::album_ref).collect::<Vec<_>>();
     [Catalog::MusicBrainz, Catalog::Discogs]
         .into_iter()
-        .find_map(|catalog| groups.iter().find(|group| group.catalog == catalog))
-        .map(|group| album_id(group.catalog, &group.key))
+        .find_map(|catalog| groups.iter().find(|group| group.catalog() == catalog))
+        .map(|group| album_id(group.catalog(), group.key()))
 }
 
 /// The album of the group `key` names in `catalog`, its release group or

@@ -235,7 +235,7 @@ fn support_needs_identity_evidence_and_no_contradiction() {
     assert_eq!(evidence(&a, &b).support(), None);
     b.year = Some(1993);
 
-    a.links = vec![MetadataRef::new(Catalog::Discogs, "dg-1")];
+    a.links = vec![MetadataRef::new(Catalog::Discogs, "dg-1").unwrap()];
     let linked = evidence(&a, &b).support().expect("a link stands despite the year");
     a.links.clear();
     a.barcodes = vec!["012345678905".to_string()];

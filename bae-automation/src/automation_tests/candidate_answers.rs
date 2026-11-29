@@ -65,9 +65,11 @@ async fn library_album(store: &bae_store::Store, title: &str, release: &str) -> 
         &bae_catalogs::records::MetadataRef::new(
             bae_catalogs::catalog::Catalog::MusicBrainz,
             release,
-        ),
+        )
+        .unwrap(),
         Some("mb-group".to_string()),
-    );
+    )
+    .unwrap();
     records.insert_release_records(&release_id, &[record]).await.unwrap();
     album_id
 }

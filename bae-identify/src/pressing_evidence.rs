@@ -229,7 +229,7 @@ impl PressingEvidence {
                 Comparison::Unknown
             };
         Self {
-            same_catalog: a.record.catalog == b.record.catalog,
+            same_catalog: a.record.catalog() == b.record.catalog(),
             link: a.links.contains(&b.record) || b.links.contains(&a.record),
             barcode,
             catalog,

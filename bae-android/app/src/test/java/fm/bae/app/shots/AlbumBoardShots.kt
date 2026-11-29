@@ -1,5 +1,6 @@
 package fm.bae.app.shots
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -149,7 +150,7 @@ class AlbumBoardShots : BaeBoardShot() {
             val detail = boardAlbum()
             val records =
                 listOf(BridgeCatalog.MUSIC_BRAINZ, BridgeCatalog.DISCOGS, BridgeCatalog.WIKIDATA).map {
-                    BridgeReleaseRecord(catalog = it, url = "https://records.example/${it.name}")
+                    BridgeReleaseRecord(catalog = it, url = Uri.parse("https://records.example/${it.name}"))
                 }
             val files =
                 listOf(

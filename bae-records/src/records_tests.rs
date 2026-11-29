@@ -53,12 +53,14 @@ async fn release_records_are_read_in_catalog_order() {
         use bae_catalogs::catalog::Catalog;
         use bae_catalogs::records::{MetadataRef, ReleaseRecord};
         let written = [
-            ReleaseRecord::album(&MetadataRef::new(Catalog::Spotify, "album-s")),
-            ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "pressing-d"), None),
+            ReleaseRecord::album(&MetadataRef::new(Catalog::Spotify, "album-s").unwrap()),
+            ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "pressing-d").unwrap(), None)
+                .unwrap(),
             ReleaseRecord::new(
-                &MetadataRef::new(Catalog::MusicBrainz, "pressing-m"),
+                &MetadataRef::new(Catalog::MusicBrainz, "pressing-m").unwrap(),
                 Some("group-m".to_string()),
-            ),
+            )
+            .unwrap(),
         ];
         let records = crate::test_fixtures::test_records(&db);
         records.insert_release_records(RELEASE_A, &written).await.unwrap();

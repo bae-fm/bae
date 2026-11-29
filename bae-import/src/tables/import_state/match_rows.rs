@@ -503,8 +503,8 @@ pub(super) fn store_match(
         sql.run(&InsertMatchLinkParams {
             match_id,
             ordinal: ordinal_column(ordinal)?,
-            catalog: link.catalog.as_str(),
-            key: &link.key,
+            catalog: link.catalog().as_str(),
+            key: link.key(),
         })?;
     }
     store_album_link_rows(sql, match_id, &result.album_links)?;
@@ -535,8 +535,8 @@ pub(super) fn store_album_link_rows(
         sql.run(&InsertMatchAlbumLinkParams {
             match_id,
             ordinal: ordinal_column(ordinal)?,
-            catalog: album.catalog.as_str(),
-            key: &album.key,
+            catalog: album.catalog().as_str(),
+            key: album.key(),
         })?;
     }
     Ok(())
@@ -700,7 +700,9 @@ pub(super) fn match_of(columns: MatchColumns, entries: MatchEntries) -> Result<M
     }
     result.links = links
         .into_iter()
-        .map(|(catalog, key)| Ok(MetadataRef::new(catalog_of(&catalog)?, key)))
+        .map(|(catalog, key)| {
+            MetadataRef::new(catalog_of(&catalog)?, key).map_err(crate::tables::unreadable_key)
+        })
         .collect::<Result<_, DbError>>()?;
     result.album_links = album_links_of(
         &format!("match {position} of {content_hash}"),

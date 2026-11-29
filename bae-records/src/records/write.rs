@@ -571,8 +571,8 @@ pub fn write_release_records(
     conn.run(&ClearReleaseRecordsParams { release_id })?;
     for record in records {
         let (kind, album_key) = match record {
-            bae_catalogs::records::ReleaseRecord::Pressing { album_key, .. } => {
-                ("pressing", album_key.as_deref())
+            bae_catalogs::records::ReleaseRecord::Pressing { album, .. } => {
+                ("pressing", album.as_ref().map(bae_catalogs::records::MetadataRef::key))
             }
             bae_catalogs::records::ReleaseRecord::Album { .. } => ("album", None),
         };

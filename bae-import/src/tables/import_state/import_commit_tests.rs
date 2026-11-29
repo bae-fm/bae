@@ -653,9 +653,10 @@ fn record_of_group() -> Vec<bae_catalogs::records::ReleaseRecord> {
     use bae_catalogs::catalog::Catalog;
     use bae_catalogs::records::{MetadataRef, ReleaseRecord};
     vec![ReleaseRecord::new(
-        &MetadataRef::new(Catalog::MusicBrainz, "mb-release".to_string()),
+        &MetadataRef::new(Catalog::MusicBrainz, "mb-release".to_string()).unwrap(),
         Some("mb-group".to_string()),
-    )]
+    )
+    .unwrap()]
 }
 
 /// Commit a New album pick for a release of the group `records` names, and

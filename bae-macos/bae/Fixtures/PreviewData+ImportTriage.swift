@@ -171,11 +171,13 @@ extension PreviewData {
     static let identifiedFromBothCatalogs = [
         BridgeReleaseRecord(
             catalog: .musicBrainz,
-            url: "https://musicbrainz.org/release/rel-paired"
+            url: PreviewData.web("https://musicbrainz.org/release/rel-paired")
         ),
         BridgeReleaseRecord(
             catalog: .discogs,
-            url: "https://www.discogs.com/release/discogs-paired"
+            url: PreviewData.web(
+                "https://www.discogs.com/release/discogs-paired"
+            )
         ),
     ]
 

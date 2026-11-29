@@ -52,7 +52,7 @@ fn a_catalog_reads_as_a_lookup_catalog_exactly_when_it_answers_questions() {
 #[test]
 fn only_the_asked_catalogs_group_their_releases() {
     for catalog in Catalog::ALL {
-        let grouped = catalog.group_url("g").is_some();
+        let grouped = MetadataRef::new(catalog, "g").unwrap().group_page().is_some();
         assert_eq!(grouped, catalog.lookup().is_some(), "{} groups: {grouped}", catalog.as_str());
     }
 }
@@ -96,14 +96,14 @@ fn a_parsed_page_rebuilds_the_address_it_was_read_from() {
     ] {
         let page = parse_catalog_url(url).unwrap_or_else(|| panic!("{url} names a catalog page"));
         let expected = if catalog.lookup().is_some() {
-            CatalogPage::Release { catalog, key: key.to_string() }
+            CatalogPage::Release(MetadataRef::new(catalog, key).unwrap())
         } else {
-            CatalogPage::Group { catalog, key: key.to_string() }
+            CatalogPage::Group(MetadataRef::new(catalog, key).unwrap())
         };
         assert_eq!(page, expected);
         let rebuilt = match page {
-            CatalogPage::Release { catalog, key } => catalog.release_url(&key),
-            CatalogPage::Group { catalog, key } => catalog.album_url(&key),
+            CatalogPage::Release(release) => release.release_page().to_string(),
+            CatalogPage::Group(album) => album.album_page().to_string(),
         };
         assert_eq!(rebuilt, url, "{url} is rebuilt from its key");
     }
@@ -117,26 +117,26 @@ fn an_address_is_read_past_what_does_not_name_the_page() {
     for (url, expected) in [
         (
             "http://www.discogs.com/release/4242-Artist-Name-Album-Title/",
-            CatalogPage::Release { catalog: Catalog::Discogs, key: "4242".to_string() },
+            CatalogPage::Release(MetadataRef::new(Catalog::Discogs, "4242").unwrap()),
         ),
         (
             "https://www.discogs.com/master/909090-Album-Title",
-            CatalogPage::Group { catalog: Catalog::Discogs, key: "909090".to_string() },
+            CatalogPage::Group(MetadataRef::new(Catalog::Discogs, "909090").unwrap()),
         ),
         (
             "https://musicbrainz.org/release-group/99999999-2222-3333-4444-555555555555",
-            CatalogPage::Group {
-                catalog: Catalog::MusicBrainz,
-                key: "99999999-2222-3333-4444-555555555555".to_string(),
-            },
+            CatalogPage::Group(
+                MetadataRef::new(Catalog::MusicBrainz, "99999999-2222-3333-4444-555555555555")
+                    .unwrap(),
+            ),
         ),
         (
             "https://music.apple.com/us/album/album-title/424242?i=989898",
-            CatalogPage::Group { catalog: Catalog::AppleMusic, key: "424242".to_string() },
+            CatalogPage::Group(MetadataRef::new(Catalog::AppleMusic, "424242").unwrap()),
         ),
         (
             "https://www.deezer.com/en/album/424242",
-            CatalogPage::Group { catalog: Catalog::Deezer, key: "424242".to_string() },
+            CatalogPage::Group(MetadataRef::new(Catalog::Deezer, "424242").unwrap()),
         ),
     ] {
         assert_eq!(parse_catalog_url(url).as_ref(), Some(&expected), "{url}");

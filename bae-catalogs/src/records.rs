@@ -3,34 +3,135 @@
 
 use crate::catalog::{Catalog, LookupCatalog};
 use serde::{Deserialize, Serialize};
+use url::Url;
+
+/// A key whose catalog pages are not valid addresses, so bae can't link to
+/// them. Only a Bandcamp key can be one: every other catalog's address fixes
+/// its host, and the key only fills in the path, while a Bandcamp key names
+/// the artist's host. Every key from a catalog's answer, a pasted address, a
+/// stored row or an app passes this check before bae keeps it.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{catalog} key {key:?} does not make a valid page address: {reason}")]
+pub struct InvalidCatalogKey {
+    pub catalog: Catalog,
+    pub key: String,
+    pub reason: url::ParseError,
+}
+
+/// Refuses `key` when either page `catalog` publishes under it, the
+/// release's or the album's, is not a valid address.
+fn check_key(catalog: Catalog, key: &str) -> Result<(), InvalidCatalogKey> {
+    for address in [catalog.release_address(key), catalog.album_address(key)] {
+        Url::parse(&address).map_err(|reason| InvalidCatalogKey {
+            catalog,
+            key: key.to_string(),
+            reason,
+        })?;
+    }
+    Ok(())
+}
+
+/// The page at `address`, built from a key that [`check_key`] accepted, or
+/// that is on a lookup catalog, whose addresses fix an https host, so that any
+/// key appended parses.
+fn page(address: String) -> Url {
+    Url::parse(&address).expect("a checked key, or a key on a fixed host, makes a valid address")
+}
+
+/// The `catalog` and `key` a stored or serialized reference holds, read back
+/// through the same check as [`MetadataRef::new`].
+#[derive(Serialize, Deserialize)]
+struct RefFields<C> {
+    catalog: C,
+    key: String,
+}
 
 /// One catalog's key for one entity. Whether this points at a release vs. a
 /// release-group/master is determined by the field this value lives in —
-/// there's no structural difference, both are `(catalog, key)`.
+/// there's no structural difference, both are `(catalog, key)`. The key's
+/// pages are valid addresses: [`MetadataRef::new`] refuses a key whose pages
+/// would not be.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(into = "RefFields<Catalog>", try_from = "RefFields<Catalog>")]
 pub struct MetadataRef {
-    pub catalog: Catalog,
-    pub key: String,
+    catalog: Catalog,
+    key: String,
 }
 
 impl MetadataRef {
-    pub fn new(catalog: Catalog, key: impl Into<String>) -> Self {
-        Self { catalog, key: key.into() }
+    pub fn new(catalog: Catalog, key: impl Into<String>) -> Result<Self, InvalidCatalogKey> {
+        let key = key.into();
+        check_key(catalog, &key)?;
+        Ok(Self { catalog, key })
+    }
+
+    /// A key on a catalog that answers lookups. Any key makes valid pages
+    /// there, so nothing refuses one.
+    pub fn of_lookup(catalog: LookupCatalog, key: impl Into<String>) -> Self {
+        LookupRef::new(catalog, key).into()
+    }
+
+    pub fn catalog(&self) -> Catalog {
+        self.catalog
+    }
+
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+
+    /// The same catalog's reference for another key, such as the album a
+    /// pressing belongs to.
+    pub fn sibling(&self, key: impl Into<String>) -> Result<Self, InvalidCatalogKey> {
+        Self::new(self.catalog, key)
+    }
+
+    /// The page the catalog publishes for the release this key names.
+    pub fn release_page(&self) -> Url {
+        page(self.catalog.release_address(&self.key))
+    }
+
+    /// The page for the album this key names, independent of any particular
+    /// pressing.
+    pub fn album_page(&self) -> Url {
+        page(self.catalog.album_address(&self.key))
+    }
+
+    /// The page for the group this key names — a release group on
+    /// MusicBrainz, a master on Discogs. `None` for the catalogs that file
+    /// releases without grouping them.
+    pub fn group_page(&self) -> Option<Url> {
+        self.catalog.groups_releases().then(|| self.album_page())
     }
 
     /// This key, when its catalog answers lookups and so is one bae fetches
     /// from.
     pub fn lookup(&self) -> Option<LookupRef> {
-        Some(LookupRef::new(self.catalog.lookup()?, self.key.clone()))
+        Some(LookupRef { catalog: self.catalog.lookup()?, key: self.key.clone() })
+    }
+}
+
+impl From<MetadataRef> for RefFields<Catalog> {
+    fn from(reference: MetadataRef) -> Self {
+        Self { catalog: reference.catalog, key: reference.key }
+    }
+}
+
+impl TryFrom<RefFields<Catalog>> for MetadataRef {
+    type Error = InvalidCatalogKey;
+
+    fn try_from(fields: RefFields<Catalog>) -> Result<Self, Self::Error> {
+        Self::new(fields.catalog, fields.key)
     }
 }
 
 /// A release on a catalog that answers lookups: one bae can fetch, read and
-/// pick. A record naming any other catalog is a [`MetadataRef`].
+/// pick. A record naming any other catalog is a [`MetadataRef`]. Any key
+/// makes valid pages on a lookup catalog, so every key is one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(into = "RefFields<LookupCatalog>", from = "RefFields<LookupCatalog>")]
 pub struct LookupRef {
-    pub catalog: LookupCatalog,
-    pub key: String,
+    catalog: LookupCatalog,
+    key: String,
 }
 
 impl LookupRef {
@@ -38,9 +139,17 @@ impl LookupRef {
         Self { catalog, key: key.into() }
     }
 
+    pub fn catalog(&self) -> LookupCatalog {
+        self.catalog
+    }
+
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+
     /// The same key as a reference any catalog's record can hold.
     pub fn metadata_ref(&self) -> MetadataRef {
-        MetadataRef::new(self.catalog.catalog(), self.key.clone())
+        self.clone().into()
     }
 }
 
@@ -50,19 +159,51 @@ impl From<LookupRef> for MetadataRef {
     }
 }
 
+impl From<LookupRef> for RefFields<LookupCatalog> {
+    fn from(reference: LookupRef) -> Self {
+        Self { catalog: reference.catalog, key: reference.key }
+    }
+}
+
+impl From<RefFields<LookupCatalog>> for LookupRef {
+    fn from(fields: RefFields<LookupCatalog>) -> Self {
+        Self::new(fields.catalog, fields.key)
+    }
+}
+
 /// A known pressing or album in one catalog. Album links do not claim that
 /// any particular pressing was selected. At most one record per catalog is
 /// kept, and a release's list of them names the applied record — the one its
 /// draft was read from, or the linked pressing — first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ReleaseRecord {
-    Pressing { release: MetadataRef, album_key: Option<String> },
-    Album { album: MetadataRef },
+    /// A pressing, with the album it belongs to on the same catalog when the
+    /// catalog groups it under one.
+    Pressing {
+        release: MetadataRef,
+        album: Option<MetadataRef>,
+    },
+    Album {
+        album: MetadataRef,
+    },
 }
 
 impl ReleaseRecord {
-    pub fn new(release: &MetadataRef, album_key: Option<String>) -> Self {
-        Self::Pressing { release: release.clone(), album_key }
+    /// A pressing, and the key of its album on the same catalog.
+    pub fn new(
+        release: &MetadataRef,
+        album_key: Option<String>,
+    ) -> Result<Self, InvalidCatalogKey> {
+        let album = album_key.map(|key| release.sibling(key)).transpose()?;
+        Ok(Self::Pressing { release: release.clone(), album })
+    }
+
+    /// A pressing on a catalog that answers lookups, and the key of its
+    /// album there. Any key makes valid pages on such a catalog, so nothing
+    /// refuses one.
+    pub fn of_lookup(release: &LookupRef, album_key: Option<String>) -> Self {
+        let album = album_key.map(|key| MetadataRef::of_lookup(release.catalog(), key));
+        Self::Pressing { release: release.metadata_ref(), album }
     }
 
     pub fn album(album: &MetadataRef) -> Self {
@@ -83,10 +224,11 @@ impl ReleaseRecord {
         }
     }
 
-    pub fn url(&self) -> String {
+    /// The page the record names: the pressing's, or the album's.
+    pub fn page(&self) -> Url {
         match self {
-            Self::Pressing { release, .. } => release.catalog.release_url(&release.key),
-            Self::Album { album } => album.catalog.album_url(&album.key),
+            Self::Pressing { release, .. } => release.release_page(),
+            Self::Album { album } => album.album_page(),
         }
     }
 
@@ -97,12 +239,10 @@ impl ReleaseRecord {
         }
     }
 
-    pub fn album_ref(&self) -> Option<MetadataRef> {
+    pub fn album_ref(&self) -> Option<&MetadataRef> {
         match self {
-            Self::Pressing { release, album_key, .. } => {
-                album_key.as_ref().map(|key| MetadataRef::new(release.catalog, key.clone()))
-            }
-            Self::Album { album } => Some(album.clone()),
+            Self::Pressing { album, .. } => album.as_ref(),
+            Self::Album { album } => Some(album),
         }
     }
 }

@@ -97,8 +97,8 @@ impl ImportServiceHandle {
                 read.ok_or_else(|| crate::ImportError::Internal {
                     detail: format!(
                         "{key} names {} release {} that is not stored",
-                        claimed.catalog.as_str(),
-                        claimed.key
+                        claimed.catalog().as_str(),
+                        claimed.key()
                     ),
                 })
             })
@@ -136,14 +136,14 @@ impl ImportServiceHandle {
                 continue;
             };
             let gallery = match (record, catalog) {
-                (
-                    ReleaseRecord::Pressing { release, album_key, .. },
-                    LookupCatalog::MusicBrainz,
-                ) => {
+                (ReleaseRecord::Pressing { release, album, .. }, LookupCatalog::MusicBrainz) => {
                     self.services
                         .catalogs
                         .musicbrainz()
-                        .musicbrainz_gallery(&release.key, album_key.as_deref())
+                        .musicbrainz_gallery(
+                            release.key(),
+                            album.as_ref().map(bae_catalogs::records::MetadataRef::key),
+                        )
                         .await?
                 }
                 (ReleaseRecord::Pressing { release, .. }, LookupCatalog::Discogs) => {
@@ -151,14 +151,14 @@ impl ImportServiceHandle {
                         .catalogs
                         .session()
                         .await?
-                        .release_covers(&release.key, CallClass::AWAITED)
+                        .release_covers(release.key(), CallClass::AWAITED)
                         .await?
                 }
                 (ReleaseRecord::Album { album }, LookupCatalog::MusicBrainz) => {
                     self.services
                         .catalogs
                         .musicbrainz()
-                        .musicbrainz_group_gallery(&album.key)
+                        .musicbrainz_group_gallery(album.key())
                         .await?
                 }
                 (ReleaseRecord::Album { album }, LookupCatalog::Discogs) => {
@@ -166,7 +166,7 @@ impl ImportServiceHandle {
                         .catalogs
                         .session()
                         .await?
-                        .master_covers(&album.key, CallClass::AWAITED)
+                        .master_covers(album.key(), CallClass::AWAITED)
                         .await?
                 }
             };

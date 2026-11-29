@@ -41,6 +41,10 @@ pub enum CatalogError {
     #[error("{} release data cannot be mapped: {detail}", catalog.as_str())]
     SourceData { catalog: Catalog, detail: String },
 
+    /// A catalog's answer names a key whose page is not a valid address.
+    #[error(transparent)]
+    InvalidKey(#[from] crate::records::InvalidCatalogKey),
+
     /// A catalog's image or an archive gallery could not be read.
     #[error(transparent)]
     RemoteImage(#[from] crate::remote_image::RemoteImageError),

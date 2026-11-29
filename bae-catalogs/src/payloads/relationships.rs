@@ -7,22 +7,23 @@ use std::collections::{HashMap, HashSet};
 struct AlbumClaims(HashMap<Catalog, AlbumIdentity>);
 
 enum AlbumIdentity {
-    Known(String),
+    Known(MetadataRef),
     Ambiguous,
 }
 
 impl AlbumClaims {
     fn admit(&mut self, claims: impl IntoIterator<Item = MetadataRef>) {
-        let mut candidates: HashMap<Catalog, HashSet<String>> = HashMap::new();
+        let mut candidates: HashMap<Catalog, HashSet<MetadataRef>> = HashMap::new();
         for claim in claims {
-            if !self.0.contains_key(&claim.catalog) {
-                candidates.entry(claim.catalog).or_default().insert(claim.key);
+            if !self.0.contains_key(&claim.catalog()) {
+                candidates.entry(claim.catalog()).or_default().insert(claim);
             }
         }
         for (catalog, keys) in candidates {
             let identity = if keys.len() == 1 {
                 AlbumIdentity::Known(keys.into_iter().next().expect("one candidate"))
             } else {
+                let keys: Vec<&str> = keys.iter().map(MetadataRef::key).collect();
                 warn!(?catalog, ?keys, "Conflicting album identities; no catalog identity claimed");
                 AlbumIdentity::Ambiguous
             };
@@ -34,7 +35,7 @@ impl AlbumClaims {
         Catalog::ALL
             .into_iter()
             .filter_map(|catalog| match self.0.get(&catalog) {
-                Some(AlbumIdentity::Known(key)) => Some(MetadataRef::new(catalog, key)),
+                Some(AlbumIdentity::Known(album)) => Some(album.clone()),
                 _ => None,
             })
             .collect()
@@ -45,8 +46,8 @@ fn album_urls(relations: &[crate::musicbrainz::MbRelation]) -> Vec<MetadataRef> 
     crate::musicbrainz::relation_urls(relations)
         .filter_map(parse_catalog_url)
         .filter_map(|page| match page {
-            CatalogPage::Group { catalog, key } => Some(MetadataRef::new(catalog, key)),
-            CatalogPage::Release { .. } => None,
+            CatalogPage::Group(album) => Some(album),
+            CatalogPage::Release(_) => None,
         })
         .collect()
 }
@@ -57,7 +58,9 @@ impl ReleasePayloads {
         let mut keys: Vec<_> = crate::musicbrainz::relation_urls(&response.relations)
             .filter_map(parse_catalog_url)
             .filter_map(|page| match page {
-                CatalogPage::Release { catalog: Catalog::Discogs, key } => Some(key),
+                CatalogPage::Release(release) if release.catalog() == Catalog::Discogs => {
+                    Some(release.key().to_string())
+                }
                 _ => None,
             })
             .collect();
@@ -70,7 +73,9 @@ impl ReleasePayloads {
     /// through the MusicBrainz release linked to it.
     fn counterpart_group(&self) -> Result<Option<MetadataRef>, CatalogError> {
         Ok(self.musicbrainz_xref()?.and_then(|release| {
-            release.release_group.map(|group| MetadataRef::new(Catalog::MusicBrainz, group.id))
+            release
+                .release_group
+                .map(|group| MetadataRef::of_lookup(LookupCatalog::MusicBrainz, group.id))
         }))
     }
 
@@ -123,9 +128,9 @@ impl ReleasePayloads {
             }
         }
         for page in &pages {
-            if let CatalogPage::Group { catalog, key } = page {
-                if names_other_album(*catalog) {
-                    found.push(MetadataRef::new(*catalog, key.clone()));
+            if let CatalogPage::Group(album) = page {
+                if names_other_album(album.catalog()) {
+                    found.push(album.clone());
                 }
             }
         }
@@ -135,9 +140,9 @@ impl ReleasePayloads {
 
         let mut items: Vec<&str> = Vec::new();
         for page in &pages {
-            if let CatalogPage::Group { catalog: Catalog::Wikidata, key } = page {
-                if !items.contains(&key.as_str()) {
-                    items.push(key);
+            if let CatalogPage::Group(album) = page {
+                if album.catalog() == Catalog::Wikidata && !items.contains(&album.key()) {
+                    items.push(album.key());
                 }
             }
         }
@@ -149,9 +154,9 @@ impl ReleasePayloads {
             let entity = crate::wikidata::parse_entity(json)
                 .map_err(|error| self.source_data(error.to_string()))?;
             for page in entity.catalog_pages() {
-                if let CatalogPage::Group { catalog, key } = page {
-                    if names_other_album(catalog) {
-                        found.push(MetadataRef::new(catalog, key));
+                if let CatalogPage::Group(album) = page {
+                    if names_other_album(album.catalog()) {
+                        found.push(album);
                     }
                 }
             }
@@ -176,7 +181,7 @@ impl ReleasePayloads {
         let masters: HashSet<&str> = filed.iter().map(String::as_str).collect();
         if !incomplete || masters.len() > 1 {
             for master in &filed {
-                found.push(MetadataRef::new(Catalog::Discogs, master.clone()));
+                found.push(MetadataRef::of_lookup(LookupCatalog::Discogs, master.clone()));
             }
         }
         Ok(found.settle())
@@ -194,16 +199,17 @@ impl ReleasePayloads {
     pub(super) fn album_links(&self) -> Result<Vec<MetadataRef>, CatalogError> {
         let mut links = AlbumClaims(HashMap::new());
         links.admit(self.anchor_parent()?);
-        let musicbrainz = match self.release.catalog {
+        let musicbrainz = match self.release.catalog() {
             LookupCatalog::MusicBrainz => Some(self.musicbrainz_anchor()?),
             LookupCatalog::Discogs => self.musicbrainz_xref()?,
         };
         // A MusicBrainz release's album on the other lookup catalog is what
         // its statements name, and nothing the walk below reaches.
         let walked = |claim: &MetadataRef| {
-            self.release.catalog != LookupCatalog::MusicBrainz || !names_other_album(claim.catalog)
+            self.release.catalog() != LookupCatalog::MusicBrainz
+                || !names_other_album(claim.catalog())
         };
-        match self.release.catalog {
+        match self.release.catalog() {
             LookupCatalog::MusicBrainz => {
                 links.admit(self.album_statements()?.read().iter().cloned());
                 links.admit(
@@ -231,18 +237,18 @@ impl ReleasePayloads {
             }
             let mut claims = Vec::new();
             for identity in pending {
-                match identity.catalog {
+                match identity.catalog() {
                     Catalog::MusicBrainz => {
                         if let Some(relations) = musicbrainz
                             .as_ref()
                             .and_then(|release| release.release_group.as_ref())
-                            .filter(|group| group.id == identity.key)
+                            .filter(|group| group.id == identity.key())
                             .and_then(|group| group.relations.as_ref())
                         {
                             claims.extend(album_urls(relations));
                         }
                         if let Some(json) =
-                            self.document(PayloadSource::MusicBrainzReleaseGroup, &identity.key)
+                            self.document(PayloadSource::MusicBrainzReleaseGroup, identity.key())
                         {
                             let group = crate::musicbrainz::parse_release_group(json)
                                 .map_err(|error| self.source_data(error.to_string()))?;
@@ -251,23 +257,22 @@ impl ReleasePayloads {
                     }
                     Catalog::Discogs => {
                         if let Some(json) = self
-                            .document(PayloadSource::MusicBrainzDiscogsMasterXref, &identity.key)
+                            .document(PayloadSource::MusicBrainzDiscogsMasterXref, identity.key())
                         {
                             let group = crate::musicbrainz::parse_release_group(json)
                                 .map_err(|error| self.source_data(error.to_string()))?;
-                            claims.push(MetadataRef::new(Catalog::MusicBrainz, group.id));
+                            claims
+                                .push(MetadataRef::of_lookup(LookupCatalog::MusicBrainz, group.id));
                         }
                     }
                     Catalog::Wikidata => {
-                        if let Some(json) = self.document(PayloadSource::Wikidata, &identity.key) {
+                        if let Some(json) = self.document(PayloadSource::Wikidata, identity.key()) {
                             let item = crate::wikidata::parse_entity(json)
                                 .map_err(|error| self.source_data(error.to_string()))?;
                             claims.extend(item.catalog_pages().into_iter().filter_map(|page| {
                                 match page {
-                                    CatalogPage::Group { catalog, key } => {
-                                        Some(MetadataRef::new(catalog, key))
-                                    }
-                                    CatalogPage::Release { .. } => None,
+                                    CatalogPage::Group(album) => Some(album),
+                                    CatalogPage::Release(_) => None,
                                 }
                             }));
                         }

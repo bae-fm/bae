@@ -392,19 +392,19 @@ fn store_matches<'a>(
         named_notes
             .iter()
             .find(|named| {
-                named.release.catalog == result.source && named.release.key == result.release_id
+                named.release.catalog() == result.source && named.release.key() == result.release_id
             })
             .map(|named| named.note.as_str())
     };
     if let Some(stray) = named_notes.iter().find(|named| {
         !matches.iter().any(|result| {
-            named.release.catalog == result.source && named.release.key == result.release_id
+            named.release.catalog() == result.source && named.release.key() == result.release_id
         })
     }) {
         panic!(
             "{verdict} names a note of {} {}, which it does not offer",
-            stray.release.catalog.as_str(),
-            stray.release.key
+            stray.release.catalog().as_str(),
+            stray.release.key()
         );
     }
     // A verdict carries one pressing entry for each release it lists.

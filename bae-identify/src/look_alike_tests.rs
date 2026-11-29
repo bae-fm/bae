@@ -49,7 +49,8 @@ fn a_row_both_catalogs_list_is_kept_over_a_look_alike() {
         result.links = vec![bae_catalogs::records::MetadataRef::new(
             bae_catalogs::catalog::Catalog::Discogs,
             "5000",
-        )];
+        )
+        .unwrap()];
         result
     };
     let kept = offered(vec![
@@ -82,7 +83,8 @@ fn rows_whose_records_state_different_years_are_both_listed() {
         result.links = vec![bae_catalogs::records::MetadataRef::new(
             bae_catalogs::catalog::Catalog::Discogs,
             partner,
-        )];
+        )
+        .unwrap()];
         result
     };
     let partner = |id: &str, year: i32| MetadataResult {

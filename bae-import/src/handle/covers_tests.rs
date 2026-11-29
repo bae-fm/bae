@@ -352,9 +352,11 @@ async fn cover_gallery_reports_unconfigured_discogs_as_failure() {
                 &bae_catalogs::records::MetadataRef::new(
                     bae_catalogs::catalog::Catalog::Discogs,
                     "22",
-                ),
+                )
+                .unwrap(),
                 Some("11".to_string()),
-            )],
+            )
+            .unwrap()],
         )
         .await
         .unwrap();

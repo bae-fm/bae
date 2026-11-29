@@ -18,11 +18,11 @@ fn catalog_links_preserve_the_known_entity_kind() {
             "https://www.discogs.com/release/42",
         ),
     ] {
-        let identity = MetadataRef::new(catalog, key);
+        let identity = MetadataRef::new(catalog, key).unwrap();
         let album = BridgeReleaseRecord::from_core(ReleaseRecord::album(&identity));
-        let pressing = BridgeReleaseRecord::from_core(ReleaseRecord::new(&identity, None));
-        assert_eq!(album.url, album_url);
-        assert_eq!(pressing.url, release_url);
+        let pressing = BridgeReleaseRecord::from_core(ReleaseRecord::new(&identity, None).unwrap());
+        assert_eq!(album.url.as_str(), album_url);
+        assert_eq!(pressing.url.as_str(), release_url);
         assert_eq!(album.catalog, pressing.catalog);
     }
 }

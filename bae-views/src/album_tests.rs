@@ -850,7 +850,8 @@ async fn a_release_says_whether_a_catalog_describes_it() {
                 &bae_catalogs::records::MetadataRef::new(
                     bae_catalogs::catalog::Catalog::MusicBrainz,
                     "group-a",
-                ),
+                )
+                .unwrap(),
             )],
         )
         .await

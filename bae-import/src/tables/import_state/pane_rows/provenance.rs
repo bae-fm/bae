@@ -22,8 +22,8 @@ fn provenance_columns(provenance: &MetadataProvenance) -> ProvenanceColumns<'_> 
         }
         MetadataProvenance::ExternalRelease { record, .. } => ProvenanceColumns {
             kind: "external_release",
-            source: Some(record.catalog.as_str()),
-            release_id: Some(record.key.as_str()),
+            source: Some(record.catalog().as_str()),
+            release_id: Some(record.key()),
         },
     }
 }

@@ -575,9 +575,11 @@ extension ShotScene {
                 sources: sources.map {
                     BridgeReleaseGroupSource(
                         source: $0,
-                        groupUrl: $0 == .musicBrainz
-                            ? "https://musicbrainz.org/release-group/component-low-tide-hours"
-                            : "https://www.discogs.com/master/component-low-tide-hours",
+                        groupUrl: PreviewData.web(
+                            $0 == .musicBrainz
+                                ? "https://musicbrainz.org/release-group/component-low-tide-hours"
+                                : "https://www.discogs.com/master/component-low-tide-hours"
+                        ),
                         albumLinksUnread: false
                     )
                 },

@@ -327,21 +327,21 @@ pub struct RecordsTargetAlbum {
 /// `records` as a JSON array of `[catalog, kind, key, album_key]`, in their
 /// order, which the reads over a request's records bind.
 pub fn records_json(records: &[bae_catalogs::records::ReleaseRecord]) -> String {
-    use bae_catalogs::records::ReleaseRecord;
+    use bae_catalogs::records::{MetadataRef, ReleaseRecord};
     serde_json::Value::from(
         records
             .iter()
             .map(|record| match record {
-                ReleaseRecord::Pressing { release, album_key } => {
+                ReleaseRecord::Pressing { release, album } => {
                     serde_json::json!([
-                        release.catalog.as_str(),
+                        release.catalog().as_str(),
                         "pressing",
-                        release.key,
-                        album_key
+                        release.key(),
+                        album.as_ref().map(MetadataRef::key)
                     ])
                 }
                 ReleaseRecord::Album { album } => {
-                    serde_json::json!([album.catalog.as_str(), "album", album.key, null])
+                    serde_json::json!([album.catalog().as_str(), "album", album.key(), null])
                 }
             })
             .collect::<Vec<_>>(),

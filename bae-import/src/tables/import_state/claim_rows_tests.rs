@@ -68,7 +68,11 @@ async fn stored_records(db: &Store, content_hash: &str) -> Vec<(Catalog, String,
         .unwrap()
         .iter()
         .map(|record| {
-            (record.catalog(), record.key().to_owned(), record.album_ref().map(|album| album.key))
+            (
+                record.catalog(),
+                record.key().to_owned(),
+                record.album_ref().map(|album| album.key().to_owned()),
+            )
         })
         .collect()
 }
@@ -122,8 +126,8 @@ async fn the_applied_catalog_record_comes_first() {
 async fn an_album_link_claims_its_albums() {
     let (db, _tmp, root) = watched_root().await;
     let link = bae_identify::AlbumLink::new([
-        MetadataRef::new(Catalog::MusicBrainz, "mb-group".to_owned()),
-        MetadataRef::new(Catalog::Discogs, "909090".to_owned()),
+        MetadataRef::new(Catalog::MusicBrainz, "mb-group".to_owned()).unwrap(),
+        MetadataRef::new(Catalog::Discogs, "909090".to_owned()).unwrap(),
     ])
     .unwrap();
     let hash = linked(&db, &root, ReleaseLink::Album(link), &[]).await.files.content_hash();
@@ -160,7 +164,7 @@ async fn an_album_kept_for_a_claimed_release_album_joins_its_records() {
     tables
         .replace_group_album_links(vec![(
             "mb-group".to_owned(),
-            vec![MetadataRef::new(Catalog::AllMusic, "mw0000424242".to_owned())],
+            vec![MetadataRef::new(Catalog::AllMusic, "mw0000424242".to_owned()).unwrap()],
         )])
         .await
         .unwrap();
@@ -189,10 +193,13 @@ async fn a_claimed_release_stored_again_stores_the_records_again() {
         (Catalog::MusicBrainz, "mb-xref".to_owned(), Some("mb-xref-group".to_owned()));
     assert!(!stored_records(&db, &hash).await.contains(&cross_linked));
     let mut fuller = discogs_release(2222, 909090);
-    fuller.other_records.push(ReleaseRecord::new(
-        &MetadataRef::new(Catalog::MusicBrainz, "mb-xref".to_owned()),
-        Some("mb-xref-group".to_owned()),
-    ));
+    fuller.other_records.push(
+        ReleaseRecord::new(
+            &MetadataRef::new(Catalog::MusicBrainz, "mb-xref".to_owned()).unwrap(),
+            Some("mb-xref-group".to_owned()),
+        )
+        .unwrap(),
+    );
     ImportTables::new(db.clone()).replace_link(&hash, Some(&link), &[fuller]).await.unwrap();
     assert!(stored_records(&db, &hash).await.contains(&cross_linked));
 }
@@ -364,7 +371,7 @@ async fn a_release_group_kept_for_a_claimed_release_offers_its_front_image() {
     ImportTables::new(db.clone())
         .replace_group_album_links(vec![(
             "mb-joined-group".to_owned(),
-            vec![MetadataRef::new(Catalog::Discogs, "909090".to_owned())],
+            vec![MetadataRef::new(Catalog::Discogs, "909090".to_owned()).unwrap()],
         )])
         .await
         .unwrap();

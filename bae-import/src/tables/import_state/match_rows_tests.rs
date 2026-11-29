@@ -90,12 +90,14 @@ async fn round_trip_preserves_the_evidence_the_rows_are_paired_by() {
     musicbrainz.media = StatedMedia::PerMedium(vec![Some(Medium::Cd), None]);
     musicbrainz.status = Some(ReleaseStatus::Official);
     musicbrainz.packaging = Some(Packaging::JewelCase);
-    musicbrainz.links =
-        vec![MetadataRef::new(Catalog::Discogs, "42"), MetadataRef::new(Catalog::Discogs, "43")];
+    musicbrainz.links = vec![
+        MetadataRef::new(Catalog::Discogs, "42").unwrap(),
+        MetadataRef::new(Catalog::Discogs, "43").unwrap(),
+    ];
     let album = AlbumLinks::Read(vec![
-        MetadataRef::new(Catalog::Discogs, "9"),
-        MetadataRef::new(Catalog::Discogs, "7"),
-        MetadataRef::new(Catalog::Discogs, "8"),
+        MetadataRef::new(Catalog::Discogs, "9").unwrap(),
+        MetadataRef::new(Catalog::Discogs, "7").unwrap(),
+        MetadataRef::new(Catalog::Discogs, "8").unwrap(),
     ]);
     musicbrainz.album_links = album.clone();
     let mut discogs = sample_match();

@@ -27,7 +27,7 @@ impl AlbumLink {
     pub fn new(albums: impl IntoIterator<Item = MetadataRef>) -> Option<Self> {
         let albums: Vec<MetadataRef> = albums.into_iter().collect();
         let in_order =
-            albums.windows(2).all(|pair| pair[0].catalog.rank() < pair[1].catalog.rank());
+            albums.windows(2).all(|pair| pair[0].catalog().rank() < pair[1].catalog().rank());
         (!albums.is_empty() && in_order).then_some(Self { albums })
     }
 

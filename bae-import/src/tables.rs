@@ -114,3 +114,9 @@ impl ImportTables {
 #[cfg(test)]
 #[path = "tables_tests.rs"]
 pub(crate) mod tests;
+
+/// The DB error for a stored catalog key whose page is not a valid address:
+/// bae checks every key before it stores one, so such a row is damaged.
+pub(crate) fn unreadable_key(error: bae_catalogs::records::InvalidCatalogKey) -> DbError {
+    DbError::unreadable("a stored catalog key", error)
+}

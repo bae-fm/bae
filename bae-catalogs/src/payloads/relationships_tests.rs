@@ -63,7 +63,7 @@ fn discogs_release(id: u64, master: Option<u64>) -> SourcePayload {
 }
 
 fn master(key: &str) -> MetadataRef {
-    MetadataRef::new(Catalog::Discogs, key)
+    MetadataRef::new(Catalog::Discogs, key).unwrap()
 }
 
 #[test]
@@ -243,7 +243,7 @@ fn ambiguous_pressings_contribute_only_a_proven_common_parent() {
             let records = payloads.extract().unwrap().records();
             let discogs = records.iter().find(|record| record.catalog() == Catalog::Discogs);
             assert_eq!(
-                discogs.map(|record| record.url()),
+                discogs.map(|record| record.page().to_string()),
                 same.then(|| "https://www.discogs.com/master/101".to_string())
             );
             assert!(discogs.is_none_or(|record| record.release_ref().is_none()));
@@ -329,7 +329,7 @@ fn competing_wikidata_values_are_unclaimed_and_stronger_direct_identity_wins() {
                 records
                     .iter()
                     .find(|record| record.catalog() == Catalog::AllMusic)
-                    .map(|record| record.url()),
+                    .map(|record| record.page().to_string()),
                 direct.then(|| "https://www.allmusic.com/album/mw13".to_string())
             );
         });
@@ -382,7 +382,7 @@ fn selected_parent_wins_over_conflicting_album_links() {
     assert_permutation(&payloads, |payloads| {
         assert_eq!(parsed(payloads).album_year, Some(1980));
         assert_eq!(
-            payloads.extract().unwrap().records()[0].album_ref().unwrap().key,
+            payloads.extract().unwrap().records()[0].album_ref().unwrap().key(),
             "selected-group"
         );
     });
@@ -407,20 +407,20 @@ fn selected_album_url_precedes_counterpart_parent_inference() {
             assert_eq!(parsed(payloads).album_year, Some(1982));
             assert_eq!(
                 payloads.album_links().unwrap(),
-                vec![MetadataRef::new(Catalog::Discogs, "102")]
+                vec![MetadataRef::new(Catalog::Discogs, "102").unwrap()]
             );
             let records = payloads.extract().unwrap().records();
             let discogs =
                 records.iter().find(|record| record.catalog() == Catalog::Discogs).unwrap();
             if let Some(release) = discogs.release_ref() {
-                assert_eq!(release.key, "11");
+                assert_eq!(release.key(), "11");
                 assert_eq!(
-                    discogs.album_ref().unwrap().key,
+                    discogs.album_ref().unwrap().key(),
                     "101",
                     "metadata precedence must not rewrite a pressing's stated parent"
                 );
             } else {
-                assert_eq!(discogs.album_ref().unwrap().key, "102");
+                assert_eq!(discogs.album_ref().unwrap().key(), "102");
             }
         });
     }
@@ -448,8 +448,8 @@ fn a_wikidata_item_is_taken_over_linked_releases_that_disagree() {
             assert_eq!(
                 payloads.album_links().unwrap(),
                 vec![
-                    MetadataRef::new(Catalog::Discogs, "101"),
-                    MetadataRef::new(Catalog::Wikidata, "Q101")
+                    MetadataRef::new(Catalog::Discogs, "101").unwrap(),
+                    MetadataRef::new(Catalog::Wikidata, "Q101").unwrap()
                 ]
             );
             assert_eq!(payloads.extract().unwrap().covers().len(), 1);

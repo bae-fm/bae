@@ -703,7 +703,8 @@ fn a_search_that_answered_alone_is_offered_whole() {
 #[test]
 fn a_pressing_lookup_s_release_sits_on_the_row_it_was_asked_for() {
     let mut named = pair("mb-1", Some("group-1"));
-    named.links = vec![bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "dg-linked")];
+    named.links =
+        vec![bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "dg-linked").unwrap()];
     let outcome = combine_results(
         LookupAnswers {
             disc_id: vec![vec![named]],

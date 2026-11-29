@@ -171,7 +171,7 @@ async fn a_saved_reidentify_writes_the_picked_release_s_records_and_values() {
     let records = manager.records.get_release_records(&release.id).await.unwrap();
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].key(), new_release_id);
-    assert_eq!(records[0].album_ref().expect("known parent album").key, new_group_id);
+    assert_eq!(records[0].album_ref().expect("known parent album").key(), new_group_id);
     let titles: Vec<String> = manager
         .records
         .get_tracks_for_release(&release.id)
@@ -735,14 +735,14 @@ async fn re_identify_with_a_partner_writes_both_identity_rows() {
         .iter()
         .find(|record| record.catalog() == Catalog::MusicBrainz)
         .expect("the MusicBrainz record");
-    assert_eq!(mb.album_ref().expect("known parent album").key, mb_group_id);
+    assert_eq!(mb.album_ref().expect("known parent album").key(), mb_group_id);
     assert_eq!(mb.key(), mb_release_id);
 
     let discogs = identities
         .iter()
         .find(|record| record.catalog() == Catalog::Discogs)
         .expect("the Discogs record");
-    assert_eq!(discogs.album_ref().expect("known parent album").key, discogs_master_id);
+    assert_eq!(discogs.album_ref().expect("known parent album").key(), discogs_master_id);
     assert_eq!(discogs.key(), discogs_release_id);
 
     // No row names the applied releases, so neither is stored.

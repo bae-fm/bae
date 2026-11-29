@@ -561,9 +561,11 @@ pub(super) fn mb_identity(group: &str, release: &str) -> bae_catalogs::records::
         &bae_catalogs::records::MetadataRef::new(
             bae_catalogs::catalog::Catalog::MusicBrainz,
             release,
-        ),
+        )
+        .unwrap(),
         Some(group.to_string()),
     )
+    .unwrap()
 }
 
 /// An import error that crosses into a library error stays the refusal it

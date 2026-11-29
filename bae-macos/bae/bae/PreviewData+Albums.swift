@@ -777,7 +777,7 @@
         ) -> BridgeReleaseRecord {
             BridgeReleaseRecord(
                 catalog: catalog,
-                url: "https://example.test/\(key)"
+                url: PreviewData.web("https://example.test/\(key)")
             )
         }
     }

@@ -254,7 +254,7 @@ async fn lead_metadata(
             return Err(Settled::Unwritable {
                 error: format!(
                     "could not write the step of the cover fetch of {}: {error}",
-                    release.release().key
+                    release.release().key()
                 ),
             });
         }
@@ -264,7 +264,7 @@ async fn lead_metadata(
                     error: format!(
                         "could not fetch the {} cover of {}: {}",
                         source.as_str(),
-                        release.release().key,
+                        release.release().key(),
                         error
                     ),
                 });
@@ -272,7 +272,7 @@ async fn lead_metadata(
             warn!(
                 "identification: could not fetch the {} cover of {} ({}); storing the failure",
                 source.as_str(),
-                release.release().key,
+                release.release().key(),
                 error
             );
             verdict.fail(bae_identify::IdentifyFailure::Cover(
@@ -342,8 +342,8 @@ async fn prepared_by_run(
         return Err(Settled::Unwritable {
             error: format!(
                 "the verdict picks {} release {} its run did not read",
-                release.catalog.as_str(),
-                release.key
+                release.catalog().as_str(),
+                release.key()
             ),
         });
     };

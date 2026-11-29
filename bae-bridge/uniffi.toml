@@ -17,6 +17,14 @@ generate_codable_conformance = true
 # `async_cancellable` is not here: each build writes the list for the cfgs it
 # compiles from swift-cancellable.toml (swift-cancellable.py).
 
+# A catalog page address reaches Swift as Foundation's URL. Core hands over
+# only an address `url::Url` parsed, so Foundation parses it too.
+[bindings.swift.custom_types.Url]
+type_name = "URL"
+imports = ["Foundation"]
+lift = "URL(string: {})!"
+lower = "{}.absoluteString"
+
 [bindings.kotlin]
 # The app's minSdk is 26, and the bindings call java.lang.ref.Reference's
 # reachabilityFence, which a phone below API 28 lacks, unless this is set. With
@@ -24,3 +32,11 @@ generate_codable_conformance = true
 # JNA's cleaner on every phone: the cleaner it picks otherwise is one Android
 # Lint rejects below API 33 or one only API 34 and later has.
 java_8_compatible = true
+
+# A catalog page address reaches Kotlin as Android's Uri, which an intent
+# opens.
+[bindings.kotlin.custom_types.Url]
+type_name = "Uri"
+imports = ["android.net.Uri"]
+lift = "Uri.parse({})"
+lower = "{}.toString()"

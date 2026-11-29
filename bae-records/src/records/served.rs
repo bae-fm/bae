@@ -245,8 +245,8 @@ impl ServedRelease {
         let musicbrainz_id = super::read::records_of_json(self.described.records_json())?
             .iter()
             .filter_map(bae_catalogs::records::ReleaseRecord::release_ref)
-            .find(|release| release.catalog == Catalog::MusicBrainz)
-            .map(|release| release.key.clone());
+            .find(|release| release.catalog() == Catalog::MusicBrainz)
+            .map(|release| release.key().to_string());
         Ok(DbServedRelease {
             song_count: count("track count", self.song_count)?,
             duration_ms: count("length", self.duration_ms)?,

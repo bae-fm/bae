@@ -530,7 +530,7 @@ pub(crate) async fn kept_for(
     tables: &ImportTables,
     group: &str,
 ) -> Vec<bae_catalogs::album_links::GroupAlbum> {
-    let group = MetadataRef::new(Catalog::MusicBrainz, group);
+    let group = MetadataRef::new(Catalog::MusicBrainz, group).unwrap();
     tables
         .store
         .read(move |sql| crate::tables::album_link_rows::kept_group_albums_on(&sql, &[group]))
@@ -571,7 +571,7 @@ async fn a_pick_joins_the_search_s_cards_from_then_on() {
         .await
     );
     assert_eq!(search_of(&tables, key).await.unwrap().groups.len(), 2);
-    let master = MetadataRef::new(Catalog::Discogs, "master-7");
+    let master = MetadataRef::new(Catalog::Discogs, "master-7").unwrap();
     let links = AlbumLinks::Read(vec![master.clone()]);
 
     tables
@@ -632,8 +632,8 @@ async fn a_row_says_whether_the_library_holds_its_release() {
     let release = bae_util::test_ids::test_uuid("release");
     let album = bae_util::test_ids::test_uuid("album");
     bae_records::test_fixtures::album_with_releases(&records, &album, "Album", &[&release]).await;
-    let held = MetadataRef::new(Catalog::MusicBrainz, "mb-1");
-    let record = bae_catalogs::records::ReleaseRecord::new(&held, None);
+    let held = MetadataRef::new(Catalog::MusicBrainz, "mb-1").unwrap();
+    let record = bae_catalogs::records::ReleaseRecord::new(&held, None).unwrap();
     records.insert_release_records(&release, &[record]).await.unwrap();
     let run = started_search(&tables, &key).await;
     let found = ["mb-1", "mb-2"].map(|id| search_result(LookupCatalog::MusicBrainz, id));

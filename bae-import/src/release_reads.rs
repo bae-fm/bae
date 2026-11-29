@@ -113,18 +113,18 @@ impl ReleaseReads {
         class: CallClass,
         steps: &CatalogApplySteps,
     ) -> Result<Vec<PreparedRelease>, ImportError> {
-        let mut claimed = vec![primary.catalog];
+        let mut claimed = vec![primary.catalog()];
         let mut prepared = Vec::with_capacity(partners.len());
         for partner in partners {
-            if claimed.contains(&partner.catalog) {
+            if claimed.contains(&partner.catalog()) {
                 return Err(ImportError::Internal {
                     detail: format!(
                         "a pick names two {} releases for one pressing",
-                        partner.catalog.as_str()
+                        partner.catalog().as_str()
                     ),
                 });
             }
-            claimed.push(partner.catalog);
+            claimed.push(partner.catalog());
             let depth = ReadDepth::Complete;
             prepared.push(
                 self.prepare(partner, depth, self.fetch(partner, depth, class), steps).await?,
@@ -190,7 +190,7 @@ impl ReleaseReads {
             }
         }
         let payloads = steps
-            .during(CatalogApplyStep::ReadingRelease(release_ref.catalog.catalog()), read)
+            .during(CatalogApplyStep::ReadingRelease(release_ref.catalog().catalog()), read)
             .await?;
         Ok(self.tables.prepared_release(payloads.extract()?).await?)
     }

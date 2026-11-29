@@ -367,7 +367,7 @@ pub(super) fn store_list_text(
     let source_json = |source: &ReleaseGroupSource| {
         serde_json::json!({
             "catalog": source.source.as_str(),
-            "group_url": source.group_url,
+            "group_url": source.group_url.as_ref().map(url::Url::as_str),
             "unread": source.album_links_unread,
         })
     };

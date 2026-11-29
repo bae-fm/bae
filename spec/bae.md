@@ -806,6 +806,15 @@ draft was read from, or the pressing its import linked. Nothing reads a
 record's catalog again after the import: the library holds every value, and
 editing a release changes those values (§3.8).
 
+A record's page address is its catalog's address with the record's key
+appended. Every catalog but Bandcamp fixes the host of its address, so any key
+makes a valid address there. A Bandcamp key starts with the artist's host. bae
+checks that a key makes a valid address before it keeps the key: bae reads a
+link whose key makes no valid address as no catalog page, and refuses to read
+a stored row that holds such a key. Core gives the apps each catalog page
+address, and each album page a search card names, as a parsed URL, so no app
+parses an address or handles one that does not parse.
+
 ### 2.6 The same fact gets the same id
 
 Ana imports two releases by *Artist Name*, known to MusicBrainz, one after the
@@ -6637,7 +6646,7 @@ All sync.
 | `release_file_previews` | preview of an image file of a release, keyed by the release file: the coven file it references (`file`), with an index by it, and its type; deleting the file deletes it |
 | `release_files` | file of a release: name (its path in the release, each byte of it that isn't UTF-8 escaped, §3.1; none of its `/`-separated names empty), type, the role the scan gave it (audio, and only audio, stating audio facts) and, for a document and only a document, its kind, the audio facts the scan read, and the coven file it references (`file`, required), whose record holds its size and where it is, with an index by it; with an index of each release's files in `natural_order` of their names, id breaking a tie, the order every list of a release's files shows, read from the index; and by content type, name and id breaking a tie, another order a release's file table sorts by, read from its index forward or backward. Its order by size sorts the release's files by their coven files' sizes |
 | `release_artist_roles` | credit on a release, with the role it holds (a key of bae's list, `instrument` with an instrument's id, `voice` with a voice's id, `performer` with the catalog's words for its part, or `stated` with the catalog's words) and its qualifiers, and the other name it prints (none: the artist's own) |
-| `release_records` | catalog record of a release: pressing or album, key, album key; its URL is made from these as it is read |
+| `release_records` | catalog record of a release: pressing or album, key, album key; bae builds its URL from these as it reads the record, and refuses a key that makes no valid address (§2.5) |
 | `release_mediums` | a release's medium: its position, carrier and number of sides (§2.2) |
 | `tracks` | track: title, place (its medium, side and number, all required), length (required: the import measures every track's audio), the length its source lists (none where the source lists none), playing order |
 | `track_artists` | track's own credit, one per place in its list, from position 0, as an album's |

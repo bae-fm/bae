@@ -15,7 +15,7 @@ async fn documents_a_fetch_could_not_get_are_named() {
             (
                 200,
                 release_json(
-                    &selected.key,
+                    selected.key(),
                     Some("missing-parts-group"),
                     &["https://www.discogs.com/release/950001"],
                 ),

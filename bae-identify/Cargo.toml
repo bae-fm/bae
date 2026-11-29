@@ -22,6 +22,8 @@ bae-catalogs = { workspace = true }
 bae-types = { workspace = true }
 # A stored verdict and a medium conflict are kept as JSON.
 serde = { workspace = true, features = ["derive"] }
+# The page address of a search card's album.
+url = { workspace = true }
 tracing = { workspace = true }
 
 [dev-dependencies]

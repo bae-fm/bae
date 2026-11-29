@@ -31,7 +31,7 @@ fn a_row_with_no_link_and_no_barcode_is_looked_up_by_its_number_under_its_label(
         reading,
         |release| ReleaseDocument {
             labels: vec![bae_types::pressing::ReleaseLabel::of(Some("Label One"), Some("XY-100"))],
-            album_links: match release.catalog {
+            album_links: match release.catalog() {
                 LookupCatalog::MusicBrainz => AlbumLinks::Read(Vec::new()),
                 _ => AlbumLinks::NotAsked,
             },
@@ -89,7 +89,7 @@ fn a_row_with_no_link_is_looked_up_by_every_barcode_and_every_number() {
                 bae_types::pressing::ReleaseLabel::of(Some("Label One"), Some("XY-100")),
                 bae_types::pressing::ReleaseLabel::of(Some("Label Two"), Some("AB-200")),
             ],
-            album_links: match release.catalog {
+            album_links: match release.catalog() {
                 LookupCatalog::MusicBrainz => AlbumLinks::Read(Vec::new()),
                 _ => AlbumLinks::NotAsked,
             },
@@ -180,13 +180,13 @@ fn a_disc_id_s_releases_are_looked_up_on_discogs_by_their_links() {
     );
     let (state, effects, asked) = answer_rounds(
         reading,
-        |release| match release.key.as_str() {
+        |release| match release.key() {
             "mb-1" => linking_document("dg-1", "7"),
             "mb-2" => linking_document("dg-2", "7"),
             _ => plain_document(&[]),
         },
         |_, key| match key {
-            PressingKey::Link { release } if release.key == "dg-1" => {
+            PressingKey::Link { release } if release.key() == "dg-1" => {
                 vec![packed_in(DG, "dg-1", "7", JewelCase)]
             }
             PressingKey::Link { .. } => vec![packed_in(DG, "dg-2", "7", Digipak)],
@@ -228,7 +228,7 @@ fn a_disc_id_s_releases_are_looked_up_on_discogs_by_their_links() {
         assert!(named_by_disc_id && !linked_by_disc_id);
         assert_eq!(
             named.album_links,
-            AlbumLinks::Read(vec![MetadataRef::new(DG.catalog(), "7")]),
+            AlbumLinks::Read(vec![MetadataRef::new(DG.catalog(), "7").unwrap()]),
             "the group is every album its read releases' documents name, each \
              once"
         );
@@ -237,7 +237,7 @@ fn a_disc_id_s_releases_are_looked_up_on_discogs_by_their_links() {
     assert_eq!(
         effects,
         vec![Effect::KeepAlbumLinks {
-            kept: vec![("g-1".to_string(), vec![MetadataRef::new(DG.catalog(), "7")])],
+            kept: vec![("g-1".to_string(), vec![MetadataRef::new(DG.catalog(), "7").unwrap()])],
         }]
     );
 }

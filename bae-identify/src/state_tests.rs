@@ -615,8 +615,8 @@ pub(super) fn plain_document(notes: &[&str]) -> ReleaseDocument {
 /// itself, filed under `master`.
 pub(super) fn linking_document(linked: &str, master: &str) -> ReleaseDocument {
     ReleaseDocument {
-        links: vec![MetadataRef::new(DG.catalog(), linked)],
-        album_links: AlbumLinks::Read(vec![MetadataRef::new(DG.catalog(), master)]),
+        links: vec![MetadataRef::new(DG.catalog(), linked).unwrap()],
+        album_links: AlbumLinks::Read(vec![MetadataRef::new(DG.catalog(), master).unwrap()]),
         ..plain_document(&[])
     }
 }

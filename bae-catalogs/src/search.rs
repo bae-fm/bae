@@ -160,8 +160,8 @@ impl MetadataResult {
     pub fn of_release(release: &crate::source_release::SourceRelease) -> Self {
         let pressing = release.pressing();
         Self {
-            source: release.release().catalog,
-            release_id: release.release().key.clone(),
+            source: release.release().catalog(),
+            release_id: release.release().key().to_string(),
             title: release.metadata.album.title.clone(),
             artist: release.artist_line(),
             year: pressing.typed.year,
@@ -447,10 +447,10 @@ pub(crate) fn release_links_of(relations: &[crate::musicbrainz::MbRelation]) -> 
     crate::musicbrainz::relation_urls(relations)
         .filter_map(parse_catalog_url)
         .filter_map(|page| match page {
-            CatalogPage::Release { catalog, key } if catalog != Catalog::MusicBrainz => {
-                Some(MetadataRef::new(catalog, key))
+            CatalogPage::Release(release) if release.catalog() != Catalog::MusicBrainz => {
+                Some(release)
             }
-            CatalogPage::Release { .. } | CatalogPage::Group { .. } => None,
+            CatalogPage::Release(_) | CatalogPage::Group(_) => None,
         })
         .collect()
 }

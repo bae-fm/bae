@@ -43,7 +43,7 @@ fn albums_on(list: &[MetadataResult]) -> Vec<MetadataRef> {
 }
 
 fn master(key: &str) -> MetadataRef {
-    MetadataRef::new(Catalog::Discogs, key)
+    MetadataRef::new(Catalog::Discogs, key).unwrap()
 }
 
 /// A MusicBrainz release and a Discogs release printing one barcode, however

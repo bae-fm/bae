@@ -32,8 +32,8 @@ pub(super) fn replace_source_release_on(
     release: &SourceRelease,
 ) -> Result<(), DbError> {
     check_derived_facts(release);
-    let catalog = release.release.catalog.as_str();
-    let key = release.release.key.as_str();
+    let catalog = release.release.catalog().as_str();
+    let key = release.release.key();
     let metadata = &release.metadata;
     let pressing = &metadata.pressing;
     let facts = bae_records::records::pressing_columns::FactColumns::of(&pressing.facts);
@@ -101,8 +101,8 @@ pub(super) fn replace_source_release_on(
                     catalog,
                     key,
                     position: position as i64,
-                    link_catalog: link.catalog.as_str(),
-                    link_key: &link.key,
+                    link_catalog: link.catalog().as_str(),
+                    link_key: link.key(),
                 })?;
             }
             for (ordinal, album) in album_links.read().iter().enumerate() {
@@ -110,8 +110,8 @@ pub(super) fn replace_source_release_on(
                     catalog,
                     key,
                     ordinal: ordinal as i64,
-                    album_catalog: album.catalog.as_str(),
-                    album_key: &album.key,
+                    album_catalog: album.catalog().as_str(),
+                    album_key: album.key(),
                 })?;
             }
         }
@@ -139,7 +139,9 @@ pub(super) fn replace_source_release_on(
     }
     for record in &release.other_records {
         let (kind, album_key) = match record {
-            ReleaseRecord::Pressing { album_key, .. } => ("pressing", album_key.as_deref()),
+            ReleaseRecord::Pressing { album, .. } => {
+                ("pressing", album.as_ref().map(bae_catalogs::records::MetadataRef::key))
+            }
             ReleaseRecord::Album { .. } => ("album", None),
         };
         sql.run(&InsertSourceReleaseRecordParams {

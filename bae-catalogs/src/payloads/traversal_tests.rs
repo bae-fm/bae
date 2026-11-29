@@ -229,7 +229,7 @@ async fn cyclic_release_and_album_links_fetch_each_document_once() {
         "the lookups by the Discogs release's address and its master's go out together"
     );
     let mut fetched = HashMap::from([(
-        (PayloadSource::MusicBrainz, selected.key.clone()),
+        (PayloadSource::MusicBrainz, selected.key().to_string()),
         payloads.anchor.clone(),
     )]);
     for document in &payloads.supporting {
@@ -602,7 +602,10 @@ async fn an_identification_read_of_a_musicbrainz_release_reads_what_its_statemen
     let identified = identification.extract().unwrap();
     let completed = complete.extract().unwrap();
     assert_eq!(identified.album_links(), completed.album_links());
-    assert_eq!(identified.album_links().read(), [MetadataRef::new(Catalog::Discogs, "920002")]);
+    assert_eq!(
+        identified.album_links().read(),
+        [MetadataRef::new(Catalog::Discogs, "920002").unwrap()]
+    );
     assert_eq!(identified.links(), completed.links());
     assert_eq!(identified.metadata, completed.metadata);
 }
@@ -743,7 +746,7 @@ async fn ambiguous_master_backlinks_do_not_fetch_or_claim_either_album() {
 #[tokio::test]
 async fn a_malformed_optional_group_is_skipped() {
     let selected = LookupRef::new(LookupCatalog::MusicBrainz, "optional-shape-release");
-    let anchor = release_json(&selected.key, Some("optional-shape-group"), &[]);
+    let anchor = release_json(selected.key(), Some("optional-shape-group"), &[]);
     let server = ProviderServer::start(HashMap::from([
         ("/ws/2/release/optional-shape-release".into(), (200, anchor.clone())),
         ("/ws/2/release-group/optional-shape-group".into(), (200, "{}".into())),
@@ -862,12 +865,12 @@ async fn a_master_backlink_is_followed() {
         .extract()
         .unwrap();
     let records = fetched.records();
+    assert!(records.iter().any(
+        |record| record.page().as_str() == "https://musicbrainz.org/release-group/album-group"
+    ));
     assert!(records
         .iter()
-        .any(|record| record.url() == "https://musicbrainz.org/release-group/album-group"));
-    assert!(records
-        .iter()
-        .any(|record| record.url() == "https://www.allmusic.com/album/mw0000007811"));
+        .any(|record| record.page().as_str() == "https://www.allmusic.com/album/mw0000007811"));
     assert!(!records
         .iter()
         .any(|record| record.catalog() == Catalog::MusicBrainz && record.release_ref().is_some()));

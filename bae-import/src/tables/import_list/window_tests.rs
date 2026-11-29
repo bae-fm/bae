@@ -175,9 +175,10 @@ async fn a_picked_row_reads_in_the_stored_releases_records() {
     assert_eq!(
         records,
         &[bae_catalogs::records::ReleaseRecord::new(
-            &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-picked"),
+            &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-picked").unwrap(),
             None,
-        )]
+        )
+        .unwrap()]
     );
 }
 

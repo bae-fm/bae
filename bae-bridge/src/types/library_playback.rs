@@ -129,7 +129,10 @@ pub struct BridgeLookupRef {
 #[cfg(desktop)]
 impl BridgeLookupRef {
     pub(crate) fn from_core(release: bae_catalogs::records::LookupRef) -> Self {
-        Self { catalog: BridgeLookupCatalog::from_core(release.catalog), key: release.key }
+        Self {
+            catalog: BridgeLookupCatalog::from_core(release.catalog()),
+            key: release.key().to_string(),
+        }
     }
 
     pub(crate) fn into_core(self) -> bae_catalogs::records::LookupRef {
@@ -138,24 +141,28 @@ impl BridgeLookupRef {
 }
 
 /// A catalog link displayed by the native UI. Core resolves whether its page
-/// names a pressing or an album before projecting the URL.
+/// names a pressing or an album before projecting the URL, and hands it over
+/// parsed.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeReleaseRecord {
     pub catalog: BridgeCatalog,
-    pub url: String,
+    pub url: url::Url,
 }
 
 impl BridgeReleaseRecord {
     /// Native surfaces render catalog links; identity matching remains in core.
     pub(crate) fn from_core(record: bae_catalogs::records::ReleaseRecord) -> Self {
-        Self { catalog: BridgeCatalog::from_core(record.catalog()), url: record.url() }
+        Self { catalog: BridgeCatalog::from_core(record.catalog()), url: record.page() }
     }
 }
 
 #[cfg(desktop)]
 impl BridgeMetadataRef {
     pub(crate) fn from_core(release_ref: bae_catalogs::records::MetadataRef) -> Self {
-        Self { catalog: BridgeCatalog::from_core(release_ref.catalog), key: release_ref.key }
+        Self {
+            catalog: BridgeCatalog::from_core(release_ref.catalog()),
+            key: release_ref.key().to_string(),
+        }
     }
 }
 

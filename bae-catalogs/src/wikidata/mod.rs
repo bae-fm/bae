@@ -19,6 +19,7 @@ use tracing::{debug, warn};
 
 use crate::catalog::{Catalog, CatalogPage};
 use crate::rate_limiter::{CallClass, CallWork, RateLimiter};
+use crate::records::MetadataRef;
 use bae_util::error_text::CauseChain;
 use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::retry::{Repeat, RetryPolicy};
@@ -267,7 +268,7 @@ impl Wikidata {
 /// album, and which of that catalog's pages the value names.
 ///
 /// Each id was read off its own property page on wikidata.org, where the
-/// formatter URL agrees with the address [`Catalog::album_url`] builds from
+/// formatter URL agrees with the address [`Catalog::album_address`] builds from
 /// the same key:
 ///
 /// - `P436` MusicBrainz release group ID — `https://musicbrainz.org/release-group/$1`
@@ -319,20 +320,18 @@ impl WikidataEntity {
     /// A property no catalog of bae's answers to is skipped — an item states
     /// dozens, most of them about the album rather than about where to read
     /// more of it.
+    ///
+    /// A value whose page would not be a valid address names no page bae can
+    /// open, and is skipped too.
     pub fn catalog_pages(&self) -> Vec<CatalogPage> {
-        let mut pages =
-            vec![CatalogPage::Group { catalog: Catalog::Wikidata, key: self.item.clone() }];
-        for (property, catalog) in CATALOG_PROPERTIES {
-            let Some(values) = self.claims.get(*property) else {
-                continue;
-            };
-            pages.extend(
-                values
-                    .iter()
-                    .map(|value| CatalogPage::Group { catalog: *catalog, key: value.clone() }),
-            );
-        }
-        pages
+        let own = std::iter::once((Catalog::Wikidata, &self.item));
+        let stated = CATALOG_PROPERTIES.iter().flat_map(|(property, catalog)| {
+            self.claims.get(*property).into_iter().flatten().map(|value| (*catalog, value))
+        });
+        own.chain(stated)
+            .filter_map(|(catalog, key)| MetadataRef::new(catalog, key.clone()).ok())
+            .map(CatalogPage::Group)
+            .collect()
     }
 }
 

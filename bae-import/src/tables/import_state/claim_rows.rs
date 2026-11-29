@@ -92,7 +92,9 @@ pub(super) fn store_claims_on(sql: &WriteContext<'_>, content_hash: &str) -> Res
     };
     for (position, record) in records.iter().enumerate() {
         let (kind, album) = match record {
-            ReleaseRecord::Pressing { album_key, .. } => ("pressing", album_key.as_deref()),
+            ReleaseRecord::Pressing { album, .. } => {
+                ("pressing", album.as_ref().map(MetadataRef::key))
+            }
             ReleaseRecord::Album { .. } => ("album", None),
         };
         sql.run(&InsertClaimedRecordParams {
@@ -145,7 +147,7 @@ pub(crate) fn store_claims_of_releases_on(
     let releases = serde_json::Value::Array(
         releases
             .iter()
-            .map(|release| serde_json::json!([release.catalog.as_str(), release.key]))
+            .map(|release| serde_json::json!([release.catalog().as_str(), release.key()]))
             .collect(),
     );
     let claiming = bae_store::statement_rows(
@@ -199,7 +201,10 @@ pub(crate) fn store_claims_of_albums_on(
         return Ok(());
     }
     let albums = serde_json::Value::Array(
-        albums.iter().map(|album| serde_json::json!([album.catalog.as_str(), album.key])).collect(),
+        albums
+            .iter()
+            .map(|album| serde_json::json!([album.catalog().as_str(), album.key()]))
+            .collect(),
     );
     let request = LinksClaimingAlbumsParams { albums: albums.to_string() };
     let claiming = statement_rows(sql, &request)?;
@@ -224,9 +229,12 @@ pub(crate) fn claimed_records_of_json(json: &str) -> Result<Vec<ReleaseRecord>, 
         .map_err(|error| DbError::unreadable_json("the claimed records", json, error))?;
     rows.into_iter()
         .map(|row| {
-            let reference = MetadataRef::new(super::match_rows::catalog_of(&row.catalog)?, row.key);
+            let reference = MetadataRef::new(super::match_rows::catalog_of(&row.catalog)?, row.key)
+                .map_err(crate::tables::unreadable_key)?;
             match row.kind.as_str() {
-                "pressing" => Ok(ReleaseRecord::new(&reference, row.album)),
+                "pressing" => {
+                    ReleaseRecord::new(&reference, row.album).map_err(crate::tables::unreadable_key)
+                }
                 "album" => Ok(ReleaseRecord::album(&reference)),
                 other => Err(DbError::unreadable("a claimed record's kind", other)),
             }

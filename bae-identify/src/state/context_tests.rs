@@ -21,7 +21,7 @@ fn a_catalog_number_only_a_document_states_joins_the_albums() {
         reading,
         |release| ReleaseDocument {
             labels: vec![bae_types::pressing::ReleaseLabel::of(Some("Imprint"), Some("LB-100"))],
-            album_links: match release.catalog {
+            album_links: match release.catalog() {
                 LookupCatalog::MusicBrainz => AlbumLinks::Read(Vec::new()),
                 _ => AlbumLinks::NotAsked,
             },
@@ -29,7 +29,7 @@ fn a_catalog_number_only_a_document_states_joins_the_albums() {
         },
         |_, _| Vec::new(),
     );
-    let joined = MetadataRef::new(DG.catalog(), "7");
+    let joined = MetadataRef::new(DG.catalog(), "7").unwrap();
     assert_eq!(
         effects,
         vec![Effect::KeepAlbumLinks { kept: vec![("g-1".to_string(), vec![joined.clone()])] }]

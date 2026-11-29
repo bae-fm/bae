@@ -157,7 +157,7 @@ async fn a_release_no_identifier_names_is_found_by_its_title() {
             .and_then(crate::ReleaseLink::pressing)
             .expect("the settled row is the candidate's release")
             .record
-            .key,
+            .key(),
         "mb-by-title"
     );
 }

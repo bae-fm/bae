@@ -248,7 +248,7 @@ impl SourceRelease {
         self.mediums
             .iter()
             .map(|medium| MediumShape {
-                counts: match self.release.catalog {
+                counts: match self.release.catalog() {
                     LookupCatalog::MusicBrainz if medium.entries.is_empty() => BTreeSet::new(),
                     LookupCatalog::MusicBrainz => BTreeSet::from([medium.entries.len()]),
                     // A layout that gives no tracks covers nothing.
@@ -274,7 +274,7 @@ impl SourceRelease {
         coverage: &MediumCoverage,
         measured: &[u64],
     ) -> Option<Vec<Option<u64>>> {
-        let stated: Vec<Option<u64>> = match self.release.catalog {
+        let stated: Vec<Option<u64>> = match self.release.catalog() {
             LookupCatalog::MusicBrainz => self
                 .covered_mediums(coverage)
                 .flat_map(|medium| &medium.entries)
@@ -297,7 +297,7 @@ impl SourceRelease {
         coverage: &MediumCoverage,
         audio: &ReadAudio,
     ) -> Result<ReleaseValues, CatalogError> {
-        match self.release.catalog {
+        match self.release.catalog() {
             LookupCatalog::MusicBrainz => crate::musicbrainz_mapper::values(self, coverage),
             LookupCatalog::Discogs => {
                 crate::discogs_mapper::values(self, coverage, Some(audio.lengths.as_slice()))
@@ -310,7 +310,7 @@ impl SourceRelease {
     fn listed_track_count(&self) -> usize {
         self.mediums
             .iter()
-            .map(|medium| match self.release.catalog {
+            .map(|medium| match self.release.catalog() {
                 LookupCatalog::MusicBrainz => medium.entries.len(),
                 LookupCatalog::Discogs => *crate::discogs_mapper::layout_counts(&medium.entries)
                     .last()
@@ -326,7 +326,7 @@ impl SourceRelease {
     /// sub-tracks: what a reader's test reads with no audio to lay out on.
     pub fn every_medium_values(&self) -> Result<ReleaseValues, CatalogError> {
         let every = MediumCoverage::all(self.mediums.len());
-        match self.release.catalog {
+        match self.release.catalog() {
             LookupCatalog::MusicBrainz => crate::musicbrainz_mapper::values(self, &every),
             LookupCatalog::Discogs => crate::discogs_mapper::values(self, &every, None),
         }

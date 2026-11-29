@@ -106,7 +106,7 @@ fn the_row_whose_tracklist_fits_the_folder_ranks_first() {
             read: releases
                 .iter()
                 .map(|release| {
-                    let tracks = if release.key == "dg-fits" { 5 } else { 6 };
+                    let tracks = if release.key() == "dg-fits" { 5 } else { 6 };
                     read(release, Ok(document(&[("Label One", "AB-100")], tracks)))
                 })
                 .collect(),
@@ -138,7 +138,7 @@ fn a_row_whose_document_cannot_be_read_keeps_its_search_facts() {
             read: releases
                 .iter()
                 .map(|release| {
-                    let document = if release.key == "dg-read" {
+                    let document = if release.key() == "dg-read" {
                         Ok(full.clone())
                     } else {
                         Err(LookupFailure::Network)
@@ -197,7 +197,7 @@ fn read_with_tracks(releases: &[LookupRef], tracks: impl Fn(&str) -> u32) -> Ide
     IdentifyEvent::ReleasesRead {
         read: releases
             .iter()
-            .map(|release| read(release, Ok(document(&[], tracks(&release.key)))))
+            .map(|release| read(release, Ok(document(&[], tracks(release.key())))))
             .collect(),
     }
 }
@@ -247,7 +247,7 @@ fn every_pressing_of_the_named_album_is_read_before_its_tracks_rank_it() {
         panic!("the run reads its offered records' documents, got {effects:?}");
     };
     let releases = &records_read(releases);
-    let mut asked: Vec<&str> = releases.iter().map(|release| release.key.as_str()).collect();
+    let mut asked: Vec<&str> = releases.iter().map(|release| release.key()).collect();
     asked.sort();
     assert_eq!(asked, vec!["dg-cassette", "dg-cd-1", "dg-cd-2", "dg-lp"]);
     let (state, effects) = crate::state::step(
@@ -290,16 +290,13 @@ fn rows_the_documents_raise_are_read_before_the_run_settles() {
         panic!("the run reads its offered records' documents, got {effects:?}");
     };
     let releases = &records_read(releases);
-    assert_eq!(
-        releases.iter().map(|release| release.key.as_str()).collect::<Vec<_>>(),
-        vec!["dg-us"]
-    );
+    assert_eq!(releases.iter().map(|release| release.key()).collect::<Vec<_>>(), vec!["dg-us"]);
     let (state, effects) = crate::state::step(state, read_with_tracks(releases, |_| 7));
     let [Effect::ReadReleases { releases, .. }] = effects.as_slice() else {
         panic!("the rows the country held back are read next, got {effects:?}");
     };
     let releases = &records_read(releases);
-    let mut asked: Vec<&str> = releases.iter().map(|release| release.key.as_str()).collect();
+    let mut asked: Vec<&str> = releases.iter().map(|release| release.key()).collect();
     asked.sort();
     assert_eq!(asked, vec!["dg-elsewhere-1", "dg-elsewhere-2"]);
     let (state, _) = crate::state::step(
@@ -345,7 +342,7 @@ fn tied_rows_rank_on_the_documents_this_run_reads() {
         packed(first_label_only("dg-other-1"), bae_types::pressing::Packaging::Digipak),
         packed(first_label_only("dg-other-2"), bae_types::pressing::Packaging::GatefoldCover),
     ]);
-    let mut asked: Vec<&str> = releases.iter().map(|release| release.key.as_str()).collect();
+    let mut asked: Vec<&str> = releases.iter().map(|release| release.key()).collect();
     asked.sort();
     assert_eq!(asked, vec!["dg-known", "dg-other-1", "dg-other-2"]);
     let (state, _) = crate::state::step(
@@ -427,19 +424,13 @@ fn a_row_that_lists_other_tracks_lets_the_next_best_row_be_read() {
         panic!("the run reads its offered records' documents, got {effects:?}");
     };
     let releases = &records_read(releases);
-    assert_eq!(
-        releases.iter().map(|release| release.key.as_str()).collect::<Vec<_>>(),
-        vec!["dg-named"]
-    );
+    assert_eq!(releases.iter().map(|release| release.key()).collect::<Vec<_>>(), vec!["dg-named"]);
     let (state, effects) = crate::state::step(state, read_with_tracks(releases, |_| 3));
     let [Effect::ReadReleases { releases, .. }] = effects.as_slice() else {
         panic!("the row below is read next, got {effects:?}");
     };
     let releases = &records_read(releases);
-    assert_eq!(
-        releases.iter().map(|release| release.key.as_str()).collect::<Vec<_>>(),
-        vec!["dg-other"]
-    );
+    assert_eq!(releases.iter().map(|release| release.key()).collect::<Vec<_>>(), vec!["dg-other"]);
     let (state, effects) = crate::state::step(state, read_with_tracks(releases, |_| 5));
     assert!(effects.is_empty(), "{effects:?}");
     assert_eq!(offered_ids(&state), vec!["dg-other"]);
@@ -492,7 +483,7 @@ fn the_row_listing_the_folder_s_titles_in_order_ranks_first() {
             read: releases
                 .iter()
                 .map(|release| {
-                    let document = match release.key.as_str() {
+                    let document = match release.key() {
                         "dg-in-order" => titled(&[
                             "song one (Remastered)",
                             "Song Two",
@@ -552,7 +543,7 @@ fn agreeing_lifts_no_row_above_one_left_unread() {
         IdentifyEvent::ReleasesRead {
             read: releases
                 .iter()
-                .map(|release| match release.key.as_str() {
+                .map(|release| match release.key() {
                     "dg-in-order" => read(release, Ok(titled(&FOLDER_TITLES))),
                     "dg-spelled" => read(
                         release,
@@ -618,7 +609,7 @@ fn a_release_the_disc_id_answered_is_read_from_its_answer() {
         panic!("the run reads its offered records' documents, got {effects:?}");
     };
     let mut releases = releases.clone();
-    releases.sort_by_key(|release| release.release().key.clone());
+    releases.sort_by_key(|release| release.release().key().to_string());
     assert_eq!(
         releases,
         vec![
@@ -643,14 +634,14 @@ fn a_linked_release_s_note_word_breaks_the_tie() {
     );
     let (state, _, _) = answer_rounds(
         reading,
-        |release| match release.key.as_str() {
+        |release| match release.key() {
             "mb-1" => linking_document("dg-1", "7"),
             "mb-2" => linking_document("dg-2", "7"),
             "dg-2" => plain_document(&["Pressed by Plantname"]),
             _ => plain_document(&["Pressed elsewhere"]),
         },
         |_, key| match key {
-            PressingKey::Link { release } if release.key == "dg-1" => {
+            PressingKey::Link { release } if release.key() == "dg-1" => {
                 vec![packed_in(DG, "dg-1", "7", JewelCase)]
             }
             _ => vec![packed_in(DG, "dg-2", "7", Digipak)],

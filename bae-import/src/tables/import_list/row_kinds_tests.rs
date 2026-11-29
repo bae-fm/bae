@@ -50,9 +50,11 @@ async fn library_of(kind: Kind, rows: u64) -> Library {
                 &bae_catalogs::records::MetadataRef::new(
                     bae_catalogs::catalog::Catalog::MusicBrainz,
                     "mb-release",
-                ),
+                )
+                .unwrap(),
                 Some("mb-group".to_string()),
-            );
+            )
+            .unwrap();
             for path in &paths {
                 lib.run(lib.scan(path)).await;
                 lib.run(lib.import_uploading(
@@ -193,7 +195,8 @@ async fn linked_release(
             vec![bae_catalogs::records::MetadataRef::new(
                 bae_catalogs::catalog::Catalog::AllMusic,
                 format!("mw{row:010}"),
-            )],
+            )
+            .unwrap()],
         )])
         .await
         .unwrap();

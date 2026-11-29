@@ -70,7 +70,7 @@ struct AlbumSourceLink: View {
 
     var body: some View {
         let name = bridgeCatalogName(catalog: source.source)
-        if let url = source.groupUrl.flatMap(URL.init(string:)) {
+        if let url = source.groupUrl {
             Button {
                 NSWorkspace.shared.open(url)
             } label: {

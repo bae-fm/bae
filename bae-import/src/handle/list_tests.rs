@@ -362,7 +362,7 @@ async fn a_pick_reads_back_as_the_same_answer() {
         .as_ref()
         .and_then(crate::ReleaseLink::pressing)
         .expect("a settled single match is a decision");
-    assert_eq!(link.record.key, "mb-answer-1");
+    assert_eq!(link.record.key(), "mb-answer-1");
     assert_eq!(resumed.draft().unwrap().metadata_draft.tracks.len(), 2);
     assert_eq!(
         resumed.file_evidence,
@@ -668,7 +668,7 @@ async fn a_picked_row_states_what_each_claimed_source_says() {
     assert_eq!(
         records
             .iter()
-            .map(|record| (record.catalog(), record.key(), record.url()))
+            .map(|record| (record.catalog(), record.key(), record.page().to_string()))
             .collect::<Vec<_>>(),
         vec![
             (

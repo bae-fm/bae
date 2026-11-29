@@ -328,10 +328,13 @@ async fn a_pick_of_a_release_a_run_read_reads_the_rest() {
     shut_down(scratch).await;
 
     assert!(picked.records().iter().any(|record| record.release_ref()
-        == Some(&bae_catalogs::records::MetadataRef::new(
-            bae_catalogs::catalog::Catalog::MusicBrainz,
-            "linked-mb-rel-1"
-        ))));
+        == Some(
+            &bae_catalogs::records::MetadataRef::new(
+                bae_catalogs::catalog::Catalog::MusicBrainz,
+                "linked-mb-rel-1"
+            )
+            .unwrap()
+        )));
     assert_eq!(picked, complete.release);
 }
 
@@ -364,7 +367,8 @@ async fn a_pick_carries_the_album_a_reading_found_through_another_pressing() {
             vec![bae_catalogs::records::MetadataRef::new(
                 bae_catalogs::catalog::Catalog::Discogs,
                 "909",
-            )],
+            )
+            .unwrap()],
         )])
         .await
         .unwrap();
@@ -395,6 +399,7 @@ async fn a_pick_carries_the_album_a_reading_found_through_another_pressing() {
             bae_catalogs::catalog::Catalog::MusicBrainz,
             group
         )
+        .unwrap()
     )));
 }
 
@@ -574,7 +579,7 @@ async fn applying_a_settled_candidate_refetches_a_missing_parent_then_reads_offl
         .as_ref()
         .and_then(crate::ReleaseLink::pressing)
         .expect("the pick names a release");
-    assert_eq!(link.record.key, "mb-offline-1");
+    assert_eq!(link.record.key(), "mb-offline-1");
     let edit = detail.draft().unwrap().metadata_draft.clone();
     assert_eq!(edit.tracks.len(), 2);
     assert_eq!(edit.album_title, "Album");

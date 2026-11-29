@@ -74,7 +74,7 @@ impl GroupAlbum {
     /// The album this one says `album` is, when it names `album` on either
     /// side.
     pub fn other_than(&self, album: &MetadataRef) -> Option<MetadataRef> {
-        let group = MetadataRef::new(Catalog::MusicBrainz, self.group.clone());
+        let group = MetadataRef::of_lookup(LookupCatalog::MusicBrainz, self.group.clone());
         if *album == group {
             Some(self.album.clone())
         } else if *album == self.album {

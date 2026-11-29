@@ -96,7 +96,10 @@ async fn an_import_linked_to_an_album_stores_the_album() {
     let records = handle.services.records.get_release_records(&release_id).await.unwrap();
     shut_down(handle).await;
     assert_eq!(records, album().records());
-    assert_eq!(records[0].url(), format!("https://musicbrainz.org/release-group/{ALBUM}"));
+    assert_eq!(
+        records[0].page().as_str(),
+        format!("https://musicbrainz.org/release-group/{ALBUM}")
+    );
 }
 
 /// Picking a pressing after all replaces the album link with the pressing.

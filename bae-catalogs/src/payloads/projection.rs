@@ -3,7 +3,7 @@ use crate::release_metadata::{AlbumMetadata, ReleaseMetadata};
 
 impl ReleasePayloads {
     pub(super) fn counterpart(&self) -> Result<Option<LookupRef>, CatalogError> {
-        match self.release.catalog {
+        match self.release.catalog() {
             LookupCatalog::MusicBrainz => {
                 let keys = self.discogs_counterpart_keys()?;
                 Ok(match keys.as_slice() {
@@ -18,14 +18,17 @@ impl ReleasePayloads {
     }
 
     pub(super) fn anchor_parent(&self) -> Result<Option<MetadataRef>, CatalogError> {
-        Ok(match self.release.catalog {
+        Ok(match self.release.catalog() {
             LookupCatalog::MusicBrainz => self
                 .musicbrainz_anchor()?
                 .release_group
-                .map(|group| MetadataRef::new(Catalog::MusicBrainz, group.id)),
-            LookupCatalog::Discogs => {
-                self.discogs_anchor()?.master_id.map(|key| MetadataRef::new(Catalog::Discogs, key))
-            }
+                .map(|group| MetadataRef::new(Catalog::MusicBrainz, group.id))
+                .transpose()?,
+            LookupCatalog::Discogs => self
+                .discogs_anchor()?
+                .master_id
+                .map(|key| MetadataRef::new(Catalog::Discogs, key))
+                .transpose()?,
         })
     }
 
@@ -41,23 +44,24 @@ impl ReleasePayloads {
                 PayloadSource::DiscogsMaster => LookupCatalog::Discogs,
                 _ => continue,
             };
-            if !admitted.contains(&MetadataRef::new(catalog.catalog(), &document.source_release_id))
-            {
+            if !admitted.iter().any(|album| {
+                album.catalog() == catalog.catalog() && album.key() == document.source_release_id
+            }) {
                 continue;
             }
             documents.push((catalog, document.source_release_id.as_str(), document.json.as_str()));
         }
         documents.sort_by_key(|(catalog, key, _)| {
-            let is_parent = parent
-                .as_ref()
-                .is_some_and(|parent| parent.catalog == catalog.catalog() && parent.key == *key);
-            (!is_parent, *catalog != self.release.catalog, *key)
+            let is_parent = parent.as_ref().is_some_and(|parent| {
+                parent.catalog() == catalog.catalog() && parent.key() == *key
+            });
+            (!is_parent, *catalog != self.release.catalog(), *key)
         });
         Ok(documents)
     }
 
     pub(super) fn projected_metadata(&self) -> Result<ReleaseMetadata, CatalogError> {
-        let mut metadata = match self.release.catalog {
+        let mut metadata = match self.release.catalog() {
             LookupCatalog::MusicBrainz => {
                 crate::musicbrainz_mapper::metadata(&self.musicbrainz_anchor()?)?
             }
@@ -66,7 +70,7 @@ impl ReleasePayloads {
         let selected_pressing_year = metadata.pressing.typed.year;
         // A release's own album date, when present, precedes parent documents.
         let selected_album_year = metadata.album.year;
-        let counterpart = match self.release.catalog {
+        let counterpart = match self.release.catalog() {
             LookupCatalog::MusicBrainz => {
                 self.discogs_xref()?.map(|release| crate::discogs_mapper::metadata(&release))
             }
@@ -128,10 +132,12 @@ impl ReleasePayloads {
 
     pub(super) fn projected_records(&self) -> Result<Vec<ReleaseRecord>, CatalogError> {
         let parent = self.anchor_parent()?;
-        let mut records =
-            vec![ReleaseRecord::new(&self.release.metadata_ref(), parent.map(|parent| parent.key))];
+        let mut records = vec![ReleaseRecord::of_lookup(
+            &self.release,
+            parent.map(|parent| parent.key().to_string()),
+        )];
         if let Some(counterpart) = self.counterpart()? {
-            let parent = match counterpart.catalog {
+            let parent = match counterpart.catalog() {
                 LookupCatalog::Discogs => {
                     self.discogs_xref()?.and_then(|release| release.master_id)
                 }
@@ -139,14 +145,14 @@ impl ReleasePayloads {
                     .musicbrainz_xref()?
                     .and_then(|release| release.release_group.map(|group| group.id)),
             };
-            merge_record(&mut records, ReleaseRecord::new(&counterpart.metadata_ref(), parent));
+            merge_record(&mut records, ReleaseRecord::of_lookup(&counterpart, parent));
         }
         for album in self.album_links()? {
             merge_record(&mut records, ReleaseRecord::album(&album));
         }
         // The release's own record first, the applied one; the rest in the
         // order surfaces list catalogs.
-        let own = self.release.catalog.catalog();
+        let own = self.release.catalog().catalog();
         records.sort_by_key(|record| {
             (
                 record.catalog() != own,

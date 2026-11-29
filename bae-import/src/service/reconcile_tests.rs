@@ -66,9 +66,10 @@ fn pressing_of_group() -> (bae_records::ReleaseRows, Vec<bae_catalogs::records::
         bae_catalogs::test_releases::mb_release_values(&response),
     );
     let records = vec![ReleaseRecord::new(
-        &MetadataRef::new(Catalog::MusicBrainz, "mb-release".to_string()),
+        &MetadataRef::new(Catalog::MusicBrainz, "mb-release".to_string()).unwrap(),
         Some("mb-group".to_string()),
-    )];
+    )
+    .unwrap()];
     (rows, records)
 }
 

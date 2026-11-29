@@ -11,7 +11,7 @@ fn discogs_release(release_id: &str, master: &str) -> MetadataResult {
 }
 
 fn names(master: &str) -> MetadataRef {
-    MetadataRef::new(Catalog::Discogs, master)
+    MetadataRef::new(Catalog::Discogs, master).unwrap()
 }
 
 /// `list` read with `stated` answering for the releases it names.
@@ -109,7 +109,7 @@ fn what_is_kept_is_what_the_list_could_say() {
         GroupLinks { group: "g-nothing".to_string(), links: AlbumLinks::Read(Vec::new()) };
     let unknown = GroupLinks { group: "g-unknown".to_string(), links: AlbumLinks::Unread };
     let groups = [named, nothing, unknown];
-    let named_albums = vec![MetadataRef::new(Catalog::Discogs, "7")];
+    let named_albums = vec![MetadataRef::new(Catalog::Discogs, "7").unwrap()];
 
     let alone = [musicbrainz("mb-1")];
     assert_eq!(

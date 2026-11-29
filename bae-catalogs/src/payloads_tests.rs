@@ -210,14 +210,14 @@ fn a_musicbrainz_release_records_every_catalog_it_links_out_to() {
     );
 
     let records = payloads.extract().expect("the stored documents read").records();
-    let described: Vec<(Catalog, &str, Option<String>, String)> = records
+    let described: Vec<(Catalog, &str, Option<&str>, String)> = records
         .iter()
         .map(|record| {
             (
                 record.catalog(),
                 record.key(),
-                record.album_ref().map(|album| album.key),
-                record.url(),
+                record.album_ref().map(|album| album.key()),
+                record.page().to_string(),
             )
         })
         .collect();
@@ -227,32 +227,32 @@ fn a_musicbrainz_release_records_every_catalog_it_links_out_to() {
             (
                 Catalog::MusicBrainz,
                 "mb-release",
-                Some("mb-group".to_owned()),
+                Some("mb-group"),
                 "https://musicbrainz.org/release/mb-release".to_owned(),
             ),
             (Catalog::Discogs, "4242", None, "https://www.discogs.com/release/4242".to_owned(),),
             (
                 Catalog::AllMusic,
                 "mw0000424242",
-                Some("mw0000424242".to_owned()),
+                Some("mw0000424242"),
                 "https://www.allmusic.com/album/mw0000424242".to_owned(),
             ),
             (
                 Catalog::Bandcamp,
                 "artist-name.bandcamp.com/album/album-title",
-                Some("artist-name.bandcamp.com/album/album-title".to_owned()),
+                Some("artist-name.bandcamp.com/album/album-title"),
                 "https://artist-name.bandcamp.com/album/album-title".to_owned(),
             ),
             (
                 Catalog::RateYourMusic,
                 "album/artist-name/album-title",
-                Some("album/artist-name/album-title".to_owned()),
+                Some("album/artist-name/album-title"),
                 "https://rateyourmusic.com/release/album/artist-name/album-title".to_owned(),
             ),
             (
                 Catalog::Wikidata,
                 "Q424242",
-                Some("Q424242".to_owned()),
+                Some("Q424242"),
                 "https://www.wikidata.org/wiki/Q424242".to_owned(),
             ),
         ],
@@ -331,7 +331,7 @@ fn the_archived_cross_reference_names_the_discogs_master() {
         .find(|record| record.catalog() == Catalog::Discogs)
         .expect("the linked Discogs release is a record");
     assert_eq!(discogs.key(), "4242");
-    assert_eq!(discogs.album_ref().map(|album| album.key), Some("909090".to_owned()));
+    assert_eq!(discogs.album_ref().map(|album| album.key()), Some("909090"));
 }
 
 /// Wikidata's item for the album is the hub the catalogs MusicBrainz editors
@@ -358,14 +358,14 @@ fn an_archived_wikidata_item_records_the_catalogs_it_identifies() {
     );
 
     let records = payloads.extract().expect("the stored documents read").records();
-    let described: Vec<(Catalog, &str, Option<String>, String)> = records
+    let described: Vec<(Catalog, &str, Option<&str>, String)> = records
         .iter()
         .map(|record| {
             (
                 record.catalog(),
                 record.key(),
-                record.album_ref().map(|album| album.key),
-                record.url(),
+                record.album_ref().map(|album| album.key()),
+                record.page().to_string(),
             )
         })
         .collect();
@@ -375,26 +375,26 @@ fn an_archived_wikidata_item_records_the_catalogs_it_identifies() {
             (
                 Catalog::MusicBrainz,
                 "mb-release",
-                Some("mb-group".to_owned()),
+                Some("mb-group"),
                 "https://musicbrainz.org/release/mb-release".to_owned(),
             ),
             (Catalog::Discogs, "4242", None, "https://www.discogs.com/release/4242".to_owned(),),
             (
                 Catalog::AllMusic,
                 "mw0000424242",
-                Some("mw0000424242".to_owned()),
+                Some("mw0000424242"),
                 "https://www.allmusic.com/album/mw0000424242".to_owned(),
             ),
             (
                 Catalog::Spotify,
                 "4242424242424242424242",
-                Some("4242424242424242424242".to_owned()),
+                Some("4242424242424242424242"),
                 "https://open.spotify.com/album/4242424242424242424242".to_owned(),
             ),
             (
                 Catalog::Wikidata,
                 "Q424242",
-                Some("Q424242".to_owned()),
+                Some("Q424242"),
                 "https://www.wikidata.org/wiki/Q424242".to_owned(),
             ),
         ]
@@ -469,7 +469,7 @@ fn a_partner_outranks_what_the_primary_says_about_its_catalog() {
         "2222",
         "the picked Discogs release outranks the cross-linked one"
     );
-    assert_eq!(records[1].album_ref().map(|album| album.key), Some("909090".to_owned()));
+    assert_eq!(records[1].album_ref().map(|album| album.key()), Some("909090"));
 }
 
 fn discogs_release(id: u64, master_id: u64, year: u32) -> serde_json::Value {
@@ -654,15 +654,15 @@ fn discogs_master_cross_reference_retains_album_links_without_claiming_a_pressin
         payloads.supporting[1].json.clone(),
     ));
     let records = payloads.extract().expect("linked album documents project").records();
+    assert!(records.iter().any(
+        |record| record.page().as_str() == "https://musicbrainz.org/release-group/linked-group"
+    ));
     assert!(records
         .iter()
-        .any(|record| record.url() == "https://musicbrainz.org/release-group/linked-group"));
-    assert!(records
-        .iter()
-        .any(|record| record.url() == "https://www.allmusic.com/album/mw0000007711"));
+        .any(|record| record.page().as_str() == "https://www.allmusic.com/album/mw0000007711"));
     assert!(!records
         .iter()
-        .any(|record| record.url().starts_with("https://musicbrainz.org/release/")));
+        .any(|record| record.page().as_str().starts_with("https://musicbrainz.org/release/")));
     let parsed = payloads.extract().unwrap().every_medium_values().unwrap();
     assert_eq!(parsed.album_year, Some(1966));
     assert_eq!(parsed.pressing.typed.year, None);

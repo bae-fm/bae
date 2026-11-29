@@ -43,6 +43,8 @@ coven = { workspace = true }
 # blocking pool.
 tokio = { workspace = true, features = ["macros", "rt", "sync"] }
 thiserror = { workspace = true }
+# A catalog page address, parsed where its key enters bae.
+url = { workspace = true }
 tracing = { workspace = true }
 # The remote-image cache spools a download to a temporary file before an
 # atomic persist.

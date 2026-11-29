@@ -84,7 +84,7 @@ pub(super) fn store_release_link(
     sql.run(&DeleteLinkAlbumsParams { content_hash })?;
     let (kind, source, release_id) = match link {
         ReleaseLink::Pressing(pressing) => {
-            ("pressing", Some(pressing.record.catalog.as_str()), Some(pressing.record.key.as_str()))
+            ("pressing", Some(pressing.record.catalog().as_str()), Some(pressing.record.key()))
         }
         ReleaseLink::Album(_) => ("album", None, None),
     };
@@ -94,8 +94,8 @@ pub(super) fn store_release_link(
             for partner in &pressing.partners {
                 sql.run(&InsertLinkPartnerParams {
                     content_hash,
-                    source: partner.catalog.as_str(),
-                    release_id: &partner.key,
+                    source: partner.catalog().as_str(),
+                    release_id: partner.key(),
                 })?;
             }
         }
@@ -103,8 +103,8 @@ pub(super) fn store_release_link(
             for album in album.albums() {
                 sql.run(&InsertLinkAlbumParams {
                     content_hash,
-                    catalog: album.catalog.as_str(),
-                    album_id: &album.key,
+                    catalog: album.catalog().as_str(),
+                    album_id: album.key(),
                 })?;
             }
         }
@@ -217,9 +217,10 @@ impl StoredReleaseLink {
 }
 
 fn reference(catalog: String, key: String) -> Result<MetadataRef, DbError> {
-    Ok(MetadataRef::new(
+    MetadataRef::new(
         Catalog::from_str(&catalog)
             .map_err(|_unknown| DbError::unreadable("a stored link's catalog", &catalog))?,
         key,
-    ))
+    )
+    .map_err(crate::tables::unreadable_key)
 }

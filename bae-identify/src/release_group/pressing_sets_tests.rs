@@ -81,7 +81,7 @@ fn a_card_lists_every_title_its_records_state() {
 fn a_stated_link_pairs_despite_the_text_and_the_facts() {
     let mut one = mb("mb-1", Some("group-x"), Some(1992));
     one.title = "Album Title: Subtitle".to_string();
-    one.links = vec![bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "dg-1")];
+    one.links = vec![bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "dg-1").unwrap()];
     let mut other = discogs("dg-1", Some("master-7"), Some(1994));
     other.title = "Another Album".to_string();
     other.artist = Some(bae_types::credits::CreditLine::of_name("Other Artist"));
@@ -113,7 +113,8 @@ fn a_stated_link_pairs_despite_the_text_and_the_facts() {
 fn a_stated_link_names_the_record_that_stands_for_its_catalog() {
     let mut one = mb("mb-1", Some("group-x"), Some(1992));
     one.barcodes = vec!["012345678905".to_string()];
-    one.links = vec![bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "dg-linked")];
+    one.links =
+        vec![bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "dg-linked").unwrap()];
     let mut linked = discogs("dg-linked", Some("master-7"), Some(1992));
     linked.barcodes = vec!["012345678905".to_string()];
     let mut barcoded = discogs("dg-barcoded", Some("master-7"), Some(1992));

@@ -327,7 +327,11 @@ async fn read_release(
         Err(error) => error,
     };
     let release = read.release();
-    match error.failure(&format!("reading {} release {}", release.catalog.as_str(), release.key)) {
+    match error.failure(&format!(
+        "reading {} release {}",
+        release.catalog().as_str(),
+        release.key()
+    )) {
         Failure::Lookup(failure) => Some(Err(failure)),
         Failure::Internal(failure) => {
             emit_step(event_tx, IdentifyEvent::Broke { failure });

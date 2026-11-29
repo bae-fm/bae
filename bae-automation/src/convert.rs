@@ -192,37 +192,35 @@ mirror_enum! {
     variants: { MusicBrainz, Discogs },
 }
 
-mirror_struct! {
-    AutomationMetadataRef = MetadataRef,
-    from_core: pub(crate) fn,
-    fields: {
-        catalog: (into),
-        key,
-    },
+impl AutomationMetadataRef {
+    pub(crate) fn from_core(reference: MetadataRef) -> Self {
+        Self { catalog: reference.catalog().into(), key: reference.key().to_string() }
+    }
 }
 
-mirror_struct! {
-    AutomationLookupRef = bae_catalogs::records::LookupRef,
-    from_core: pub(crate) fn,
-    into_core: pub(crate) fn,
-    fields: {
-        catalog: (AutomationLookupCatalog),
-        key,
-    },
+impl AutomationLookupRef {
+    pub(crate) fn from_core(reference: bae_catalogs::records::LookupRef) -> Self {
+        Self {
+            catalog: AutomationLookupCatalog::from_core(reference.catalog()),
+            key: reference.key().to_string(),
+        }
+    }
+
+    pub(crate) fn into_core(self) -> bae_catalogs::records::LookupRef {
+        bae_catalogs::records::LookupRef::new(self.catalog.into_core(), self.key)
+    }
 }
 
 impl AutomationReleaseRecord {
     /// Adds core's page URL beside the catalog identity.
     pub(crate) fn from_core(record: bae_catalogs::records::ReleaseRecord) -> Self {
-        let url = record.url();
+        let url = record.page().to_string();
         match record {
-            bae_catalogs::records::ReleaseRecord::Pressing { release, album_key } => {
-                Self::Pressing {
-                    release: AutomationMetadataRef::from_core(release),
-                    album_key,
-                    url,
-                }
-            }
+            bae_catalogs::records::ReleaseRecord::Pressing { release, album } => Self::Pressing {
+                release: AutomationMetadataRef::from_core(release),
+                album_key: album.map(|album| album.key().to_string()),
+                url,
+            },
             bae_catalogs::records::ReleaseRecord::Album { album } => {
                 Self::Album { album: AutomationMetadataRef::from_core(album), url }
             }
@@ -296,7 +294,7 @@ mirror_struct! {
 mirror_struct! {
     AutomationReleaseGroupSource = bae_identify::release_group::ReleaseGroupSource,
     from_core: pub(crate) fn,
-    fields: { source: (into), group_url, album_links_unread },
+    fields: { source: (into), group_url: (opt into), album_links_unread },
 }
 
 impl AutomationPressing {

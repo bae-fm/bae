@@ -20,9 +20,10 @@ async fn a_done_row_reads_its_library_release() {
     let artist_mbid = "artist-mbid";
     meet_musicbrainz_artist(&records, artist_mbid, "Artist Name", None).await;
     let pressing = bae_catalogs::records::ReleaseRecord::new(
-        &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-release"),
+        &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-release").unwrap(),
         Some("mb-group".to_string()),
-    );
+    )
+    .unwrap();
     lib.run(
         lib.scan("release")
             + lib.draft("release", "Draft Title")
@@ -126,11 +127,12 @@ async fn a_done_row_reads_its_library_release() {
 async fn a_done_row_reads_as_its_library_release_s_records_describe_it() {
     let lib = Library::new().await;
     let pressing = bae_catalogs::records::ReleaseRecord::new(
-        &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-release"),
+        &bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-release").unwrap(),
         Some("mb-group".to_string()),
-    );
+    )
+    .unwrap();
     let album = bae_catalogs::records::ReleaseRecord::album(
-        &bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "master-7"),
+        &bae_catalogs::records::MetadataRef::new(Catalog::Discogs, "master-7").unwrap(),
     );
     let imported = |folder: &'static str, records: Vec<bae_catalogs::records::ReleaseRecord>| {
         lib.scan(folder)

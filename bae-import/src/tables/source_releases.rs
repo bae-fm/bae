@@ -127,16 +127,20 @@ fn stored_release_of(
             join: credit.join_phrase,
         })
         .collect();
-    let catalog_facts = match release.catalog {
+    let catalog_facts = match release.catalog() {
         LookupCatalog::MusicBrainz => CatalogFacts::MusicBrainz {
             links: stored
                 .links
                 .links
                 .into_iter()
-                .map(|link| Ok(MetadataRef::new(catalog_column(&link.catalog)?, link.key)))
+                .map(|link| {
+                    MetadataRef::new(catalog_column(&link.catalog)?, link.key)
+                        .map_err(super::unreadable_key)
+                })
                 .collect::<Result<_, DbError>>()?,
             album_links: {
-                let owner = format!("source release {} {}", release.catalog.as_str(), release.key);
+                let owner =
+                    format!("source release {} {}", release.catalog().as_str(), release.key());
                 let Some(column) = stored.album_links else {
                     return Err(DbError::unreadable(
                         format!("the album links of {owner}"),
@@ -179,9 +183,12 @@ fn stored_release_of(
         .records
         .into_iter()
         .map(|record| {
-            let reference = MetadataRef::new(catalog_column(&record.catalog)?, record.key);
+            let reference = MetadataRef::new(catalog_column(&record.catalog)?, record.key)
+                .map_err(super::unreadable_key)?;
             match record.kind.as_str() {
-                "pressing" => Ok(ReleaseRecord::new(&reference, record.album_key)),
+                "pressing" => {
+                    ReleaseRecord::new(&reference, record.album_key).map_err(super::unreadable_key)
+                }
                 "album" => Ok(ReleaseRecord::album(&reference)),
                 other => Err(DbError::unreadable("source_release_record.kind", other)),
             }
@@ -260,7 +267,7 @@ fn releases_json(releases: &[&bae_catalogs::records::LookupRef]) -> String {
     serde_json::Value::Array(
         releases
             .iter()
-            .map(|release| serde_json::json!([release.catalog.as_str(), release.key]))
+            .map(|release| serde_json::json!([release.catalog().as_str(), release.key()]))
             .collect(),
     )
     .to_string()
@@ -295,13 +302,13 @@ fn prepared(stored: SourceRelease, kept: Vec<GroupAlbum>) -> PreparedRelease {
         clippy::read_filter,
         reason = "kept finding: keeps the joined albums that are MusicBrainz release groups, to add their archive images"
     )]
-    for group in joined.iter().filter(|album| album.catalog == Catalog::MusicBrainz) {
+    for group in joined.iter().filter(|album| album.catalog() == Catalog::MusicBrainz) {
         bae_catalogs::remote_image::push_unique_cover(
             &mut release.covers.album,
-            RemoteCover::musicbrainz_release_group(&group.key),
+            RemoteCover::musicbrainz_release_group(group.key()),
         );
-        if !release.archive_groups.contains(&group.key) {
-            release.archive_groups.push(group.key.clone());
+        if !release.archive_groups.iter().any(|kept| kept == group.key()) {
+            release.archive_groups.push(group.key().to_string());
         }
     }
     PreparedRelease { stored, release }
@@ -410,8 +417,8 @@ pub(crate) fn store_named_releases_on(
 ) -> Result<(), DbError> {
     let mut stored_now = Vec::new();
     for release in releases {
-        let catalog = release.release.catalog.as_str();
-        let key = release.release.key.as_str();
+        let catalog = release.release.catalog().as_str();
+        let key = release.release.key();
         let held = || HeldReleaseParams { catalog: catalog.to_owned(), release_id: key.to_owned() };
         let named = bae_store::statement_row(
             sql,
@@ -496,8 +503,8 @@ impl ImportTables {
         let release = release.clone();
         self.store
             .call(move |sql| {
-                let catalog = release.release.catalog.as_str();
-                let key = release.release.key.as_str();
+                let catalog = release.release.catalog().as_str();
+                let key = release.release.key();
                 let claimed = bae_store::statement_row(
                     sql,
                     &super::import_state::test_reads::ClaimedByLinkParams {

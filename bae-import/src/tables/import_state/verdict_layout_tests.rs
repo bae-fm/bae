@@ -285,7 +285,8 @@ async fn several_pressings_of_one_album_name_it_in_each_catalog() {
         [bae_catalogs::records::MetadataRef::new(
             bae_catalogs::catalog::Catalog::MusicBrainz,
             "group-1"
-        )]
+        )
+        .unwrap()]
     );
     assert_eq!(
         shared.leads,

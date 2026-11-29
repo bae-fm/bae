@@ -8,9 +8,11 @@ use time::UtcDateTime;
 
 fn discogs_identity(group: &str, release: &str) -> bae_catalogs::records::ReleaseRecord {
     bae_catalogs::records::ReleaseRecord::new(
-        &bae_catalogs::records::MetadataRef::new(bae_catalogs::catalog::Catalog::Discogs, release),
+        &bae_catalogs::records::MetadataRef::new(bae_catalogs::catalog::Catalog::Discogs, release)
+            .unwrap(),
         Some(group.to_string()),
     )
+    .unwrap()
 }
 
 /// Insert `album`, then one release under it per `(group, release)` MusicBrainz
@@ -91,7 +93,7 @@ async fn set_records_replaces_rows_when_the_new_records_fit_the_current_album() 
 
     let identities = manager.records.get_release_records(&release1.id).await.unwrap();
     assert_eq!(identities.len(), 1);
-    assert_eq!(identities[0].album_ref().expect("known parent album").key, "g1");
+    assert_eq!(identities[0].album_ref().expect("known parent album").key(), "g1");
     assert_eq!(identities[0].key(), "mb-rel-99");
 
     // Source album still holds both releases.
@@ -454,8 +456,8 @@ async fn album_records_merge_albums_but_never_match_pressings() {
     let release = create_test_release(&album.id);
     manager.records.insert_release(&release).await.unwrap();
     let records = vec![
-        ReleaseRecord::album(&MetadataRef::new(Catalog::Discogs, "42")),
-        ReleaseRecord::album(&MetadataRef::new(Catalog::AllMusic, "mw42")),
+        ReleaseRecord::album(&MetadataRef::new(Catalog::Discogs, "42").unwrap()),
+        ReleaseRecord::album(&MetadataRef::new(Catalog::AllMusic, "mw42").unwrap()),
     ];
     manager.records.insert_release_records(&release.id, &records).await.unwrap();
     assert_eq!(manager.records.get_release_records(&release.id).await.unwrap(), records);
@@ -467,8 +469,11 @@ async fn album_records_merge_albums_but_never_match_pressings() {
     // Numeric Discogs release and master identifiers can coincide; their kinds
     // still denote different objects: a pressing "42" with no album names no
     // album the album record "42" files.
-    let pressing = ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "42"), Some("42".into()));
-    let ungrouped = ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "42"), None);
+    let pressing =
+        ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "42").unwrap(), Some("42".into()))
+            .unwrap();
+    let ungrouped =
+        ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "42").unwrap(), None).unwrap();
     assert_eq!(name(vec![ungrouped.clone()]).await, None);
     assert_eq!(name(vec![pressing.clone()]).await, Some(album.id.clone()));
     let checks = [
@@ -510,7 +515,8 @@ async fn ungrouped_pressings_do_not_invent_album_matches() {
     manager.records.insert_album(&album).await.unwrap();
     let release = create_test_release(&album.id);
     manager.records.insert_release(&release).await.unwrap();
-    let records = [ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "42"), None)];
+    let records =
+        [ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "42").unwrap(), None).unwrap()];
     manager.records.insert_release_records(&release.id, &records).await.unwrap();
     assert_eq!(manager.records.get_release_records(&release.id).await.unwrap(), records);
     // A copy of the ungrouped pressing files under its album; an album record
@@ -523,7 +529,7 @@ async fn ungrouped_pressings_do_not_invent_album_matches() {
         manager
             .records
             .album_records_name(
-                &[ReleaseRecord::album(&MetadataRef::new(Catalog::Discogs, "42"))],
+                &[ReleaseRecord::album(&MetadataRef::new(Catalog::Discogs, "42").unwrap())],
                 &[]
             )
             .await
@@ -616,7 +622,11 @@ async fn the_records_target_statement_files_a_release_as_records_change_does() {
         filed(
             manager,
             &alone,
-            vec![ReleaseRecord::new(&MetadataRef::new(Catalog::Discogs, "d-ungrouped"), None)]
+            vec![ReleaseRecord::new(
+                &MetadataRef::new(Catalog::Discogs, "d-ungrouped").unwrap(),
+                None
+            )
+            .unwrap()]
         )
         .await,
         Filed::Held(alone_album.id.clone()),

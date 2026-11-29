@@ -825,6 +825,7 @@ fn catalog_category(error: &bae_catalogs::CatalogError) -> bae_diagnostics::UiEr
     match error {
         #[cfg(desktop)]
         CatalogError::SourceData { .. } => C::ImportData,
+        CatalogError::InvalidKey(_) => C::ImportData,
         #[cfg(desktop)]
         CatalogError::DiscogsNotConfigured => C::Import,
         #[cfg(desktop)]

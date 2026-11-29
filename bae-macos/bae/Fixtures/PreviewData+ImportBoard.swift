@@ -367,7 +367,7 @@ extension PreviewData {
         [
             BridgeReleaseRecord(
                 catalog: .musicBrainz,
-                url: "https://musicbrainz.org/release/\(key)"
+                url: PreviewData.web("https://musicbrainz.org/release/\(key)")
             )
         ]
     }

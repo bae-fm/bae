@@ -313,8 +313,8 @@ fn store_pick_on(
             run,
             release_id,
             ordinal: super::match_rows::ordinal_column(ordinal)?,
-            catalog: album.catalog.as_str(),
-            key: &album.key,
+            catalog: album.catalog().as_str(),
+            key: album.key(),
         })?;
     }
     Ok(())
@@ -708,14 +708,14 @@ impl ImportTables {
         let release = release.clone();
         self.store
             .call(move |sql| {
-                if release.catalog != LookupCatalog::MusicBrainz {
+                if release.catalog() != LookupCatalog::MusicBrainz {
                     return Ok(());
                 }
                 // The search's first listing of the release names its group.
                 let first = SearchFirstListingParams {
                     key: key.clone(),
-                    source: release.catalog.as_str().to_owned(),
-                    release_id: release.key.clone(),
+                    source: release.catalog().as_str().to_owned(),
+                    release_id: release.key().to_string(),
                 };
                 let Some(listing) = bae_store::statement_optional(sql, &first)? else {
                     return Ok(());
@@ -723,7 +723,7 @@ impl ImportTables {
                 let (run, Some(group)) = (listing.search_run, listing.source_group_id) else {
                     return Ok(());
                 };
-                store_pick_on(sql, run, &release.key, &links)?;
+                store_pick_on(sql, run, release.key(), &links)?;
                 let read = lay_out_search_on(sql, run)?;
                 let landed = super::match_record::load_search_run_matches_on(sql, run)?;
                 let landed: Vec<&MetadataResult> = landed.iter().map(|row| &row.result).collect();

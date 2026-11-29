@@ -185,7 +185,7 @@ async fn discogs_answer_after_a_pick_joins_the_cards_by_what_both_print() {
         .land_candidate_search_pick(
             key,
             &bae_catalogs::records::LookupRef::new(LookupCatalog::MusicBrainz, "mb-1"),
-            AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, "master-7")]),
+            AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, "master-7").unwrap()]),
         )
         .await
         .unwrap();
@@ -451,7 +451,7 @@ async fn a_picked_result_no_document_links_is_joined_by_what_the_list_prints() {
         kept_for(&tables, "group-x").await,
         [bae_catalogs::album_links::GroupAlbum {
             group: "group-x".to_string(),
-            album: MetadataRef::new(Catalog::Discogs, "master-7"),
+            album: MetadataRef::new(Catalog::Discogs, "master-7").unwrap(),
         }],
     );
 }

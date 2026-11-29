@@ -165,8 +165,8 @@ impl Pressing {
         let primary = releases.next().expect("a pressing is built from at least one release");
         let mut partners: Vec<LookupRef> = Vec::new();
         for release in releases {
-            let claimed = release.catalog == primary.catalog
-                || partners.iter().any(|partner| partner.catalog == release.catalog);
+            let claimed = release.catalog() == primary.catalog()
+                || partners.iter().any(|partner| partner.catalog() == release.catalog());
             if !claimed {
                 partners.push(release);
             }

@@ -32,7 +32,7 @@ pub(crate) struct AlbumLinkRow {
 impl AlbumLinkRow {
     /// The album the row names.
     pub(crate) fn album(self) -> Result<MetadataRef, DbError> {
-        Ok(MetadataRef::new(catalog_of(&self.catalog)?, self.key))
+        MetadataRef::new(catalog_of(&self.catalog)?, self.key).map_err(super::unreadable_key)
     }
 }
 
@@ -139,7 +139,8 @@ pub(super) fn group_albums_of(kept: KeptGroupAlbums) -> Result<Vec<GroupAlbum>, 
         .map(|stored| {
             Ok(GroupAlbum {
                 group: stored.release_group,
-                album: MetadataRef::new(catalog_of(&stored.catalog)?, stored.key),
+                album: MetadataRef::new(catalog_of(&stored.catalog)?, stored.key)
+                    .map_err(super::unreadable_key)?,
             })
         })
         .collect()
@@ -152,7 +153,10 @@ pub(super) fn kept_group_albums_on<S: bae_store::WriterRead>(
     albums: &[MetadataRef],
 ) -> Result<Vec<GroupAlbum>, DbError> {
     let albums = serde_json::Value::Array(
-        albums.iter().map(|album| serde_json::json!([album.catalog.as_str(), album.key])).collect(),
+        albums
+            .iter()
+            .map(|album| serde_json::json!([album.catalog().as_str(), album.key()]))
+            .collect(),
     );
     let request = KeptForAlbumsParams { albums: albums.to_string() };
     group_albums_of(statement_row(sql, &request)?.kept)
@@ -164,13 +168,14 @@ pub(super) fn own_albums(release: &SourceRelease) -> Vec<MetadataRef> {
     release
         .source_group_id
         .as_deref()
-        .map(|group| MetadataRef::new(release.release.catalog.catalog(), group))
+        .map(|group| MetadataRef::of_lookup(release.release.catalog(), group))
         .into_iter()
         .chain(
             release
                 .other_records
                 .iter()
-                .filter_map(bae_catalogs::records::ReleaseRecord::album_ref),
+                .filter_map(bae_catalogs::records::ReleaseRecord::album_ref)
+                .cloned(),
         )
         .collect()
 }
@@ -179,7 +184,7 @@ pub(super) fn own_albums(release: &SourceRelease) -> Vec<MetadataRef> {
 /// to them on a catalog none of its records reaches. The release's own
 /// catalog is never one: its album is its group.
 pub(super) fn joined_albums(release: &SourceRelease, kept: &[GroupAlbum]) -> Vec<MetadataRef> {
-    let catalog = release.release.catalog.catalog();
+    let catalog = release.release.catalog().catalog();
     let albums = own_albums(release);
     let mut joined: Vec<MetadataRef> = Vec::new();
     for group_album in kept {
@@ -191,9 +196,9 @@ pub(super) fn joined_albums(release: &SourceRelease, kept: &[GroupAlbum]) -> Vec
                 clippy::read_pick,
                 reason = "kept finding: tests whether the release's records or an album joined before already reach the kept album's catalog"
             )]
-            let reached = other.catalog == catalog
-                || release.other_records.iter().any(|record| record.catalog() == other.catalog)
-                || joined.iter().any(|named| named.catalog == other.catalog);
+            let reached = other.catalog() == catalog
+                || release.other_records.iter().any(|record| record.catalog() == other.catalog())
+                || joined.iter().any(|named| named.catalog() == other.catalog());
             if !reached {
                 joined.push(other);
             }
@@ -235,17 +240,23 @@ pub(super) fn replace_group_album_links_on(
     for (group, albums) in read {
         let kept_before =
             statement_rows(sql, &GroupAlbumLinksParams { release_group: group.clone() })?;
-        changed.push(MetadataRef::new(Catalog::MusicBrainz, group.clone()));
+        changed.push(MetadataRef::of_lookup(
+            bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+            group.clone(),
+        ));
         for link in kept_before {
-            changed.push(MetadataRef::new(catalog_of(&link.catalog)?, link.key));
+            changed.push(
+                MetadataRef::new(catalog_of(&link.catalog)?, link.key)
+                    .map_err(super::unreadable_key)?,
+            );
         }
         changed.extend(albums.iter().cloned());
         sql.run(&DeleteGroupAlbumLinksParams { release_group: group })?;
         for album in albums {
             sql.run(&InsertGroupAlbumLinkParams {
                 release_group: group,
-                catalog: album.catalog.as_str(),
-                key: &album.key,
+                catalog: album.catalog().as_str(),
+                key: album.key(),
             })?;
         }
     }

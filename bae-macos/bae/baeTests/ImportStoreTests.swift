@@ -63,7 +63,9 @@ func identifiedRow(
                 records: [
                     BridgeReleaseRecord(
                         catalog: .musicBrainz,
-                        url: "https://musicbrainz.org/release/rel-\(path)"
+                        url: PreviewData.web(
+                            "https://musicbrainz.org/release/rel-\(path)"
+                        )
                     )
                 ]
             )

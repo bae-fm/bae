@@ -384,7 +384,7 @@ async fn settle_a_run_that_keeps_album_links(inner: &Arc<IdentifyServiceInner>) 
         track_titles: Vec::new(),
         notes: Vec::new(),
         links: Vec::new(),
-        album_links: AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, "909")]),
+        album_links: AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, "909").unwrap()]),
         stored: std::sync::Arc::new(bae_catalogs::source_release::SourceRelease::for_test(
             LookupRef::new(LookupCatalog::MusicBrainz, "mb-release"),
         )),
@@ -432,11 +432,8 @@ async fn what_a_run_keeps_is_kept_by_the_step_that_ends_it() {
         .unwrap()
         .expect("the release was stored");
     assert!(
-        stored
-            .records()
-            .iter()
-            .any(|record| record.album_ref()
-                == Some(MetadataRef::new(Catalog::MusicBrainz, "mb-group"))),
+        stored.records().iter().any(|record| record.album_ref()
+            == Some(&MetadataRef::new(Catalog::MusicBrainz, "mb-group").unwrap())),
         "the kept link joins the group to the stored release: {:?}",
         stored.records()
     );

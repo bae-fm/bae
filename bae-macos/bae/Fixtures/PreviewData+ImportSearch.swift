@@ -96,12 +96,16 @@ extension PreviewData {
             BridgeReleaseGroupSource(
                 source: .musicBrainz,
                 groupUrl:
-                    "https://musicbrainz.org/release-group/group-preview",
+                    PreviewData.web(
+                        "https://musicbrainz.org/release-group/group-preview"
+                    ),
                 albumLinksUnread: false
             ),
             BridgeReleaseGroupSource(
                 source: .discogs,
-                groupUrl: "https://www.discogs.com/master/master-6",
+                groupUrl: PreviewData.web(
+                    "https://www.discogs.com/master/master-6"
+                ),
                 albumLinksUnread: false
             ),
         ],
@@ -151,7 +155,9 @@ extension PreviewData {
                 BridgeReleaseGroupSource(
                     source: .musicBrainz,
                     groupUrl:
-                        "https://musicbrainz.org/release-group/grp-1",
+                        PreviewData.web(
+                            "https://musicbrainz.org/release-group/grp-1"
+                        ),
                     albumLinksUnread: false
                 )
             ],
@@ -229,12 +235,16 @@ extension PreviewData {
                 BridgeReleaseGroupSource(
                     source: .musicBrainz,
                     groupUrl:
-                        "https://musicbrainz.org/release-group/grp-2",
+                        PreviewData.web(
+                            "https://musicbrainz.org/release-group/grp-2"
+                        ),
                     albumLinksUnread: false
                 ),
                 BridgeReleaseGroupSource(
                     source: .discogs,
-                    groupUrl: "https://www.discogs.com/master/master-7",
+                    groupUrl: PreviewData.web(
+                        "https://www.discogs.com/master/master-7"
+                    ),
                     albumLinksUnread: false
                 ),
             ],
@@ -306,7 +316,9 @@ extension PreviewData {
             BridgeReleaseGroupSource(
                 source: .musicBrainz,
                 groupUrl:
-                    "https://musicbrainz.org/release-group/group-disc",
+                    PreviewData.web(
+                        "https://musicbrainz.org/release-group/group-disc"
+                    ),
                 albumLinksUnread: false
             )
         ],
@@ -356,7 +368,9 @@ extension PreviewData {
         sources: [
             BridgeReleaseGroupSource(
                 source: .musicBrainz,
-                groupUrl: "https://musicbrainz.org/release-group/group-bar",
+                groupUrl: PreviewData.web(
+                    "https://musicbrainz.org/release-group/group-bar"
+                ),
                 albumLinksUnread: false
             )
         ],

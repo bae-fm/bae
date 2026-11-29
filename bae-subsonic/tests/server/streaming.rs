@@ -414,13 +414,15 @@ async fn musicbrainz_id_surfaces_when_present() {
     let one = call(&router, "getArtist", &authed(&format!("f=json&id=ar-{artist_id}"))).await;
     assert_eq!(one.sub()["artist"]["musicBrainzId"], "mbid-abc-123", "getArtist emits mbid");
 
-    let group = bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-group");
-    let pressing = bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-pressing");
+    let group = bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-group").unwrap();
+    let pressing =
+        bae_catalogs::records::MetadataRef::new(Catalog::MusicBrainz, "mb-pressing").unwrap();
     for (record, expected) in [
         (bae_catalogs::records::ReleaseRecord::album(&group), None),
         (
-            bae_catalogs::records::ReleaseRecord::new(&pressing, Some(group.key.clone())),
-            Some(pressing.key.as_str()),
+            bae_catalogs::records::ReleaseRecord::new(&pressing, Some(group.key().to_string()))
+                .unwrap(),
+            Some(pressing.key()),
         ),
     ] {
         library.manager().set_records(&release.id, vec![record]).await.unwrap();

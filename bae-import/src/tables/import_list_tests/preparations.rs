@@ -170,7 +170,8 @@ impl Library {
                 bae_identify::AlbumLink::new([bae_catalogs::records::MetadataRef::new(
                     bae_catalogs::catalog::Catalog::MusicBrainz,
                     format!("group-{display_path}"),
-                )])
+                )
+                .unwrap()])
                 .expect("one album of one catalog"),
             )),
         )

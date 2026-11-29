@@ -35,6 +35,7 @@ mod storage;
 mod storage_failure;
 mod storage_inspector;
 mod sync_activity;
+mod web_address;
 
 pub use admin_change::*;
 #[cfg(feature = "cast")]

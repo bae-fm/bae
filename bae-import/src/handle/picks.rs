@@ -56,8 +56,8 @@ impl ImportServiceHandle {
             return Err(crate::ImportError::Internal {
                 detail: format!(
                     "{candidate_key} settled on {} release {} but nothing stored it",
-                    release.catalog.as_str(),
-                    release.key
+                    release.catalog().as_str(),
+                    release.key()
                 ),
             });
         }
@@ -95,8 +95,8 @@ impl ImportServiceHandle {
         let [only] = findings.matches.as_slice() else {
             return Ok(false);
         };
-        Ok(only.source == release.catalog
-            && only.release_id == release.key
+        Ok(only.source == release.catalog()
+            && only.release_id == release.key()
             && only.source_tracks.is_some())
     }
 

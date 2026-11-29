@@ -2,7 +2,7 @@ use super::*;
 use bae_catalogs::catalog::Catalog;
 
 fn album(catalog: Catalog, key: &str) -> MetadataRef {
-    MetadataRef::new(catalog, key)
+    MetadataRef::new(catalog, key).unwrap()
 }
 
 #[test]

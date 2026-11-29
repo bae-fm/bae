@@ -21,16 +21,10 @@ private struct ReleaseRecordLink: View {
     let record: BridgeReleaseRecord
 
     var body: some View {
-        if let url = URL(string: record.url) {
-            Link(destination: url) {
-                name
-            }
-            .buttonStyle(.accentPlain)
-        }
-        else {
-            // An address that won't parse still names the catalog.
+        Link(destination: record.url) {
             name
         }
+        .buttonStyle(.accentPlain)
     }
 
     private var name: some View {

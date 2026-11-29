@@ -185,7 +185,7 @@ const ENTITY_DOCUMENT: &str = r#"{
 }"#;
 
 fn group(catalog: Catalog, key: &str) -> CatalogPage {
-    CatalogPage::Group { catalog, key: key.to_string() }
+    CatalogPage::Group(MetadataRef::new(catalog, key).unwrap())
 }
 
 /// An item's own page, then one page per identifier it states for a catalog
@@ -224,8 +224,8 @@ fn every_identified_page_builds_its_catalogs_address() {
         .catalog_pages()
         .into_iter()
         .map(|page| match page {
-            CatalogPage::Release { catalog, key } => catalog.release_url(&key),
-            CatalogPage::Group { catalog, key } => catalog.album_url(&key),
+            CatalogPage::Release(release) => release.release_page().to_string(),
+            CatalogPage::Group(album) => album.album_page().to_string(),
         })
         .collect();
 

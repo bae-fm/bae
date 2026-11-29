@@ -151,8 +151,8 @@ fn discid_metadata_links_the_releases_its_document_names() {
     assert_eq!(
         metadata.links,
         vec![
-            crate::records::MetadataRef::new(Catalog::Discogs, "42"),
-            crate::records::MetadataRef::new(Catalog::Discogs, "43"),
+            crate::records::MetadataRef::new(Catalog::Discogs, "42").unwrap(),
+            crate::records::MetadataRef::new(Catalog::Discogs, "43").unwrap(),
         ]
     );
     assert_eq!(metadata.media, StatedMedia::PerMedium(vec![Some(Medium::Cd)]));

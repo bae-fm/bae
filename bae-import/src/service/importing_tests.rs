@@ -295,7 +295,8 @@ async fn seed_spent_rows(
         bae_identify::AlbumLink::new([bae_catalogs::records::MetadataRef::new(
             bae_catalogs::catalog::Catalog::MusicBrainz,
             "mb-group",
-        )])
+        )
+        .unwrap()])
         .expect("one album of one catalog"),
     );
     test.preparations.replace_link(content_hash, Some(&link), &[]).await.unwrap();

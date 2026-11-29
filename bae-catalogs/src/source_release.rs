@@ -312,7 +312,7 @@ impl SourceRelease {
     /// An imaginary release `release` names, titled and credited with
     /// nothing else stated.
     pub fn for_test(release: LookupRef) -> Self {
-        let catalog = match release.catalog {
+        let catalog = match release.catalog() {
             LookupCatalog::MusicBrainz => CatalogFacts::MusicBrainz {
                 links: Vec::new(),
                 album_links: crate::album_links::AlbumLinks::Read(Vec::new()),
@@ -431,7 +431,7 @@ impl SourceRelease {
                 archive.group_id.as_deref(),
             )
             .await?;
-            match self.release.catalog {
+            match self.release.catalog() {
                 LookupCatalog::MusicBrainz => {
                     gallery.extend(covers);
                     covers = gallery;
@@ -496,8 +496,8 @@ impl SourceRelease {
     pub fn detail(&self, partners: &[SourceRelease]) -> ImportSearchReleaseDetail {
         let pressing = self.pressing().clone();
         ImportSearchReleaseDetail {
-            release_id: self.release.key.clone(),
-            source: self.release.catalog,
+            release_id: self.release.key().to_string(),
+            source: self.release.catalog(),
             source_group_id: self.source_group_id.clone(),
             title: self.metadata.album.title.clone(),
             artist: self.artist_line(),
@@ -569,7 +569,7 @@ pub fn release_records(
     mut others: Vec<ReleaseRecord>,
 ) -> Vec<ReleaseRecord> {
     others.sort_by_key(|record| catalog_rank(record.catalog()));
-    let mut records = vec![ReleaseRecord::new(&release.metadata_ref(), source_group_id)];
+    let mut records = vec![ReleaseRecord::of_lookup(release, source_group_id)];
     records.extend(others);
     records
 }

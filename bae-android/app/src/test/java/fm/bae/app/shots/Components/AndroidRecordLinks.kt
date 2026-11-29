@@ -1,5 +1,6 @@
 package fm.bae.app.shots
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import fm.bae.app.ui.albumdetail.AndroidRecordLinks
 import org.junit.Test
@@ -33,7 +34,11 @@ class AndroidRecordLinksShots : BaeBoardShot() {
 
 @Composable
 private fun Links(vararg catalogs: BridgeCatalog) =
-    AndroidRecordLinks(catalogs.map { BridgeReleaseRecord(it, "https://example.com") }) { catalog -> CATALOG_NAMES.getValue(catalog) }
+    AndroidRecordLinks(
+        catalogs.map {
+            BridgeReleaseRecord(it, Uri.parse("https://example.com"))
+        },
+    ) { catalog -> CATALOG_NAMES.getValue(catalog) }
 
 private val CATALOG_NAMES =
     mapOf(

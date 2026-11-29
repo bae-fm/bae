@@ -50,7 +50,8 @@ pub(super) fn discogs(
 
 /// `release` as its catalog states it: its album is `master` on Discogs.
 pub(super) fn linked(mut release: MetadataResult, master: &str) -> MetadataResult {
-    release.album_links = AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, master)]);
+    release.album_links =
+        AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, master).unwrap()]);
     release
 }
 
@@ -82,7 +83,9 @@ fn same_group_collapses_into_one_card() {
         groups[0].sources,
         vec![ReleaseGroupSource {
             source: Catalog::MusicBrainz,
-            group_url: Some("https://musicbrainz.org/release-group/group-x".to_string()),
+            group_url: Some(
+                url::Url::parse("https://musicbrainz.org/release-group/group-x").unwrap()
+            ),
             album_links_unread: false,
         }]
     );
@@ -152,12 +155,16 @@ fn an_album_musicbrainz_links_to_a_master_is_one_card() {
         vec![
             ReleaseGroupSource {
                 source: Catalog::MusicBrainz,
-                group_url: Some("https://musicbrainz.org/release-group/group-x".to_string()),
+                group_url: Some(
+                    url::Url::parse("https://musicbrainz.org/release-group/group-x").unwrap()
+                ),
                 album_links_unread: false,
             },
             ReleaseGroupSource {
                 source: Catalog::Discogs,
-                group_url: Some("https://www.discogs.com/master/master-7".to_string()),
+                group_url: Some(
+                    url::Url::parse("https://www.discogs.com/master/master-7").unwrap()
+                ),
                 album_links_unread: false,
             },
         ]
@@ -279,10 +286,9 @@ fn a_card_holding_two_albums_of_one_catalog_splits_its_rows_by_album() {
         .iter()
         .map(|section| {
             (
-                section
-                    .album
-                    .as_ref()
-                    .map(|album| (album.title.as_str(), album.source.group_url.as_deref())),
+                section.album.as_ref().map(|album| {
+                    (album.title.as_str(), album.source.group_url.as_ref().map(url::Url::as_str))
+                }),
                 section
                     .pressings
                     .iter()
@@ -611,8 +617,9 @@ fn the_card_names_its_sources_in_the_order_surfaces_list_them() {
 /// `release`'s group is `master` on Discogs because `release` links `twin`
 /// and `twin`'s own document files it under `master`.
 fn stated_through(mut release: MetadataResult, twin: &str, master: &str) -> MetadataResult {
-    release.links = vec![MetadataRef::new(Catalog::Discogs, twin)];
-    release.album_links = AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, master)]);
+    release.links = vec![MetadataRef::new(Catalog::Discogs, twin).unwrap()];
+    release.album_links =
+        AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, master).unwrap()]);
     release
 }
 
@@ -657,21 +664,19 @@ fn a_twin_under_another_master_joins_no_listed_album() {
 #[test]
 fn a_card_names_the_album_its_links_state_on_a_catalog_it_has_no_row_of() {
     let mut stated = mb("mb-1", Some("group-a"), Some(1986));
-    stated.album_links = AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, "8522")]);
+    stated.album_links =
+        AlbumLinks::Read(vec![MetadataRef::new(Catalog::Discogs, "8522").unwrap()]);
     let groups = grouped(vec![stated, mb("mb-2", Some("group-a"), None)]);
     assert_eq!(groups.len(), 1);
     assert_eq!(
         groups[0]
             .sources
             .iter()
-            .map(|source| (source.source, source.group_url.clone()))
+            .map(|source| (source.source, source.group_url.as_ref().map(url::Url::as_str)))
             .collect::<Vec<_>>(),
         vec![
-            (
-                Catalog::MusicBrainz,
-                Some("https://musicbrainz.org/release-group/group-a".to_string())
-            ),
-            (Catalog::Discogs, Some("https://www.discogs.com/master/8522".to_string())),
+            (Catalog::MusicBrainz, Some("https://musicbrainz.org/release-group/group-a")),
+            (Catalog::Discogs, Some("https://www.discogs.com/master/8522")),
         ]
     );
 }

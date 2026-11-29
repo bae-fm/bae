@@ -242,7 +242,7 @@ pub(crate) fn values(
     release: &SourceRelease,
     coverage: &MediumCoverage,
 ) -> Result<ReleaseValues, CatalogError> {
-    let release_id = &release.release.key;
+    let release_id = release.release.key();
     let metadata = release.metadata.clone();
     metadata.album.require_artists(Catalog::MusicBrainz, release_id)?;
 

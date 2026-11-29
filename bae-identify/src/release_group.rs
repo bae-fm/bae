@@ -129,7 +129,7 @@ pub struct ReleaseGroupSource {
     /// Editorial URL for the group on this source (release-group on
     /// MusicBrainz, master on Discogs). `None` when the source returned the
     /// release ungrouped, which has no group page to open.
-    pub group_url: Option<String>,
+    pub group_url: Option<url::Url>,
     /// Whether what this album is on the other catalog could not be read —
     /// its page, or a document a statement about it needed. Nothing then
     /// says whether a card of the other catalog on the same list is this
@@ -140,7 +140,7 @@ pub struct ReleaseGroupSource {
 /// One source's bucket of releases under one of its groups: the releases'
 /// indexes into the result list, in the order the source listed them.
 struct Bucket {
-    source: Catalog,
+    source: LookupCatalog,
     source_group_id: Option<String>,
     members: Vec<usize>,
 }
@@ -157,17 +157,17 @@ impl Bucket {
         let Some(group_id) = &other.source_group_id else {
             return false;
         };
-        let album = MetadataRef::new(other.source, group_id.clone());
+        let album = MetadataRef::of_lookup(other.source, group_id.clone());
         self.members.iter().any(|&at| releases[at].album_links.names(&album))
     }
 
     fn as_source(&self, read: impl Fn(usize) -> bool) -> ReleaseGroupSource {
         ReleaseGroupSource {
-            source: self.source,
+            source: self.source.catalog(),
             group_url: self
                 .source_group_id
                 .as_deref()
-                .and_then(|group_id| self.source.group_url(group_id)),
+                .and_then(|group_id| MetadataRef::of_lookup(self.source, group_id).group_page()),
             album_links_unread: self.members.iter().any(|&at| !read(at)),
         }
     }
@@ -352,7 +352,7 @@ fn bucket_by_source_group(releases: &[MetadataResult]) -> Vec<Bucket> {
                     None => {
                         index.insert(key, buckets.len());
                         buckets.push(Bucket {
-                            source: release.source.catalog(),
+                            source: release.source,
                             source_group_id: Some(group_id),
                             members: vec![at],
                         });
@@ -360,7 +360,7 @@ fn bucket_by_source_group(releases: &[MetadataResult]) -> Vec<Bucket> {
                 }
             }
             None => buckets.push(Bucket {
-                source: release.source.catalog(),
+                source: release.source,
                 source_group_id: None,
                 members: vec![at],
             }),
@@ -425,7 +425,7 @@ fn merge_buckets(
                 .into_iter()
                 .map(|bucket| buckets[bucket].take().expect("a bucket joins one card"))
                 .collect();
-            card.sort_by_key(|bucket| (bucket.source.rank(), bucket.members[0]));
+            card.sort_by_key(|bucket| (bucket.source.catalog().rank(), bucket.members[0]));
             card
         })
         .collect()
@@ -459,11 +459,11 @@ fn build_group(
     // An album a record's statements name on a catalog the card holds no
     // record of is still the album's: the card names it with its page.
     for album in members.iter().flat_map(|&at| read(at).album_links.read()) {
-        let catalog = album.catalog;
+        let catalog = album.catalog();
         if !sources.iter().any(|source| source.source == catalog) {
             sources.push(ReleaseGroupSource {
                 source: catalog,
-                group_url: catalog.group_url(&album.key),
+                group_url: album.group_page(),
                 album_links_unread: false,
             });
         }

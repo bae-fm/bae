@@ -110,7 +110,7 @@ fn pairs(
                 continue;
             };
             if shares(our_print, their_print) && our_print.shares_title_word(their_print) {
-                found.push(MetadataRef::new(their.source.catalog(), album.clone()));
+                found.push(MetadataRef::of_lookup(their.source, album.clone()));
             }
         }
     }

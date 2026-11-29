@@ -139,7 +139,7 @@ impl ReleasePayloads {
     }
 
     fn source_data(&self, detail: String) -> CatalogError {
-        CatalogError::SourceData { catalog: self.release.catalog.catalog(), detail }
+        CatalogError::SourceData { catalog: self.release.catalog().catalog(), detail }
     }
 
     /// The anchoring MusicBrainz release, parsed. Only called down the
@@ -165,7 +165,7 @@ impl ReleasePayloads {
         let Some(counterpart) = self.counterpart()? else {
             return Ok(None);
         };
-        let Some(json) = self.document(PayloadSource::Discogs, &counterpart.key) else {
+        let Some(json) = self.document(PayloadSource::Discogs, counterpart.key()) else {
             return Ok(None);
         };
         crate::discogs::documents::parse_discogs_release_json(json)
@@ -175,7 +175,7 @@ impl ReleasePayloads {
 
     /// The MusicBrainz release cross-linked to a Discogs-seeded one.
     fn musicbrainz_xref(&self) -> Result<Option<MbReleaseResponse>, CatalogError> {
-        let Some(json) = self.document(PayloadSource::MusicBrainzDiscogsXref, &self.release.key)
+        let Some(json) = self.document(PayloadSource::MusicBrainzDiscogsXref, self.release.key())
         else {
             return Ok(None);
         };
@@ -189,7 +189,7 @@ impl ReleasePayloads {
     /// it. These are this pressing's artwork, whichever catalog printed it.
     fn release_covers(&self) -> Result<Vec<RemoteCover>, CatalogError> {
         let mut covers = Vec::new();
-        match self.release.catalog {
+        match self.release.catalog() {
             LookupCatalog::MusicBrainz => {
                 covers.extend(crate::remote_image::musicbrainz_release_cover(
                     &self.musicbrainz_anchor()?,
@@ -216,7 +216,7 @@ impl ReleasePayloads {
     /// one and may not exist at all, so every one of them is offered after
     /// every release image.
     fn album_covers(&self) -> Result<Vec<RemoteCover>, CatalogError> {
-        let musicbrainz = match self.release.catalog {
+        let musicbrainz = match self.release.catalog() {
             LookupCatalog::MusicBrainz => Some(self.musicbrainz_anchor()?),
             LookupCatalog::Discogs => self.musicbrainz_xref()?,
         };
@@ -244,7 +244,7 @@ impl ReleasePayloads {
     pub fn extract(&self) -> Result<SourceRelease, CatalogError> {
         let metadata = self.projected_metadata()?;
         let mut other_records = self.projected_records()?;
-        other_records.retain(|record| record.catalog() != self.release.catalog.catalog());
+        other_records.retain(|record| record.catalog() != self.release.catalog().catalog());
         let covers = ReleaseCovers { release: self.release_covers()?, album: self.album_covers()? };
         let archive_groups = self
             .album_documents()?
@@ -252,7 +252,7 @@ impl ReleasePayloads {
             .filter(|(catalog, _, _)| *catalog == LookupCatalog::MusicBrainz)
             .map(|(_, key, _)| key.to_string())
             .collect();
-        let archived_musicbrainz = match self.release.catalog {
+        let archived_musicbrainz = match self.release.catalog() {
             LookupCatalog::MusicBrainz => Some(self.musicbrainz_anchor()?),
             LookupCatalog::Discogs => self.musicbrainz_xref()?,
         };
@@ -260,7 +260,8 @@ impl ReleasePayloads {
             group_id: release.release_group.map(|group| group.id),
             release_id: release.id,
         });
-        let (source_group_id, mediums, release_roles, catalog, notes) = match self.release.catalog {
+        let (source_group_id, mediums, release_roles, catalog, notes) = match self.release.catalog()
+        {
             LookupCatalog::MusicBrainz => {
                 let anchor = self.musicbrainz_anchor()?;
                 (

@@ -2,10 +2,9 @@ use super::*;
 
 #[test]
 fn album_identity_is_exposed_without_a_pressing_or_draft_claim() {
-    let record = bae_catalogs::records::ReleaseRecord::album(&MetadataRef::new(
-        Catalog::MusicBrainz,
-        "group-1",
-    ));
+    let record = bae_catalogs::records::ReleaseRecord::album(
+        &MetadataRef::new(Catalog::MusicBrainz, "group-1").unwrap(),
+    );
     let value = serde_json::to_value(AutomationReleaseRecord::from_core(record)).unwrap();
     assert_eq!(
         value,
@@ -20,9 +19,10 @@ fn album_identity_is_exposed_without_a_pressing_or_draft_claim() {
 #[test]
 fn pressing_identity_keeps_its_known_parent() {
     let record = bae_catalogs::records::ReleaseRecord::new(
-        &MetadataRef::new(Catalog::Discogs, "42"),
+        &MetadataRef::new(Catalog::Discogs, "42").unwrap(),
         Some("73".into()),
-    );
+    )
+    .unwrap();
     let value = serde_json::to_value(AutomationReleaseRecord::from_core(record)).unwrap();
     assert_eq!(
         value,

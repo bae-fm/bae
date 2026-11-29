@@ -131,8 +131,9 @@ pub struct BridgeAlbumHeading {
 pub struct BridgeReleaseGroupSource {
     pub source: BridgeCatalog,
     /// Editorial URL for the group on this source (release-group on
-    /// MusicBrainz, master on Discogs). `None` for an ungrouped result.
-    pub group_url: Option<String>,
+    /// MusicBrainz, master on Discogs), parsed. `None` for an ungrouped
+    /// result.
+    pub group_url: Option<url::Url>,
     /// Whether what this album is on the other catalog could not be read —
     /// its page, or a document a statement about it needed — so it may also
     /// be listed as a card of its own.

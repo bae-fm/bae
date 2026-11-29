@@ -233,7 +233,7 @@ pub(crate) fn values(
     coverage: &MediumCoverage,
     audio_durations_ms: Option<&[u64]>,
 ) -> Result<ReleaseValues, CatalogError> {
-    let release_id = &release.release.key;
+    let release_id = release.release.key();
     let covered: Vec<&crate::source_release::SourceMedium> =
         release.covered_mediums(coverage).collect();
     let entries = release.covered_entries(coverage);

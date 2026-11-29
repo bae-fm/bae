@@ -151,7 +151,9 @@ extension PreviewData {
                 BridgeReleaseGroupSource(
                     source: .musicBrainz,
                     groupUrl:
-                        "https://musicbrainz.org/release-group/\(lowTideHoursRunGroupId)",
+                        PreviewData.web(
+                            "https://musicbrainz.org/release-group/\(lowTideHoursRunGroupId)"
+                        ),
                     albumLinksUnread: false
                 )
             ],

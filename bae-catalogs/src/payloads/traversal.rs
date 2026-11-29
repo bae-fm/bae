@@ -108,25 +108,25 @@ fn mb_data(error: serde_json::Error) -> CatalogError {
 }
 
 fn page_document(page: &CatalogPage, album_context: bool) -> Option<DocumentKey> {
-    match page {
-        CatalogPage::Release { catalog: Catalog::Discogs, key } if !album_context => {
-            Some((PayloadSource::Discogs, key.clone()))
-        }
-        CatalogPage::Release { catalog: Catalog::MusicBrainz, key } if !album_context => {
-            Some((PayloadSource::MusicBrainz, key.clone()))
-        }
-        CatalogPage::Group { catalog: Catalog::Discogs, key } => {
-            Some((PayloadSource::DiscogsMaster, key.clone()))
-        }
-        CatalogPage::Group { catalog: Catalog::MusicBrainz, key } => {
-            Some((PayloadSource::MusicBrainzReleaseGroup, key.clone()))
-        }
-        CatalogPage::Release { catalog: Catalog::Wikidata, key }
-        | CatalogPage::Group { catalog: Catalog::Wikidata, key } => {
-            Some((PayloadSource::Wikidata, key.clone()))
-        }
-        _ => None,
-    }
+    let (source, reference) = match page {
+        CatalogPage::Release(release) if !album_context => match release.catalog() {
+            Catalog::Discogs => (PayloadSource::Discogs, release),
+            Catalog::MusicBrainz => (PayloadSource::MusicBrainz, release),
+            Catalog::Wikidata => (PayloadSource::Wikidata, release),
+            _ => return None,
+        },
+        CatalogPage::Release(release) => match release.catalog() {
+            Catalog::Wikidata => (PayloadSource::Wikidata, release),
+            _ => return None,
+        },
+        CatalogPage::Group(album) => match album.catalog() {
+            Catalog::Discogs => (PayloadSource::DiscogsMaster, album),
+            Catalog::MusicBrainz => (PayloadSource::MusicBrainzReleaseGroup, album),
+            Catalog::Wikidata => (PayloadSource::Wikidata, album),
+            _ => return None,
+        },
+    };
+    Some((source, reference.key().to_string()))
 }
 
 /// Own the graph walk independently of how each document is retrieved.
@@ -144,8 +144,8 @@ struct DocumentTraversal {
 
 impl DocumentTraversal {
     fn new(release: &LookupRef, anchor: String, depth: ReadDepth) -> Result<Self, CatalogError> {
-        let source = PayloadSource::release_of(release.catalog);
-        let edges = related_documents(source, &release.key, &anchor)?;
+        let source = PayloadSource::release_of(release.catalog());
+        let edges = related_documents(source, release.key(), &anchor)?;
         let payloads = ReleasePayloads {
             release: release.clone(),
             anchor,
@@ -153,17 +153,17 @@ impl DocumentTraversal {
             unfetched: Vec::new(),
         };
         // The release's own album page is on its own catalog.
-        let album_page = match release.catalog {
+        let album_page = match release.catalog() {
             LookupCatalog::MusicBrainz => PayloadSource::MusicBrainzReleaseGroup,
             LookupCatalog::Discogs => PayloadSource::DiscogsMaster,
         };
-        let album = payloads.anchor_parent()?.map(|album| (album_page, album.key));
+        let album = payloads.anchor_parent()?.map(|album| (album_page, album.key().to_string()));
         let mut traversal = Self {
             payloads,
             depth,
             album,
             queue: VecDeque::new(),
-            seen: HashSet::from([(source, release.key.clone())]),
+            seen: HashSet::from([(source, release.key().to_string())]),
             stopped: Vec::new(),
         };
         traversal.admit(None, edges);
@@ -183,7 +183,7 @@ impl DocumentTraversal {
         match self.depth {
             ReadDepth::Complete => true,
             ReadDepth::Identification => {
-                let musicbrainz = self.payloads.release.catalog == LookupCatalog::MusicBrainz;
+                let musicbrainz = self.payloads.release.catalog() == LookupCatalog::MusicBrainz;
                 match from {
                     None => {
                         self.album.as_ref() == Some(to)
@@ -485,17 +485,19 @@ pub(crate) async fn fetch_documents(
     class: CallClass,
 ) -> Result<ReleasePayloads, CatalogError> {
     let mut fetcher =
-        FetchDocuments::new(musicbrainz, wikidata, discogs, release.catalog, asked, class);
-    let anchor =
-        match fetcher.document(PayloadSource::release_of(release.catalog), &release.key).await? {
-            Fetched::Document(json) => json,
-            // The walk asks its release's own catalog, so only a Discogs
-            // release with no client to ask leaves it unasked.
-            Fetched::NotAsked => return Err(CatalogError::DiscogsNotConfigured),
-            Fetched::Absent | Fetched::FailedEarlier => {
-                unreachable!("a release's own document is asked for first and by its own id")
-            }
-        };
+        FetchDocuments::new(musicbrainz, wikidata, discogs, release.catalog(), asked, class);
+    let anchor = match fetcher
+        .document(PayloadSource::release_of(release.catalog()), release.key())
+        .await?
+    {
+        Fetched::Document(json) => json,
+        // The walk asks its release's own catalog, so only a Discogs
+        // release with no client to ask leaves it unasked.
+        Fetched::NotAsked => return Err(CatalogError::DiscogsNotConfigured),
+        Fetched::Absent | Fetched::FailedEarlier => {
+            unreachable!("a release's own document is asked for first and by its own id")
+        }
+    };
     let traversal = DocumentTraversal::new(release, anchor, depth)?;
     Ok(walk(fetcher, traversal).await)
 }
@@ -518,12 +520,12 @@ pub(crate) async fn read_disc_id_release(
     let mut traversal =
         DocumentTraversal::new(release, answered.json().to_owned(), ReadDepth::Identification)?;
     traversal.missing(
-        PayloadSource::release_of(release.catalog),
-        release.key.clone(),
+        PayloadSource::release_of(release.catalog()),
+        release.key().to_string(),
         UnfetchedReason::StoppedShort,
     );
     let fetcher =
-        FetchDocuments::new(musicbrainz, wikidata, discogs, release.catalog, asked, class);
+        FetchDocuments::new(musicbrainz, wikidata, discogs, release.catalog(), asked, class);
     Ok(walk(fetcher, traversal).await)
 }
 

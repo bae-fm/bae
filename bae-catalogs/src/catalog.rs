@@ -5,6 +5,7 @@
 //! kinds publish metadata, but an album page does not name a particular
 //! pressing. [`LookupCatalog`] names the catalogs the application can query.
 
+use crate::records::MetadataRef;
 use serde::{Deserialize, Serialize};
 
 /// A service that publishes descriptions of releases.
@@ -97,21 +98,23 @@ impl Catalog {
         }
     }
 
-    /// The page this catalog publishes for one release, built from the key the
-    /// record holds.
-    pub fn release_url(&self, key: &str) -> String {
+    /// The address of the page this catalog publishes for one release, as
+    /// text built from the key. [`crate::records::MetadataRef`] parses it and
+    /// refuses a key whose address does not parse.
+    pub(crate) fn release_address(&self, key: &str) -> String {
         format!("{}{key}", self.release_url_prefix())
     }
 
-    /// The page this catalog publishes for the group a release belongs to — a
-    /// release group on MusicBrainz, a master on Discogs. `None` for the
-    /// catalogs that file releases without grouping them.
-    pub fn group_url(&self, group_key: &str) -> Option<String> {
-        Some(format!("{}{group_key}", self.group_url_prefix()?))
+    /// Whether this catalog files releases under a group — a release group
+    /// on MusicBrainz, a master on Discogs — with a page of its own.
+    pub(crate) fn groups_releases(&self) -> bool {
+        self.group_url_prefix().is_some()
     }
 
-    /// The page for an album, independent of any particular pressing.
-    pub fn album_url(&self, key: &str) -> String {
+    /// The address of the page for an album, independent of any particular
+    /// pressing, as text built from the key: the group's page where the
+    /// catalog groups releases, else the release's.
+    pub(crate) fn album_address(&self, key: &str) -> String {
         let prefix = match self.group_url_prefix() {
             Some(prefix) => prefix,
             None => self.release_url_prefix(),
@@ -236,17 +239,35 @@ impl std::fmt::Display for LookupCatalog {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogPage {
     /// One release.
-    Release { catalog: Catalog, key: String },
+    Release(MetadataRef),
     /// An album, including a MusicBrainz release group or Discogs master.
-    Group { catalog: Catalog, key: String },
+    Group(MetadataRef),
 }
 
 /// The catalog page `url` names, or `None` when no catalog bae knows publishes
-/// at that address.
+/// at that address, or when the key it names would not make a valid address.
 ///
-/// This is the inverse of [`Catalog::release_url`] and [`Catalog::album_url`]:
-/// the key it reads back is the one those two rebuild the address from.
+/// This is the inverse of `Catalog::release_address` and
+/// `Catalog::album_address`: the key it reads back is the one those two
+/// rebuild the address from.
 pub fn parse_catalog_url(url: &str) -> Option<CatalogPage> {
+    let (kind, catalog, key) = catalog_page_parts(url)?;
+    let reference = MetadataRef::new(catalog, key).ok()?;
+    Some(match kind {
+        PageKind::Release => CatalogPage::Release(reference),
+        PageKind::Group => CatalogPage::Group(reference),
+    })
+}
+
+enum PageKind {
+    Release,
+    Group,
+}
+
+/// The kind, catalog and key of the page `url` names, before the key is
+/// checked.
+fn catalog_page_parts(url: &str) -> Option<(PageKind, Catalog, String)> {
+    use PageKind::{Group, Release};
     let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
     // Neither the fragment nor the query names the page: Apple Music appends
     // `?i=` for a track within an album, and either can be a share tag.
@@ -262,56 +283,47 @@ pub fn parse_catalog_url(url: &str) -> Option<CatalogPage> {
     // suffix and kept.
     if host.ends_with(".bandcamp.com") {
         return match segments.as_slice() {
-            ["album", slug] => Some(CatalogPage::Group {
-                catalog: Catalog::Bandcamp,
-                key: format!("{host}/album/{slug}"),
-            }),
+            ["album", slug] => Some((Group, Catalog::Bandcamp, format!("{host}/album/{slug}"))),
             _ => None,
         };
     }
 
     match (host.as_str(), segments.as_slice()) {
         ("musicbrainz.org", ["release", key]) => {
-            Some(CatalogPage::Release { catalog: Catalog::MusicBrainz, key: (*key).to_string() })
+            Some((Release, Catalog::MusicBrainz, (*key).to_string()))
         }
         ("musicbrainz.org", ["release-group", key]) => {
-            Some(CatalogPage::Group { catalog: Catalog::MusicBrainz, key: (*key).to_string() })
+            Some((Group, Catalog::MusicBrainz, (*key).to_string()))
         }
         // A Discogs address carries a slug after the id — `/release/42-Album-Title`.
         ("discogs.com", ["release", slug]) => {
-            leading_digits(slug).map(|key| CatalogPage::Release { catalog: Catalog::Discogs, key })
+            leading_digits(slug).map(|key| (Release, Catalog::Discogs, key))
         }
         ("discogs.com", ["master", slug]) => {
-            leading_digits(slug).map(|key| CatalogPage::Group { catalog: Catalog::Discogs, key })
+            leading_digits(slug).map(|key| (Group, Catalog::Discogs, key))
         }
         ("wikidata.org", ["wiki", key]) if key.starts_with('Q') => {
-            Some(CatalogPage::Group { catalog: Catalog::Wikidata, key: (*key).to_string() })
+            Some((Group, Catalog::Wikidata, (*key).to_string()))
         }
-        ("allmusic.com", ["album", key]) => {
-            Some(CatalogPage::Group { catalog: Catalog::AllMusic, key: (*key).to_string() })
-        }
+        ("allmusic.com", ["album", key]) => Some((Group, Catalog::AllMusic, (*key).to_string())),
         ("musik-sammler.de", ["album", key]) => {
-            Some(CatalogPage::Group { catalog: Catalog::MusikSammler, key: (*key).to_string() })
+            Some((Group, Catalog::MusikSammler, (*key).to_string()))
         }
-        ("open.spotify.com", ["album", key]) => {
-            Some(CatalogPage::Group { catalog: Catalog::Spotify, key: (*key).to_string() })
-        }
+        ("open.spotify.com", ["album", key]) => Some((Group, Catalog::Spotify, (*key).to_string())),
         // Apple Music and Deezer both prefix the storefront country onto the
         // path, and both leave it off the canonical address. Apple also puts a
         // slug ahead of the id.
         ("music.apple.com", ["album", key]) | ("music.apple.com", [.., "album", _, key]) => {
-            Some(CatalogPage::Group { catalog: Catalog::AppleMusic, key: (*key).to_string() })
+            Some((Group, Catalog::AppleMusic, (*key).to_string()))
         }
-        ("deezer.com", [.., "album", key]) => {
-            Some(CatalogPage::Group { catalog: Catalog::Deezer, key: (*key).to_string() })
-        }
+        ("deezer.com", [.., "album", key]) => Some((Group, Catalog::Deezer, (*key).to_string())),
         // Neither of these names a release with an id; what identifies the page
         // is the rest of its path.
         ("rateyourmusic.com", ["release", rest @ ..]) if !rest.is_empty() => {
-            Some(CatalogPage::Group { catalog: Catalog::RateYourMusic, key: rest.join("/") })
+            Some((Group, Catalog::RateYourMusic, rest.join("/")))
         }
         ("genius.com", ["albums", rest @ ..]) if !rest.is_empty() => {
-            Some(CatalogPage::Group { catalog: Catalog::Genius, key: rest.join("/") })
+            Some((Group, Catalog::Genius, rest.join("/")))
         }
         _ => None,
     }

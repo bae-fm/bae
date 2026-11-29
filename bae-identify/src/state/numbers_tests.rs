@@ -75,7 +75,7 @@ fn a_number_the_text_prints_that_a_found_release_carries_is_searched_on_both_cat
         |release| ReleaseDocument {
             labels: vec![bae_types::pressing::ReleaseLabel::of(
                 Some("Label"),
-                Some(if release.key == "mb-2" { "ZZ-1" } else { "AB 12345-2" }),
+                Some(if release.key() == "mb-2" { "ZZ-1" } else { "AB 12345-2" }),
             )],
             ..plain_document(&[])
         },

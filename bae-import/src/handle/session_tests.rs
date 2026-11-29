@@ -103,7 +103,7 @@ async fn automatic_shows_a_stored_verdict_without_asking_again() {
         matches!(
             &pane.draft().unwrap().metadata_provenance,
             Some(crate::MetadataProvenance::ExternalRelease { record, .. })
-                if record.key == "mb-automatic-1"
+                if record.key() == "mb-automatic-1"
         ),
         "the saved pick stays the draft's, for the pane to mark"
     );
