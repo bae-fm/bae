@@ -1,8 +1,7 @@
-import BaeKit
 import SwiftUI
 
 /// A row of five stars or a read-only rating as its number and one filled star.
-struct Stars: View {
+public struct Stars: View {
     private enum Form {
         case row(Int)
         case number(BridgeStars)
@@ -12,18 +11,18 @@ struct Stars: View {
     private let size: CGFloat
 
     /// A row with `value` filled stars.
-    init(value: Int, size: CGFloat) {
+    public init(value: Int, size: CGFloat) {
         self.form = .row(value)
         self.size = size
     }
 
     /// A read-only rating such as “4 ★”.
-    init(rating: BridgeStars, size: CGFloat) {
+    public init(rating: BridgeStars, size: CGFloat) {
         self.form = .number(rating)
         self.size = size
     }
 
-    var body: some View {
+    public var body: some View {
         switch form {
         case .row(let value):
             row(value: value)

@@ -1,14 +1,18 @@
-import BaeKit
 import SwiftUI
 
 /// A rating in a library whose rating system is Heart, read-only: one heart,
 /// filled in the accent when `on` (the person gave three stars or more), an
 /// outline otherwise.
-struct Heart: View {
-    var on = false
-    let size: CGFloat
+public struct Heart: View {
+    private let on: Bool
+    private let size: CGFloat
 
-    var body: some View {
+    public init(on: Bool = false, size: CGFloat) {
+        self.on = on
+        self.size = size
+    }
+
+    public var body: some View {
         Image(systemName: on ? "heart.fill" : "heart")
             .font(.system(size: size))
             .foregroundStyle(on ? Theme.accent : Theme.hairlineStrong)
