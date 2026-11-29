@@ -77,16 +77,11 @@ struct ArtistEditSheet: View {
     @ViewBuilder
     private var shownPicture: some View {
         switch picture {
-        case .picked(let bytes):
-            if let image = UIImage(data: bytes) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .clipShape(Circle())
-            }
-            else {
-                Artwork(nil, round: true)
-            }
+        case .picked(_, let image):
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .clipShape(Circle())
         case .kept:
             Artwork(artist.image.map(ImageContent.libraryImage), round: true)
         case .removed:
@@ -104,16 +99,21 @@ struct ArtistEditSheet: View {
         }
     }
 
-    /// The bytes of the picture the person picked; one the photo library
-    /// can't hand over is the person's to hear of.
+    /// The picture the person picked; one the photo library can't hand
+    /// over, or whose bytes are no image, is the person's to hear of. The
+    /// selection clears once read, so picking the same photo again reads it
+    /// again.
     private func load(_ item: PhotosPickerItem?) async {
         guard let item else { return }
+        defer { pickedItem = nil }
         do {
-            guard let bytes = try await item.loadTransferable(type: Data.self) else {
+            guard let bytes = try await item.loadTransferable(type: Data.self),
+                let image = UIImage(data: bytes)
+            else {
                 messages.show(DisplayError(line: String(localized: "Could not read that picture.")))
                 return
             }
-            picture = .picked(bytes)
+            picture = .picked(bytes, image)
         }
         catch {
             messages.show(
@@ -139,8 +139,9 @@ struct ArtistEditSheet: View {
 private enum PictureChoice {
     /// The picture stays as the artist has it.
     case kept
-    /// The picture becomes the image the person picked.
-    case picked(Data)
+    /// The picture becomes the image the person picked: its bytes, and the
+    /// image they decode to.
+    case picked(Data, UIImage)
     /// The artist has no picture.
     case removed
 
@@ -148,7 +149,7 @@ private enum PictureChoice {
     var change: BridgeArtistPictureChange {
         switch self {
         case .kept: .keep
-        case .picked(let bytes): .replace(bytes: bytes)
+        case .picked(let bytes, _): .replace(bytes: bytes)
         case .removed: .remove
         }
     }
