@@ -67,7 +67,7 @@ if [[ "$ACTION" != test-without-building ]]; then
     (cd bae-ios/bae && xcodegen)
     # The xcframework's simulator slice is arm64 only (build-ios.sh), and a
     # generic destination builds every simulator architecture.
-    xcodebuild_tests -destination 'generic/platform=iOS Simulator' -arch arm64 build-for-testing
+    xcodebuild_tests -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build-for-testing
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
     xcodebuild_tests -destination "id=$BUILDS_SIMULATOR" -resultBundlePath "$BUNDLE" \
