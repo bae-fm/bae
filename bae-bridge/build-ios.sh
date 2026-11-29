@@ -6,9 +6,9 @@ cd "$(dirname "$0")/.."
 
 # Every cargo build here goes in target-ios, the checkout's own folder for the
 # iOS bridge (.build-dirs), where this script reads the libraries back from.
-# The host tools build there too: run_host_cargo sets the macOS SDK and
-# deployment target, which cc-built dependencies watch, so building them in the
-# host target would rebuild what other builds compiled there.
+# The host tools build there too: bae-bridge/ios-host-cargo.sh sets the macOS
+# SDK and deployment target, which cc-built dependencies watch, so building
+# them in the host target would rebuild what other builds compiled there.
 IOS_TARGET_DIR="target-ios"
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
@@ -70,20 +70,9 @@ FFMPEG_SIM="$(pwd)/bae-ffmpeg/ios/aarch64-apple-ios-sim"
 
 DEVICE_SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
 SIM_SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
-HOST_SDK="$(xcrun --sdk macosx --show-sdk-path)"
 
 # FFmpeg needs zlib, which the cdylib link has to name.
 IOS_RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-lz"
-
-run_host_cargo() {
-    env -u IPHONEOS_DEPLOYMENT_TARGET \
-        -u RUSTFLAGS \
-        -u CARGO_ENCODED_RUSTFLAGS \
-        -u BINDGEN_EXTRA_CLANG_ARGS \
-        SDKROOT="$HOST_SDK" \
-        MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}" \
-        ./scripts/cargo.sh "$@"
-}
 
 echo "Building for iOS device (arm64, $CARGO_PROFILE, features: $BAE_BRIDGE_FEATURES)..."
 FFMPEG_DIR="$FFMPEG_DEVICE" \
@@ -121,7 +110,7 @@ mkdir -p "$SWIFT_BINDINGS_DIR"
 rm -f "$COMPLETION_STAMP"
 # The generator is its own host-only package so this build doesn't compile
 # bae-library again.
-run_host_cargo build --target-dir "$IOS_TARGET_DIR" -p bae-uniffi-bindgen
+./bae-bridge/ios-host-cargo.sh build --target-dir "$IOS_TARGET_DIR" -p bae-uniffi-bindgen
 BINDGEN="$IOS_TARGET_DIR/debug/uniffi-bindgen"
 CANCELLABLE_CONFIG="$IOS_TARGET_DIR/swift-cancellable.toml"
 python3 bae-bridge/swift-cancellable.py mobile "$BAE_BRIDGE_FEATURES" "$CANCELLABLE_CONFIG"
@@ -137,10 +126,10 @@ python3 bae-bridge/swift-cancellable.py mobile "$BAE_BRIDGE_FEATURES" "$CANCELLA
     --no-format
 
 echo "Generating localization String Catalog (Apple)..."
-run_host_cargo run -q --target-dir "$IOS_TARGET_DIR" -p bae-loc --bin loc-gen -- emit --target apple --out-dir BaeKit/Sources/BaeKit/Resources
+./bae-bridge/ios-host-cargo.sh run -q --target-dir "$IOS_TARGET_DIR" -p bae-loc --bin loc-gen -- emit --target apple --out-dir BaeKit/Sources/BaeKit/Resources
 
 echo "Generating the theme (Apple)..."
-run_host_cargo run -q --target-dir "$IOS_TARGET_DIR" -p bae-theme --bin theme-gen -- emit --target apple --out-dir BaeKit/Sources/BaeKit/Generated
+./bae-bridge/ios-host-cargo.sh run -q --target-dir "$IOS_TARGET_DIR" -p bae-theme --bin theme-gen -- emit --target apple --out-dir BaeKit/Sources/BaeKit/Generated
 
 # The iOS app compiles against bindings matching the iOS xcframework, installed
 # as their own os(iOS)-gated file.

@@ -80,8 +80,8 @@ targets:
           # The generator runs from build-ios.sh's own target dir: `cargo run`
           # executes the binary at a shared dir's top level, which another
           # checkout's build can overwrite with an older generator.
-          export CARGO_TARGET_DIR=target-ios
-          cargo run -q -p bae-theme --bin theme-gen -- emit --target apple --out-dir BaeKit/Sources/BaeKit/Generated
+          ./bae-bridge/ios-host-cargo.sh run -q --target-dir target-ios -p bae-theme --bin theme-gen -- \
+            emit --target apple --out-dir BaeKit/Sources/BaeKit/Generated
     dependencies:
       - package: BaeKit
     settings:
