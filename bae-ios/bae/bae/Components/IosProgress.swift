@@ -134,6 +134,16 @@ struct IosProgressContainer<Step: ProgressStep, Idle: View>: View {
     }
 }
 
+extension IosProgressLook {
+    /// The text role the step's words take.
+    fileprivate var text: ThemeText {
+        switch self {
+        case .bar: .body
+        case .note: .detail
+        }
+    }
+}
+
 /// The step's words in body text over the track and its fill in the accent,
 /// or the words alone in secondary detail text, set from the stream on each
 /// display frame by `FrameFollowing`.
@@ -162,10 +172,10 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
     /// The view's height: one line of the step's words, then for a bar the
     /// gap and the track.
     var height: CGFloat {
+        let line = look.text.uiLineHeight
         switch look {
-        case .bar:
-            ThemeText.body.uiLineHeight + ThemeSpace.related + track.thickness
-        case .note: ThemeText.detail.uiLineHeight
+        case .bar: return line + ThemeSpace.related + track.thickness
+        case .note: return line
         }
     }
 
@@ -174,15 +184,14 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
         super.init(frame: .zero)
         switch look {
         case .bar:
-            label.font = ThemeText.body.uiFont
             label.textColor = UIColor(Theme.textPrimary)
             addSubview(track)
         case .note:
-            label.font = ThemeText.detail.uiFont
             label.textColor = UIColor(Theme.textSecondary)
             label.isAccessibilityElement = true
             label.accessibilityTraits = .updatesFrequently
         }
+        label.font = look.text.uiFont
         label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .natural
         label.lineBreakMode = .byTruncatingTail
