@@ -186,7 +186,8 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .match-scene.ms-done .ms-card .ms-pr{opacity:0;}
   .ms-year{opacity:0;transition:opacity .5s;}
   .ms-ht .ms-more{max-height:0;overflow:hidden;opacity:0;font-size:13px;color:var(--text-tertiary);transition:max-height .6s cubic-bezier(.2,.8,.25,1),opacity .5s;}
-  .match-scene.ms-done .ms-year{opacity:1;}
+  /* The album's year comes with its release group, so it shows with the cover and title. */
+  .match-scene.ms-has-group .ms-year{opacity:1;}
   .match-scene.ms-done .ms-ht .ms-more{max-height:20px;opacity:1;}
   /* On wide windows the finished card grows; on narrow ones it keeps its size and
      only fills in its added lines. */
