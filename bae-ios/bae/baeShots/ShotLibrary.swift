@@ -31,6 +31,9 @@ final class ShotLibrary {
     /// gives the open library's screens as it does the welcome's.
     let iPhone = ShotWelcome(libraries: BoardLibrary.libraries)
     var library = Library()
+    /// The bytes of each release a pin downloads, which a pin control
+    /// draws.
+    var downloadStore = DownloadStore()
     var launchProblems = LaunchProblems.none
     /// What the Libraries screen lists, and whether the scene waits for it.
     private var libraries: (listed: [BridgeLibrary], answer: LockedCount)?
@@ -74,6 +77,12 @@ final class ShotLibrary {
             count: list.count,
             sections: list.sections
         )
+    }
+
+    /// `values`, a live read the scene waits for until its first answer
+    /// reaches the screen.
+    func awaited<Value: Sendable>(_ values: PulledValues<Value>) -> PulledValues<Value> {
+        FirstAnswer(answers).counting(values)
     }
 
     /// `detail`, which the scene waits for until its first answer reaches
@@ -123,6 +132,7 @@ final class ShotLibrary {
         let answers = answers
         let images = images
         let libraries = libraries
+        let downloadStore = downloadStore
         return ShotStage(
             NavigationStack { screen }
                 .environment(\.openLibraryRoute, { _ in })
@@ -149,6 +159,7 @@ final class ShotLibrary {
                 .environment(Queue.stub())
                 .environment(Sync.stub())
                 .environment(Downloads.stub())
+                .environment(downloadStore)
                 .environment(\.launchProblems, launchProblems)
                 .environment(
                     \.sessionActions,

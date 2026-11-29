@@ -19,12 +19,19 @@ enum BoardArtwork {
     }
 
     /// The image store of a scene, which answers each library image with the
-    /// board's picture of its id and each person's avatar with the board's
+    /// board's picture of its id, each gallery image with the picture of its
+    /// cover or its file's id, and each person's avatar with the board's
     /// picture of the person: a scene names each cover and picture by the
     /// title the board draws (`ref`).
     static func store() -> ImageStore {
         ImageStore(
             fetchLibraryImageBytes: { image, _ in try data(named: image.id) },
+            fetchReleaseImageBytes: { _, source, _ in
+                switch source {
+                case .cover(let image): try data(named: image.id)
+                case .releaseFile(let fileId): try data(named: fileId)
+                }
+            },
             fetchAvatarBytes: { person in try data(named: person) }
         )
     }

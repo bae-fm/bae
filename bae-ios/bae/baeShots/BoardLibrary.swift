@@ -168,6 +168,11 @@ enum BoardLibrary {
 
     // MARK: Building blocks
 
+    /// A track length as a clock label's fields: `minutes`:`seconds`.
+    static func clock(_ minutes: UInt32, _ seconds: UInt32) -> BridgeDurationClock {
+        BridgeDurationClock(negative: false, hours: nil, minutes: minutes, seconds: seconds)
+    }
+
     /// The id a fixture gives the thing named `name`.
     static func id(_ name: String) -> String {
         "board-" + name.lowercased().replacingOccurrences(of: " ", with: "-")

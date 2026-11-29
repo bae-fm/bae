@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// The pages the library screen opens (`ios.library.artist`,
-    /// `.composer`, `.work`, `.libraries`, `ios.album.`), each as the
+    /// `.composer`, `.work`, `.libraries`), each as the
     /// board draws it: over the library, with the boards' track in the bar,
     /// and named by the screen its back button returns to.
     static let libraryPageScenes: [ShotScene] = [
@@ -62,12 +62,6 @@ extension ShotScene {
                 )
             )
         },
-        ShotScene(id: "ios.album.page") {
-            albumPage(BoardAlbum.lowTideHours)
-        },
-        ShotScene(id: "ios.album.record-sides") {
-            albumPage(BoardAlbum.lowTideHoursOnVinyl)
-        },
         ShotScene(id: "ios.library.libraries") {
             let shot = ShotLibrary()
             shot.listing(BoardLibrary.libraries)
@@ -99,19 +93,5 @@ extension ShotScene {
                 back: Text("Composers")
             )
         )
-    }
-
-    /// `detail`'s page, opened from Albums, its fourth track playing.
-    private static func albumPage(_ detail: BridgeAlbumDetail) -> ShotStage {
-        let shot = ShotLibrary()
-        let album = shot.awaited(
-            KeyedDetailQuery.fixed(answers: shot.answers) {
-                (request: BridgeAlbumDetailRequest) in
-                request.albumId == detail.album.id ? detail : nil
-            }
-        )
-        shot.library = Library(albumDetail: { album })
-        shot.playing()
-        return shot.stage(AlbumPageContainer(albumId: detail.album.id, back: Text("Albums")))
     }
 }

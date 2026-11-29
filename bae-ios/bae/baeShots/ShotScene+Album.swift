@@ -1,0 +1,197 @@
+import SwiftUI
+
+@testable import BaeKit
+@testable import baeViews
+
+extension ShotScene {
+    /// The album page (`ios.album.`) as each board draws it: opened from
+    /// Albums, with the boards' track in the bar; and its gallery.
+    static let albumScenes: [ShotScene] = [
+        ShotScene(id: "ios.album.page") {
+            albumPage(BoardAlbum.lowTideHours)
+        },
+        ShotScene(id: "ios.album.record-sides") {
+            albumPage(BoardAlbum.lowTideHoursOnVinyl)
+        },
+        ShotScene(id: "ios.album.rating") {
+            var detail = BoardAlbum.lowTideHours
+            detail.rating = .stars(mine: .four, raters: nil)
+            return albumPage(detail)
+        },
+        ShotScene(id: "ios.album.credits") {
+            albumPage(
+                BoardAlbum.lowTideHours.changingRelease { release in
+                    release.credits = [
+                        credit("Producer", "Ines Varga"),
+                        credit("Engineer", "Pell Marsh"),
+                        credit("Arranger", "Ada Lindqvist"),
+                    ]
+                    release.hasCredits = true
+                    release.sourceAudio = .uniform(
+                        descriptor: BridgeSourceAudioDescriptor(
+                            layout: .file,
+                            format: BridgeAudioFormat(
+                                codec: "FLAC",
+                                sampleRateHz: 44_100,
+                                bitsPerSample: 16,
+                                bitrateKbps: nil,
+                                channels: 2
+                            )
+                        )
+                    )
+                }
+            )
+        },
+        ShotScene(id: "ios.album.links-and-files") {
+            albumPage(
+                BoardAlbum.lowTideHours.changingRelease { release in
+                    release.records = [
+                        BridgeReleaseRecord(
+                            catalog: .musicBrainz,
+                            url: "https://musicbrainz.org/release/1"
+                        ),
+                        BridgeReleaseRecord(
+                            catalog: .discogs,
+                            url: "https://www.discogs.com/release/1"
+                        ),
+                        BridgeReleaseRecord(
+                            catalog: .wikidata,
+                            url: "https://www.wikidata.org/wiki/Q1"
+                        ),
+                    ]
+                    release.hasRecords = true
+                    release.otherFiles = [
+                        file("Low Tide Hours.cue", kind: .cueSheet),
+                        file("Low Tide Hours.log", kind: .ripLog),
+                        file("booklet.pdf", kind: .pdf),
+                    ]
+                    release.hasOtherFiles = true
+                }
+            )
+        },
+        ShotScene(id: "ios.album.page.pin-queued") {
+            albumPage(BoardAlbum.lowTideHours.pinning(.queued))
+        },
+        ShotScene(id: "ios.album.page.pin-failed") {
+            albumPage(
+                BoardAlbum.lowTideHours.pinning(.failed(error: "The cloud did not answer."))
+            )
+        },
+        ShotScene(id: "ios.album.page.two-releases-pinning") {
+            let shot = ShotLibrary()
+            var detail = BoardAlbum.lowTideHours.pinning(.downloading)
+            var reissue = detail.shownRelease
+            reissue.id = BoardLibrary.id("Low Tide Hours reissue")
+            reissue.name = .named(name: "LP · 2014 reissue")
+            detail.shownRelease.name = .named(name: "CD")
+            detail.releases = [detail.shownRelease, reissue]
+            detail.showsReleaseChoices = true
+            shot.downloadStore = DownloadStore(
+                releaseProgress: .downloads(
+                    holding: [
+                        detail.shownRelease.id: BridgeDownloadTransferProgress(
+                            bytesDone: 120_000_000,
+                            bytesTotal: 300_000_000,
+                            fraction: 0.4,
+                            throughputBps: 0
+                        )
+                    ]
+                )
+            )
+            return albumPage(detail, in: shot)
+        },
+        ShotScene(id: "ios.album.page.on-another-device") {
+            albumPage(
+                BoardAlbum.lowTideHours.changingRelease { release in
+                    release.playability = .onOtherDevice(device: .active(name: "Ana's Mac"))
+                    release.offersPlayback = false
+                }
+            )
+        },
+        ShotScene(id: "ios.album.gallery") {
+            let shot = ShotLibrary()
+            let release = BoardAlbum.lowTideHours.shownRelease
+            return shot.stage(
+                GalleryContainer(
+                    releaseId: release.id,
+                    title: "Low Tide Hours",
+                    items: [
+                        BridgeGalleryItem(
+                            id: BoardLibrary.id("Low Tide Hours cover.jpg"),
+                            label: .file(name: "cover.jpg"),
+                            source: .cover(image: BoardArtwork.ref("Low Tide Hours"))
+                        )
+                    ],
+                    count: 4
+                )
+                .environment(BugReports(ShotBugReporter()))
+            )
+        },
+    ]
+
+    /// `detail`'s page, opened from Albums, its fourth track playing, with
+    /// the boards' playlists for a track's Add to playlist….
+    private static func albumPage(
+        _ detail: BridgeAlbumDetail,
+        in shot: ShotLibrary = ShotLibrary()
+    ) -> ShotStage {
+        let album = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (request: BridgeAlbumDetailRequest) in
+                request.albumId == detail.album.id ? detail : nil
+            }
+        )
+        let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
+        shot.library = Library(albumDetail: { album }, playlists: { playlists })
+        shot.playing()
+        return shot.stage(AlbumPageContainer(albumId: detail.album.id, back: Text("Albums")))
+    }
+
+    private static func credit(_ role: String, _ name: String) -> BridgeCreditRow {
+        BridgeCreditRow(
+            role: BridgeCreditRole(role: .verbatim(text: role), qualifiers: []),
+            artists: .named(name),
+            tracks: []
+        )
+    }
+
+    private static func file(_ name: String, kind: BridgeFileKind) -> BridgeFile {
+        BridgeFile(
+            id: BoardLibrary.id(name),
+            originalFilename: name,
+            name: name,
+            folder: nil,
+            kind: kind,
+            fileSize: 4_000,
+            contentType: "application/octet-stream",
+            isImage: false,
+            audioFormat: nil
+        )
+    }
+}
+
+extension BridgeAlbumDetail {
+    /// The album with `change` made to the release its page shows.
+    fileprivate func changingRelease(_ change: (inout BridgeRelease) -> Void) -> Self {
+        var detail = self
+        change(&detail.shownRelease)
+        detail.releases = [detail.shownRelease]
+        return detail
+    }
+
+    /// The album with a pin of its shown release `status`, which the page
+    /// shows above its tracks.
+    fileprivate func pinning(_ status: BridgeReleaseDownloadStatus) -> Self {
+        changingRelease { release in
+            release.downloadStatus = status
+            release.showsTransferLines = true
+        }
+    }
+}
+
+/// The bug reporter of a shot, which draws a screen that reports no bug.
+private final class ShotBugReporter: BridgeBugReporter {
+    func report(operation: String, detail: String) {
+        preconditionFailure("a shot reported a bug: \(operation) failed: \(detail)")
+    }
+}
