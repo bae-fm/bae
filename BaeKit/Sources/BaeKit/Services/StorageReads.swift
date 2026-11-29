@@ -1,4 +1,6 @@
 #if os(macOS)
+    import Observation
+
     /// The desktop's live reads of a release's files: the Storage Manager
     /// inspector's reads of a release and of one of its files, and the
     /// Storage sheet's file table. A phone has neither screen, and its
