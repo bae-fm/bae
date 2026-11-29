@@ -6,7 +6,8 @@ import SwiftUI
 extension ShotScene {
     /// `IosLibraryRow`: two in a run, the hairline between them; with no
     /// art; set in as a part; with the missing-art tile; with trailing
-    /// words; with a lead marker; and with who played it.
+    /// words; with a lead marker; with who played it; with its More menu;
+    /// and lifted while a drag moves it, between two others.
     static let iosLibraryRowScenes: [ShotScene] = [
         pictured("ios.component.library-row.default") {
             VStack(spacing: 0) {
@@ -32,6 +33,16 @@ extension ShotScene {
         pictured("ios.component.library-row.who") {
             row(who: BridgePersonRef(person: "Ana", name: "Ana", initials: "A", avatarVersion: "1"))
         },
+        pictured("ios.component.library-row.menu") {
+            row(menu: IosLibraryRowMenu(name: Text("Track options"), actions: []))
+        },
+        pictured("ios.component.library-row.dragging") {
+            VStack(spacing: 0) {
+                row(first: true)
+                row(first: false, dragging: true)
+                row(first: false)
+            }
+        },
     ]
 
     private static func row(
@@ -40,7 +51,9 @@ extension ShotScene {
         lead: String? = nil,
         who: BridgePersonRef? = nil,
         part: Bool = false,
-        first: Bool = true
+        first: Bool = true,
+        menu: IosLibraryRowMenu? = nil,
+        dragging: Bool = false
     ) -> IosLibraryRow {
         IosLibraryRow(
             title: "Low Tide Hours",
@@ -50,7 +63,9 @@ extension ShotScene {
             lead: lead,
             who: who,
             part: part,
-            first: first
+            first: first,
+            menu: menu,
+            dragging: dragging
         ) {}
     }
 }
