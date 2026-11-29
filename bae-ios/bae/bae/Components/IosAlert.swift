@@ -28,7 +28,7 @@ struct IosAlertButton {
 /// stacked when there are more, or when two are `stacked` because their
 /// words don't fit side by side. Each button runs its action, then closes the
 /// alert (`isPresented`). Placed in an `IosScreen`'s overlay while it shows,
-/// it covers the whole screen, the bars included.
+/// it covers the whole screen, the bars included, and centres on it.
 ///
 /// bae draws its own because the system's alert draws its buttons as
 /// capsules, where the design system's are separated by hairlines.
@@ -89,6 +89,9 @@ struct IosAlert<Content: View>: View {
             .accessibilityLabel(title)
             .accessibilityAddTraits(.isModal)
         }
+        // The alert centres on the whole screen, the bars included, and
+        // above the keyboard while it is up.
+        .ignoresSafeArea(.container)
     }
 
     private var words: some View {
