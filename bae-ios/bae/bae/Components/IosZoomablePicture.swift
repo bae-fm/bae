@@ -399,8 +399,8 @@ final class IosTiledPictureView: UIView {
     }
 
     /// Runs on the tiled layer's threads, in a context whose space runs down
-    /// from the top left in the view's points.
-    override func draw(_ rect: CGRect) {
+    /// from the top left in the view's points, so it reads only the drawer.
+    nonisolated override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         let state = drawer.state
         guard let source = state.source, let grid = state.grid else { return }
