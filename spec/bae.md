@@ -586,7 +586,9 @@ the artist page's More menu (⋮ on Android, ⋯ on iOS) offers **Edit artist…
 and **Merge artist…**. Edit artist opens a dialog on Android and a sheet on
 iOS with the artist's picture, **Change picture…**, which opens the system's
 photo picker, **Remove picture** while there is a picture, and the name;
-**Save** writes both. Merge artist opens a screen on Android and a sheet on
+**Save** writes both. When the phone cannot read a picked file as an image,
+it shows "Could not read that picture." and the picture stays as it was.
+Merge artist opens a screen on Android and a sheet on
 iOS whose field finds the other artist among every artist but the page's own,
 each with its album count. Picking one asks which of the two names the merged
 artist keeps: on Android a dialog with the page's own name chosen first and
