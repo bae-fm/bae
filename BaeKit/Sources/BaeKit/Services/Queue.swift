@@ -146,35 +146,25 @@ public final class Queue: Sendable, Observable {
         )
     }
 
-    #if os(macOS)
-        /// The upcoming tracks' list under each order, read through `handle`.
-        private static func upcomingQueries(
-            _ handle: any AppHandleProtocol
-        ) -> @Sendable (Bool) -> BridgeListQueries<BridgeQueueEntry> {
-            { shuffled in
-                BridgeListQueries(
-                    handle: handle,
-                    list: .upcoming(shuffled: shuffled),
-                    rows: { rows in
-                        guard case .upcoming(let entries) = rows else {
-                            preconditionFailure(
-                                "the upcoming list delivered rows of another list"
-                            )
-                        }
-                        return entries
+    /// The upcoming tracks' list under each order, read through `handle`.
+    private static func upcomingQueries(
+        _ handle: any AppHandleProtocol
+    ) -> @Sendable (Bool) -> BridgeListQueries<BridgeQueueEntry> {
+        { shuffled in
+            BridgeListQueries(
+                handle: handle,
+                list: .upcoming(shuffled: shuffled),
+                rows: { rows in
+                    guard case .upcoming(let entries) = rows else {
+                        preconditionFailure(
+                            "the upcoming list delivered rows of another list"
+                        )
                     }
-                )
-            }
+                    return entries
+                }
+            )
         }
-    #else
-        private static func upcomingQueries(
-            _ handle: any AppHandleProtocol
-        ) -> @Sendable (Bool) -> BridgeListQueries<BridgeQueueEntry> {
-            { _ in
-                fatalError("only the macOS app reads the queue's upcoming list")
-            }
-        }
-    #endif
+    }
 
     #if DEBUG
         // periphery:ignore
