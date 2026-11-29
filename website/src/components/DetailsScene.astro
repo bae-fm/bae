@@ -1,15 +1,12 @@
 ---
 // The scene on the "Artwork and credits" row: the release the first
-// scene identified, as bae shows it, fills in. A step line names what bae
-// fetches, its ring filling as it goes; the cover art fills the cover, then the
-// artist's photo and bio, the track credits and a track's composer and work each
-// open a section of the card, as a skeleton that the details replace. The
-// artists, people, labels and works are made up.
-const steps = ['Fetching cover art', 'Fetching artist photos and bios', 'Fetching track credits', 'Linking composers and works'];
+// scene identified, as bae shows it, fills in. Each part pulses while bae
+// fetches it: the cover, then the artist's photo and bio, the track credits and a
+// track's composer and work, which each open a section of the card as a skeleton
+// that the details replace. The artists, people, labels and works are made up.
 const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
 ---
 <div class="details-scene" data-details-scene>
-  <div class="dt-flow"><div class="dt-status"></div></div>
   <div class="dt-card">
     <div class="dt-head">
       <i class="dt-art"><i class="dt-art-sk"></i><i class="dt-art-img"></i></i>
@@ -33,33 +30,15 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
       <div class="dt-row dt-on"><div class="dt-creds"><em>Composer</em><span>Juno Vale</span><em>Work</em><span>Tide Song, after a poem by Ines Hart</span></div></div>
     </div>
   </div>
-  <script type="application/json" data-details-steps set:html={JSON.stringify(steps)} />
 </div>
 
 <style is:global>
   /* The scene's area matches the first scene's: 308px tall, with the card at
-     its top, as wide as the first scene's card. While bae works, the step line
-     opens above the card and moves it down; when bae finishes, the line closes
-     and the card moves back up. */
+     its top, as wide as the first scene's card. */
   .details-scene{position:relative;height:308px;box-sizing:border-box;padding:0 0 8px;display:flex;flex-direction:column;align-items:center;text-align:start;font-size:14px;}
-  .dt-flow{flex:none;align-self:stretch;display:flex;align-items:flex-start;height:0;overflow:hidden;transition:height .5s cubic-bezier(.2,.8,.25,1);}
-  .details-scene.dt-lined .dt-flow{height:20px;}
-  /* The ring's left edge lines up with the cover's: the card's 8px inset, its
-     1px border and 12px padding, less the 2px the ring is drawn inside its box. */
-  .dt-status{position:relative;flex:none;max-width:100%;height:20px;margin-left:calc(8px + 1px + 12px - 2px);}
-  .dt-line{position:absolute;inset:0;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-primary);white-space:nowrap;transition:opacity .6s cubic-bezier(.2,.8,.25,1);}
-  .dt-line.dt-hidden{opacity:0;transition-duration:.3s;}
-  .dt-sp{position:relative;flex:none;width:16px;height:16px;}
-  /* The ring fills as bae works through the steps. */
-  .dt-sp::after{content:"";position:absolute;inset:2px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p, 0) * 1turn), var(--hairline) 0);-webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px));mask:radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px));}
-  .dt-texts{position:relative;display:block;height:20px;}
-  .dt-text{position:absolute;left:0;top:0;height:20px;line-height:20px;transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.25,1);}
-  .dt-text.dt-enter{opacity:0;transform:translateY(10px);}
-  .dt-text.dt-gone{opacity:0;transform:translateY(-10px);}
   /* The card: the release as the first scene leaves it, as wide as its folder
      there. Its sections open under it, each 9px below a hairline. */
-  .dt-card{align-self:center;width:calc(100% - 16px);box-sizing:border-box;margin-top:0;transition:margin-top .5s cubic-bezier(.2,.8,.25,1);border:1px solid var(--hairline);border-radius:14px;background:var(--surface);padding:12px;display:flex;flex-direction:column;}
-  .details-scene.dt-lined .dt-card{margin-top:12px;}
+  .dt-card{align-self:center;width:calc(100% - 16px);box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);padding:12px;display:flex;flex-direction:column;}
   .dt-head{display:flex;align-items:center;gap:14px;}
   .dt-art{position:relative;width:84px;height:84px;border-radius:10px;flex:none;overflow:hidden;background:linear-gradient(135deg,#3fb6a8,#2d6ec9);}
   .dt-art > i{position:absolute;inset:0;opacity:0;transition:opacity .5s;}
@@ -112,76 +91,26 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
 <script>
   import { playScene } from '../lib/scene-player';
 
-  const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-
   function run(root: HTMLElement) {
-    const steps = JSON.parse(root.querySelector('[data-details-steps]')!.textContent!) as string[];
-    const status = root.querySelector<HTMLElement>('.dt-status')!;
     const states = ['dt-art-wait', 'dt-art-on', 'dt-artist', 'dt-artist-on', 'dt-credits', 'dt-credits-on', 'dt-work', 'dt-work-on'];
-    const textHtml = (label: string) => `<span class="dt-text">${escape(label)}</span>`;
-
-    // Sizes the step line to its longest step, so the ring stays put.
-    function sizeLine() {
-      status.innerHTML = `<div class="dt-line"><i class="dt-sp"></i><span class="dt-texts">${steps.map(textHtml).join('')}</span></div>`;
-      const texts = Array.from(status.querySelectorAll<HTMLElement>('.dt-text'));
-      const sp = status.querySelector<HTMLElement>('.dt-sp')!;
-      const gap = parseFloat(getComputedStyle(status.firstElementChild!).columnGap);
-      status.style.width = `${sp.offsetWidth + gap + Math.max(...texts.map((t) => t.offsetWidth))}px`;
-      status.replaceChildren();
-    }
-
-    function startLine(first: string) {
-      sizeLine();
-      status.innerHTML = `<div class="dt-line dt-hidden"><i class="dt-sp"></i><span class="dt-texts">${textHtml(first)}</span></div>`;
-      const line = status.firstElementChild as HTMLElement;
-      void line.offsetHeight;
-      line.classList.remove('dt-hidden');
-    }
-
-    // The old step rises and fades out as the new one rises from below.
-    function nextStep(label: string) {
-      const texts = status.querySelector<HTMLElement>('.dt-texts')!;
-      texts.querySelectorAll('.dt-text').forEach((old) => {
-        old.classList.add('dt-gone');
-        setTimeout(() => old.remove(), 400);
-      });
-      texts.insertAdjacentHTML('beforeend', textHtml(label));
-      const next = texts.lastElementChild as HTMLElement;
-      next.classList.add('dt-enter');
-      void next.offsetHeight;
-      next.classList.remove('dt-enter');
-    }
-
-    const ring = (share: number) => status.querySelector<HTMLElement>('.dt-sp')?.style.setProperty('--p', String(share));
 
     playScene(root, {
       still() {
         root.classList.add(...states.filter((s) => s !== 'dt-art-wait'));
       },
       reset() {
-        status.replaceChildren();
-        root.classList.remove('dt-lined', ...states);
+        root.classList.remove(...states);
       },
-      async play(step, tween) {
-        const n = steps.length;
-        // Each step opens what bae fetches as a skeleton, fills the ring over the
-        // step, then fills in what it fetched.
+      async play(step) {
+        // Each part opens pulsing while bae fetches it, then fills in.
         const opens = ['dt-art-wait', 'dt-artist', 'dt-credits', 'dt-work'];
         const fills = ['dt-art-on', 'dt-artist-on', 'dt-credits-on', 'dt-work-on'];
         await step(900);
-        for (let i = 0; i < n; i++) {
-          if (i === 0) {
-            startLine(steps[0]);
-            root.classList.add('dt-lined');
-          }
-          else nextStep(steps[i]);
+        for (let i = 0; i < opens.length; i++) {
           root.classList.add(opens[i]);
-          await tween(1100, (t) => ring((i + t) / n));
+          await step(1100);
           root.classList.add(fills[i]);
         }
-        await step(1100);
-        status.querySelector('.dt-line')!.classList.add('dt-hidden');
-        root.classList.remove('dt-lined');
       },
     });
   }
