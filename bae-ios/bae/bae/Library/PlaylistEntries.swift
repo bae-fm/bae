@@ -43,34 +43,40 @@ struct PlaylistEntries<Notice: View>: View {
     }
 
     var body: some View {
-        let summary = detail.summary
-        let entries = shown
+        let yours = detail.summary.yours
+        let onMove: ((IndexSet, Int) -> Void)? = yours ? { move(from: $0, to: $1) } : nil
         List {
-            Group {
-                notice
-                IosPlaylistHeader(
-                    name: summary.name,
-                    owner: summary.owner,
-                    facts: FactList.joined([
-                        summary.trackCount.localizedLine, summary.totalDuration?.text,
-                    ]),
-                    sharing: summary.headerSharing,
-                    cover: summary.cover
-                ) {
-                    playback.playPlaylist(summary.id, nil, false)
-                }
-            }
-            .playlistListRow()
-            ForEach(Array(entries.enumerated()), id: \.element.positionId) { index, entry in
+            head
+                .playlistListRow()
+            ForEach(Array(shown.enumerated()), id: \.element.positionId) { index, entry in
                 row(entry, first: index == 0)
                     .playlistListRow()
-                    .moveDisabled(!summary.yours)
+                    .moveDisabled(!yours)
             }
-            .onMove(perform: summary.yours ? move : nil)
+            .onMove(perform: onMove)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 0)
+    }
+
+    /// `notice`, then the playlist's head with Play.
+    private var head: some View {
+        let summary = detail.summary
+        return Group {
+            notice
+            IosPlaylistHeader(
+                name: summary.name,
+                owner: summary.owner,
+                facts: FactList.joined([
+                    summary.trackCount.localizedLine, summary.totalDuration?.text,
+                ]),
+                sharing: summary.headerSharing,
+                cover: summary.cover
+            ) {
+                playback.playPlaylist(summary.id, nil, false)
+            }
+        }
     }
 
     /// The entries as drawn: the order the page wrote until its write

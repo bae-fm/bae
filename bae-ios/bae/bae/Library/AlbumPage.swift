@@ -141,7 +141,7 @@ struct AlbumPage: View {
 private struct UnplayableSheet: View, Identifiable {
     let line: String
 
-    var id: String { line }
+    nonisolated var id: String { line }
 
     var body: some View {
         IosSheet(Text("Not on this device"), end: .done) {

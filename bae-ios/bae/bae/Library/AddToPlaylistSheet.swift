@@ -12,7 +12,7 @@ struct AddToPlaylistSheet: View, Identifiable {
     let playlists: LiveReadState<BridgePlaylistListing>
     let retry: () -> Void
 
-    var id: String { trackId }
+    nonisolated var id: String { trackId }
 
     @Environment(Library.self)
     private var library
