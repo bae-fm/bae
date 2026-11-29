@@ -196,6 +196,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fm.bae.shots-host
         GENERATE_INFOPLIST_FILE: YES
+        # The version About and Settings show, as the boards draw it.
+        MARKETING_VERSION: "0.0-dev"
         # A launch screen, so the app fills the screen and gets its safe
         # areas, and a scene manifest, which the harness's host needs.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
