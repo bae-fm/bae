@@ -64,6 +64,7 @@ struct IosPlaybackQueue: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .castCodeSheet(shown: true)
         .task(
             id: UpcomingOpening(
                 hasContext: playbackStore.queueContext != nil,
