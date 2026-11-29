@@ -32,7 +32,7 @@ pub(crate) struct AlbumLinkRow {
 impl AlbumLinkRow {
     /// The album the row names.
     pub(crate) fn album(self) -> Result<MetadataRef, DbError> {
-        MetadataRef::new(catalog_of(&self.catalog)?, self.key).map_err(super::unreadable_key)
+        Ok(MetadataRef::stored(catalog_of(&self.catalog)?, self.key))
     }
 }
 
@@ -139,8 +139,7 @@ pub(super) fn group_albums_of(kept: KeptGroupAlbums) -> Result<Vec<GroupAlbum>, 
         .map(|stored| {
             Ok(GroupAlbum {
                 group: stored.release_group,
-                album: MetadataRef::new(catalog_of(&stored.catalog)?, stored.key)
-                    .map_err(super::unreadable_key)?,
+                album: MetadataRef::stored(catalog_of(&stored.catalog)?, stored.key),
             })
         })
         .collect()
@@ -245,10 +244,7 @@ pub(super) fn replace_group_album_links_on(
             group.clone(),
         ));
         for link in kept_before {
-            changed.push(
-                MetadataRef::new(catalog_of(&link.catalog)?, link.key)
-                    .map_err(super::unreadable_key)?,
-            );
+            changed.push(MetadataRef::stored(catalog_of(&link.catalog)?, link.key));
         }
         changed.extend(albums.iter().cloned());
         sql.run(&DeleteGroupAlbumLinksParams { release_group: group })?;

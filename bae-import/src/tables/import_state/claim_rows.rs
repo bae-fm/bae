@@ -229,12 +229,10 @@ pub(crate) fn claimed_records_of_json(json: &str) -> Result<Vec<ReleaseRecord>, 
         .map_err(|error| DbError::unreadable_json("the claimed records", json, error))?;
     rows.into_iter()
         .map(|row| {
-            let reference = MetadataRef::new(super::match_rows::catalog_of(&row.catalog)?, row.key)
-                .map_err(crate::tables::unreadable_key)?;
+            let reference =
+                MetadataRef::stored(super::match_rows::catalog_of(&row.catalog)?, row.key);
             match row.kind.as_str() {
-                "pressing" => {
-                    ReleaseRecord::new(&reference, row.album).map_err(crate::tables::unreadable_key)
-                }
+                "pressing" => Ok(ReleaseRecord::stored(&reference, row.album)),
                 "album" => Ok(ReleaseRecord::album(&reference)),
                 other => Err(DbError::unreadable("a claimed record's kind", other)),
             }

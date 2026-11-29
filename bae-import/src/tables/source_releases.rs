@@ -133,10 +133,7 @@ fn stored_release_of(
                 .links
                 .links
                 .into_iter()
-                .map(|link| {
-                    MetadataRef::new(catalog_column(&link.catalog)?, link.key)
-                        .map_err(super::unreadable_key)
-                })
+                .map(|link| Ok(MetadataRef::stored(catalog_column(&link.catalog)?, link.key)))
                 .collect::<Result<_, DbError>>()?,
             album_links: {
                 let owner =
@@ -183,12 +180,9 @@ fn stored_release_of(
         .records
         .into_iter()
         .map(|record| {
-            let reference = MetadataRef::new(catalog_column(&record.catalog)?, record.key)
-                .map_err(super::unreadable_key)?;
+            let reference = MetadataRef::stored(catalog_column(&record.catalog)?, record.key);
             match record.kind.as_str() {
-                "pressing" => {
-                    ReleaseRecord::new(&reference, record.album_key).map_err(super::unreadable_key)
-                }
+                "pressing" => Ok(ReleaseRecord::stored(&reference, record.album_key)),
                 "album" => Ok(ReleaseRecord::album(&reference)),
                 other => Err(DbError::unreadable("source_release_record.kind", other)),
             }

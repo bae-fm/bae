@@ -31,9 +31,9 @@ fn check_key(catalog: Catalog, key: &str) -> Result<(), InvalidCatalogKey> {
     Ok(())
 }
 
-/// The page at `address`, built from a key that [`check_key`] accepted, or
-/// that is on a lookup catalog, whose addresses fix an https host, so that any
-/// key appended parses.
+/// The page at `address`, built from a key that [`check_key`] accepted, read
+/// back from a store that holds only such keys, or on a lookup catalog, whose
+/// addresses fix an https host, so that any key appended parses.
 fn page(address: String) -> Url {
     Url::parse(&address).expect("a checked key, or a key on a fixed host, makes a valid address")
 }
@@ -63,6 +63,13 @@ impl MetadataRef {
         let key = key.into();
         check_key(catalog, &key)?;
         Ok(Self { catalog, key })
+    }
+
+    /// A key bae read back from its own store. Every key passed
+    /// [`MetadataRef::new`] before any device stored it, so a stored key is
+    /// not checked again.
+    pub fn stored(catalog: Catalog, key: impl Into<String>) -> Self {
+        Self { catalog, key: key.into() }
     }
 
     /// A key on a catalog that answers lookups. Any key makes valid pages
@@ -185,6 +192,13 @@ impl ReleaseRecord {
     pub fn of_lookup(release: &LookupRef, album_key: Option<String>) -> Self {
         let album = album_key.map(|key| MetadataRef::of_lookup(release.catalog(), key));
         Self::Pressing { release: release.metadata_ref(), album }
+    }
+
+    /// A pressing bae read back from its own store, and the key of its album
+    /// on the same catalog, which bae checked before it stored either.
+    pub fn stored(release: &MetadataRef, album_key: Option<String>) -> Self {
+        let album = album_key.map(|key| MetadataRef::stored(release.catalog(), key));
+        Self::Pressing { release: release.clone(), album }
     }
 
     pub fn album(album: &MetadataRef) -> Self {

@@ -217,10 +217,9 @@ impl StoredReleaseLink {
 }
 
 fn reference(catalog: String, key: String) -> Result<MetadataRef, DbError> {
-    MetadataRef::new(
+    Ok(MetadataRef::stored(
         Catalog::from_str(&catalog)
             .map_err(|_unknown| DbError::unreadable("a stored link's catalog", &catalog))?,
         key,
-    )
-    .map_err(crate::tables::unreadable_key)
+    ))
 }

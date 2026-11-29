@@ -700,9 +700,7 @@ pub(super) fn match_of(columns: MatchColumns, entries: MatchEntries) -> Result<M
     }
     result.links = links
         .into_iter()
-        .map(|(catalog, key)| {
-            MetadataRef::new(catalog_of(&catalog)?, key).map_err(crate::tables::unreadable_key)
-        })
+        .map(|(catalog, key)| Ok(MetadataRef::stored(catalog_of(&catalog)?, key)))
         .collect::<Result<_, DbError>>()?;
     result.album_links = album_links_of(
         &format!("match {position} of {content_hash}"),
