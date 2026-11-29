@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosSegmentedControl`: at its own width, across 370 points, and across
     /// them with labels that do not fit.

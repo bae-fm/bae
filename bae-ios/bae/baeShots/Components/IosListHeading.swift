@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosListHeading`: plain, set in after a lead column, and quiet.
     static let iosListHeadingScenes: [ShotScene] = [

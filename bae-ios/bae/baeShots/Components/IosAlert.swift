@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosAlert` over its dimmed screen: two buttons side by side, three
     /// stacked, two stacked, and content under the message.

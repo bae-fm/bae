@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosTextField`, alone in an `IosList`: empty, filled, with focus,
     /// titled, as a secret, and as a code.

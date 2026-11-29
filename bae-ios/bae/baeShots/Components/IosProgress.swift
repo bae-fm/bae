@@ -2,6 +2,8 @@ import BaeKit
 import SwiftUI
 import UIKit
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosProgress`: a step that counts nothing, and one 45% done.
     static let iosProgressScenes: [ShotScene] = [

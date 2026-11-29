@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosSection` around a list of one row: with its title and note, its
     /// title alone, neither, and flush.

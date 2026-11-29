@@ -1,6 +1,8 @@
 import BaeKit
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosButton`: its kinds, red, off, and large across its space.
     static let iosButtonScenes: [ShotScene] = [

@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosSpinner`, alone and with the words of its wait.
     static let iosSpinnerScenes: [ShotScene] = [

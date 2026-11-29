@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosRow`, alone in an `IosList`: each of its parts, presses, looks and
     /// tones.

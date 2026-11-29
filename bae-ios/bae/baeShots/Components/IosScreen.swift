@@ -1,6 +1,8 @@
 import SwiftUI
 import UIKit
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosScreen` holding the preview's slot: its title large and inline,
     /// under an alert, with the keyboard up, and with a pull-down button at

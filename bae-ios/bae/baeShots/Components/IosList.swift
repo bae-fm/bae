@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosList` of three rows that each open a screen.
     static let iosListScenes: [ShotScene] = [

@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosSwitch`: on, off, and dimmed while it can't change.
     static let iosSwitchScenes: [ShotScene] = [

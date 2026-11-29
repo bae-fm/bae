@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosPullDownButton`, closed, showing its choice.
     static let iosPullDownButtonScenes: [ShotScene] = [

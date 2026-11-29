@@ -1,6 +1,8 @@
 import BaeKit
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosSheet` with a field, as the system's sheet presents it over the
     /// dimmed screen: a task, its action off, and Done.

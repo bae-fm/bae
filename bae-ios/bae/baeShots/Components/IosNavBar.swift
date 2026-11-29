@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosNavBar`: its title inline and large, and an action at its end.
     static let iosNavBarScenes: [ShotScene] = [

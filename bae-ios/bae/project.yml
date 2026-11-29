@@ -145,15 +145,34 @@ targets:
         SWIFT_VERSION: "6.2"
         IPHONEOS_DEPLOYMENT_TARGET: "18.0"
         GENERATE_INFOPLIST_FILE: YES
+  # The app's Swift but its @main, as a module of its own for the shots host
+  # app, which imports it as the Mac's shots import the Mac app: the capture
+  # files share the names of the components they shoot, which one module
+  # cannot hold twice.
+  baeViews:
+    type: library.static
+    platform: iOS
+    sources:
+      - path: bae
+        includes:
+          - "**/*.swift"
+        excludes:
+          - baeApp.swift
+          - bae_bridge.swift
+    dependencies:
+      - package: BaeKit
+    settings:
+      base:
+        SWIFT_VERSION: "6.2"
+        IPHONEOS_DEPLOYMENT_TARGET: "18.0"
   # The shots host app, which bae-ios/shots-capture.sh builds only for the
-  # shots: it compiles the app's components, the scenes and bae's look in
-  # baeShots, and the host half of builds' shots harness, and shows one scene
-  # each launch. It never builds the shipping app, whose @main it lacks.
+  # shots: it compiles the scenes and bae's look in baeShots and the host half
+  # of builds' shots harness over the app's views (baeViews), and shows one
+  # scene each launch. It never builds the shipping app.
   baeShotsHost:
     type: application
     platform: iOS
     sources:
-      - bae/Components
       - path: baeShots
         excludes:
           - CaptureSceneTests.swift
@@ -164,6 +183,7 @@ targets:
       - path: shots-harness/shared
         optional: true
     dependencies:
+      - target: baeViews
       - package: BaeKit
     settings:
       base:
@@ -228,6 +248,7 @@ schemes:
   baeShots:
     build:
       targets:
+        baeViews: all
         baeShotsHost: all
         baeShots: [test]
     test:

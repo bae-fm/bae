@@ -1,5 +1,7 @@
 import SwiftUI
 
+@testable import baeViews
+
 extension ShotScene {
     /// `IosContentUnavailable`: its sentence alone, and with its actions.
     static let iosContentUnavailableScenes: [ShotScene] = [
