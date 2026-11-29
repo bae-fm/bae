@@ -187,6 +187,13 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .match-scene.ms-done .ms-folder:not(.ms-active){opacity:0;}
   /* The folder bae matched dims, so the album reads as the result. */
   .match-scene.ms-done .ms-folder.ms-active{opacity:.5;}
+  /* Once the card has closed around the album, a band of light sweeps once
+     across it, over the album's cover and text: it starts slowly, speeds up
+     through the middle and slows to a stop. */
+  .ms-frame{overflow:hidden;}
+  .ms-frame::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.1) 50%,transparent 70%);transform:translateX(-100%);pointer-events:none;}
+  .match-scene.ms-twinkle .ms-frame::after{animation:ms-sweep 1.3s cubic-bezier(.76,0,.24,1);}
+  @keyframes ms-sweep{to{transform:translateX(100%);}}
   .match-scene.ms-done .ms-card .ms-pr{opacity:0;}
   .ms-year{opacity:0;transition:opacity .5s;}
   .ms-ht .ms-more{max-height:0;overflow:hidden;opacity:0;font-size:13px;color:var(--text-tertiary);transition:max-height .6s cubic-bezier(.2,.8,.25,1),opacity .5s;}
@@ -360,7 +367,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
         frame.removeAttribute('style');
         status.replaceChildren();
         front.classList.remove('ms-active');
-        root.classList.remove('ms-engaged', 'ms-scanning', 'ms-has-group', 'ms-has-card', 'ms-has-labels', 'ms-chosen', 'ms-done');
+        root.classList.remove('ms-engaged', 'ms-scanning', 'ms-has-group', 'ms-has-card', 'ms-has-labels', 'ms-chosen', 'ms-done', 'ms-twinkle');
         list();
       },
 
@@ -396,6 +403,8 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
         status.querySelector('.ms-line')!.classList.add('ms-hidden');
         close(card);
         root.classList.add('ms-done');
+        await step(700);
+        root.classList.add('ms-twinkle');
       },
     });
   }
