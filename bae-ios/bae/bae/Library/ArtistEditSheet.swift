@@ -22,8 +22,6 @@ struct ArtistEditSheet: View {
     private var picture = PictureChoice.kept
     @State
     private var isPickerShown = false
-    @State
-    private var pickedItem: PhotosPickerItem?
 
     /// The side of the sheet's picture, which the board draws as a circle.
     private static var pictureSize: CGFloat { 96 }
@@ -68,8 +66,7 @@ struct ArtistEditSheet: View {
                 }
             }
         }
-        .photosPicker(isPresented: $isPickerShown, selection: $pickedItem, matching: .images)
-        .task(id: pickedItem) { await load(pickedItem) }
+        .photosPicker(isPresented: $isPickerShown, selection: picking, matching: .images)
     }
 
     /// The picture the sheet shows: the one the person picked, else the
@@ -99,13 +96,21 @@ struct ArtistEditSheet: View {
         }
     }
 
+    /// The photo picker's selection, which holds nothing: each photo the
+    /// person picks is read as they pick it, the same photo again too.
+    private var picking: Binding<PhotosPickerItem?> {
+        Binding(
+            get: { nil },
+            set: { item in
+                guard let item else { return }
+                Task { await load(item) }
+            }
+        )
+    }
+
     /// The picture the person picked; one the photo library can't hand
-    /// over, or whose bytes are no image, is the person's to hear of. The
-    /// selection clears once read, so picking the same photo again reads it
-    /// again.
-    private func load(_ item: PhotosPickerItem?) async {
-        guard let item else { return }
-        defer { pickedItem = nil }
+    /// over, or whose bytes are no image, is the person's to hear of.
+    private func load(_ item: PhotosPickerItem) async {
         do {
             guard let bytes = try await item.loadTransferable(type: Data.self),
                 let image = UIImage(data: bytes)
