@@ -133,6 +133,7 @@ private class FakeLibraries(
                 libraries = libraries.filter { it.id != libraryId }
                 BridgeLibraryRemoval.Removed
             },
+            finishRemovals = { calls += "finish removals" },
         )
 }
 

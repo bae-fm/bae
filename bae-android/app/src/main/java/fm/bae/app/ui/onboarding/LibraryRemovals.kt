@@ -9,6 +9,7 @@ import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.data.LibraryClosingSteps
 import fm.bae.app.data.LibraryOpenProgress
+import fm.bae.app.data.LibrarySetupProgress
 import fm.bae.app.failure
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.fastvalues.LatestSource
@@ -47,6 +48,8 @@ internal class LibraryRemovalsCore(
     val removeOpened: suspend (String, RemovalSteps) -> BridgeLibraryRemoval,
     /** Remove a library that can't open, without opening it. */
     val removeUnopenable: suspend (String, RemovalSteps) -> BridgeLibraryRemoval,
+    /** Finish deleting the files of libraries that already left their stores. */
+    val finishRemovals: suspend () -> Unit,
 ) {
     companion object {
         /** The core over the process's [host], following each call's steps in [scope]. */
@@ -75,6 +78,9 @@ internal class LibraryRemovalsCore(
                     steps.show(null, closing.steps)
                     host.removeUnopenableLibrary(libraryId, closing.closing)
                 }
+            },
+            finishRemovals = {
+                LibrarySetupProgress(host, scope, bugs).use { finishing -> host.finishRemovals(finishing.setup) }
             },
         )
     }
@@ -217,6 +223,25 @@ internal class LibraryRemovals(
                     onFilesRemain(errorDisplay(removal.removal.error))
                 }
             }
+        }
+    }
+
+    /**
+     * Finish deleting the files a removal left on this device, then read the
+     * list again; a failure goes to [onFilesRemain] once more.
+     */
+    fun finishRemovals() {
+        scope.launch {
+            try {
+                core.finishRemovals()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: BridgeException) {
+                logger.error("finishing the library removal failed", e)
+                onFilesRemain(errorDisplay(e))
+                return@launch
+            }
+            onRemoved()
         }
     }
 

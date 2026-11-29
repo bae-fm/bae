@@ -97,7 +97,14 @@ internal fun LibrariesScreen(
     }
     LibraryRemovalDialogs(removals)
     filesRemain?.let { error ->
-        FilesRemainDialog(error, onDismiss = { filesRemain = null })
+        FilesRemainDialog(
+            error,
+            onRetry = {
+                filesRemain = null
+                removals.finishRemovals()
+            },
+            onDismiss = { filesRemain = null },
+        )
     }
 }
 
@@ -189,17 +196,33 @@ private fun LibraryRow(
     }
 }
 
-/** A removal left the library's store but not this device's files for it: why, with OK. */
+/**
+ * A removal left the library's store but not this device's files for it:
+ * why, with *Retry*, which finishes deleting them, and *Cancel*; *OK* alone
+ * when core says retrying can't get past it.
+ */
 @Composable
 private fun FilesRemainDialog(
     error: DisplayError,
+    onRetry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    AndroidDialog(
-        onDismissRequest = onDismiss,
-        title = context.coreString("ui.load_error.removal.title"),
-        message = error.line,
-        action = DialogAction(stringResource(android.R.string.ok), onDismiss),
-    )
+    val title = context.coreString("ui.load_error.removal.title")
+    if (error.offersRetry) {
+        AndroidDialog(
+            onDismissRequest = onDismiss,
+            title = title,
+            message = error.line,
+            action = DialogAction(stringResource(R.string.retry), onRetry),
+            dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
+        )
+    } else {
+        AndroidDialog(
+            onDismissRequest = onDismiss,
+            title = title,
+            message = error.line,
+            action = DialogAction(stringResource(android.R.string.ok), onDismiss),
+        )
+    }
 }
