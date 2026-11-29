@@ -12,7 +12,7 @@ import SwiftUI
 @MainActor
 final class ShotWelcome {
     /// The reads answered so far.
-    private(set) var answered = 0
+    private let answered = AnsweredReads()
 
     /// The libraries on this iPhone.
     let libraries: [BridgeLibrary]
@@ -64,7 +64,7 @@ final class ShotWelcome {
                 .environment(setup)
                 .environment(removals)
                 .environment(bugReports),
-            isReady: { [self] in answered >= reads && isReady() },
+            isReady: { [answered] in answered.count >= reads && isReady() },
             isDrawn: isDrawn
         )
     }
@@ -138,7 +138,7 @@ final class ShotWelcome {
     }
 
     private func answer() {
-        answered += 1
+        answered.count += 1
     }
 
     private func makeSetup() -> LibrarySetup {
@@ -219,6 +219,14 @@ private enum TemporaryHost {
             }
         }()
     )
+}
+
+/// How many of a scene's reads have been answered, which the harness
+/// observes to know when the scene is ready.
+@MainActor
+@Observable
+private final class AnsweredReads {
+    var count = 0
 }
 
 /// A call a welcome scene serves no answer to.
