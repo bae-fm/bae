@@ -18,6 +18,8 @@ struct IosPlaybackQueue: View {
     private var queue
     @Environment(\.dismiss)
     private var dismiss
+    @Environment(BugReports.self)
+    private var bugReports
 
     /// Each lane's move on its way to core, which the lane draws until it
     /// returns.
@@ -27,9 +29,6 @@ struct IosPlaybackQueue: View {
     /// dismisses it or sends another.
     @State
     private var failure: DisplayError?
-    /// Whether the failed read of the tail shows its causes.
-    @State
-    private var showsReadDetails = false
 
     /// A queue row's height: its cover and the space around it.
     private static var rowHeight: CGFloat {
@@ -92,7 +91,7 @@ struct IosPlaybackQueue: View {
                 title: track.display.title,
                 artist: track.display.library?.artistLine.text,
                 cover: track.display.library?.coverImage.map(ImageContent.libraryImage),
-                current: true
+                place: .current
             )
             .queueListRow()
         }
@@ -142,11 +141,12 @@ struct IosPlaybackQueue: View {
                 }
                 .onMove { from, to in move(in: .context, from: from, to: to) }
                 if let readFailure = playbackStore.upcomingFailure {
-                    readFailureNotice(readFailure)
+                    UpcomingFailureNotice(error: readFailure)
+                        .queueListRow()
                 }
             } header: {
                 IosQueueSection(
-                    Self.contextTitle(context),
+                    context.heading,
                     clear: (
                         Text("Clear playing from"),
                         { send("Clear playing from") { try await queue.clearPlayingFrom() } }
@@ -175,9 +175,11 @@ struct IosPlaybackQueue: View {
             IosQueueRow(
                 title: entry.display.title,
                 artist: entry.display.artistLine.text,
-                album: entry.display.albumTitle,
-                duration: DurationClock.label(entry.durationClock),
-                cover: entry.display.coverImage.map(ImageContent.libraryImage)
+                cover: entry.display.coverImage.map(ImageContent.libraryImage),
+                place: .queued(
+                    album: entry.display.albumTitle,
+                    duration: DurationClock.label(entry.durationClock)
+                )
             )
         }
         .buttonStyle(.plain)
@@ -188,30 +190,6 @@ struct IosPlaybackQueue: View {
                 Text("Remove")
             }
         }
-        .queueListRow()
-    }
-
-    /// The tail's failed read under the rows it read, with Details, which
-    /// shows its causes, and Retry, which reads the rows again.
-    private func readFailureNotice(_ error: DisplayError) -> some View {
-        VStack(spacing: ThemeSpace.related) {
-            IosNotice(
-                Text(verbatim: localizedCoreString("ui.queue.upcoming_failed")),
-                tone: .danger,
-                look: .centered,
-                primary: IosNoticeButton(label: Text("Retry")) {
-                    Task { await playbackStore.retryUpcoming(queue: queue) }
-                },
-                secondary: IosNoticeButton(label: Text("Details")) {
-                    showsReadDetails.toggle()
-                }
-            )
-            if showsReadDetails {
-                IosErrorDetails(error.detailText)
-            }
-        }
-        .padding(.vertical, ThemeSpace.section)
-        .padding(.horizontal, ThemeSpace.edge)
         .queueListRow()
     }
 
@@ -242,7 +220,14 @@ struct IosPlaybackQueue: View {
         case .manual: entryId = manualRows[safe: from]?.entryId
         case .context: entryId = playbackStore.upcomingItem(at: upcomingSource(of: from))?.entryId
         }
-        guard let entryId else { return }
+        guard let entryId else {
+            // The sheet lifts only rows it has read, so a drop always names
+            // one.
+            let detail = "a drop in the \(lane) lane from \(from) found no row"
+            logger.error("Reorder sent nothing: \(detail)")
+            bugReports.report(operation: "move a queued track", detail: detail)
+            return
+        }
         moves[lane] = LaneMove(entryId: entryId, from: from, to: to)
         failure = nil
         Task {
@@ -277,23 +262,6 @@ struct IosPlaybackQueue: View {
                 logger.error("\(operation) failed: \(String(reflecting: error))")
                 failure = DisplayError(error)
             }
-        }
-    }
-
-    /// The heading of what's playing from: Playing from and the album's
-    /// title for one release, Playing from alone for several, These tracks
-    /// for a list, and Your library for the library.
-    private static func contextTitle(_ context: QueuePlaybackContext) -> Text {
-        switch context.kind {
-        case .release:
-            guard let sourceTitle = context.sourceTitle else {
-                return Text("Playing from")
-            }
-            return Text("Playing from · \(sourceTitle)")
-        case .tracks:
-            return Text("These tracks")
-        case .library:
-            return Text("Your library")
         }
     }
 }
@@ -348,5 +316,56 @@ private struct IosQueuePlaceholderRow: View {
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
         .accessibilityHidden(true)
+    }
+}
+
+extension QueuePlaybackContext {
+    /// The heading of what's playing from: Playing from and the album's
+    /// title for one release, Playing from alone for several, These tracks
+    /// for a list, and Your library for the library.
+    fileprivate var heading: Text {
+        switch kind {
+        case .release:
+            guard let sourceTitle else { return Text("Playing from") }
+            return Text("Playing from · \(sourceTitle)")
+        case .tracks:
+            return Text("These tracks")
+        case .library:
+            return Text("Your library")
+        }
+    }
+}
+
+/// The tail's failed read under the rows it read, with Details, which shows
+/// its causes, and Retry, which reads the rows again.
+private struct UpcomingFailureNotice: View {
+    let error: DisplayError
+
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+    @Environment(Queue.self)
+    private var queue
+    @State
+    private var showsDetails = false
+
+    var body: some View {
+        VStack(spacing: ThemeSpace.related) {
+            IosNotice(
+                Text(verbatim: localizedCoreString("ui.queue.upcoming_failed")),
+                tone: .danger,
+                look: .centered,
+                primary: IosNoticeButton(label: Text("Retry")) {
+                    Task { await playbackStore.retryUpcoming(queue: queue) }
+                },
+                secondary: IosNoticeButton(label: Text("Details")) {
+                    showsDetails.toggle()
+                }
+            )
+            if showsDetails {
+                IosErrorDetails(error.detailText)
+            }
+        }
+        .padding(.vertical, ThemeSpace.section)
+        .padding(.horizontal, ThemeSpace.edge)
     }
 }

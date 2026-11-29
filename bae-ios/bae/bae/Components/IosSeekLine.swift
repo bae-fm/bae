@@ -51,32 +51,6 @@ struct IosSeekLine: UIViewRepresentable {
     }
 }
 
-/// One position as the line draws it.
-private struct SeekPosition: Equatable {
-    let progress: Double
-    let positionMs: Int64
-    /// `nil` when the track's length is unknown.
-    let durationMs: UInt64?
-    /// How many seeks playback has taken of the track.
-    let seeks: UInt64
-
-    init(_ position: BridgeTrackPosition) {
-        self.init(
-            progress: position.progress,
-            positionMs: position.positionMs,
-            durationMs: position.durationMs,
-            seeks: position.seeks
-        )
-    }
-
-    init(progress: Double, positionMs: Int64, durationMs: UInt64?, seeks: UInt64) {
-        self.progress = progress
-        self.positionMs = positionMs
-        self.durationMs = durationMs
-        self.seeks = seeks
-    }
-}
-
 /// The line and its two times, set from the position stream by
 /// `FrameFollowing`.
 final class IosSeekLineView: UIView {
@@ -100,16 +74,16 @@ final class IosSeekLineView: UIView {
     private lazy var following = FrameFollowing<BridgeTrackPosition>(
         view: self
     ) { [weak self] position in
-        self?.show(position.map(SeekPosition.init))
+        self?.show(position)
     }
     /// What the stream last said; `nil` while it holds nothing.
-    private var position: SeekPosition?
+    private var position: BridgeTrackPosition?
     /// The share of the line under the finger while it drags; `nil` while
     /// none does.
     private var dragging: Double?
     /// The position a drop named, which the line shows until the stream
     /// counts a seek past the ones it had counted at the drop.
-    private var dropped: SeekPosition?
+    private var dropped: BridgeTrackPosition?
     /// The stream the line follows, whose drop the line keeps.
     private var source: LatestSource<BridgeTrackPosition>?
 
@@ -192,7 +166,7 @@ final class IosSeekLineView: UIView {
 
     /// Position, length and fill always come from one value. A track whose
     /// length is unknown has nothing to seek along.
-    private func show(_ shown: SeekPosition?) {
+    private func show(_ shown: BridgeTrackPosition?) {
         position = shown
         if let held = dropped?.seeks, let shown, shown.seeks > held {
             dropped = nil
@@ -268,10 +242,10 @@ final class IosSeekLineView: UIView {
     /// takes the seek.
     private func drop(at share: Double) {
         guard let position, let durationMs = position.durationMs else { return }
-        dropped = SeekPosition(
-            progress: share,
+        dropped = BridgeTrackPosition(
             positionMs: Int64(share * Double(durationMs)),
             durationMs: durationMs,
+            progress: share,
             seeks: position.seeks
         )
         dragging = nil

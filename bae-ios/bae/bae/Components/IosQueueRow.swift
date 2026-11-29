@@ -1,37 +1,31 @@
 import BaeKit
 import SwiftUI
 
-/// A track in the queue: its cover, its title over its artist and album, and
-/// its length; on the current track (`current`) the title in the accent over
-/// the artist alone, with no length. A swipe removes a queued track and a
-/// long press moves it, as iOS lists do, so the row draws no buttons for
-/// them. `dragging` draws the row a finger has lifted to move, raised over
-/// the rows on the elevated fill.
+/// Where an `IosQueueRow`'s track is in the queue.
+enum IosQueueRowPlace {
+    /// The track playing: the title in the accent over the artist alone,
+    /// with no length.
+    case current
+    /// A track to come, with its album beside its artist and its length at
+    /// the row's end. `dragging` draws the row a finger has lifted to move,
+    /// raised over the rows on the elevated fill.
+    case queued(album: String?, duration: String, dragging: Bool = false)
+}
+
+/// A track in the queue: its cover, its title over its artist, and what its
+/// place adds (`place`). A swipe removes a queued track and a long press
+/// moves it, as iOS lists do, so the row draws no buttons for them.
 struct IosQueueRow: View {
     private let title: String
     private let artist: String?
-    private let album: String?
-    private let duration: String?
     private let cover: ImageContent?
-    private let isCurrent: Bool
-    private let isDragging: Bool
+    private let place: IosQueueRowPlace
 
-    init(
-        title: String,
-        artist: String?,
-        album: String? = nil,
-        duration: String? = nil,
-        cover: ImageContent?,
-        current: Bool = false,
-        dragging: Bool = false
-    ) {
+    init(title: String, artist: String?, cover: ImageContent?, place: IosQueueRowPlace) {
         self.title = title
         self.artist = artist
-        self.album = album
-        self.duration = duration
         self.cover = cover
-        self.isCurrent = current
-        self.isDragging = dragging
+        self.place = place
     }
 
     var body: some View {
@@ -50,7 +44,7 @@ struct IosQueueRow: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if !isCurrent, let duration {
+            if case .queued(_, let duration, _) = place {
                 Text(verbatim: duration)
                     .themeText(.detail)
                     .monospacedDigit()
@@ -66,10 +60,20 @@ struct IosQueueRow: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var isCurrent: Bool {
+        if case .current = place { return true }
+        return false
+    }
+
+    private var isDragging: Bool {
+        if case .queued(_, _, let dragging) = place { return dragging }
+        return false
+    }
+
     /// The artist alone on the current track, else the artist and the
     /// album.
     private var subtitle: String? {
-        if isCurrent { return artist }
+        guard case .queued(let album, _, _) = place else { return artist }
         switch (artist, album) {
         case (let artist?, let album?): return "\(artist) · \(album)"
         case (let artist?, nil): return artist
