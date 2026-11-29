@@ -7,7 +7,8 @@ extension ShotScene {
     /// `IosLibraryScreen` on Albums holding the preview's slot, under the
     /// status bar: with the boards' track in the bar, with each look of the
     /// Activity button, with nothing played, playing on a receiver, waiting
-    /// on storage, and for a track with no cover.
+    /// on storage, for a track with no cover, and with Search open, empty
+    /// and with typed text.
     static let iosLibraryScreenScenes: [ShotScene] = [
         libraryScreen("ios.component.library-screen.default"),
         libraryScreen("ios.component.library-screen.activity", activity: .attention),
@@ -20,19 +21,26 @@ extension ShotScene {
         ),
         libraryScreen("ios.component.library-screen.waiting", waiting: true),
         libraryScreen("ios.component.library-screen.no-cover", track: .boardTrack(cover: false)),
+        libraryScreen("ios.component.library-screen.searching", search: ""),
+        libraryScreen("ios.component.library-screen.searching-typed", search: "low tide"),
     ]
 
     private static func libraryScreen(
         _ id: String,
         activity: IosActivityState? = nil,
         track: IosNowPlayingBarTrack? = .boardTrack(),
-        waiting: Bool = false
+        waiting: Bool = false,
+        search: String? = nil
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
             let images = BoardArtwork.store()
             return try ShotStage(
                 underStatusBar:
-                    IosLibraryScreen(Text("Albums")) {
+                    IosLibraryScreen(
+                        Text("Albums"),
+                        searching: .constant(search != nil),
+                        searchText: .constant(search ?? "")
+                    ) {
                         if let activity {
                             IosActivityButton(activity) {}
                         }
