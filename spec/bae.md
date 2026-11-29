@@ -113,8 +113,8 @@ library on the iPhone and shows the library screen, as the Android app
 does: the Albums, Artists and Composers views, the artist, composer, work
 and album pages, the Libraries screen, the mini player and Activity, with
 errors in alerts. The mini player's track opens the full player, which
-opens the queue and the Play on sheet, and the person's menu opens
-Playlists and History. The Activity sheet's sync failure
+opens the queue and the Play on sheet, and the person's menu opens Add
+device's sheet, Playlists and History. The Activity sheet's sync failure
 opens the Sync page, which shows the sync status and its fix, the cloud
 home with Replace key on S3, and the restore code with Show code, Copy and
 Print, and whose fixes reset, restore or remove the library as the Android
@@ -4382,7 +4382,8 @@ scanned: the new device asks for the key
 ([coven §13.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#131-a-persons-new-device-the-restore-code)).
 
 **Adding a device by pairing.** Carol adds a device from **Add device…** (on Android, **Add…**) on Your devices, under People and devices,
-shown only for a library with storage. Pressing it starts a pairing, coven's *pairing code*, which lasts 30
+shown only for a library with storage, or from Add device in her menu, which
+on an iPhone opens the sheet over the library screen. Pressing it starts a pairing, coven's *pairing code*, which lasts 30
 minutes on her device's clock. The sheet tells her to scan or enter the code
 on the new device. The sheet shows the QR code and offers **Copy code** and
 **Share** (**Share…** on a Mac), which hand out the code to type. The sheet

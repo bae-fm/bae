@@ -8,6 +8,10 @@ struct IosLibraryScreenContainer: View {
     @Bindable
     var browse: LibraryBrowse
 
+    /// Add device, which the person's menu opens over the library screen.
+    @State
+    private var addDevice = AddDevicePairing()
+
     var body: some View {
         IosLibraryScreen(
             browse.view.title,
@@ -18,7 +22,7 @@ struct IosLibraryScreenContainer: View {
             IosMoreMenu {
                 LibraryMoreMenu(browse: browse)
             }
-            PersonPictureContainer()
+            PersonPictureContainer(addDevice: addDevice)
         } viewMenu: {
             Picker(selection: $browse.view) {
                 ForEach(LibraryView.allCases, id: \.self) { view in
@@ -48,6 +52,7 @@ struct IosLibraryScreenContainer: View {
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
+        .addDeviceSheet(addDevice)
     }
 }
 
@@ -121,18 +126,26 @@ private struct LibraryMoreMenu: View {
 }
 
 /// The person's picture at the end of the library screen's bar, or their
-/// initials while they have none, which opens the person's menu: Playlists
-/// and History.
+/// initials while they have none, which opens the person's menu: Add
+/// device, then Playlists and History.
 /// Nothing until the library reads who they are.
 private struct PersonPictureContainer: View {
+    let addDevice: AddDevicePairing
+
     @Environment(MembershipStore.self)
     private var membership
+    @Environment(Sync.self)
+    private var sync
     @Environment(\.openLibraryRoute)
     private var open
 
     var body: some View {
         if let profile = membership.selfProfile {
             IosPersonMenuButton(profile: profile) {
+                Button("Add device") {
+                    addDevice.open(sync: sync, store: membership)
+                }
+                Divider()
                 Button("Playlists") {
                     open(.playlists)
                 }
