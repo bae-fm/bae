@@ -156,6 +156,7 @@ extension PlaylistDetailSubscription: PulledSubscription {}
 extension LibraryNameSubscription: PulledSubscription {}
 extension RatingSystemsSubscription: PulledSubscription {}
 extension DeviceStorageSubscription: PulledSubscription {}
+extension UnmeteredOnlySubscription: PulledSubscription {}
 extension SetupStatesSubscription: PulledSubscription {}
 extension StorageSetupFinishingSubscription: PulledSubscription {}
 extension ListViewSubscription: PulledSubscription {}
