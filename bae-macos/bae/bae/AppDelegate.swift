@@ -1,52 +1,6 @@
 import AppKit
 import BaeKit
-import Synchronization
 import os.log
-
-#if DEBUG
-    /// The fixture a UI test names, which the first library this process opens
-    /// is written from: a later open finds the library already holding it.
-    final class UITestFixture: Sendable {
-        private let path: Mutex<String?>
-
-        init(path: String?) {
-            self.path = Mutex(path)
-        }
-
-        /// The fixture's path the first time it is asked for, then `nil`.
-        func take() -> String? {
-            path.withLock { path in
-                defer { path = nil }
-                return path
-            }
-        }
-    }
-#endif
-
-private func discoverInitialLibraries(
-    host: BridgeHost,
-    environment: [String: String]
-) async throws -> BridgeLibraryListing {
-    var listing = try await host.listLibraries()
-    #if DEBUG
-        if listing.libraries.isEmpty,
-            AppRuntime.createsLibraryForUITesting(environment: environment)
-        {
-            // Opened and closed so the fixture can be written into it when the
-            // launch opens it by id.
-            let created = try await host.createLibrary(
-                name: nil,
-                creatorName: "UI Test",
-                deviceName: "UI Test Mac",
-                setup: BridgeLibrarySetup(host: host)
-            )
-            let app = try created.open(restorePlayback: false)
-            try app.closeLibrary(closing: nil)
-            listing = try await host.listLibraries()
-        }
-    #endif
-    return listing
-}
 
 @MainActor
 @Observable
@@ -260,19 +214,32 @@ extension AppDelegate {
         SystemActions.copyToPasteboard(appService.libraryId)
     }
 
+    /// The device a UI test's launch that asks for a library stands for;
+    /// nil for any other launch.
+    private static var uiTestDevice: String? {
+        #if DEBUG
+            AppRuntime.createsLibraryForUITesting(
+                environment: baeAppProcessEnvironment
+            ) ? "UI Test Mac" : nil
+        #else
+            nil
+        #endif
+    }
+
     /// Discover this Mac's libraries and land on a screen, auto-opening one
     /// only when no earlier removal was left unfinished: the welcome screen
     /// shows that removal, with Retry when files remain to delete.
     func loadInitialState() {
         let host = requiredApplicationServices.host
         let removals = requiredApplicationServices.libraryRemovals
+        let uiTestDevice = Self.uiTestDevice
         Task {
             await removals.loadUnfinished()
             do {
                 show(
                     try await discoverInitialLibraries(
                         host: host,
-                        environment: baeAppProcessEnvironment
+                        uiTestDevice: uiTestDevice
                     )
                 )
             }

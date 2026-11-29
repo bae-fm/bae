@@ -1,57 +1,9 @@
 import BaeKit
 import Foundation
-import Synchronization
 import UIKit
 import os.log
 
 private let logger = Logger.bae("AppSessionHolder")
-
-#if DEBUG
-/// The fixture a UI test names, which the first library this process opens
-/// is written from: a later open finds the library already holding it.
-final class UITestFixture: Sendable {
-    private let path: Mutex<String?>
-
-    init(path: String?) {
-        self.path = Mutex(path)
-    }
-
-    /// The fixture's path the first time it is asked for, then `nil`.
-    func take() -> String? {
-        path.withLock { path in
-            defer { path = nil }
-            return path
-        }
-    }
-}
-#endif
-
-/// The libraries on this iPhone, and for a UI test's launch on a device with
-/// none, the library it creates first.
-private func discoverInitialLibraries(
-    host: BridgeHost,
-    environment: [String: String]
-) async throws -> BridgeLibraryListing {
-    var listing = try await host.listLibraries()
-    #if DEBUG
-    if listing.libraries.isEmpty,
-        AppRuntime.createsLibraryForUITesting(environment: environment)
-    {
-        // Opened and closed so the fixture can be written into it when the
-        // launch opens it by id.
-        let created = try await host.createLibrary(
-            name: nil,
-            creatorName: "UI Test",
-            deviceName: "UI Test iPhone",
-            setup: BridgeLibrarySetup(host: host)
-        )
-        let app = try created.open(restorePlayback: false)
-        try app.closeLibrary(closing: nil)
-        listing = try await host.listLibraries()
-    }
-    #endif
-    return listing
-}
 
 /// The app's one open library and what the app shows around it: at launch it
 /// lists this iPhone's libraries and opens the first that opens, and a switch
@@ -147,7 +99,7 @@ final class AppSessionHolder {
         do {
             listing = try await discoverInitialLibraries(
                 host: host,
-                environment: environment
+                uiTestDevice: uiTestDevice
             )
         }
         catch {
@@ -174,6 +126,17 @@ final class AppSessionHolder {
             open.libraryId != library.id
         else { return }
         self.open(libraryId: library.id)
+    }
+
+    /// The device a UI test's launch that asks for a library stands for;
+    /// nil for any other launch.
+    private var uiTestDevice: String? {
+        #if DEBUG
+        AppRuntime.createsLibraryForUITesting(environment: environment)
+            ? "UI Test iPhone" : nil
+        #else
+        nil
+        #endif
     }
 
     /// This iPhone's libraries, the active one first.
