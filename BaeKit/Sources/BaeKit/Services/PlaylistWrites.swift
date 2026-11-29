@@ -92,53 +92,51 @@ public struct PlaylistWrites: Sendable {
     }
 }
 
-#if os(macOS)
-    extension PlaylistWrites {
-        /// The writes through `handle`.
-        static func live(_ handle: any AppHandleProtocol) -> PlaylistWrites {
-            PlaylistWrites(
-                createOfPicked: {
-                    try await handle.createPlaylistOfPicked(
-                        name: $0,
-                        sharing: $1,
-                        trackIds: $2
-                    )
-                },
-                appendPicked: {
-                    try await handle.appendPickedToPlaylist(
-                        playlist: $0,
-                        trackIds: $1
-                    )
-                },
-                insertPicked: {
-                    try await handle.insertPickedIntoPlaylist(
-                        playlist: $0,
-                        trackIds: $1,
-                        place: $2
-                    )
-                },
-                edit: {
-                    try await handle.editPlaylist(
-                        id: $0,
-                        name: $1,
-                        sharing: $2
-                    )
-                },
-                removeEntry: {
-                    try await handle.removePlaylistEntry(
-                        playlist: $0,
-                        position: $1
-                    )
-                },
-                moveEntry: {
-                    try await handle.movePlaylistEntry(
-                        playlist: $0,
-                        position: $1,
-                        place: $2
-                    )
-                },
-                delete: { try await handle.deletePlaylist(id: $0) }
-            )
-        }
+extension PlaylistWrites {
+    /// The writes through `handle`.
+    static func live(_ handle: any AppHandleProtocol) -> PlaylistWrites {
+        PlaylistWrites(
+            createOfPicked: {
+                try await handle.createPlaylistOfPicked(
+                    name: $0,
+                    sharing: $1,
+                    trackIds: $2
+                )
+            },
+            appendPicked: {
+                try await handle.appendPickedToPlaylist(
+                    playlist: $0,
+                    trackIds: $1
+                )
+            },
+            insertPicked: {
+                try await handle.insertPickedIntoPlaylist(
+                    playlist: $0,
+                    trackIds: $1,
+                    place: $2
+                )
+            },
+            edit: {
+                try await handle.editPlaylist(
+                    id: $0,
+                    name: $1,
+                    sharing: $2
+                )
+            },
+            removeEntry: {
+                try await handle.removePlaylistEntry(
+                    playlist: $0,
+                    position: $1
+                )
+            },
+            moveEntry: {
+                try await handle.movePlaylistEntry(
+                    playlist: $0,
+                    position: $1,
+                    place: $2
+                )
+            },
+            delete: { try await handle.deletePlaylist(id: $0) }
+        )
     }
-#endif
+}

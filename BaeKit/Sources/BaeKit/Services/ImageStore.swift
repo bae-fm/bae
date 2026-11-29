@@ -244,62 +244,41 @@ public final class ImageStore: Sendable, Observable {
         self.decodeQueue = decodeQueue
     }
 
-    // The provider-art fetch is absent from the iOS bindings.
-    #if os(macOS)
-        public convenience init(handle: any AppHandleProtocol) {
-            self.init(
-                fetchLibraryImageBytes: {
-                    try await handle.fetchLibraryImageBytes(
-                        image: $0,
-                        pixels: $1
+    public convenience init(handle: any AppHandleProtocol) {
+        self.init(
+            fetchLibraryImageBytes: {
+                try await handle.fetchLibraryImageBytes(
+                    image: $0,
+                    pixels: $1
+                )
+            },
+            fetchReleaseImageBytes: {
+                try await handle.fetchReleaseImageBytes(
+                    releaseId: $0,
+                    source: $1,
+                    pixels: $2
+                )
+            },
+            fetchRemoteImage: Self.remoteImages(handle),
+            fetchPicture: Self.pictures(handle),
+            fetchAvatarBytes: {
+                try await handle.avatar(person: $0).map { Data($0) }
+            },
+            fetchPictureTiles: {
+                try await handle.pictureTiles(source: $0)
+            },
+            fetchPictureTile: {
+                Data(
+                    try await handle.pictureTile(
+                        source: $0,
+                        level: $1,
+                        x: $2,
+                        y: $3
                     )
-                },
-                fetchReleaseImageBytes: {
-                    try await handle.fetchReleaseImageBytes(
-                        releaseId: $0,
-                        source: $1,
-                        pixels: $2
-                    )
-                },
-                fetchRemoteImage: {
-                    guard
-                        let bytes = try await handle.fetchRemoteImageBytes(
-                            image: $0,
-                            pixels: $1
-                        )
-                    else {
-                        return nil
-                    }
-                    return Data(bytes)
-                },
-                fetchPicture: {
-                    Data(
-                        try await handle.picture(
-                            source: $0,
-                            pixels: $1,
-                            turn: $2
-                        )
-                    )
-                },
-                fetchAvatarBytes: {
-                    try await handle.avatar(person: $0).map { Data($0) }
-                },
-                fetchPictureTiles: {
-                    try await handle.pictureTiles(source: $0)
-                },
-                fetchPictureTile: {
-                    Data(
-                        try await handle.pictureTile(
-                            source: $0,
-                            level: $1,
-                            x: $2,
-                            y: $3
-                        )
-                    )
-                }
-            )
-        }
-    #endif
+                )
+            }
+        )
+    }
 
     #if DEBUG
         // periphery:ignore
@@ -832,4 +811,64 @@ final class DecodedImageCache: @unchecked Sendable {
         }
         return bytes
     }
+}
+
+extension ImageStore {
+    // Provider art and an import candidate's pictures are the desktop's: a
+    // phone's bindings hold neither fetch, and no phone screen draws either.
+    #if os(macOS)
+        /// Provider art's bytes, fetched through `handle`.
+        private static func remoteImages(
+            _ handle: any AppHandleProtocol
+        ) -> @Sendable (BridgeRemoteImageSet, UInt32) async throws -> Data? {
+            {
+                guard
+                    let bytes = try await handle.fetchRemoteImageBytes(
+                        image: $0,
+                        pixels: $1
+                    )
+                else {
+                    return nil
+                }
+                return Data(bytes)
+            }
+        }
+
+        /// An import candidate's picture's bytes, read through `handle`.
+        private static func pictures(
+            _ handle: any AppHandleProtocol
+        )
+            -> @Sendable (
+                BridgeCoverImageSource, UInt32, BridgePictureTurnSignal
+            )
+            async throws -> Data
+        {
+            {
+                Data(
+                    try await handle.picture(
+                        source: $0,
+                        pixels: $1,
+                        turn: $2
+                    )
+                )
+            }
+        }
+    #else
+        private static func remoteImages(
+            _: any AppHandleProtocol
+        ) -> @Sendable (BridgeRemoteImageSet, UInt32) async throws -> Data? {
+            { _, _ in throw ImageStoreUnavailable() }
+        }
+
+        private static func pictures(
+            _: any AppHandleProtocol
+        )
+            -> @Sendable (
+                BridgeCoverImageSource, UInt32, BridgePictureTurnSignal
+            )
+            async throws -> Data
+        {
+            { _, _, _ in throw ImageStoreUnavailable() }
+        }
+    #endif
 }
