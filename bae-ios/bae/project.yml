@@ -111,9 +111,10 @@ targets:
         # CODE_SIGN_ENTITLEMENTS comes from the xcconfig layer the feature set drives;
         # a setting here would override it. There is no bundled app icon.
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        # No -lsqlite3: the bridge bundles the SQLite coven checks it was
+        # built with, and the system's would answer the bridge's calls.
         OTHER_LDFLAGS:
           - -lz
-          - -lsqlite3
           - -framework Security
           - -framework SystemConfiguration
           - -framework CoreAudio
