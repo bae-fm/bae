@@ -90,7 +90,7 @@ extension ShotScene {
         let images = coverStore()
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
-            backing: (library, session),
+            backing: LibraryBacking(library: library, session: session),
             playbackStore: boardPlayback(),
             images: images,
             size: CGSize(width: 1200, height: 760)
@@ -176,7 +176,7 @@ extension ShotScene {
         playlistDetails: [String: BridgePlaylistDetail] = [:],
         history: [BridgeHistoryPlay] = [],
         historyPeople: [(id: String, name: String)] = []
-    ) -> (library: Library, session: LibraryBrowseSession) {
+    ) -> LibraryBacking {
         let albums = Array(listed.prefix(albumCount ?? listed.count))
         let library = Library(
             albumList: { _, _ in .fixed(albums, answers: UnansweredCount()) },
@@ -214,7 +214,9 @@ extension ShotScene {
                     answers: UnansweredCount(),
                     extra: boardHistoryMenu(historyPeople, person: person)
                 )
-            },
+            }
+        )
+        let storageReads = StorageReads(
             releaseFiles: {
                 .fixed(
                     releaseFiles,
@@ -227,7 +229,11 @@ extension ShotScene {
         if openAlbum {
             uiStore.selectAlbum(detail.album.id)
         }
-        return (library, session)
+        return LibraryBacking(
+            library: library,
+            storageReads: storageReads,
+            session: session
+        )
     }
 
     nonisolated private static func boardAlbumDetailRead(

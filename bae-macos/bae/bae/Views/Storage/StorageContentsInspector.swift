@@ -6,8 +6,8 @@ import SwiftUI
 /// Detail observation lives here so list rows depend only on their summary
 /// projection.
 struct StorageContentsInspector: View {
-    @Environment(Library.self)
-    private var library
+    @Environment(StorageReads.self)
+    private var storageReads
 
     let releaseId: String
 
@@ -112,7 +112,7 @@ struct StorageContentsInspector: View {
         let reader =
             reader
             ?? DetailReader(
-                open: library.storageInspector,
+                open: storageReads.storageInspector,
                 onValue: { _, value in
                     inspector = value
                     error = nil
@@ -139,7 +139,7 @@ struct StorageContentsInspector: View {
         let fileReader =
             fileReader
             ?? DetailReader(
-                open: library.storageFile,
+                open: storageReads.storageFile,
                 onValue: { _, value in selectedFile = value },
                 onError: { _, error in self.error = DisplayError(error) }
             )

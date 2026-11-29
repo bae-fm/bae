@@ -98,7 +98,7 @@ extension ShotScene {
     private static func personMenuLibrary(
         hasCloudHome: Bool,
         uiStore: UiStore,
-        backing: (library: Library, session: LibraryBrowseSession),
+        backing: LibraryBacking,
         images: ImageStore
     ) -> some View {
         ShotScenes.libraryWindow(

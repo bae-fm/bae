@@ -42,7 +42,9 @@ struct ReleaseStorageSheetTests {
                     setId: { _ in },
                     values: PulledValues(read: { try await delivered.next() })
                 )
-            },
+            }
+        )
+        let storageReads = StorageReads(
             releaseFiles: { .fixed([], answers: UnansweredCount()) }
         )
         let size = NSSize(width: 640, height: 600)
@@ -59,6 +61,7 @@ struct ReleaseStorageSheetTests {
                 onDone: {}
             )
             .environment(library)
+            .environment(storageReads)
             .environment(OutboxStore(uploadsPaused: false))
             .environment(DownloadStore())
             .environment(BugReports.recording())

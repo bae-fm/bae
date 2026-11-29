@@ -259,8 +259,7 @@ extension ShotScene {
                 content: { content() }
             )
             .frame(height: 600)
-            .environment(backing.library)
-            .environment(backing.session)
+            .libraryEnvironment(backing)
             .environment(uiStore)
         }
     }

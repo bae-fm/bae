@@ -54,7 +54,7 @@ extension ShotScene {
         let images = coverGalleryImages()
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
-            backing: (backing.library, backing.session),
+            backing: backing,
             playbackStore: boardPlayback(),
             images: images,
             history: history,

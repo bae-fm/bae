@@ -1,0 +1,51 @@
+#if os(macOS)
+    /// The desktop's live reads of a release's files: the Storage Manager
+    /// inspector's reads of a release and of one of its files, and the
+    /// Storage sheet's file table. A phone has neither screen, and its
+    /// bindings hold none of these reads.
+    public final class StorageReads: Sendable, Observable {
+        /// Open the Storage Manager inspector's live read of the release it
+        /// shows: its files beside their uploads and its entry in each
+        /// transfer queue, read in core.
+        public let storageInspector:
+            @Sendable () -> DetailQuery<BridgeStorageInspector>
+        /// Open the Storage Manager inspector's live read of one release
+        /// file, which the inspector's file details show. The caller sets the
+        /// file's id.
+        public let storageFile: @Sendable () -> DetailQuery<BridgeFile>
+        /// Open the Storage sheet's live read of a release's files, in the
+        /// order its file table sorts by, read in core.
+        public let releaseFiles: @Sendable () -> ReleaseFilesQuery
+
+        public init(
+            storageInspector:
+                @escaping @Sendable () -> DetailQuery<BridgeStorageInspector> =
+                {
+                    fatalError("Storage inspector reads are not installed")
+                },
+            storageFile: @escaping @Sendable () -> DetailQuery<BridgeFile> = {
+                fatalError("Storage file reads are not installed")
+            },
+            releaseFiles: @escaping @Sendable () -> ReleaseFilesQuery = {
+                fatalError("Release file reads are not installed")
+            }
+        ) {
+            self.storageInspector = storageInspector
+            self.storageFile = storageFile
+            self.releaseFiles = releaseFiles
+        }
+
+        /// The reads, through `handle`.
+        public convenience init(handle: any AppHandleProtocol) {
+            self.init(
+                storageInspector: {
+                    DetailQuery(handle.subscribeStorageInspector())
+                },
+                storageFile: { DetailQuery(handle.subscribeStorageFile()) },
+                releaseFiles: {
+                    ReleaseFilesQuery(handle.subscribeReleaseFiles())
+                }
+            )
+        }
+    }
+#endif

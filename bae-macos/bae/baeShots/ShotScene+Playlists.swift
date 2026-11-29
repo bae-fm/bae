@@ -177,7 +177,7 @@ extension ShotScene {
         let projections = LibraryProjectionStore(library: backing.library)
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
-            backing: (backing.library, backing.session),
+            backing: backing,
             playbackStore: boardPlayback(),
             images: images,
             projections: projections,

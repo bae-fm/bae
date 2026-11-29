@@ -447,8 +447,7 @@ extension PreviewData {
 
     /// A `Library` whose storage reads serve the fixture rows and nothing
     /// else — enough for `MacStorageWindow`'s own `rebuildList()` to
-    /// populate the table — and whose inspector shows each row's release
-    /// with its entry in `downloads`, `outputs` and `uploads`.
+    /// populate the table.
     /// The fixture's library, its reads answered off the main thread and
     /// counted in `answers`. The selection read answers a set of several
     /// releases with its entry in `selections`. With `loading`, the list
@@ -470,12 +469,6 @@ extension PreviewData {
             uniqueKeysWithValues: rows.map { row in
                 (row.id, storageReleaseDetail(for: row))
             }
-        )
-        let inspectors = storageInspectors(
-            rows: rows,
-            downloads: downloads,
-            outputs: outputs,
-            uploads: uploads
         )
         let queues =
             queues
@@ -505,7 +498,27 @@ extension PreviewData {
                     selections[ids] ?? storageSelection(ids, in: rows)
                 }
             },
-            storageQueues: { .fixed(queues) },
+            storageQueues: { .fixed(queues) }
+        )
+    }
+
+    /// The fixture's inspector reads, answered off the main thread and
+    /// counted in `answers`: each row's release with its entry in
+    /// `downloads`, `outputs` and `uploads`, and each of its files.
+    static func storageReads(
+        answers: UnansweredCount,
+        rows: [BridgeStorageRow] = storageRows,
+        downloads: [BridgeDownloadOp] = downloadOps,
+        outputs: [BridgeOutputOp] = outputOps,
+        uploads: [PreviewReleaseUpload] = defaultUploads
+    ) -> StorageReads {
+        let inspectors = storageInspectors(
+            rows: storageRows(rows, uploading: uploads),
+            downloads: downloads,
+            outputs: outputs,
+            uploads: uploads
+        )
+        return StorageReads(
             storageInspector: {
                 .fixed(answers: answers) { inspectors[$0] }
             },

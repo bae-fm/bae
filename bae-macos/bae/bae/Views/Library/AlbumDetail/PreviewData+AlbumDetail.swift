@@ -24,11 +24,16 @@
                         albumDetails.values.lazy.flatMap(\.releases)
                             .first { $0.id == id }
                     }
-                },
-                releaseFiles: {
-                    .fixed(previewReleaseFiles, answers: UnansweredCount())
                 }
             )
+        }
+
+        /// Reads whose Storage sheet file table answers with the shot
+        /// release's files.
+        static func albumDetailStorageReads() -> StorageReads {
+            StorageReads(releaseFiles: {
+                .fixed(previewReleaseFiles, answers: UnansweredCount())
+            })
         }
 
         static let previewReleaseAudioFormat = BridgeAudioFormat(
@@ -99,6 +104,7 @@
                 .environment(Playback.stub())
                 .environment(Queue.stub())
                 .environment(PreviewData.albumDetailLibrary())
+                .environment(PreviewData.albumDetailStorageReads())
                 .environment(
                     LibraryProjectionStore(
                         library: PreviewData.albumDetailLibrary()

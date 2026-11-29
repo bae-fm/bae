@@ -8,6 +8,8 @@ import SwiftUI
 struct ReleaseStorageSheet: View {
     @Environment(Library.self)
     private var library
+    @Environment(StorageReads.self)
+    private var storageReads
 
     let releaseId: String
     /// The album's title, which Unpin's alert names the release by.
@@ -194,7 +196,7 @@ struct ReleaseStorageSheet: View {
         let reader =
             reader
             ?? ReleaseFilesReader(
-                open: library.releaseFiles,
+                open: storageReads.releaseFiles,
                 onFiles: { read in
                     files = read ?? []
                     error = nil

@@ -55,6 +55,9 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     // MARK: - Desktop-only domain services
 
     private let previewAudio: PreviewAudio
+    /// The Storage Manager inspector's and the Storage sheet's reads of a
+    /// release's files.
+    private let storageReads: StorageReads
     private let releaseEditor: ReleaseEditor
     private let artistEditor: ArtistEditor
     private let importer: Importer
@@ -137,6 +140,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
             showError: { uiStore.showError($0) }
         )
         previewAudio = PreviewAudio(handle: appHandle)
+        storageReads = StorageReads(handle: appHandle)
         releaseEditor = ReleaseEditor(
             handle: appHandle,
             bugReporter: bugReports
@@ -257,6 +261,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
             .environment(ratingSystemsStore)
             .environment(deviceStorageStore)
             .environment(previewAudio)
+            .environment(storageReads)
             .environment(releaseEditor)
             .environment(artistEditor)
             .environment(importer)

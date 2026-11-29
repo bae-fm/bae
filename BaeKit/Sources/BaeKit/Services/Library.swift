@@ -107,18 +107,6 @@ public final class Library: Sendable, Observable {
             async throws -> [String]
     /// The transfer queues holding work, as the Storage Manager shows them.
     public let storageQueues: @Sendable () -> PulledValues<BridgeStorageQueues>
-    /// Open the Storage Manager inspector's live read of the release it
-    /// shows: its files beside their uploads and its entry in each transfer
-    /// queue, read in core.
-    public let storageInspector:
-        @Sendable () -> DetailQuery<BridgeStorageInspector>
-    /// Open the Storage Manager inspector's live read of one release file,
-    /// which the inspector's file details show. The caller sets the file's
-    /// id.
-    public let storageFile: @Sendable () -> DetailQuery<BridgeFile>
-    /// Open the Storage sheet's live read of a release's files, in the order
-    /// its file table sorts by, read in core.
-    public let releaseFiles: @Sendable () -> ReleaseFilesQuery
     public let resolveToTrackIds:
         @Sendable (_ ids: [String]) async throws -> [String]
     /// Whether the library page spans the window's full width instead of
@@ -244,16 +232,6 @@ public final class Library: Sendable, Observable {
             @escaping @Sendable () -> PulledValues<BridgeStorageQueues> = {
                 fatalError("Library storage queues are not installed")
             },
-        storageInspector:
-            @escaping @Sendable () -> DetailQuery<BridgeStorageInspector> = {
-                fatalError("Library storage inspector is not installed")
-            },
-        storageFile: @escaping @Sendable () -> DetailQuery<BridgeFile> = {
-            fatalError("Library storage file is not installed")
-        },
-        releaseFiles: @escaping @Sendable () -> ReleaseFilesQuery = {
-            fatalError("Library release files are not installed")
-        },
         resolveToTrackIds:
             @escaping @Sendable ([String]) async throws -> [String] = {
                 _ in throw StubError.notImplemented
@@ -297,9 +275,6 @@ public final class Library: Sendable, Observable {
         self.storageIdsBetween = storageIdsBetween
         self.storageIds = storageIds
         self.storageQueues = storageQueues
-        self.storageInspector = storageInspector
-        self.storageFile = storageFile
-        self.releaseFiles = releaseFiles
         self.resolveToTrackIds = resolveToTrackIds
         self.setLibraryFullWidth = setLibraryFullWidth
         self.playlistWrites = playlistWrites
@@ -317,8 +292,8 @@ public final class Library: Sendable, Observable {
 extension Library {
     // The desktop import surfaces reach the import service through `Importer`,
     // not here; this `handle`-wiring convenience initializer covers the reads
-    // every app's library makes. The Storage Manager inspector's and the
-    // release file table's reads are the desktop's alone.
+    // every app's library makes. The desktop's reads of a release's files are
+    // `StorageReads`.
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
             albumList: Self.albumList(handle),
@@ -359,9 +334,6 @@ extension Library {
             storageQueues: {
                 PulledValues(handle.subscribeStorageQueues())
             },
-            storageInspector: Self.storageInspector(handle),
-            storageFile: Self.storageFile(handle),
-            releaseFiles: Self.releaseFiles(handle),
             resolveToTrackIds: Self.resolveToTrackIds(handle),
             setLibraryFullWidth: {
                 try await handle.setLibraryFullWidth(enabled: $0)
@@ -717,51 +689,6 @@ extension Library {
         }
         return rows
     }
-
-    #if os(macOS)
-        /// The Storage Manager inspector's read of a release, through
-        /// `handle`.
-        private static func storageInspector(
-            _ handle: any AppHandleProtocol
-        ) -> @Sendable () -> DetailQuery<BridgeStorageInspector> {
-            { DetailQuery(handle.subscribeStorageInspector()) }
-        }
-
-        /// The Storage Manager inspector's read of one release file, through
-        /// `handle`.
-        private static func storageFile(
-            _ handle: any AppHandleProtocol
-        ) -> @Sendable () -> DetailQuery<BridgeFile> {
-            { DetailQuery(handle.subscribeStorageFile()) }
-        }
-
-        /// The Storage sheet's read of a release's files, through `handle`.
-        private static func releaseFiles(
-            _ handle: any AppHandleProtocol
-        ) -> @Sendable () -> ReleaseFilesQuery {
-            { ReleaseFilesQuery(handle.subscribeReleaseFiles()) }
-        }
-    #else
-        // A phone has no Storage Manager and no release file table: the
-        // bindings hold none of their reads, and no screen opens one.
-        private static func storageInspector(
-            _: any AppHandleProtocol
-        ) -> @Sendable () -> DetailQuery<BridgeStorageInspector> {
-            { preconditionFailure("a phone has no Storage Manager inspector") }
-        }
-
-        private static func storageFile(
-            _: any AppHandleProtocol
-        ) -> @Sendable () -> DetailQuery<BridgeFile> {
-            { preconditionFailure("a phone has no Storage Manager inspector") }
-        }
-
-        private static func releaseFiles(
-            _: any AppHandleProtocol
-        ) -> @Sendable () -> ReleaseFilesQuery {
-            { preconditionFailure("a phone has no release file table") }
-        }
-    #endif
 }
 
 extension KeyedDetailQuery

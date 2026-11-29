@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 struct StorageManagerPreviewFixture {
     let library: Library
+    let storageReads: StorageReads
     let storageManagerStore: StorageManagerStore
     let uiStore: UiStore
     let downloadStore: DownloadStore
@@ -45,6 +46,13 @@ struct StorageManagerPreviewFixture {
         )
         let uiStore = UiStore()
         self.library = library
+        storageReads = PreviewData.storageReads(
+            answers: answers,
+            rows: rows,
+            downloads: downloads,
+            outputs: outputs,
+            uploads: uploads
+        )
         self.storageManagerStore = StorageManagerStore(
             library: library,
             onError: { uiStore.showError($0) }
@@ -71,6 +79,7 @@ struct StorageManagerPreviewFixture {
     ) -> some View {
         view
             .environment(library)
+            .environment(storageReads)
             .environment(storageManagerStore)
             .environment(images)
             .environment(ReleaseEditor.stub())

@@ -409,7 +409,7 @@ extension LibraryView {
     @MainActor
     static func previewUnreadableBacking(
         uiStore: UiStore
-    ) -> (library: Library, session: LibraryBrowseSession) {
+    ) -> LibraryBacking {
         let library = Library(
             albumList: { _, _ in
                 .failing(
@@ -427,6 +427,6 @@ extension LibraryView {
             uiStore: uiStore
         )
         session.start()
-        return (library, session)
+        return LibraryBacking(library: library, session: session)
     }
 }

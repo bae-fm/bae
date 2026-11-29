@@ -7,6 +7,23 @@ import SwiftUI
 // `LibraryBrowseSession` that reads it, so the test drives the production
 // `LibraryView` body. The file also holds the playlists read of a library
 // with no playlists, which the shots' backings share.
+
+/// A shot's or test's library: its reads, the reads of a release's files,
+/// and the browse session over the library.
+struct LibraryBacking {
+    let library: Library
+    var storageReads = StorageReads()
+    let session: LibraryBrowseSession
+}
+
+extension View {
+    /// Install `backing`'s library, file reads and browse session.
+    func libraryEnvironment(_ backing: LibraryBacking) -> some View {
+        environment(backing.library)
+            .environment(backing.storageReads)
+            .environment(backing.session)
+    }
+}
 extension LibraryView {
     /// The playlists read of a library with none: the library window reads
     /// them whenever it opens, as the app's does.
@@ -31,7 +48,7 @@ extension LibraryView {
     @MainActor
     static func previewComposerBacking(
         uiStore: UiStore
-    ) -> (library: Library, session: LibraryBrowseSession) {
+    ) -> LibraryBacking {
         let composers = previewComposers()
         let works: [BridgeWorkSummary] = (0..<4)
             .map { (index: Int) -> BridgeWorkSummary in
@@ -76,7 +93,7 @@ extension LibraryView {
             uiStore: uiStore
         )
         session.selectComposer("composer-0")
-        return (library, session)
+        return LibraryBacking(library: library, session: session)
     }
 
     private static func previewComposers() -> [BridgeComposerSummary] {

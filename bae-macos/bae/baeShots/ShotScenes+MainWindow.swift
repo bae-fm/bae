@@ -17,7 +17,7 @@ extension ShotScenes {
     /// app's main window unless a shot lays out its own.
     static func libraryWindow(
         uiStore: UiStore,
-        backing: (library: Library, session: LibraryBrowseSession),
+        backing: LibraryBacking,
         playbackStore: PlaybackStore = PlaybackStore(),
         castStore: CastStore = CastStore(),
         importListSlot: ImportListSlot? = nil,
@@ -45,8 +45,7 @@ extension ShotScenes {
             window
             .layerEnvironment { content in
                 content
-                    .environment(backing.library)
-                    .environment(backing.session)
+                    .libraryEnvironment(backing)
                     .environment(
                         projections
                             ?? LibraryProjectionStore(library: backing.library)
