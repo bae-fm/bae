@@ -18,6 +18,10 @@ export type Scene = {
 };
 
 export type Step = (ms: number) => Promise<void>;
+
+// A time within 15% of `ms`, different on each call, so that a scene's waits
+// differ a little each time it plays.
+export const vary = (ms: number) => ms * (0.85 + Math.random() * 0.3);
 export type Tween = (ms: number, frame: (progress: number) => void) => Promise<void>;
 
 class Replaced extends Error {}

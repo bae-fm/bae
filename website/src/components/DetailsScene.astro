@@ -45,14 +45,20 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
   .dt-card{align-self:center;width:calc(100% - 16px);box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);padding:12px;display:flex;flex-direction:column;}
   .dt-head{display:flex;align-items:center;gap:14px;}
   .dt-art{position:relative;width:84px;height:84px;border-radius:10px;flex:none;overflow:hidden;background:linear-gradient(135deg,#3fb6a8,#2d6ec9);}
-  .dt-art > i{position:absolute;inset:0;opacity:0;transition:opacity .5s;}
+  /* Motion: a part arrives slower than it leaves. What leaves eases in and goes
+     quickly; what arrives eases out, settling the way a loaded image or a
+     revealed row settles, and the lines of a section follow one another. */
+  .details-scene{--dt-out:cubic-bezier(.22,1,.36,1);--dt-pop:cubic-bezier(.34,1.45,.64,1);}
+  .dt-art > i{position:absolute;inset:0;opacity:0;}
+  .dt-art-sk{transition:opacity .25s ease-in;}
+  .dt-art-img{transform:scale(1.08);transition:opacity .45s ease-out,transform .9s var(--dt-out);}
   /* The cover's skeleton pulses its color, since its opacity shows and hides it. */
   .dt-art-sk{background:var(--hairline);animation:dt-pulse-color 1.4s ease-in-out infinite;}
   /* Made-up artwork: a pale sun over a sea of glass bands. */
   .dt-art-img{background:radial-gradient(circle at 68% 34%,#fbefd0 0 13%,transparent 14%),repeating-linear-gradient(180deg,transparent 0 6px,rgba(255,255,255,.14) 6px 7px) 0 100%/100% 48% no-repeat,linear-gradient(180deg,#9cc3dd 0 52%,#2f5f8c 52% 100%);}
   .details-scene.dt-art-wait .dt-art-sk{opacity:1;}
   .details-scene.dt-art-on .dt-art-sk{opacity:0;}
-  .details-scene.dt-art-on .dt-art-img{opacity:1;}
+  .details-scene.dt-art-on .dt-art-img{opacity:1;transform:none;}
   .dt-ht{display:flex;flex-direction:column;gap:1px;min-width:0;}
   .dt-ht b{font-weight:600;font-size:17px;}
   .dt-ht > span{color:var(--text-secondary);}
@@ -63,18 +69,29 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
      skeleton, which the details replace in place. */
   /* The skeleton and the details share one grid cell, so the section is as
      tall as the taller of the two. */
-  .dt-sec{display:grid;max-height:0;overflow:hidden;opacity:0;transition:max-height .5s cubic-bezier(.2,.8,.25,1),opacity .35s;}
+  .dt-sec{display:grid;max-height:0;overflow:hidden;opacity:0;transition:max-height .6s var(--dt-out),opacity .3s ease-out .1s;}
   .dt-sec::before{content:"";grid-row:1;height:1px;margin-top:9px;background:var(--hairline);}
-  .dt-row{grid-row:2;grid-column:1;display:flex;align-items:center;gap:14px;min-width:0;padding-top:9px;transition:opacity .4s;}
-  .dt-on{opacity:0;}
+  .dt-row{grid-row:2;grid-column:1;display:flex;align-items:center;gap:14px;min-width:0;padding-top:9px;}
+  .dt-sk{transition:opacity .2s ease-in;}
+  /* The details rise into place as they fade in: the photo pops, and each line
+     after the first follows 70ms behind the one before. */
+  .dt-on .dt-photo,.dt-on .dt-who > *,.dt-on .dt-creds > *{opacity:0;transform:translateY(5px);transition:opacity .4s ease-out,transform .55s var(--dt-out);}
+  .dt-on .dt-photo{transform:scale(.85);transition:opacity .3s ease-out,transform .5s var(--dt-pop);}
+  .dt-on .dt-who > :nth-child(2),.dt-on .dt-creds > :nth-child(-n+2){transition-delay:.07s;}
+  .dt-on .dt-creds > :nth-child(n+3){transition-delay:.14s;}
+  .dt-on .dt-who > :nth-child(2){transition-delay:.14s;}
   .details-scene.dt-artist .dt-sec[data-sec="artist"],.details-scene.dt-credits .dt-sec[data-sec="credits"],.details-scene.dt-work .dt-sec[data-sec="work"]{max-height:64px;opacity:1;}
   .details-scene.dt-artist-on .dt-sec[data-sec="artist"] .dt-sk,.details-scene.dt-credits-on .dt-sec[data-sec="credits"] .dt-sk,.details-scene.dt-work-on .dt-sec[data-sec="work"] .dt-sk{opacity:0;}
-  .details-scene.dt-artist-on .dt-sec[data-sec="artist"] .dt-on,.details-scene.dt-credits-on .dt-sec[data-sec="credits"] .dt-on,.details-scene.dt-work-on .dt-sec[data-sec="work"] .dt-on{opacity:1;}
+  .details-scene.dt-artist-on .dt-sec[data-sec="artist"] .dt-on *,.details-scene.dt-credits-on .dt-sec[data-sec="credits"] .dt-on *,.details-scene.dt-work-on .dt-sec[data-sec="work"] .dt-on *{opacity:1;transform:none;}
   /* The photo is centered in a space as wide as the cover, so the artist's text
      starts where the album's does. */
   .dt-photo{width:36px;height:36px;margin:0 24px;border-radius:50%;flex:none;}
   .dt-pulse,.dt-skl{background:var(--hairline);animation:dt-pulse 1.4s ease-in-out infinite;}
   .dt-skl{display:block;height:9px;border-radius:4px;}
+  /* The skeleton's pieces pulse out of step with one another. */
+  .dt-skl:nth-child(2){animation-delay:-.35s;}
+  .dt-skl:nth-child(3){animation-delay:-.7s;}
+  .dt-skl:nth-child(4){animation-delay:-1.05s;}
   /* A made-up portrait: a face and shoulders on a soft background. */
   .dt-photo-img{background:radial-gradient(circle at 50% 38%,#e9c9b0 0 22%,transparent 23%),radial-gradient(circle at 50% 100%,#7a4a6a 0 46%,transparent 47%),linear-gradient(160deg,#d98aa8,#6a4fa8);}
   .dt-who{display:flex;flex-direction:column;gap:4px;min-width:0;}
@@ -99,7 +116,7 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
 </style>
 
 <script>
-  import { playScene } from '../lib/scene-player';
+  import { playScene, vary } from '../lib/scene-player';
 
   function run(root: HTMLElement) {
     const states = ['dt-art-wait', 'dt-art-on', 'dt-artist', 'dt-artist-on', 'dt-credits', 'dt-credits-on', 'dt-work', 'dt-work-on'];
@@ -112,16 +129,23 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
         root.classList.remove('dt-twinkle', ...states);
       },
       async play(step) {
-        // Each part opens pulsing while bae fetches it, then fills in.
-        const opens = ['dt-art-wait', 'dt-artist', 'dt-credits', 'dt-work'];
-        const fills = ['dt-art-on', 'dt-artist-on', 'dt-credits-on', 'dt-work-on'];
-        await step(900);
-        for (let i = 0; i < opens.length; i++) {
-          root.classList.add(opens[i]);
-          await step(1100);
-          root.classList.add(fills[i]);
+        // Each part opens pulsing while bae fetches it, then fills in. Each fetch
+        // takes its own time, a little different on each play, and the next part
+        // opens a moment after the last one fills in.
+        const parts: [string, string, number][] = [
+          ['dt-art-wait', 'dt-art-on', 1300],
+          ['dt-artist', 'dt-artist-on', 1000],
+          ['dt-credits', 'dt-credits-on', 800],
+          ['dt-work', 'dt-work-on', 1150],
+        ];
+        await step(vary(800));
+        for (const [open, fill, fetch] of parts) {
+          root.classList.add(open);
+          await step(vary(fetch));
+          root.classList.add(fill);
+          await step(vary(250));
         }
-        await step(400);
+        await step(vary(300));
         root.classList.add('dt-twinkle');
       },
     });
