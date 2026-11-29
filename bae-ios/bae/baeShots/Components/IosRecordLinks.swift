@@ -9,9 +9,9 @@ extension ShotScene {
             IosRecordLinks(
                 ["MusicBrainz", "Discogs", "Wikidata"]
                     .map { name in
-                        IosRecordLink(name: name, url: URL.homeDirectory.appending(path: name))
+                        IosRecordLink(name: name, address: "https://example.com/\(name)")
                     }
-            )
+            ) { _ in }
         }
     ]
 }

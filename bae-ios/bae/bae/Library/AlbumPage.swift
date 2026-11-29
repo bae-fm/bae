@@ -23,6 +23,12 @@ struct AlbumPage: View {
 
     @Environment(Playback.self)
     private var playback
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(BugReports.self)
+    private var bugReports
+    @Environment(\.openURL)
+    private var openURL
     @State
     private var showsGallery = false
     @State
@@ -56,7 +62,12 @@ struct AlbumPage: View {
                 }
             }
             if shown.hasRecords {
-                IosRecordLinks(recordLinks(shown.records))
+                IosRecordLinks(
+                    shown.records.map {
+                        IosRecordLink(name: bridgeCatalogName(catalog: $0.catalog), address: $0.url)
+                    },
+                    open: openRecord
+                )
             }
             if shown.showsTransferLines {
                 ReleaseTransferLines(release: shown)
@@ -112,17 +123,20 @@ struct AlbumPage: View {
         }
     }
 
-    /// Each catalog's name and page. Core gives each record its page's
-    /// address, so one that does not parse is a bug, which is logged and
-    /// left out.
-    private func recordLinks(_ records: [BridgeReleaseRecord]) -> [IosRecordLink] {
-        records.compactMap { record in
-            guard let url = URL(string: record.url) else {
-                logger.error("A record's page is not an address: \(record.url)")
-                return nil
-            }
-            return IosRecordLink(name: bridgeCatalogName(catalog: record.catalog), url: url)
+    /// Open a catalog's page in the browser. Core gives each record its
+    /// page's address, so one that does not parse is a bug: bae reports it
+    /// and shows it.
+    private func openRecord(_ record: IosRecordLink) {
+        guard let url = URL(string: record.address) else {
+            let bug = logger.reportBug(
+                operation: "open the \(record.name) page",
+                detail: "the record's page is not an address: \(record.address)",
+                to: bugReports
+            )
+            messages.show(bug)
+            return
         }
+        openURL(url)
     }
 }
 
