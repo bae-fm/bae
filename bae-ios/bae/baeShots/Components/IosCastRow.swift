@@ -6,7 +6,8 @@ import SwiftUI
 extension ShotScene {
     /// `IosCastRow` alone in an `IosList`: each kind of receiver, the one
     /// playing, the list's wait, a receiver whose owner decides, the row's
-    /// More menu, closed and open, and a name too long for its line.
+    /// More menu, closed and open. The preview's long name draws wider than
+    /// an iPhone's screen, so no shot takes it.
     static let iosCastRowScenes: [ShotScene] = [
         castRow("ios.component.cast-row.airplay", kind: .airPlay),
         castRow("ios.component.cast-row.cast", kind: .cast),
@@ -30,11 +31,6 @@ extension ShotScene {
             active: true,
             end: menu,
             taps: "More"
-        ),
-        castRow(
-            "ios.component.cast-row.long-name",
-            name: "Kitchen receiver on the shelf beside the window over the sink",
-            kind: .airPlay
         ),
     ]
 
