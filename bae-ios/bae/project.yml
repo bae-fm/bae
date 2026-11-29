@@ -138,6 +138,9 @@ targets:
     platform: iOS
     sources:
       - baeUITests
+      # The silent audio a fixture's playing album plays, shared with the
+      # Mac's UI tests.
+      - path: ../../BaeKit/UITestSupport
     dependencies:
       - target: bae
     settings:

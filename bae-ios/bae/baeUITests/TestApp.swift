@@ -2,10 +2,9 @@ import XCTest
 
 /// The state a UI test opens the app's library on, as bae-library's
 /// `LibraryFixture` reads it. The app writes it straight into the library's
-/// tables as it opens the library, before any of its services starts. A
-/// phone's fixture holds albums only, whose tracks play nothing.
-struct LibraryFixture: Encodable {
-    /// One album, as the grid lists it.
+/// tables as it opens the library, before any of its services starts.
+struct LibraryFixture {
+    /// One album, as the grid lists it. Its tracks play nothing.
     struct Album: Encodable {
         let title: String
         /// Who the album is credited to, in credit order.
@@ -13,9 +12,74 @@ struct LibraryFixture: Encodable {
         let tracks: [String]
     }
 
+    /// The album playback is on as the app opens, added after `albums`: one
+    /// WAV file of silent CD audio for each of `tracks`, which the launch
+    /// writes.
+    struct Playing {
+        let title: String
+        let artists: [String]
+        let tracks: [PlayingTrack]
+        /// The number of the track playback is on, from 1.
+        let track: Int
+        /// How far into that track playback is.
+        let positionMs: Int
+    }
+
+    /// One track of the playing album, and how long its file plays.
+    struct PlayingTrack {
+        let title: String
+        let seconds: Int
+    }
+
     /// The library's albums in the order they were added, so the last is
     /// newest.
     var albums: [Album] = []
+    var playing: Playing?
+
+    var isEmpty: Bool {
+        albums.isEmpty && playing == nil
+    }
+}
+
+/// A fixture as the app reads it, with the playing album's files at their
+/// paths.
+private struct EncodedFixture: Encodable {
+    struct Playing: Encodable {
+        let title: String
+        let artists: [String]
+        let trackFiles: [TrackFile]
+        let track: Int
+        let positionMs: Int
+    }
+
+    struct TrackFile: Encodable {
+        let title: String
+        let file: String
+    }
+
+    let albums: [LibraryFixture.Album]
+    let playing: Playing?
+
+    /// `fixture` with the playing album's track files written in `root`.
+    init(_ fixture: LibraryFixture, under root: URL) throws {
+        albums = fixture.albums
+        playing = try fixture.playing.map { playing in
+            Playing(
+                title: playing.title,
+                artists: playing.artists,
+                trackFiles: try playing.tracks.enumerated()
+                    .map { index, track in
+                        let file = root.appendingPathComponent(
+                            String(format: "%02d.wav", index + 1)
+                        )
+                        try silentCDAudio(seconds: track.seconds).write(to: file)
+                        return TrackFile(title: track.title, file: file.path)
+                    },
+                track: playing.track,
+                positionMs: playing.positionMs
+            )
+        }
+    }
 }
 
 extension XCTestCase {
@@ -41,9 +105,11 @@ extension XCTestCase {
         // failed, prints into the job log.
         let appLog = root.appendingPathComponent("app.log")
         app.launchEnvironment["BAE_UI_TESTING_LOG"] = appLog.path
-        if !library.albums.isEmpty {
+        if !library.isEmpty {
             let fixture = root.appendingPathComponent("library.json")
-            try JSONEncoder().encode(library).write(to: fixture)
+            let encoder = JSONEncoder()
+            encoder.keyEncodingStrategy = .convertToSnakeCase
+            try encoder.encode(EncodedFixture(library, under: root)).write(to: fixture)
             app.launchEnvironment["BAE_UI_TESTING_LIBRARY_FIXTURE"] = fixture.path
         }
         app.launch()
