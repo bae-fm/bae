@@ -72,3 +72,7 @@ impl BridgeOtherDevice {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "release_playability_tests.rs"]
+mod tests;
