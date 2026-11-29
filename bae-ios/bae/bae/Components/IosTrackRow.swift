@@ -6,13 +6,16 @@ struct IosTrackRowActions {
     let play: () -> Void
     let playNext: () -> Void
     let addToQueue: () -> Void
+    /// Opens the playlists the track can go into; nil while the person can
+    /// make no playlist.
+    var addToPlaylist: (() -> Void)?
 }
 
 /// One track of an album: its lead (the track's number, or on the current
 /// track the speaker while it plays and play while it is paused), its title,
 /// in the accent on the current track, over the artist when it differs from
-/// the album's and the work it records, its length, and More with Play next
-/// and Add to queue. A tap on the row plays from the track. A hairline runs
+/// the album's and the work it records, its length, and More with Play next,
+/// Add to queue and, while the person can make playlists, Add to playlist…. A tap on the row plays from the track. A hairline runs
 /// above the row from its text unless it is `first` in its run.
 struct IosTrackRow: View {
     private let position: String
@@ -82,6 +85,9 @@ struct IosTrackRow: View {
             Menu {
                 Button(action: actions.playNext) { Text("Play next") }
                 Button(action: actions.addToQueue) { Text("Add to queue") }
+                if let addToPlaylist = actions.addToPlaylist {
+                    Button(action: addToPlaylist) { Text("Add to playlist…") }
+                }
             } label: {
                 Image(systemName: "ellipsis")
                     .themeIcon(.medium)

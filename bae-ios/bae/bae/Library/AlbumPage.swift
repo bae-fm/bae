@@ -17,6 +17,9 @@ struct AlbumPage: View {
     let rating: BridgeAlbumRating
     /// Show the release `releaseId` names.
     let onPickRelease: (_ releaseId: String) -> Void
+    /// Open the playlists a track can go into; nil while the person can
+    /// make no playlist.
+    let onAddToPlaylist: ((_ trackId: String) -> Void)?
 
     @Environment(Playback.self)
     private var playback
@@ -64,7 +67,12 @@ struct AlbumPage: View {
                     IosListHeading(Text(verbatim: heading))
                 }
                 ForEach(Array(group.tracks.enumerated()), id: \.element.id) { index, track in
-                    AlbumTrackRowContainer(track: track, releaseId: shown.id, first: index == 0)
+                    AlbumTrackRowContainer(
+                        track: track,
+                        releaseId: shown.id,
+                        first: index == 0,
+                        onAddToPlaylist: onAddToPlaylist
+                    )
                 }
             }
             if !release.credits.isEmpty {
@@ -140,6 +148,7 @@ private struct AlbumTrackRowContainer: View {
     let track: Track
     let releaseId: String
     let first: Bool
+    let onAddToPlaylist: ((_ trackId: String) -> Void)?
 
     @Environment(Playback.self)
     private var playback
@@ -170,7 +179,8 @@ private struct AlbumTrackRowContainer: View {
                     }
                 },
                 playNext: { queue.addNext([track.id]) },
-                addToQueue: { queue.addToQueue([track.id]) }
+                addToQueue: { queue.addToQueue([track.id]) },
+                addToPlaylist: onAddToPlaylist.map { add in { add(track.id) } }
             )
         )
     }

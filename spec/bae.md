@@ -3676,8 +3676,9 @@ append takes the next number, and a move or an insert at a place renumbers
 every entry from 0.
 Playlists list by name, and profiles list by name too. A name a person gives
 a library, a profile, a playlist or another printed name of an artist is kept
-without its leading and trailing spaces, and a blank one is refused; a Create
-button stays off while the typed name is blank. A playlist made from a track holds that track from its first write, and
+without its leading and trailing spaces, and a blank one is refused; the
+button that makes or saves the name, *Create*, or *Done* on an iOS sheet,
+stays off while the typed name is blank. A playlist made from a track holds that track from its first write, and
 one made with a track the library lacks is not made. A playlist plays as a list
 of its tracks in its order (§7.1), from the entry picked, from the first, or
 shuffled; one with no entries plays nothing, and a picked entry the playlist
@@ -3736,7 +3737,9 @@ owner. The page shows its tracks in order with their credit lines and albums.
 Tapping a track plays from it. If someone deletes the playlist while it is
 open, the page says it is no longer in the library.
 bae opens the New playlist and Edit playlist dialogs with the keyboard closed.
-The person taps *Name* to open the keyboard.
+The person taps *Name* to open the keyboard. On iOS they are sheets with
+*Cancel* and *Done*, as iOS sheets name their action, and *Done* stays off
+while the write runs too; a failure keeps the sheet open with its error.
 
 On macOS a track's menu offers *Add to playlist* when the person can make
 playlists: a submenu of their own playlists by name, which adds the track to the
@@ -3759,10 +3762,11 @@ owner's rows, each a move of one place, except *Move up* on the first entry and
 page draws the entries as stored, so a write that fails
 puts the row back.
 
-On Android a track's menu, on an album's page and on a playlist's, offers *Add
-to playlist…* when the person can make playlists: a sheet of their own playlists
-under *New playlist…*, which adds the track to the end of the one chosen or
-makes a new one holding it.
+On Android and iOS a track's menu, on an album's page and on a playlist's,
+offers *Add to playlist…* when the person can make playlists: a sheet of their
+own playlists under *New playlist…*, which adds the track to the end of the one
+chosen or makes a new one holding it. The sheet shows a spinner while it reads
+the playlists, and why with Retry when the read fails.
 
 Ben adds a track to his party playlist, which holds seven entries: the new
 entry takes position 7. He drags it to the top: the move names the entry and

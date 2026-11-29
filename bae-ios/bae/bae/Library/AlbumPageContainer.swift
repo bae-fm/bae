@@ -5,7 +5,9 @@ import os.log
 private let logger = Logger.bae("AlbumPageContainer")
 
 /// An album's page: the release the person picked, else the primary
-/// release, read live, with the album's More menu in the bar.
+/// release, read live, with the album's More menu in the bar, and the
+/// person's playlists, which say whether a track's menu offers Add to
+/// playlist….
 struct AlbumPageContainer: View {
     let albumId: String
     let back: Text
@@ -21,13 +23,17 @@ struct AlbumPageContainer: View {
             id: BridgeAlbumDetailRequest(albumId: albumId, chosenReleaseId: chosenReleaseId),
             open: library.albumDetail
         ) { state, retry in
-            AlbumScreen(
-                albumId: albumId,
-                back: back,
-                state: state,
-                retry: retry,
-                onPickRelease: { chosenReleaseId = $0 }
-            )
+            LiveReadContainer(open: library.playlists) { playlists, retryPlaylists in
+                AlbumScreen(
+                    albumId: albumId,
+                    back: back,
+                    state: state,
+                    retry: retry,
+                    playlists: playlists,
+                    retryPlaylists: retryPlaylists,
+                    onPickRelease: { chosenReleaseId = $0 }
+                )
+            }
         }
     }
 }
@@ -42,6 +48,8 @@ private struct AlbumScreen: View {
     let back: Text
     let state: DetailReadState<BridgeAlbumDetail>
     let retry: () -> Void
+    let playlists: LiveReadState<BridgePlaylistListing>
+    let retryPlaylists: () -> Void
     let onPickRelease: (String) -> Void
 
     @Environment(Library.self)
@@ -68,6 +76,9 @@ private struct AlbumScreen: View {
     /// Whether an unpin runs, which takes Unpin from the menu.
     @State
     private var unpinning = false
+    /// The track whose Add to playlist sheet shows.
+    @State
+    private var adding: String?
 
     var body: some View {
         IosDetailScreen(back: back) {
@@ -106,12 +117,23 @@ private struct AlbumScreen: View {
                 AlbumPage(
                     detail: detail,
                     rating: shownRating(detail.rating),
-                    onPickRelease: onPickRelease
+                    onPickRelease: onPickRelease,
+                    onAddToPlaylist: canCreatePlaylists ? { adding = $0 } : nil
                 )
             }
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
+        .sheet(
+            item: Binding(
+                get: {
+                    adding.map {
+                        AddToPlaylistSheet(trackId: $0, playlists: playlists, retry: retryPlaylists)
+                    }
+                },
+                set: { if $0 == nil { adding = nil } }
+            )
+        ) { $0 }
         .confirmationDialog(
             Text("Delete this album?"),
             isPresented: $asksToDelete,
@@ -142,6 +164,13 @@ private struct AlbumScreen: View {
                 "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
             )
         }
+    }
+
+    /// Whether the person can make playlists, so a track's menu offers Add
+    /// to playlist….
+    private var canCreatePlaylists: Bool {
+        if case .read(let listing) = playlists { return listing.canCreate }
+        return false
     }
 
     /// The album's rating, with a heart the person chose in place of the
