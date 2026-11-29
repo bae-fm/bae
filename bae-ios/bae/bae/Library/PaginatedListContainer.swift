@@ -2,8 +2,11 @@ import BaeKit
 import SwiftUI
 
 /// Opens the list `open` makes while the view shows, opens it again on each
-/// new `key`, such as a new sort, and cancels it when the view goes; draws
-/// the list with `content` once it is open.
+/// new `key`, such as a new sort or a new search, and cancels it when the
+/// view goes; draws the list with `content` once it is open. The first list
+/// draws as it opens. A later one replaces the list drawn only once its rows
+/// and count answer, or its read fails, so the screen keeps the last rows
+/// while the new ones load.
 struct PaginatedListContainer<
     Row: Identifiable & Sendable & Equatable,
     Key: Hashable,
@@ -13,6 +16,7 @@ struct PaginatedListContainer<
     private let open: () -> PaginatedList<Row>
     private let content: (PaginatedList<Row>) -> Content
 
+    /// The list drawn.
     @State
     private var list: PaginatedList<Row>?
 
@@ -38,10 +42,22 @@ struct PaginatedListContainer<
         }
         .task(id: key) {
             let opened = open()
-            list = opened
+            if list == nil { list = opened }
             await opened.loadInitial()
+            await opened.waitForCount()
+            if !Task.isCancelled, list !== opened {
+                list?.cancel()
+                list = opened
+            }
             await Task.untilCancelled()
-            opened.cancel()
+            // A list a newer key replaced before it answered never drew; the
+            // list drawn stays until the newer one replaces it, or the view
+            // goes.
+            if list !== opened { opened.cancel() }
+        }
+        .onDisappear {
+            list?.cancel()
+            list = nil
         }
     }
 }

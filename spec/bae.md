@@ -590,7 +590,8 @@ photo picker, **Remove picture** while there is a picture, and the name;
 it shows "Could not read that picture." and the picture stays as it was.
 Merge artist opens a screen on Android and a sheet on
 iOS whose field finds the other artist among every artist but the page's own,
-each with its album count. Picking one asks which of the two names the merged
+each with its album count. While the field finds anew, the screen keeps
+showing the artists it found last until the new ones arrive. Picking one asks which of the two names the merged
 artist keeps: on Android a dialog with the page's own name chosen first and
 **Merge**, on iOS an alert with a **Keep** button for each name, the page's
 own preferred. The page then shows the merged artist. When an edit
