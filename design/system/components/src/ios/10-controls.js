@@ -172,10 +172,11 @@
     if (props.left != null) style.left = Number(props.left); else style.right = Number(props.right != null ? props.right : 16);
     return h('div', { className: 'bae-i-menu', role: 'menu', style: style }, props.children);
   }
-  // One line of an IosMenu: its words and, at its end, an SF Symbol (`icon`); `destructive` in red, `check` with a checkmark before the words, `divider` a thicker line between groups.
+  // One line of an IosMenu: its words and, at its end, an SF Symbol (`icon`); `destructive` in red, `check` with a checkmark before the words, `divider` a thicker line between groups, `heading` the small title of the group under it (Sort by), `pressed` the fill under the line a finger presses.
   function IosMenuItem(props) {
     if (props.divider) return h('div', { className: 'bae-i-menu-divider', role: 'separator' });
-    return h('div', { className: cx('bae-i-menu-item', props.destructive && 'bae-i-menu-item-destructive'), role: 'menuitem' },
+    if (props.heading) return h('div', { className: 'bae-i-menu-heading' }, props.children);
+    return h('div', { className: cx('bae-i-menu-item', props.destructive && 'bae-i-menu-item-destructive', props.pressed && 'bae-i-menu-item-pressed'), role: 'menuitem' },
       props.check != null ? h('span', { className: 'bae-i-menu-check', style: { opacity: props.check ? 1 : 0 } }, iosGlyph('checkmark', 'icon-medium')) : null,
       h('span', { className: 'bae-i-menu-words' }, props.children),
       props.icon ? h('span', { className: 'bae-i-menu-icon' }, iosGlyph(props.icon, 'icon-medium')) : null);

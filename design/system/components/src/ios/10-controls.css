@@ -130,6 +130,8 @@
 /* A pull-down menu: 250 points wide, its items 44 points tall in body text, the symbol at the end. */
 .bae-i-menu { z-index: 5; width: max-content; padding: var(--space-compact) 0; border-radius: var(--radius-panel); background: var(--elevated); box-shadow: 0 8px 32px var(--shadow); }
 .bae-i-menu-item { min-height: 44px; display: flex; align-items: center; gap: var(--space-section); padding: 0 var(--space-edge); color: var(--text-primary); }
+.bae-i-menu-item-pressed { background: var(--tile); }
+.bae-i-menu-heading { padding: var(--space-related) var(--space-edge) var(--space-compact); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-menu-item-destructive { color: var(--danger); }
 .bae-i-menu-words { flex: 1; min-width: 0; }
 .bae-i-menu-check, .bae-i-menu-icon { flex: none; display: flex; }

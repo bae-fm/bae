@@ -1,0 +1,5 @@
+# IosAlbumGrid
+
+The albums in two columns, 16 points apart and 16 points in from the screen's edges.
+
+**In the code:** iOS: none yet.

@@ -2,3 +2,7 @@
 .bae-i-qrscan { background: var(--backdrop); }
 .bae-i-qrscan-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-edge); padding: var(--space-page) var(--space-page) calc(var(--space-page) + var(--space-section)); }
 .bae-i-qrscan-words { padding: var(--space-related) var(--space-group); border-radius: var(--radius-control); background: var(--scrim); color: var(--on-fill); text-align: center; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+
+/* An artist's other names: 16 points in, in secondary text, the label over the names. */
+.bae-i-othernames { padding: var(--space-compact) var(--space-edge) var(--space-related); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-othernames-head { color: var(--text-tertiary); }

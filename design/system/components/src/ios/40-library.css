@@ -1,0 +1,62 @@
+/* The mini player: 8 points in from the screen's edges and above the home indicator, rounded on the elevated fill, the cover beside the title and artist, play and next at its end, and the played part of the track as a line along its foot. */
+.bae-i-npbar { position: relative; flex: none; margin: 0 var(--space-related) var(--space-related); border-radius: var(--radius-panel); background: var(--elevated); box-shadow: 0 8px 32px var(--shadow); overflow: hidden; }
+.bae-i-np-row { display: flex; align-items: center; gap: var(--space-related); padding: var(--space-related); }
+.bae-i-np-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.bae-i-np-error { min-height: var(--size-bar-artwork-ios); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); padding-left: var(--space-related); }
+.bae-i-np-text { min-width: 0; }
+.bae-i-np-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-i-np-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-np-btn { flex: none; width: var(--size-hit-target-ios); height: var(--size-hit-target-ios); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: none; color: var(--text-primary); cursor: pointer; }
+.bae-i-np-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--hairline); }
+.bae-i-np-played { height: 100%; background: var(--accent); }
+
+/* A bar's icon button: the glyph in the accent, in a 44-point box. */
+.bae-i-barbtn { flex: none; min-width: var(--size-hit-target-ios); height: var(--size-hit-target-ios); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: none; color: var(--accent); cursor: pointer; }
+.bae-i-barbtn.bae-muted { color: var(--text-secondary); }
+
+/* The library's title, large under the bar or inline in it, with the chevron of the view menu after the words; the search field under it, on the control's fill. */
+.bae-i-libtitle { display: flex; align-items: center; gap: var(--space-compact); border: 0; background: none; color: var(--text-primary); cursor: pointer; }
+.bae-i-libtitle-large { align-self: flex-start; padding: 0 var(--space-edge) var(--space-related); font: var(--type-display-ios-weight) var(--type-display-ios-size)/var(--type-display-ios-line-height) var(--font-sans); }
+.bae-i-libtitle-inline { position: absolute; left: 50%; transform: translateX(-50%); padding: 0; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-libtitle-chevron { color: var(--text-secondary); }
+.bae-i-searchfield { display: flex; align-items: center; gap: var(--space-compact); height: 36px; margin: 0 var(--space-edge) var(--space-related); padding: 0 var(--space-related); border-radius: var(--radius-control); background: var(--tile); color: var(--text-tertiary); white-space: nowrap; overflow: hidden; }
+.bae-i-searchfield > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bae-i-libbody { position: relative; }
+
+/* The album grid: two columns 16 points apart and 16 points in from the screen's edges; a tile's cover over its title and line in the detail size. */
+.bae-i-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-section) var(--space-edge); padding: var(--space-related) var(--space-edge); }
+.bae-i-tile { min-width: 0; display: flex; flex-direction: column; text-align: start; }
+.bae-i-tile .bae-art { margin-bottom: var(--space-compact); }
+.bae-i-tile-title, .bae-i-tile-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-tile-line { color: var(--text-secondary); }
+.bae-i-artisthead { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-group); }
+.bae-i-artisthead-pinned { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-group); margin: calc(-1 * var(--space-related)) calc(-1 * var(--space-edge)) 0; padding: var(--space-related) var(--space-edge); background: var(--background); box-shadow: inset 0 -1px 0 var(--hairline); }
+.bae-i-artisthead-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-artisthead-count { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+
+/* A track row: the lead column, the title over its second line, the length and More, with a hairline between rows from the title's edge. */
+.bae-i-track { position: relative; display: flex; align-items: center; gap: var(--space-related); min-height: var(--size-hit-target-ios); padding: 0 0 0 var(--space-edge); }
+.bae-i-track + .bae-i-track::before, .sc-host-x:has(> .bae-i-track) + .sc-host-x > .bae-i-track::before { content: ""; position: absolute; top: 0; left: calc(var(--space-edge) + var(--size-lead-ios) + var(--space-related)); right: 0; height: 1px; background: var(--hairline); }
+.bae-i-track-lead { flex: none; width: var(--size-lead-ios); display: flex; justify-content: center; }
+.bae-i-track-pos { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.bae-i-track-text { flex: 1; min-width: 0; padding: var(--space-field-inset) 0; }
+.bae-i-track-title, .bae-i-track-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-i-track-sub { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-track-time { flex: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+
+/* The album's head: the cover beside the column of the title, the artist and the facts, the actions at the column's foot, aligned to its start. */
+.bae-i-albumhead { display: flex; align-items: flex-start; gap: var(--space-edge); padding: var(--space-related) var(--space-edge) var(--space-section); }
+.bae-i-albumhead-text { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
+.bae-i-albumhead-gap { margin-top: var(--space-line); }
+.bae-i-albumhead-title { font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
+.bae-i-albumhead-artist { color: var(--text-secondary); }
+.bae-i-albumhead-fact { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-albumhead-release { color: var(--text-tertiary); }
+.bae-i-albumhead-mark { display: inline-flex; vertical-align: middle; }
+.bae-i-albumhead-actions { display: flex; align-items: center; gap: var(--space-related); margin-top: auto; padding-top: var(--space-compact); }
+.bae-i-albumhead-unplayable { color: var(--text-secondary); }
+
+/* A screen with nothing to show: its sentence centred in the space in secondary text, its actions under it. */
+.bae-i-cu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-page); text-align: center; }
+.bae-i-cu-title { color: var(--text-secondary); }
+.bae-i-cu-actions { display: flex; gap: var(--space-related); margin-top: var(--space-group); }

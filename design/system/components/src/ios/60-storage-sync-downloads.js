@@ -16,3 +16,34 @@
     var buttons = primary || secondary ? h('div', { key: 'b', className: 'bae-i-notice-below' }, secondary, primary) : null;
     return NoticeBox(tone, props.icon, h('div', { className: 'bae-i-notice' }, h('div', { className: 'bae-i-notice-top' }, words, dismiss), buttons), { platform: 'bae-i-notice-box', quiet: props.quiet, ios: true });
   }
+
+  // An error's details, as MacErrorDetails on iOS: the chain of causes in mono on a panel, with Copy at its corner.
+  function IosErrorDetails(props) {
+    return h('div', { className: 'bae-errdis-panel bae-errdis-panel-ios' }, h('div', { className: 'bae-errdis-chain' }, props.details),
+      h('span', { className: 'bae-errdis-copy' }, h('button', { type: 'button', className: 'bae-i-barbtn bae-muted', 'aria-label': 'Copy details' }, iosGlyph('copy', 'icon-small'))));
+  }
+
+  // A transfer in the Activity sheet: `label` and `count` over a bar filled to `progress` (none: a moving bar). `pausable` ends the line in Pause, or Resume while `paused`; `opens`: the row opens a screen when tapped, with a chevron.
+  function IosTransferLine(props) {
+    return h('div', { className: 'bae-i-xfer', role: props.opens ? 'button' : null },
+      h('div', { className: 'bae-i-xfer-line' }, h('span', { className: 'bae-i-xfer-label' }, props.label), props.count ? h('span', { className: 'bae-i-xfer-count' }, props.count) : null,
+        props.pausable ? h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': props.paused ? 'Resume' : 'Pause' }, iosGlyph(props.paused ? 'play' : 'pause', 'icon-medium')) : null,
+        props.opens ? h('span', { className: 'bae-i-row-chevron', 'aria-hidden': true }, iosGlyph('forward', 'icon-small')) : null),
+      h(IosProgress, { name: props.label, value: props.progress }));
+  }
+
+  // What the Activity sheet shows, under its bar: Needs attention, with the caller's notices (the children), bae couldn't read sync's status (`error`), and sync's own problem with Open sync settings (`attention`); then Transfers, syncing, uploading and pinning, each a line with its bar, the pinning line opening the Pinning screen; or Everything is up to date.
+  function IosActivity(props) {
+    var problems = kids(props.children).concat([
+      props.error ? h(IosNotice, { key: 'e', quiet: true, dismiss: true, tone: 'danger', title: props.error }) : null,
+      props.attention ? h(IosNotice, { key: 'f', quiet: true, dismiss: true, tone: 'warning', title: props.attention, action: 'Open sync settings' }) : null].filter(Boolean));
+    var xfers = [
+      props.syncing ? h(IosTransferLine, { key: 's', label: 'Syncing changes' }) : null,
+      props.uploads ? h(IosTransferLine, { key: 'u', label: 'Uploading', count: props.uploadsWait || props.uploads, progress: props.uploadProgress != null ? props.uploadProgress : 0.4 }) : null,
+      props.pins ? h(IosTransferLine, { key: 'p', label: 'Pinning', count: props.downloadsWait || props.pins, progress: props.pinProgress != null ? props.pinProgress : 0.3, opens: true, pausable: props.downloadsWait != null, paused: props.downloadsWait === 'Paused' }) : null].filter(Boolean);
+    function cells(items) { return items.map(function (c, i) { return h('div', { key: i, className: 'bae-i-act-cell' }, c); }); }
+    return h('div', { className: 'bae-i-act' },
+      problems.length ? h(IosSection, { title: 'Needs attention' }, h(IosList, null, cells(problems))) : null,
+      xfers.length ? h(IosSection, { title: 'Transfers' }, h(IosList, null, cells(xfers))) : null,
+      !problems.length && !xfers.length ? h(IosContentUnavailable, { title: 'Everything is up to date.' }) : null);
+  }

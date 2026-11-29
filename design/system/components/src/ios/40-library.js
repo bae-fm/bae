@@ -1,0 +1,133 @@
+  // ---- iOS library ----
+  // The playing track in a bar that floats over the foot of a library screen, as an iPhone's mini player does: its cover, title and artist, which open the full player, then play or pause and next, and a line along its foot filled as far as the track has played. The full player holds previous, Play on…, the queue and repeat. `error` stands in the track's place when bae could not read what plays; `waiting` turns a spinner in play's place while the track waits on storage.
+  function IosNowPlayingBar(props) {
+    if (!props.title && !props.error) return null;
+    var total = seconds(props.duration), played = total ? Math.min(1, seconds(props.elapsed) / total) : 0;
+    return h('div', { className: 'bae-i-npbar' },
+      h('div', { className: 'bae-i-np-row' },
+        props.error ? h('div', { className: 'bae-i-np-info bae-i-np-error' }, props.error)
+          : h('button', { type: 'button', className: 'bae-i-np-info', 'aria-label': props.artist ? 'Now playing, ' + props.title + ' by ' + props.artist : props.title },
+            h(Artwork, { title: props.album || props.title, size: 'size-bar-artwork-ios', radius: 'radius-artwork', missing: props.noCover }),
+            h('div', { className: 'bae-i-np-text', 'aria-hidden': true }, h('div', { className: 'bae-i-np-title' }, props.title), h('div', { className: 'bae-i-np-sub' }, props.artist))),
+        h('button', { type: 'button', className: 'bae-i-np-btn', 'aria-label': props.playing || props.waiting ? 'Pause' : 'Play' },
+          props.waiting ? h(IosSpinner) : iosGlyph(props.playing ? 'pause' : 'play', 'icon-large')),
+        h('button', { type: 'button', className: 'bae-i-np-btn', 'aria-label': 'Next' }, iosGlyph('next', 'icon-large'))),
+      props.error ? null : h('div', { className: 'bae-i-np-line', 'aria-hidden': true }, h('div', { className: 'bae-i-np-played', style: { width: (played * 100) + '%' } })));
+  }
+
+  // The Activity button in a library screen's bar, by what the sync queue does (`state`): moving turns a spinner, attention shows the warning mark, and paused shows pause. With nothing moving or held there is no button.
+  function IosActivityButton(props) {
+    if (props.state === 'moving') return h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Activity' }, h(IosSpinner));
+    if (props.state === 'attention') return h('button', { type: 'button', className: 'bae-i-barbtn bae-tone-warning', 'aria-label': 'Activity' }, h(StatusGlyph, { tone: 'warning', set: 'mac', size: tokenPoints('icon-large-ios'), weight: 'semibold' }));
+    if (props.state === 'paused') return h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Activity' }, iosGlyph('pause', 'icon-large'));
+    return null;
+  }
+
+  // Menus, alerts and sheets among a library screen's children draw over the whole screen.
+  function iosLibraryOverlays(children) {
+    var content = [], over = [];
+    kids(children).forEach(function (c) {
+      var t = inner(c) && inner(c).type;
+      (t === IosAlert || t === IosSheet || t === IosConfirmationDialog || t === IosMenu ? over : content).push(c);
+    });
+    return { content: content, over: over };
+  }
+
+  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search field under it; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field.
+  function IosLibraryScreen(props) {
+    var split = iosLibraryOverlays(props.children);
+    var collapsed = !!props.collapsed;
+    var title = h('button', { type: 'button', 'aria-haspopup': 'menu', className: cx('bae-i-libtitle', collapsed ? 'bae-i-libtitle-inline' : 'bae-i-libtitle-large') },
+      h('span', null, props.view || 'Albums'), iosGlyph('down', 'icon-small', { className: 'bae-i-libtitle-chevron' }));
+    return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
+      iosStatusBar(),
+      h('header', { className: 'bae-i-navbar' },
+        h('div', { className: 'bae-i-navbar-row' },
+          h('span', { className: 'bae-i-navbar-spacer' }),
+          collapsed ? title : null,
+          h('span', { className: 'bae-i-navbar-trailing' },
+            h(IosActivityButton, { state: props.sync }),
+            h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'More' }, iosGlyph('ellipsis', 'icon-large')),
+            h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'Your menu' }, h(Avatar, { name: props.avatar || 'Ana', image: props.avatarImage, size: 32 })))),
+        collapsed ? null : title,
+        collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'search' }, iosGlyph('search', 'icon-medium'), h('span', null, 'Search albums, tracks, composers, and works'))),
+      h('main', { className: 'bae-i-main bae-i-libbody' }, split.content),
+      h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, error: props.barError }),
+      h('div', { className: 'bae-i-home', 'aria-hidden': true }),
+      split.over.length ? split.over : null);
+  }
+
+  // A page about one thing, opened from the library: the bar with the back button, named by the screen it goes back to (`back`, Albums unless given), and More when the page has a menu (`menu`); the page's content; and the mini player over the foot. `keyboard` draws the keyboard up, with no mini player.
+  function IosDetailScreen(props) {
+    var split = iosLibraryOverlays(props.children);
+    var more = props.menu ? h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': props.menuLabel || 'More' }, iosGlyph('ellipsis', 'icon-large')) : null;
+    if (props.keyboard) return h(IosScreen, { back: props.back || 'Albums', trailing: more, keyboard: true, width: props.width, height: props.height }, props.children);
+    return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
+      iosStatusBar(),
+      h(IosNavBar, { back: props.back || 'Albums', title: props.title, trailing: more }),
+      h('main', { className: 'bae-i-main bae-i-libbody' }, split.content),
+      h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, error: props.barError }),
+      h('div', { className: 'bae-i-home', 'aria-hidden': true }),
+      split.over.length ? split.over : null);
+  }
+
+  // The albums in two columns, 16 points in from the screen's edges.
+  function IosAlbumGrid(props) {
+    return h('div', { className: 'bae-i-grid' }, props.children);
+  }
+
+  // An album's tile: one button that opens the album, its cover over its title and line. `unplayable`: only another device holds the album's files, so its cover and words show dimmed; the tile still opens the album.
+  function IosAlbumTile(props) {
+    return h('button', { type: 'button', className: cx('bae-plainbtn', 'bae-i-tile', props.unplayable && 'bae-tile-unplayable') },
+      h(Artwork, { title: props.title, missing: props.noCover, radius: 'radius-cover', dimmed: props.unplayable }),
+      h('div', { className: 'bae-i-tile-title' }, props.title),
+      h('div', { className: 'bae-i-tile-line' }, props.line));
+  }
+
+  // An artist's heading across the grouped grid: the artist's round picture, name and album count. `pinned`: the heading the grid holds under the bar while that artist's albums scroll, smaller and on the screen's colour.
+  function IosArtistGroupHeading(props) {
+    if (props.pinned) return h('div', { className: 'bae-i-artisthead-pinned' }, h(Artwork, { title: props.name, size: 32, round: true, missing: props.noImage }), h('div', { className: 'bae-i-artisthead-name' }, props.name));
+    return h('div', { className: 'bae-i-artisthead' }, h(Artwork, { title: props.name, size: 'size-row-artwork-ios', round: true, missing: props.noImage }),
+      h('div', null, h('div', { className: 'bae-i-artisthead-name' }, props.name), h('div', { className: 'bae-i-artisthead-count' }, props.count)));
+  }
+
+  // A track row's lead: the track's number, or on the current track the speaker while it plays and play while it is paused.
+  function IosTrackLead(props) {
+    return h('span', { className: 'bae-i-track-lead' }, props.current
+      ? iosGlyph(props.playing ? 'speaker' : 'play', 'icon-medium', { className: 'bae-accent', label: props.playing ? 'Now playing' : 'Paused' })
+      : h('span', { className: 'bae-i-track-pos' }, props.position));
+  }
+
+  // One track of an album: its lead, its title (in the accent on the current track) over the artist when it differs from the album's, its length, and More. `work`: the work the track records, with its composer, under the title.
+  function IosTrackRow(props) {
+    return h('div', { className: 'bae-i-track' },
+      h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing }),
+      h('div', { className: 'bae-i-track-text' },
+        h('div', { className: cx('bae-i-track-title', props.current && 'bae-accent') }, props.title),
+        props.artist ? h('div', { className: 'bae-i-track-sub' }, props.artist) : null,
+        props.work ? h('div', { className: 'bae-i-track-sub' }, props.work) : null),
+      h('span', { className: 'bae-i-track-time' }, props.duration),
+      h('button', { type: 'button', className: 'bae-i-barbtn bae-muted', 'aria-label': 'Track options' }, iosGlyph('ellipsis', 'icon-medium')));
+  }
+
+  // The album page's head: the cover beside a column as tall as it, of the title, the artist, the year and rating, the edition and copy, and the page's actions (the children), such as Play, at the column's foot. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
+  function IosAlbumHeader(props) {
+    var mark = albumMark(props.rating, props.ratingSystem, 12, 'bae-i-albumhead-mark', 'mac');
+    return h('div', { className: 'bae-i-albumhead' },
+      h(Artwork, { title: props.title, size: 150, radius: 'radius-cover', missing: props.noCover }),
+      h('div', { className: 'bae-i-albumhead-text' },
+      h('div', { className: 'bae-i-albumhead-title' }, props.title),
+      h('div', { className: 'bae-i-albumhead-artist' }, props.artist),
+      props.year || mark ? h('div', { className: 'bae-i-albumhead-fact' }, props.year, props.year && mark ? ' · ' : null, mark) : null,
+      props.edition ? h('div', { className: 'bae-i-albumhead-fact bae-i-albumhead-release bae-i-albumhead-gap' }, props.edition) : null,
+      props.copy ? h('div', { className: 'bae-i-albumhead-fact bae-i-albumhead-release' }, props.copy) : null,
+      props.unplayable ? h('div', { className: 'bae-i-albumhead-actions' }, h('span', { className: 'bae-i-albumhead-unplayable' }, 'Not on this device'),
+        h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Show where it is' }, h(StatusGlyph, { tone: 'info', set: 'mac', size: tokenPoints('icon-medium-ios'), weight: 'regular' }))) : null,
+      props.children ? h('div', { className: 'bae-i-albumhead-actions' }, props.children) : null));
+  }
+
+  // A screen with nothing to show: its one sentence (`title`) centred in what's left of the screen, and its actions (the children) under it.
+  function IosContentUnavailable(props) {
+    var actions = kids(props.children);
+    return h('div', { className: 'bae-i-cu' }, h('div', { className: 'bae-i-cu-title' }, props.title), actions.length ? h('div', { className: 'bae-i-cu-actions' }, actions) : null);
+  }

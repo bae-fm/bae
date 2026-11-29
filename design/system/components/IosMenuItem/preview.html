@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Menus" height=380 -->
+<!-- @dsCard section="iOS" group="Menus" height=700 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosMenuItem</title></head>
@@ -13,7 +13,11 @@
     W('Default', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, null, 'Copy invite')))),
     W('Icon', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { icon: 'copy' }, 'Copy invite')))),
     W('Checked', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { check: true }, 'Copy invite')))),
-    W('Destructive', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { destructive: true }, 'Copy invite'))))));
+    W('Destructive', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { destructive: true }, 'Copy invite')))),
+    W('Unchecked', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { check: false }, 'Copy invite')))),
+    W('Pressed', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { pressed: true }, 'Copy invite')))),
+    W('Divider', h('div', { style: { position: 'relative', height: 136 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, null, 'Copy invite'), h(B.IosMenuItem, { divider: true }), h(B.IosMenuItem, null, 'Copy invite')))),
+    W('Heading', h('div', { style: { position: 'relative', height: 76 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { heading: true }, 'Copy invite'))))));
 </script>
 </body>
 </html>

@@ -1198,7 +1198,10 @@
         "components": [
           "IosScreen",
           "IosNavBar",
-          "IosKeyboard"
+          "IosKeyboard",
+          "IosLibraryScreen",
+          "IosActivityButton",
+          "IosDetailScreen"
         ]
       },
       {
@@ -1250,7 +1253,40 @@
         "components": [
           "IosNotice",
           "IosSpinner",
-          "IosProgress"
+          "IosProgress",
+          "IosErrorDetails",
+          "IosContentUnavailable",
+          "IosActivity",
+          "IosTransferLine"
+        ]
+      },
+      {
+        "name": "Library",
+        "about": "The library's album grid and tiles, an artist's heading and other names, and the rows of the library's plain lists.",
+        "components": [
+          "IosAlbumGrid",
+          "IosAlbumTile",
+          "IosArtistGroupHeading",
+          "IosArtistOtherNames",
+          "IosLibraryRow",
+          "IosListHeading"
+        ]
+      },
+      {
+        "name": "Album page",
+        "about": "The album page's centred head and its track rows.",
+        "components": [
+          "IosAlbumHeader",
+          "IosTrackRow"
+        ]
+      },
+      {
+        "name": "Playing and the queue",
+        "about": "The mini player over a library screen's foot, and the queue's headings and rows.",
+        "components": [
+          "IosNowPlayingBar",
+          "IosQueueSection",
+          "IosQueueRow"
         ]
       },
       {

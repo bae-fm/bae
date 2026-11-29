@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Composer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.IosDetailScreen" back="Composers" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" elapsed="1:42" duration="5:03">
+  <x-import component-from-global-scope="Bae.IosLibraryRow" title="Ada Lindqvist" subtitle="6 works"></x-import><x-import component-from-global-scope="Bae.IosListHeading" title="Works"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Low Tide Suite" subtitle="Ada Lindqvist" art="Blue Room Sessions"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="I. Ebb" subtitle="Ada Lindqvist" art="Blue Room Sessions" part="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="II. Slack Water" subtitle="Ada Lindqvist" art="Blue Room Sessions" part="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="III. Flood" subtitle="Ada Lindqvist" art="Blue Room Sessions" part="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Harbor Waltz" subtitle="Ada Lindqvist" art="Glass Harbor"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Nocturne for Two Pianos" subtitle="Ada Lindqvist" art="Small Hours"></x-import><x-import component-from-global-scope="Bae.IosListHeading" title="Credits"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Paper Lanterns" subtitle="Arranger" no-art="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Late Arrivals" subtitle="Orchestrator" no-art="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosListHeading" title="Recordings"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Harbor Lights" subtitle="Low Tide Hours" no-art="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosLibraryRow" title="Night Ferry" subtitle="Copper Sky" no-art="{{yes}}"></x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

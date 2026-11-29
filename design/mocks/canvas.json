@@ -352,7 +352,7 @@
    "title": "Now-playing bar: playback values failed to read",
    "w": 412,
    "x": 1968,
-   "y": 12836
+   "y": 19816
   },
   "android.activity.sheet.launch-problem.dc.html": {
    "h": 916,
@@ -360,7 +360,7 @@
    "title": "Android: a launch problem in the Activity sheet",
    "w": 412,
    "x": 2952,
-   "y": 12836
+   "y": 19816
   },
   "android.playback.queue.failed.dc.html": {
    "h": 916,
@@ -368,7 +368,7 @@
    "title": "Queue: a failed command, and the tail stopped reading",
    "w": 412,
    "x": 2460,
-   "y": 12836
+   "y": 19816
   },
   "android.errors.snackbar.bug.dc.html": {
    "h": 916,
@@ -376,7 +376,7 @@
    "title": "Snackbar: Something went wrong.",
    "w": 412,
    "x": 984,
-   "y": 12836
+   "y": 19816
   },
   "android.errors.snackbar.play-failed.dc.html": {
    "h": 916,
@@ -384,7 +384,7 @@
    "title": "Snackbar: a failed play (line only, no details)",
    "w": 412,
    "x": 492,
-   "y": 12836
+   "y": 19816
   },
   "android.errors.snackbar.retry.dc.html": {
    "h": 916,
@@ -392,7 +392,7 @@
    "title": "Snackbar: a failed action, Retry",
    "w": 412,
    "x": 0,
-   "y": 12836
+   "y": 19816
   },
   "mac.errors.alert.dc.html": {
    "h": 760,
@@ -400,7 +400,7 @@
    "title": "MacOS: the Error alert (one slot; a second error replaces the first)",
    "w": 1200,
    "x": 0,
-   "y": 14232
+   "y": 22608
   },
   "mac.errors.alert.play-outcome.dc.html": {
    "h": 760,
@@ -408,7 +408,7 @@
    "title": "MacOS: a play outcome, titled Error",
    "w": 1200,
    "x": 1280,
-   "y": 14232
+   "y": 22608
   },
   "mac.errors.alert.own-titles.dc.html": {
    "h": 760,
@@ -416,7 +416,7 @@
    "title": "MacOS: the album page\u2019s own titles",
    "w": 1200,
    "x": 2560,
-   "y": 14232
+   "y": 22608
   },
   "mac.library.view-failed.dc.html": {
    "h": 760,
@@ -424,7 +424,7 @@
    "title": "MacOS: a view that failed to load",
    "w": 1200,
    "x": 5120,
-   "y": 14232
+   "y": 22608
   },
   "mac.activity.panel.problems.dc.html": {
    "h": 760,
@@ -432,7 +432,7 @@
    "title": "MacOS: problems in the Activity panel",
    "w": 1200,
    "x": 3840,
-   "y": 14232
+   "y": 22608
   },
   "mac.playback.queue.tail-failed.dc.html": {
    "h": 760,
@@ -440,7 +440,7 @@
    "title": "MacOS: the queue\u2019s tail stopped reading",
    "w": 1200,
    "x": 6400,
-   "y": 14232
+   "y": 22608
   },
   "android.library.artist.other-names.dc.html": {
    "h": 916,
@@ -448,7 +448,7 @@
    "title": "An artist\u2019s other printed names",
    "w": 412,
    "x": 0,
-   "y": 8304
+   "y": 12492
   },
   "android.album.credits.dc.html": {
    "h": 1160,
@@ -608,7 +608,7 @@
    "title": "Home: \u22ee menu with Libraries",
    "w": 412,
    "x": 0,
-   "y": 15472
+   "y": 23848
   },
   "mac.import.folder.already-in-library.dc.html": {
    "h": 1100,
@@ -904,7 +904,7 @@
    "title": "Composer",
    "w": 412,
    "x": 492,
-   "y": 9600
+   "y": 15184
   },
   "android.library.composer.failed.dc.html": {
    "h": 916,
@@ -912,7 +912,7 @@
    "title": "Composer: failed to load",
    "w": 412,
    "x": 1968,
-   "y": 9600
+   "y": 15184
   },
   "android.library.composers.dc.html": {
    "h": 916,
@@ -920,7 +920,7 @@
    "title": "Composers",
    "w": 412,
    "x": 0,
-   "y": 9600
+   "y": 15184
   },
   "android.library.composers.empty.dc.html": {
    "h": 916,
@@ -928,7 +928,7 @@
    "title": "Composers: none",
    "w": 412,
    "x": 1476,
-   "y": 9600
+   "y": 15184
   },
   "android.library.albums.empty.dc.html": {
    "h": 916,
@@ -936,7 +936,7 @@
    "title": "Empty library",
    "w": 412,
    "x": 0,
-   "y": 5668
+   "y": 8460
   },
   "android.library.albums.failed.dc.html": {
    "h": 916,
@@ -944,7 +944,7 @@
    "title": "The library failed to load",
    "w": 412,
    "x": 492,
-   "y": 5668
+   "y": 8460
   },
   "android.library.albums.grouped.dc.html": {
    "h": 916,
@@ -952,7 +952,7 @@
    "title": "Grouped by artist",
    "w": 412,
    "x": 1476,
-   "y": 3032
+   "y": 4428
   },
   "android.library.albums.grouped-scrolled.dc.html": {
    "h": 916,
@@ -960,7 +960,7 @@
    "title": "Grouped, scrolled: the artist stays pinned",
    "w": 412,
    "x": 1968,
-   "y": 3032
+   "y": 4428
   },
   "android.library.more-menu.dc.html": {
    "h": 916,
@@ -968,7 +968,7 @@
    "title": "The \u22ee menu",
    "w": 412,
    "x": 984,
-   "y": 3032
+   "y": 4428
   },
   "android.library.albums.no-covers.dc.html": {
    "h": 916,
@@ -976,7 +976,7 @@
    "title": "Albums without covers",
    "w": 412,
    "x": 984,
-   "y": 5668
+   "y": 8460
   },
   "android.library.albums.scrolled.dc.html": {
    "h": 916,
@@ -984,7 +984,7 @@
    "title": "Albums, scrolled",
    "w": 412,
    "x": 0,
-   "y": 3032
+   "y": 4428
   },
   "android.search.open.dc.html": {
    "h": 916,
@@ -1000,7 +1000,7 @@
    "title": "The view menu",
    "w": 412,
    "x": 492,
-   "y": 3032
+   "y": 4428
   },
   "android.library.work.dc.html": {
    "h": 916,
@@ -1008,7 +1008,7 @@
    "title": "Work (back still says Library)",
    "w": 412,
    "x": 984,
-   "y": 9600
+   "y": 15184
   },
   "mac.library.album-menu.dc.html": {
    "h": 1020,
@@ -1024,7 +1024,7 @@
    "title": "MacOS: Album, opened in the grid",
    "w": 1200,
    "x": 1280,
-   "y": 1636
+   "y": 3032
   },
   "mac.library.albums.album-two-releases.dc.html": {
    "h": 1020,
@@ -1040,7 +1040,7 @@
    "title": "MacOS: Albums",
    "w": 1200,
    "x": 0,
-   "y": 1636
+   "y": 3032
   },
   "mac.library.artists.dc.html": {
    "h": 760,
@@ -1048,7 +1048,7 @@
    "title": "MacOS: Artists",
    "w": 1200,
    "x": 2560,
-   "y": 1636
+   "y": 3032
   },
   "mac.library.composers.composer-open.dc.html": {
    "h": 1100,
@@ -1056,7 +1056,7 @@
    "title": "MacOS: Composers, a composer open, its first work under the page",
    "w": 1200,
    "x": 1280,
-   "y": 10996
+   "y": 17976
   },
   "mac.library.composers.dc.html": {
    "h": 760,
@@ -1064,7 +1064,7 @@
    "title": "MacOS: Composers, nothing selected",
    "w": 1200,
    "x": 0,
-   "y": 10996
+   "y": 17976
   },
   "mac.library.composers.none.dc.html": {
    "h": 760,
@@ -1072,7 +1072,7 @@
    "title": "MacOS: Composers, nobody credited",
    "w": 1200,
    "x": 3840,
-   "y": 10996
+   "y": 17976
   },
   "mac.library.albums.empty.dc.html": {
    "h": 760,
@@ -1080,7 +1080,7 @@
    "title": "MacOS: empty library",
    "w": 1200,
    "x": 0,
-   "y": 7064
+   "y": 11252
   },
   "mac.library.albums.failed.dc.html": {
    "h": 760,
@@ -1088,7 +1088,7 @@
    "title": "MacOS: the library failed to load",
    "w": 1200,
    "x": 2560,
-   "y": 7064
+   "y": 11252
   },
   "mac.library.albums.grouped.dc.html": {
    "h": 760,
@@ -1096,7 +1096,7 @@
    "title": "MacOS: grouped by artist",
    "w": 1200,
    "x": 2560,
-   "y": 4428
+   "y": 7220
   },
   "mac.library.albums.no-covers.dc.html": {
    "h": 760,
@@ -1104,7 +1104,7 @@
    "title": "MacOS: albums without covers",
    "w": 1200,
    "x": 3840,
-   "y": 7064
+   "y": 11252
   },
   "mac.library.artists.none.dc.html": {
    "h": 760,
@@ -1112,7 +1112,7 @@
    "title": "MacOS: Artists, nobody credited",
    "w": 1200,
    "x": 1280,
-   "y": 7064
+   "y": 11252
   },
   "mac.library.albums.scrolled.dc.html": {
    "h": 760,
@@ -1120,7 +1120,7 @@
    "title": "MacOS: Albums, scrolled",
    "w": 1200,
    "x": 0,
-   "y": 4428
+   "y": 7220
   },
   "mac.library.albums.sorted-two-fields.dc.html": {
    "h": 760,
@@ -1128,7 +1128,7 @@
    "title": "MacOS: sorted by two fields",
    "w": 1200,
    "x": 3840,
-   "y": 4428
+   "y": 7220
   },
   "mac.library.view-menu.dc.html": {
    "h": 760,
@@ -1136,7 +1136,7 @@
    "title": "MacOS: the view menu",
    "w": 1200,
    "x": 1280,
-   "y": 4428
+   "y": 7220
   },
   "mac.library.work.dc.html": {
    "h": 760,
@@ -1144,7 +1144,7 @@
    "title": "MacOS: a work opened from search",
    "w": 1200,
    "x": 2560,
-   "y": 10996
+   "y": 17976
   },
   "android.library.libraries.dc.html": {
    "h": 916,
@@ -1152,7 +1152,7 @@
    "title": "Libraries (from \u22ee)",
    "w": 412,
    "x": 492,
-   "y": 15472
+   "y": 23848
   },
   "android.settings.library.dc.html": {
    "h": 916,
@@ -3232,7 +3232,7 @@
    "title": "MacOS: a problem in the Activity panel, opened",
    "w": 1200,
    "x": 7680,
-   "y": 14232
+   "y": 22608
   },
   "android.activity.sheet.problem-open.dc.html": {
    "h": 916,
@@ -3240,7 +3240,7 @@
    "title": "Android: a problem in the Activity sheet, opened",
    "w": 412,
    "x": 3444,
-   "y": 12836
+   "y": 19816
   },
   "mac.activity.panel.paused.dc.html": {
    "h": 760,
@@ -3360,7 +3360,7 @@
    "title": "MacOS: Save as\u2026 on a track, Edit Formats\u2026",
    "w": 1200,
    "x": 12800,
-   "y": 13516
+   "y": 20496
   },
   "mac.settings.save-as.format-name-taken.dc.html": {
    "h": 600,
@@ -3376,7 +3376,7 @@
    "title": "MacOS: Save as\u2026 on a track, adding a format",
    "w": 1200,
    "x": 14080,
-   "y": 13516
+   "y": 20496
   },
   "mac.album.save-as.edit-formats-added.dc.html": {
    "h": 1020,
@@ -3384,7 +3384,7 @@
    "title": "MacOS: Save as\u2026 on a track, the format added",
    "w": 1200,
    "x": 15360,
-   "y": 13516
+   "y": 20496
   },
   "mac.album.save-as.new-format-chosen.dc.html": {
    "h": 1020,
@@ -3392,7 +3392,7 @@
    "title": "MacOS: Save as\u2026 on a track, back with the new format",
    "w": 1200,
    "x": 16640,
-   "y": 13516
+   "y": 20496
   },
   "mac.settings.import.info-popovers.dc.html": {
    "h": 280,
@@ -3648,7 +3648,7 @@
    "title": "MacOS: Album: a record\u2019s sides",
    "w": 1200,
    "x": 0,
-   "y": 16788
+   "y": 26560
   },
   "android.album.record-sides.dc.html": {
    "h": 916,
@@ -3656,7 +3656,7 @@
    "title": "Album: a record\u2019s sides",
    "w": 412,
    "x": 1296,
-   "y": 16788
+   "y": 26560
   },
   "android.library.artist.menu.dc.html": {
    "h": 916,
@@ -3664,7 +3664,7 @@
    "title": "Artist: the menu",
    "w": 412,
    "x": 1804,
-   "y": 16788
+   "y": 26560
   },
   "android.library.artist.edit.dc.html": {
    "h": 916,
@@ -3672,7 +3672,7 @@
    "title": "Artist: edit",
    "w": 412,
    "x": 2312,
-   "y": 16788
+   "y": 26560
   },
   "android.library.artist.merge.dc.html": {
    "h": 916,
@@ -3680,7 +3680,7 @@
    "title": "Artist: merge, pick the other artist",
    "w": 412,
    "x": 2820,
-   "y": 16788
+   "y": 26560
   },
   "android.library.artist.merge-confirm.dc.html": {
    "h": 916,
@@ -3688,7 +3688,7 @@
    "title": "Artist: merge, which name stays",
    "w": 412,
    "x": 3328,
-   "y": 16788
+   "y": 26560
   },
   "mac.library.artist.menu.dc.html": {
    "h": 760,
@@ -3696,7 +3696,7 @@
    "title": "MacOS: An artist\u2019s options",
    "w": 1200,
    "x": 3836,
-   "y": 16788
+   "y": 26560
   },
   "mac.library.artist.edit.dc.html": {
    "h": 760,
@@ -3704,7 +3704,7 @@
    "title": "MacOS: Edit artist",
    "w": 1200,
    "x": 5132,
-   "y": 16788
+   "y": 26560
   },
   "mac.library.artist.merge.dc.html": {
    "h": 760,
@@ -3712,7 +3712,7 @@
    "title": "MacOS: Merge an artist: pick the other",
    "w": 1200,
    "x": 6428,
-   "y": 16788
+   "y": 26560
   },
   "mac.library.artist.merge-confirm.dc.html": {
    "h": 760,
@@ -3720,7 +3720,7 @@
    "title": "MacOS: Merge an artist: which name stays",
    "w": 1200,
    "x": 7724,
-   "y": 16788
+   "y": 26560
   },
   "mac.playlists.new-playlist.everyone.dc.html": {
    "h": 760,
@@ -3832,7 +3832,7 @@
    "title": "MacOS: Edit\u2026: the album picker",
    "w": 1200,
    "x": 9020,
-   "y": 16788
+   "y": 26560
   },
   "mac.album.edit.cover.dc.html": {
    "h": 1100,
@@ -3840,7 +3840,7 @@
    "title": "MacOS: Edit\u2026: its cover",
    "w": 1200,
    "x": 10316,
-   "y": 16788
+   "y": 26560
   },
   "mac.album.edit.cue-image.dc.html": {
    "h": 1100,
@@ -3848,7 +3848,7 @@
    "title": "MacOS: Edit\u2026: a release from a CUE image",
    "w": 1200,
    "x": 11612,
-   "y": 16788
+   "y": 26560
   },
   "mac.import.identify.records-differ.dc.html": {
    "h": 900,
@@ -4296,7 +4296,7 @@
    "title": "Your menu",
    "w": 412,
    "x": 2426,
-   "y": 3032
+   "y": 4428
   },
   "mac.library.avatar-menu.dc.html": {
    "h": 760,
@@ -4304,7 +4304,7 @@
    "title": "MacOS: your menu",
    "w": 1200,
    "x": 5110,
-   "y": 4428
+   "y": 7220
   },
   "mac.playback.side-playlists.dc.html": {
    "h": 760,
@@ -4344,7 +4344,7 @@
    "title": "MacOS: your menu, with no cloud home",
    "w": 1200,
    "x": 7670,
-   "y": 4428
+   "y": 7220
   },
   "mac.library.avatar-menu.no-cloud-home-sheet.dc.html": {
    "h": 760,
@@ -4352,7 +4352,7 @@
    "title": "MacOS: Add device\u2026 with no cloud home",
    "w": 1200,
    "x": 8950,
-   "y": 4428
+   "y": 7220
   },
   "mac.playlists.dropping.dc.html": {
    "h": 760,
@@ -4400,7 +4400,7 @@
    "title": "MacOS: Edit\u2026: a release from a CUE image: reading a newly chosen audio file",
    "w": 1200,
    "x": 12908,
-   "y": 16788
+   "y": 26560
   },
   "mac.album.edit.country.dc.html": {
    "h": 1100,
@@ -4408,7 +4408,7 @@
    "title": "MacOS: Edit\u2026: the Country menu",
    "w": 1200,
    "x": 14204,
-   "y": 16788
+   "y": 26560
   },
   "mac.import.narrow.folder.dc.html": {
    "h": 1100,
@@ -4464,7 +4464,7 @@
    "title": "MacOS: Edit\u2026: a release from a CUE image: saving drops the sheet's tracks",
    "w": 1200,
    "x": 15500,
-   "y": 16788
+   "y": 26560
   },
   "android.album.on-another-device-sheet.dc.html": {
    "h": 916,
@@ -4480,7 +4480,7 @@
    "title": "MacOS: Album not on this device, its help tag showing",
    "w": 1200,
    "x": 4920,
-   "y": 1636
+   "y": 3032
   },
   "mac.library.albums.album-catalog-links.dc.html": {
    "h": 1020,
@@ -4488,7 +4488,7 @@
    "title": "MacOS: Album, its catalog links open",
    "w": 1200,
    "x": 6200,
-   "y": 1636
+   "y": 3032
   },
   "android.library.albums.not-on-this-device.dc.html": {
    "h": 916,
@@ -4592,7 +4592,7 @@
    "title": "MacOS: Albums, the window inactive",
    "w": 1200,
    "x": 7480,
-   "y": 1636
+   "y": 3032
   },
   "mac.import.identify.searching.dc.html": {
    "h": 900,
@@ -4881,6 +4881,270 @@
    "w": 402,
    "x": 0,
    "y": 1656
+  },
+  "ios.album.record-sides.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Album: a record\u2019s sides",
+   "w": 402,
+   "x": 1296,
+   "y": 27956
+  },
+  "ios.library.artist.menu.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Artist: the menu",
+   "w": 402,
+   "x": 1804,
+   "y": 27956
+  },
+  "ios.library.artist.edit.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Artist: edit",
+   "w": 402,
+   "x": 2312,
+   "y": 27956
+  },
+  "ios.library.artist.merge.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Artist: merge, pick the other artist",
+   "w": 402,
+   "x": 2820,
+   "y": 27956
+  },
+  "ios.library.artist.merge-confirm.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Artist: merge, which name stays",
+   "w": 402,
+   "x": 3328,
+   "y": 27956
+  },
+  "ios.library.more-menu.libraries.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Home: More menu with Libraries",
+   "w": 402,
+   "x": 0,
+   "y": 25244
+  },
+  "ios.library.libraries.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Libraries (from More)",
+   "w": 402,
+   "x": 492,
+   "y": 25244
+  },
+  "ios.playback.bar.values-failed.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Now-playing bar: playback values failed to read",
+   "w": 402,
+   "x": 1968,
+   "y": 21212
+  },
+  "ios.activity.sheet.launch-problem.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "A launch problem in the Activity sheet",
+   "w": 402,
+   "x": 2952,
+   "y": 21212
+  },
+  "ios.playback.queue.failed.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Queue: a failed command, and the tail stopped reading",
+   "w": 402,
+   "x": 2460,
+   "y": 21212
+  },
+  "ios.activity.sheet.problem-open.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "A problem in the Activity sheet, opened",
+   "w": 402,
+   "x": 3444,
+   "y": 21212
+  },
+  "ios.library.composer.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Composer",
+   "w": 402,
+   "x": 492,
+   "y": 16580
+  },
+  "ios.library.composer.failed.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Composer: failed to load",
+   "w": 402,
+   "x": 1968,
+   "y": 16580
+  },
+  "ios.library.composers.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Composers",
+   "w": 402,
+   "x": 0,
+   "y": 16580
+  },
+  "ios.library.composers.empty.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Composers: none",
+   "w": 402,
+   "x": 1476,
+   "y": 16580
+  },
+  "ios.library.work.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Work",
+   "w": 402,
+   "x": 984,
+   "y": 16580
+  },
+  "ios.library.artist.other-names.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "An artist\u2019s other printed names",
+   "w": 402,
+   "x": 0,
+   "y": 13888
+  },
+  "ios.library.albums.empty.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Empty library",
+   "w": 402,
+   "x": 0,
+   "y": 9856
+  },
+  "ios.library.albums.failed.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "The library failed to load",
+   "w": 402,
+   "x": 492,
+   "y": 9856
+  },
+  "ios.library.albums.no-covers.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Albums without covers",
+   "w": 402,
+   "x": 984,
+   "y": 9856
+  },
+  "ios.library.albums.grouped.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Grouped by artist",
+   "w": 402,
+   "x": 1476,
+   "y": 5824
+  },
+  "ios.library.albums.grouped-scrolled.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Grouped, scrolled: the artist stays pinned",
+   "w": 402,
+   "x": 1968,
+   "y": 5824
+  },
+  "ios.library.more-menu.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "The More menu",
+   "w": 402,
+   "x": 984,
+   "y": 5824
+  },
+  "ios.library.albums.scrolled.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Albums, scrolled",
+   "w": 402,
+   "x": 0,
+   "y": 5824
+  },
+  "ios.library.view-menu.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "The view menu",
+   "w": 402,
+   "x": 492,
+   "y": 5824
+  },
+  "ios.library.avatar-menu.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Your menu",
+   "w": 402,
+   "x": 2426,
+   "y": 5824
+  },
+  "ios.album.page.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Album",
+   "w": 402,
+   "x": 492,
+   "y": 1636
+  },
+  "ios.library.albums.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Albums",
+   "w": 402,
+   "x": 0,
+   "y": 1636
+  },
+  "ios.library.artist.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Artist",
+   "w": 402,
+   "x": 984,
+   "y": 1636
+  },
+  "ios.library.albums.not-on-this-device.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Albums: one this phone can\u2019t play, dimmed",
+   "w": 402,
+   "x": 1476,
+   "y": 1636
+  },
+  "ios.errors.alert.bug.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Alert: Something went wrong.",
+   "w": 402,
+   "x": 984,
+   "y": 21212
+  },
+  "ios.errors.alert.play-failed.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Alert: a failed play (line only, no details)",
+   "w": 402,
+   "x": 492,
+   "y": 21212
+  },
+  "ios.errors.alert.retry.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Alert: a failed action, Retry",
+   "w": 402,
+   "x": 0,
+   "y": 21212
   }
  },
  "createdOnFiles": {
@@ -5054,7 +5318,15 @@
   "row-ios-welcome-4",
   "row-ios-welcome-3",
   "row-ios-welcome-2",
-  "row-ios-welcome-1"
+  "row-ios-welcome-1",
+  "row-ios-home-8",
+  "row-ios-home-7",
+  "row-ios-home-6",
+  "row-ios-home-5",
+  "row-ios-home-4",
+  "row-ios-home-3",
+  "row-ios-home-2",
+  "row-ios-home-1"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -5155,7 +5427,7 @@
    "text": "What the code needs for ratings and playlists (no screen yet):\n- The bridge reads ratings, playlists and a playlist's entries once (`ratings()`, `playlists()`, `playlist_entries()` in bae-bridge/src/handle/personal.rs), so a screen would miss a change from another device. They become subscriptions, as `subscribe_people` is, with the screens that show them.\n- spec/bae.md \u00a710.2 (line 3846) already lists them as subscriptions; until then that line is wrong.",
    "w": 460,
    "x": 4380,
-   "y": 1636
+   "y": 3032
   },
   "code-rename": {
    "page": "settings",
@@ -5179,7 +5451,7 @@
    "text": "What the code needs for these boards:\n- Android switches libraries from the home screen's \u22ee menu: Libraries opens the list of this device's libraries, each with Remove. Today it is \u201cSwitch to another library on this device\u201d in Library settings (SettingsLibrarySection.kt:111), and the \u22ee menu holds Sort by, Shuffle library and Settings (decisions.md 2026-11-01). The list is the one the welcome screen shows (code-welcome). bae change, Android.",
    "w": 420,
    "x": 1424,
-   "y": 15472
+   "y": 23848
   },
   "code-sync": {
    "page": "sync",
@@ -5212,7 +5484,7 @@
    "text": "What today's composer pages do that looks unintended:\n- macOS draws the open work after the composer's whole page, so with many works it lands far below the row clicked, and that row isn't highlighted.\n- macOS puts 24pt above every credit but the first under a heading.\n- macOS release credits open nothing; Android's open the album but drop the credit (Arranger).\n- Android's work and release rows pad their text twice: 16dp further in and taller than search's rows.\n- Android's back always says Library, also on a work reached from a composer.\n- macOS shows a work's title only; Android adds its cover and composers.",
    "w": 460,
    "x": 5120,
-   "y": 10996
+   "y": 17976
   },
   "imp-today": {
    "fill": "blue",
@@ -5230,7 +5502,7 @@
    "text": "The rows marked today draw the apps as the code has them, from the design system's library parts (each part's page names its file). The examples are made up. Search and Playback have their own pages. Next: Storage, sync activity, album actions and Import; then iterate on the design.",
    "w": 460,
    "x": 3840,
-   "y": 1636
+   "y": 3032
   },
   "row-albact-android": {
    "page": "album",
@@ -5302,7 +5574,7 @@
    "text": "Composers \u2192 composer \u2192 work: Android",
    "w": 240,
    "x": 0,
-   "y": 9360
+   "y": 14944
   },
   "row-composers-mac": {
    "kind": "title1",
@@ -5311,7 +5583,7 @@
    "text": "Composers \u2192 composer \u2192 work: macOS",
    "w": 240,
    "x": 0,
-   "y": 10756
+   "y": 17736
   },
   "row-downloads-android": {
    "kind": "title1",
@@ -5325,7 +5597,7 @@
   "row-errors-android": {
    "page": "home",
    "x": 0,
-   "y": 12596,
+   "y": 19576,
    "text": "Errors: Android",
    "kind": "title1",
    "w": 240,
@@ -5338,12 +5610,12 @@
    "text": "What looks unintended:\n- Snackbars show the line only: no fault, no copy, no Details. \u201cSomething went wrong.\u201d can't be reported.\n- Android's queue shows a failed command inline; macOS sends the same failure to the window's alert.",
    "w": 460,
    "x": 3444,
-   "y": 12836
+   "y": 19816
   },
   "row-errors-mac": {
    "page": "home",
    "x": 0,
-   "y": 13992,
+   "y": 22368,
    "text": "Errors: macOS",
    "kind": "title1",
    "w": 240,
@@ -5356,7 +5628,7 @@
    "text": "What looks unintended:\n- One error slot: a second error replaces the first, even while its alert is up.\n- With Settings or Storage Manager open, one error raises an alert in each window.\n- \u201cThere are no tracks to play.\u201d is titled Error.\n- The load-error notice at the window's bottom has no fill, over the grid.",
    "w": 460,
    "x": 7680,
-   "y": 14232
+   "y": 22608
   },
   "row-exp-android": {
    "page": "album",
@@ -5428,7 +5700,7 @@
    "text": "Switch library: Android",
    "w": 240,
    "x": 0,
-   "y": 15232
+   "y": 23608
   },
   "row-imp-identify": {
    "page": "import",
@@ -5473,7 +5745,7 @@
    "text": "Albums \u2192 album \u2192 artist: macOS",
    "w": 240,
    "x": 0,
-   "y": 1396
+   "y": 2792
   },
   "row-lib-head-android": {
    "kind": "title1",
@@ -5482,7 +5754,7 @@
    "text": "Heading, menus, grouping, search: Android",
    "w": 240,
    "x": 0,
-   "y": 2792
+   "y": 4188
   },
   "row-lib-head-mac": {
    "kind": "title1",
@@ -5491,7 +5763,7 @@
    "text": "Heading, sort, grouping: macOS",
    "w": 240,
    "x": 0,
-   "y": 4188
+   "y": 6980
   },
   "row-lib-states-android": {
    "kind": "title1",
@@ -5500,7 +5772,7 @@
    "text": "Library states: Android",
    "w": 240,
    "x": 0,
-   "y": 5428
+   "y": 8220
   },
   "row-lib-states-mac": {
    "kind": "title1",
@@ -5509,7 +5781,7 @@
    "text": "Library states: macOS",
    "w": 240,
    "x": 0,
-   "y": 6824
+   "y": 11012
   },
   "row-library-0": {
    "kind": "title1",
@@ -6021,7 +6293,7 @@
    "text": "macOS keeps switching libraries from the main window's menu.",
    "w": 380,
    "x": 984,
-   "y": 15472
+   "y": 23848
   },
   "sync-rules": {
    "fill": "blue",
@@ -6363,7 +6635,7 @@
    "text": "What the code needs for the catalog links:\n- `ReleaseFactsLine` (bae-macos/bae/bae/Views/Library/AlbumDetail/MacAlbumPanel.swift, line 181) draws the links in a card of its own, in the window, at the button's left edge. The board draws them in bae's popover, centred under the button with its arrow pointing at it. The code presents `ReleaseRecordsCard` with `.macPopover` and drops the card's own fill, edge and shadow.",
    "w": 460,
    "x": 7480,
-   "y": 1636
+   "y": 3032
   },
   "code-identify-records-differ": {
    "page": "import",
@@ -6384,7 +6656,7 @@
   "row-artist-names-android": {
    "page": "home",
    "x": 0,
-   "y": 8064,
+   "y": 12252,
    "text": "An artist's other printed names: Android",
    "kind": "title1",
    "w": 240,
@@ -6518,6 +6790,78 @@
    "w": 240,
    "maxW": 402,
    "page": "welcome"
+  },
+  "row-ios-home-8": {
+   "x": 0,
+   "y": 27716,
+   "text": "Record sides and artist edits: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 3730,
+   "page": "home"
+  },
+  "row-ios-home-7": {
+   "x": 0,
+   "y": 25004,
+   "text": "Switch library: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 894,
+   "page": "home"
+  },
+  "row-ios-home-6": {
+   "x": 0,
+   "y": 20972,
+   "text": "Errors: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 3846,
+   "page": "home"
+  },
+  "row-ios-home-5": {
+   "x": 0,
+   "y": 16340,
+   "text": "Composers \u2192 composer \u2192 work: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 2370,
+   "page": "home"
+  },
+  "row-ios-home-4": {
+   "x": 0,
+   "y": 13648,
+   "text": "An artist's other printed names: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 402,
+   "page": "home"
+  },
+  "row-ios-home-3": {
+   "x": 0,
+   "y": 9616,
+   "text": "Library states: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1386,
+   "page": "home"
+  },
+  "row-ios-home-2": {
+   "x": 0,
+   "y": 5584,
+   "text": "Heading, menus, grouping, search: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 2828,
+   "page": "home"
+  },
+  "row-ios-home-1": {
+   "x": 0,
+   "y": 1396,
+   "text": "Albums \u2192 album \u2192 artist: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1878,
+   "page": "home"
   }
  },
  "order": [
@@ -7105,7 +7449,40 @@
   "ios.welcome.reset.confirm.dc.html",
   "ios.welcome.reset.offered.dc.html",
   "ios.welcome.reset.unfinished.dc.html",
-  "ios.welcome.saved-code.delete.dc.html"
+  "ios.welcome.saved-code.delete.dc.html",
+  "ios.activity.sheet.launch-problem.dc.html",
+  "ios.activity.sheet.problem-open.dc.html",
+  "ios.album.page.dc.html",
+  "ios.album.record-sides.dc.html",
+  "ios.errors.alert.bug.dc.html",
+  "ios.errors.alert.play-failed.dc.html",
+  "ios.errors.alert.retry.dc.html",
+  "ios.library.albums.dc.html",
+  "ios.library.albums.empty.dc.html",
+  "ios.library.albums.failed.dc.html",
+  "ios.library.albums.grouped-scrolled.dc.html",
+  "ios.library.albums.grouped.dc.html",
+  "ios.library.albums.no-covers.dc.html",
+  "ios.library.albums.not-on-this-device.dc.html",
+  "ios.library.albums.scrolled.dc.html",
+  "ios.library.artist.dc.html",
+  "ios.library.artist.edit.dc.html",
+  "ios.library.artist.menu.dc.html",
+  "ios.library.artist.merge-confirm.dc.html",
+  "ios.library.artist.merge.dc.html",
+  "ios.library.artist.other-names.dc.html",
+  "ios.library.avatar-menu.dc.html",
+  "ios.library.composer.dc.html",
+  "ios.library.composer.failed.dc.html",
+  "ios.library.composers.dc.html",
+  "ios.library.composers.empty.dc.html",
+  "ios.library.libraries.dc.html",
+  "ios.library.more-menu.dc.html",
+  "ios.library.more-menu.libraries.dc.html",
+  "ios.library.view-menu.dc.html",
+  "ios.library.work.dc.html",
+  "ios.playback.bar.values-failed.dc.html",
+  "ios.playback.queue.failed.dc.html"
  ],
  "pages": [
   {
