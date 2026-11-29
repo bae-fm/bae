@@ -14,17 +14,22 @@
       var t = inner(c) && inner(c).type;
       (t && t.iosOverlay ? over : content).push(c);
     });
-    return { content: content, over: over };
+    return { content: content, over: over, modal: iosModal(over) };
   }
 
-  // The bar at a screen's top: the back button, named by where it goes (`back`, such as Library), the title inline or, `large`, under the bar at the large title's size, and the screen's own actions at the end (`trailing`).
+  // Whether a screen's overlays hold a dialog or sheet (`iosOverlay`), which iOS presents modally: VoiceOver then reaches only the overlay, so the screen hides its bars and content from readers (`aria-hidden`). `true` or null, as an attribute takes it.
+  function iosModal(over) {
+    return over.some(function (c) { var t = inner(c) && inner(c).type; return !!(t && t.iosOverlay); }) || null;
+  }
+
+  // The bar at a screen's top: the back button, named by where it goes (`back`, such as Library), the title inline or, `large`, under the bar at the large title's size, and the screen's own actions at the end (`trailing`). `behind`: a modal overlay covers the bar, which readers then skip.
   function IosNavBar(props) {
     var bar = h('div', { className: 'bae-i-navbar-row' },
       props.back ? h('button', { type: 'button', className: 'bae-i-navbar-back', 'aria-label': props.backLabel || props.back },
         iosGlyph('backward', 'icon-large'), h('span', null, props.back)) : h('span', { className: 'bae-i-navbar-spacer' }),
       !props.large && props.title ? h('h1', { className: 'bae-i-navbar-title' }, props.title) : null,
       h('span', { className: 'bae-i-navbar-trailing' }, props.trailing || null));
-    return h('header', { className: 'bae-i-navbar' }, bar,
+    return h('header', { className: 'bae-i-navbar', 'aria-hidden': props.behind || null }, bar,
       props.large && props.title ? h('h1', { className: 'bae-i-navbar-large' }, props.title) : null);
   }
 
@@ -41,8 +46,8 @@
   function IosScreen(props) {
     var split = iosOverlays(props.children);
     var trailing = props.trailing || (props.menu ? h(IosPullDownButton, null, props.menu) : null);
-    var nav = props.title || props.back ? h(IosNavBar, { key: 'nav', title: props.title, large: props.large, back: props.back, backLabel: props.backLabel, trailing: trailing }) : null;
-    var main = h('main', { key: 'main', className: 'bae-i-main' }, split.content);
+    var nav = props.title || props.back ? h(IosNavBar, { key: 'nav', title: props.title, large: props.large, back: props.back, backLabel: props.backLabel, trailing: trailing, behind: split.modal }) : null;
+    var main = h('main', { key: 'main', className: 'bae-i-main', 'aria-hidden': split.modal }, split.content);
     return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       props.keyboard
