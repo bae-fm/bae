@@ -16,11 +16,9 @@ final class SettingsRead<Value: Sendable> {
     /// What the read is, for the log.
     @ObservationIgnored
     private let what: String
-    /// The read `follow` runs, while it runs.
+    /// The read `follow` runs and its subscription, while it runs.
     @ObservationIgnored
-    private var subscribe: (@MainActor () -> PulledValues<Value>)?
-    @ObservationIgnored
-    private var pulls: ScreenSubscription<PulledValues<Value>>?
+    private var following: Following?
 
     init(_ what: String) {
         self.what = what
@@ -32,19 +30,26 @@ final class SettingsRead<Value: Sendable> {
     /// Follow the read `subscribe` starts until the calling task is
     /// cancelled.
     func follow(_ subscribe: @escaping @MainActor () -> PulledValues<Value>) async {
-        self.subscribe = subscribe
-        pulls = start(subscribe)
+        following = Following(subscribe: subscribe, pulls: start(subscribe))
         await Task.untilCancelled()
-        pulls?.stop()
-        pulls = nil
-        self.subscribe = nil
+        following?.pulls.stop()
+        following = nil
     }
 
     /// Read again after a failure, while the screen follows the read.
     func retry() {
-        guard let subscribe else { return }
-        pulls?.stop()
-        pulls = start(subscribe)
+        guard let current = following else {
+            logger.error("Retry of the \(what) read came after its screen stopped following it")
+            return
+        }
+        current.pulls.stop()
+        following = Following(subscribe: current.subscribe, pulls: start(current.subscribe))
+    }
+
+    /// A read and the subscription that pulls it.
+    private struct Following {
+        let subscribe: @MainActor () -> PulledValues<Value>
+        let pulls: ScreenSubscription<PulledValues<Value>>
     }
 
     private func start(
