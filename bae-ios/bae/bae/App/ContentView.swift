@@ -62,9 +62,7 @@ struct ContentView: View {
     private var screen: some View {
         switch holder.screen {
         case .loading(let work):
-            InProgressScreen {
-                IosSpinner(work.title)
-            }
+            LoadingScreen(work: work)
         case .opening(let progress):
             StepsScreen(steps: progress.steps, title: LoadingWork.opening.title)
         case .closing(let steps, let work):
@@ -72,7 +70,7 @@ struct ContentView: View {
         case .finishingRemovals(let steps):
             StepsScreen(steps: steps.steps, title: LoadingWork.removing.title)
         case .resetting(let reset):
-            ResettingScreen(reset: reset)
+            ResettingScreen(status: reset.status, steps: reset.steps)
         case .onboarding:
             WelcomeScreen(
                 takeRemovalRequest: holder.takeRemovalRequest,

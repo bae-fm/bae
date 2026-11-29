@@ -22,6 +22,18 @@ struct InProgressScreen<Content: View>: View {
     }
 }
 
+/// A wait no step of which runs yet, on the screen it fills: a spinner
+/// beside the words that name it.
+struct LoadingScreen: View {
+    let work: LoadingWork
+
+    var body: some View {
+        InProgressScreen {
+            IosSpinner(work.title)
+        }
+    }
+}
+
 /// A call's steps on the screen it fills: what it waits on, named by
 /// `title` beside a spinner, until it runs a step, then the step over its
 /// bar in its place.
@@ -40,16 +52,17 @@ struct StepsScreen<Step: ProgressStep>: View {
 }
 
 /// A device reset loading its library from storage again: the counted step
-/// it runs over its bar, or a spinner beside what it waits on, which before
-/// its first report is the reset itself.
+/// it runs (`steps`) over its bar, or a spinner beside what it waits on
+/// (`status`), which before its first report is the reset itself.
 struct ResettingScreen: View {
-    let reset: DeviceResetSteps
+    let status: BridgeBootstrapStatus?
+    let steps: LatestSource<BridgeBootstrapStep>
 
     var body: some View {
         InProgressScreen {
-            IosProgressContainer(steps: reset.steps) {
+            IosProgressContainer(steps: steps) {
                 BootstrapStatusLine(
-                    status: reset.status,
+                    status: status,
                     waiting: Text("Resetting from cloud…")
                 )
                 .frame(maxWidth: .infinity)
