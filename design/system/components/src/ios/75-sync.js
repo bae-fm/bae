@@ -58,7 +58,7 @@
       flag(props.refused) ? h('div', { className: 'bae-i-s3key-notice' }, h(IosNotice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'S3 storage does not accept this access key.' })) : null,
       h(IosSection, { note: checking ? null : props.note },
         h(IosList, null,
-          h(IosTextField, { title: 'Access key ID', titleWidth: 150, value: props.keyId || '', placeholder: 'Required', focused: !checking && focus === 'id' }),
-          h(IosTextField, { title: 'Secret access key', titleWidth: 150, value: props.secret || '', placeholder: 'Required', secret: true, focused: !checking && focus === 'secret' }))),
+          h(IosTextField, { title: 'Access key ID', titleWidth: 150, value: props.keyId || '', focused: !checking && focus === 'id' }),
+          h(IosTextField, { title: 'Secret access key', titleWidth: 150, value: props.secret || '', secret: true, focused: !checking && focus === 'secret' }))),
       checking ? h('div', { className: 'bae-i-s3key-checking' }, h(IosSpinner, { label: 'Checking the key…' })) : null);
   }
