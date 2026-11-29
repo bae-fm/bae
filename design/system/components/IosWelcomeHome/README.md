@@ -4,4 +4,4 @@ The welcome screen's content in an `IosScreen` with no title: the logo and tagli
 
 `menu` opens the first library's ellipsis menu with those items, words joined by commas.
 
-**In the code:** iOS: none yet.
+**In the code:** iOS: `IosWelcomeHome` (`bae-ios/bae/bae/Components/IosWelcomeHome.swift`), which takes the libraries' section and the children; `WelcomeHome` (`bae-ios/bae/bae/Welcome/WelcomeHome.swift`) draws the rows.
