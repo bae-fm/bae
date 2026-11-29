@@ -2,7 +2,6 @@
 import '../generated/tokens.css';
 import Chip from './Chip.astro';
 import Logo from './Logo.astro';
-import DevicesScene from './DevicesScene.astro';
 import MatchScene from './MatchScene.astro';
 import DetailsScene from './DetailsScene.astro';
 import Symbol from './Symbol.astro';
@@ -225,10 +224,9 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard:first-child{padding-top:55px;}
 
     /* Text and scene line up near the top: the text starts 8px below the scene's
-       first element, the releases scene's Music folder (24px down its box, scaled)
-       and the devices scene's cloud. */
+       first element, the releases scene's Music folder (24px down its box,
+       scaled). */
     .fcard{align-items:start;}
-    .fcard .devices-scene{justify-content:flex-start;}
     .fcard .ftext{padding-top:8px;}
     .fcard:has(.match-scene) .ftext,.fcard:has(.details-scene) .ftext{padding-top:calc(24px * var(--scene-zoom,1) + 8px);}
   }
@@ -255,7 +253,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard{grid-template-columns:minmax(0,440px) 484px;}
     .fcard{--scene-zoom:1.1;}
   }
-  [data-match-scene],[data-details-scene],[data-devices-scene]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s;}
+  [data-match-scene],[data-details-scene]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .3s;}
   .scene-fade{opacity:0;}
   .scene-snap *{transition:none !important;}
   .fcard h3{margin:0 0 12px;}
@@ -528,7 +526,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       </div>
     </div>
     <div class="fcard r">
-      <div class="fscene"><DevicesScene text={text.devicesScene ?? landing.en.devicesScene} /></div>
+      <div class="fscene"></div>
       <div class="ftext">
         <h3 class="web-title">{rows[2].title}</h3>
         <p class="web-lead">{rows[2].phoneText ? <><span class="lead-wide">{rows[2].text}</span><span class="lead-phone">{rows[2].phoneText}</span></> : <>{rows[2].lead}{rows[2].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
