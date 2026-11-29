@@ -1,6 +1,9 @@
 import BaeKit
 import PhotosUI
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("ArtistEditSheet")
 
 /// The Edit artist sheet: the artist's picture, which Change picture…
 /// replaces from the photo library and Remove picture takes away while
@@ -112,15 +115,21 @@ struct ArtistEditSheet: View {
     /// over, or whose bytes are no image, is the person's to hear of.
     private func load(_ item: PhotosPickerItem) async {
         do {
-            guard let bytes = try await item.loadTransferable(type: Data.self),
-                let image = UIImage(data: bytes)
-            else {
+            let bytes = try await item.loadTransferable(type: Data.self)
+            guard let bytes else {
+                logger.error("The photo library handed over no data for the picked photo")
+                messages.show(DisplayError(line: String(localized: "Could not read that picture.")))
+                return
+            }
+            guard let image = UIImage(data: bytes) else {
+                logger.error("The picked photo's \(bytes.count) bytes decode to no image")
                 messages.show(DisplayError(line: String(localized: "Could not read that picture.")))
                 return
             }
             picture = .picked(bytes, image)
         }
         catch {
+            logger.error("Could not read the picked photo: \(String(reflecting: error))")
             messages.show(
                 DisplayError(
                     line: String(localized: "Could not read that picture."),
