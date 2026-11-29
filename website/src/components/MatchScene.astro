@@ -1,5 +1,5 @@
 ---
-// The scene on the "Folders to albums" row: three folders in a Music folder,
+// The scene on the "Folders to releases" row: three folders in a Music folder,
 // drawn as a tree, roll up into a stack, and bae matches the folder in front.
 // The step line names what bae compares, a skeleton of the album opens under it
 // from the second step, the album fills it once bae has its Disc ID, the
@@ -127,7 +127,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
 
   /* The step line: the ring stays put while the text cross-fades. The row
      starts 7px up so the line is 16px under the risen folder and 16px over the
-     album's card. Once a release is chosen, the line fades and its row stays. */
+     album's card. Once the card closes, the line fades and its row stays. */
   .ms-flow{position:relative;flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center;height:50px;margin:-7px 0 0;box-sizing:border-box;transition:height .5s cubic-bezier(.2,.8,.25,1),margin .5s cubic-bezier(.2,.8,.25,1);}
   /* The line is as wide as its longest step, which the script measures, and is
      centered; the spinner and text start at its left, so the spinner stays put
@@ -163,8 +163,9 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-frame{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:188px;box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);opacity:0;transition:opacity .35s,left .6s cubic-bezier(.2,.8,.25,1),top .6s cubic-bezier(.2,.8,.25,1),width .6s cubic-bezier(.2,.8,.25,1),height .6s cubic-bezier(.2,.8,.25,1),border-radius .6s;}
   .match-scene.ms-scanning .ms-frame,.match-scene.ms-has-card .ms-frame{opacity:1;}
   .match-scene.ms-chosen .ms-frame{height:152px;}
-  /* When bae chooses, the step line goes; as the card closes, an arrow from the
-     folder down to the album takes the ring's place, at the line's left end. */
+  /* When bae chooses, the last step stays with its ring full; as the card
+     closes, the step line goes and an arrow from the folder down to the album
+     takes the ring's place, at the line's left end. */
   .ms-arrow{position:absolute;left:calc(50% - var(--line-w, 14px) / 2 + 1px);top:50%;width:14px;height:14px;margin:-7px 0 0 0;fill:none;stroke:var(--text-tertiary);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:0;pointer-events:none;transition:opacity .5s .2s;}
   .match-scene.ms-done .ms-arrow{opacity:1;}
   /* From the second step, a skeleton marks where the album will open; the album
@@ -389,10 +390,11 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
           if (i === album.labelsAt) root.classList.add('ms-has-labels');
         }
         await tween(1200, (t) => ring((steps - 1 + t) / steps));
+        // bae chooses with the last step still showing and its ring full.
         choose(card);
-        status.querySelector('.ms-line')!.classList.add('ms-hidden');
         root.classList.add('ms-chosen');
         await step(1100);
+        status.querySelector('.ms-line')!.classList.add('ms-hidden');
         close(card);
         root.classList.add('ms-done');
       },
