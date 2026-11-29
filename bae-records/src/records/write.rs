@@ -80,7 +80,7 @@ pub(super) fn update_artist_external_ids_row(
 
 // Callers: a records change that files a release under a new album, the test
 // writes, and the debug build's seeded albums.
-#[cfg(any(test, feature = "test-utils", desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
 coven::write!(
     InsertAlbum(
         id: &'p str,
@@ -95,7 +95,7 @@ coven::write!(
 "#
 );
 
-#[cfg(any(test, feature = "test-utils", desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
 pub(super) fn insert_album_row(conn: &WriteContext<'_>, album: &DbAlbum) -> Result<(), DbError> {
     conn.run(&InsertAlbumParams {
         id: &album.id,
@@ -140,7 +140,7 @@ pub fn upsert_album_row(conn: &WriteContext<'_>, album: &DbAlbum) -> Result<(), 
     Ok(())
 }
 
-#[cfg(any(test, feature = "test-utils", all(debug_assertions, desktop)))]
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub(super) fn insert_album_artist_row(
     conn: &WriteContext<'_>,
     aa: &DbAlbumArtist,

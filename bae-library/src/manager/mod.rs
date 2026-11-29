@@ -44,12 +44,14 @@ mod device_storage;
 #[cfg(desktop)]
 mod document;
 mod downloads;
-#[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
 mod fixture;
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
+pub use fixture::{FixtureAlbum, LibraryFixture, LibraryFixtureError};
 #[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
 pub use fixture::{
-    FixtureAlbum, FixtureCandidate, FixtureCandidateState, FixturePlaying, FixtureWatchedFolder,
-    LibraryFixture, LibraryFixtureError, FIXTURE_IMPORT_FAILURE, FIXTURE_LOOKUP_FAILURE,
+    FixtureCandidate, FixtureCandidateState, FixturePlaying, FixtureWatchedFolder,
+    FIXTURE_IMPORT_FAILURE, FIXTURE_LOOKUP_FAILURE,
 };
 /// Desktop-only, under the same predicate as the rest of the export surface (the
 /// queue field below, and `crate::save`). Exporting writes a directory tree

@@ -20,6 +20,8 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     echo "  compilation conditions are derived from the same set so the generated"
     echo "  bindings and the app's #if guards never disagree. For a baeium"
     echo "  (S3-only) build: BAE_BRIDGE_FEATURES=cast $0"
+    echo "  A debug build adds 'test-keyring', the in-memory keychain UI tests"
+    echo "  start the app with."
     exit 0
 fi
 
@@ -33,14 +35,26 @@ fi
 # The bridge's cargo features, from which the Swift #if conditions are derived.
 # Only an unset variable takes the default; the baeium build is `cast`.
 BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES-oauth-providers,cloudkit,cast}"
+# UI tests launch the debug app with an in-memory keychain, so they never touch
+# the simulator's keychain; a release build has none.
+if [[ "$CARGO_PROFILE" == "debug" ]]; then
+    case ",$BAE_BRIDGE_FEATURES," in
+        *,test-keyring,*) ;;
+        *) BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}test-keyring" ;;
+    esac
+fi
 export BAE_BRIDGE_FEATURES
 
-# The Swift compilation condition the app reads: the edition, which the
-# oauth-providers feature marks.
+# The Swift compilation conditions the app reads: the edition, which the
+# oauth-providers feature marks, and the in-memory keychain of a debug build.
 SWIFT_CONDITIONS=""
 case ",$BAE_BRIDGE_FEATURES," in
-    *,oauth-providers,*) SWIFT_CONDITIONS="BAE_OAUTH_PROVIDERS" ;;
+    *,oauth-providers,*) SWIFT_CONDITIONS="$SWIFT_CONDITIONS BAE_OAUTH_PROVIDERS" ;;
 esac
+case ",$BAE_BRIDGE_FEATURES," in
+    *,test-keyring,*) SWIFT_CONDITIONS="$SWIFT_CONDITIONS BAE_TEST_KEYRING" ;;
+esac
+SWIFT_CONDITIONS="$(echo "$SWIFT_CONDITIONS" | xargs)"
 
 # Without cloudkit the app signs with the baeium entitlements, which drop the
 # iCloud keys so a free provisioning profile can sign it.

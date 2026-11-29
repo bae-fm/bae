@@ -97,10 +97,12 @@ pub mod track_display;
 pub use release_deletion::{Deleted, DeletionError, DeletionRefusal, ReleaseDeletion};
 pub use release_tracks::{track_place_of, track_places_read, track_position_of, track_side_of};
 pub use release_with_files::ReleaseWithFiles;
-#[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
 mod seeded_albums;
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
+pub use seeded_albums::SeededAlbum;
 #[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
-pub use seeded_albums::{SeededAlbum, SeededAudio};
+pub use seeded_albums::SeededAudio;
 #[cfg(any(test, feature = "test-utils"))]
 pub(crate) mod test_capabilities;
 mod track;

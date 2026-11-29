@@ -1,18 +1,27 @@
 //! The state a debug UI test opens the app on, written straight into the
 //! library's tables the way the Rust tests seed theirs: no folder scan, no
 //! identification, no import.
+//!
+//! A phone's library holds the albums. The watched folders and the album
+//! playing are the desktop's: a phone has no import list, and the playing
+//! album's audio is laid out by the import's sheet reading and audio-format
+//! build, which a phone build does not compile.
 
 use super::*;
 use bae_records::{
-    DbAlbumArtist, DbArtist, DbRelease, DbTrack, NewCover, NewCoverPicture, SeededAlbum,
+    DbAlbum, DbAlbumArtist, DbArtist, DbRelease, DbTrack, NewCover, NewCoverPicture, SeededAlbum,
 };
 
+#[cfg(desktop)]
 mod import_list;
+#[cfg(desktop)]
 mod playing;
+#[cfg(desktop)]
 pub use import_list::{
     FixtureCandidate, FixtureCandidateState, FixtureWatchedFolder, FIXTURE_IMPORT_FAILURE,
     FIXTURE_LOOKUP_FAILURE,
 };
+#[cfg(desktop)]
 pub use playing::FixturePlaying;
 
 /// What a UI test asks its library to hold, read from the JSON file it names.
@@ -24,8 +33,10 @@ pub struct LibraryFixture {
     pub albums: Vec<FixtureAlbum>,
     /// The folders the library watches, in order, and what the import list
     /// lists under each.
+    #[cfg(desktop)]
     pub watched_folders: Vec<FixtureWatchedFolder>,
     /// The album playback is on as the library opens, if any.
+    #[cfg(desktop)]
     pub playing: Option<FixturePlaying>,
 }
 
@@ -57,6 +68,7 @@ pub enum LibraryFixtureError {
     Invalid(String),
     #[error("write library fixture: {0}")]
     Write(#[from] LibraryError),
+    #[cfg(desktop)]
     #[error("write library fixture: {0}")]
     WriteCandidate(#[from] bae_import::ImportError),
 }
@@ -82,13 +94,18 @@ impl LibraryManager {
     /// identification makes; then where playback resumes.
     pub async fn write_fixture(&self, fixture: &LibraryFixture) -> Result<(), LibraryFixtureError> {
         let now = bae_store::utc_now(self.clock.as_ref());
-        let count = (fixture.albums.len() + usize::from(fixture.playing.is_some())) as i64;
+        #[cfg(desktop)]
+        let playing = usize::from(fixture.playing.is_some());
+        #[cfg(not(desktop))]
+        let playing = 0;
+        let count = (fixture.albums.len() + playing) as i64;
         let added = |index: usize| now - time::Duration::seconds(count - 1 - index as i64);
         let mut artists: Vec<DbArtist> = Vec::new();
         let mut albums = Vec::with_capacity(count as usize);
         for (index, album) in fixture.albums.iter().enumerate() {
             albums.push(self.seeded_album(album, added(index), &mut artists).await?);
         }
+        #[cfg(desktop)]
         let resume = match &fixture.playing {
             Some(playing) => {
                 let (album, track_id) = self
@@ -105,9 +122,12 @@ impl LibraryManager {
         if !albums.is_empty() {
             self.records.insert_seeded_albums(artists, albums).await.map_err(LibraryError::from)?;
         }
-        self.write_fixture_watched_folders(&fixture.watched_folders).await?;
-        if let Some((release_id, track_id, position_ms)) = resume {
-            self.write_resume_point(&release_id, track_id, Some(position_ms)).await?;
+        #[cfg(desktop)]
+        {
+            self.write_fixture_watched_folders(&fixture.watched_folders).await?;
+            if let Some((release_id, track_id, position_ms)) = resume {
+                self.write_resume_point(&release_id, track_id, Some(position_ms)).await?;
+            }
         }
         Ok(())
     }
@@ -188,6 +208,7 @@ impl LibraryManager {
             medium,
             tracks,
             cover,
+            #[cfg(desktop)]
             audio: None,
         })
     }

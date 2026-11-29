@@ -365,7 +365,7 @@ where
 /// The store's open reports its steps to `on_open_progress`, and a failed
 /// open says whether a reset from the cloud loads the library again, as for
 /// [`bootstrap`].
-#[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub fn bootstrap_on_fixture<T, F>(
     fixture: std::path::PathBuf,
     app_dir: bae_app_dir::AppDir,
@@ -459,7 +459,7 @@ enum Opening {
     Stored,
     /// What it stored with the fixture at this path written over it first.
     /// No watched folder is read: the fixture states what each one holds.
-    #[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
     Fixture(std::path::PathBuf),
 }
 
@@ -762,7 +762,7 @@ fn open_library(
         let reads_watched_folders = matches!(opening, Opening::Stored);
         match opening {
             Opening::Stored => {}
-            #[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
+            #[cfg(any(test, feature = "test-utils", debug_assertions))]
             Opening::Fixture(path) => timing.stage(library_id, "write the fixture", || {
                 let fixture = bae_library::LibraryFixture::read(&path)
                     .map_err(|error| BootstrapError::Internal(error.to_string()))?;

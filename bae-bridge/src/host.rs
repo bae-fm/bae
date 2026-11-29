@@ -101,7 +101,7 @@ impl BridgeHost {
 
     /// [`Self::open_app`] with the fixture a debug UI test left at `fixture`
     /// written into the library before its services start.
-    #[cfg(all(debug_assertions, desktop))]
+    #[cfg(debug_assertions)]
     pub(crate) fn open_app_on_fixture(
         self: &Arc<Self>,
         fixture: std::path::PathBuf,
@@ -325,8 +325,9 @@ impl BridgeHost {
 }
 
 /// A host whose keys and credentials stay in an in-memory keychain for this
-/// process: the macOS debug app's UI tests start it so they never touch the
-/// login keychain.
+/// process: the debug apps' UI tests start it so they never touch the
+/// device's keychain. On the desktop any app plays without asking for the
+/// speaker.
 #[cfg(all(any(test, feature = "test-keyring"), desktop))]
 #[uniffi::export]
 impl BridgeHost {
@@ -334,6 +335,40 @@ impl BridgeHost {
     pub fn with_test_keyring(
         diagnostics: Arc<BridgeDiagnostics>,
         app_dir: Arc<BridgeAppDir>,
+    ) -> Result<Arc<Self>, BridgeError> {
+        Self::start_with_test_keyring(diagnostics, app_dir, bae_playback::AudioFocus::Unshared)
+    }
+}
+
+/// A phone's host whose keys and credentials stay in an in-memory keychain
+/// for this process, holding the system's audio focus or audio session as
+/// the phone's own host does.
+#[cfg(all(any(test, feature = "test-keyring"), not(desktop)))]
+#[uniffi::export]
+impl BridgeHost {
+    #[uniffi::constructor]
+    pub fn with_test_keyring(
+        diagnostics: Arc<BridgeDiagnostics>,
+        app_dir: Arc<BridgeAppDir>,
+        audio_focus: Box<dyn crate::BridgeAudioFocus>,
+    ) -> Result<Arc<Self>, BridgeError> {
+        let audio_focus = crate::PlatformAudioFocus::new(audio_focus, diagnostics.core().clone());
+        Self::start_with_test_keyring(
+            diagnostics,
+            app_dir,
+            bae_playback::AudioFocus::Shared(Arc::new(audio_focus)),
+        )
+    }
+}
+
+#[cfg(any(test, feature = "test-keyring"))]
+impl BridgeHost {
+    /// Start a host over `app_dir` whose keys stay in an in-memory keychain,
+    /// sharing the speaker as `audio_focus` says.
+    fn start_with_test_keyring(
+        diagnostics: Arc<BridgeDiagnostics>,
+        app_dir: Arc<BridgeAppDir>,
+        audio_focus: bae_playback::AudioFocus,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
         let diagnostics = diagnostics.core().clone();
@@ -343,15 +378,7 @@ impl BridgeHost {
             diagnostics.bug_sink(),
             files.clone(),
         );
-        Self::start(
-            diagnostics,
-            app_dir,
-            coven,
-            files,
-            clock,
-            ids,
-            bae_playback::AudioFocus::Unshared,
-        )
+        Self::start(diagnostics, app_dir, coven, files, clock, ids, audio_focus)
     }
 }
 
@@ -683,7 +710,7 @@ pub fn init_app(
     host.open_app(library_id, restore_playback, &opening)
 }
 
-#[cfg(all(debug_assertions, desktop))]
+#[cfg(debug_assertions)]
 #[uniffi::export]
 pub fn init_app_on_fixture(
     library_id: String,

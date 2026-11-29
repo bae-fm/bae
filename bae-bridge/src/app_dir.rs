@@ -32,7 +32,7 @@ impl BridgeAppDir {
 
 /// A test's or a preview's bae directory, alongside the in-memory keychain
 /// its host keeps keys in.
-#[cfg(all(any(test, feature = "test-keyring"), desktop))]
+#[cfg(any(test, feature = "test-keyring"))]
 #[uniffi::export]
 impl BridgeAppDir {
     /// A bae directory in a new folder of the system's temporary directory,

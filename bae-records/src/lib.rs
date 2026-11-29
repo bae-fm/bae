@@ -34,6 +34,10 @@ pub use records::AlbumFields;
 #[cfg(desktop)]
 pub use records::RecordsChange;
 pub use records::ReleaseMetadataRows;
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
+pub use records::SeededAlbum;
+#[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
+pub use records::SeededAudio;
 #[cfg(desktop)]
 pub use records::{ArtistCredits, GonePicked};
 pub use records::{DbTrackTags, ReleaseWithFiles, TrackForSave, TrackSaveRead, UnknownTrackSource};
@@ -46,8 +50,6 @@ pub use records::{
 pub use records::{
     GonePicks, ReleaseEditPlan, ReleaseEditRefusal, ReleaseEditSaveError, ReleaseEditWrite,
 };
-#[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
-pub use records::{SeededAlbum, SeededAudio};
 pub use resolved_track_audio::{
     whole_file_segment, ResolvedTrackAudio, ResolvedTrackAudioSegment, TrackAudioError,
 };

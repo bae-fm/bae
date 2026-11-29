@@ -628,6 +628,9 @@ task_types = [
     "BridgeHost::new",
     "BridgeHost::start",
     "BridgeHost::with_test_keyring",
+    # Both test-keyring constructors, the desktop's and a phone's, start
+    # their host through it.
+    "BridgeHost::start_with_test_keyring",
     "BridgeHost::set_oauth_presenter",
     "start_handle",
     # The app opens a library through these, which hand it the handle the
