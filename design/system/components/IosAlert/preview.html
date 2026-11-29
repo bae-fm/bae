@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Alerts, sheets and popovers" height=900 -->
+<!-- @dsCard section="iOS" group="Alerts, sheets and popovers" height=1250 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosAlert</title></head>
@@ -12,6 +12,7 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Two buttons', h('div', { style: { position: 'relative', height: 260 } }, h(B.IosAlert, { title: 'Remove library from this iPhone?', message: 'Its files stay in the cloud.', buttons: [{ label: 'Cancel' }, { label: 'Remove', preferred: true }] }))),
     W('Stacked', h('div', { style: { position: 'relative', height: 300 } }, h(B.IosAlert, { title: 'Remove library from this iPhone?', message: 'Its files stay in the cloud.', buttons: [{ label: 'Remove', preferred: true }, { label: 'Show storage' }, { label: 'Cancel' }] }))),
+    W('Two stacked', h('div', { style: { position: 'relative', height: 300 } }, h(B.IosAlert, { title: 'Remove library from this iPhone?', message: 'Its files stay in the cloud.', stacked: true, buttons: [{ label: 'Remove', preferred: true }, { label: 'Cancel' }] }))),
     W('Content', h('div', { style: { position: 'relative', height: 320 } }, h(B.IosAlert, { title: 'Remove library from this iPhone?', message: 'Its files stay in the cloud.', buttons: [{ label: 'Cancel' }, { label: 'Remove', preferred: true }] }, slot())))));
 </script>
 </body>

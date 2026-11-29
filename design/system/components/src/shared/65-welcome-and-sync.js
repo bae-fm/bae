@@ -5,6 +5,9 @@
   var RESTORE_S3_NOTE = 'You will also need your S3 access key and secret.';
   function flag(v) { return v === true || v === 'true'; }
 
+  // What the Sync settings call each cloud provider.
+  var CLOUD_PROVIDER = { s3: 'S3-compatible', dropbox: 'Dropbox', onedrive: 'OneDrive', icloud: 'iCloud' };
+
   function deleteOldKey(oldKey) { return 'Delete the old key, ' + oldKey + ', in your S3 provider’s console.'; }
 
   var INVITE_EMAIL = { dropbox: 'Dropbox email', onedrive: 'Microsoft account email', icloud: 'Apple Account email' };

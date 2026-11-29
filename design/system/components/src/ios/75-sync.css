@@ -1,0 +1,15 @@
+/* ==== part: iOS sync and devices ==== */
+/* The sync status with its cause: Status and its value on one line, the cause and countdown under them in secondary text, in the same row. */
+.bae-i-syncstatus { flex-direction: column; align-items: stretch; gap: var(--space-line); }
+.bae-i-syncstatus-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-group); }
+.bae-i-syncstatus-cause { color: var(--text-secondary); text-align: start; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+
+/* The cloud home's notice, a section's gap under its list. */
+.bae-i-cloudhome-notice { padding-top: var(--space-group); }
+
+/* The restore code in monospaced groups of four, wrapping across the row. */
+.bae-i-restore-code { display: block; word-spacing: var(--space-inline); text-align: start; font: var(--type-mono-ios-weight) var(--type-mono-ios-size)/var(--type-mono-ios-line-height) var(--font-mono); }
+
+/* The S3 key fields: the refusal over the list, and the check's spinner under it, in from the list's text edge. */
+.bae-i-s3key-notice { padding: var(--space-section) var(--space-edge) 0; }
+.bae-i-s3key-checking { padding: var(--space-compact) calc(var(--space-edge) * 2) 0; }

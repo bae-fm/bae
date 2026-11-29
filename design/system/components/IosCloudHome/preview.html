@@ -1,0 +1,21 @@
+<!-- @dsCard section="iOS" group="Sync and sharing" height=1370 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosCloudHome</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  function wide(c) { return h('div', { style: { width: 402 } }, c); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('S3', wide(h(B.IosCloudHome, { keyId: 'AKIA4EXAMPLEOLD' }))),
+    W('Key replaced', wide(h(B.IosCloudHome, { keyId: 'AKIA4EXAMPLENEW', oldKey: 'AKIA4EXAMPLEOLD' }))),
+    W('Dropbox', wide(h(B.IosCloudHome, { provider: 'dropbox', account: 'name@example.com', folder: 'Music' }))),
+    W('OneDrive', wide(h(B.IosCloudHome, { provider: 'onedrive', account: 'name@example.com', folder: 'Music' }))),
+    W('iCloud', wide(h(B.IosCloudHome, { provider: 'icloud' })))));
+</script>
+</body>
+</html>

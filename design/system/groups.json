@@ -1322,8 +1322,12 @@
       },
       {
         "name": "Sync and sharing",
-        "about": "Inviting a person to the library.",
+        "about": "Where the library syncs and who shares it: the sync status, the cloud home, an S3 key, the restore code and inviting a person.",
         "components": [
+          "IosSyncStatus",
+          "IosCloudHome",
+          "IosS3KeyFields",
+          "IosRestoreCode",
           "IosInviteFields",
           "IosInvite"
         ]

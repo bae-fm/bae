@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add device: the request</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.IosScreen" title="Your devices" back="Back">
+  <x-import component-from-global-scope="Bae.IosSection"><x-import component-from-global-scope="Bae.IosList"><x-import component-from-global-scope="Bae.IosRow" title="iPhone" subtitle="This device"></x-import><x-import component-from-global-scope="Bae.IosRow" title="Laptop"><x-import component-from-global-scope="Bae.IosMoreMenu"></x-import></x-import><x-import component-from-global-scope="Bae.IosRow" title="Add device" action="{{yes}}" icon="add"></x-import></x-import></x-import>
+  <x-import component-from-global-scope="Bae.IosAlert" title="Tablet wants to join" message="Add it if its screen shows this code:" buttons="{{join}}"><x-import component-from-global-scope="Bae.IosMatchCode" code="412 778" dialog="{{yes}}"></x-import></x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true, join: [{ label: 'Decline' }, { label: 'Add', preferred: true }] }; }
+}
+</script>
+</body>
+</html>

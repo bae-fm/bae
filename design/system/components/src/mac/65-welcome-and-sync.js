@@ -67,7 +67,6 @@
       flag(props.s3) ? h(MacNote, null, RESTORE_S3_NOTE) : null);
   }
 
-  var CLOUD_PROVIDER = { s3: 'S3-compatible', dropbox: 'Dropbox', onedrive: 'OneDrive', icloud: 'iCloud' };
   // The rows that say where a library's data is, as coven records it: the provider, then on S3 the endpoint, region and bucket, and on Dropbox or OneDrive the account and the folder when bae knows them (`account`, `folder`). iCloud has the provider alone.
   function cloudRows(props, provider) {
     var rows = [h(MacRow, { key: 'p', label: 'Provider', value: CLOUD_PROVIDER[provider] })];

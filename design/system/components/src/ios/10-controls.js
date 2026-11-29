@@ -115,22 +115,22 @@
       h('span', { className: 'bae-i-switch-knob' }));
   }
 
-  // A text field as a row of a list: its `value`, or its `placeholder` in tertiary text; `focused` draws the caret after the value, or before the placeholder. `title` names the field at the row's start, as a form row does. `secret` draws the value as dots, and `code` draws a restore code or invite in monospaced groups of four over several lines.
+  // A text field as a row of a list: its `value`, or its `placeholder` in tertiary text; `focused` draws the caret after the value, or before the placeholder. `title` names the field at the row's start, as a form row does, in a column 120 points wide, or `titleWidth` for a set of fields whose longest title needs more. `secret` draws the value as dots, and `code` draws a restore code or invite in monospaced groups of four over several lines.
   function IosTextField(props) {
     var empty = props.value == null || props.value === '';
     var shown = empty ? props.placeholder : props.secret ? '\u2022'.repeat(String(props.value).length) : props.code ? groupCode(props.value) : props.value;
     return h('div', { className: cx('bae-i-field', props.focused && 'bae-i-field-focused', props.code && 'bae-i-field-code'), role: 'textbox', 'aria-label': props.title || props.label || props.placeholder },
-      props.title ? h('span', { className: 'bae-i-field-title' }, props.title) : null,
+      props.title ? h('span', { className: 'bae-i-field-title', style: props.titleWidth ? { width: Number(props.titleWidth) } : null }, props.title) : null,
       h('span', { className: cx('bae-i-field-text', empty && 'bae-i-field-placeholder') },
         props.focused && empty ? h('span', { className: 'bae-i-field-caret bae-i-field-caret-first', 'aria-hidden': true }) : null,
         shown,
         props.focused && !empty ? h('span', { className: 'bae-i-field-caret', 'aria-hidden': true }) : null));
   }
 
-  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more. Each button is `{ label, preferred, destructive }`.
+  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more, or when two are `stacked` because their words don't fit side by side. Each button is `{ label, preferred, destructive }`.
   function IosAlert(props) {
     var buttons = props.buttons || [];
-    var stacked = buttons.length > 2;
+    var stacked = buttons.length > 2 || !!props.stacked;
     return h('div', { className: 'bae-i-scrim bae-i-scrim-alert' },
       h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-i-alert' },
         h('div', { className: 'bae-i-alert-words' },

@@ -16,7 +16,7 @@
    "title": "Add device: the code",
    "w": 412,
    "x": 0,
-   "y": 4280
+   "y": 8468
   },
   "android.settings.add-device.added.dc.html": {
    "h": 916,
@@ -24,7 +24,7 @@
    "title": "Add device: added",
    "w": 412,
    "x": 984,
-   "y": 4280
+   "y": 8468
   },
   "android.settings.add-device.request.dc.html": {
    "h": 916,
@@ -32,7 +32,7 @@
    "title": "Add device: the request",
    "w": 412,
    "x": 492,
-   "y": 4280
+   "y": 8468
   },
   "android.welcome.add-this-device.ended.dc.html": {
    "h": 916,
@@ -1192,7 +1192,7 @@
    "title": "MacOS: Add device: the code",
    "w": 690,
    "x": 1476,
-   "y": 4280
+   "y": 8468
   },
   "mac.settings.add-device.added.dc.html": {
    "h": 600,
@@ -1200,7 +1200,7 @@
    "title": "MacOS: Add device: added",
    "w": 690,
    "x": 3016,
-   "y": 4280
+   "y": 8468
   },
   "mac.settings.add-device.request.dc.html": {
    "h": 600,
@@ -1208,7 +1208,7 @@
    "title": "MacOS: Add device: the request",
    "w": 690,
    "x": 2246,
-   "y": 4280
+   "y": 8468
   },
   "mac.welcome.add-this-device.ended.dc.html": {
    "h": 600,
@@ -1544,7 +1544,7 @@
    "title": "MacOS: Sync: restore code shown",
    "w": 690,
    "x": 1754,
-   "y": 5576
+   "y": 11160
   },
   "mac.settings.library.rename.dc.html": {
    "h": 600,
@@ -2040,7 +2040,7 @@
    "title": "MacOS: Sync status: every state",
    "w": 484,
    "x": 1316,
-   "y": 2000
+   "y": 3396
   },
   "mac.settings.transfers.dc.html": {
    "h": 600,
@@ -2416,7 +2416,7 @@
    "title": "Sync: restore code shown",
    "w": 412,
    "x": 492,
-   "y": 5576
+   "y": 11160
   },
   "android.settings.library.rename.dc.html": {
    "h": 916,
@@ -2520,7 +2520,7 @@
    "title": "Restore code: printed",
    "w": 612,
    "x": 2524,
-   "y": 5576
+   "y": 11160
   },
   "android.search.results.failed.dc.html": {
    "h": 916,
@@ -2872,7 +2872,7 @@
    "title": "Sync status: every state",
    "w": 412,
    "x": 0,
-   "y": 2000
+   "y": 3396
   },
   "android.settings.transfers.dc.html": {
    "h": 916,
@@ -3000,7 +3000,7 @@
    "title": "Removed: cut it off",
    "w": 412,
    "x": 0,
-   "y": 6872
+   "y": 13852
   },
   "android.settings.devices.cut-off-other.dc.html": {
    "h": 916,
@@ -3008,7 +3008,7 @@
    "title": "Removed: someone else\u2019s device",
    "w": 412,
    "x": 492,
-   "y": 6872
+   "y": 13852
   },
   "android.settings.devices.cut-off-running.dc.html": {
    "h": 916,
@@ -3016,7 +3016,7 @@
    "title": "Cut off: a request running",
    "w": 412,
    "x": 984,
-   "y": 6872
+   "y": 13852
   },
   "android.settings.devices.cut-off-not-here.dc.html": {
    "h": 916,
@@ -3024,7 +3024,7 @@
    "title": "Cut off: not here yet",
    "w": 412,
    "x": 1476,
-   "y": 6872
+   "y": 13852
   },
   "mac.settings.devices.cut-off.dc.html": {
    "h": 600,
@@ -3032,7 +3032,7 @@
    "title": "MacOS: Removed: cut it off",
    "w": 690,
    "x": 1968,
-   "y": 6872
+   "y": 13852
   },
   "mac.settings.devices.cut-off-other.dc.html": {
    "h": 600,
@@ -3040,7 +3040,7 @@
    "title": "MacOS: Removed: someone else\u2019s device",
    "w": 690,
    "x": 2738,
-   "y": 6872
+   "y": 13852
   },
   "mac.settings.devices.cut-off-running.dc.html": {
    "h": 600,
@@ -3048,7 +3048,7 @@
    "title": "MacOS: Cut off: a request running",
    "w": 690,
    "x": 3508,
-   "y": 6872
+   "y": 13852
   },
   "mac.settings.devices.cut-off-not-here.dc.html": {
    "h": 600,
@@ -3056,7 +3056,7 @@
    "title": "MacOS: Cut off: not here yet",
    "w": 690,
    "x": 4278,
-   "y": 6872
+   "y": 13852
   },
   "brand.logo.forms.dc.html": {
    "h": 640,
@@ -3560,7 +3560,7 @@
    "title": "MacOS: Sync: setup undone",
    "w": 690,
    "x": 770,
-   "y": 8128
+   "y": 16504
   },
   "mac.settings.person.s3.dc.html": {
    "h": 600,
@@ -3936,7 +3936,7 @@
    "title": "Every platform: Sync status: every state, as a table",
    "w": 1300,
    "x": 2848,
-   "y": 2000
+   "y": 3396
   },
   "mac.storage.window.move-failed.dc.html": {
    "h": 660,
@@ -4000,7 +4000,7 @@
    "title": "MacOS: Sync: waiting to sync",
    "w": 690,
    "x": 0,
-   "y": 8128
+   "y": 16504
   },
   "android.settings.sync.pending.dc.html": {
    "h": 916,
@@ -4008,7 +4008,7 @@
    "title": "Sync: waiting to sync",
    "w": 412,
    "x": 2850,
-   "y": 8128
+   "y": 16504
   },
   "mac.playback.cast-pin.dc.html": {
    "h": 760,
@@ -4152,7 +4152,7 @@
    "title": "Sync: S3, key replaced",
    "w": 412,
    "x": 11668,
-   "y": 1260
+   "y": 2656
   },
   "mac.settings.sync.s3-replace-key-refused.dc.html": {
    "h": 600,
@@ -4168,7 +4168,7 @@
    "title": "Sync: S3, replace key, filled",
    "w": 412,
    "x": 10192,
-   "y": 1260
+   "y": 2656
   },
   "mac.settings.sync.s3-key-replaced.dc.html": {
    "h": 600,
@@ -4192,7 +4192,7 @@
    "title": "Sync: S3, replace key, empty",
    "w": 412,
    "x": 9700,
-   "y": 1260
+   "y": 2656
   },
   "android.settings.sync.signed-out-s3-sign-in.dc.html": {
    "h": 916,
@@ -4200,7 +4200,7 @@
    "title": "Sync: signed out (S3), sign in",
    "w": 412,
    "x": 12160,
-   "y": 1260
+   "y": 2656
   },
   "android.settings.sync.s3-replace-key-refused.dc.html": {
    "h": 916,
@@ -4208,7 +4208,7 @@
    "title": "Sync: S3, replace key, refused",
    "w": 412,
    "x": 11176,
-   "y": 1260
+   "y": 2656
   },
   "mac.settings.sync.s3-replace-key-empty.dc.html": {
    "h": 600,
@@ -4224,7 +4224,7 @@
    "title": "Sync: S3, replace key, checking",
    "w": 412,
    "x": 10684,
-   "y": 1260
+   "y": 2656
   },
   "android.welcome.opening.damaged.dc.html": {
    "h": 916,
@@ -4264,7 +4264,7 @@
    "title": "MacOS: Add device: the code has ended",
    "w": 690,
    "x": 4278,
-   "y": 4280
+   "y": 8468
   },
   "android.settings.add-device.ended.dc.html": {
    "h": 916,
@@ -4272,7 +4272,7 @@
    "title": "Add device: the code has ended",
    "w": 412,
    "x": 3786,
-   "y": 4280
+   "y": 8468
   },
   "mac.settings.people.picture.dc.html": {
    "h": 600,
@@ -5809,6 +5809,190 @@
    "w": 402,
    "x": 2060,
    "y": 5156
+  },
+  "ios.settings.sync.pending.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: waiting to sync",
+   "w": 402,
+   "x": 2850,
+   "y": 17900
+  },
+  "ios.settings.devices.cut-off.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Removed: cut it off",
+   "w": 402,
+   "x": 0,
+   "y": 15248
+  },
+  "ios.settings.devices.cut-off-other.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Removed: someone else\u2019s device",
+   "w": 402,
+   "x": 492,
+   "y": 15248
+  },
+  "ios.settings.devices.cut-off-running.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Cut off: a request running",
+   "w": 402,
+   "x": 984,
+   "y": 15248
+  },
+  "ios.settings.devices.cut-off-not-here.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Cut off: not here yet",
+   "w": 402,
+   "x": 1476,
+   "y": 15248
+  },
+  "ios.settings.sync.code-shown.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: restore code shown",
+   "w": 402,
+   "x": 492,
+   "y": 12556
+  },
+  "ios.settings.restore-code.printed.dc.html": {
+   "h": 792,
+   "page": "sync",
+   "title": "Restore code: printed",
+   "w": 612,
+   "x": 2524,
+   "y": 12556
+  },
+  "ios.settings.add-device.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Add device: the code",
+   "w": 402,
+   "x": 0,
+   "y": 9864
+  },
+  "ios.settings.add-device.added.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Add device: added",
+   "w": 402,
+   "x": 984,
+   "y": 9864
+  },
+  "ios.settings.add-device.request.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Add device: the request",
+   "w": 402,
+   "x": 492,
+   "y": 9864
+  },
+  "ios.settings.add-device.ended.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Add device: the code has ended",
+   "w": 402,
+   "x": 3786,
+   "y": 9864
+  },
+  "ios.settings.sync.every-state.dc.html": {
+   "h": 300,
+   "page": "sync",
+   "title": "Sync status: every state",
+   "w": 402,
+   "x": 0,
+   "y": 6188
+  },
+  "ios.settings.sync.s3-key-replaced.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: S3, key replaced",
+   "w": 402,
+   "x": 11668,
+   "y": 4052
+  },
+  "ios.settings.sync.s3-replace-key-filled.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: S3, replace key, filled",
+   "w": 402,
+   "x": 10192,
+   "y": 4052
+  },
+  "ios.settings.sync.s3-replace-key-empty.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: S3, replace key, empty",
+   "w": 402,
+   "x": 9700,
+   "y": 4052
+  },
+  "ios.settings.sync.signed-out-s3-sign-in.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: signed out (S3), sign in",
+   "w": 402,
+   "x": 12160,
+   "y": 4052
+  },
+  "ios.settings.sync.s3-replace-key-refused.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: S3, replace key, refused",
+   "w": 402,
+   "x": 11176,
+   "y": 4052
+  },
+  "ios.settings.sync.s3-replace-key-checking.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: S3, replace key, checking",
+   "w": 402,
+   "x": 10684,
+   "y": 4052
+  },
+  "ios.settings.sync.s3.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: S3",
+   "w": 402,
+   "x": 0,
+   "y": 1656
+  },
+  "ios.settings.sync.dropbox.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: Dropbox",
+   "w": 402,
+   "x": 492,
+   "y": 1656
+  },
+  "ios.settings.sync.onedrive.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: OneDrive",
+   "w": 402,
+   "x": 984,
+   "y": 1656
+  },
+  "ios.settings.sync.signed-out-dropbox.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: signed out (Dropbox)",
+   "w": 402,
+   "x": 1476,
+   "y": 1656
+  },
+  "ios.settings.sync.signed-out-s3.dc.html": {
+   "h": 874,
+   "page": "sync",
+   "title": "Sync: signed out (S3)",
+   "w": 402,
+   "x": 1968,
+   "y": 1656
   }
  },
  "createdOnFiles": {
@@ -6016,7 +6200,14 @@
   "row-ios-settings-1",
   "row-ios-storage-3",
   "row-ios-storage-2",
-  "row-ios-storage-1"
+  "row-ios-storage-1",
+  "row-ios-sync-7",
+  "row-ios-sync-6",
+  "row-ios-sync-5",
+  "row-ios-sync-4",
+  "row-ios-sync-3",
+  "row-ios-sync-2",
+  "row-ios-sync-1"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -6543,7 +6734,7 @@
    "text": "Add a device",
    "w": 240,
    "x": 0,
-   "y": 4040
+   "y": 8228
   },
   "row-library-8": {
    "kind": "title1",
@@ -6561,7 +6752,7 @@
    "text": "Restore code",
    "w": 240,
    "x": 0,
-   "y": 5336
+   "y": 10920
   },
   "row-library-invite-failed": {
    "kind": "title1",
@@ -6642,7 +6833,7 @@
    "text": "Sync status: every state",
    "w": 240,
    "x": 0,
-   "y": 1760
+   "y": 3156
   },
   "row-open-android": {
    "page": "welcome",
@@ -7055,7 +7246,7 @@
    "text": "Removing a device",
    "w": 240,
    "x": 0,
-   "y": 6632
+   "y": 13612
   },
   "canvas-key-logo": {
    "bold": true,
@@ -7214,7 +7405,7 @@
   "row-sync-more": {
    "page": "sync",
    "x": 0,
-   "y": 7988,
+   "y": 16364,
    "text": "Sync page: waiting to sync, undone setup, unreadable cloud home (macOS)",
    "kind": "title1",
    "w": 240,
@@ -7786,6 +7977,69 @@
    "w": 240,
    "maxW": 2462,
    "page": "storage"
+  },
+  "row-ios-sync-7": {
+   "x": 0,
+   "y": 17660,
+   "text": "Sync page: waiting to sync: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 3252,
+   "page": "sync"
+  },
+  "row-ios-sync-6": {
+   "x": 0,
+   "y": 15008,
+   "text": "Removing a device: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1878,
+   "page": "sync"
+  },
+  "row-ios-sync-5": {
+   "x": 0,
+   "y": 12316,
+   "text": "Restore code: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 2926,
+   "page": "sync"
+  },
+  "row-ios-sync-4": {
+   "x": 0,
+   "y": 9624,
+   "text": "Add a device: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 4188,
+   "page": "sync"
+  },
+  "row-ios-sync-3": {
+   "x": 0,
+   "y": 5948,
+   "text": "Sync status: every state: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 402,
+   "page": "sync"
+  },
+  "row-ios-sync-2": {
+   "x": 0,
+   "y": 3812,
+   "text": "Sync: replace the S3 key: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 12562,
+   "page": "sync"
+  },
+  "row-ios-sync-1": {
+   "x": 0,
+   "y": 1416,
+   "text": "Sync: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 2370,
+   "page": "sync"
   }
  },
  "order": [
@@ -8489,7 +8743,30 @@
   "ios.storage.pinning.dc.html",
   "ios.storage.pinning.failed.dc.html",
   "ios.storage.pinning.none.dc.html",
-  "ios.storage.releases.dc.html"
+  "ios.storage.releases.dc.html",
+  "ios.settings.add-device.added.dc.html",
+  "ios.settings.add-device.dc.html",
+  "ios.settings.add-device.ended.dc.html",
+  "ios.settings.add-device.request.dc.html",
+  "ios.settings.devices.cut-off-not-here.dc.html",
+  "ios.settings.devices.cut-off-other.dc.html",
+  "ios.settings.devices.cut-off-running.dc.html",
+  "ios.settings.devices.cut-off.dc.html",
+  "ios.settings.restore-code.printed.dc.html",
+  "ios.settings.sync.code-shown.dc.html",
+  "ios.settings.sync.dropbox.dc.html",
+  "ios.settings.sync.every-state.dc.html",
+  "ios.settings.sync.onedrive.dc.html",
+  "ios.settings.sync.pending.dc.html",
+  "ios.settings.sync.s3-key-replaced.dc.html",
+  "ios.settings.sync.s3-replace-key-checking.dc.html",
+  "ios.settings.sync.s3-replace-key-empty.dc.html",
+  "ios.settings.sync.s3-replace-key-filled.dc.html",
+  "ios.settings.sync.s3-replace-key-refused.dc.html",
+  "ios.settings.sync.s3.dc.html",
+  "ios.settings.sync.signed-out-dropbox.dc.html",
+  "ios.settings.sync.signed-out-s3-sign-in.dc.html",
+  "ios.settings.sync.signed-out-s3.dc.html"
  ],
  "pages": [
   {
