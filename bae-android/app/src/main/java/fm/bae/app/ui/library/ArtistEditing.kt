@@ -1,8 +1,6 @@
 package fm.bae.app.ui.library
 
-import android.content.Context
 import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,11 +15,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -43,10 +44,9 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeArtistPictureChange
 import uniffi.bae_bridge.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeImageRef
@@ -104,9 +104,10 @@ internal sealed interface PictureChoice {
     /** The picture stays as the artist has it. */
     data object Kept : PictureChoice
 
-    /** The picture becomes the image the person picked, whose [bytes] the dialog shows. */
+    /** The picture becomes the image the person picked: its [bytes], which the dialog shows as [bitmap]. */
     class Picked(
         val bytes: ByteArray,
+        val bitmap: ImageBitmap,
     ) : PictureChoice
 
     /** The artist has no picture. */
@@ -133,9 +134,13 @@ internal fun ArtistEditDialog(
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
-                // A picked file that cannot be read is the person's to hear of, not a bug.
+                // A picked file that cannot be read or decoded is the person's to hear of, not a bug.
                 try {
-                    picture = PictureChoice.Picked(readPicked(context, uri))
+                    val bytes = readPickedImage(context, uri)
+                    val bitmap =
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            ?: throw IOException("the picked file holds no image Android decodes")
+                    picture = PictureChoice.Picked(bytes, bitmap.asImageBitmap())
                 } catch (e: IOException) {
                     logger.error("could not read the picked picture", e)
                     onUnreadablePicture(DisplayError(line = unreadable, detail = e.message))
@@ -214,14 +219,10 @@ private fun EditedPicture(
     picture: PictureChoice,
     current: BridgeImageRef?,
 ) {
-    val picked =
-        remember(picture) {
-            (picture as? PictureChoice.Picked)?.let { BitmapFactory.decodeByteArray(it.bytes, 0, it.bytes.size) }
-        }
     val modifier = Modifier.size(EDIT_PICTURE_SIZE)
-    if (picked != null) {
+    if (picture is PictureChoice.Picked) {
         Image(
-            bitmap = picked.asImageBitmap(),
+            bitmap = picture.bitmap,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = modifier.clip(CircleShape),
@@ -253,13 +254,3 @@ private val PictureChoice.change: BridgeArtistPictureChange
             PictureChoice.Kept -> BridgeArtistPictureChange.Keep
             PictureChoice.Removed -> BridgeArtistPictureChange.Remove
         }
-
-/** The bytes of the image the person picked, read off the main thread. */
-private suspend fun readPicked(
-    context: Context,
-    uri: Uri,
-): ByteArray =
-    withContext(Dispatchers.IO) {
-        val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("no file opens for $uri")
-        stream.use { it.readBytes() }
-    }

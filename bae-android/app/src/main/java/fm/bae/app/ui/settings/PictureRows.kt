@@ -1,7 +1,5 @@
 package fm.bae.app.ui.settings
 
-import android.content.Context
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,10 +16,9 @@ import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.face
+import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgePersonProfile
 import java.io.IOException
 
@@ -62,7 +59,7 @@ internal fun PictureRows(
     }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null) save { readPicked(context, uri) }
+            if (uri != null) save { readPickedImage(context, uri) }
         }
     AndroidRow(
         title = stringResource(R.string.people_picture),
@@ -80,13 +77,3 @@ internal fun PictureRows(
         )
     }
 }
-
-/** The bytes of the image the person picked, read off the main thread. */
-private suspend fun readPicked(
-    context: Context,
-    uri: Uri,
-): ByteArray =
-    withContext(Dispatchers.IO) {
-        val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("no file opens for $uri")
-        stream.use { it.readBytes() }
-    }
