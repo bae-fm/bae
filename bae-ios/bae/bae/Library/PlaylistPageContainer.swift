@@ -99,7 +99,9 @@ private struct PlaylistScreen: View {
                 }
                 .environment(\.iosScreenRemainingHeight, screen.size.height)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { IosNowPlayingBarContainer() }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                IosNowPlayingBarContainer().iosMiniPlayerPlacement()
+            }
         }
         .sheet(isPresented: $editing) {
             if case .read(let detail) = state {
