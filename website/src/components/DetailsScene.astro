@@ -37,6 +37,9 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
   /* The scene's area matches the first scene's: 308px tall, with the card at
      its top, as wide as the first scene's card. */
   .details-scene{position:relative;height:308px;box-sizing:border-box;padding:0 0 8px;display:flex;flex-direction:column;align-items:center;text-align:start;font-size:14px;}
+  /* On phones the row's sentence sits above the scene, and the card starts as far
+     below it as the first scene's folders do. */
+  @media(max-width:860px){.details-scene{padding-top:24px;}}
   /* The card: the release as the first scene leaves it, as wide as its folder
      there. Its sections open under it, each 9px below a hairline. */
   .dt-card{align-self:center;width:calc(100% - 16px);box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);padding:12px;display:flex;flex-direction:column;}
