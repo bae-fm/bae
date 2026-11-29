@@ -1,0 +1,106 @@
+import BaeKit
+import SwiftUI
+
+/// A screen's navigation bar, 44 points tall: the back button in the accent,
+/// named by where it goes (`back`, such as Settings; `backLabel` names it to
+/// VoiceOver where the words leave it out), the `title` centred, or under the
+/// bar at the large title's size (`large`) on a screen at the top of its
+/// stack, and the screen's own actions at the end (`trailing`). The back
+/// button closes the screen. `IosScreen` draws it when the screen has a
+/// title or a back button.
+///
+/// bae draws its own because the system's bar draws the back button as a
+/// glyph alone on glass, where the design system's names where it goes.
+struct IosNavBar<Trailing: View>: View {
+    private let title: Text?
+    private let isLarge: Bool
+    private let back: Text?
+    private let backLabel: Text?
+    private let trailing: Trailing
+
+    @Environment(\.dismiss)
+    private var dismiss
+
+    /// The bar's height, as UIKit's navigation bar draws it.
+    private static var height: CGFloat { 44 }
+    /// The share of the bar's width an inline title may take.
+    private static var titleShare: CGFloat { 0.6 }
+
+    init(
+        _ title: Text?,
+        large: Bool = false,
+        back: Text? = nil,
+        backLabel: Text? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.isLarge = large
+        self.back = back
+        self.backLabel = backLabel
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            bar
+            if isLarge, let title {
+                title
+                    .themeText(.display)
+                    .foregroundStyle(Theme.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, ThemeSpace.edge)
+                    .padding(.bottom, ThemeSpace.related)
+            }
+        }
+    }
+
+    private var bar: some View {
+        HStack(spacing: 0) {
+            if let back {
+                Button {
+                    dismiss()
+                } label: {
+                    HStack(spacing: ThemeSpace.inline) {
+                        Image(systemName: "chevron.backward")
+                            .themeIcon(.large)
+                        back.themeText(.body)
+                    }
+                    .foregroundStyle(Theme.accent)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(backLabel ?? back)
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: ThemeSpace.group) { trailing }
+                .foregroundStyle(Theme.accent)
+        }
+        .padding(.horizontal, ThemeSpace.related)
+        .frame(height: Self.height)
+        .overlay {
+            if !isLarge, let title {
+                title
+                    .themeText(.heading)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                    .containerRelativeFrame(.horizontal) { width, _ in
+                        width * Self.titleShare
+                    }
+            }
+        }
+    }
+}
+
+extension IosNavBar where Trailing == EmptyView {
+    init(
+        _ title: Text?,
+        large: Bool = false,
+        back: Text? = nil,
+        backLabel: Text? = nil
+    ) {
+        self.init(title, large: large, back: back, backLabel: backLabel) {
+            EmptyView()
+        }
+    }
+}

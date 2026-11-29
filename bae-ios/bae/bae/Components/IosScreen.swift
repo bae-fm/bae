@@ -1,0 +1,78 @@
+import BaeKit
+import SwiftUI
+
+/// One iPhone screen: its navigation bar when it has a `title` or a `back`
+/// button (`IosNavBar`: `large`, `back`, `backLabel`, `trailing`, such as an
+/// `IosPullDownButton` that shows the screen's current choice), then its
+/// content from the top, on the screen's background. The system draws the
+/// status bar, the home indicator and the keyboard, and fits the screen in
+/// the space above the keyboard. Settings screens hold `IosSection`s of
+/// `IosList`s. An `IosAlert` in the screen's overlay draws over the whole
+/// screen, the bars included.
+struct IosScreen<Trailing: View, Content: View>: View {
+    private let title: Text?
+    private let isLarge: Bool
+    private let back: Text?
+    private let backLabel: Text?
+    private let trailing: Trailing
+    private let content: Content
+
+    init(
+        _ title: Text? = nil,
+        large: Bool = false,
+        back: Text? = nil,
+        backLabel: Text? = nil,
+        @ViewBuilder trailing: () -> Trailing,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.isLarge = large
+        self.back = back
+        self.backLabel = backLabel
+        self.trailing = trailing()
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if title != nil || back != nil {
+                IosNavBar(
+                    title,
+                    large: isLarge,
+                    back: back,
+                    backLabel: backLabel
+                ) {
+                    trailing
+                }
+            }
+            content
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .top
+                )
+        }
+        .foregroundStyle(Theme.textPrimary)
+        .background(Theme.background)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+extension IosScreen where Trailing == EmptyView {
+    init(
+        _ title: Text? = nil,
+        large: Bool = false,
+        back: Text? = nil,
+        backLabel: Text? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(
+            title,
+            large: large,
+            back: back,
+            backLabel: backLabel,
+            trailing: { EmptyView() },
+            content: content
+        )
+    }
+}
