@@ -8,4 +8,7 @@ index_exclude:
   # The iOS app uses only its launch infrastructure, so checking BaeKit here
   # would report everything the macOS app uses as dead.
   - "**/BaeKit/**"
+  # The views of the design system's iOS components, which the app has before
+  # any screen draws with them: checking them here would report each as dead.
+  - "**/bae/bae/Components/**"
 disable_update_check: true
