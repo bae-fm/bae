@@ -60,6 +60,8 @@ struct IosSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .foregroundStyle(Theme.textPrimary)
+        // VoiceOver frames the sheet by its whole box, as the board does.
+        .contentShape(.accessibility, .rect)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .presentationDragIndicator(.hidden)
