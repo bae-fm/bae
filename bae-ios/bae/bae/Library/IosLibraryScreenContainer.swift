@@ -122,20 +122,11 @@ private struct PersonPictureContainer: View {
 
     var body: some View {
         if let profile = membership.selfProfile {
-            ZStack {
-                Circle().fill(Theme.accentStrong)
-                Text(verbatim: profile.initials)
-                    .font(.system(size: Self.side * 0.4, weight: ThemeText.strong.weight))
-                    .foregroundStyle(Theme.accent)
-                if let version = profile.avatarVersion {
-                    Artwork(.avatar(person: profile.id, version: version), round: true)
-                }
-            }
-            .frame(width: Self.side, height: Self.side)
-            .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: profile.name))
-            .accessibilityAddTraits(.isImage)
+            Avatar(profile: profile, size: Self.side)
+                .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: profile.name))
+                .accessibilityAddTraits(.isImage)
         }
     }
 }

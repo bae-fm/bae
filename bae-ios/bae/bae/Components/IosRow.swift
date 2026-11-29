@@ -26,8 +26,9 @@ enum IosRowPress {
 enum IosRowLead {
     /// An SF Symbol, in the accent.
     case symbol(String)
-    /// A person's picture, or their initials while they have none.
-    case avatar(initials: String, picture: Image?)
+    /// A person's picture: the version of their avatar, or their initials
+    /// while they have none.
+    case avatar(initials: String, picture: (person: String, version: String)?)
 }
 
 /// One row of an `IosList`: the `title`, a `subtitle` under it, a `value` at
@@ -220,27 +221,7 @@ private struct LeadView: View {
                 .foregroundStyle(Theme.accent)
                 .accessibilityHidden(true)
         case .avatar(let initials, let picture):
-            ZStack {
-                Circle().fill(Theme.accentStrong)
-                if let picture {
-                    picture.resizable().scaledToFill()
-                }
-                else {
-                    // The design system sets the initials at 40% of the
-                    // picture's size.
-                    Text(verbatim: initials)
-                        .font(
-                            .system(
-                                size: ThemeSize.rowArtwork * 0.4,
-                                weight: ThemeText.strong.weight
-                            )
-                        )
-                        .foregroundStyle(Theme.accent)
-                }
-            }
-            .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
-            .clipShape(.circle)
-            .accessibilityHidden(true)
+            Avatar(initials: initials, picture: picture, size: ThemeSize.rowArtwork)
         }
     }
 }
