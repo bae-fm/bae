@@ -74,7 +74,10 @@ struct IosAlert<Content: View>: View {
                     VStack(spacing: 0) { buttonList(divider: .horizontal) }
                 }
                 else {
+                    // The row takes its buttons' height, and the hairline
+                    // between them takes the row's.
                     HStack(spacing: 0) { buttonList(divider: .vertical) }
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(width: Self.width)
