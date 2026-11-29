@@ -4,7 +4,8 @@ import SwiftUI
 /// The ellipsis button in the accent that opens a menu of its screen's or
 /// row's actions (`menu`), as the system draws a pull-down menu, named More
 /// to VoiceOver, or `label` where several show at once, such as one on each
-/// row of a list.
+/// row of a list, or where the screen names its options, such as Album
+/// options.
 struct IosMoreMenu<Menu: View>: View {
     private let label: Text
     private let menu: Menu

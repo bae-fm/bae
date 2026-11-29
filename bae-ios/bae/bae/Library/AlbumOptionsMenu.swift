@@ -33,7 +33,7 @@ struct AlbumOptionsMenu: View {
 
     var body: some View {
         let shown = detail.shownRelease
-        Menu {
+        IosMoreMenu(label: Text("Album options")) {
             if shown.offersPlayback {
                 Section {
                     Button("Shuffle") { playback.playRelease(shown.id, nil, true) }
@@ -60,14 +60,7 @@ struct AlbumOptionsMenu: View {
             Section {
                 Button("Delete album…", role: .destructive, action: actions.delete)
             }
-        } label: {
-            Image(systemName: "ellipsis")
-                .themeIcon(.medium)
-                .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
-                .contentShape(Rectangle())
         }
-        .foregroundStyle(Theme.accent)
-        .accessibilityLabel(Text("Album options"))
     }
 
     /// Rate under Stars, Add heart or Remove heart under Heart, and nothing

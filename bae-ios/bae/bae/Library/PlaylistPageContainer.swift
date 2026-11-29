@@ -159,20 +159,13 @@ private struct PlaylistScreen: View {
     }
 
     private func menu(_ summary: BridgePlaylistSummary) -> some View {
-        Menu {
+        IosMoreMenu(label: Text("Playlist options")) {
             Button("Shuffle") { playback.playPlaylist(summary.id, nil, true) }
             if summary.yours {
                 Button("Edit playlist…") { editing = true }
                 Button("Delete playlist…", role: .destructive) { asksToDelete = true }
             }
-        } label: {
-            Image(systemName: "ellipsis")
-                .themeIcon(.medium)
-                .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
-                .contentShape(Rectangle())
         }
-        .foregroundStyle(Theme.accent)
-        .accessibilityLabel(Text("Playlist options"))
     }
 
     /// Delete the playlist; the page returns to Playlists once the delete
