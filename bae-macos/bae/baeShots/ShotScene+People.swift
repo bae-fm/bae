@@ -108,15 +108,7 @@ extension ShotScene {
                 sheet: {
                     AnyView(
                         AddDeviceSheetContent(
-                            result: .success(
-                                BridgeAddDevice(
-                                    id: "6f1f0ab0-0000-4000-8000-000000000001",
-                                    code:
-                                        "CVP1 ABCD EFGH IJKL MNOP QRST UVWX YZ23 4567",
-                                    qrText:
-                                        "CVP1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-                                )
-                            ),
+                            phase: .started(addingDevice),
                             face: .code,
                             busy: false,
                             error: nil,
@@ -138,7 +130,7 @@ extension ShotScene {
                 sheet: {
                     AnyView(
                         AddDeviceSheetContent(
-                            result: nil,
+                            phase: .started(addingDevice),
                             face: .request(
                                 deviceName: "Tablet",
                                 confirmation: "412 778"
@@ -164,7 +156,7 @@ extension ShotScene {
                 sheet: {
                     AnyView(
                         AddDeviceSheetContent(
-                            result: nil,
+                            phase: .started(addingDevice),
                             face: .added(name: "Tablet"),
                             busy: false,
                             error: nil,
@@ -186,7 +178,7 @@ extension ShotScene {
                 sheet: {
                     AnyView(
                         AddDeviceSheetContent(
-                            result: nil,
+                            phase: .started(addingDevice),
                             face: .expired,
                             busy: false,
                             error: nil,
@@ -589,6 +581,13 @@ extension ShotScene {
             )
         )
     }
+
+    /// The pairing the Add device sheets show.
+    private static let addingDevice = BridgeAddDevice(
+        id: "6f1f0ab0-0000-4000-8000-000000000001",
+        code: "CVP1 ABCD EFGH IJKL MNOP QRST UVWX YZ23 4567",
+        qrText: "CVP1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+    )
 }
 
 extension BridgePeople {

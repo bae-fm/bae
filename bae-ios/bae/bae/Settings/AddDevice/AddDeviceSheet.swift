@@ -35,10 +35,7 @@ private struct AddDeviceSheetModifier: ViewModifier {
                     .presentationDetents([.height(AddDeviceSheet.height)])
             }
             .overlay {
-                if pairing.isOpen,
-                    case .request(let deviceName, let confirmation) = face,
-                    case .waiting(let request?)? = store.addDeviceStatus
-                {
+                if pairing.isOpen, case .request(let deviceName, let confirmation) = face {
                     IosAlert(
                         Text("\(deviceName) wants to join"),
                         message: Text("Add it if its screen shows this code:"),
@@ -47,10 +44,10 @@ private struct AddDeviceSheetModifier: ViewModifier {
                         isPresented: .constant(true),
                         buttons: [
                             IosAlertButton(Text("Decline")) {
-                                pairing.decide(request, with: sync.addDevice.decline)
+                                pairing.decide(in: store, with: sync.addDevice.decline)
                             },
                             IosAlertButton(Text("Add"), preferred: true) {
-                                pairing.decide(request, with: sync.addDevice.approve)
+                                pairing.decide(in: store, with: sync.addDevice.approve)
                             },
                         ]
                     ) {

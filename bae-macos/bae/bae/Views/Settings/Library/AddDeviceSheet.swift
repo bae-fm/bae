@@ -1,112 +1,40 @@
 import BaeKit
 import SwiftUI
-import os.log
 
-private let logger = Logger.bae("AddDeviceSheet")
-
-/// Adds another of this person's devices: the QR code the new device scans
-/// and the code to type there instead. `result` is nil while the presenter
-/// starts the pairing. While it shows the code, it follows the pairing's
-/// status: a new device's request replaces the code with the number to
-/// compare, and once the device is in the sheet says so. Closing it ends the
-/// pairing.
-struct AddDeviceSheet: View {
+/// The Add device sheet as Your devices and the person's menu open it: it
+/// starts a pairing as it opens and shows the QR code the new device scans
+/// and the code to type there instead. While it shows the code, it follows
+/// the pairing's status: a new device's request replaces the code with the
+/// number to compare, and once the device is in the sheet says so. Closing
+/// it ends the pairing.
+struct AddDevicePairingSheet: View {
     @Environment(MembershipStore.self)
     private var store
     @Environment(Sync.self)
     private var sync
-    @Binding
-    var result: Result<BridgeAddDevice, Error>?
     let onDismiss: () -> Void
+
     @State
-    private var task: Task<Void, Never>?
-    @State
-    private var error: DisplayError?
+    private var pairing = AddDevicePairing()
 
     var body: some View {
         AddDeviceSheetContent(
-            result: result,
-            face: store.addDeviceStatus?.face ?? .code,
-            busy: task != nil,
-            error: error,
-            onApprove: { decide(sync.addDevice.approve) },
-            onDecline: { decide(sync.addDevice.decline) },
+            phase: pairing.phase,
+            face: pairing.face(in: store),
+            busy: pairing.isDeciding,
+            error: pairing.decisionError,
+            onApprove: {
+                pairing.decide(in: store, with: sync.addDevice.approve)
+            },
+            onDecline: {
+                pairing.decide(in: store, with: sync.addDevice.decline)
+            },
             onDismiss: onDismiss
         )
-        // The task ends as the sheet closes, and the store then ends the
-        // pairing.
-        .task(id: adding?.id) {
-            guard let adding else { return }
-            await store.followAddDevice(
-                adding.id,
-                endingWith: sync.addDevice.end
-            )
-        }
-        .onChange(of: store.addDeviceStatus?.face) { _, face in
+        .onAppear { pairing.open(sync: sync, store: store) }
+        .onDisappear { pairing.close() }
+        .onChange(of: pairing.face(in: store)) { _, face in
             if face == .declined { onDismiss() }
-        }
-    }
-
-    /// The pairing the code shown belongs to.
-    private var adding: BridgeAddDevice? {
-        guard case .success(let adding) = result else { return nil }
-        return adding
-    }
-
-    /// Approve or decline the request the status shows.
-    private func decide(
-        _ decision:
-            @escaping @Sendable (BridgeAddDeviceRequest) async throws -> Void
-    ) {
-        guard case .waiting(let request?) = store.addDeviceStatus else {
-            return
-        }
-        error = nil
-        task = Task {
-            defer { task = nil }
-            do { try await decision(request) }
-            catch {
-                logger.error(
-                    "Add device decision failed: \(String(reflecting: error))"
-                )
-                self.error = DisplayError(error)
-            }
-        }
-    }
-}
-
-/// The Add device sheet as Your devices and the person's menu open it: it
-/// starts a pairing as it opens, and closing it ends the pairing.
-struct AddDevicePairingSheet: View {
-    @Environment(Sync.self)
-    private var sync
-    let onDismiss: () -> Void
-
-    /// The QR code and restore code the sheet shows, with the watch for the
-    /// device that joins from them; nil while they generate.
-    @State
-    private var share: Result<BridgeAddDevice, Error>?
-
-    var body: some View {
-        AddDeviceSheet(result: $share, onDismiss: onDismiss)
-            .task { await generateShare() }
-    }
-
-    /// Closing the sheet cancels this task, and with it the Rust call.
-    private func generateShare() async {
-        do {
-            share = .success(try await sync.addDevice.start())
-        }
-        catch is CancellationError {
-            logger.debug("add-device code generation cancelled")
-        }
-        catch {
-            logger.error(
-                "Failed to generate the add-device code: \(String(reflecting: error))"
-            )
-            // No line means core reported a cancellation; keep the spinner.
-            guard DisplayError(error) != nil else { return }
-            share = .failure(error)
         }
     }
 }
@@ -116,7 +44,7 @@ struct AddDevicePairingSheet: View {
 /// added; or until then the code to scan or type, a spinner while it starts,
 /// or why it couldn't.
 struct AddDeviceSheetContent: View {
-    let result: Result<BridgeAddDevice, Error>?
+    let phase: AddDevicePairing.Phase
     let face: AddDeviceFace
     let busy: Bool
     let error: DisplayError?
@@ -181,10 +109,11 @@ struct AddDeviceSheetContent: View {
             )
             .themeText(.body)
         case .code, .request, .declined:
-            switch result {
-            case nil:
+            switch phase {
+            case .starting, .closed:
+                // A closed pairing's sheet still shows as it goes.
                 MacSpinner("Making a code for your new device…")
-            case .success(let adding):
+            case .started(let adding):
                 // Copy and Share hand out the code to type; the QR code holds
                 // the key on S3, so a device that scans it asks for none.
                 MacScanCode(
@@ -192,11 +121,8 @@ struct AddDeviceSheetContent: View {
                     qr: adding.qrText,
                     code: adding.code
                 )
-            case .failure(let error):
-                // The presenter only records failures that have a line.
-                if let shown = DisplayError(error) {
-                    MacNotice(error: shown)
-                }
+            case .failed(let error):
+                MacNotice(error: error)
             }
         }
     }
