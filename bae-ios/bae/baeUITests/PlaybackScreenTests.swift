@@ -96,16 +96,4 @@ final class PlaybackScreenTests: XCTestCase {
     private func queueRow(_ title: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons.starting(with: "\(title), Artist Name · Album Title")
     }
-
-    /// Wait until `condition` holds, failing the test with `description`
-    /// once 30 seconds pass without it.
-    @MainActor
-    private func wait(until condition: @escaping () -> Bool, _ description: String) {
-        let holds = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in condition() },
-            object: nil
-        )
-        holds.expectationDescription = description
-        XCTAssertEqual(XCTWaiter().wait(for: [holds], timeout: 30), .completed, description)
-    }
 }
