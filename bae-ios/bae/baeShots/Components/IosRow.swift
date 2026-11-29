@@ -65,14 +65,12 @@ extension ShotScene {
                         Text("Storage"),
                         lead: .avatar(
                             initials: "S",
-                            picture: (person: "storage", version: "1")
+                            picture: (person: "Storage", version: "1")
                         ),
                         press: .opens {}
                     )
                 },
-                images: ImageStore(fetchAvatarBytes: { _ in
-                    BoardArtwork.gradient(named: "Storage")
-                })
+                images: BoardArtwork.store()
             )
         },
         row("ios.component.row.tag") {

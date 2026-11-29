@@ -185,6 +185,10 @@ targets:
         optional: true
       - path: shots-harness/shared
         optional: true
+      # The covers and pictures the boards draw by name (BoardArtwork).
+      - path: "../../design/system/assets/Artwork"
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: baeViews
       - package: BaeKit

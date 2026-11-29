@@ -1,11 +1,67 @@
+import BaeKit
+import Foundation
 import UIKit
 
-/// The artwork the boards draw for a name that the sample covers lack: a
-/// gradient from the name's hue, as the design system's `Artwork` draws it.
+/// The artwork the boards draw by name: the design system's picture of that
+/// name (the host's `Artwork` folder, whose `titles.json` lists them), or for
+/// any other name a gradient from the name's hue, as the design system's
+/// `Artwork` draws it.
 enum BoardArtwork {
-    /// The PNG bytes of the gradient the boards draw for `name`, as the
-    /// image store reads a picture's bytes.
-    static func gradient(named name: String) -> Data {
+    /// The board's picture of `name`, as PNG bytes.
+    static func data(named name: String) throws -> Data {
+        if try titles().contains(name) {
+            return try Data(contentsOf: url(name, extension: "png"))
+        }
+        guard let png = gradient(named: name).pngData() else {
+            preconditionFailure("a rendered gradient encodes as PNG")
+        }
+        return png
+    }
+
+    /// The image store of a scene, which answers each library image with the
+    /// board's picture of its id and each person's avatar with the board's
+    /// picture of the person: a scene names each cover and picture by the
+    /// title the board draws (`ref`).
+    static func store() -> ImageStore {
+        ImageStore(
+            fetchLibraryImageBytes: { image, _ in try data(named: image.id) },
+            fetchAvatarBytes: { person in try data(named: person) }
+        )
+    }
+
+    /// The library image the board draws for `name`.
+    static func ref(
+        _ name: String,
+        type: BridgeLibraryImageType = .cover
+    ) -> BridgeImageRef {
+        BridgeImageRef(id: name, version: "1", imageType: type)
+    }
+
+    private static func titles() throws -> Set<String> {
+        try JSONDecoder()
+            .decode(
+                Set<String>.self,
+                from: Data(contentsOf: url("titles", extension: "json"))
+            )
+    }
+
+    private static func url(_ name: String, extension ext: String) throws -> URL {
+        guard
+            let url = Bundle.main.url(
+                forResource: name,
+                withExtension: ext,
+                subdirectory: "Artwork"
+            )
+        else {
+            throw CocoaError(
+                .fileNoSuchFile,
+                userInfo: [NSFilePathErrorKey: "Artwork/\(name).\(ext)"]
+            )
+        }
+        return url
+    }
+
+    private static func gradient(named name: String) -> UIImage {
         let side: CGFloat = 600
         let hue = name.utf16.reduce(0) { ($0 * 31 + Int($1)) % 360 }
         let colors = [
@@ -14,7 +70,7 @@ enum BoardArtwork {
         ]
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let image = UIGraphicsImageRenderer(
+        return UIGraphicsImageRenderer(
             size: CGSize(width: side, height: side),
             format: format
         )
@@ -36,10 +92,6 @@ enum BoardArtwork {
                 options: []
             )
         }
-        guard let png = image.pngData() else {
-            preconditionFailure("a cover gradient encodes as PNG")
-        }
-        return png
     }
 
     /// The colour CSS's `hsl(hue saturation lightness)` names, with the
