@@ -3864,175 +3864,175 @@
         }
       }
     },
-    "Camera permission is required to scan QR codes" : {
+    "Camera permission is required to scan QR codes." : {
       "comment" : "Shown when the person refused bae the camera",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إذن الكاميرا مطلوب لمسح رموز QR"
+            "value" : "إذن الكاميرا مطلوب لمسح رموز QR."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Необходимо е разрешение за камерата, за да сканирате QR кодове"
+            "value" : "Необходимо е разрешение за камерата, за да сканирате QR кодове."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro skenování QR kódů je vyžadováno oprávnění ke kameře"
+            "value" : "Pro skenování QR kódů je vyžadováno oprávnění ke kameře."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der kræves kameratilladelse for at scanne QR-koder"
+            "value" : "Der kræves kameratilladelse for at scanne QR-koder."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zum Scannen von QR-Codes ist eine Kameraberechtigung erforderlich"
+            "value" : "Zum Scannen von QR-Codes ist eine Kameraberechtigung erforderlich."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Απαιτείται άδεια κάμερας για τη σάρωση κωδικών QR"
+            "value" : "Απαιτείται άδεια κάμερας για τη σάρωση κωδικών QR."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Camera permission is required to scan QR codes"
+            "value" : "Camera permission is required to scan QR codes."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se necesita permiso de cámara para escanear códigos QR"
+            "value" : "Se necesita permiso de cámara para escanear códigos QR."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "QR-koodien skannaaminen edellyttää kameran käyttöoikeutta"
+            "value" : "QR-koodien skannaaminen edellyttää kameran käyttöoikeutta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’autorisation de la caméra est requise pour scanner des codes QR"
+            "value" : "L’autorisation de la caméra est requise pour scanner des codes QR."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נדרשת הרשאת מצלמה כדי לסרוק קודי QR"
+            "value" : "נדרשת הרשאת מצלמה כדי לסרוק קודי QR."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Za skeniranje QR kodova potrebna je dozvola za kameru"
+            "value" : "Za skeniranje QR kodova potrebna je dozvola za kameru."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A QR-kódok beolvasásához kameraengedély szükséges"
+            "value" : "A QR-kódok beolvasásához kameraengedély szükséges."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "È necessario il permesso della fotocamera per scansionare codici QR"
+            "value" : "È necessario il permesso della fotocamera per scansionare codici QR."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "QRコードをスキャンするにはカメラの許可が必要です"
+            "value" : "QRコードをスキャンするにはカメラの許可が必要です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "QR 코드를 스캔하려면 카메라 권한이 필요합니다"
+            "value" : "QR 코드를 스캔하려면 카메라 권한이 필요합니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kameratillatelse kreves for å skanne QR-koder"
+            "value" : "Kameratillatelse kreves for å skanne QR-koder."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cameratoestemming is vereist om QR-codes te scannen"
+            "value" : "Cameratoestemming is vereist om QR-codes te scannen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do skanowania kodów QR wymagane jest pozwolenie na dostęp do aparatu"
+            "value" : "Do skanowania kodów QR wymagane jest pozwolenie na dostęp do aparatu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "É necessária permissão de câmera para escanear QR codes"
+            "value" : "É necessária permissão de câmera para escanear QR codes."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "É necessária permissão de câmara para digitalizar códigos QR"
+            "value" : "É necessária permissão de câmara para digitalizar códigos QR."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este necesară permisiunea camerei pentru a scana coduri QR"
+            "value" : "Este necesară permisiunea camerei pentru a scana coduri QR."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na skenovanie QR kódov je potrebné povolenie kamery"
+            "value" : "Na skenovanie QR kódov je potrebné povolenie kamery."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kamerabehörighet krävs för att skanna QR-koder"
+            "value" : "Kamerabehörighet krävs för att skanna QR-koder."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "QR kodlarını taramak için kamera izni gerekli"
+            "value" : "QR kodlarını taramak için kamera izni gerekli."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для сканування QR-кодів потрібен дозвіл на доступ до камери"
+            "value" : "Для сканування QR-кодів потрібен дозвіл на доступ до камери."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "扫描二维码需要相机权限"
+            "value" : "扫描二维码需要相机权限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要相機權限才能掃描 QR 碼"
+            "value" : "需要相機權限才能掃描 QR 碼。"
           }
         }
       }
@@ -23481,7 +23481,7 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kodovi za vraćanje koje su spremili vaši drugi Apple uređaji. Dodirnite biblioteku da biste je vratili na ovaj iPhone."
+            "value" : "Kodovi za vraćanje koje su spremili vaši drugi Apple uređaji. Dodirnite fonoteku da biste je vratili na ovaj iPhone."
           }
         },
         "hu" : {
@@ -23505,7 +23505,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다른 Apple 기기가 저장한 복원 코드입니다. 보관함을 탭하면 이 iPhone에 복원됩니다."
+            "value" : "다른 Apple 기기가 저장한 복원 코드입니다. 라이브러리를 탭하면 이 iPhone에 복원됩니다."
           }
         },
         "nb" : {
@@ -23559,7 +23559,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diğer Apple cihazlarınızın kaydettiği geri yükleme kodları. Bir kütüphaneyi bu iPhone’a geri yüklemek için ona dokunun."
+            "value" : "Diğer Apple cihazlarınızın kaydettiği geri yükleme kodları. Bir kitaplığı bu iPhone’a geri yüklemek için ona dokunun."
           }
         },
         "uk" : {
@@ -23578,179 +23578,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你其他 Apple 裝置所儲存的還原碼。點一下資料庫，即可在這部 iPhone 上還原。"
-          }
-        }
-      }
-    },
-    "Restore this library" : {
-      "comment" : "Title of the screen that restores a library with the current restore code",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استعادة هذه المكتبة"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Възстановяване на тази библиотека"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obnovit tuto knihovnu"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gendan dette bibliotek"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Bibliothek wiederherstellen"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Επαναφορά αυτής της βιβλιοθήκης"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore this library"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurar esta biblioteca"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Palauta tämä kirjasto"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurer cette bibliothèque"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שחזור הספרייה הזו"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vraćanje ove fonoteke"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ennek a könyvtárnak a visszaállítása"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ripristina questa libreria"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このライブラリを復元"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 라이브러리 복원"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gjenopprett dette biblioteket"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deze bibliotheek herstellen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przywróć tę bibliotekę"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurar esta biblioteca"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurar esta biblioteca"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restaurează această bibliotecă"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obnoviť túto knižnicu"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Återställ det här biblioteket"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu kitaplığı geri yükle"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Відновити цю бібліотеку"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复此库"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還原此資料庫"
           }
         }
       }
@@ -26076,7 +25903,7 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nešto nije u redu s podacima ove biblioteke."
+            "value" : "Nešto nije u redu s podacima ove fonoteke."
           }
         },
         "hu" : {
@@ -26100,7 +25927,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 보관함의 데이터에 문제가 있습니다."
+            "value" : "이 라이브러리의 데이터에 문제가 있습니다."
           }
         },
         "nb" : {
@@ -26692,6 +26519,179 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把此代碼告訴%@"
+          }
+        }
+      }
+    },
+    "The camera could not start. Enter the code instead." : {
+      "comment" : "Shown when the scanner's camera did not start, over the Enter code sheet",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تشغيل الكاميرا. أدخل الرمز بدلاً من ذلك."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камерата не можа да се стартира. Въведете кода вместо това."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoaparát se nepodařilo spustit. Zadejte místo toho kód."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraet kunne ikke starte. Indtast koden i stedet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kamera konnte nicht starten. Gib stattdessen den Code ein."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η κάμερα δεν μπόρεσε να ξεκινήσει. Εισαγάγετε τον κωδικό."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera could not start. Enter the code instead."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo iniciar la cámara. Introduce el código."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraa ei voitu käynnistää. Syötä koodi sen sijaan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La caméra n’a pas pu démarrer. Saisissez plutôt le code."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא ניתן היה להפעיל את המצלמה. יש להזין את הקוד במקום זאת."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera se nije mogla pokrenuti. Umjesto toga unesite kod."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kamera nem indult el. Írd be inkább a kódot."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile avviare la fotocamera. Inserisci invece il codice."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カメラを起動できませんでした。代わりにコードを入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카메라를 시작할 수 없습니다. 대신 코드를 입력하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraet kunne ikke starte. Skriv inn koden i stedet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De camera kon niet starten. Voer in plaats daarvan de code in."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się uruchomić aparatu. Zamiast tego wpisz kod."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível iniciar a câmera. Digite o código."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível iniciar a câmara. Introduza o código."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera nu a putut porni. Introdu codul în schimb."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoaparát sa nepodarilo spustiť. Namiesto toho zadajte kód."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameran kunde inte starta. Ange koden i stället."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera başlatılamadı. Bunun yerine kodu girin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося запустити камеру. Натомість введіть код."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法启动相机。请改为输入代码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法啟動相機。請改為輸入代碼。"
           }
         }
       }

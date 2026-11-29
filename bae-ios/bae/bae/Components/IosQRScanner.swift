@@ -6,28 +6,52 @@ import os.log
 
 private let logger = Logger.bae("IosQRScanner")
 
+/// The camera a scanner reads from: this iPhone's, which the caller found
+/// and bae may use, or none, as on the simulator.
+enum ScannerCamera {
+    case device(AVCaptureDevice)
+    case none
+}
+
+/// Why the scanner's camera did not start.
+enum ScannerCameraFailure {
+    /// The camera would not open, such as while another app uses it, with
+    /// AVFoundation's reason.
+    case unavailable(detail: String)
+    /// The capture session refused the camera or its output, which a
+    /// camera that opened never meets: a bug of bae's.
+    case refused
+}
+
 /// The camera screen that scans a restore code or an invite, a whole screen
 /// of its own: the camera's picture fills it, black where there is none, and
 /// at its foot the `instructions` on a scrim, when given, over Cancel. The
-/// first QR code the camera reads goes to `onScan`, once.
+/// first QR code the camera reads goes to `onScan`, once. A camera that
+/// doesn't start goes to `onCameraFailure`.
 struct IosQRScanner: View {
+    private let camera: ScannerCamera
     private let instructions: Text?
     private let onScan: (String) -> Void
+    private let onCameraFailure: (ScannerCameraFailure) -> Void
     private let onCancel: () -> Void
 
     init(
+        camera: ScannerCamera,
         instructions: Text? = nil,
         onScan: @escaping (String) -> Void,
+        onCameraFailure: @escaping (ScannerCameraFailure) -> Void,
         onCancel: @escaping () -> Void
     ) {
+        self.camera = camera
         self.instructions = instructions
         self.onScan = onScan
+        self.onCameraFailure = onCameraFailure
         self.onCancel = onCancel
     }
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            CameraPicture(onScan: onScan)
+            CameraPicture(camera: camera, onScan: onScan, onFailure: onCameraFailure)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
             VStack(spacing: ThemeSpace.edge) {
@@ -56,12 +80,17 @@ struct IosQRScanner: View {
 /// output. With no camera, as on the simulator, it draws nothing over the
 /// screen's black.
 private struct CameraPicture: UIViewRepresentable {
+    let camera: ScannerCamera
     let onScan: (String) -> Void
+    let onFailure: (ScannerCameraFailure) -> Void
 
     func makeUIView(context _: Context) -> CameraPictureView {
         let view = CameraPictureView()
         view.onScan = onScan
-        view.start()
+        if case .device(let device) = camera, let failure = view.start(device) {
+            // Not while SwiftUI makes the view: the failure changes state.
+            Task { @MainActor in onFailure(failure) }
+        }
         return view
     }
 
@@ -94,53 +123,26 @@ private final class CameraPictureView: UIView,
         return layer
     }
 
-    /// Show the camera's picture and read codes from it, once bae may use
-    /// the camera.
-    func start() {
+    /// Show `camera`'s picture and read codes from it; nil once the session
+    /// runs, else why the camera did not start.
+    func start(_ camera: AVCaptureDevice) -> ScannerCameraFailure? {
         backgroundColor = .clear
         previewLayer.videoGravity = .resizeAspectFill
         previewLayer.session = session
-        guard AVCaptureDevice.default(for: .video) != nil else {
-            logger.info("this device has no camera to scan a code with")
-            return
-        }
-        AVCaptureDevice.requestAccess(for: .video) { granted in
-            Task { @MainActor [weak self] in
-                guard granted else {
-                    logger.info("camera access refused; the code can still be typed")
-                    return
-                }
-                self?.configure()
-            }
-        }
-    }
-
-    func stop() {
-        let session = session
-        DispatchQueue.global(qos: .userInitiated)
-            .async {
-                session.stopRunning()
-            }
-    }
-
-    private func configure() {
-        guard let camera = AVCaptureDevice.default(for: .video) else { return }
         let input: AVCaptureDeviceInput
         do {
             input = try AVCaptureDeviceInput(device: camera)
         }
         catch {
-            logger.error(
-                "Couldn't use the camera: \(String(reflecting: error))"
-            )
-            return
+            logger.error("Couldn't use the camera: \(String(reflecting: error))")
+            return .unavailable(detail: String(describing: error))
         }
         let output = AVCaptureMetadataOutput()
         session.beginConfiguration()
         guard session.canAddInput(input), session.canAddOutput(output) else {
             session.commitConfiguration()
             logger.error("the capture session refused the camera or its output")
-            return
+            return .refused
         }
         session.addInput(input)
         session.addOutput(output)
@@ -151,6 +153,15 @@ private final class CameraPictureView: UIView,
         DispatchQueue.global(qos: .userInitiated)
             .async {
                 session.startRunning()
+            }
+        return nil
+    }
+
+    func stop() {
+        let session = session
+        DispatchQueue.global(qos: .userInitiated)
+            .async {
+                session.stopRunning()
             }
     }
 

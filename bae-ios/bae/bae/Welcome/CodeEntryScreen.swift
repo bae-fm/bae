@@ -16,22 +16,28 @@ import SwiftUI
 struct CodeEntryScreen<Background: View>: View {
     @State
     private var form: BootstrapCodeForm
-    /// Whether the scanner shows, as it does until a code is scanned.
+    /// The camera the scanner reads from while it shows, as it does until
+    /// a code is scanned; nil while no scanner shows.
     @State
-    private var scanning: Bool
+    private var scanner: ScannerCamera?
+    /// Why the scanner's camera did not start, over Enter code.
+    @State
+    private var cameraFailure: DisplayError?
+    @Environment(BugReports.self)
+    private var bugReports
     private let onClose: () -> Void
     private let background: Background
 
-    /// `scanning` opens the scanner as the flow starts. The flow keeps the
+    /// `scanner` opens the scanner as the flow starts. The flow keeps the
     /// first form it is handed for as long as it shows.
     init(
         form: BootstrapCodeForm,
-        scanning: Bool,
+        scanner: ScannerCamera?,
         onClose: @escaping () -> Void,
         @ViewBuilder background: () -> Background
     ) {
         _form = State(initialValue: form)
-        _scanning = State(initialValue: scanning)
+        _scanner = State(initialValue: scanner)
         self.onClose = onClose
         self.background = background()
     }
@@ -57,15 +63,17 @@ struct CodeEntryScreen<Background: View>: View {
                     onBack: onClose
                 )
             }
-            else if scanning {
+            else if let scanner {
                 IosQRScanner(
+                    camera: scanner,
                     instructions: Text(
                         "Scan a restore code shown in bae on one of your devices, or an invite."
                     ),
                     onScan: { code in
-                        scanning = false
+                        self.scanner = nil
                         form.acceptCode(code)
                     },
+                    onCameraFailure: showCameraFailure,
                     onCancel: onClose
                 )
             }
@@ -78,6 +86,7 @@ struct CodeEntryScreen<Background: View>: View {
                 ) {
                     sheet
                         .presentationDetents([.medium, .large])
+                        .failureAlert($cameraFailure)
                 }
             }
             else {
@@ -100,6 +109,23 @@ struct CodeEntryScreen<Background: View>: View {
         // Leaving stops a restore; a join's call is dropped and the join
         // resumes at bae's next start.
         .onDisappear { form.leave() }
+    }
+
+    /// Close the scanner whose camera did not start, for Enter code, and say
+    /// why. A capture session that refused the camera is a bug, reported.
+    private func showCameraFailure(_ failure: ScannerCameraFailure) {
+        scanner = nil
+        let line = String(localized: "The camera could not start. Enter the code instead.")
+        switch failure {
+        case .unavailable(let detail):
+            cameraFailure = DisplayError(line: line, detail: detail)
+        case .refused:
+            bugReports.report(
+                operation: "IosQRScanner.start",
+                detail: "the capture session refused the camera or its output"
+            )
+            cameraFailure = DisplayError(line: line)
+        }
     }
 
     /// Whether a sheet shows over the welcome: the S3 key a restore needs,

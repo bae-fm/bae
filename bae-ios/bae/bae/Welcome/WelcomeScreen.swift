@@ -10,8 +10,9 @@ private let logger = Logger.bae("WelcomeScreen")
 /// and going on with a join or restore this iPhone has under way, which the
 /// first screen does once, as it first shows, a join first.
 struct WelcomeScreen: View {
-    /// The library to ask about removing as the first screen shows.
-    let askingToRemove: String?
+    /// Takes the library to ask about removing as the first screen shows;
+    /// nil when none waits.
+    let takeRemovalRequest: () -> String?
     /// A restored or joined library's open store, with the error a partly
     /// finished restore or join reported.
     let onLibraryReady: @MainActor (OpenedLibrary, BridgeError?) -> Void
@@ -20,8 +21,9 @@ struct WelcomeScreen: View {
 
     private enum Mode {
         case home
-        /// Enter code, or the scanner as it appears when `scanning`.
-        case code(scanning: Bool)
+        /// Enter code, or the scanner reading from `scanner` when there is
+        /// one.
+        case code(scanner: ScannerCamera?)
         /// Restore from a code coven saved in iCloud Keychain.
         case restoreSaved(BridgeSavedRestoreCode)
         /// A join this iPhone had under way when bae stopped, continued on
@@ -46,21 +48,17 @@ struct WelcomeScreen: View {
     /// screen, and the next start goes on with it.
     @State
     private var resumed = false
-    /// Whether the first screen already asked about `askingToRemove`.
-    @State
-    private var askedToRemove = false
     @State
     private var cameraRefused: DisplayError?
 
     var body: some View {
         switch mode {
         case .home:
-            home(asking: askedToRemove ? nil : askingToRemove)
+            home(takeRemovalRequest: takeRemovalRequest)
                 .task { await resumeUnfinished() }
-                .onDisappear { askedToRemove = true }
                 .failureAlert($cameraRefused)
-        case .code(let scanning):
-            codeScreen(.code, scanning: scanning)
+        case .code(let scanner):
+            codeScreen(.code, scanner: scanner)
         case .restoreSaved(let saved):
             codeScreen(.restoreSaved(saved))
         case .resume(let join):
@@ -70,16 +68,16 @@ struct WelcomeScreen: View {
         }
     }
 
-    private func home(asking: String?) -> some View {
+    private func home(takeRemovalRequest: @escaping () -> String?) -> some View {
         WelcomeHome(
-            askingToRemove: asking,
+            takeRemovalRequest: takeRemovalRequest,
             unreadableInstallation: unreadableInstallation,
             resumeError: resumeError,
             onDiscardInstallation: discardInstallation,
             onOpen: onOpen,
             onFilesRemain: onFilesRemain,
             onScanCode: scan,
-            onEnterCode: { mode = .code(scanning: false) },
+            onEnterCode: { mode = .code(scanner: nil) },
             onRestoreSaved: { mode = .restoreSaved($0.code) }
         )
     }
@@ -87,13 +85,14 @@ struct WelcomeScreen: View {
     /// The flow `entry` starts, over the first screen.
     private func codeScreen(
         _ entry: BootstrapCodeForm.Entry,
-        scanning: Bool = false
+        scanner: ScannerCamera? = nil
     ) -> some View {
         CodeEntryScreen(
             form: setup.bootstrapForm(entry: entry, onLibraryReady: onLibraryReady),
-            scanning: scanning,
+            scanner: scanner,
             onClose: { mode = .home },
-            background: { home(asking: nil) }
+            // The welcome under a flow asks about no removal.
+            background: { home(takeRemovalRequest: { nil }) }
         )
     }
 
@@ -101,17 +100,17 @@ struct WelcomeScreen: View {
     /// first. An iPhone with no camera, such as the simulator, opens it at
     /// once and shows its black picture. A refused camera says so.
     private func scan() {
-        guard AVCaptureDevice.default(for: .video) != nil else {
-            mode = .code(scanning: true)
+        guard let camera = AVCaptureDevice.default(for: .video) else {
+            mode = .code(scanner: ScannerCamera.none)
             return
         }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            mode = .code(scanning: true)
+            mode = .code(scanner: .device(camera))
         case .notDetermined:
             Task {
                 if await AVCaptureDevice.requestAccess(for: .video) {
-                    mode = .code(scanning: true)
+                    mode = .code(scanner: .device(camera))
                 }
                 else {
                     refuseCamera()
@@ -127,7 +126,7 @@ struct WelcomeScreen: View {
     private func refuseCamera() {
         logger.info("camera access refused; the code can still be typed")
         cameraRefused = DisplayError(
-            line: String(localized: "Camera permission is required to scan QR codes")
+            line: String(localized: "Camera permission is required to scan QR codes.")
         )
     }
 
