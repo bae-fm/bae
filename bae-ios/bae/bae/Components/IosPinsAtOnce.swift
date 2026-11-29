@@ -24,7 +24,7 @@ struct IosPinsAtOnce: View {
                 .accessibilityHidden(true)
             IosSegmentedControl(
                 Text("Pins at once"),
-                options: Array(1...max(limit, 1)),
+                options: Array(1...limit),
                 selection: Binding(get: { selected }, set: onSelect),
                 wide: true
             ) { Text(verbatim: $0.formatted()) }

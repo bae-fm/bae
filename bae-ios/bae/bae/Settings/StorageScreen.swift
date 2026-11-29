@@ -31,7 +31,7 @@ struct StorageScreen: View {
                 .environment(\.iosScreenRemainingHeight, screen.size.height)
             }
         }
-        .task(id: storage.attempt) {
+        .task {
             await storage.follow(calls.deviceStorage)
         }
     }

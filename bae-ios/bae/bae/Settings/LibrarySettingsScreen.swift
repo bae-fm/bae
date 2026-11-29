@@ -86,8 +86,8 @@ struct LibrarySettingsScreen: View {
                 )
             }
         }
-        .task(id: name.attempt) { await name.follow(calls.libraryName) }
-        .task(id: ratingSystems.attempt) { await ratingSystems.follow(calls.ratingSystems) }
+        .task { await name.follow(calls.libraryName) }
+        .task { await ratingSystems.follow(calls.ratingSystems) }
         .task(id: hasStorage) {
             if !hasStorage {
                 bugReports.report(
@@ -201,8 +201,9 @@ struct LibrarySettingsScreen: View {
 private struct RenameLibrarySheet: View {
     @State
     private var draft: String
+    /// The rename under way, which closing the sheet cancels.
     @State
-    private var isSaving = false
+    private var renaming: Task<Void, Never>?
     @State
     private var failure: DisplayError?
 
@@ -222,7 +223,7 @@ private struct RenameLibrarySheet: View {
             Text("Rename library"),
             end: .action(
                 Text("Rename"),
-                off: isSaving || enteredNameIsBlank(text: draft),
+                off: renaming != nil || enteredNameIsBlank(text: draft),
                 run: rename
             )
         ) {
@@ -246,21 +247,23 @@ private struct RenameLibrarySheet: View {
         }
         .presentationDetents([.medium, .large])
         .onAppear { isFocused = true }
+        .onDisappear { renaming?.cancel() }
     }
 
     private func rename() {
-        isSaving = true
         failure = nil
-        Task {
+        let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        renaming = Task {
+            defer { renaming = nil }
             do {
-                try await sync.renameLibrary(draft.trimmingCharacters(in: .whitespacesAndNewlines))
+                try await sync.renameLibrary(name)
                 dismiss()
             }
             catch {
                 logger.error("Failed to rename the library: \(String(reflecting: error))")
+                // A rename cancelled with its sheet shows nothing.
                 failure = DisplayError(error)
             }
-            isSaving = false
         }
     }
 }

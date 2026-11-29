@@ -56,7 +56,7 @@ struct DownloadsScreen: View {
                 .environment(\.iosScreenRemainingHeight, screen.size.height)
             }
         }
-        .task(id: counts.attempt) { await counts.follow(calls.downloadCounts) }
+        .task { await counts.follow(calls.downloadCounts) }
     }
 
     /// What the queue allows; while its counts are unknown, nothing acts on

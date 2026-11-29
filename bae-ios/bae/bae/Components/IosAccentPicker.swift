@@ -46,11 +46,10 @@ struct IosAccentPicker: View {
                 .fill(accent.fillColor)
                 .frame(width: Self.swatch, height: Self.swatch)
                 .overlay {
-                    if isChosen {
-                        Circle()
-                            .strokeBorder(Theme.textPrimary, lineWidth: Self.ringWidth)
-                            .padding(-(Self.ringGap + Self.ringWidth))
-                    }
+                    Circle()
+                        .strokeBorder(Theme.textPrimary, lineWidth: Self.ringWidth)
+                        .padding(-(Self.ringGap + Self.ringWidth))
+                        .opacity(isChosen ? 1 : 0)
                 }
                 .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
                 .contentShape(.rect)

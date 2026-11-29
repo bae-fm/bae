@@ -8,8 +8,7 @@ private let logger = Logger.bae("SettingsRead")
 /// its first answer, then the latest value, or why the read failed. A
 /// failure replaces the value, and the next value replaces the failure, as
 /// Android's `SettingsRead` does. `follow` runs the read until the calling
-/// task is cancelled, and a screen keys that task by `attempt`, which
-/// `retry` moves on, so Retry runs the read again.
+/// task is cancelled, and `retry` starts the read it runs again.
 @MainActor
 @Observable
 final class SettingsRead<Value: Sendable> {
@@ -17,9 +16,11 @@ final class SettingsRead<Value: Sendable> {
     /// What the read is, for the log.
     @ObservationIgnored
     private let what: String
-    /// How many times the person asked to read again, which restarts the
-    /// screen's `follow`.
-    private(set) var attempt = 0
+    /// The read `follow` runs, while it runs.
+    @ObservationIgnored
+    private var subscribe: (@MainActor () -> PulledValues<Value>)?
+    @ObservationIgnored
+    private var pulls: ScreenSubscription<PulledValues<Value>>?
 
     init(_ what: String) {
         self.what = what
@@ -30,8 +31,26 @@ final class SettingsRead<Value: Sendable> {
 
     /// Follow the read `subscribe` starts until the calling task is
     /// cancelled.
-    func follow(_ subscribe: @MainActor () -> PulledValues<Value>) async {
-        let pulls = ScreenSubscription(
+    func follow(_ subscribe: @escaping @MainActor () -> PulledValues<Value>) async {
+        self.subscribe = subscribe
+        pulls = start(subscribe)
+        await Task.untilCancelled()
+        pulls?.stop()
+        pulls = nil
+        self.subscribe = nil
+    }
+
+    /// Read again after a failure, while the screen follows the read.
+    func retry() {
+        guard let subscribe else { return }
+        pulls?.stop()
+        pulls = start(subscribe)
+    }
+
+    private func start(
+        _ subscribe: @MainActor () -> PulledValues<Value>
+    ) -> ScreenSubscription<PulledValues<Value>> {
+        ScreenSubscription(
             subscribe(),
             onValue: { [weak self] value in self?.state = .loaded(value) },
             onError: { [weak self, what] error in
@@ -41,12 +60,5 @@ final class SettingsRead<Value: Sendable> {
                 self?.state = .failed(shown)
             }
         )
-        await Task.untilCancelled()
-        pulls.stop()
-    }
-
-    /// Read again after a failure.
-    func retry() {
-        attempt += 1
     }
 }

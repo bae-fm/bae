@@ -3269,8 +3269,8 @@ nothing of it pinned, and its row sorts first, reading Error, with Could not pin
 same way, reported as one, and the queue goes on to the next. The queue's
 Retry queues every failed pin again, each in its place; a release's own Retry
 queues only that release's failed pin. The phones' Pinning screen offers Pause
-while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, from 1 up to the limit,
-or up to the count chosen when that is higher, then a quiet heading that sums
+while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, each count from 1 up to the
+limit with the chosen one raised, then a quiet heading that sums
 up the queue and what holds it back ("1 pinning · 2 queued to pin · Paused"),
 then each entry in the order queued. With nothing queued it says "Nothing to
 pin". Each entry keeps its release's file count and total size from the write that queued it, so its row (on a Mac's transfer queues and the phones' Pinning screen) still says *Release no longer in library* and "4 files · 120 MB" once the library has dropped the release and its files. While a release's pin waits, its
@@ -4805,8 +4805,8 @@ Pinning line ends in Pause or Resume too, and opens the Pinning screen. With
 nothing to show it says everything is up to date. The panel doesn't offer *Retry
 now*: the Sync page's fix does.
 
-**The Sync page.** The Library page's *Sync* control opens Sync, on the
-Mac and Android; the iPhone's has no Sync page yet. The Sync page shows
+**The Sync page.** On the Mac and Android, the Library page's *Sync*
+control opens Sync. The iPhone has no Sync page. The Sync page shows
 *Status*, the state in words, what happened, what to do, and the button
 that does it, in that order. The page leaves out anything the state does
 not have. For states listed below under waits or failures, *Last synced*
@@ -6505,7 +6505,7 @@ On Android and iOS, **Library** in Settings opens the Library page. The page off
 library sees this name." A phone's library always has storage; on iOS a
 library without it is a bug, reported, and the page says "Something went
 wrong". On Android each item opens its page. On iOS Sync and People and
-devices open nothing yet, and the More menu's Libraries switches libraries
+devices open nothing, and the More menu's Libraries switches libraries
 instead.
 
 On a phone, the library screen's More menu (⋮ on Android) offers

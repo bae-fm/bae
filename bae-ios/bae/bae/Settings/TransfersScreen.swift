@@ -49,7 +49,7 @@ struct TransfersScreen: View {
             SettingsChoiceScreen(
                 title: Text("Pins at once"),
                 back: Text("Transfers"),
-                choices: Array(1...max(configStore.config.maxConcurrentTransfers, 1)),
+                choices: Array(1...configStore.config.maxConcurrentTransfers),
                 chosen: pinsAtOnce,
                 note: Text("How many files are pinned at once."),
                 words: { Text(verbatim: $0.formatted()) },
@@ -60,7 +60,7 @@ struct TransfersScreen: View {
                 }
             )
         }
-        .task(id: unmeteredOnly.attempt) {
+        .task {
             await unmeteredOnly.follow(calls.unmeteredOnly)
         }
     }
