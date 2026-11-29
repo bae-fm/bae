@@ -14,7 +14,8 @@ enum IosNowPlayingBarTrack {
 /// its cover, title and artist, then play or pause and next, and a line along
 /// its foot filled as far as the track has played, which follows the track's
 /// position each display frame. `waiting` turns a spinner in play's place
-/// while the track waits on storage.
+/// while the track waits on storage. A tap on the track runs `onOpen`, which
+/// opens the full player.
 struct IosNowPlayingBar: View {
     private let track: IosNowPlayingBarTrack
     private let isPlaying: Bool
@@ -22,6 +23,7 @@ struct IosNowPlayingBar: View {
     private let position: LatestSource<BridgeTrackPosition>?
     private let onPlayPause: () -> Void
     private let onNext: () -> Void
+    private let onOpen: () -> Void
 
     /// The played line's thickness, as the board draws it.
     private static var lineThickness: CGFloat { 2 }
@@ -32,7 +34,8 @@ struct IosNowPlayingBar: View {
         waiting: Bool,
         position: LatestSource<BridgeTrackPosition>?,
         onPlayPause: @escaping () -> Void,
-        onNext: @escaping () -> Void
+        onNext: @escaping () -> Void,
+        onOpen: @escaping () -> Void
     ) {
         self.track = track
         self.isPlaying = playing
@@ -40,6 +43,7 @@ struct IosNowPlayingBar: View {
         self.position = position
         self.onPlayPause = onPlayPause
         self.onNext = onNext
+        self.onOpen = onOpen
     }
 
     var body: some View {
@@ -100,30 +104,44 @@ struct IosNowPlayingBar: View {
                 .frame(minHeight: ThemeSize.barArtwork)
                 .padding(.leading, ThemeSpace.related)
         case .track(let title, let artist, let cover, let casting):
-            HStack(spacing: ThemeSpace.group) {
-                Artwork(cover)
-                    .frame(width: ThemeSize.barArtwork, height: ThemeSize.barArtwork)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: title)
-                        .themeText(.body)
-                    if let casting {
-                        HStack(spacing: ThemeSpace.inline) {
-                            Image(systemName: "airplayaudio")
-                                .themeIcon(.small)
-                            Text(verbatim: casting)
-                        }
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.accent)
-                    }
-                    else if let artist {
-                        Text(verbatim: artist)
-                            .themeText(.detail)
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                }
-                .lineLimit(1)
+            Button(action: onOpen) {
+                trackInfo(title: title, artist: artist, cover: cover, casting: casting)
             }
-            .accessibilityElement(children: .combine)
+            .buttonStyle(.plain)
         }
+    }
+
+    private func trackInfo(
+        title: String,
+        artist: String?,
+        cover: ImageContent?,
+        casting: String?
+    ) -> some View {
+        HStack(spacing: ThemeSpace.group) {
+            Artwork(cover)
+                .frame(width: ThemeSize.barArtwork, height: ThemeSize.barArtwork)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: title)
+                    .themeText(.body)
+                if let casting {
+                    HStack(spacing: ThemeSpace.inline) {
+                        Image(systemName: "airplayaudio")
+                            .themeIcon(.small)
+                        Text(verbatim: casting)
+                    }
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.accent)
+                }
+                else if let artist {
+                    Text(verbatim: artist)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }

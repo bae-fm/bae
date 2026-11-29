@@ -1,0 +1,58 @@
+import BaeKit
+import SwiftUI
+
+/// The side pause over the open library while playback waits at the end of
+/// a side or disc, until the person answers it.
+struct IosSidePauseContainer: View {
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+
+    var body: some View {
+        if let prompt = playbackStore.presentedSidePausePrompt {
+            SidePausePrompt(prompt: prompt)
+                .id(prompt.id)
+        }
+    }
+}
+
+/// One prompt and its answer: the switch starts on because the prompt only
+/// shows while the pause between sides is on, and the setting is written
+/// only when the person answers.
+private struct SidePausePrompt: View {
+    let prompt: BridgeSidePausePrompt
+
+    @Environment(Playback.self)
+    private var playback
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+    @Environment(SessionMessages.self)
+    private var messages
+
+    @State
+    private var keepPausing = true
+
+    var body: some View {
+        IosSidePause(
+            title: prompt.title(),
+            countdown: prompt.countdown,
+            switchLabel: prompt.keepPausingLabel(),
+            keepPausing: $keepPausing,
+            onAnswer: answer
+        )
+    }
+
+    private func answer(play: Bool) {
+        playbackStore.dismissSidePausePrompt(prompt)
+        let keepPausing = keepPausing
+        // The answer plays or closes whether or not the setting's write
+        // fails, so a failure shows with no Retry.
+        Task {
+            do {
+                try await playback.answerSidePausePrompt(keepPausing: keepPausing, play: play)
+            }
+            catch {
+                messages.show(error)
+            }
+        }
+    }
+}

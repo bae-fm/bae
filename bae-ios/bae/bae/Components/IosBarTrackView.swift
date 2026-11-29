@@ -1,4 +1,5 @@
 import BaeKit
+import SwiftUI
 import UIKit
 
 /// A bar's track and its fill in the accent, as UIKit draws it for the views
@@ -27,11 +28,12 @@ final class IosBarTrackView: UIView {
         set { fill.backgroundColor = newValue }
     }
 
-    /// A track `thickness` points high, its ends rounded when `rounded`.
-    init(thickness: CGFloat, rounded: Bool = true) {
+    /// A track `thickness` points high in `track`'s colour, its ends rounded
+    /// when `rounded`.
+    init(thickness: CGFloat, rounded: Bool = true, track: Color = Theme.hairline) {
         self.thickness = thickness
         super.init(frame: .zero)
-        backgroundColor = UIColor(Theme.hairline)
+        backgroundColor = UIColor(track)
         clipsToBounds = true
         if rounded {
             layer.cornerRadius = ThemeRadius.bar

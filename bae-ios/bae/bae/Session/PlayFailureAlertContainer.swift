@@ -8,12 +8,17 @@ private let logger = Logger.bae("PlayFailureAlertContainer")
 /// person is. Its OK clears the failure in core, so a later failure shows
 /// again, even one with the same reason; a second failure while it shows
 /// replaces the first. When core can't clear it, the session's alert says
-/// why over this one, which shows again so its OK can try once more.
+/// why over this one, which shows again so its OK can try once more. An
+/// AirPlay speaker that no longer accepts this device gets Could not play on
+/// the receiver, with Pair again…, which plays on the speaker again and so
+/// asks for its code, and Cancel.
 struct PlayFailureAlertContainer: View {
     @Environment(PlaybackStore.self)
     private var playbackStore
     @Environment(Playback.self)
     private var playback
+    @Environment(CastStart.self)
+    private var castStart
     @Environment(SessionMessages.self)
     private var messages
     /// The person pressed OK and core has not cleared the failure yet.
@@ -28,16 +33,28 @@ struct PlayFailureAlertContainer: View {
             if !isClearing, let failure = playbackStore.failure,
                 let error = DisplayError(failure)
             {
-                IosAlert(
-                    Text(verbatim: error.line),
-                    isPresented: Binding(
-                        get: { true },
-                        set: { if !$0 { dismiss() } }
-                    ),
-                    buttons: [IosAlertButton(Text("OK"), preferred: true)]
-                ) {
-                    if error.detail != nil {
-                        IosErrorDetails(error.detailText)
+                if case .audioOutput(.airPlayPairingLost(let receiver)) = failure {
+                    IosAlert(
+                        Text("Could not play on the receiver"),
+                        message: Text(verbatim: error.line),
+                        isPresented: isPresented,
+                        buttons: [
+                            IosAlertButton(Text("Cancel")),
+                            IosAlertButton(Text("Pair again…"), preferred: true) {
+                                castStart.cast(to: receiver)
+                            },
+                        ]
+                    )
+                }
+                else {
+                    IosAlert(
+                        Text(verbatim: error.line),
+                        isPresented: isPresented,
+                        buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                    ) {
+                        if error.detail != nil {
+                            IosErrorDetails(error.detailText)
+                        }
                     }
                 }
             }
@@ -46,6 +63,13 @@ struct PlayFailureAlertContainer: View {
             if cleared { isClearing = false }
         }
         .onDisappear { clearing?.cancel() }
+    }
+
+    private var isPresented: Binding<Bool> {
+        Binding(
+            get: { true },
+            set: { if !$0 { dismiss() } }
+        )
     }
 
     private func dismiss() {

@@ -112,8 +112,10 @@ Android app's screen. At launch the iOS app opens the first library on the
 iPhone and shows the library screen, as the Android app does: the Albums,
 Artists and Composers views, the artist, composer, work and album pages,
 the Libraries screen, the mini player and Activity, with errors in alerts.
-The lock screen and Control Center show the playing track and play, pause,
-skip and seek it, as Android's media session does. A pushed screen closes with a swipe from the screen's leading edge. When
+The mini player's track opens the full player, which opens the queue and
+the Play on sheet. The lock screen and
+Control Center show the playing track and play, pause, skip and seek it, as
+Android's media session does. A pushed screen closes with a swipe from the screen's leading edge. When
 the iPhone has no library that opens, the launch screen shows the step that
 stopped the launch and its error, the names of the libraries on this device,
 or why bae could not read them. The other phone features in the table don't
@@ -5246,7 +5248,7 @@ playing from  Album Title, tracks 4–11
 
 When track 3 ends, Up next drains first, then the release continues at track
 4. While the next track loads, the now-playing bar, the queue's now-playing
-card, Android's full player and the system's media controls show it, with its
+card, the full player on Android and iOS and the system's media controls show it, with its
 title, artists and cover, so the app shows a track at every moment of a track
 change.
 The album's track list identifies the track loading, and Go to Now Playing
@@ -5339,7 +5341,9 @@ tracks, the queue screen shows its error in place of the rows until it can
 read them again.
 
 Dragging a row in the queue sends nothing until it is dropped: the drop is the
-one reorder, however many rows the held row passed. While the person drags,
+one reorder, however many rows the held row passed. On iOS the queue sheet
+lifts a row with a long press and removes one with a swipe, and a tap on a
+row skips to it and closes the sheet, as Android's does. While the person drags,
 the queue indicates where the entry will land. On a Mac it gives no indication
 if the entry would stay where it is.
 
@@ -5355,7 +5359,7 @@ A track deleted from the library leaves every place it sits in the queue. A
 deleted track that is playing stops, and playback goes on with what's next;
 one loaded to play next is let go. This holds however the track was deleted.
 From the delete until playback moves off the track, the now-playing bar, the
-queue's now-playing card, Android's full player and home-screen widget, and
+queue's now-playing card, the full player on Android and iOS, Android's home-screen widget, and
 the system's media controls show the track as removed: they keep their place and the transport
 keeps the state playback is in, while the title reads "Removed from
 library", with no artists, no cover, and no album for Go to Now Playing to
@@ -5496,7 +5500,7 @@ between two points evenly over the time between them. The bar updates as
 windows arrive, before and after the first sound. bae stops showing any
 range the buffer drops, including behind the playhead, until the buffer
 gets it again. The bar shows no buffered ranges for a track a receiver plays (§7.7) or a track of
-unknown length. Android's full player shows no buffered ranges.
+unknown length. The full player on Android and iOS shows no buffered ranges.
 
 While the person drags a seek bar, on every platform and in every bar (the
 now-playing bar, the full player, the import preview's), the position time it
@@ -5514,7 +5518,8 @@ position is never left standing.
 
 While the person waits on a track to start, or on a seek to land, and one
 of the playing track's reads fetches from storage, an arc turns around the
-play/pause control. Reading ahead while the track plays, a preload of the
+play/pause control; on iOS the mini player and the full player turn a spinner
+in the control's place instead. Reading ahead while the track plays, a preload of the
 next track, and a load this device serves from its own copy or the cache show
 no arc. VoiceOver and TalkBack read the arc as *Downloading the track…*.
 The playing track's reads, in every file it plays from (a pregap at
@@ -5564,7 +5569,7 @@ a level: the set fails and is told to the person as a command the receiver
 refused, not taken as done. Each receiver says whether it takes a volume: a
 Chromecast and an AirPlay receiver do, a UPnP renderer does when its description
 has a RenderingControl service. For one that does not, the now-playing bar on
-macOS and the full player on Android show no mute and no slider, and say
+macOS and the full player on Android and iOS show no mute and no slider, and say
 "Volume is set on" the receiver's name in their place, so the refusal is never
 reached from the screen.
 
@@ -5631,7 +5636,9 @@ playing on it: bae asks the person for the code in a sheet (macOS) or a dialog
 (Android), and playback on it goes on when the receiver accepts the code. On macOS the
 app presents the sheet even after the picker or settings closes. On
 Android the app shows the dialog from the Play on picker or Playback
-settings if one is open, and elsewhere in the app otherwise. Closing the
+settings if one is open, and elsewhere in the app otherwise. On iOS the
+sheet opens over the Play on sheet while it is open, over the full player
+while it is open, and over the library otherwise. Closing the
 picker or settings leaves the dialog open. Cancel closes it, plays nothing, and leaves the receiver showing its PIN
 until the receiver ends it.
 
@@ -5677,7 +5684,9 @@ A receiver that refuses fails playing on it with a line that says what is wrong 
 what to do. macOS shows it in an alert titled "Could not play on" and the
 receiver's name, with OK, wherever the person is. Android shows it in the Play on
 picker while the picker is open, as a notice with the same title, and in a
-snackbar otherwise. The lines are:
+snackbar otherwise. iOS shows it in the Play on sheet while the sheet is open,
+as a notice with the same title, and in an alert with OK otherwise. The lines
+are:
 
 - locked after too many wrong PINs: "Kitchen refuses more PIN attempts. Reset
   it, then try again."
@@ -5702,8 +5711,8 @@ snackbar otherwise. The lines are:
 
 A receiver that forgets this device while playing ends the session on this
 device with the playback error "The AirPlay speaker no longer accepts this
-device.": on macOS in an alert titled "Could not play on the receiver", with Pair again… and
-Cancel, and on Android in a snackbar with Pair again…. Pair again… plays on the
+device.": on macOS and iOS in an alert titled "Could not play on the receiver",
+with Pair again… and Cancel, and on Android in a snackbar with Pair again…. Pair again… plays on the
 speaker again, which opens the pairing sheet. A receiver that answers the first pairing step
 with HTTP 470 asks for a PIN, and so does an AirPlay 1 receiver whose
 advertisement asks for nothing but that answers bae's first request
@@ -5785,7 +5794,9 @@ while the Play on picker or the Playback settings are open, and on Android the s
 count as open only while the app is on screen. The two share one search: the
 second to open joins it and keeps what it found, and it ends when the last of
 them closes or Play on other devices is turned off. Desktops and Android browse the network
-themselves.
+themselves. On iOS the full player's Play on… opens the Play on sheet
+whether or not Play on other devices is on; while it is off, the sheet says
+to turn it on in Settings › Playback and searches for nothing.
 The picker and the settings list the receivers found, by name, after the receiver
 playback is on, which stays listed while a new search hasn't found it
 again. bae keeps what discovery found in a device-local table, which it empties

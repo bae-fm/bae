@@ -1,0 +1,351 @@
+import BaeKit
+import SwiftUI
+import os.log
+
+private let logger = Logger.bae("IosPlaybackQueue")
+
+/// The queue sheet, from the playback store: Now playing with the playing
+/// track, Up next with Clear, and what's playing from under its heading
+/// with Clear and Shuffle. A tap on a row skips to it and closes the sheet,
+/// a swipe removes it, and a long press lifts it to move it within its lane;
+/// the drop is the one move, and the lane keeps the row where it was dropped
+/// until the move returns. The tracks playing from are as long as what plays, so the sheet
+/// reads the rows near those on screen and draws the rest as placeholders.
+struct IosPlaybackQueue: View {
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+    @Environment(Queue.self)
+    private var queue
+    @Environment(\.dismiss)
+    private var dismiss
+
+    /// Each lane's move on its way to core, which the lane draws until it
+    /// returns.
+    @State
+    private var moves: [BridgeQueueLane: LaneMove] = [:]
+    /// Why the last command the sheet sent failed, until the person
+    /// dismisses it or sends another.
+    @State
+    private var failure: DisplayError?
+    /// Whether the failed read of the tail shows its causes.
+    @State
+    private var showsReadDetails = false
+
+    /// A queue row's height: its cover and the space around it.
+    private static var rowHeight: CGFloat {
+        max(ThemeSize.hitTarget, ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
+    }
+
+    var body: some View {
+        IosSheet(Text("Queue"), end: .done) {
+            List {
+                if let failure {
+                    IosNotice(
+                        Text(verbatim: failure.line),
+                        subtitle: failure.detail.map { Text(verbatim: $0) },
+                        tone: .danger,
+                        look: .quiet,
+                        onDismiss: { self.failure = nil }
+                    )
+                    .padding(.horizontal, ThemeSpace.edge)
+                    .queueListRow()
+                }
+                nowPlaying
+                upNext
+                playingFrom
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 0)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: { height in
+                playbackStore.fitUpcoming(height: height, rowHeight: Self.rowHeight)
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .task(
+            id: UpcomingOpening(
+                hasContext: playbackStore.queueContext != nil,
+                shuffled: playbackStore.shuffled
+            )
+        ) {
+            await playbackStore.showUpcoming(queue: queue)
+        }
+    }
+
+    // periphery:ignore - a `.task(id:)` identity: compared, never read.
+    /// The sheet opens the tail's list again when a context starts or
+    /// shuffle changes.
+    private struct UpcomingOpening: Hashable {
+        let hasContext: Bool
+        let shuffled: Bool
+    }
+
+    @ViewBuilder
+    private var nowPlaying: some View {
+        if let track = playbackStore.nowPlaying.nowPlayingTrack {
+            IosListHeading(Text("Now playing"))
+                .queueListRow()
+            IosQueueRow(
+                title: track.display.title,
+                artist: track.display.library?.artistLine.text,
+                cover: track.display.library?.coverImage.map(ImageContent.libraryImage),
+                current: true
+            )
+            .queueListRow()
+        }
+    }
+
+    @ViewBuilder
+    private var upNext: some View {
+        if playbackStore.upNextCount > 0 {
+            Section {
+                ForEach(manualRows, id: \.entryId) { entry in
+                    row(entry)
+                }
+                .onMove { from, to in move(in: .manual, from: from, to: to) }
+            } header: {
+                IosQueueSection(
+                    Text("Up next"),
+                    clear: (
+                        Text("Clear up next"),
+                        { send("Clear up next") { try await queue.clearUpNext() } }
+                    )
+                )
+                .queueListRow()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var playingFrom: some View {
+        if let context = playbackStore.queueContext, playbackStore.upcomingTotal > 0 {
+            Section {
+                ForEach(0..<playbackStore.upcomingTotal, id: \.self) { index in
+                    let source = upcomingSource(of: index)
+                    let entry = playbackStore.upcomingItem(at: source)
+                    Group {
+                        if let entry {
+                            row(entry)
+                        }
+                        else {
+                            IosQueuePlaceholderRow()
+                                .queueListRow()
+                        }
+                    }
+                    .moveDisabled(entry == nil)
+                    .task(id: UpcomingHold(epoch: playbackStore.upcomingEpoch, index: source)) {
+                        await playbackStore.holdUpcoming(at: source)
+                    }
+                }
+                .onMove { from, to in move(in: .context, from: from, to: to) }
+                if let readFailure = playbackStore.upcomingFailure {
+                    readFailureNotice(readFailure)
+                }
+            } header: {
+                IosQueueSection(
+                    Self.contextTitle(context),
+                    clear: (
+                        Text("Clear playing from"),
+                        { send("Clear playing from") { try await queue.clearPlayingFrom() } }
+                    ),
+                    shuffle: (playbackStore.shuffled, { queue.setShuffle($0) })
+                )
+                .queueListRow()
+            }
+        }
+    }
+
+    // periphery:ignore - a `.task(id:)` identity: compared, never read.
+    /// A row's hold on the tail's list, which starts again when a new list
+    /// replaces it.
+    private struct UpcomingHold: Hashable {
+        let epoch: LoadEpoch?
+        let index: Int
+    }
+
+    private func row(_ entry: BridgeQueueEntry) -> some View {
+        Button {
+            send("Skip to \(entry.entryId)", then: { dismiss() }) {
+                try await queue.skipToEntry(entry.entryId)
+            }
+        } label: {
+            IosQueueRow(
+                title: entry.display.title,
+                artist: entry.display.artistLine.text,
+                album: entry.display.albumTitle,
+                duration: DurationClock.label(entry.durationClock),
+                cover: entry.display.coverImage.map(ImageContent.libraryImage)
+            )
+        }
+        .buttonStyle(.plain)
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) {
+                send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
+            } label: {
+                Text("Remove")
+            }
+        }
+        .queueListRow()
+    }
+
+    /// The tail's failed read under the rows it read, with Details, which
+    /// shows its causes, and Retry, which reads the rows again.
+    private func readFailureNotice(_ error: DisplayError) -> some View {
+        VStack(spacing: ThemeSpace.related) {
+            IosNotice(
+                Text(verbatim: localizedCoreString("ui.queue.upcoming_failed")),
+                tone: .danger,
+                look: .centered,
+                primary: IosNoticeButton(label: Text("Retry")) {
+                    Task { await playbackStore.retryUpcoming(queue: queue) }
+                },
+                secondary: IosNoticeButton(label: Text("Details")) {
+                    showsReadDetails.toggle()
+                }
+            )
+            if showsReadDetails {
+                IosErrorDetails(error.detailText)
+            }
+        }
+        .padding(.vertical, ThemeSpace.section)
+        .padding(.horizontal, ThemeSpace.edge)
+        .queueListRow()
+    }
+
+    /// Up next's rows, with the move on its way drawn over them.
+    private var manualRows: [BridgeQueueEntry] {
+        var rows = playbackStore.manualQueue
+        if let move = moves[.manual],
+            let from = rows.firstIndex(where: { $0.entryId == move.entryId })
+        {
+            let entry = rows.remove(at: from)
+            rows.insert(entry, at: min(move.to, rows.count))
+        }
+        return rows
+    }
+
+    /// The place in the tail's list of the row the lane draws at `index`,
+    /// with the move on its way drawn over the list.
+    private func upcomingSource(of index: Int) -> Int {
+        moves[.context]?.source(of: index) ?? index
+    }
+
+    private func move(in lane: BridgeQueueLane, from: IndexSet, to destination: Int) {
+        guard let from = from.first else { return }
+        let to = destination > from ? destination - 1 : destination
+        guard to != from else { return }
+        let entryId: String?
+        switch lane {
+        case .manual: entryId = manualRows[safe: from]?.entryId
+        case .context: entryId = playbackStore.upcomingItem(at: upcomingSource(of: from))?.entryId
+        }
+        guard let entryId else { return }
+        moves[lane] = LaneMove(entryId: entryId, from: from, to: to)
+        failure = nil
+        Task {
+            do {
+                let moved = try await queue.reorderEntry(entryId, lane, UInt64(to))
+                if !moved {
+                    logger.debug("Reorder of \(entryId) moved nothing: the queue changed first")
+                }
+            }
+            catch {
+                logger.error("Failed to reorder \(entryId): \(String(reflecting: error))")
+                failure = DisplayError(error)
+            }
+            if moves[lane]?.entryId == entryId { moves[lane] = nil }
+        }
+    }
+
+    /// Send `command`, run `then` once it is done, and show why it failed
+    /// in the sheet.
+    private func send(
+        _ operation: String,
+        then done: @escaping @MainActor () -> Void = {},
+        _ command: @escaping @MainActor () async throws -> Void
+    ) {
+        failure = nil
+        Task {
+            do {
+                try await command()
+                done()
+            }
+            catch {
+                logger.error("\(operation) failed: \(String(reflecting: error))")
+                failure = DisplayError(error)
+            }
+        }
+    }
+
+    /// The heading of what's playing from: Playing from and the album's
+    /// title for one release, Playing from alone for several, These tracks
+    /// for a list, and Your library for the library.
+    private static func contextTitle(_ context: QueuePlaybackContext) -> Text {
+        switch context.kind {
+        case .release:
+            guard let sourceTitle = context.sourceTitle else {
+                return Text("Playing from")
+            }
+            return Text("Playing from · \(sourceTitle)")
+        case .tracks:
+            return Text("These tracks")
+        case .library:
+            return Text("Your library")
+        }
+    }
+}
+
+/// A move of one row of a lane on its way to core: the row the person
+/// dropped and the places it went from and to.
+private struct LaneMove {
+    let entryId: String
+    let from: Int
+    let to: Int
+
+    /// The place before the move of the row drawn at `index` after it.
+    func source(of index: Int) -> Int {
+        if index == to { return from }
+        if from < to, (from..<to).contains(index) { return index + 1 }
+        if to < from, (to + 1...from).contains(index) { return index - 1 }
+        return index
+    }
+}
+
+extension Array {
+    fileprivate subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
+    }
+}
+
+extension View {
+    /// A row of the queue's list as the sheet draws it: edge to edge, with
+    /// no separator or fill of the list's own.
+    fileprivate func queueListRow() -> some View {
+        listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
+}
+
+/// A row of the tail the list has not read yet: the cover's tile and two
+/// bars where the words go.
+private struct IosQueuePlaceholderRow: View {
+    var body: some View {
+        HStack(spacing: ThemeSpace.group) {
+            RoundedRectangle(cornerRadius: ThemeRadius.artwork)
+                .fill(Theme.missingArt)
+                .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
+            VStack(alignment: .leading, spacing: ThemeSpace.compact) {
+                Capsule().fill(Theme.missingArt).frame(width: 140, height: 10)
+                Capsule().fill(Theme.missingArt).frame(width: 90, height: 8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, ThemeSpace.compact)
+        .padding(.horizontal, ThemeSpace.edge)
+        .frame(minHeight: ThemeSize.hitTarget)
+        .accessibilityHidden(true)
+    }
+}

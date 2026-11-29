@@ -1,0 +1,286 @@
+import BaeKit
+import SwiftUI
+
+/// What the full player's volume row shows.
+enum IosFullPlayerVolume {
+    /// The slider at `level` (0 to 1).
+    case level(Float)
+    /// Playing on the receiver `receiver`, which takes no volume from bae:
+    /// the line that names where the volume is set.
+    case setOn(receiver: String)
+}
+
+/// The full player, as an iPhone opens it from the mini player: a card over
+/// the whole screen with its grabber, the cover, the title over the artist,
+/// the line of how far the track has played with the time played and the
+/// time left, previous, play or pause and next, the volume, and at its foot
+/// Play on…, the queue and repeat. `waiting` turns a spinner in play's place
+/// while the track waits on storage; a track with no `cover` draws the
+/// cover's tile with no picture; `casting` draws Play on in the accent while
+/// a receiver plays; a receiver that takes no volume from bae names where
+/// the volume is set in place of the slider.
+struct IosFullPlayer: View {
+    private let title: String
+    private let artist: String?
+    private let cover: ImageContent?
+    private let isPlaying: Bool
+    private let isWaiting: Bool
+    private let isCasting: Bool
+    private let position: LatestSource<BridgeTrackPosition>?
+    private let volume: IosFullPlayerVolume
+    private let repeatMode: BridgeRepeatMode
+    private let actions: IosFullPlayerActions
+
+    init(
+        title: String,
+        artist: String?,
+        cover: ImageContent?,
+        playing: Bool,
+        waiting: Bool,
+        casting: Bool,
+        position: LatestSource<BridgeTrackPosition>?,
+        volume: IosFullPlayerVolume,
+        repeatMode: BridgeRepeatMode,
+        actions: IosFullPlayerActions
+    ) {
+        self.title = title
+        self.artist = artist
+        self.cover = cover
+        self.isPlaying = playing
+        self.isWaiting = waiting
+        self.isCasting = casting
+        self.position = position
+        self.volume = volume
+        self.repeatMode = repeatMode
+        self.actions = actions
+    }
+
+    /// The grabber's size, as UIKit's sheet draws it.
+    private static var grabberWidth: CGFloat { 36 }
+    private static var grabberHeight: CGFloat { 5 }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Capsule()
+                .fill(Theme.hairlineStrong)
+                .frame(width: Self.grabberWidth, height: Self.grabberHeight)
+                .padding(.top, ThemeSpace.compact)
+                .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                Artwork(cover, cornerRadius: ThemeRadius.cover)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: title)
+                        .themeText(.contentTitle)
+                    if let artist {
+                        Text(verbatim: artist)
+                            .themeText(.body)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, ThemeSpace.page)
+                .accessibilityElement(children: .combine)
+                IosSeekLine(position: position, onSeek: actions.seek)
+                    .padding(.top, ThemeSpace.section)
+                transport
+                    .padding(.top, ThemeSpace.section)
+                volumeRow
+                    .padding(.top, ThemeSpace.section)
+                Spacer(minLength: ThemeSpace.section)
+                foot
+                    .padding(.bottom, ThemeSpace.related)
+            }
+            .padding(.top, ThemeSpace.section)
+            .padding(.horizontal, ThemeSpace.page)
+        }
+        .foregroundStyle(Theme.textPrimary)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background.ignoresSafeArea())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Now playing"))
+    }
+
+    private var transport: some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            button("backward.fill", Text("Previous"), action: actions.previous)
+            Spacer(minLength: 0)
+            Button(action: actions.playPause) {
+                Group {
+                    if isWaiting {
+                        IosSpinner()
+                    }
+                    else {
+                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                            .themeIcon(.large)
+                    }
+                }
+                .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isPlaying || isWaiting ? Text("Pause") : Text("Play"))
+            Spacer(minLength: 0)
+            button("forward.fill", Text("Next"), action: actions.next)
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private var volumeRow: some View {
+        switch volume {
+        case .level(let level):
+            HStack(spacing: ThemeSpace.group) {
+                Image(systemName: "speaker.wave.2.fill")
+                    .themeIcon(.small)
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+                IosVolumeLine(
+                    level: level,
+                    onDrag: actions.dragVolume,
+                    onSet: actions.setVolume
+                )
+            }
+        case .setOn(let receiver):
+            Text("Volume is set on \(receiver)")
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var foot: some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            button("airplayvideo", Text("Play on…"), action: actions.playOn)
+                .foregroundStyle(isCasting ? Theme.accent : Theme.textSecondary)
+            Spacer(minLength: 0)
+            button("list.bullet", Text("Queue"), action: actions.queue)
+                .foregroundStyle(Theme.textSecondary)
+            Spacer(minLength: 0)
+            button(
+                repeatMode == .track ? "repeat.1" : "repeat",
+                Text("Repeat"),
+                action: { actions.setRepeat(bridgeNextRepeatMode(mode: repeatMode)) }
+            )
+            .foregroundStyle(repeatMode == .off ? Theme.textSecondary : Theme.accent)
+            .accessibilityValue(repeatValue)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// What VoiceOver reads of the repeat button's mode.
+    private var repeatValue: Text {
+        switch repeatMode {
+        case .off: Text("Off")
+        case .context: Text("All")
+        case .track: Text("One")
+        }
+    }
+
+    private func button(
+        _ symbol: String,
+        _ label: Text,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .themeIcon(.large)
+                .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// What the full player's controls do.
+struct IosFullPlayerActions {
+    let seek: (Double) -> Void
+    let previous: () -> Void
+    let playPause: () -> Void
+    let next: () -> Void
+    /// The level a volume drag is at: moves the output, stores nothing.
+    let dragVolume: (Float) -> Void
+    /// The level a volume drag ends on, which returns once playback stores
+    /// it.
+    let setVolume: (Float) async -> Void
+    let playOn: () -> Void
+    let queue: () -> Void
+    /// Set the repeat mode to the one given.
+    let setRepeat: (BridgeRepeatMode) -> Void
+}
+
+/// The volume's line: filled as far as the level, which a drag along it
+/// moves. The drag moves the output as it goes and sets the level it ends
+/// on, and the line shows that level until the set returns.
+private struct IosVolumeLine: View {
+    let level: Float
+    let onDrag: (Float) -> Void
+    let onSet: (Float) async -> Void
+
+    /// The level under the finger, from the drag's start until the set of
+    /// the level it ended on returns; `nil` otherwise.
+    @State
+    private var dragged: Float?
+    /// How far one swipe of VoiceOver's adjust moves the level.
+    private static var adjustStep: Float { 0.1 }
+    private static var thickness: CGFloat { 6 }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let shown = CGFloat(dragged ?? level)
+            Capsule()
+                .fill(Theme.hairlineStrong)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(Theme.textSecondary)
+                        .frame(width: geometry.size.width * min(1, max(0, shown)))
+                }
+                .frame(height: Self.thickness)
+                .frame(maxHeight: .infinity)
+                .contentShape(.rect)
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { drag in
+                            let at = share(drag.location.x, of: geometry.size.width)
+                            dragged = at
+                            onDrag(at)
+                        }
+                        .onEnded { drag in
+                            set(share(drag.location.x, of: geometry.size.width))
+                        }
+                )
+        }
+        .frame(height: ThemeSize.hitTarget)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Volume"))
+        .accessibilityValue(
+            Text((dragged ?? level).formatted(.percent.precision(.fractionLength(0))))
+        )
+        .accessibilityAdjustableAction { direction in
+            let now = dragged ?? level
+            switch direction {
+            case .increment: set(min(1, now + Self.adjustStep))
+            case .decrement: set(max(0, now - Self.adjustStep))
+            @unknown default: break
+            }
+        }
+    }
+
+    private func share(_ x: CGFloat, of width: CGFloat) -> Float {
+        guard width > 0 else { return 0 }
+        return Float(min(1, max(0, x / width)))
+    }
+
+    private func set(_ ended: Float) {
+        dragged = ended
+        Task {
+            await onSet(ended)
+            // A later drag keeps its own level.
+            if dragged == ended { dragged = nil }
+        }
+    }
+}

@@ -2,7 +2,10 @@ import BaeKit
 import SwiftUI
 
 /// An open library: its environment over the library screen and the
-/// screens it pushes, with the session's alerts over all of them.
+/// screens it pushes, the full player over them while it is open, and the
+/// session's and playback's alerts over all of them. A receiver's request for
+/// its code opens the pairing sheet over the library while the full player
+/// is closed; the full player and its sheets show it over themselves.
 struct LibraryOpenScreen: View {
     let service: AppService
 
@@ -10,6 +13,8 @@ struct LibraryOpenScreen: View {
     private var path: [LibraryRoute] = []
     @State
     private var browse = LibraryBrowse()
+    @State
+    private var playbackScreens = PlaybackScreens()
 
     var body: some View {
         service.installEnvironment(
@@ -20,10 +25,21 @@ struct LibraryOpenScreen: View {
                     }
             }
             .environment(\.openLibraryRoute, { path.append($0) })
+            .castCodeSheet(shown: !playbackScreens.isFullPlayerOpen)
             .overlay {
+                if playbackScreens.isFullPlayerOpen {
+                    IosFullPlayerContainer()
+                        .transition(.move(edge: .bottom))
+                }
+            }
+            .animation(.snappy, value: playbackScreens.isFullPlayerOpen)
+            .overlay {
+                IosSidePauseContainer()
+                CastRefusalAlertContainer()
                 PlayFailureAlertContainer()
                 SessionAlertContainer()
             }
+            .environment(playbackScreens)
         )
     }
 
