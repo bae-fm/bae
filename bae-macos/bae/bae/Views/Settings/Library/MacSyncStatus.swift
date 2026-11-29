@@ -232,31 +232,12 @@ struct SyncFixButton: View {
     }
 
     private func openFolder() {
-        // coven records only an https address, so one Foundation can't read
-        // is a broken guarantee.
-        guard let folder = location?.folderLabel else { return }
-        guard let url = URL(string: folder.webUrl) else {
-            let detail =
-                "the folder's web address isn't a URL: \(folder.webUrl)"
-            logger.error("\(detail)")
-            bugReports
-                .report(
-                    operation: "open the folder in the browser",
-                    detail: detail
-                )
-            error = DisplayError(
-                line: localizedCoreString("core.error.category.internal")
-            )
-            return
-        }
-        openURL(url) { opened in
-            guard !opened else { return }
-            logger.warning("no app opened the folder's web address \(url)")
-            error = DisplayError(
-                line: String(
-                    localized: "No app on this device opened the folder’s page."
-                )
-            )
+        openFolderPage(
+            location?.folderLabel,
+            openURL: openURL,
+            bugReports: bugReports
+        ) {
+            error = $0
         }
     }
 }

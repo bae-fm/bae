@@ -95,11 +95,10 @@ struct SyncScreen: View {
             keyId: accessKeyId,
             onReplaceKey: keyReplacement.open,
             onOpenFolder: {
-                guard let folder = location.folderLabel else {
-                    preconditionFailure("the cloud home offers Open in browser only with a folder")
-                }
                 failure = nil
-                openFolder(folder, openURL: openURL, bugReports: bugReports) { failure = $0 }
+                openFolderPage(location.folderLabel, openURL: openURL, bugReports: bugReports) {
+                    failure = $0
+                }
             }
         ) {
             if let line = keyReplacement.line {

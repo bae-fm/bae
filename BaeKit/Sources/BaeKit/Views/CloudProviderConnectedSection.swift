@@ -1,7 +1,4 @@
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("CloudProviderConnectedSection")
 
 /// The library's storage as coven records it, one row per field: what
 /// `MacCloudHome` draws under its heading, and what Welcome's library
@@ -64,30 +61,8 @@ public struct OpenFolderInBrowserRow: View {
 
     private func open() {
         openFailure = nil
-        // coven records only an https address, so one Foundation can't read
-        // is a broken guarantee.
-        guard let url = URL(string: folder.webUrl) else {
-            let detail =
-                "the folder's web address isn't a URL: \(folder.webUrl)"
-            logger.error("\(detail)")
-            bugReports
-                .report(
-                    operation: "open the folder in the browser",
-                    detail: detail
-                )
-            openFailure = DisplayError(
-                line: localizedCoreString("core.error.category.internal")
-            )
-            return
-        }
-        openURL(url) { opened in
-            guard !opened else { return }
-            logger.warning("no app opened the folder's web address \(url)")
-            openFailure = DisplayError(
-                line: String(
-                    localized: "No app on this device opened the folder’s page."
-                )
-            )
+        openFolderPage(folder, openURL: openURL, bugReports: bugReports) {
+            openFailure = $0
         }
     }
 }
