@@ -22,10 +22,9 @@ struct Artwork: View {
     /// The side the picture takes on screen; 0 until it is laid out.
     @State
     private var side: CGFloat = 0
-    /// How many times the person retried a failed load; part of the load's
-    /// identity, so a retry starts it again.
+    /// The load the retry button started.
     @State
-    private var attempt = 0
+    private var retrying: Task<Void, Never>?
     /// The last load's outcome and the content it is of.
     @State
     private var lastLoad: Load?
@@ -65,15 +64,18 @@ struct Artwork: View {
             } action: {
                 side = $0
             }
-            .task(id: Request(content: content, side: side, attempt: attempt)) {
+            .task(id: Request(content: content, side: side)) {
+                retrying?.cancel()
                 await load()
             }
+            .onDisappear { retrying?.cancel() }
     }
 
     /// A failed load's tile: a tap asks for the picture again.
     private var retryButton: some View {
         Button {
-            attempt += 1
+            retrying?.cancel()
+            retrying = Task { await load() }
         } label: {
             Theme.accentSoft
                 .overlay {
@@ -130,7 +132,6 @@ struct Artwork: View {
     private struct Request: Hashable {
         let content: ImageContent?
         let side: CGFloat
-        let attempt: Int
     }
 
     private struct Load {
