@@ -1,10 +1,14 @@
 import BaeKit
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("PlayFailureAlertContainer")
 
 /// Why playback last failed, as an alert over the whole screen wherever the
 /// person is. Its OK clears the failure in core, so a later failure shows
 /// again, even one with the same reason; a second failure while it shows
-/// replaces the first.
+/// replaces the first. When core can't clear it, the session's alert says
+/// why over this one, which shows again so its OK can try once more.
 struct PlayFailureAlertContainer: View {
     @Environment(PlaybackStore.self)
     private var playbackStore
@@ -15,6 +19,9 @@ struct PlayFailureAlertContainer: View {
     /// The person pressed OK and core has not cleared the failure yet.
     @State
     private var isClearing = false
+    /// The clear that OK started.
+    @State
+    private var clearing: Task<Void, Never>?
 
     var body: some View {
         Group {
@@ -38,13 +45,26 @@ struct PlayFailureAlertContainer: View {
         .onChange(of: playbackStore.failure == nil) { _, cleared in
             if cleared { isClearing = false }
         }
+        .onDisappear { clearing?.cancel() }
     }
 
     private func dismiss() {
         isClearing = true
-        let playback = playback
-        messages.perform("dismiss the playback failure") {
-            try await playback.dismissFailure()
+        clearing?.cancel()
+        clearing = Task {
+            do {
+                try await playback.dismissFailure()
+            }
+            catch is CancellationError {
+                return
+            }
+            catch {
+                logger.error(
+                    "Failed to dismiss the playback failure: \(String(reflecting: error))"
+                )
+                isClearing = false
+                messages.show(error)
+            }
         }
     }
 }
