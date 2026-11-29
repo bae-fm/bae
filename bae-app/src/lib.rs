@@ -380,6 +380,7 @@ pub fn bootstrap_on_fixture<T, F>(
 
     installation: &coven::Coven,
     builder: coven::CovenBuilder,
+    #[cfg(feature = "other-device-staging")] staging: bae_library::OtherDeviceStaging,
     on_open_progress: impl Fn(coven::Progress<coven::OpenStep>) + Send + 'static,
     compose: F,
 ) -> Result<T, OpenFailure>
@@ -389,8 +390,14 @@ where
 {
     let store = registered_store(&library_id)?;
     let store_dir = installation.store_dir(&store);
+    #[cfg(feature = "other-device-staging")]
+    let builder = staging.library_builder(builder);
     bootstrap_opening(
-        Opening::Fixture(fixture),
+        Opening::Fixture {
+            path: fixture,
+            #[cfg(feature = "other-device-staging")]
+            staging,
+        },
         app_dir,
         store.to_string(),
         position_update_interval_ms,
@@ -457,10 +464,16 @@ enum Opening {
     /// What it stored, with every watched folder read again for what
     /// changed on disk while it was closed.
     Stored,
-    /// What it stored with the fixture at this path written over it first.
-    /// No watched folder is read: the fixture states what each one holds.
+    /// What it stored with the fixture at `path` written over it first,
+    /// staging the other device it names on `staging`, which the library
+    /// opens over. No watched folder is read: the fixture states what each
+    /// one holds.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
-    Fixture(std::path::PathBuf),
+    Fixture {
+        path: std::path::PathBuf,
+        #[cfg(feature = "other-device-staging")]
+        staging: bae_library::OtherDeviceStaging,
+    },
 }
 
 /// Bring the library `opening` names up. `told` turns a failure met while
@@ -763,11 +776,19 @@ fn open_library(
         match opening {
             Opening::Stored => {}
             #[cfg(any(test, feature = "test-utils", debug_assertions))]
-            Opening::Fixture(path) => timing.stage(library_id, "write the fixture", || {
+            Opening::Fixture {
+                path,
+                #[cfg(feature = "other-device-staging")]
+                staging,
+            } => timing.stage(library_id, "write the fixture", || {
                 let fixture = bae_library::LibraryFixture::read(&path)
                     .map_err(|error| BootstrapError::Internal(error.to_string()))?;
+                #[cfg(feature = "other-device-staging")]
+                let written = library_manager.write_fixture_staging(&fixture, &staging);
+                #[cfg(not(feature = "other-device-staging"))]
+                let written = library_manager.write_fixture(&fixture);
                 runtime
-                    .block_on(library_manager.write_fixture(&fixture))
+                    .block_on(written)
                     .map_err(|error| BootstrapError::Internal(error.to_string()))
             })?,
         }

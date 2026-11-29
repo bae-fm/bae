@@ -181,7 +181,11 @@ dev-reset = ["bae-app-dir/dev-reset", "dep:toml"]
 # service's test seams, bae-types's so they get the pressing values their
 # fixtures are built from, and bae-catalogs's so they get the catalog clients'
 # and the image cache's test constructors.
-test-utils = ["coven/test-utils", "bae-app-dir/test-utils", "bae-sync-status/test-utils", "bae-store/test-utils", "bae-people/test-utils", "bae-records/test-utils", "bae-import/test-utils", "bae-playback/test-utils", "bae-preferences/test-utils", "bae-track-audio/test-utils", "bae-transfers/test-utils", "bae-util/test-utils", "bae-audio/test-utils", "bae-types/test-utils", "bae-catalogs/test-utils", "bae-pictures/test-utils"]
+# A debug app's fixture staging another of the person's devices: a second
+# installation in the app's process, over in-memory storage that the library
+# the fixture is written into opens over. Debug app builds turn it on.
+other-device-staging = ["coven/in-memory-storage", "coven/in-memory-keychain", "bae-app-dir/test-utils"]
+test-utils = ["other-device-staging", "coven/test-utils", "bae-app-dir/test-utils", "bae-sync-status/test-utils", "bae-store/test-utils", "bae-people/test-utils", "bae-records/test-utils", "bae-import/test-utils", "bae-playback/test-utils", "bae-preferences/test-utils", "bae-track-audio/test-utils", "bae-transfers/test-utils", "bae-util/test-utils", "bae-audio/test-utils", "bae-types/test-utils", "bae-catalogs/test-utils", "bae-pictures/test-utils"]
 
 [lints]
 workspace = true

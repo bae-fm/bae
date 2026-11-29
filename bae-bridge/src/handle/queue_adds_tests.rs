@@ -13,6 +13,7 @@ fn handle_over_one_album(tracks: &[&str]) -> (super::super::tests::TestHandle, V
         }],
         watched_folders: Vec::new(),
         playing: None,
+        other_device: None,
     };
     let track_ids = runtime.block_on(async {
         library.manager().write_fixture(&fixture).await.expect("write the library fixture");

@@ -12,13 +12,19 @@ use bae_records::{
 
 #[cfg(desktop)]
 mod import_list;
+mod other_device;
 mod playing;
+mod track_files;
 #[cfg(desktop)]
 pub use import_list::{
     FixtureCandidate, FixtureCandidateState, FixtureWatchedFolder, FIXTURE_IMPORT_FAILURE,
     FIXTURE_LOOKUP_FAILURE,
 };
-pub use playing::{FixturePlaying, FixturePlayingAudio, FixturePlayingTrack};
+#[cfg(feature = "other-device-staging")]
+pub use other_device::OtherDeviceStaging;
+pub use other_device::{FixtureOtherDevice, FixtureOtherDeviceAlbum};
+pub use playing::{FixturePlaying, FixturePlayingAudio};
+pub use track_files::FixtureTrackFile;
 
 /// What a UI test asks its library to hold, read from the JSON file it names.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -33,6 +39,9 @@ pub struct LibraryFixture {
     pub watched_folders: Vec<FixtureWatchedFolder>,
     /// The album playback is on as the library opens, if any.
     pub playing: Option<FixturePlaying>,
+    /// Another of the person's devices, which holds the files of albums of
+    /// its own, if any.
+    pub other_device: Option<FixtureOtherDevice>,
 }
 
 /// One album of a [`LibraryFixture`]: one release of `tracks`, titled in
@@ -61,6 +70,13 @@ pub enum LibraryFixtureError {
     Cover { path: PathBuf, detail: String },
     #[error("the library fixture does not hold: {0}")]
     Invalid(String),
+    #[error(
+        "the library fixture names the other device {device}, and this open stages no other device"
+    )]
+    NoStaging { device: String },
+    #[cfg(feature = "other-device-staging")]
+    #[error("stage the library fixture's other device: {0}")]
+    OtherDevice(String),
     #[error("write library fixture: {0}")]
     Write(#[from] LibraryError),
     #[cfg(desktop)]
@@ -81,26 +97,62 @@ impl LibraryFixture {
     }
 }
 
+/// What a fixture's open can stage beyond this device's own library: with
+/// the feature that builds it, another of the person's devices, and without
+/// it nothing, so a fixture that names another device is refused.
+#[cfg(feature = "other-device-staging")]
+type Staging = OtherDeviceStaging;
+#[cfg(not(feature = "other-device-staging"))]
+enum Staging {}
+
 impl LibraryManager {
-    /// Write `fixture` into the library: its albums and the album playing in
-    /// one transaction, the playing album added now, the last album a second
-    /// before it and each before that a second earlier, one artist row per
-    /// distinct name; then its watched folders, each write the one the scan or
-    /// identification makes; then where playback resumes.
+    /// Write `fixture`, which names no other device, into the library, as
+    /// [`Self::write_fixture_staging`] does.
     pub async fn write_fixture(&self, fixture: &LibraryFixture) -> Result<(), LibraryFixtureError> {
+        self.write_fixture_on(fixture, None).await
+    }
+
+    /// Write `fixture` into the library, staging the other device it names
+    /// on `staging`, which the library opened over.
+    #[cfg(feature = "other-device-staging")]
+    pub async fn write_fixture_staging(
+        &self,
+        fixture: &LibraryFixture,
+        staging: &OtherDeviceStaging,
+    ) -> Result<(), LibraryFixtureError> {
+        self.write_fixture_on(fixture, Some(staging)).await
+    }
+
+    /// Write `fixture` into the library: its albums and the album playing in
+    /// one transaction, the playing album added now, the other device's
+    /// albums before it, the last album before those and each a second
+    /// before the next, one artist row per distinct name; then its other
+    /// device, which writes its albums and syncs them here, on `staging`;
+    /// then its watched folders, each write the one the scan or
+    /// identification makes; then where playback resumes.
+    async fn write_fixture_on(
+        &self,
+        fixture: &LibraryFixture,
+        staging: Option<&Staging>,
+    ) -> Result<(), LibraryFixtureError> {
         let now = bae_store::utc_now(self.clock.as_ref());
+        let other_albums = fixture.other_device.as_ref().map_or(0, |device| device.albums.len());
         let playing = usize::from(fixture.playing.is_some());
-        let count = (fixture.albums.len() + playing) as i64;
+        let count = (fixture.albums.len() + other_albums + playing) as i64;
         let added = |index: usize| now - time::Duration::seconds(count - 1 - index as i64);
         let mut artists: Vec<DbArtist> = Vec::new();
-        let mut albums = Vec::with_capacity(count as usize);
+        let mut albums = Vec::with_capacity(fixture.albums.len() + playing);
         for (index, album) in fixture.albums.iter().enumerate() {
             albums.push(self.seeded_album(album, added(index), &mut artists).await?);
         }
         let resume = match &fixture.playing {
             Some(playing) => {
                 let (album, track_id) = self
-                    .seeded_playing_album(playing, added(fixture.albums.len()), &mut artists)
+                    .seeded_playing_album(
+                        playing,
+                        added(fixture.albums.len() + other_albums),
+                        &mut artists,
+                    )
                     .await?;
                 let release_id = album.release.id.clone();
                 albums.push(album);
@@ -112,6 +164,20 @@ impl LibraryManager {
         // writes none.
         if !albums.is_empty() {
             self.records.insert_seeded_albums(artists, albums).await.map_err(LibraryError::from)?;
+        }
+        match (&fixture.other_device, staging) {
+            (None, _) => {}
+            #[cfg(feature = "other-device-staging")]
+            (Some(other_device), Some(staging)) => {
+                let first = fixture.albums.len();
+                self.stage_other_device(other_device, staging, |index| added(first + index))
+                    .await?;
+            }
+            #[cfg(not(feature = "other-device-staging"))]
+            (Some(_), Some(staging)) => match *staging {},
+            (Some(other_device), None) => {
+                return Err(LibraryFixtureError::NoStaging { device: other_device.name.clone() });
+            }
         }
         #[cfg(desktop)]
         self.write_fixture_watched_folders(&fixture.watched_folders).await?;
@@ -259,6 +325,20 @@ impl LibraryManager {
             },
         })
     }
+}
+
+/// The probe of the audio file at `path`, which opens in `place` and closes
+/// when the probe ends.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: a debug UI test's fixture probes the audio files it wrote, which no library holds"
+)]
+fn probe_file(
+    path: &std::path::Path,
+    place: coven::LeasePlace,
+) -> Result<bae_audio::ProbeResult, bae_audio::ProbeError> {
+    let file = place.open(path).map_err(bae_audio::ProbeError::Io)?;
+    bae_audio::probe_audio(file, path)
 }
 
 #[cfg(test)]

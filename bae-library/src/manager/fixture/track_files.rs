@@ -1,30 +1,40 @@
-//! A playing album of one audio file per track, laid out as an import lays
-//! out a folder of track files: each track plays its file whole.
+//! An album of one audio file per track, laid out as an import lays out a
+//! folder of track files: each track plays its file whole.
 
 use super::*;
 use bae_records::{NewReleaseFile, SeededAudio};
 
+/// One track of an album of track files.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct FixtureTrackFile {
+    pub title: String,
+    /// The audio file the track plays whole.
+    pub file: PathBuf,
+}
+
 impl LibraryManager {
-    /// `playing` as the album its write inserts, each track playing its file
-    /// of `tracks` whole, added at `added`, and the id of the track playback
-    /// is on.
+    /// The album titled `title`, credited to `artists`, as its write inserts
+    /// it, each track playing its file of `tracks` whole, the files kept at
+    /// `place`, added at `added`, with the id of each track in order.
     pub(super) async fn seeded_track_files_album(
         &self,
-        playing: &FixturePlaying,
-        tracks: &[FixturePlayingTrack],
+        title: &str,
+        artists: &[String],
+        tracks: &[FixtureTrackFile],
+        place: coven::Place,
         added: time::UtcDateTime,
-        artists: &mut Vec<DbArtist>,
-    ) -> Result<(SeededAlbum, String), LibraryFixtureError> {
+        artist_rows: &mut Vec<DbArtist>,
+    ) -> Result<(SeededAlbum, Vec<String>), LibraryFixtureError> {
         let mut seeded = self
             .seeded_album(
                 &FixtureAlbum {
-                    title: playing.title.clone(),
-                    artists: playing.artists.clone(),
+                    title: title.to_string(),
+                    artists: artists.to_vec(),
                     tracks: Vec::new(),
                     cover: None,
                 },
                 added,
-                artists,
+                artist_rows,
             )
             .await?;
         let release_id = seeded.release.id.clone();
@@ -32,14 +42,14 @@ impl LibraryManager {
             files: Vec::with_capacity(tracks.len()),
             audio_formats: Vec::with_capacity(tracks.len()),
             audio_segments: Vec::with_capacity(tracks.len()),
+            place,
         };
-        let mut current = None;
         // The fixture reads its files one at a time in one place.
         let lease = bae_store::lease_one(&self.files).await;
         for (index, track) in tracks.iter().enumerate() {
             let invalid = |detail: &str| {
                 LibraryFixtureError::Invalid(format!(
-                    "the playing album's file {}: {detail}",
+                    "the album {title}'s file {}: {detail}",
                     track.file.display()
                 ))
             };
@@ -69,9 +79,6 @@ impl LibraryManager {
                 stated_length_ms: None,
                 created_at: added,
             };
-            if number.get() == playing.track {
-                current = Some(db_track.id.clone());
-            }
             let mut file = NewReleaseFile::new(
                 &release_id,
                 file_name,
@@ -105,13 +112,8 @@ impl LibraryManager {
             audio.audio_segments.push(segment);
             seeded.tracks.push(db_track);
         }
-        let current = current.ok_or_else(|| {
-            LibraryFixtureError::Invalid(format!(
-                "the playing album holds no track {}",
-                playing.track
-            ))
-        })?;
+        let track_ids = seeded.tracks.iter().map(|track| track.id.clone()).collect();
         seeded.audio = Some(audio);
-        Ok((seeded, current))
+        Ok((seeded, track_ids))
     }
 }

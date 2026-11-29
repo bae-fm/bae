@@ -93,7 +93,14 @@ fn a_bootstrap_that_fails_after_the_library_starts_closes_it() {
     let library_id = handle.store_id().to_string();
 
     let failed = super::bootstrap_opening(
-        super::Opening::Fixture(temp.path().join("no-such-fixture.json")),
+        super::Opening::Fixture {
+            path: temp.path().join("no-such-fixture.json"),
+            staging: bae_library::OtherDeviceStaging::new(
+                &installation,
+                std::sync::Arc::new(coven::SystemClock),
+            )
+            .unwrap(),
+        },
         app_dir,
         library_id,
         50,

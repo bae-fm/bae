@@ -697,6 +697,13 @@ task_types = [
     "LibraryManager::write_fixture_candidate_state",
     "LibraryManager::store_fixture_verdict",
 ]
+# The fixture's other device: the staging builds the storage and the second
+# installation the open and the restore share, and the other device's albums
+# are written through records over its own store.
+"bae-library/src/manager/fixture/other_device.rs" = [
+    "OtherDeviceStaging::new",
+    "LibraryManager::write_other_device_albums",
+]
 "bae-library/src/manager/fixture/playing.rs" = ["LibraryManager::write_resume_point"]
 # The move-to-this-device's task: its running op holds the abort a cancel or a pause
 # uses.

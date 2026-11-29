@@ -27,6 +27,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
         albums: vec![album("Deleted Album"), album("Kept Album")],
         watched_folders: Vec::new(),
         playing: None,
+        other_device: None,
     });
     let list = crate::types::BridgeList::AlbumGrid { sort: Vec::new(), group_by_artist: false };
     let subscription = handle.handle().subscribe_list_view(list.clone(), 0, 9).unwrap();
@@ -77,6 +78,7 @@ fn the_upcoming_list_of_an_idle_queue_is_empty() {
         albums: Vec::new(),
         watched_folders: Vec::new(),
         playing: None,
+        other_device: None,
     });
     let list = crate::types::BridgeList::Upcoming { shuffled: false };
     let window = handle.handle().subscribe_list_view(list.clone(), 0, 9).unwrap();

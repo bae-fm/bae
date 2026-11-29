@@ -17,7 +17,7 @@ fn fixture_album(title: &str, artists: &[&str], tracks: &[&str]) -> crate::Fixtu
 
 /// The library fixture holding `albums` and nothing else.
 fn fixture_of_albums(albums: Vec<crate::FixtureAlbum>) -> crate::LibraryFixture {
-    crate::LibraryFixture { albums, watched_folders: Vec::new(), playing: None }
+    crate::LibraryFixture { albums, watched_folders: Vec::new(), playing: None, other_device: None }
 }
 
 /// A fixture's albums land as the grid lists them: added in the fixture's
@@ -210,6 +210,7 @@ async fn fixture_candidates_land_on_found_in_their_states() {
                 .collect(),
         }],
         playing: None,
+        other_device: None,
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -281,6 +282,7 @@ async fn fixture_candidates_carry_what_their_states_name() {
             ],
         }],
         playing: None,
+        other_device: None,
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -374,6 +376,7 @@ fn fixture_playing(playing: crate::FixturePlaying) -> crate::LibraryFixture {
         albums: Vec::new(),
         watched_folders: Vec::new(),
         playing: Some(playing),
+        other_device: None,
     }
 }
 
@@ -496,7 +499,7 @@ fn fixture_track_files(folder: &TestFolder) -> crate::FixturePlayingAudio {
     let tracks = [("First Track", 3), ("Second Track", 4), ("Third Track", 5)]
         .into_iter()
         .enumerate()
-        .map(|(index, (title, seconds))| crate::FixturePlayingTrack {
+        .map(|(index, (title, seconds))| crate::FixtureTrackFile {
             title: title.to_string(),
             file: folder.write(format!("{:02}.wav", index + 1), silent_wav(seconds)),
         })
@@ -627,4 +630,98 @@ fn a_fixtures_playing_album_reads_its_sheet_or_its_track_files() {
     };
     assert_eq!(tracks[0].title, "First Track");
     assert_eq!(tracks[0].file, std::path::Path::new("/01.wav"));
+}
+
+/// A fixture's other device holds its albums' files alone: this device lists
+/// each of its albums, and reads them as on that device, by its name.
+#[test]
+fn a_fixtures_other_device_holds_its_albums_files_on_that_device() {
+    bae_store::test_devices::on_device_runtime(async || {
+        let directory = TestFolder::new();
+        let sources = crate::test_libraries::TestSources::system();
+        let app_dir = bae_app_dir::AppDir::under_home(directory.path()).unwrap();
+        let installation = sources.installation(app_dir.coven_app_dir());
+        let staging =
+            crate::OtherDeviceStaging::new(&installation, sources.clock().clone()).unwrap();
+        let handle = bae_store::test_devices::create_test_store(
+            staging.library_builder(sources.builder(&installation)),
+            crate::SCHEMA,
+            "Test Library",
+            "Test Device",
+        )
+        .await
+        .unwrap();
+        let library = crate::test_libraries::test_library_from_handle(
+            handle,
+            directory.path(),
+            bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+            bae_util::http::Http::for_test(),
+            &sources,
+        )
+        .await;
+        let manager = library.manager();
+        manager.start().unwrap();
+        let originals = TestFolder::new();
+        let fixture = crate::LibraryFixture {
+            albums: vec![fixture_album("Here Album", &["Artist Name"], &["Here Track"])],
+            watched_folders: Vec::new(),
+            playing: None,
+            other_device: Some(crate::FixtureOtherDevice {
+                name: "Other Device".to_string(),
+                albums: vec![crate::FixtureOtherDeviceAlbum {
+                    title: "Elsewhere Album".to_string(),
+                    artists: vec!["Artist Name".to_string()],
+                    tracks: vec![crate::FixtureTrackFile {
+                        title: "Elsewhere Track".to_string(),
+                        file: originals.write("01.wav", silent_wav(3)),
+                    }],
+                }],
+            }),
+        };
+
+        manager.write_fixture_staging(&fixture, &staging).await.unwrap();
+
+        let newest_first = views(manager)
+            .get_albums(&[bae_views::AlbumSortCriterion {
+                field: bae_views::AlbumSortField::DateAdded,
+                direction: bae_store::SortDirection::Descending,
+            }])
+            .await
+            .unwrap();
+        let titles: Vec<&str> = newest_first.iter().map(|album| album.title.as_str()).collect();
+        assert_eq!(titles, ["Elsewhere Album", "Here Album"]);
+        let release_id = manager.records.get_releases_for_album(&newest_first[0].id).await.unwrap()
+            [0]
+        .id
+        .clone();
+        assert_eq!(
+            views(manager).find_release_detail(&release_id).await.unwrap().unwrap().playability,
+            bae_views::album_detail::ReleasePlayability::OnOtherDevice(
+                bae_records::OtherDevice::Active { name: "Other Device".to_string() }
+            )
+        );
+        manager.close().await.unwrap();
+    });
+}
+
+/// A fixture that names another device is refused by an open that stages
+/// none, before it writes the other device's albums.
+#[tokio::test]
+async fn a_fixtures_other_device_needs_an_open_that_stages_one() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let fixture = crate::LibraryFixture {
+        albums: Vec::new(),
+        watched_folders: Vec::new(),
+        playing: None,
+        other_device: Some(crate::FixtureOtherDevice {
+            name: "Other Device".to_string(),
+            albums: Vec::new(),
+        }),
+    };
+
+    assert!(matches!(
+        manager.write_fixture(&fixture).await,
+        Err(LibraryFixtureError::NoStaging { device }) if device == "Other Device"
+    ));
 }

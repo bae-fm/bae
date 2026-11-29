@@ -48,6 +48,7 @@ fn fixture(root: &std::path::Path) -> LibraryFixture {
             candidates,
         }],
         playing: None,
+        other_device: None,
     }
 }
 
