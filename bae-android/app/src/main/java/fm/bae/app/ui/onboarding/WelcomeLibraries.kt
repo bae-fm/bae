@@ -9,21 +9,16 @@ import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.data.LibraryClosingSteps
 import fm.bae.app.data.LibraryOpenProgress
-import fm.bae.app.failure
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.fastvalues.LatestSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibraryStanding
-import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgeOpenException
 import uniffi.bae_bridge.BridgeOpenProgress
 
 private val logger = BaeLogger("bae.WelcomeLibraries")
@@ -107,9 +102,14 @@ internal fun interface RemovalSteps {
     )
 }
 
-/** What the welcome's library list calls on to read and remove libraries. */
+/** What the welcome calls on to list the libraries on this device, and to read and remove one. */
 internal class WelcomeLibrariesCore(
     val listLibraries: suspend () -> List<BridgeLibrary>,
+    val removals: LibraryRemovalsCore,
+)
+
+/** What [LibraryRemovals] calls on to read how a library stands and remove it. */
+internal class LibraryRemovalsCore(
     /**
      * How the library stands with its storage. The library the host has open
      * answers from its live sync status; any other is read as it last stood,
@@ -135,8 +135,7 @@ internal class WelcomeLibrariesCore(
             host: BridgeHost,
             scope: CoroutineScope,
             bugs: BugReports,
-        ) = WelcomeLibrariesCore(
-            listLibraries = { host.listLibraries().libraries },
+        ) = LibraryRemovalsCore(
             libraryStanding = { host.libraryStanding(it) },
             unsentBeforeRemoval = { libraryId, onOpening ->
                 LibraryOpenProgress(host, scope, bugs).use { progress ->
@@ -163,37 +162,47 @@ internal class WelcomeLibrariesCore(
 }
 
 /**
- * The libraries on this device, listed on the welcome, each with Details, and
- * Remove, or Delete for one that was never synced. None is open on the welcome: a library
- * that opens is opened to count what removing it loses and again to leave its
- * store, and one that can't open is removed without opening. A removal that
+ * The libraries on this device, listed on the welcome, each with Details and
+ * Remove through [removals]. None is open on the welcome. A removal that
  * left the store but not this device's files for it goes to the screen that
- * finishes deleting them.
+ * finishes deleting them. [askToRemove] names the library the open library
+ * closed to remove, which the welcome asks about once the list holds it.
  */
 internal class WelcomeLibraries(
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
     private val core: WelcomeLibrariesCore,
     private val errorDisplay: (BridgeException) -> DisplayError?,
-    private val onFilesRemain: (DisplayError?) -> Unit,
+    onFilesRemain: (DisplayError?) -> Unit,
+    private var askToRemove: String?,
+    private val bugs: BugReports,
 ) {
     var list by mutableStateOf<WelcomeLibrariesList>(WelcomeLibrariesList.Loading)
         private set
 
-    /** The library the person is asked to remove. */
-    var pending by mutableStateOf<PendingRemoval?>(null)
-        private set
+    val removals =
+        LibraryRemovals(
+            scope,
+            core.removals,
+            errorDisplay,
+            onRemoved = ::load,
+            onFilesRemain = onFilesRemain,
+        )
 
-    var running by mutableStateOf<RunningRemoval?>(null)
-        private set
-
-    var failed by mutableStateOf<FailedRemoval?>(null)
-        private set
-
-    /** The library whose details show in a sheet. */
-    var details by mutableStateOf<LibraryDetails?>(null)
-        private set
-
-    private var standingRead: Job? = null
+    /**
+     * Ask to remove the library the open library closed for, once the list
+     * holds it. A list that failed says so already, and the ask waits for a
+     * list; a list that lacks the library that just closed is a bug.
+     */
+    fun askRequested() {
+        val requested = askToRemove
+        val libraries = (list as? WelcomeLibrariesList.Loaded)?.libraries
+        if (requested == null || libraries == null) return
+        askToRemove = null
+        libraries.firstOrNull { it.id == requested }?.let(removals::askToRemove) ?: bugs.report(
+            "WelcomeLibraries.askRequested",
+            IllegalStateException("the library $requested closed for removal, and the welcome doesn't list it"),
+        )
+    }
 
     /** Read the libraries on this device. */
     suspend fun load() {
@@ -213,145 +222,5 @@ internal class WelcomeLibraries(
                 logger.error("listing the libraries failed", e)
                 WelcomeLibrariesList.Failed(shown)
             }
-    }
-
-    /**
-     * Show [library]'s details, reading how it stands with its storage as the
-     * sheet opens. A failed read shows in the sheet.
-     */
-    fun showDetails(library: BridgeLibrary) {
-        details = LibraryDetails(library, StandingRead.Loading)
-        standingRead =
-            scope.launch {
-                val read =
-                    try {
-                        StandingRead.Loaded(core.libraryStanding(library.id))
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: BridgeException) {
-                        logger.error("reading how ${library.id} stands failed", e)
-                        // Nothing to show means core reported a cancellation, so there is nothing to put in the sheet.
-                        val shown = errorDisplay(e)
-                        if (shown == null) {
-                            details = null
-                            return@launch
-                        }
-                        StandingRead.Failed(shown)
-                    }
-                details = LibraryDetails(library, read)
-            }
-    }
-
-    /** Close the details sheet, abandoning a read it still waits on. */
-    fun closeDetails() {
-        standingRead?.cancel()
-        standingRead = null
-        details = null
-    }
-
-    /**
-     * Read what removing [library] would lose, then ask. A library that
-     * opens is opened to count and closed again; one that can't open loses
-     * what it hasn't sent, uncounted.
-     */
-    fun askToRemove(library: BridgeLibrary) {
-        check(running == null) { "one library removal at a time" }
-        failed = null
-        if (library.state !is BridgeLibraryState.Openable) {
-            pending = PendingRemoval(library, RemovalLoss.Uncounted)
-            return
-        }
-        scope.launch {
-            try {
-                val holdsUnsent =
-                    core.unsentBeforeRemoval(library.id) { opening ->
-                        running = RunningRemoval(library.id, removing = false, opening = opening, closing = null)
-                    }
-                pending = PendingRemoval(library, RemovalLoss.Counted(holdsUnsent))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: BridgeException) {
-                logger.error("reading what removing ${library.id} loses failed", e)
-                fail(library, e, confirmed = null)
-            } finally {
-                running = null
-            }
-        }
-    }
-
-    /** Close the confirmation without removing. */
-    fun dismiss() {
-        pending = null
-    }
-
-    /**
-     * Remove the library once the person confirmed what it loses, then read
-     * the list again. A failure shows in a dialog naming the library, with Retry.
-     */
-    fun remove(confirmed: PendingRemoval) {
-        check(running == null) { "one library removal at a time" }
-        pending = null
-        failed = null
-        val library = confirmed.library
-        scope.launch {
-            val removal =
-                try {
-                    removeNow(confirmed)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: BridgeOpenException) {
-                    logger.error("opening ${library.id} to remove it failed", e)
-                    fail(library, e.failure, confirmed)
-                    return@launch
-                } catch (e: BridgeException) {
-                    logger.error("removing ${library.id} failed", e)
-                    fail(library, e, confirmed)
-                    return@launch
-                } finally {
-                    running = null
-                }
-            when (removal) {
-                BridgeLibraryRemoval.Removed -> {
-                    load()
-                }
-
-                is BridgeLibraryRemoval.Unfinished -> {
-                    logger.error("library ${library.id} left its store but its files remain", removal.removal.error)
-                    onFilesRemain(errorDisplay(removal.removal.error))
-                }
-            }
-        }
-    }
-
-    /** Run the removal [failure] stopped, from what the person confirmed, or ask again if they hadn't. */
-    fun retry(failure: FailedRemoval) {
-        val confirmed = failure.confirmed
-        if (confirmed == null) askToRemove(failure.library) else remove(confirmed)
-    }
-
-    /** Close the dialog that shows a failed removal, leaving the library as it was. */
-    fun dismissFailure() {
-        failed = null
-    }
-
-    private suspend fun removeNow(confirmed: PendingRemoval): BridgeLibraryRemoval {
-        val libraryId = confirmed.library.id
-        val steps =
-            RemovalSteps { opening, closing ->
-                running = RunningRemoval(libraryId, removing = true, opening = opening, closing = closing)
-            }
-        return when (confirmed.loss) {
-            is RemovalLoss.Counted -> core.removeOpened(libraryId, steps)
-            RemovalLoss.Uncounted -> core.removeUnopenable(libraryId, steps)
-        }
-    }
-
-    private fun fail(
-        library: BridgeLibrary,
-        error: BridgeException,
-        confirmed: PendingRemoval?,
-    ) {
-        val shown = errorDisplay(error) ?: return
-        failed = FailedRemoval(library, shown, confirmed)
     }
 }

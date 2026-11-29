@@ -158,9 +158,10 @@ private fun AppScreenRouter(
             InProgressScreen(current)
         }
 
-        AppScreen.Onboarding -> {
+        is AppScreen.Onboarding -> {
             OnboardingScreen(
                 oauthProvidersError = oauthProvidersError,
+                askToRemove = current.askToRemove,
                 onBootstrapped = { result ->
                     scope.launch { AppSessionHolder.openBootstrapped(context, result, notice = null, onScreen) }
                 },
@@ -335,7 +336,9 @@ private fun sessionActions(
         }
     },
     restoreFromCode = { scope.launch { AppSessionHolder.presentDeviceRestore(context, onScreen) } },
-    leaveLibrary = { scope.launch { AppSessionHolder.closeForLibraries(context, onScreen) } },
+    leaveLibrary = { askToRemove ->
+        scope.launch { AppSessionHolder.closeForLibraries(context, onScreen, askToRemove) }
+    },
     reloadLibraries = { scope.launch { AppSessionHolder.reloadLibraries(context) } },
 )
 

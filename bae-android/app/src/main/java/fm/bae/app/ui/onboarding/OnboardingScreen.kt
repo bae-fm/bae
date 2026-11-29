@@ -73,7 +73,8 @@ internal data class RestoreOver(
  * First run on a device: the person scans or types a code; a restore code from
  * one of the person's devices restores here, and an invite joins. The welcome
  * lists the libraries this device holds, which [libraryActions] opens or
- * leaves to finish removing. With [restoreOver], the person's current restore
+ * leaves to finish removing, and asks to remove [askToRemove], the library
+ * that closed for it, once it lists it. With [restoreOver], the person's current restore
  * code restores that library over this device's copy, after another of their
  * devices replaced their keys, or finishes such a restore that stopped
  * partway; that screen lists no libraries.
@@ -84,6 +85,7 @@ internal fun OnboardingScreen(
     onBootstrapped: (BridgeBootstrapResult) -> Unit,
     restoreOver: RestoreOver?,
     libraryActions: WelcomeLibraryActions? = null,
+    askToRemove: String? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberScreenScope()
@@ -115,9 +117,14 @@ internal fun OnboardingScreen(
             } else {
                 WelcomeLibraries(
                     scope,
-                    WelcomeLibrariesCore.live(app.host, scope, app.bugs),
+                    WelcomeLibrariesCore(
+                        listLibraries = { app.host.listLibraries().libraries },
+                        removals = LibraryRemovalsCore.live(app.host, scope, app.bugs),
+                    ),
                     errorDisplay = { context.displayError(it) },
                     onFilesRemain = { actions?.onFilesRemain?.invoke(it) },
+                    askToRemove = askToRemove,
+                    bugs = app.bugs,
                 )
             }
         }

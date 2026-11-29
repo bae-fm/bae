@@ -9,16 +9,33 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import fm.bae.app.BaeApp
 import fm.bae.app.DisplayError
 import fm.bae.app.LibraryListing
 import fm.bae.app.R
+import fm.bae.app.coreString
+import fm.bae.app.displayError
 import fm.bae.app.title
+import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
+import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidScreen
+import fm.bae.app.ui.components.DialogAction
+import fm.bae.app.ui.onboarding.LibraryRemovalDialogs
+import fm.bae.app.ui.onboarding.LibraryRemovals
+import fm.bae.app.ui.onboarding.LibraryRemovalsCore
+import fm.bae.app.ui.onboarding.LibraryRowEnd
+import fm.bae.app.ui.onboarding.RunningLibraryRow
+import fm.bae.app.ui.onboarding.RunningRemoval
+import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.libraryDetail
 import kotlinx.coroutines.flow.StateFlow
@@ -27,17 +44,35 @@ import uniffi.bae_bridge.BridgeLibrary
 /**
  * The Libraries screen, from the library screen's ⋮ menu: each library on
  * this device with its provider and account. A tap on another opens it in
- * place of the open one.
+ * place of the open one. Each row's ⋮ menu shows the library's details in a
+ * sheet, and removes it, asking first, as the welcome's rows do; removing the
+ * open library closes it, and the welcome asks.
  */
 @Composable
 internal fun LibrariesScreen(
     libraries: StateFlow<LibraryListing>,
     onBack: () -> Unit,
     backLabel: String,
-    onReloadLibraries: () -> Unit,
-    onSwitchLibrary: (BridgeLibrary) -> Unit,
+    actions: SessionActions,
 ) {
     val listing by libraries.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberScreenScope()
+    var filesRemain by remember { mutableStateOf<DisplayError?>(null) }
+    val removals =
+        remember {
+            val app = context.applicationContext as BaeApp
+            LibraryRemovals(
+                scope,
+                LibraryRemovalsCore.live(app.host, scope, app.bugs),
+                errorDisplay = { context.displayError(it) },
+                onRemoved = { actions.reloadLibraries() },
+                onFilesRemain = { error ->
+                    filesRemain = error
+                    actions.reloadLibraries()
+                },
+            )
+        }
     AndroidScreen(
         title = stringResource(R.string.libraries_title),
         onBack = onBack,
@@ -47,22 +82,44 @@ internal fun LibrariesScreen(
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             LibrariesList(
                 listing = listing,
-                onReloadLibraries = onReloadLibraries,
-                onSwitchLibrary = onSwitchLibrary,
+                running = removals.running,
+                rows =
+                    LibrariesRowActions(
+                        onSwitch = actions.switchLibrary,
+                        onDetails = removals::showDetails,
+                        onRemove = { library ->
+                            if (library.isActive) actions.leaveLibrary(true) else removals.askToRemove(library)
+                        },
+                    ),
+                onReloadLibraries = actions.reloadLibraries,
             )
         }
     }
+    LibraryRemovalDialogs(removals)
+    filesRemain?.let { error ->
+        FilesRemainDialog(error, onDismiss = { filesRemain = null })
+    }
 }
+
+/** What a row of the Libraries screen offers: opening it, its details, and removing it. */
+internal class LibrariesRowActions(
+    val onSwitch: (BridgeLibrary) -> Unit,
+    val onDetails: (BridgeLibrary) -> Unit,
+    val onRemove: (BridgeLibrary) -> Unit,
+)
 
 /**
  * The libraries under the top bar, or why they could not be listed, with
- * Retry when it can help; nothing until the first listing ends.
+ * Retry when it can help; nothing until the first listing ends. While a
+ * library is counted or removed, its row shows the step, and the other rows
+ * stay, dimmed and disabled.
  */
 @Composable
 internal fun LibrariesList(
     listing: LibraryListing,
+    running: RunningRemoval?,
+    rows: LibrariesRowActions,
     onReloadLibraries: () -> Unit,
-    onSwitchLibrary: (BridgeLibrary) -> Unit,
 ) {
     val area = Modifier.fillMaxWidth().padding(ThemeSpace.edge)
     when (listing) {
@@ -73,7 +130,12 @@ internal fun LibrariesList(
         is LibraryListing.Listed -> {
             AndroidCard(modifier = area) {
                 listing.listing.libraries.forEach { library ->
-                    LibraryRow(library = library, onSwitchLibrary = onSwitchLibrary)
+                    LibraryRow(
+                        library = library,
+                        busy = running != null,
+                        running = running?.takeIf { it.libraryId == library.id },
+                        rows = rows,
+                    )
                 }
             }
         }
@@ -96,25 +158,48 @@ internal fun LibrariesList(
 
 /**
  * One library: its name over its provider and account, or why it doesn't
- * open. The open library offers nothing, and neither does a library whose
- * settings or name can't be read.
+ * open, with its ⋮ menu. The open library offers nothing on a tap, and
+ * neither does a library whose settings or name can't be read.
  */
 @Composable
 private fun LibraryRow(
     library: BridgeLibrary,
-    onSwitchLibrary: (BridgeLibrary) -> Unit,
+    busy: Boolean,
+    running: RunningRemoval?,
+    rows: LibrariesRowActions,
 ) {
-    val isActive = library.isActive
+    if (running != null) {
+        RunningLibraryRow(library, running)
+        return
+    }
     val detail = libraryDetail(library)
     AndroidRow(
         title = library.title(),
         subtitle = detail.text,
         tone = detail.tone,
+        enabled = !busy,
         onClick =
-            if (!isActive && library.offersOpen) {
-                { onSwitchLibrary(library) }
+            if (!library.isActive && library.offersOpen) {
+                { rows.onSwitch(library) }
             } else {
                 null
             },
+    ) {
+        LibraryRowEnd(library, busy, onDetails = rows.onDetails, onRemove = rows.onRemove)
+    }
+}
+
+/** A removal left the library's store but not this device's files for it: why, with OK. */
+@Composable
+private fun FilesRemainDialog(
+    error: DisplayError,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    AndroidDialog(
+        onDismissRequest = onDismiss,
+        title = context.coreString("ui.load_error.removal.title"),
+        message = error.line,
+        action = DialogAction(stringResource(android.R.string.ok), onDismiss),
     )
 }

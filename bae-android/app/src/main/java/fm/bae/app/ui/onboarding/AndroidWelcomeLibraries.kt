@@ -66,35 +66,45 @@ internal fun AndroidWelcomeLibraries(
     unreadableInstallation: String? = null,
     onDiscardInstallation: (String) -> Unit = {},
 ) {
-    LaunchedEffect(libraries) { libraries.load() }
+    LaunchedEffect(libraries) {
+        libraries.load()
+        libraries.askRequested()
+    }
+    val removals = libraries.removals
     WelcomeLibrariesContent(
         list = libraries.list,
-        running = libraries.running,
+        running = removals.running,
         callbacks =
             WelcomeLibrariesCallbacks(
                 onOpen = onOpen,
-                onDetails = libraries::showDetails,
-                onRemove = libraries::askToRemove,
+                onDetails = removals::showDetails,
+                onRemove = removals::askToRemove,
                 onAdd = onAdd,
                 onDiscardInstallation = onDiscardInstallation,
             ),
         unreadableInstallation = unreadableInstallation,
     )
-    libraries.failed?.let { failure ->
+    LibraryRemovalDialogs(removals)
+}
+
+/** The details sheet, the removal's confirmation and its failure, each while [removals] has one to show. */
+@Composable
+internal fun LibraryRemovalDialogs(removals: LibraryRemovals) {
+    removals.failed?.let { failure ->
         RemovalFailedDialog(
             library = failure.library,
             error = failure.error,
-            onRetry = { libraries.retry(failure) },
-            onCancel = libraries::dismissFailure,
+            onRetry = { removals.retry(failure) },
+            onCancel = removals::dismissFailure,
         )
     }
-    libraries.details?.let { LibraryDetailsSheet(it, onDismiss = libraries::closeDetails) }
-    libraries.pending?.let { pending ->
+    removals.details?.let { LibraryDetailsSheet(it, onDismiss = removals::closeDetails) }
+    removals.pending?.let { pending ->
         RemoveLibraryDialog(
             library = pending.library,
             loss = pending.loss,
-            onConfirm = { libraries.remove(pending) },
-            onDismiss = libraries::dismiss,
+            onConfirm = { removals.remove(pending) },
+            onDismiss = removals::dismiss,
         )
     }
 }
@@ -192,13 +202,28 @@ private fun WelcomeLibraryRow(
                 null
             },
     ) {
-        if (library.state is BridgeLibraryState.NameUnreadable) {
-            AndroidButton(kind = ButtonKind.TEXT, enabled = !busy, onClick = { callbacks.onRemove(library) }) {
-                Text(stringResource(R.string.library_remove_menu))
-            }
-        } else {
-            LibraryMenu(library, busy, callbacks)
+        LibraryRowEnd(library, busy, onDetails = callbacks.onDetails, onRemove = callbacks.onRemove)
+    }
+}
+
+/**
+ * The end of a library's row: a ⋮ menu of Details, for a library that opens,
+ * and Remove, or for a library whose name can't be read a Remove… button
+ * alone.
+ */
+@Composable
+internal fun LibraryRowEnd(
+    library: BridgeLibrary,
+    busy: Boolean,
+    onDetails: (BridgeLibrary) -> Unit,
+    onRemove: (BridgeLibrary) -> Unit,
+) {
+    if (library.state is BridgeLibraryState.NameUnreadable) {
+        AndroidButton(kind = ButtonKind.TEXT, enabled = !busy, onClick = { onRemove(library) }) {
+            Text(stringResource(R.string.library_remove_menu))
         }
+    } else {
+        LibraryMenu(library, busy, onDetails, onRemove)
     }
 }
 
@@ -229,7 +254,8 @@ private fun UnreadableInstallationRow(
 private fun LibraryMenu(
     library: BridgeLibrary,
     busy: Boolean,
-    callbacks: WelcomeLibrariesCallbacks,
+    onDetails: (BridgeLibrary) -> Unit,
+    onRemove: (BridgeLibrary) -> Unit,
 ) {
     AndroidMoreMenu(enabled = !busy) { close ->
         if (library.state is BridgeLibraryState.Openable) {
@@ -237,7 +263,7 @@ private fun LibraryMenu(
                 text = { Text(stringResource(R.string.details_menu)) },
                 onClick = {
                     close()
-                    callbacks.onDetails(library)
+                    onDetails(library)
                 },
             )
         }
@@ -247,7 +273,7 @@ private fun LibraryMenu(
             },
             onClick = {
                 close()
-                callbacks.onRemove(library)
+                onRemove(library)
             },
         )
     }
@@ -259,7 +285,7 @@ private fun LibraryMenu(
  * the ⋮ was.
  */
 @Composable
-private fun RunningLibraryRow(
+internal fun RunningLibraryRow(
     library: BridgeLibrary,
     running: RunningRemoval,
 ) {

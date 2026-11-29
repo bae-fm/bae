@@ -24,6 +24,7 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AvatarFace
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.library.LibrariesList
+import fm.bae.app.ui.library.LibrariesRowActions
 import fm.bae.app.ui.library.LibraryBrowserState
 import fm.bae.app.ui.library.LibraryMoreMenuItems
 import fm.bae.app.ui.library.ListPlaceholder
@@ -137,8 +138,9 @@ class PersonMenuBoardShots : BaeBoardShot() {
                                     activeNeighbors = null,
                                 ),
                             ),
+                        running = null,
+                        rows = LibrariesRowActions(onSwitch = {}, onDetails = {}, onRemove = {}),
                         onReloadLibraries = {},
-                        onSwitchLibrary = {},
                     )
                 }
             }

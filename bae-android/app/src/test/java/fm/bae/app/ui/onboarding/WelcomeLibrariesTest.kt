@@ -91,20 +91,26 @@ private class FakeLibraries(
     var standing = BridgeLibraryStanding(BridgeStandingState.UnsentChanges, lastSynced = null)
     var standingFailure: BridgeException? = null
 
-    fun model(scope: CoroutineScope) =
-        WelcomeLibraries(
-            scope,
-            core(),
-            errorDisplay = { DisplayError("Storage refused") },
-            onFilesRemain = {},
-        )
-
-    fun core() =
+    fun model(
+        scope: CoroutineScope,
+        askToRemove: String? = null,
+    ) = WelcomeLibraries(
+        scope,
         WelcomeLibrariesCore(
             listLibraries = {
                 calls += "list"
                 libraries
             },
+            removals = core(),
+        ),
+        errorDisplay = { DisplayError("Storage refused") },
+        onFilesRemain = {},
+        askToRemove = askToRemove,
+        bugs = BugReports(),
+    )
+
+    fun core() =
+        LibraryRemovalsCore(
             libraryStanding = { libraryId ->
                 calls += "standing $libraryId"
                 standingFailure?.let { throw it }
@@ -321,6 +327,25 @@ class WelcomeLibrariesTest {
         compose.onNodeWithText("Unsent changes will be lost").assertDoesNotExist()
     }
 
+    /** The library the open library closed to remove is asked about once the list holds it, and only once. */
+    @Test
+    fun theWelcomeAsksToRemoveTheLibraryThatClosedForIt() =
+        runBlocking {
+            val fake = FakeLibraries(listOf(synced, removalStopped))
+            val model = fake.model(CoroutineScope(Dispatchers.Unconfined), askToRemove = removalStopped.id)
+
+            model.askRequested()
+            assertEquals(null, model.removals.pending)
+
+            model.load()
+            model.askRequested()
+            assertEquals(PendingRemoval(removalStopped, RemovalLoss.Uncounted), model.removals.pending)
+
+            model.removals.dismiss()
+            model.askRequested()
+            assertEquals(null, model.removals.pending)
+        }
+
     /** A library that can't open has no count to read, so asking goes straight to the confirmation. */
     @Test
     fun aLibraryThatCantOpenIsNotOpenedToCountButRemovedWithoutOpening() =
@@ -328,15 +353,15 @@ class WelcomeLibrariesTest {
             val fake = FakeLibraries(listOf(removalStopped))
             val model = fake.model(CoroutineScope(Dispatchers.Unconfined))
 
-            model.askToRemove(removalStopped)
+            model.removals.askToRemove(removalStopped)
 
-            assertEquals(PendingRemoval(removalStopped, RemovalLoss.Uncounted), model.pending)
+            assertEquals(PendingRemoval(removalStopped, RemovalLoss.Uncounted), model.removals.pending)
             assertEquals(emptyList<String>(), fake.calls)
 
-            model.remove(model.pending!!)
+            model.removals.remove(model.removals.pending!!)
 
             assertEquals(listOf("remove unopenable stopped", "list"), fake.calls)
-            assertEquals(null, model.pending)
+            assertEquals(null, model.removals.pending)
         }
 
     @Test
@@ -422,14 +447,14 @@ class WelcomeLibrariesTest {
             fake.standing = BridgeLibraryStanding(BridgeStandingState.UnsentChanges, moment)
             val model = fake.model(CoroutineScope(Dispatchers.Unconfined))
 
-            model.showDetails(synced)
+            model.removals.showDetails(synced)
 
             assertEquals(listOf("standing synced"), fake.calls)
-            assertEquals(LibraryDetails(synced, StandingRead.Loaded(fake.standing)), model.details)
+            assertEquals(LibraryDetails(synced, StandingRead.Loaded(fake.standing)), model.removals.details)
 
-            model.closeDetails()
+            model.removals.closeDetails()
 
-            assertEquals(null, model.details)
+            assertEquals(null, model.removals.details)
         }
 
     /** A library with no storage broke the guarantee a phone's libraries keep: the bug is reported, and its row and sheet say so. */
@@ -450,11 +475,11 @@ class WelcomeLibrariesTest {
             fake.standingFailure = BridgeException.Diagnostic(BridgeErrorCategory.Keyring, "refused")
             val model = fake.model(CoroutineScope(Dispatchers.Unconfined))
 
-            model.showDetails(synced)
+            model.removals.showDetails(synced)
 
             assertEquals(
                 LibraryDetails(synced, StandingRead.Failed(DisplayError("Storage refused"))),
-                model.details,
+                model.removals.details,
             )
         }
 

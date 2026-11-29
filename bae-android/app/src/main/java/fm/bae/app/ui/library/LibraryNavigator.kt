@@ -142,13 +142,7 @@ internal fun LibraryDestinationScreen(
         }
 
         LibraryDestination.Libraries -> {
-            LibrariesScreen(
-                libraries = libraries,
-                onBack = onBack,
-                backLabel = backLabel,
-                onReloadLibraries = actions.reloadLibraries,
-                onSwitchLibrary = actions.switchLibrary,
-            )
+            LibrariesScreen(libraries = libraries, onBack = onBack, backLabel = backLabel, actions = actions)
         }
     }
 }
