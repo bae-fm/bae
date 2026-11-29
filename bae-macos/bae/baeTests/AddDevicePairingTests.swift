@@ -100,6 +100,33 @@ struct AddDevicePairingTests {
         #expect(store.addDeviceStatus?.face == .code)
     }
 
+    @Test("closing while the code is made ends the pairing and stays closed")
+    func closingWhileStartingStaysClosed() async throws {
+        let pairing = AddDevicePairing()
+        let store = MembershipStore(
+            handle: PairingHandle(),
+            bugReporter: RecordingBugReporter()
+        )
+        let ended = CallLog<String>()
+        let adding = Self.adding
+        // Core hands back the pairing only once the start is cancelled.
+        let (never, _) = AsyncStream.makeStream(of: Void.self)
+        let sync = Sync(
+            addDevice: AddDeviceCalls(
+                start: {
+                    for await _ in never {}
+                    return adding
+                },
+                end: { ended.record($0) }
+            )
+        )
+        pairing.open(sync: sync, store: store)
+        pairing.close()
+
+        try await Wait.until { ended.all == [adding.id] }
+        #expect(!pairing.isOpen)
+    }
+
     @Test("a declined pairing closes Add device; the others say what happened")
     func faceOfAnEndWithoutDevice() {
         #expect(BridgeAddDeviceStatus.ended(end: .declined).face == .declined)

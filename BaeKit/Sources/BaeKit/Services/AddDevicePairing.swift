@@ -77,12 +77,7 @@ public final class AddDevicePairing {
             // started ends here, since nothing follows it.
             guard !Task.isCancelled else {
                 logger.debug("Add device closed as its code was made")
-                do { try await sync.addDevice.end(adding.id) }
-                catch {
-                    logger.error(
-                        "Ending the closed pairing failed: \(String(reflecting: error))"
-                    )
-                }
+                await store.end(addDevice: adding.id, with: sync.addDevice.end)
                 return
             }
             phase = .started(adding)

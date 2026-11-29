@@ -253,6 +253,15 @@ public final class MembershipStore {
         }
     }
 
+    /// End `pairing`, which nothing follows, through `end`, and report a
+    /// failure as a bug, as the end of a followed pairing does.
+    public func end(
+        addDevice pairing: String,
+        with end: @escaping @Sendable (String) async throws -> Void
+    ) async {
+        await endAddDevice(pairing, with: end, reportingTo: bugReporter)
+    }
+
     /// Have this device sync every few seconds until the calling task is
     /// cancelled: an invite's sheet runs it while it shows, so it hears of the
     /// invite's person soon after their request is sent.
