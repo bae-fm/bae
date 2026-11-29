@@ -153,7 +153,8 @@ final class ShotLibrary {
                             }
                             return libraries.listed
                         },
-                        switchLibrary: { _ in }
+                        switchLibrary: { _ in },
+                        leaveLibrary: {}
                     )
                 ),
             isReady: {
