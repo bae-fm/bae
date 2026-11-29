@@ -171,7 +171,7 @@ extension ShotScene {
 
     /// `detail`'s page, opened from Albums, its fourth track playing, with
     /// the boards' playlists for a track's Add to playlist….
-    private static func albumPage(
+    static func albumPage(
         _ detail: BridgeAlbumDetail,
         in shot: ShotLibrary = ShotLibrary()
     ) -> ShotStage {

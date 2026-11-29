@@ -5,8 +5,9 @@ import SwiftUI
 
 extension ShotScene {
     /// Playlists and a playlist's page (`ios.playlists.`), as the boards
-    /// draw them, with the boards' track in the bar, and the menu, sheets
-    /// and dialog their taps open.
+    /// draw them, with the boards' track in the bar, and the menus, sheets
+    /// and dialog their taps open; and the album page's Add to playlist
+    /// sheet.
     static let playlistsScenes: [ShotScene] = [
         ShotScene(id: "ios.playlists.list") {
             playlistsScreen()
@@ -25,6 +26,15 @@ extension ShotScene {
         },
         ShotScene(id: "ios.playlists.delete", taps: ["Playlist options", "Delete playlist…"]) {
             lateNight()
+        },
+        ShotScene(id: "ios.playlists.track-menu", taps: "Options for Night Ferry") {
+            lateNight()
+        },
+        ShotScene(
+            id: "ios.playlists.add-to-playlist",
+            taps: ["Options for Harbor Lights", "Add to playlist…"]
+        ) {
+            albumPage(BoardAlbum.lowTideHours)
         },
     ]
 

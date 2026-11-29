@@ -95,7 +95,7 @@ struct IosTrackRow: View {
                     .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
                     .contentShape(.rect)
             }
-            .accessibilityLabel(Text("Track options"))
+            .accessibilityLabel(Text("Options for \(title)"))
         }
         .padding(.leading, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)

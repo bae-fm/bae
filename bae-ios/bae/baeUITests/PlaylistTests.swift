@@ -41,13 +41,11 @@ final class PlaylistTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 30))
     }
 
-    /// Add the album page's track at `index` to the playlist `name` through
+    /// Add the album page's track `title` to the playlist `name` through
     /// the track's More, and return once the sheet has closed.
     @MainActor
-    private func addTrack(_ app: XCUIApplication, at index: Int, to name: String) {
-        let more = app.buttons
-            .matching(NSPredicate(format: "label == %@", "Track options"))
-            .element(boundBy: index)
+    private func addTrack(_ app: XCUIApplication, _ title: String, to name: String) {
+        let more = app.buttons["Options for \(title)"]
         XCTAssertTrue(more.waitForExistence(timeout: 30))
         more.tap()
         app.buttons["Add to playlist…"].tap()
@@ -83,7 +81,7 @@ final class PlaylistTests: XCTestCase {
         app.buttons["Playlists"].tap()
         app.buttons["Albums"].tap()
         app.buttons["Low Tide Hours, Mara Quill"].tap()
-        addTrack(app, at: 0, to: "Night Drive")
+        addTrack(app, "Harbor Lights", to: "Night Drive")
         openPlaylist(app, named: "Night Drive")
         XCTAssertTrue(app.buttons.starting(with: "Harbor Lights").waitForExistence(timeout: 30))
     }
@@ -120,8 +118,8 @@ final class PlaylistTests: XCTestCase {
         app.buttons["Playlists"].tap()
         app.buttons["Albums"].tap()
         app.buttons["Low Tide Hours, Mara Quill"].tap()
-        addTrack(app, at: 0, to: "Night Drive")
-        addTrack(app, at: 1, to: "Night Drive")
+        addTrack(app, "Harbor Lights", to: "Night Drive")
+        addTrack(app, "Second Floor", to: "Night Drive")
         openPlaylist(app, named: "Night Drive")
 
         let first = app.buttons.starting(with: "Harbor Lights")

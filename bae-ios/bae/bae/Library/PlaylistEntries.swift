@@ -95,7 +95,10 @@ struct PlaylistEntries<Notice: View>: View {
             trailing: DurationClock.label(entry.durationClock),
             art: .cover(entry.cover.map(ImageContent.libraryImage)),
             first: first,
-            menu: IosLibraryRowMenu(name: Text("Track options"), actions: menuActions(entry))
+            menu: IosLibraryRowMenu(
+                name: Text("Options for \(entry.title)"),
+                actions: menuActions(entry)
+            )
         ) {
             playback.playPlaylist(detail.summary.id, entry.positionId, false)
         }

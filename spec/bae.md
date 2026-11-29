@@ -3784,7 +3784,8 @@ owner. The page shows its tracks in order with their credit lines and albums.
 Tapping a track plays from it. If someone deletes the playlist while it is
 open, the page says it is no longer in the library. The iOS playlist page
 does the same, with its back button named *Playlists* when Playlists opened
-it, and each track's menu *Track options* to VoiceOver.
+it. On an iOS album or playlist page, VoiceOver names each track's More
+button by the track, such as *Options for Night Ferry*.
 bae opens the New playlist and Edit playlist dialogs with the keyboard closed.
 The person taps *Name* to open the keyboard. On iOS they are sheets with
 *Cancel* and *Done*, as iOS sheets name their action, and *Done* stays off
