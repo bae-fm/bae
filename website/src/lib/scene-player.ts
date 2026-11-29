@@ -1,8 +1,11 @@
 // Plays a card's scene: it plays from the start each time it reaches the middle
 // of the viewport, unless it is already playing, and stays on its last frame when
 // it ends. A scene that leaves the screen while it plays jumps to its last frame.
-// A click or tap plays it again from the start. One scene plays at a time: when a
-// scene starts, a scene that is playing jumps to its last frame.
+// A click or tap plays it again from the start. One scene plays at a time, and a
+// playing scene keeps playing while the next one reaches the middle: the next one
+// starts once it moves up past the line 17% down the viewport (or, coming from
+// above, down past the line 17% up from the bottom), and then the playing scene
+// jumps to its last frame.
 
 export type Scene = {
   // Runs the scene once. Every wait goes through `step` and every timed change
@@ -20,11 +23,20 @@ export type Tween = (ms: number, frame: (progress: number) => void) => Promise<v
 class Replaced extends Error {}
 
 type Player = {
+  root: HTMLElement;
+  playing: () => boolean;
   // Stops the scene if it plays and puts it on its last frame.
   stop: () => void;
+  // Plays the scene if it has reached where it starts since it last played.
+  startIfDue: () => void;
 };
 
 const players = new Set<Player>();
+
+// Lets each other scene start if it is due, once a scene stops playing.
+const released = (by: Player) => {
+  for (const other of players) if (other !== by) other.startIfDue();
+};
 
 export function playScene(root: HTMLElement, scene: Scene) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -36,6 +48,13 @@ export function playScene(root: HTMLElement, scene: Scene) {
   // A scene waits on its first frame until it first plays, and is done on its
   // last frame once it ends or stops.
   let state: 'waiting' | 'playing' | 'done' = 'waiting';
+  // Whether the scene overlaps the middle fifth of the viewport, the line 17%
+  // down it and the line 17% up from its bottom, and whether it has entered one
+  // of them since it last played.
+  let inMiddle = false;
+  let inTop = false;
+  let inBottom = false;
+  let due = false;
 
   const tween: Tween = (ms, frame) => {
     const mine = generation;
@@ -70,12 +89,12 @@ export function playScene(root: HTMLElement, scene: Scene) {
     state = 'done';
     snapTo(true);
   };
-  players.add({ stop });
 
   // Plays the scene from its first frame. A scene that is not on its first frame
   // fades out before it goes back there.
   const play = async () => {
-    for (const other of players) if (other.stop !== stop) other.stop();
+    due = false;
+    for (const other of players) if (other !== player) other.stop();
     const mine = ++generation;
     const fade = state !== 'waiting';
     state = 'playing';
@@ -88,24 +107,49 @@ export function playScene(root: HTMLElement, scene: Scene) {
     try {
       await scene.play(step, tween);
       state = 'done';
+      released(player);
     } catch (error) {
       if (!(error instanceof Replaced)) throw error;
     }
   };
 
+  const player: Player = {
+    root,
+    playing: () => state === 'playing',
+    stop,
+    startIfDue: () => {
+      if (!due || state === 'playing') return;
+      const current = [...players].find((other) => other !== player && other.playing());
+      if (!current) {
+        if (inMiddle) play();
+        return;
+      }
+      const below = root.getBoundingClientRect().top > current.root.getBoundingClientRect().top;
+      if (below ? inTop : inBottom) play();
+    },
+  };
+  players.add(player);
+
   root.addEventListener('click', play);
 
-  // The band in the middle fifth of the viewport: a scene that is not playing
-  // plays from the start once it overlaps the band.
-  new IntersectionObserver(
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting) && state !== 'playing') play();
-    },
-    { rootMargin: '-40% 0px -40% 0px' },
-  ).observe(root);
+  const watch = (rootMargin: string, set: (inside: boolean) => void) =>
+    new IntersectionObserver(
+      (entries) => {
+        const inside = entries.some((entry) => entry.isIntersecting);
+        set(inside);
+        if (inside) due = true;
+        player.startIfDue();
+      },
+      { rootMargin },
+    ).observe(root);
+  watch('-40% 0px -40% 0px', (inside) => (inMiddle = inside));
+  watch('-17% 0px -82% 0px', (inside) => (inTop = inside));
+  watch('-82% 0px -17% 0px', (inside) => (inBottom = inside));
 
   // A playing scene that leaves the screen jumps to its last frame.
   new IntersectionObserver((entries) => {
-    if (!entries[entries.length - 1].isIntersecting) stop();
+    if (entries[entries.length - 1].isIntersecting || state !== 'playing') return;
+    stop();
+    released(player);
   }).observe(root);
 }
