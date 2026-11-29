@@ -34,19 +34,46 @@ enum BoardAlbum {
         ]
     )
 
-    /// The playing track's place in the bar: Low Tide Hours by Mara Quill,
-    /// with its cover.
-    static func playingTrack(cover: Bool = true) -> BridgeNowPlayingTrack {
+    /// A track the boards play in the bar: its id, the album whose title it
+    /// shares, by Mara Quill, and its length.
+    struct Playing {
+        let trackId: String
+        let album: String
+        let durationMs: UInt64
+
+        /// Low Tide Hours, 5:03, which most boards play.
+        static let lowTideHours = Playing(
+            trackId: playingTrackId,
+            album: "Low Tide Hours",
+            durationMs: 303_000
+        )
+        /// Northbound, 4:51, which the boards play while Low Tide Hours is
+        /// not on this iPhone.
+        static let northbound = Playing(
+            trackId: BoardLibrary.id("Northbound track"),
+            album: "Northbound",
+            durationMs: 291_000
+        )
+    }
+
+    /// `playing`'s place in the bar, with its album's cover or without.
+    static func playingTrack(
+        _ playing: Playing = .lowTideHours,
+        cover: Bool = true
+    ) -> BridgeNowPlayingTrack {
         BridgeNowPlayingTrack(
-            track: BridgePlayingTrack(trackId: playingTrackId, durationMs: 303_000),
+            track: BridgePlayingTrack(
+                trackId: playing.trackId,
+                durationMs: playing.durationMs
+            ),
             display: .library(
                 display: BridgeTrackDisplay(
-                    title: "Low Tide Hours",
+                    title: playing.album,
                     artistLine: .named("Mara Quill"),
-                    albumId: BoardLibrary.id("Low Tide Hours"),
-                    releaseId: BoardLibrary.id("Low Tide Hours release"),
-                    albumTitle: "Low Tide Hours",
-                    coverImage: cover ? BoardArtwork.ref("Low Tide Hours") : nil
+                    albumId: BoardLibrary.id(playing.album),
+                    releaseId: BoardLibrary.id("\(playing.album) release"),
+                    albumTitle: playing.album,
+                    coverImage: cover ? BoardArtwork.ref(playing.album) : nil
                 )
             )
         )

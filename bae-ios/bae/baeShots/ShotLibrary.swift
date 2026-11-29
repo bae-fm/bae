@@ -39,16 +39,20 @@ final class ShotLibrary {
     /// What the Libraries screen lists, and whether the scene waits for it.
     private var libraries: (listed: [BridgeLibrary], answer: LockedCount)?
 
-    /// A library whose bar plays the boards' track 1:42 into 5:03, or
-    /// `elapsed` seconds in.
-    init(elapsed: Int64 = 102) {
+    /// The track the bar plays once the scene plays.
+    private let track: BoardAlbum.Playing
+
+    /// A library whose bar plays `track`, Low Tide Hours unless the scene
+    /// names another, `elapsed` seconds in: 1:42 unless the scene says.
+    init(elapsed: Int64 = 102, track: BoardAlbum.Playing = .lowTideHours) {
+        self.track = track
         playbackStore = PlaybackStore(
             trackPositions: .trackPositions(
                 holding: [
-                    BoardAlbum.playingTrackId: BridgeTrackPosition(
+                    track.trackId: BridgeTrackPosition(
                         positionMs: elapsed * 1000,
-                        durationMs: 303_000,
-                        progress: Double(elapsed) / 303,
+                        durationMs: track.durationMs,
+                        progress: Double(elapsed * 1000) / Double(track.durationMs),
                         seeks: 0
                     )
                 ]
@@ -56,9 +60,9 @@ final class ShotLibrary {
         )
     }
 
-    /// The boards' track playing in the bar, with its cover or without.
+    /// The scene's track playing in the bar, with its cover or without.
     func playing(cover: Bool = true) {
-        playbackStore.apply(.playing(track: BoardAlbum.playingTrack(cover: cover)))
+        playbackStore.apply(.playing(track: BoardAlbum.playingTrack(track, cover: cover)))
     }
 
     /// `list`, which the scene waits for until its first rows reach the

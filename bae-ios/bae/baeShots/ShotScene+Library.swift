@@ -42,7 +42,9 @@ extension ShotScene {
         ShotScene(id: "ios.library.albums.not-on-this-device") {
             var rows = BoardLibrary.albums
             rows[0].primaryReleaseUnplayable = true
-            return albumsScreen(albumsLibrary(rows))
+            // The board plays Northbound, 1:28 in, since Low Tide Hours is
+            // not on this iPhone.
+            return albumsScreen(albumsLibrary(rows, track: .northbound, elapsed: 88))
         },
         // The grid scrolled to its foot, so its title sits in the bar.
         ShotScene(id: "ios.library.albums.scrolled") {
@@ -292,15 +294,16 @@ extension ShotScene {
     }
 
     /// A library whose Albums view reads `rows`, grouped under `groups`
-    /// when it has any, with the boards' track playing `elapsed` seconds in
-    /// when `playing`.
+    /// when it has any, with `track` playing `elapsed` seconds in when
+    /// `playing`.
     private static func albumsLibrary(
         _ rows: [BridgeAlbumAppearance],
         groups: [BridgeLibraryBrowseSection] = [],
         playing: Bool = true,
+        track: BoardAlbum.Playing = .lowTideHours,
         elapsed: Int64 = 102
     ) -> ShotLibrary {
-        let shot = ShotLibrary(elapsed: elapsed)
+        let shot = ShotLibrary(elapsed: elapsed, track: track)
         let albums = shot.awaited(
             BridgeListQueries.fixed(
                 rows,
