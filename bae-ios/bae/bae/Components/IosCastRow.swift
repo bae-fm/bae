@@ -55,7 +55,7 @@ struct IosCastRow: View {
         active isActive: Bool,
         waiting: Text?
     ) -> some View {
-        let content = HStack(spacing: ThemeSpace.group) {
+        let label = HStack(spacing: ThemeSpace.group) {
             Image(systemName: Self.symbol(kind))
                 .themeIcon(.large)
                 .foregroundStyle(isActive ? Theme.accent : Theme.textSecondary)
@@ -83,23 +83,29 @@ struct IosCastRow: View {
             if waiting != nil {
                 IosSpinner()
             }
-            trailing(active: isActive)
         }
         .padding(.vertical, ThemeSpace.fieldInset)
-        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.leading, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
         .contentShape(.rect)
+        // A tap on a receiver not playing plays on it; the row's end stays
+        // its own control beside it.
+        HStack(spacing: ThemeSpace.group) {
+            if isActive {
+                label
+            }
+            else {
+                Button(action: onPlay) { label }
+                    .buttonStyle(.plain)
+            }
+            trailing(active: isActive)
+        }
+        .padding(.trailing, ThemeSpace.edge)
         .containerValue(
             \.iosListTextStart,
             ThemeSpace.edge + ThemeSize.lead + ThemeSpace.group
         )
-        if !isActive {
-            Button(action: onPlay) { content }
-                .buttonStyle(.plain)
-        }
-        else {
-            content.accessibilityElement(children: .contain)
-        }
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
