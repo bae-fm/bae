@@ -161,7 +161,8 @@ pub fn insert_audio_segment_row(
     Ok(())
 }
 
-// Only a desktop import writes scrub points and carved tracks.
+// Only the desktop, as it imports a release or saves an edit of one, writes
+// scrub points and carved tracks.
 #[cfg(any(test, feature = "test-utils", desktop))]
 coven::write!(
     InsertScrubPoints(audio_segment_id: &'p str, points: Vec<u8>),
