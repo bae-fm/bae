@@ -27,7 +27,11 @@ struct PaginatedListContainer<
     }
 
     var body: some View {
-        Group {
+        // A view that is always there carries the task: SwiftUI runs no task
+        // on a view that draws nothing, as an empty Group does before the
+        // list opens.
+        ZStack(alignment: .top) {
+            Color.clear.frame(height: 0)
             if let list {
                 content(list)
             }

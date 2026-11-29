@@ -39,23 +39,28 @@ struct DetailReadContainer<
     }
 
     var body: some View {
-        content(state) { reader?.retry() }
-            .task(id: id) {
-                let reader = KeyedDetailReader<Value, Id>(
-                    open: open,
-                    onValue: { _, value in
-                        state = value.map { .read($0) } ?? .missing
-                    },
-                    onError: { _, error in
-                        guard let shown = DisplayError(error) else { return }
-                        state = .failed(shown)
-                    }
-                )
-                self.reader = reader
-                reader.show(id)
-                await Task.untilCancelled()
-                reader.close()
-            }
+        // A view that is always there carries the task: SwiftUI runs no task
+        // on the empty view a page draws while it reads.
+        ZStack(alignment: .top) {
+            Color.clear.frame(height: 0)
+            content(state) { reader?.retry() }
+        }
+        .task(id: id) {
+            let reader = KeyedDetailReader<Value, Id>(
+                open: open,
+                onValue: { _, value in
+                    state = value.map { .read($0) } ?? .missing
+                },
+                onError: { _, error in
+                    guard let shown = DisplayError(error) else { return }
+                    state = .failed(shown)
+                }
+            )
+            self.reader = reader
+            reader.show(id)
+            await Task.untilCancelled()
+            reader.close()
+        }
     }
 }
 
