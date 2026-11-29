@@ -7,17 +7,28 @@ extension ShotScene {
     /// The welcome (`ios.welcome.<board>`): its first screen over this
     /// iPhone's libraries and the questions and failures over it, the
     /// screens of opening, resetting and removing, and the flows a code
-    /// starts. A board that opens on a tap, such as a row's More menu, the
-    /// Add library sheet, a library's details and a question a menu asks,
-    /// has no scene.
+    /// starts. A scene of a board that a tap opens, such as a row's More
+    /// menu or the Add library sheet, names the element it taps; a board
+    /// that only a second tap opens, such as a library's details or a
+    /// question a menu's item asks, has no scene.
     static let welcomeScenes: [ShotScene] = [
         ShotScene(id: "ios.welcome.libraries") {
+            ShotWelcome().firstScreen()
+        },
+        ShotScene(id: "ios.welcome.add-library", taps: "Add library") {
+            ShotWelcome().firstScreen()
+        },
+        ShotScene(id: "ios.welcome.library-menu", taps: "Options for Home music") {
             ShotWelcome().firstScreen()
         },
         ShotScene(id: "ios.welcome.libraries.none") {
             ShotWelcome(libraries: []).firstScreen()
         },
         ShotScene(id: "ios.welcome.libraries.damaged-join") {
+            ShotWelcome(unreadableInstallation: BoardWelcome.unreadableInstallationId)
+                .firstScreen()
+        },
+        ShotScene(id: "ios.welcome.libraries.discard-join", taps: "Discard…") {
             ShotWelcome(unreadableInstallation: BoardWelcome.unreadableInstallationId)
                 .firstScreen()
         },
@@ -160,6 +171,23 @@ extension ShotScene {
                         libraryId: BoardWelcome.homeMusic.id,
                         failure: nil,
                         prepare: { throw UnpreparedReset() },
+                        onReset: { _ in }
+                    ),
+                    reads: 0
+                )
+        },
+        ShotScene(id: "ios.welcome.reset.confirm", taps: "Reset from cloud…") {
+            ShotWelcome()
+                .stage(
+                    ResetOfferedScreen(
+                        libraryId: BoardWelcome.resetLibraryId,
+                        failure: nil,
+                        prepare: {
+                            try TemporaryHost.shared.prepareDeviceReset(
+                                libraryId: BoardWelcome.resetLibraryId,
+                                deviceName: "iPhone"
+                            )
+                        },
                         onReset: { _ in }
                     ),
                     reads: 0

@@ -204,23 +204,6 @@ final class ShotWelcome {
     }
 }
 
-/// A host over a fresh bae directory in a temporary folder, whose keys stay
-/// in an in-memory keychain, for the opens and closes a scene shows: it
-/// reads no library and never the simulator's keychain.
-private enum TemporaryHost {
-    static let shared: BridgeHost = BaeHost.withTestKeyring(
-        diagnostics: BaeDiagnostics.disabled(bugReporter: CoreBugReporter()),
-        appDir: {
-            do {
-                return try BridgeAppDir.temporary()
-            }
-            catch {
-                preconditionFailure("a temporary bae directory could not be made: \(error)")
-            }
-        }()
-    )
-}
-
 /// How many of a scene's reads have been answered, which the harness
 /// observes to know when the scene is ready.
 @MainActor
