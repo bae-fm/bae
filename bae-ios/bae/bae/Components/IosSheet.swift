@@ -60,6 +60,8 @@ struct IosSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .foregroundStyle(Theme.textPrimary)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(ThemeRadius.panel)
         .presentationBackground(Theme.background)
