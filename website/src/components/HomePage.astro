@@ -21,8 +21,6 @@ const text = landing[locale] ?? landing.en;
 // The feature rows, in English until a language has its own.
 // A row's sentence that ends in a colon leads into the row's list: on narrow
 // windows the scene sits between them, so the colon shows as a period there.
-// The hero text's last sentence, which narrow windows put on its own line.
-const [, heroLead = text.heroText, heroLast = ''] = text.heroText.match(/^(.*[.!?])\s+([^.!?]+[.!?])$/) ?? [];
 const rows = (text.rows ?? landing.en.rows).map((row) => ({ ...row, lead: row.text.replace(/:$/, ''), colon: row.text.endsWith(':') }));
 const href = (path: string) => localizePath(locale, path);
 const localeLinks = LOCALES.map((entry) => ({
@@ -188,7 +186,6 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   .fscene > *{width:100%;max-width:440px;}
   .fscene > .match-scene{max-width:420px;}
   .lead-period{display:none;}
-  @media(max-width:860px){.dek .dek-line{display:block;}}
   /* On narrow windows a row reads top to bottom: its title and sentence, then
      its scene. */
   @media(max-width:860px){
@@ -452,7 +449,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     <div>
 
       <h1 class="jumbo web-headline r d1">{text.heroTitle[0]}<br/><span class="pink">{text.heroTitle[1]}</span></h1>
-      <p class="dek web-lead r d2">{heroLead} {heroLast && <span class="dek-line">{heroLast}</span>} <b class="dek-line" style="white-space:nowrap;">{text.heroBold}</b></p>
+      <p class="dek web-lead r d2">{text.heroText} <b style="white-space:nowrap;">{text.heroBold}</b></p>
       <div class="cta r d3">
         <a class="btn pink web-label" href={macUrl}>{text.downloadMac}</a>
         <a class="btn web-label" href="#features">{text.seeFeatures}</a>

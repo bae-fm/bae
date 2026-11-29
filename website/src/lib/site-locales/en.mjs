@@ -7,7 +7,7 @@ export default {
   languageLabel: 'Language',
   heroTitle: ['Your music,', 'everywhere'],
   heroText:
-    'All your music, on your phone and desktop. Listen across devices, synced through your cloud storage. No server to keep running.',
+    'All your music, on all your devices, synced through your cloud storage. No server to keep running.',
   heroBold: 'Private, yours.',
   statusLabel: 'bae development status',
   statusTitle: 'Not ready for general use.',
@@ -17,7 +17,7 @@ export default {
   noteSynced: 'Synced',
   noteSyncedSub: 'across your devices',
   noteCloud: 'Your cloud',
-  noteCloudSub: 'Dropbox, iCloud, OneDrive',
+  noteCloudSub: 'Dropbox, iCloud, OneDrive, S3',
   syncEyebrow: 'Private',
   syncTitle: ['For you and yours,', 'on every device'],
   syncText:
