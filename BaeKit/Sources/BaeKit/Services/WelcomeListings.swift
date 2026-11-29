@@ -1,24 +1,27 @@
-import BaeKit
 import Observation
 import os.log
 
 private let logger = Logger.bae("WelcomeListings")
 
-/// The welcome's two lists: the libraries on this Mac, and the restore codes
-/// saved in iCloud Keychain for libraries not on it. Core leaves out the code
-/// of a library this Mac holds, so the lists change together: removing a
-/// library from this Mac offers its code, which stays saved until the person
-/// leaves the library or deletes the code.
+/// The welcome's two lists: the libraries on this device, and the restore
+/// codes saved in iCloud Keychain for libraries not on it. Core leaves out the
+/// code of a library this device holds, so the lists change together:
+/// removing a library from this device offers its code, which stays saved
+/// until the person leaves the library or deletes the code.
 @MainActor
 @Observable
-final class WelcomeListings {
-    /// Libraries on this Mac.
-    private(set) var localLibraries: SectionLoad<[BridgeLibrary]> = .loading
-    /// Restore codes saved in iCloud Keychain for libraries not on this Mac.
-    let savedCodes = SavedRestoreCodes()
+public final class WelcomeListings {
+    /// Libraries on this device.
+    public private(set) var localLibraries: SectionLoad<[BridgeLibrary]> =
+        .loading
+    /// Restore codes saved in iCloud Keychain for libraries not on this
+    /// device.
+    public let savedCodes = SavedRestoreCodes()
+
+    public init() {}
 
     /// Read both lists.
-    func load(from setup: LibrarySetup) async {
+    public func load(from setup: LibrarySetup) async {
         async let libraries: Void = loadLocalLibraries(from: setup)
         async let codes: Void = savedCodes.load(from: setup)
         _ = await (libraries, codes)
@@ -26,7 +29,7 @@ final class WelcomeListings {
 
     /// Remove a library that isn't open, once the person confirmed `loss`,
     /// then read both lists again.
-    func remove(
+    public func remove(
         closedLibrary library: BridgeLibrary,
         losing loss: RemovalLoss,
         with removals: LibraryRemovals,
@@ -42,7 +45,7 @@ final class WelcomeListings {
 
     /// Finish removing `library`, whose removal stopped
     /// partway, then list the libraries again.
-    func finishRemoving(
+    public func finishRemoving(
         _ library: BridgeLibrary,
         with removals: LibraryRemovals,
         from setup: LibrarySetup
