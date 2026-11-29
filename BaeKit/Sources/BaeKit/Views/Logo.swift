@@ -1,4 +1,3 @@
-import BaeKit
 import SwiftUI
 
 /// The sheep over the word "bae". The word is in the primary text colour.
@@ -8,11 +7,17 @@ import SwiftUI
 /// sheep and the word each float and tilt (unless motion is reduced). The
 /// design system's Logo component (`design/system/components/Logo`) is the
 /// source of every proportion and timing here; the colours are `Theme`'s `logoGlow…`, `logoPool…` and `logoWord…`.
-struct Logo: View {
+public struct Logo: View {
     /// The sheep's width; the word and the glow scale with it.
     let size: CGFloat
     let bob: Bool
     let glow: Bool
+
+    public init(size: CGFloat, bob: Bool, glow: Bool) {
+        self.size = size
+        self.bob = bob
+        self.glow = glow
+    }
 
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
@@ -53,7 +58,7 @@ struct Logo: View {
     }
     private var gap: CGFloat { (size * Proportion.gap).rounded() }
 
-    var body: some View {
+    public var body: some View {
         mark
     }
 
@@ -73,7 +78,7 @@ struct Logo: View {
                     }
                     .overlay {
                         // The word names the logo; the sheep is decoration.
-                        Image("Sheep")
+                        Image("Sheep", bundle: .module)
                             .resizable()
                             .scaledToFit()
                             .accessibilityHidden(true)
@@ -121,7 +126,7 @@ struct Logo: View {
     }
 
     private func wordImage(_ color: some ShapeStyle) -> some View {
-        Image("LogoWord")
+        Image("LogoWord", bundle: .module)
             .resizable()
             .scaledToFit()
             .foregroundStyle(color)
