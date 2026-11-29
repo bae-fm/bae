@@ -128,10 +128,11 @@ final class PlaylistTests: XCTestCase {
         let second = app.buttons.starting(with: "Second Floor")
         XCTAssertTrue(second.waitForExistence(timeout: 30))
         XCTAssertLessThan(first.frame.minY, second.frame.minY)
-        first.press(
-            forDuration: 1.0,
-            thenDragTo: second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.2))
-        )
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(
+                forDuration: 1.0,
+                thenDragTo: second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.2))
+            )
         let moved = expectation(
             for: NSPredicate { _, _ in first.frame.minY > second.frame.minY },
             evaluatedWith: nil
