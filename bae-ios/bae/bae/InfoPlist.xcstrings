@@ -1,0 +1,180 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "The line iOS shows under its local network permission prompt, the first time bae searches for receivers to play on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يبحث bae في شبكتك المحلية عن أجهزة الاستقبال، مثل مكبرات الصوت وأجهزة التلفزيون، لتشغيل موسيقاك عليها."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae търси в локалната ви мрежа приемници, като тонколони и телевизори, на които да пуска музиката ви."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae hledá ve vaší místní síti přijímače, například reproduktory a televizory, na kterých může přehrávat vaši hudbu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae søger på dit lokale netværk efter modtagere, f.eks. højttalere og tv'er, som din musik kan afspilles på."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae sucht in deinem lokalen Netzwerk nach Empfängern wie Lautsprechern und Fernsehern, auf denen deine Musik abgespielt werden kann."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae αναζητά στο τοπικό σας δίκτυο δέκτες, όπως ηχεία και τηλεοράσεις, για να παίζει τη μουσική σας σε αυτούς."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae searches your local network for receivers, such as speakers and TVs, to play your music on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae busca en tu red local receptores, como altavoces y televisores, para reproducir tu música en ellos."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae etsii lähiverkostasi vastaanottimia, kuten kaiuttimia ja televisioita, joilla musiikkiasi voi toistaa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae recherche sur votre réseau local des récepteurs, comme des enceintes et des téléviseurs, pour y lire votre musique."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae מחפש ברשת המקומית שלך מקלטים, כמו רמקולים וטלוויזיות, כדי לנגן בהם את המוזיקה שלך."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae u vašoj lokalnoj mreži traži prijamnike, poput zvučnika i televizora, na kojima može reproducirati vašu glazbu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae vevőket, például hangszórókat és tévéket keres a helyi hálózaton, hogy azokon játssza le a zenédet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae cerca nella tua rete locale ricevitori, come altoparlanti e TV, su cui riprodurre la tua musica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae は、音楽を再生するためにローカルネットワーク上のスピーカーやテレビなどのレシーバーを探します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae는 음악을 재생할 스피커와 TV 같은 수신기를 로컬 네트워크에서 찾습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae søker i det lokale nettverket ditt etter mottakere, for eksempel høyttalere og TV-er, som musikken din kan spilles av på."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae zoekt in je lokale netwerk naar ontvangers, zoals speakers en tv's, om je muziek op af te spelen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae wyszukuje w sieci lokalnej odbiorniki, takie jak głośniki i telewizory, aby odtwarzać na nich Twoją muzykę."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae procura receptores na sua rede local, como caixas de som e TVs, para tocar sua música neles."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae procura recetores na sua rede local, como colunas e televisores, para reproduzir a sua música neles."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae caută în rețeaua ta locală receptoare, cum ar fi difuzoare și televizoare, pe care să redea muzica ta."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae hľadá vo vašej miestnej sieti prijímače, napríklad reproduktory a televízory, na ktorých môže prehrávať vašu hudbu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae söker i ditt lokala nätverk efter mottagare, till exempel högtalare och tv-apparater, att spela upp din musik på."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae, müziğini çalmak için yerel ağında hoparlör ve TV gibi alıcıları arar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae шукає у вашій локальній мережі приймачі, як-от колонки й телевізори, щоб відтворювати на них вашу музику."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 会在你的本地网络中查找音箱、电视等接收设备，以便在上面播放你的音乐。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 會在你的區域網路中尋找揚聲器、電視等接收裝置，以便在上面播放你的音樂。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
