@@ -1,8 +1,5 @@
 import BaeKit
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("AlbumPage")
 
 /// The album page below its bar, for the release it shows: its head with
 /// Play, then each block core gives it, in order: the release picker, the
@@ -23,10 +20,6 @@ struct AlbumPage: View {
 
     @Environment(Playback.self)
     private var playback
-    @Environment(SessionMessages.self)
-    private var messages
-    @Environment(BugReports.self)
-    private var bugReports
     @Environment(\.openURL)
     private var openURL
     @State
@@ -118,20 +111,10 @@ struct AlbumPage: View {
         }
     }
 
-    /// Open a catalog's page in the browser. Core gives each record its
-    /// page's address, so one that does not parse is a bug: bae reports it
-    /// and shows it.
+    /// Open a catalog's page in the browser, at the parsed address core
+    /// gives each record.
     private func openRecord(_ record: BridgeReleaseRecord) {
-        guard let url = URL(string: record.url) else {
-            let bug = logger.reportBug(
-                operation: "open the \(bridgeCatalogName(catalog: record.catalog)) page",
-                detail: "the record's page is not an address: \(record.url)",
-                to: bugReports
-            )
-            messages.show(bug)
-            return
-        }
-        openURL(url)
+        openURL(record.url)
     }
 }
 

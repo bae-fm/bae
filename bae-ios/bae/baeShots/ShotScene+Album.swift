@@ -49,15 +49,15 @@ extension ShotScene {
                     release.records = [
                         BridgeReleaseRecord(
                             catalog: .musicBrainz,
-                            url: "https://musicbrainz.org/release/1"
+                            url: catalogPage("https://musicbrainz.org/release/1")
                         ),
                         BridgeReleaseRecord(
                             catalog: .discogs,
-                            url: "https://www.discogs.com/release/1"
+                            url: catalogPage("https://www.discogs.com/release/1")
                         ),
                         BridgeReleaseRecord(
                             catalog: .wikidata,
-                            url: "https://www.wikidata.org/wiki/Q1"
+                            url: catalogPage("https://www.wikidata.org/wiki/Q1")
                         ),
                     ]
                     release.hasRecords = true
