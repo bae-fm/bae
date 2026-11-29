@@ -54,9 +54,7 @@ struct IosTextField: View {
                     .frame(width: titleWidth, alignment: .leading)
                     .accessibilityHidden(true)
             }
-            field
-                // A field with a prompt gives VoiceOver none of its label.
-                .accessibilityLabel(name)
+            labelledField
                 .foregroundStyle(Theme.textPrimary)
                 .tint(Theme.accent)
                 .multilineTextAlignment(.leading)
@@ -65,6 +63,19 @@ struct IosTextField: View {
         .padding(.vertical, ThemeSpace.fieldInset)
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.field)
+    }
+
+    /// The field named by its title: a field with a prompt gives VoiceOver
+    /// none of its label, and VoiceOver reads the placeholder of a field with
+    /// no title.
+    @ViewBuilder
+    private var labelledField: some View {
+        if let title {
+            field.accessibilityLabel(title)
+        }
+        else {
+            field
+        }
     }
 
     @ViewBuilder
