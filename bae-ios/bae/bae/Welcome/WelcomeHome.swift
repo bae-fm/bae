@@ -39,11 +39,7 @@ struct WelcomeHome: View {
     @State
     private var listings = WelcomeListings()
     @State
-    private var pending: PendingRemoval?
-    /// The count of what removing a library would lose, before the
-    /// question; leaving the welcome stops it.
-    @State
-    private var counting = CancellableTaskSlot()
+    private var removal = ClosedLibraryRemoval()
     @State
     private var details: BridgeLibrary?
     @State
@@ -60,10 +56,9 @@ struct WelcomeHome: View {
         }
         .overlay {
             LibraryRemovalAlerts(
-                pending: $pending,
-                removals: removals,
-                onRemove: { confirmed in Task { await removal.remove(confirmed) } },
-                onRetry: { removal.retry($0, ask: ask) }
+                removal: removal,
+                relist: { await listings.load(from: setup) },
+                onFilesRemain: onFilesRemain
             )
         }
         .failureAlert($shownError)
@@ -101,7 +96,6 @@ struct WelcomeHome: View {
             await listings.load(from: setup)
             askRequested()
         }
-        .onDisappear { counting.cancel() }
     }
 
     /// The Add library sheet's height, as the board draws it.
@@ -180,7 +174,7 @@ struct WelcomeHome: View {
                             ? removals.removing?.steps.steps : nil,
                         actions: LibraryRowActions(
                             onDetails: { details = $0 },
-                            onRemove: ask
+                            onRemove: { removal.ask($0, in: removals) }
                         )
                     )
                 }
@@ -235,24 +229,7 @@ struct WelcomeHome: View {
             )
             return
         }
-        ask(library)
-    }
-
-    /// Count what removing `library` would lose, then ask.
-    private func ask(_ library: BridgeLibrary) {
-        counting.replace {
-            if let asked = await removal.ask(library) {
-                pending = asked
-            }
-        }
-    }
-
-    private var removal: ClosedLibraryRemoval {
-        ClosedLibraryRemoval(
-            removals: removals,
-            relist: { await listings.load(from: setup) },
-            onFilesRemain: onFilesRemain
-        )
+        removal.ask(library, in: removals)
     }
 }
 

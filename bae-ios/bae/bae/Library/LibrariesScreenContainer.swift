@@ -29,11 +29,7 @@ struct LibrariesScreenContainer: View {
     @State
     private var details: BridgeLibrary?
     @State
-    private var pending: PendingRemoval?
-    /// The count of what removing a library would lose, before the
-    /// question; leaving the screen stops it.
-    @State
-    private var counting = CancellableTaskSlot()
+    private var removal = ClosedLibraryRemoval()
     /// A removal that left the store but not this iPhone's files for it,
     /// which bae's next start finishes deleting.
     @State
@@ -88,10 +84,13 @@ struct LibrariesScreenContainer: View {
         }
         .overlay {
             LibraryRemovalAlerts(
-                pending: $pending,
-                removals: removals,
-                onRemove: { confirmed in Task { await removal.remove(confirmed) } },
-                onRetry: { removal.retry($0, ask: ask) }
+                removal: removal,
+                relist: { await list() },
+                onFilesRemain: { error in
+                    filesRemain = error.map {
+                        DisplayError(line: FailedStep.removal.title, detail: $0.detailText)
+                    }
+                }
             )
         }
         .failureAlert($filesRemain)
@@ -100,26 +99,11 @@ struct LibrariesScreenContainer: View {
                 .presentationDetents([.medium, .large])
         }
         .task { await list() }
-        .onDisappear {
-            retryRead.cancel()
-            counting.cancel()
-        }
+        .onDisappear { retryRead.cancel() }
     }
 
     private var isBusy: Bool {
         removals.removing != nil || removals.opening != nil
-    }
-
-    private var removal: ClosedLibraryRemoval {
-        ClosedLibraryRemoval(
-            removals: removals,
-            relist: { await list() },
-            onFilesRemain: { error in
-                filesRemain = error.map {
-                    DisplayError(line: FailedStep.removal.title, detail: $0.detailText)
-                }
-            }
-        )
     }
 
     /// Ask to remove `library`: the open library closes first, and the
@@ -129,16 +113,7 @@ struct LibrariesScreenContainer: View {
             actions.leaveLibrary()
         }
         else {
-            ask(library)
-        }
-    }
-
-    /// Count what removing `library` would lose, then ask.
-    private func ask(_ library: BridgeLibrary) {
-        counting.replace {
-            if let asked = await removal.ask(library) {
-                pending = asked
-            }
+            removal.ask(library, in: removals)
         }
     }
 

@@ -1,23 +1,59 @@
 import BaeKit
 import SwiftUI
 
-/// The alerts of removing a library from where libraries are listed: the
-/// question, led by "Unsent changes will be lost" when this iPhone holds
-/// some, and the failure of the count before it or of the removal, with
-/// Retry when making the same call again can get past it.
+/// The alerts of removing a library that isn't open from where libraries
+/// are listed: the question `removal` asks, led by "Unsent changes will be
+/// lost" when this iPhone holds some, and the failure of the count before it
+/// or of the removal, with Retry when making the same call again can get
+/// past it. Remove runs the removal, which goes on to its end even when the
+/// screen goes, then lists the libraries again (`relist`). A removal that
+/// left the store but not this iPhone's files for it goes to
+/// `onFilesRemain`.
 struct LibraryRemovalAlerts: View {
-    @Binding
-    var pending: PendingRemoval?
-    let removals: LibraryRemovals
-    let onRemove: (PendingRemoval) -> Void
-    let onRetry: (FailedRemoval) -> Void
+    let removal: ClosedLibraryRemoval
+    let relist: () async -> Void
+    let onFilesRemain: (DisplayError?) -> Void
+
+    @Environment(LibraryRemovals.self)
+    private var removals
 
     var body: some View {
-        if let failed = removals.failed {
-            failure(failed)
+        Group {
+            if let failed = removals.failed {
+                failure(failed)
+            }
+            else if let pending = removal.pending {
+                question(pending)
+            }
         }
-        else if let pending {
-            question(pending)
+        .onDisappear { removal.stopCounting() }
+    }
+
+    private func remove(_ confirmed: PendingRemoval) {
+        Task {
+            await removals.remove(closedLibrary: confirmed.library, losing: confirmed.loss)
+                .value
+            await relist()
+            if removals.failed == nil, let unfinished = removals.unfinishedError {
+                onFilesRemain(unfinished)
+            }
+        }
+    }
+
+    /// Run again what `failed` stopped at: the count, the removal the person
+    /// confirmed, or the finishing of one that stopped partway.
+    private func retry(_ failed: FailedRemoval) {
+        removals.dismissFailure()
+        switch failed.retry {
+        case .ask:
+            removal.ask(failed.library, in: removals)
+        case .remove(let loss):
+            remove(PendingRemoval(library: failed.library, loss: loss))
+        case .finish:
+            Task {
+                await removals.finishRemoving(library: failed.library).value
+                await relist()
+            }
         }
     }
 
@@ -26,15 +62,15 @@ struct LibraryRemovalAlerts: View {
             Text("Remove \(pending.library.title) from this iPhone?"),
             message: Text(message(pending.loss)),
             isPresented: Binding(
-                get: { self.pending != nil },
-                set: { if !$0 { self.pending = nil } }
+                get: { removal.pending != nil },
+                set: { if !$0 { removal.answered() } }
             ),
             buttons: [
                 IosAlertButton(Text("Cancel")),
                 // Removing loses nothing, since the library stays in the
                 // cloud, so it is the accent's preferred button.
                 IosAlertButton(Text("Remove"), preferred: true) {
-                    onRemove(pending)
+                    remove(pending)
                 },
             ]
         ) {
@@ -73,7 +109,7 @@ struct LibraryRemovalAlerts: View {
                 buttons: [
                     IosAlertButton(Text("Cancel")),
                     IosAlertButton(Text("Retry"), preferred: true) {
-                        onRetry(failed)
+                        retry(failed)
                     },
                 ]
             )
