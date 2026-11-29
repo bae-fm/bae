@@ -5152,7 +5152,10 @@ fail, saying the laptop left the library and its files are still on it.
   “Household”", with the error's line, *Retry* and *Cancel*: *Retry* counts and
   asks again, or runs again the removal the person confirmed, and the row goes
   back to its name; one that left the store but not this
-  device's files goes on to the screen that finishes deleting them.
+  device's files goes on to the screen that finishes deleting them. On a
+  phone's Libraries screen, a dialog says why the files remain instead, with
+  *Retry*, which finishes deleting them, and *Cancel* when core says another
+  try can work, or *OK* alone; the open library stays open.
 - **Unsent edits.** Dan's laptop still holds edits it hasn't sent. Before
   removing, bae asks coven what this device hasn't sent, and the confirmation
   says so: it leads with "Unsent changes will be lost". The library keeps running while
