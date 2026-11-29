@@ -39,7 +39,7 @@ export default {
       list: ['Disc IDs from rip logs', 'Barcodes from cover scans', 'Catalog numbers from covers, tags and file names', 'Tells CD rips from vinyl rips and downloads'],
     },
     {
-      title: 'Artists, artwork and credits',
+      title: 'Artwork and credits',
       text: 'bae enriches your collection with:',
       // Phones hide the list, so their sentence names what it holds.
       phoneText: 'bae enriches your collection with cover art, artist photos and bios, track credits, and composers and works.',
