@@ -91,7 +91,6 @@ struct IosRow<Trailing: View>: View {
                     .padding(.trailing, ThemeSpace.edge)
             }
         }
-        .frame(minHeight: ThemeSize.hitTarget)
         .disabled(isOff)
         .opacity(isOff ? ThemeOpacity.off : 1)
         .containerValue(\.iosListTextStart, textStart)
