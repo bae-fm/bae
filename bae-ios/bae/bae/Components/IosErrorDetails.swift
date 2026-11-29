@@ -17,6 +17,9 @@ struct IosErrorDetails: View {
             .foregroundStyle(Theme.textSecondary)
             .multilineTextAlignment(.leading)
             .textSelection(.enabled)
+            // VoiceOver reads the details before Copy, as the board lists
+            // them, wherever the button sits beside the first line.
+            .accessibilitySortPriority(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(ThemeSpace.related)
             .padding(.trailing, ThemeSize.hitTarget)
@@ -34,5 +37,6 @@ struct IosErrorDetails: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Copy details"))
             }
+            .accessibilityElement(children: .contain)
     }
 }
