@@ -567,8 +567,24 @@ meanwhile shows as it is. Typing a name, or picking an artist for a tag credit t
 differently, prints the artist's own name.
 
 Two artists are merged into one by any write that finds one catalog id on
-two artists, since one id is one artist (below). bae has no merge action yet:
-merging artists a person names is for the main app, designed later.
+two artists, since one id is one artist (below), and by a person who says two
+artists are one. The person picks the other artist and the name the merged
+artist keeps. Their merge is the one a write makes: the artist with the
+smaller id survives and takes the other's catalog ids, and its picture where
+it has none. The survivor then goes by the kept name, with the sort name of
+the artist that had that name. A merge of an artist with itself, or of an
+artist deleted or merged away meanwhile, is refused.
+
+**Editing an artist.** A person changes an artist's name and picture in one
+write. The new name is the artist's own, so every credit that prints the
+artist's own name prints the new one. A new name that folds to the old one
+keeps the artist's sort name; any other new name drops it, because a sort
+name sorts the name it was made for. A picked picture is stored as the
+artist's image (§4.1), and removing the picture leaves the artist with none.
+Editing an artist deleted or merged away meanwhile is refused. When an edit
+or a merge gives an artist a name that one of its other names, or another
+name of an artist merged into it, folds to, that name is no other name any
+more, and its credits print the artist's own name.
 
 Merging records that one artist was absorbed into the other; both rows stay, so
 a credit naming the absorbed artist still resolves. Every read shows the
@@ -686,8 +702,8 @@ import's or an edit's save:
 4. Several such labels, or none, make a new label.
 
 A label that matches fills in its missing ids. Two labels merge in any
-write that finds one id on both (rule 1); as for artists, bae has no merge
-action yet. Both rows stay, and every read shows the survivor, following a
+write that finds one id on both (rule 1); bae has no action that merges
+labels a person names. Both rows stay, and every read shows the survivor, following a
 chain as artists do. The label each label shows as is kept on the device
 (`label_shown_as`), written in the same write as the label or the merge that
 decides it. The artist edge cases hold for labels: two ids
@@ -7131,7 +7147,7 @@ detail:
 | `DeviceResetRequired` | resets the device (§6.4): when another installation replaced this one or the member's keys changed, bae asks first and shows the reset's warning; when another installation uses this device's id and this copy is the one behind, bae resets at once without asking |
 | `DeviceRemoved` | stops syncing this library on this device for good: the device, or its person, was removed from the library, or the library refused a joined device's admission |
 | `Import`, `ImportData` | reads the detail: an import couldn't finish, because a catalog or a source couldn't answer or be read, or its candidate or the library's artists changed before its write, and importing again works on what now stands |
-| `ChangedMeanwhile` | asks again, on what now stands: what a change acted on changed before it was written, and nothing was written (a release, album or file deleted before a change of it, an album or release a deletion was planned against, a release whose tracks came or went under an edit, a release that changed while MCP's `release_metadata_update` edited it, a cover or artist image replaced again, a release picked as its album's primary that moved to another album, an artist given a printed name that was deleted or merged, an artist that an import's or MCP's credit picked and that left the library, a candidate or the watched folders that changed under a change to them, a cancel that came after the import began writing) |
+| `ChangedMeanwhile` | asks again, on what now stands: what a change acted on changed before it was written, and nothing was written (a release, album or file deleted before a change of it, an album or release a deletion was planned against, a release whose tracks came or went under an edit, a release that changed while MCP's `release_metadata_update` edited it, a cover or artist image replaced again, a release picked as its album's primary that moved to another album, an artist deleted or merged away before a person gave it a printed name, edited it or merged it, an artist that an import's or MCP's credit picked and that left the library, a candidate or the watched folders that changed under a change to them, a cancel that came after the import began writing) |
 | `InvalidEdit` | fixes what they typed, as the line says: an album title, an artist, an artist's name, a year |
 | `FilenamePatternInvalid`, `FolderPatternInvalid` | fixes the file or folder name pattern in Settings: a save named by a pattern that can't make a name wrote nothing, and the detail says why |
 | `WatchedFolderOverlap` | watches another folder: the one they asked for lies in a watched folder, or holds one that bae started watching while it added theirs, and the detail names both |

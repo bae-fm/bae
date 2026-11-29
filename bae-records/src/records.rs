@@ -11,6 +11,7 @@ pub use album::PrimaryReleaseError;
 pub(crate) mod album_identity;
 mod artist;
 pub mod artist_credit_names;
+pub mod artist_edits;
 pub(crate) mod artist_sql;
 pub mod artist_standing;
 pub(crate) mod catalog_rank;

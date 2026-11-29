@@ -29,6 +29,7 @@ pub use records::{TrackList, TrackReading};
 pub use release_file_role::{DocumentKind, ReleaseFileRole};
 // Only an import names its own artist credits from outside bae-records.
 pub use records::artist_credit_names::CreditNameError;
+pub use records::artist_edits::{ArtistEditError, ArtistEditRefusal, ArtistPictureEdit, KeptName};
 pub use records::name_sort::SortLanguageError;
 pub use records::track_display::TrackDisplay;
 pub use records::AlbumFields;

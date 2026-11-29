@@ -37,6 +37,7 @@ mod service;
 
 mod album;
 mod artist;
+pub use artist::ArtistPictureChange;
 mod collections;
 mod config;
 pub(crate) mod coven_files;
@@ -242,6 +243,14 @@ pub enum LibraryError {
     /// the artist is not in the library, or the store failed.
     #[error(transparent)]
     CreditName(bae_records::CreditNameError),
+    /// A person's change to an artist did not commit: the artist is not in
+    /// the library as one of its own, a merge named it twice, or the store
+    /// failed.
+    #[error(transparent)]
+    ArtistEdit(bae_records::ArtistEditError),
+    /// The image picked for an artist's picture cannot be decoded or resized.
+    #[error("the artist picture failed: {detail}")]
+    PictureImage { detail: String },
     /// Making a release local again failed; coven removed what the call
     /// made, so the release stays in the cloud.
     #[error("make release local: {0}")]
@@ -405,6 +414,7 @@ impl bae_util::task_failure::ReportedBug for LibraryError {
             LibraryError::RefusedInviteDismiss(error) => error.reported_bug(),
             LibraryError::PrimaryRelease(error) => error.reported_bug(),
             LibraryError::CreditName(error) => error.reported_bug(),
+            LibraryError::ArtistEdit(error) => error.reported_bug(),
             LibraryError::Deletion(error) => error.reported_bug(),
             LibraryError::ImageWrite(error) => error.reported_bug(),
             LibraryError::Sync(error) | LibraryError::InviteJoining(error) => error.reported_bug(),
@@ -472,6 +482,10 @@ impl LibraryError {
             LibraryError::RefusedInviteDismiss(error) => refused_invite_dismiss_category(error),
             LibraryError::PrimaryRelease(error) => primary_release_category(error),
             LibraryError::CreditName(error) => credit_name_category(error),
+            LibraryError::ArtistEdit(error) => {
+                write_error_category(error, artist_edit_refusal_category)
+            }
+            LibraryError::PictureImage { .. } => C::Config,
             LibraryError::Deletion(error) => write_error_category(error, deletion_refusal_category),
             LibraryError::ImageWrite(error) => {
                 write_error_category(error, image_write_refusal_category)
@@ -729,6 +743,32 @@ impl From<bae_records::CreditNameError> for LibraryError {
         match error {
             bae_records::CreditNameError::Database(error) => Self::Database(error),
             error => Self::CreditName(error),
+        }
+    }
+}
+
+/// The class a surface words a refused artist change in: an artist deleted
+/// or merged after the person opened it is theirs to find again as the
+/// library now holds it. No screen offers an artist a merge with itself, so
+/// such a merge is a bug.
+fn artist_edit_refusal_category(
+    refusal: &bae_records::ArtistEditRefusal,
+) -> bae_diagnostics::UiErrorCategory {
+    match refusal {
+        bae_records::ArtistEditRefusal::ArtistMissing(_) => {
+            bae_diagnostics::UiErrorCategory::ChangedMeanwhile
+        }
+        bae_records::ArtistEditRefusal::SameArtist(_) => bae_diagnostics::UiErrorCategory::Internal,
+    }
+}
+
+/// A person's artist change that failed in the store is the library's store
+/// failure.
+impl From<bae_records::ArtistEditError> for LibraryError {
+    fn from(error: bae_records::ArtistEditError) -> Self {
+        match error {
+            bae_store::WriteError::Database(error) => Self::Database(error),
+            error => Self::ArtistEdit(error),
         }
     }
 }

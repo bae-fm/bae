@@ -29,6 +29,18 @@ pub fn upsert_artist_image_row(
     Ok(())
 }
 
+coven::write!(
+    DeleteArtistImage(artist_id: &'p str),
+    "DELETE FROM artist_images WHERE id = :artist_id"
+);
+
+/// Delete an artist image's row; its coven file goes with its last
+/// reference.
+pub fn delete_artist_image_row(conn: &WriteContext<'_>, artist_id: &str) -> Result<(), DbError> {
+    conn.run(&DeleteArtistImageParams { artist_id })?;
+    Ok(())
+}
+
 /// The coven files a cover's write staged, which its row references.
 #[derive(Debug, Clone)]
 pub struct StagedCover {

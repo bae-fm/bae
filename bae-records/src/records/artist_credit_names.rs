@@ -142,6 +142,38 @@ fn relink_credit_name(
     Ok(())
 }
 
+// The artists shown as `shown` that hold a printed name keyed `key`: the
+// artist itself and the artists merged into it.
+coven::read!(
+    writer HoldersOfCreditName(shown: String, key: String) { artist_id: String },
+    r#"
+    SELECT credit_name.artist_id
+    FROM artist_shown_as AS shown
+    JOIN artist_credits AS credit_name ON credit_name.artist_id = shown.artist_id
+    WHERE shown.shown_artist_id = :shown AND credit_name.name_key = :key
+"#
+);
+
+/// Remove the printed names keyed `own`, the own name of the artist `shown`,
+/// from it and from the artists merged into it, after a write gave `shown`
+/// that name: a name that folds to the artist's own is no other name, so the
+/// links printing it link none and print the artist's own name.
+pub(super) fn drop_credit_names_of_own_name(
+    conn: &WriteContext<'_>,
+    shown: &str,
+    own: &str,
+) -> Result<(), DbError> {
+    let holders = bae_store::statement_rows(
+        conn,
+        &HoldersOfCreditNameParams { shown: shown.to_owned(), key: own.to_owned() },
+    )?;
+    for holder in holders {
+        relink_credit_name(conn, &holder.artist_id, own, None)?;
+        conn.run(&DeleteCreditNameParams { artist_id: &holder.artist_id, name_key: own })?;
+    }
+    Ok(())
+}
+
 // The other printed names of the artist the parent row shows as, those of the
 // artists merged into it among them, in name order in the device's language,
 // ties going by key, as a JSON array.

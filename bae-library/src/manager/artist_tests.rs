@@ -466,3 +466,50 @@ async fn a_typed_credit_matching_a_credit_name_is_that_artist() {
     assert_eq!(credits[0].artist.id, CREDIT_ARTIST_A);
     assert_eq!(credits[0].printed(), "A Pseudonym");
 }
+
+/// An edit whose picked picture bae can't read is refused before it writes
+/// anything, as the picture's failure, and the artist keeps its name.
+#[tokio::test]
+async fn an_edit_with_an_unreadable_picture_writes_nothing() {
+    let library = credited_library().await;
+    let manager = library.manager.library.manager();
+
+    let refused = manager
+        .edit_artist(CREDIT_ARTIST_B, "Renamed", ArtistPictureChange::Replace(b"no image".to_vec()))
+        .await
+        .expect_err("bytes that are no image make no picture");
+
+    assert!(matches!(&refused, LibraryError::PictureImage { .. }), "{refused:?}");
+    assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::Config);
+    assert_eq!(artist_page(manager, CREDIT_ARTIST_B).await.artist.artist.name, "Artist B");
+}
+
+/// After a merge the artist list shows the survivor alone, under the kept
+/// name, and a merge of an artist merged away says it changed meanwhile.
+#[tokio::test]
+async fn a_merge_leaves_one_artist_page_under_the_kept_name() {
+    let library = credited_library().await;
+    let manager = library.manager.library.manager();
+    let (survivor, absorbed) = if CREDIT_ARTIST_A < CREDIT_ARTIST_B {
+        (CREDIT_ARTIST_A, CREDIT_ARTIST_B)
+    } else {
+        (CREDIT_ARTIST_B, CREDIT_ARTIST_A)
+    };
+
+    let merged = manager.merge_artists(absorbed, survivor, bae_records::KeptName::This).await;
+
+    assert_eq!(merged.unwrap(), survivor);
+    let page = artist_page(manager, survivor).await;
+    assert_eq!(
+        page.artist.artist.name,
+        manager.get_artist_by_id(absorbed).await.unwrap().unwrap().name
+    );
+    let mut gone = views(manager).subscribe_artist_detail(Some(absorbed.to_string()));
+    let shown = gone.next_inline().await.expect("the query stays open").result.unwrap();
+    assert!(shown.detail.is_none());
+    let refused = manager
+        .merge_artists(absorbed, survivor, bae_records::KeptName::This)
+        .await
+        .expect_err("an artist merged away merges no more");
+    assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::ChangedMeanwhile);
+}

@@ -30,11 +30,6 @@ coven::write!(
 );
 
 coven::write!(
-    DeleteArtistImage(artist_id: &'p str),
-    "DELETE FROM artist_images WHERE id = :artist_id"
-);
-
-coven::write!(
     MoveArtistMerges(survivor: &'p str, absorbed: &'p str),
     "UPDATE artist_merges SET into_artist_id = :survivor WHERE into_artist_id = :absorbed"
 );
@@ -59,7 +54,7 @@ pub(crate) fn merge_artist_on(
         conn.run(&ShareArtistImageParams { to: merge.survivor, from: merge.absorbed })?;
     }
     if absorbed_image.is_some() {
-        conn.run(&DeleteArtistImageParams { artist_id: merge.absorbed })?;
+        super::image_writes::delete_artist_image_row(conn, merge.absorbed)?;
     }
     let changed = super::write::update_artist_external_ids_row(
         conn,
