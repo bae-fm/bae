@@ -250,6 +250,9 @@ targets:
         includes:
           - HangGuard.swift
       - path: baeTestSupport/HangGuard+Seconds.swift
+      # The silent audio a fixture's playing album plays, shared with the
+      # iPhone's UI tests.
+      - path: ../../BaeKit/UITestSupport
     dependencies:
       - target: bae
     settings:

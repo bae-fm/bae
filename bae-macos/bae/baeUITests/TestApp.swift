@@ -115,9 +115,6 @@ private struct EncodedFixture: Encodable {
     }
 }
 
-/// Samples a second of CD audio.
-private let cdSampleRate = 44_100
-
 /// Write a WAV disc image of silent CD audio holding `tracks` one after the
 /// other, each its pregap then its own audio, and the CUE sheet carving it,
 /// in `folder`. Returns the sheet.
@@ -147,33 +144,6 @@ private func writeDiscImage(
 /// A CUE sheet's `mm:ss:ff` for a whole number of seconds.
 private func cuePosition(seconds: Int) -> String {
     String(format: "%02d:%02d:00", seconds / 60, seconds % 60)
-}
-
-/// A stereo 16-bit WAV of `seconds` of silence at the CD sample rate.
-private func silentCDAudio(seconds: Int) -> Data {
-    let channels = 2
-    let bytesPerSample = 2
-    let dataSize = UInt32(seconds * cdSampleRate * channels * bytesPerSample)
-    var wav = Data()
-    func append<T: FixedWidthInteger>(_ value: T) {
-        withUnsafeBytes(of: value.littleEndian) {
-            wav.append(contentsOf: $0)
-        }
-    }
-    wav.append(contentsOf: Array("RIFF".utf8))
-    append(UInt32(36) + dataSize)
-    wav.append(contentsOf: Array("WAVEfmt ".utf8))
-    append(UInt32(16))
-    append(UInt16(1))
-    append(UInt16(channels))
-    append(UInt32(cdSampleRate))
-    append(UInt32(cdSampleRate * channels * bytesPerSample))
-    append(UInt16(channels * bytesPerSample))
-    append(UInt16(bytesPerSample * 8))
-    wav.append(contentsOf: Array("data".utf8))
-    append(dataSize)
-    wav.append(Data(count: Int(dataSize)))
-    return wav
 }
 
 extension XCTestCase {
