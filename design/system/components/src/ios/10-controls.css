@@ -73,8 +73,10 @@
 .bae-i-switch-on .bae-i-switch-knob { left: 22px; }
 .bae-i-switch-off { opacity: var(--opacity-off); cursor: default; }
 
-/* A text field as a list's row. */
-.bae-i-field { display: flex; align-items: center; min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
+/* A text field as a list's row, with the hairline above it when a row or another field is above it, from the text's left edge. */
+.bae-i-field { position: relative; display: flex; align-items: center; min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
+.bae-i-row + .bae-i-field::before, .bae-i-field + .bae-i-field::before, .bae-i-field + .bae-i-row::before,
+.sc-host-x:has(> .bae-i-row, > .bae-i-field) + .sc-host-x > .bae-i-field::before, .sc-host-x:has(> .bae-i-field) + .sc-host-x > .bae-i-row::before { content: ""; position: absolute; top: 0; left: var(--space-edge); right: 0; height: 1px; background: var(--hairline); }
 .bae-i-field { gap: var(--space-group); }
 .bae-i-field-title { flex: none; width: 120px; }
 .bae-i-field-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
