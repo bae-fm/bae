@@ -1,6 +1,5 @@
 package fm.bae.app.ui.library
 
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,11 +25,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.R
+import fm.bae.app.data.DecodeSize
+import fm.bae.app.data.decodeBytes
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
@@ -46,7 +48,9 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeArtistPictureChange
 import uniffi.bae_bridge.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeImageRef
@@ -129,6 +133,7 @@ internal fun ArtistEditDialog(
     var picture by remember(artist.artistId) { mutableStateOf<PictureChoice>(PictureChoice.Kept) }
     val scope = rememberScreenScope()
     val context = LocalContext.current
+    val picturePixels = with(LocalDensity.current) { EDIT_PICTURE_SIZE.roundToPx() }
     val unreadable = stringResource(R.string.people_picture_unreadable)
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -138,7 +143,7 @@ internal fun ArtistEditDialog(
                 try {
                     val bytes = readPickedImage(context, uri)
                     val bitmap =
-                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                        withContext(Dispatchers.Default) { decodeBytes(bytes, DecodeSize.FitTo(picturePixels)) }
                             ?: throw IOException("the picked file holds no image Android decodes")
                     picture = PictureChoice.Picked(bytes, bitmap.asImageBitmap())
                 } catch (e: IOException) {
