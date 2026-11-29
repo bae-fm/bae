@@ -31,7 +31,7 @@ struct MacFileDetails: View {
                 if let folder = file.folder {
                     MacFact("Folder") { Text(folder) }
                 }
-                MacFact("Kind") { Text(kindText) }
+                MacFact("Kind") { Text(verbatim: file.kind.text) }
                 if let format = file.audioFormat {
                     MacFact("Format") { Text(format.text) }
                 }
@@ -45,20 +45,5 @@ struct MacFileDetails: View {
         .padding(.bottom, ThemeSpace.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surfaceElevated)
-    }
-
-    private var kindText: String {
-        switch file.kind {
-        case .audio(let format): String(localized: "\(format) audio")
-        case .image(let format): String(localized: "\(format) image")
-        case .damagedImage: String(localized: "Damaged image")
-        case .cueSheet: String(localized: "Cue sheet")
-        case .ripLog: String(localized: "Rip log")
-        case .accurateRipReport: String(localized: "AccurateRip report")
-        case .playlist: String(localized: "Playlist")
-        case .text: String(localized: "Text")
-        case .pdf: String(localized: "PDF document")
-        case .other: String(localized: "File")
-        }
     }
 }

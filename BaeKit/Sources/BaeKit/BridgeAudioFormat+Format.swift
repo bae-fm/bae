@@ -1,4 +1,3 @@
-import BaeKit
 import Foundation
 
 extension BridgeAudioFormat {
@@ -8,7 +7,7 @@ extension BridgeAudioFormat {
     /// the channel word is localized; numbers use the locale's formatter. bae-library
     /// owns the parts and the lossy/lossless split (`bitsPerSample == nil`); this
     /// is the UI's locale rendering of them.
-    var text: String {
+    public var text: String {
         audioFactsText(parts)
     }
 
@@ -27,7 +26,7 @@ extension BridgeAudioFormat {
 }
 
 extension BridgeSourceAudioDescriptor {
-    var text: String {
+    public var text: String {
         format.text
     }
 }
@@ -35,7 +34,7 @@ extension BridgeSourceAudioDescriptor {
 extension BridgeSourceAudioSummary {
     /// One format's facts, or the facts the files disagree on, each fact's
     /// values joined by the locale's list formatter ("FLAC, MP3").
-    var text: String {
+    public var text: String {
         switch self {
         case .uniform(let descriptor):
             descriptor.text
@@ -49,14 +48,14 @@ extension BridgeSourceAudioSummary {
 
     /// `text` as assistive technology reads it: with plain spaces and
     /// hyphens, since the no-break ones only keep each fact on one line.
-    var spokenText: String {
+    public var spokenText: String {
         text.replacingOccurrences(of: "\u{00a0}", with: " ")
             .replacingOccurrences(of: "\u{2011}", with: "-")
     }
 }
 
 extension BridgeSourceAudioDifference {
-    var text: String {
+    public var text: String {
         ListFormatter.localizedString(
             byJoining: values.map(nonbreakingAudioFact)
         )
@@ -94,7 +93,7 @@ private func channelsText(_ channels: Int64) -> String {
 }
 
 /// A sample rate in kilohertz for the current locale, e.g. "44.1 kHz".
-func sampleRateText(hz: Double) -> String {
+public func sampleRateText(hz: Double) -> String {
     let number = (hz / 1000.0)
         .formatted(.number.precision(.fractionLength(0...1)))
     return localizedCoreString("core.audio.sample_rate_khz", number)
