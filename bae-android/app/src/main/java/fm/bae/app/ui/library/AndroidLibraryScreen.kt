@@ -71,6 +71,7 @@ internal fun AndroidLibraryScreenContainer(
     onSelectArtist: (String) -> Unit,
     onSelectWork: (String) -> Unit,
     onSettings: () -> Unit,
+    onLibraries: () -> Unit,
     onPlaylists: () -> Unit,
     onHistory: () -> Unit,
     onAddDevice: () -> Unit,
@@ -83,6 +84,7 @@ internal fun AndroidLibraryScreenContainer(
         onShuffleLibrary = {
             session.messages.play("play the library shuffled") { session.appHandle.playLibraryShuffled() }
         },
+        onLibraries = onLibraries,
         person = {
             PersonMenu(
                 state = state,
@@ -132,6 +134,7 @@ internal fun AndroidLibraryScreenContainer(
 internal fun AndroidLibraryScreen(
     state: LibraryBrowserState,
     onShuffleLibrary: () -> Unit,
+    onLibraries: () -> Unit,
     person: @Composable () -> Unit,
     syncActivity: @Composable () -> Unit,
     nowPlayingBar: @Composable () -> Unit,
@@ -151,6 +154,7 @@ internal fun AndroidLibraryScreen(
                 state = state,
                 collapse = { collapse.value },
                 onShuffleLibrary = onShuffleLibrary,
+                onLibraries = onLibraries,
                 syncActivity = syncActivity,
                 person = person,
             )

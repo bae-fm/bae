@@ -400,7 +400,7 @@
     <string name="settings_rename_library_title">Nimeä kirjasto uudelleen</string>
     <string name="settings_rename_library">Nimeä uudelleen</string>
     <string name="settings_library_new_name">Uusi nimi</string>
-    <string name="settings_library_switch">Vaihda toiseen tämän laitteen kirjastoon</string>
+    <string name="libraries_title">Kirjastot</string>
     <string name="settings_libraries_load_failed">Kirjastojasi ei voitu ladata.</string>
     <string name="settings_history">Kuunteluhistoria</string>
     <string name="settings_history_off">Pois</string>

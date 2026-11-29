@@ -1,11 +1,6 @@
 package fm.bae.app.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,7 +12,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
-import fm.bae.app.LibraryListing
 import fm.bae.app.LocalBugReports
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
@@ -26,12 +20,8 @@ import fm.bae.app.data.LibraryWithoutStorage
 import fm.bae.app.localizedLine
 import fm.bae.app.performBridgeAction
 import fm.bae.app.title
-import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.appearance.ThemeText
-import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidNotice
-import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
@@ -46,81 +36,6 @@ import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 
 private val logger = BaeLogger("bae.SettingsLibrarySection")
-
-/** The switch to another library on this device, when there is another. */
-@Composable
-internal fun SettingsLibrarySwitcher(
-    listing: LibraryListing,
-    onReloadLibraries: () -> Unit,
-    onSwitchLibrary: (BridgeLibrary) -> Unit,
-) {
-    when (listing) {
-        LibraryListing.Unlisted -> {
-            Unit
-        }
-
-        is LibraryListing.Listed -> {
-            if (listing.listing.showsSwitcher) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
-                    verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
-                ) {
-                    LibrarySwitcher(
-                        libraries = listing.listing.libraries,
-                        onSwitchLibrary = onSwitchLibrary,
-                    )
-                }
-            }
-        }
-
-        // The switcher's list isn't known, so it isn't shown as if it were.
-        is LibraryListing.Failed -> {
-            Column(modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge)) {
-                ReadFailure(
-                    error =
-                        DisplayError(
-                            stringResource(R.string.settings_libraries_load_failed),
-                            listing.error.detail,
-                            listing.error.offersRetry,
-                        ),
-                    onRetry = onReloadLibraries,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LibrarySwitcher(
-    libraries: List<BridgeLibrary>,
-    onSwitchLibrary: (BridgeLibrary) -> Unit,
-) {
-    Text(
-        text = stringResource(R.string.settings_library_switch),
-        style = ThemeText.detail.style,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    AndroidCard {
-        libraries.forEach { library ->
-            val isActive = library.isActive
-            val detail = libraryDetail(library)
-            AndroidRow(
-                title = library.title(),
-                subtitle = detail.text,
-                tone = detail.tone,
-                selected = isActive,
-                // A library whose settings can't be read offers nothing; one
-                // whose reset or restore stopped partway offers to finish it.
-                onClick =
-                    if (!isActive && !library.state.isUnopenableListing()) {
-                        { onSwitchLibrary(library) }
-                    } else {
-                        null
-                    },
-            )
-        }
-    }
-}
 
 /** A read Settings needs that failed: the failure where its rows would be, and Retry when it can help. */
 @Composable

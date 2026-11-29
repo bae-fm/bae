@@ -402,7 +402,7 @@
     <string name="settings_rename_library_title">Преименуване на библиотеката</string>
     <string name="settings_rename_library">Преименуване</string>
     <string name="settings_library_new_name">Ново име</string>
-    <string name="settings_library_switch">Превключване към друга библиотека на това устройство</string>
+    <string name="libraries_title">Библиотеки</string>
     <string name="settings_libraries_load_failed">Библиотеките ви не могат да бъдат заредени.</string>
     <string name="settings_history">История на слушането</string>
     <string name="settings_history_off">Изкл.</string>

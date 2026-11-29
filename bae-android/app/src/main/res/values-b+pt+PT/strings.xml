@@ -401,7 +401,7 @@
     <string name="settings_rename_library_title">Mudar o nome da biblioteca</string>
     <string name="settings_rename_library">Mudar o nome</string>
     <string name="settings_library_new_name">Novo nome</string>
-    <string name="settings_library_switch">Mudar para outra biblioteca neste dispositivo</string>
+    <string name="libraries_title">Bibliotecas</string>
     <string name="settings_libraries_load_failed">Não foi possível carregar as suas bibliotecas.</string>
     <string name="settings_history">Histórico de reprodução</string>
     <string name="settings_history_off">Desligado</string>

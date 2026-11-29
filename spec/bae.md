@@ -4583,8 +4583,8 @@ place of the account, and offers no Open for it. A store whose name can't be rea
 instead of failing the listing, with no Open either. Launch and switching
 libraries pass over it. A switch to the next or previous library opens the one
 after or before the active one among those that open, wrapping at the ends,
-and does nothing when no other library opens. The switcher shows when the
-device holds more than one library, in any state. Switching keeps the open library until the next one
+and does nothing when no other library opens. The phones' Libraries screen
+lists every library on the device, in any state. Switching keeps the open library until the next one
 has opened; a switch whose open fails leaves the open library on screen with
 the failure shown over it.
 
@@ -5076,7 +5076,7 @@ a restore's library under the keys the restore replaced, and a restore would
 delete the copy a reset keeps.
 
 The apps show such a library with that line, in red, where they list
-libraries that can't open: the Mac's library list, and the library switcher
+libraries that can't open: the Mac's library list, and the Libraries screen
 on phones. Its row offers *Finish restoring* or *Finish reset from cloud*, and that,
 or opening the library, such as at launch, finishes it at once: finishing
 needs nothing from the person unless Dropbox or OneDrive refused the sign-in
@@ -6370,12 +6370,13 @@ everyone in this library". A member can read each system and the note without ch
 On Android, **Library** in Settings opens the Library page. The page offers
 **Name**, with *Rename* for an admin, **Sync**, with its state, and
 **People and devices**. A phone's library always has storage. Each item
-opens its page. Settings offers switching to another library after Library.
+opens its page.
 
-On iOS, the library screen's More menu offers **Libraries**, which lists each
-library on the iPhone with its storage provider and account. A tap on
-another library opens it in place of the open one. When it can't open, the
-open library stays and an alert says why.
+On a phone, the library screen's More menu (⋮ on Android) offers
+**Libraries**, which lists each library on the device with its storage
+provider and account, or why it doesn't open. A tap on another library opens
+it in place of the open one. When it can't open, the open library stays and
+says why.
 
 **Ratings** follows on the Library page. For an admin, **Albums** and
 **Tracks** show the current system and open the choices *Stars*, *Heart*

@@ -22,21 +22,24 @@ internal data class AlbumTarget(
 )
 
 internal sealed interface LibraryDestination {
+    /** A page of the catalog: an album, a work, a composer or an artist. */
+    sealed interface Catalog : LibraryDestination
+
     data class Album(
         val target: AlbumTarget,
-    ) : LibraryDestination
+    ) : Catalog
 
     data class Work(
         val workId: String,
-    ) : LibraryDestination
+    ) : Catalog
 
     data class Composer(
         val artistId: String,
-    ) : LibraryDestination
+    ) : Catalog
 
     data class Artist(
         val artistId: String,
-    ) : LibraryDestination
+    ) : Catalog
 
     data class Playlist(
         val playlistId: String,
@@ -71,6 +74,9 @@ internal sealed interface LibraryDestination {
     data object Storage : Setting
 
     data object Downloads : LibraryDestination
+
+    /** This device's libraries, each opening in place of the open one. */
+    data object Libraries : LibraryDestination
 }
 
 /**
@@ -117,6 +123,44 @@ internal fun LibraryDestinationScreen(
     backLabel: String,
     onPush: (LibraryDestination) -> Unit,
     actions: SessionActions,
+) {
+    when (destination) {
+        is LibraryDestination.Catalog -> {
+            CatalogDestinationScreen(session, destination, onBack, backLabel, onPush)
+        }
+
+        is LibraryDestination.Playlist, LibraryDestination.Playlists, LibraryDestination.History -> {
+            PersonalDestinationScreen(session, destination, onBack, backLabel, onPush)
+        }
+
+        is LibraryDestination.Setting -> {
+            SettingsDestinationScreen(session, destination, actions, onBack, onPush)
+        }
+
+        LibraryDestination.Downloads -> {
+            DownloadsScreen(session = session, onBack = onBack)
+        }
+
+        LibraryDestination.Libraries -> {
+            LibrariesScreen(
+                libraries = libraries,
+                onBack = onBack,
+                backLabel = backLabel,
+                onReloadLibraries = actions.reloadLibraries,
+                onSwitchLibrary = actions.switchLibrary,
+            )
+        }
+    }
+}
+
+/** An album, a work, a composer or an artist. */
+@Composable
+private fun CatalogDestinationScreen(
+    session: OpenLibrary,
+    destination: LibraryDestination.Catalog,
+    onBack: () -> Unit,
+    backLabel: String,
+    onPush: (LibraryDestination) -> Unit,
 ) {
     val pushWork: (String) -> Unit = { onPush(LibraryDestination.Work(it)) }
     val pushAlbum: (String, String) -> Unit = { albumId, releaseId ->
@@ -166,18 +210,6 @@ internal fun LibraryDestinationScreen(
                 onSelectAlbum = { onPush(LibraryDestination.Album(AlbumTarget(it))) },
             )
         }
-
-        is LibraryDestination.Playlist, LibraryDestination.Playlists, LibraryDestination.History -> {
-            PersonalDestinationScreen(session, destination, onBack, backLabel, onPush)
-        }
-
-        is LibraryDestination.Setting -> {
-            SettingsDestinationScreen(session, destination, libraries, actions, onBack, onPush)
-        }
-
-        LibraryDestination.Downloads -> {
-            DownloadsScreen(session = session, onBack = onBack)
-        }
     }
 }
 
@@ -219,7 +251,6 @@ private fun PersonalDestinationScreen(
 private fun SettingsDestinationScreen(
     session: OpenLibrary,
     destination: LibraryDestination.Setting,
-    libraries: StateFlow<LibraryListing>,
     actions: SessionActions,
     onBack: () -> Unit,
     onPush: (LibraryDestination) -> Unit,
@@ -228,8 +259,6 @@ private fun SettingsDestinationScreen(
         LibraryDestination.Settings -> {
             SettingsScreen(
                 session = session,
-                libraries = libraries,
-                actions = actions,
                 onBack = onBack,
                 onPush = onPush,
             )

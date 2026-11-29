@@ -7,7 +7,7 @@ import uniffi.bae_bridge.BridgeLibraryListing
 
 /**
  * The discovered-libraries holder mirrors each listing into its published
- * state, so the Settings switcher shows every local library — a later listing
+ * state, so the Libraries screen shows every local library — a later listing
  * that omits a library drops it (the removal case) — and a listing that failed
  * replaces the last list rather than leaving it to look current.
  */

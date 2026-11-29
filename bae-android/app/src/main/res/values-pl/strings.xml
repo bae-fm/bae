@@ -418,7 +418,7 @@
     <string name="settings_rename_library_title">Zmień nazwę biblioteki</string>
     <string name="settings_rename_library">Zmień nazwę</string>
     <string name="settings_library_new_name">Nowa nazwa</string>
-    <string name="settings_library_switch">Przełącz na inną bibliotekę na tym urządzeniu</string>
+    <string name="libraries_title">Biblioteki</string>
     <string name="settings_libraries_load_failed">Nie udało się wczytać Twoich bibliotek.</string>
     <string name="settings_history">Historia słuchania</string>
     <string name="settings_history_off">Wyłączone</string>

@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.LibraryListing
 import fm.bae.app.R
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
@@ -22,6 +23,7 @@ import fm.bae.app.ui.components.AndroidContentUnavailable
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AvatarFace
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.library.LibrariesList
 import fm.bae.app.ui.library.LibraryBrowserState
 import fm.bae.app.ui.library.LibraryMoreMenuItems
 import fm.bae.app.ui.library.ListPlaceholder
@@ -31,13 +33,18 @@ import fm.bae.app.ui.library.PlaylistRows
 import fm.bae.app.ui.library.WhoseMenu
 import fm.bae.app.ui.library.historyEmptyText
 import org.junit.Test
+import uniffi.bae_bridge.BridgeDropboxLocation
 import uniffi.bae_bridge.BridgeHistoryShown
+import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge.BridgeLibraryListing
+import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgeSharing
+import uniffi.bae_bridge.BridgeStorageLocation
 
 /**
- * The shots of the person's menu and the ⋮ menu over the library, and of the Playlists and History screens, drawn as
- * the boards draw them.
+ * The shots of the person's menu and the ⋮ menu over the library, and of the Libraries, Playlists and History screens,
+ * drawn as the boards draw them.
  */
 class PersonMenuBoardShots : BaeBoardShot() {
     /** The library with the person's picture at the end of its header, and [menu] open under the header. */
@@ -71,13 +78,56 @@ class PersonMenuBoardShots : BaeBoardShot() {
             }
         }
 
-    /** The ⋮ menu: the view's sort and Shuffle library, with no Settings. */
+    /** The ⋮ menu: the view's sort, Shuffle library and Libraries. */
     @Test
     fun androidLibraryMoreMenu() =
-        shot("android.library.more-menu") {
+        shot("android.library.more-menu.libraries") {
             ScreenScene {
                 LibraryWithMenu(end = 56.dp) {
-                    LibraryMoreMenuItems(state = remember { LibraryBrowserState() }, onShuffleLibrary = {})
+                    LibraryMoreMenuItems(state = remember { LibraryBrowserState() }, onShuffleLibrary = {}, onLibraries = {})
+                }
+            }
+        }
+
+    /** The Libraries screen from the ⋮ menu: the open library chosen, over another to switch to. */
+    @Test
+    fun androidLibraryLibraries() =
+        shot("android.library.libraries") {
+            ScreenScene {
+                AndroidScreen(
+                    title = stringResource(R.string.libraries_title),
+                    onBack = {},
+                    backLabel = stringResource(R.string.back_to_library),
+                ) {
+                    LibrariesList(
+                        listing =
+                            LibraryListing.Listed(
+                                BridgeLibraryListing(
+                                    libraries =
+                                        listOf(
+                                            BridgeLibrary(
+                                                id = "lib-1",
+                                                name = "Home music",
+                                                path = "/tmp/lib-1",
+                                                state =
+                                                    BridgeLibraryState.Openable(
+                                                        BridgeStorageLocation.Dropbox(
+                                                            location = BridgeDropboxLocation.AppFolder,
+                                                            accountLabel = "name@example.com",
+                                                            folderLabel = null,
+                                                        ),
+                                                    ),
+                                                isActive = true,
+                                            ),
+                                            PreviewData.library(id = "lib-2", name = "Odile’s records", isActive = false),
+                                        ),
+                                    showsSwitcher = true,
+                                    activeNeighbors = null,
+                                ),
+                            ),
+                        onReloadLibraries = {},
+                        onSwitchLibrary = {},
+                    )
                 }
             }
         }

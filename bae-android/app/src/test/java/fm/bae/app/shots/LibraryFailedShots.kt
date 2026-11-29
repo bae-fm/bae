@@ -25,6 +25,7 @@ class LibraryFailedShots : BaeBoardShot() {
                 AndroidLibraryScreen(
                     state = state,
                     onShuffleLibrary = {},
+                    onLibraries = {},
                     person = { BoardLibraryPerson(state) },
                     syncActivity = {},
                     nowPlayingBar = {},

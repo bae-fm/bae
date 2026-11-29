@@ -70,6 +70,7 @@ private fun LibraryHeader(
             state = state,
             collapse = { collapse },
             onShuffleLibrary = {},
+            onLibraries = {},
             syncActivity = { ActivityButton(activity) },
             person = {
                 PersonButton(

@@ -402,7 +402,7 @@
     <string name="settings_rename_library_title">Bibliothek umbenennen</string>
     <string name="settings_rename_library">Umbenennen</string>
     <string name="settings_library_new_name">Neuer Name</string>
-    <string name="settings_library_switch">Zu einer anderen Bibliothek auf diesem Gerät wechseln</string>
+    <string name="libraries_title">Bibliotheken</string>
     <string name="settings_libraries_load_failed">Deine Mediatheken konnten nicht geladen werden.</string>
     <string name="settings_history">Hörverlauf</string>
     <string name="settings_history_off">Aus</string>

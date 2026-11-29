@@ -434,7 +434,7 @@
     <string name="settings_rename_library_title">إعادة تسمية المكتبة</string>
     <string name="settings_rename_library">إعادة التسمية</string>
     <string name="settings_library_new_name">الاسم الجديد</string>
-    <string name="settings_library_switch">التبديل إلى مكتبة أخرى على هذا الجهاز</string>
+    <string name="libraries_title">المكتبات</string>
     <string name="settings_libraries_load_failed">تعذّر تحميل مكتباتك.</string>
     <string name="settings_history">سجل الاستماع</string>
     <string name="settings_history_off">إيقاف</string>

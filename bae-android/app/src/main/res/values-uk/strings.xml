@@ -418,7 +418,7 @@
     <string name="settings_rename_library_title">Перейменувати бібліотеку</string>
     <string name="settings_rename_library">Перейменувати</string>
     <string name="settings_library_new_name">Нова назва</string>
-    <string name="settings_library_switch">Перейти до іншої бібліотеки на цьому пристрої</string>
+    <string name="libraries_title">Бібліотеки</string>
     <string name="settings_libraries_load_failed">Не вдалося завантажити ваші фонотеки.</string>
     <string name="settings_history">Історія прослуховування</string>
     <string name="settings_history_off">Вимкнено</string>

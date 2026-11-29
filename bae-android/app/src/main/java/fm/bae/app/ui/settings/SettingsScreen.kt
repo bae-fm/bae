@@ -19,10 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import fm.bae.app.LibraryListing
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
-import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidRow
@@ -31,7 +29,6 @@ import fm.bae.app.ui.components.Logo
 import fm.bae.app.ui.library.LibraryDestination
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge.BridgeScreen
 import uniffi.bae_bridge.BridgeTelemetryEvent
 
@@ -39,14 +36,11 @@ import uniffi.bae_bridge.BridgeTelemetryEvent
 @Composable
 internal fun SettingsScreen(
     session: OpenLibrary,
-    libraries: StateFlow<LibraryListing>,
-    actions: SessionActions,
     onBack: () -> Unit,
     onPush: (LibraryDestination) -> Unit,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val config by session.configStore.config.collectAsState()
-    val listing by libraries.collectAsState()
 
     LaunchedEffect(session) {
         session.diagnostics.event(BridgeTelemetryEvent.ScreenOpened(BridgeScreen.SETTINGS))
@@ -66,13 +60,7 @@ internal fun SettingsScreen(
                 onBack = onBack,
                 onOpen = { page = it },
                 onPush = onPush,
-            ) {
-                SettingsLibrarySwitcher(
-                    listing = listing,
-                    onReloadLibraries = actions.reloadLibraries,
-                    onSwitchLibrary = actions.switchLibrary,
-                )
-            }
+            )
         }
 
         SettingsPage.Appearance -> {
@@ -94,19 +82,17 @@ internal fun SettingsScreen(
     }
 }
 
-/** The Settings list: a row for each page, then [below]. */
+/** The Settings list: a row for each page. */
 @Composable
 internal fun AndroidSettingsList(
     summaries: SettingsSummaries,
     onBack: () -> Unit,
     onOpen: (SettingsPage) -> Unit,
     onPush: (LibraryDestination) -> Unit,
-    below: @Composable () -> Unit = {},
 ) {
     AndroidScreen(title = stringResource(R.string.settings), onBack = onBack, modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             SettingsMenu(summaries = summaries, onOpen = onOpen, onPush = onPush)
-            below()
         }
     }
 }

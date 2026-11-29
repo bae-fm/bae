@@ -57,6 +57,7 @@ internal fun LibraryScreen(
                 onSelectArtist = { navigator.push(LibraryDestination.Artist(it)) },
                 onSelectWork = { navigator.push(LibraryDestination.Work(it)) },
                 onSettings = { navigator.push(LibraryDestination.Settings) },
+                onLibraries = { navigator.push(LibraryDestination.Libraries) },
                 onPlaylists = { navigator.push(LibraryDestination.Playlists) },
                 onHistory = { navigator.push(LibraryDestination.History) },
                 onAddDevice = { navigator.push(LibraryDestination.Members(MembersOpening.ADD_DEVICE)) },

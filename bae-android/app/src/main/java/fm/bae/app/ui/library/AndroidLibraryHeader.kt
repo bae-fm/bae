@@ -115,6 +115,7 @@ internal fun AndroidLibraryHeader(
     state: LibraryBrowserState,
     collapse: () -> Float,
     onShuffleLibrary: () -> Unit,
+    onLibraries: () -> Unit,
     syncActivity: @Composable () -> Unit,
     person: @Composable () -> Unit,
 ) {
@@ -135,7 +136,7 @@ internal fun AndroidLibraryHeader(
         LibraryViewHeading(state = state, progress = progress, modifier = Modifier.weight(1f))
         AndroidIconButton(SymbolIcons.Search, stringResource(R.string.search), onClick = { state.searchOpen = true })
         syncActivity()
-        LibraryMoreMenu(state = state, onShuffleLibrary = onShuffleLibrary)
+        LibraryMoreMenu(state = state, onShuffleLibrary = onShuffleLibrary, onLibraries = onLibraries)
         person()
     }
 }

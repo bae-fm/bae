@@ -79,12 +79,13 @@ private fun BridgeSortDirection.reversed(): BridgeSortDirection =
 
 /**
  * The header's ⋮ and its menu: the view's sort choices under "Sort by" (the
- * albums view's with Group by artist; the playlists view has none), then Shuffle library and Settings.
+ * albums view's with Group by artist), then Shuffle library and Libraries.
  */
 @Composable
 internal fun LibraryMoreMenu(
     state: LibraryBrowserState,
     onShuffleLibrary: () -> Unit,
+    onLibraries: () -> Unit,
 ) {
     val close = { state.openMenu = null }
     Box {
@@ -94,7 +95,7 @@ internal fun LibraryMoreMenu(
             onClick = { state.openMenu = LibraryHeaderMenu.MORE },
         )
         AndroidMenu(expanded = state.openMenu == LibraryHeaderMenu.MORE, onDismissRequest = close) {
-            LibraryMoreMenuItems(state = state, onShuffleLibrary = onShuffleLibrary)
+            LibraryMoreMenuItems(state = state, onShuffleLibrary = onShuffleLibrary, onLibraries = onLibraries)
         }
     }
 }
@@ -108,6 +109,7 @@ internal fun LibraryMoreMenu(
 internal fun LibraryMoreMenuItems(
     state: LibraryBrowserState,
     onShuffleLibrary: () -> Unit,
+    onLibraries: () -> Unit,
 ) {
     val close = { state.openMenu = null }
     AndroidMenuHeading(stringResource(R.string.sort_by))
@@ -118,6 +120,13 @@ internal fun LibraryMoreMenuItems(
         onClick = {
             close()
             onShuffleLibrary()
+        },
+    )
+    AndroidMenuEntry(
+        text = { Text(stringResource(R.string.libraries_title)) },
+        onClick = {
+            close()
+            onLibraries()
         },
     )
 }

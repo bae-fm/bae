@@ -77,8 +77,8 @@ sealed interface LibraryListing {
 }
 
 /**
- * Local libraries on this device — drives the Settings library switcher.
- * Replaced by each listing, including one that failed, so the switcher never
+ * Local libraries on this device, for the Libraries screen.
+ * Replaced by each listing, including one that failed, so the screen never
  * shows an earlier list as current.
  */
 internal class DiscoveredLibraries {
@@ -295,7 +295,7 @@ object AppSessionHolder {
 
     private val discovered = DiscoveredLibraries()
 
-    /** Local libraries on this device, for the Settings switcher. */
+    /** Local libraries on this device, for the Libraries screen. */
     val libraries: StateFlow<LibraryListing> get() = discovered.libraries
 
     /**
@@ -438,7 +438,7 @@ object AppSessionHolder {
                     }
                 }
             val session = installSession(libraryId, handle, app.diagnostics, context, onScreen)
-            // Core now marks this library as active, so list the libraries again for the switcher.
+            // Core now marks this library as active, so list the libraries again for the Libraries screen.
             refreshLibraries(app.host, context)
             onScreen(AppScreen.LibraryOpen(session))
         } catch (e: CancellationException) {
@@ -869,7 +869,7 @@ object AppSessionHolder {
         openDiscoveredOrOnboard(context, onScreen)
     }
 
-    /** List the libraries for the switcher; a failure shows there, with Retry, as the listing's state. */
+    /** List the libraries for the Libraries screen; a failure shows there, with Retry, as the listing's state. */
     private suspend fun refreshLibraries(
         host: BridgeHost,
         context: Context,

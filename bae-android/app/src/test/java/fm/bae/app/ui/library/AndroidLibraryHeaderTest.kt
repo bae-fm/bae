@@ -29,6 +29,7 @@ class AndroidLibraryHeaderTest {
                     state = state,
                     collapse = { 0f },
                     onShuffleLibrary = {},
+                    onLibraries = {},
                     syncActivity = {},
                     person = {},
                 )
@@ -90,6 +91,7 @@ class AndroidLibraryHeaderTest {
                     state = state,
                     collapse = { 0f },
                     onShuffleLibrary = { shuffled = true },
+                    onLibraries = {},
                     syncActivity = {},
                     person = {},
                 )
@@ -100,6 +102,29 @@ class AndroidLibraryHeaderTest {
         compose.onNodeWithText("Settings").assertDoesNotExist()
         compose.onNodeWithText("Shuffle library").performClick()
         assertTrue(shuffled)
+    }
+
+    @Test
+    fun theMoreMenuOpensLibrariesAndCloses() {
+        val state = LibraryBrowserState()
+        var opened = false
+        compose.setContent {
+            TestTheme {
+                AndroidLibraryHeader(
+                    state = state,
+                    collapse = { 0f },
+                    onShuffleLibrary = {},
+                    onLibraries = { opened = true },
+                    syncActivity = {},
+                    person = {},
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Libraries").performClick()
+        assertTrue(opened)
+        assertNull(state.openMenu)
     }
 
     @Test

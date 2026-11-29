@@ -113,6 +113,7 @@ private fun LibraryScreenPreview(
     AndroidLibraryScreen(
         state = state,
         onShuffleLibrary = {},
+        onLibraries = {},
         person = { BoardLibraryPerson(state) },
         syncActivity = syncActivity,
         nowPlayingBar = nowPlayingBar,
@@ -175,6 +176,7 @@ internal fun PlayingLibraryScreen(
         AndroidLibraryScreen(
             state = state,
             onShuffleLibrary = {},
+            onLibraries = {},
             person = { BoardLibraryPerson(state) },
             syncActivity = {},
             nowPlayingBar = nowPlayingBar,
