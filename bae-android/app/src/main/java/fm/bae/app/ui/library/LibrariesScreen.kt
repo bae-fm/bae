@@ -88,7 +88,7 @@ internal fun LibrariesScreen(
                         onSwitch = actions.switchLibrary,
                         onDetails = removals::showDetails,
                         onRemove = { library ->
-                            if (library.isActive) actions.leaveLibrary(true) else removals.askToRemove(library)
+                            if (library.isActive) actions.leaveLibrary(library) else removals.askToRemove(library)
                         },
                     ),
                 onReloadLibraries = actions.reloadLibraries,

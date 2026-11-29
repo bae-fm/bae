@@ -17,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.LocalBugReports
@@ -27,6 +26,9 @@ import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.app.ui.components.RemoveLibraryDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -93,7 +95,7 @@ private class FakeLibraries(
 
     fun model(
         scope: CoroutineScope,
-        askToRemove: String? = null,
+        removalAsks: ReceiveChannel<BridgeLibrary> = Channel(),
     ) = WelcomeLibraries(
         scope,
         WelcomeLibrariesCore(
@@ -105,8 +107,7 @@ private class FakeLibraries(
         ),
         errorDisplay = { DisplayError("Storage refused") },
         onFilesRemain = {},
-        askToRemove = askToRemove,
-        bugs = BugReports(),
+        removalAsks = removalAsks,
     )
 
     fun core() =
@@ -327,23 +328,19 @@ class WelcomeLibrariesTest {
         compose.onNodeWithText("Unsent changes will be lost").assertDoesNotExist()
     }
 
-    /** The library the open library closed to remove is asked about once the list holds it, and only once. */
+    /** The library the Libraries screen closed to remove is asked about as it arrives. */
     @Test
     fun theWelcomeAsksToRemoveTheLibraryThatClosedForIt() =
         runBlocking {
             val fake = FakeLibraries(listOf(synced, removalStopped))
-            val model = fake.model(CoroutineScope(Dispatchers.Unconfined), askToRemove = removalStopped.id)
+            val asks = Channel<BridgeLibrary>(Channel.CONFLATED)
+            val model = fake.model(CoroutineScope(Dispatchers.Unconfined), removalAsks = asks)
+            val asking = launch(Dispatchers.Unconfined) { model.askRequested() }
 
-            model.askRequested()
             assertEquals(null, model.removals.pending)
-
-            model.load()
-            model.askRequested()
+            asks.send(removalStopped)
             assertEquals(PendingRemoval(removalStopped, RemovalLoss.Uncounted), model.removals.pending)
-
-            model.removals.dismiss()
-            model.askRequested()
-            assertEquals(null, model.removals.pending)
+            asking.cancel()
         }
 
     /** A library that can't open has no count to read, so asking goes straight to the confirmation. */

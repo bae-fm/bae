@@ -15,9 +15,9 @@ internal class SessionActions(
     val restoreFromCode: () -> Unit,
     /**
      * Close the open library for the list of this device's libraries, where it is removed; the list
-     * asks to remove it at once when the argument is true.
+     * asks to remove it at once when given the open library's listing.
      */
-    val leaveLibrary: (askToRemove: Boolean) -> Unit,
+    val leaveLibrary: (askToRemove: BridgeLibrary?) -> Unit,
     /** List this device's libraries again, after the last listing failed. */
     val reloadLibraries: () -> Unit,
 )

@@ -163,7 +163,7 @@ private class SyncFixRunner(
             }
 
             BridgeSyncFix.RemoveFromThisDevice -> {
-                actions.leaveLibrary(false)
+                actions.leaveLibrary(null)
             }
 
             BridgeSyncFix.OpenInBrowser -> {

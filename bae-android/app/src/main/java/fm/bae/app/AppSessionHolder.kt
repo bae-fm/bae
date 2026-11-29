@@ -138,10 +138,7 @@ sealed interface AppScreen {
         val work: LoadingWork,
     ) : InProgress
 
-    /** The welcome, which asks to remove [askToRemove], the library that closed for it, once it lists it. */
-    data class Onboarding(
-        val askToRemove: String?,
-    ) : AppScreen
+    data object Onboarding : AppScreen
 
     /**
      * A device reset loading its library from storage again; [status] is
@@ -382,7 +379,7 @@ object AppSessionHolder {
                 val shown = context.displayError(e)
                 onScreen(
                     if (shown == null) {
-                        AppScreen.Onboarding(askToRemove = null)
+                        AppScreen.Onboarding
                     } else {
                         AppScreen.Failed(ScreenFailure(FailedStep.LIBRARY_LIST, shown))
                     },
@@ -391,7 +388,7 @@ object AppSessionHolder {
             }
         val next = remaining.firstOrNull()
         if (next == null) {
-            onScreen(AppScreen.Onboarding(askToRemove = null))
+            onScreen(AppScreen.Onboarding)
         } else {
             val stopped = notice
             openLibrary(context, next.id) { screen ->
@@ -754,10 +751,7 @@ object AppSessionHolder {
     }
 
     /** The open library, or onboarding when none is open. */
-    private fun openOrOnboarding(): AppScreen {
-        val open = current ?: return AppScreen.Onboarding(askToRemove = null)
-        return AppScreen.LibraryOpen(open)
-    }
+    private fun openOrOnboarding(): AppScreen = current?.let { AppScreen.LibraryOpen(it) } ?: AppScreen.Onboarding
 
     /**
      * Close the open library and offer restoring it with the person's current
@@ -774,20 +768,18 @@ object AppSessionHolder {
     }
 
     /**
-     * Close the open library and show the libraries on this device, where one is removed: what a library
-     * that removed this device offers, and, asking at once when [askToRemove], what Remove offers for the
-     * open library on the Libraries screen.
+     * Close the open library and show the libraries on this device, where one
+     * is removed: what a library that removed this device offers.
      */
     suspend fun closeForLibraries(
         context: Context,
         onScreen: (AppScreen) -> Unit,
-        askToRemove: Boolean,
     ) {
         val open = checkNotNull(current) { "the libraries are offered from an open library" }
         current = null
         closeShowing(open, context, onScreen)
         reloadLibraries(context)
-        onScreen(AppScreen.Onboarding(askToRemove = open.libraryId.takeIf { askToRemove }))
+        onScreen(AppScreen.Onboarding)
     }
 
     /**

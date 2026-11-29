@@ -4,12 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
-import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.fastvalues.LatestSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.ReceiveChannel
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrary
@@ -107,16 +107,15 @@ internal class WelcomeLibrariesCore(
  * The libraries on this device, listed on the welcome, each with Details and
  * Remove through [removals]. None is open on the welcome. A removal that
  * left the store but not this device's files for it goes to the screen that
- * finishes deleting them. [askToRemove] names the library the open library
- * closed to remove, which the welcome asks about once the list holds it.
+ * finishes deleting them. [removalAsks] carries each library the Libraries
+ * screen closed to remove, which the welcome asks about.
  */
 internal class WelcomeLibraries(
     scope: CoroutineScope,
     private val core: WelcomeLibrariesCore,
     private val errorDisplay: (BridgeException) -> DisplayError?,
     onFilesRemain: (DisplayError?) -> Unit,
-    private var askToRemove: String?,
-    private val bugs: BugReports,
+    private val removalAsks: ReceiveChannel<BridgeLibrary>,
 ) {
     var list by mutableStateOf<WelcomeLibrariesList>(WelcomeLibrariesList.Loading)
         private set
@@ -130,20 +129,9 @@ internal class WelcomeLibraries(
             onFilesRemain = onFilesRemain,
         )
 
-    /**
-     * Ask to remove the library the open library closed for, once the list
-     * holds it. A list that failed says so already, and the ask waits for a
-     * list; a list that lacks the library that just closed is a bug.
-     */
-    fun askRequested() {
-        val requested = askToRemove
-        val libraries = (list as? WelcomeLibrariesList.Loaded)?.libraries
-        if (requested == null || libraries == null) return
-        askToRemove = null
-        libraries.firstOrNull { it.id == requested }?.let(removals::askToRemove) ?: bugs.report(
-            "WelcomeLibraries.askRequested",
-            IllegalStateException("the library $requested closed for removal, and the welcome doesn't list it"),
-        )
+    /** Ask to remove each library the Libraries screen closes for it, until the caller stops. */
+    suspend fun askRequested() {
+        for (library in removalAsks) removals.askToRemove(library)
     }
 
     /** Read the libraries on this device. */

@@ -43,6 +43,7 @@ import fm.bae.app.ui.components.ScreenFailureNotice
 import fm.bae.app.ui.components.SnackbarLift
 import fm.bae.app.ui.library.LibraryScreen
 import fm.bae.app.ui.onboarding.OnboardingScreen
+import fm.bae.app.ui.onboarding.RemovalAsks
 import fm.bae.app.ui.onboarding.RestoreOver
 import fm.bae.app.ui.onboarding.WelcomeLibraryActions
 import fm.bae.app.ui.playback.CastCodeDialog
@@ -158,10 +159,9 @@ private fun AppScreenRouter(
             InProgressScreen(current)
         }
 
-        is AppScreen.Onboarding -> {
+        AppScreen.Onboarding -> {
             OnboardingScreen(
                 oauthProvidersError = oauthProvidersError,
-                askToRemove = current.askToRemove,
                 onBootstrapped = { result ->
                     scope.launch { AppSessionHolder.openBootstrapped(context, result, notice = null, onScreen) }
                 },
@@ -337,7 +337,10 @@ private fun sessionActions(
     },
     restoreFromCode = { scope.launch { AppSessionHolder.presentDeviceRestore(context, onScreen) } },
     leaveLibrary = { askToRemove ->
-        scope.launch { AppSessionHolder.closeForLibraries(context, onScreen, askToRemove) }
+        scope.launch {
+            AppSessionHolder.closeForLibraries(context, onScreen)
+            askToRemove?.let(RemovalAsks::ask)
+        }
     },
     reloadLibraries = { scope.launch { AppSessionHolder.reloadLibraries(context) } },
 )
