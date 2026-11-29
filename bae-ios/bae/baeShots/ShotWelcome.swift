@@ -37,13 +37,13 @@ final class ShotWelcome {
         savedCodes: [BridgeSavedRestoreEntry] = [],
         unreadableInstallation: String? = nil,
         unsent: Result<Bool, BridgeError> = .success(false),
-        standing: BridgeLibraryStanding = BoardWelcome.standing(unsent: false)
+        standing: BridgeLibraryStanding? = nil
     ) {
         self.libraries = libraries
         self.savedCodes = savedCodes
         self.unreadableInstallation = unreadableInstallation
         self.unsent = unsent
-        self.standing = standing
+        self.standing = standing ?? BoardWelcome.standing(unsent: false)
     }
 
     /// The reads the welcome's first screen makes as it shows: its two lists,

@@ -52,7 +52,7 @@ extension ShotScene {
     private static func home(
         _ id: String,
         _ state: WelcomeLibraries,
-        taps: String? = nil
+        taps: ShotTaps = []
     ) -> ShotScene {
         ShotScene(id: id, frame: .component, taps: taps) {
             try ShotStage(

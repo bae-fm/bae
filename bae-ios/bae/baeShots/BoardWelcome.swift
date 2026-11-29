@@ -48,6 +48,7 @@ enum BoardWelcome {
     /// How Home music stands in its details: in sync, or holding changes
     /// this iPhone hasn't uploaded, and last synced two hours before the
     /// shots' clock.
+    @MainActor
     static func standing(unsent: Bool) -> BridgeLibraryStanding {
         BridgeLibraryStanding(
             state: unsent
