@@ -58,8 +58,8 @@ private struct IosButtonStyle: ButtonStyle {
     @Environment(\.accentChoice)
     private var accent
 
-    /// A capsule's least height, as UIKit's medium capsule button draws it.
-    private static let capsuleHeight: CGFloat = 34
+    /// A button's least height, as UIKit's medium button draws it.
+    private static let height: CGFloat = 34
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -83,9 +83,8 @@ private struct IosButtonStyle: ButtonStyle {
         kind == .plain && !isLarge ? .body : .heading
     }
 
-    private var minHeight: CGFloat? {
-        if isLarge { return ThemeSize.field }
-        return kind == .plain ? nil : Self.capsuleHeight
+    private var minHeight: CGFloat {
+        isLarge ? ThemeSize.field : Self.height
     }
 
     private var words: AnyShapeStyle {
