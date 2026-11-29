@@ -111,22 +111,31 @@ private struct LibraryMoreMenu: View {
 }
 
 /// The person's picture at the end of the library screen's bar, or their
-/// initials while they have none; nothing until the library reads who they
-/// are.
+/// initials while they have none, which opens the person's menu: History.
+/// Nothing until the library reads who they are.
 private struct PersonPictureContainer: View {
     @Environment(MembershipStore.self)
     private var membership
+    @Environment(\.openLibraryRoute)
+    private var open
 
     /// The picture's side, as the board draws it.
     private static var side: CGFloat { 32 }
 
     var body: some View {
         if let profile = membership.selfProfile {
-            Avatar(profile: profile, size: Self.side)
-                .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: profile.name))
-                .accessibilityAddTraits(.isImage)
+            Menu {
+                Button("History") {
+                    open(.history)
+                }
+            } label: {
+                Avatar(profile: profile, size: Self.side)
+                    .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
+                    .contentShape(.rect)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: profile.name))
         }
     }
 }

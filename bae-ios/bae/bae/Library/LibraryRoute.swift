@@ -7,6 +7,7 @@ enum LibraryRoute: Hashable {
     case composer(id: String)
     case work(id: String)
     case libraries
+    case history
 }
 
 extension EnvironmentValues {

@@ -52,6 +52,7 @@ struct LibraryOpenScreen: View {
         case .composer(let id): ComposerPageContainer(composerId: id, back: back)
         case .work(let id): WorkPageContainer(workId: id, back: back)
         case .libraries: LibrariesScreenContainer(back: back)
+        case .history: IosHistory(back: back)
         }
     }
 

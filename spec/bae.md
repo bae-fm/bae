@@ -113,7 +113,7 @@ iPhone and shows the library screen, as the Android app does: the Albums,
 Artists and Composers views, the artist, composer, work and album pages,
 the Libraries screen, the mini player and Activity, with errors in alerts.
 The mini player's track opens the full player, which opens the queue and
-the Play on sheet. The lock screen and
+the Play on sheet, and the person's menu opens History. The lock screen and
 Control Center show the playing track and play, pause, skip and seek it, as
 Android's media session does. A pushed screen closes with a swipe from the screen's leading edge. When
 the iPhone has no library that opens, the launch screen shows the step that
@@ -3621,10 +3621,11 @@ nowhere else: no page in Settings lists them. *History*, from the person's
 menu, lists the plays this device holds together, newest first, each with when
 it was played and whose it is, under the day they were played, and shows
 everyone's plays or one person's. On a Mac, History is a tab in the pane
-that also holds Queue and Playlists. Both apps show the selected filter,
+that also holds Queue and Playlists; on Android and iOS it is a screen of its
+own, with Back. Every app shows the selected filter,
 *Everyone* or the person's name. The menu lists *Everyone* first, then this
-device's person and the other people by name. On a Mac, each play shows its
-time, cover, track title, artist and listener. With no plays to show, History
+device's person and the other people by name. Each play shows its time,
+cover, track title, artist and listener. With no plays to show, History
 says *No plays yet*, or *No plays from* and the person's name if the filter
 names one person. The filter remains available when there are no plays.
 

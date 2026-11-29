@@ -10,10 +10,6 @@ struct IosListHeading: View {
     private let isLead: Bool
     private let isQuiet: Bool
 
-    /// The width of the column that leads a library row, which a `lead`
-    /// heading sets its words after.
-    private static let leadColumn: CGFloat = 56
-
     init(_ title: Text, lead: Bool = false, quiet: Bool = false) {
         self.title = title
         self.isLead = lead
@@ -35,7 +31,7 @@ struct IosListHeading: View {
 
     private var leading: CGFloat {
         isLead
-            ? ThemeSpace.edge + Self.leadColumn + ThemeSpace.group
+            ? ThemeSpace.edge + IosLibraryRow.leadColumn + ThemeSpace.group
             : ThemeSpace.edge
     }
 }

@@ -1,0 +1,23 @@
+import XCTest
+
+final class HistoryScreenTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testThePersonsMenuOpensAnEmptyHistory() throws {
+        let app = try launchApp()
+        let picture = app.buttons["UI Test"]
+        XCTAssertTrue(picture.waitForExistence(timeout: 30))
+        picture.tap()
+        app.buttons["History"].tap()
+        XCTAssertTrue(app.staticTexts["No plays yet"].waitForExistence(timeout: 30))
+
+        let whose = app.buttons["Everyone"]
+        XCTAssertTrue(whose.waitForExistence(timeout: 30))
+        whose.tap()
+        XCTAssertTrue(app.buttons["UI Test"].waitForExistence(timeout: 30))
+        XCTAssertEqual(app.buttons.matching(identifier: "Everyone").count, 2)
+    }
+}
