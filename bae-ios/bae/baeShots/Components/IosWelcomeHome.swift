@@ -5,8 +5,8 @@ import SwiftUI
 extension ShotScene {
     /// `IosWelcomeHome` on a screen of its own, under the status bar: over
     /// the preview's libraries, as each of their states lists them; over
-    /// them and a slot; and on an iPhone with no library. The open menu's
-    /// row needs a tap, which no scene makes.
+    /// them and a slot; on an iPhone with no library; and with Home music's
+    /// menu open, which the scene taps its More button to show.
     static let iosWelcomeHomeScenes: [ShotScene] = [
         home("ios.component.welcome-home.libraries", .resting),
         ShotScene(id: "ios.component.welcome-home.empty", frame: .component) {
@@ -32,6 +32,11 @@ extension ShotScene {
         home("ios.component.welcome-home.removing", .removing),
         home("ios.component.welcome-home.unreadable", .unreadable),
         home("ios.component.welcome-home.damaged-join", .damagedJoin),
+        home(
+            "ios.component.welcome-home.menu-open",
+            .resting,
+            taps: "Options for Home music"
+        ),
     ]
 
     /// The states the preview lists the libraries in: at rest; while Home
@@ -44,8 +49,12 @@ extension ShotScene {
         case damagedJoin
     }
 
-    private static func home(_ id: String, _ state: WelcomeLibraries) -> ShotScene {
-        ShotScene(id: id, frame: .component) {
+    private static func home(
+        _ id: String,
+        _ state: WelcomeLibraries,
+        taps: String? = nil
+    ) -> ShotScene {
+        ShotScene(id: id, frame: .component, taps: taps) {
             try ShotStage(
                 underStatusBar: IosScreen {
                     IosWelcomeHome {
@@ -71,11 +80,16 @@ extension ShotScene {
                 }
                 else {
                     IosRow(Text("Home music"), press: .runs {}) {
-                        IosMoreMenu { Button("Remove…") {} }
+                        IosMoreMenu(label: Text("Options for Home music")) {
+                            Button("Details…") {}
+                            Button("Remove…") {}
+                        }
                     }
                 }
                 IosRow(Text("Odile’s records"), press: .runs {}, off: removing) {
-                    IosMoreMenu { Button("Remove…") {} }
+                    IosMoreMenu(label: Text("Options for Odile’s records")) {
+                        Button("Remove…") {}
+                    }
                 }
                 if state == .damagedJoin {
                     IosRow(

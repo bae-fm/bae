@@ -3,16 +3,29 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// `IosMoreMenu`, closed, at the end of a row.
+    /// `IosMoreMenu` at the end of a row, closed, and open on its items,
+    /// which the scene taps it to show. The off row has no scene: the
+    /// button takes no `off`.
     static let iosMoreMenuScenes: [ShotScene] = [
         component("ios.component.more-menu.closed") {
-            IosList {
-                IosRow(Text("Home music"), press: .runs {}) {
-                    IosMoreMenu {
-                        Button("Details") {}
-                    }
+            menuRow()
+        },
+        ShotScene(id: "ios.component.more-menu.open", frame: .component, taps: "More") {
+            ShotStage(menuRow())
+        },
+    ]
+
+    /// Home music's row, ending in the preview's More menu.
+    private static func menuRow() -> some View {
+        IosList {
+            IosRow(Text("Home music"), press: .runs {}) {
+                IosMoreMenu {
+                    Button("Details") {}
+                    Button("Copy invite") {}
+                    Divider()
+                    Button("Remove from this iPhone") {}
                 }
             }
         }
-    ]
+    }
 }
