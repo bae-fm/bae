@@ -8,9 +8,9 @@ extension ShotScene {
     /// iPhone's libraries and the questions and failures over it, the
     /// screens of opening, resetting and removing, and the flows a code
     /// starts. A scene of a board that a tap opens, such as a row's More
-    /// menu or the Add library sheet, names the element it taps; a board
-    /// that only a second tap opens, such as a library's details or a
-    /// question a menu's item asks, has no scene.
+    /// menu or the Add library sheet, names the element it taps, and a
+    /// scene of a board behind a menu's item, such as a library's details,
+    /// names the menu and then the item.
     static let welcomeScenes: [ShotScene] = [
         ShotScene(id: "ios.welcome.libraries") {
             ShotWelcome().firstScreen()
@@ -20,6 +20,18 @@ extension ShotScene {
         },
         ShotScene(id: "ios.welcome.library-menu", taps: "Options for Home music") {
             ShotWelcome().firstScreen()
+        },
+        ShotScene(
+            id: "ios.welcome.library-details",
+            taps: ["Options for Home music", "Details…"]
+        ) {
+            ShotWelcome().firstScreen()
+        },
+        ShotScene(
+            id: "ios.welcome.library-details.unsent-changes",
+            taps: ["Options for Home music", "Details…"]
+        ) {
+            ShotWelcome(standing: BoardWelcome.standing(unsent: true)).firstScreen()
         },
         ShotScene(id: "ios.welcome.libraries.none") {
             ShotWelcome(libraries: []).firstScreen()
@@ -37,6 +49,9 @@ extension ShotScene {
                 .firstScreen()
         },
         ShotScene(id: "ios.welcome.libraries.saved-codes") {
+            ShotWelcome(savedCodes: BoardWelcome.savedCodes).firstScreen()
+        },
+        ShotScene(id: "ios.welcome.saved-code.delete", taps: ["Options for Garden", "Delete…"]) {
             ShotWelcome(savedCodes: BoardWelcome.savedCodes).firstScreen()
         },
         ShotScene(id: "ios.welcome.remove") {

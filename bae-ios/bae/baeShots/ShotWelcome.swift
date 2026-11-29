@@ -5,7 +5,8 @@ import SwiftUI
 
 /// This iPhone as a welcome scene stages it: the libraries it lists, the
 /// restore codes saved in iCloud Keychain, an unfinished join it can't read,
-/// and what counting a library's unsent changes answers. It serves the reads
+/// what counting a library's unsent changes answers, and how a library
+/// stands when its details read it. It serves the reads
 /// the welcome makes as it shows, counted as they are answered, and starts
 /// no restore, join or removal of its own. A scene builds its screen with
 /// `stage`, which is ready once the reads it names have been answered.
@@ -24,6 +25,8 @@ final class ShotWelcome {
     /// What counting a library's unsent changes answers before removing it:
     /// whether it holds some, or why the count failed.
     let unsent: Result<Bool, BridgeError>
+    /// How a library stands when its details read it.
+    let standing: BridgeLibraryStanding
 
     private(set) lazy var setup = makeSetup()
     private(set) lazy var removals = makeRemovals(removingAt: nil)
@@ -33,12 +36,14 @@ final class ShotWelcome {
         libraries: [BridgeLibrary] = BoardWelcome.libraries,
         savedCodes: [BridgeSavedRestoreEntry] = [],
         unreadableInstallation: String? = nil,
-        unsent: Result<Bool, BridgeError> = .success(false)
+        unsent: Result<Bool, BridgeError> = .success(false),
+        standing: BridgeLibraryStanding = BoardWelcome.standing(unsent: false)
     ) {
         self.libraries = libraries
         self.savedCodes = savedCodes
         self.unreadableInstallation = unreadableInstallation
         self.unsent = unsent
+        self.standing = standing
     }
 
     /// The reads the welcome's first screen makes as it shows: its two lists,
@@ -147,7 +152,7 @@ final class ShotWelcome {
                 await answer()
                 return libraries
             },
-            libraryStanding: { _ in throw UnservedRead() },
+            libraryStanding: { [standing] _ in standing },
             createLibrary: { _, _ in throw UnservedRead() },
             savedRestoreCodes: { [self] in
                 await answer()

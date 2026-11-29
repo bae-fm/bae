@@ -5,16 +5,19 @@ import Foundation
 /// saved in iCloud Keychain, the invite a join reads, and the steps of the
 /// calls the welcome runs.
 enum BoardWelcome {
-    /// Home music, kept in the person's Dropbox.
+    /// Home music, kept in the Music folder of the person's Dropbox.
     static let homeMusic = BridgeLibrary(
         id: "home",
         name: "Home music",
         path: "/libraries/home",
         state: .openable(
             storage: .dropbox(
-                location: .appFolder,
-                accountLabel: "name@example.com",
-                folderLabel: nil
+                location: .sharedFolder(namespaceId: "8812345"),
+                accountLabel: "mara.quill@example.com",
+                folderLabel: BridgeFolderLabel(
+                    name: "Music",
+                    webUrl: "https://www.dropbox.com/home/Music"
+                )
             )
         ),
         isActive: false
@@ -41,6 +44,28 @@ enum BoardWelcome {
         state: .nameUnreadable,
         isActive: false
     )
+
+    /// How Home music stands in its details: in sync, or holding changes
+    /// this iPhone hasn't uploaded, and last synced two hours before the
+    /// shots' clock.
+    static func standing(unsent: Bool) -> BridgeLibraryStanding {
+        BridgeLibraryStanding(
+            state: unsent
+                ? .unsentChanges
+                : .sync(
+                    shown: BridgeSyncShown(
+                        status: .synced,
+                        statusKey: "core.sync.synced",
+                        shortStatusKey: "core.sync.synced",
+                        tone: .success,
+                        cause: nil,
+                        fix: nil,
+                        lastSynced: nil
+                    )
+                ),
+            lastSynced: BaeShotLook.clock.addingTimeInterval(-2 * 60 * 60)
+        )
+    }
 
     /// The library whose reset from cloud a board asks to confirm: preparing
     /// a reset reads its id as a store id, which is a UUID.
