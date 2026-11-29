@@ -1,9 +1,7 @@
-import BaeKit
-
 extension BaeLogger {
     /// Logs and reports a bug, and gives its caller the diagnostic to present.
     @discardableResult
-    func reportBug(
+    public func reportBug(
         operation: String,
         detail: String,
         to reporter: any BridgeBugReporter

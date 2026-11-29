@@ -1,4 +1,3 @@
-import BaeKit
 import CoreGraphics
 import Foundation
 import OSLog
@@ -7,24 +6,36 @@ private let logger = Logger.bae("PictureTiles")
 
 /// One tile of a picture: column `x` and row `y` of level `level`, 0 being
 /// the picture's own size.
-struct PictureTileKey: Hashable, Sendable {
-    let level: Int
-    let x: Int
-    let y: Int
+public struct PictureTileKey: Hashable, Sendable {
+    public let level: Int
+    public let x: Int
+    public let y: Int
+
+    public init(level: Int, x: Int, y: Int) {
+        self.level = level
+        self.x = x
+        self.y = y
+    }
 }
 
 /// Where a picture's tiles fall on a view that shows the whole picture
 /// `size` points large, before any zoom, over the copy fitted to it,
 /// `copyPixels` wide.
-struct PictureTileGrid: Equatable {
-    let tiles: BridgePictureTiles
-    let size: CGSize
-    let copyPixels: Int
+public struct PictureTileGrid: Equatable {
+    public let tiles: BridgePictureTiles
+    public let size: CGSize
+    public let copyPixels: Int
+
+    public init(tiles: BridgePictureTiles, size: CGSize, copyPixels: Int) {
+        self.tiles = tiles
+        self.size = size
+        self.copyPixels = copyPixels
+    }
 
     /// The level a view draws at `scale` pixels per point: the smallest one
     /// with a pixel for each pixel drawn, or the picture's own size when
     /// none has.
-    func level(forScale scale: CGFloat) -> Int {
+    public func level(forScale scale: CGFloat) -> Int {
         let needed = size.width * scale
         var chosen = 0
         for (index, level) in tiles.levels.enumerated()
@@ -36,7 +47,7 @@ struct PictureTileGrid: Equatable {
 
     /// The levels finer than the fitted copy, coarsest first: the ones whose
     /// tiles show more than the copy does.
-    var drawnLevels: [Int] {
+    public var drawnLevels: [Int] {
         tiles.levels.indices.reversed()
             .filter {
                 Int(tiles.levels[$0].width) > copyPixels
@@ -44,7 +55,7 @@ struct PictureTileGrid: Equatable {
     }
 
     /// The area `key` covers, in the view's points.
-    func rect(of key: PictureTileKey) -> CGRect {
+    public func rect(of key: PictureTileKey) -> CGRect {
         let level = tiles.levels[key.level]
         let edge = Int(tiles.tileEdge)
         let left = key.x * edge
@@ -62,7 +73,7 @@ struct PictureTileGrid: Equatable {
     }
 
     /// The tiles of `level` that `rect`, in the view's points, touches.
-    func keys(level index: Int, in rect: CGRect) -> [PictureTileKey] {
+    public func keys(level index: Int, in rect: CGRect) -> [PictureTileKey] {
         let level = tiles.levels[index]
         let area = rect.intersection(CGRect(origin: .zero, size: size))
         guard !area.isNull, !area.isEmpty else { return [] }
@@ -94,7 +105,7 @@ struct PictureTileGrid: Equatable {
 /// for them, and the decoded tiles the viewer draws, a few screens' worth,
 /// fetched as they come on screen. Drawing threads read it, so a lock
 /// guards its state.
-final class PictureTileSource: @unchecked Sendable {
+public final class PictureTileSource: @unchecked Sendable {
     /// What the decoded tiles take in memory at most: about four screens of
     /// a large display.
     private static let tileByteBudget = 64 * 1024 * 1024
@@ -118,14 +129,14 @@ final class PictureTileSource: @unchecked Sendable {
 
     private let lock = NSLock()
     private var levels: BridgePictureTiles?
-    private(set) var levelsRead: Task<Void, Never>?
+    public private(set) var levelsRead: Task<Void, Never>?
     private var reads: [PictureTileKey: TileRead] = [:]
     /// Whether the picture's levels or a tile failed, which the viewer shows
     /// and asks again by making a source of its own.
     private var hasFailed = false
     private let decoded = NSCache<NSString, CGImage>()
 
-    init(
+    public init(
         picture: BridgeCoverImageSource,
         images: ImageStore,
         bugReporter: any BridgeBugReporter,
@@ -146,13 +157,13 @@ final class PictureTileSource: @unchecked Sendable {
     }
 
     /// Whether tiles are on their way.
-    var isReading: Bool {
+    public var isReading: Bool {
         lock.withLock { levelsRead != nil || !reads.isEmpty }
     }
 
     /// Ask core for the picture's levels, which cuts its tiles the first
     /// time: once, and not again after a failure.
-    func readLevels() {
+    public func readLevels() {
         lock.withLock {
             guard levels == nil, levelsRead == nil, !hasFailed else { return }
             levelsRead = Task { [self] in
@@ -181,13 +192,13 @@ final class PictureTileSource: @unchecked Sendable {
     }
 
     /// The tile `key`, once it arrived and while memory keeps it.
-    func tile(_ key: PictureTileKey) -> CGImage? {
+    public func tile(_ key: PictureTileKey) -> CGImage? {
         decoded.object(forKey: Self.name(key))
     }
 
     /// Fetch the tile `key` unless it is here or on its way, or a failure
     /// stopped the reads.
-    func request(_ key: PictureTileKey) {
+    public func request(_ key: PictureTileKey) {
         if tile(key) != nil { return }
         lock.withLock {
             guard reads[key] == nil, !hasFailed else { return }
@@ -201,7 +212,7 @@ final class PictureTileSource: @unchecked Sendable {
 
     /// Keep fetching only the tiles in `wanted`, and fetch those of them
     /// that are missing: the viewer moved, so the rest no longer show.
-    func keepOnly(_ wanted: Set<PictureTileKey>) {
+    public func keepOnly(_ wanted: Set<PictureTileKey>) {
         lock.withLock {
             for (key, read) in reads where !wanted.contains(key) {
                 read.task?.cancel()
@@ -215,7 +226,7 @@ final class PictureTileSource: @unchecked Sendable {
 
     /// The viewer closed: stop every read, which stops core's cut when no
     /// other viewer wants the picture.
-    func close() {
+    public func close() {
         lock.withLock {
             levelsRead?.cancel()
             levelsRead = nil
@@ -296,7 +307,7 @@ extension PictureTileSource {
     /// shows the best one here, and those of the level `scale` needs last.
     /// Asks for that level's missing tiles when `requesting`. Draws nothing
     /// where the fitted copy shows as much.
-    func draw(
+    public func draw(
         _ grid: PictureTileGrid,
         in context: CGContext,
         rect: CGRect,
@@ -319,7 +330,7 @@ extension PictureTileSource {
 
 /// Draw `image` upright into `rect` of `context`, whose space runs down from
 /// the top left.
-func drawUpright(_ image: CGImage, in rect: CGRect, context: CGContext) {
+public func drawUpright(_ image: CGImage, in rect: CGRect, context: CGContext) {
     context.saveGState()
     context.translateBy(x: 0, y: rect.minY + rect.maxY)
     context.scaleBy(x: 1, y: -1)

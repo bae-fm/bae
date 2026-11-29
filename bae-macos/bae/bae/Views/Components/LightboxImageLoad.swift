@@ -138,48 +138,6 @@ final class LightboxImageLoad {
     }
 }
 
-/// Why the lightbox's picture did not load or zoom: what core said, if it
-/// said anything to show, and whether trying again can get past it.
-struct LightboxFailure: Equatable {
-    let error: DisplayError?
-    let offersRetry: Bool
-
-    /// Why `operation` failed with `error`: a failure core reported, whose
-    /// error says whether trying again can help, or else a bug in the app,
-    /// which goes to `bugReporter` and offers no Retry.
-    init(
-        of error: any Error,
-        operation: String,
-        bugReporter: any BridgeBugReporter
-    ) {
-        guard error is BridgeError else {
-            logger.reportBug(
-                operation: operation,
-                detail: String(reflecting: error),
-                to: bugReporter
-            )
-            self = .bug
-            return
-        }
-        let shown = DisplayError(error)
-        self.error = shown
-        offersRetry = shown?.offersRetry ?? false
-    }
-
-    private init(offersRetry: Bool) {
-        error = nil
-        self.offersRetry = offersRetry
-    }
-
-    /// The store found no bytes for the image, which another read may find.
-    static let noBytes = LightboxFailure(offersRetry: true)
-    /// The bytes are not an image this Mac decodes: reading them again gets
-    /// the same bytes.
-    static let undecodable = LightboxFailure(offersRetry: false)
-    /// A bug in the viewer, which goes to the bug report.
-    static let bug = LightboxFailure(offersRetry: false)
-}
-
 extension LightboxImageLoad {
     /// How the load of `image` stands: loading while the load holds another
     /// image's phase, as it does until the load of this one starts.

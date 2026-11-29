@@ -3,10 +3,12 @@ import Observation
 /// A heart choice that the view shows until the library finishes writing it.
 @MainActor
 @Observable
-final class PendingHeart {
-    private(set) var choice: Bool?
+public final class PendingHeart {
+    public private(set) var choice: Bool?
 
-    func choose(
+    public init() {}
+
+    public func choose(
         _ hearted: Bool,
         write: @escaping (Bool) async -> Void
     ) {
