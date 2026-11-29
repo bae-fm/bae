@@ -15,9 +15,10 @@ enum IosCastRowEnd {
     /// In the Play on sheet: a tap on a receiver plays on it, and the one
     /// playing ends in Disconnect.
     case picker(onPlay: () -> Void, onDisconnect: () -> Void)
-    /// In the Playback settings: every row ends in More, whose menu holds
-    /// Details… and, on the one playing, Disconnect.
-    case menu(onDetails: () -> Void, onDisconnect: () -> Void)
+    /// In the Playback settings: a tap on a receiver plays on it, and every
+    /// row ends in More, whose menu holds Details… and, on the one playing,
+    /// Disconnect.
+    case menu(onPlay: () -> Void, onDetails: () -> Void, onDisconnect: () -> Void)
 }
 
 /// A receiver, in the Play on sheet and the Playback settings: its kind's
@@ -92,7 +93,7 @@ struct IosCastRow: View {
             \.iosListTextStart,
             ThemeSpace.edge + ThemeSize.lead + ThemeSpace.group
         )
-        if case .picker(let onPlay, _) = end, !isActive {
+        if !isActive {
             Button(action: onPlay) { content }
                 .buttonStyle(.plain)
         }
@@ -108,13 +109,20 @@ struct IosCastRow: View {
             if isActive {
                 IosButton(Text("Disconnect"), kind: .plain, action: onDisconnect)
             }
-        case .menu(let onDetails, let onDisconnect):
+        case .menu(_, let onDetails, let onDisconnect):
             IosMoreMenu {
                 Button("Details…", action: onDetails)
                 if isActive {
                     Button("Disconnect", action: onDisconnect)
                 }
             }
+        }
+    }
+
+    /// What a tap on a receiver not playing does: play on it.
+    private var onPlay: () -> Void {
+        switch end {
+        case .picker(let onPlay, _), .menu(let onPlay, _, _): onPlay
         }
     }
 
