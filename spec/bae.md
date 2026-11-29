@@ -5574,6 +5574,9 @@ seek bar, then Play on, Queue, Mute and Volume when those controls are present.
 VoiceOver reads Volume as a slider.
 In the queue's now-playing card, VoiceOver reads Now playing, the title and
 the artist, then Play or Pause, then the position strip.
+On iOS and Android, screen readers read the mini player's track as *Now
+playing, <title> by <artist>*, or its title alone when no artist is
+credited, then Play or Pause, then Next.
 On a Mac, the seek bar shows which ranges of the current track its file's
 buffer holds. bae maps each buffered byte range to the track's timeline using
 its first and last bytes and its scrub points (§3.7), and spreads the bytes
