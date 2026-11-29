@@ -280,6 +280,12 @@ public final class BootstrapCodeForm {
         if ready { start() }
     }
 
+    /// The person chose Continue on the code they typed: go on with it as
+    /// `acceptCode` does.
+    public func continueWithTypedCode() {
+        acceptCode(codeInput)
+    }
+
     /// The person typed or pasted `text` into the code field: it shows in
     /// groups of four, and what the last reading made of the old text is
     /// dropped.

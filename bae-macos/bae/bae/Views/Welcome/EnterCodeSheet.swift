@@ -51,7 +51,7 @@ struct EnterCodeSheet: View {
                 }
                 else {
                     MacButton("Continue", kind: .primary) {
-                        form.acceptCode(form.codeInput)
+                        form.continueWithTypedCode()
                     }
                     .keyboardShortcut(.defaultAction)
                     .disabled(isEmpty)

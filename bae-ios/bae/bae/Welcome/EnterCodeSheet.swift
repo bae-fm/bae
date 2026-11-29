@@ -65,7 +65,7 @@ struct EnterCodeSheet: View {
             return .action(Text("Join"), off: false) { form.start() }
         }
         return .action(Text("Continue"), off: isEmpty || form.isRunning) {
-            form.acceptCode(form.codeInput)
+            form.continueWithTypedCode()
         }
     }
 }
