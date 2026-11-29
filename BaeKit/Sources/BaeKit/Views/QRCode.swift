@@ -1,4 +1,3 @@
-import BaeKit
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 import os.log
@@ -15,18 +14,22 @@ private let logger = Logger.bae("QRCode")
 /// and is drawn 360 points wide; a short pairing code stays small. A caller
 /// never gives a side, because a side chosen for one payload is too small for
 /// a larger one.
-struct QRCode: View {
+public struct QRCode: View {
     let text: String
+
+    public init(text: String) {
+        self.text = text
+    }
 
     /// The smallest a module is drawn, in points: the 360 points a version 20
     /// code (105 modules with its quiet zone) was measured to need for a phone
     /// camera to resolve it from 25 to 30 cm.
-    static let minimumModuleSide: CGFloat = 360 / 105
+    public static let minimumModuleSide: CGFloat = 360 / 105
 
     @Environment(\.displayScale)
     private var displayScale
 
-    var body: some View {
+    public var body: some View {
         if let modules = Self.modules(for: text) {
             // Each module is a rectangle on the device's pixel grid, so its
             // edges stay sharp however a screenshot or the display resamples
@@ -83,12 +86,12 @@ struct QRCode: View {
 
     /// A code's modules, one flag for each, quiet zone included: a square
     /// `side` modules wide, row by row from the top.
-    struct Modules {
-        let side: Int
-        let isDark: [Bool]
+    public struct Modules {
+        public let side: Int
+        public let isDark: [Bool]
     }
 
-    static func modules(for text: String) -> Modules? {
+    public static func modules(for text: String) -> Modules? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
         filter.correctionLevel = "L"

@@ -1,0 +1,525 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "bae restore code" : {
+      "comment" : "The printed restore code: the title at the top of the page.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رمز استعادة bae"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Код за възстановяване на bae"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kód pro obnovení bae"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-gendannelseskode"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-Wiederherstellungscode"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κωδικός επαναφοράς bae"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae restore code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código de restauración de bae"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-palautuskoodi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code de restauration bae"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "קוד השחזור של bae"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kod za vraćanje"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae visszaállítási kód"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice di ripristino di bae"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 復元コード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 복원 코드"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-gjenopprettingskode"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-herstelcode"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kod przywracania bae"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código de restauração do bae"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código de restauração do bae"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cod de restaurare bae"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kód na obnovenie bae"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae-återställningskod"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae geri yükleme kodu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Код відновлення bae"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 恢复码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 還原碼"
+          }
+        }
+      }
+    },
+    "If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private." : {
+      "comment" : "The printed restore code: how to use the page and keep it.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا فقدت جميع أجهزتك، فافتح bae على جهاز جديد واختر مسح رمز لمسح هذا الرمز، أو إدخال رمز لكتابته. يمكن لأي شخص يملك هذه الصفحة وصولًا إلى سحابتك أن يفتح مكتبتك، فاحتفظ بها في مكان خاص."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ако загубите всичките си устройства, отворете bae на ново устройство и изберете Сканиране на код, за да сканирате това, или Въвеждане на код, за да въведете кода. Всеки, който има тази страница и достъп до облака ви, може да отвори библиотеката ви: пазете я на скрито място."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokud přijdete o všechna zařízení, otevřete bae na novém zařízení a zvolte Naskenovat kód pro naskenování tohoto kódu nebo Zadat kód pro jeho opsání. Kdokoli, kdo má tuto stránku a přístup k vašemu cloudu, může otevřít vaši knihovnu: uschovejte ji na soukromém místě."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvis du mister alle dine enheder, skal du åbne bae på en ny enhed og vælge Scan en kode for at scanne dette eller Indtast en kode for at skrive koden. Alle, der har denne side og adgang til din sky, kan åbne dit bibliotek: opbevar den et privat sted."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du alle deine Geräte verlierst, öffne bae auf einem neuen Gerät und wähle Code scannen, um diesen Code zu scannen, oder Code eingeben, um ihn einzutippen. Jeder, der diese Seite und Zugriff auf deine Cloud hat, kann deine Bibliothek öffnen: Bewahre sie an einem privaten Ort auf."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αν χάσετε όλες τις συσκευές σας, ανοίξτε το bae σε μια νέα συσκευή και επιλέξτε Σάρωση κωδικού για να σαρώσετε αυτό ή Εισαγωγή κωδικού για να πληκτρολογήσετε τον κωδικό. Όποιος έχει αυτή τη σελίδα και πρόσβαση στο cloud σας μπορεί να ανοίξει τη βιβλιοθήκη σας: φυλάξτε τη σε ιδιωτικό μέρος."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you lose all your devices, open bae on a new one and choose Scan code to scan this, or Enter code to type the code. Anyone who has this page and access to your cloud can open your library: keep it somewhere private."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si pierdes todos tus dispositivos, abre bae en uno nuevo y elige Escanear un código para escanear esto o Introducir un código para escribir el código. Cualquiera que tenga esta página y acceso a tu nube puede abrir tu biblioteca: guárdala en un lugar privado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jos menetät kaikki laitteesi, avaa bae uudella laitteella ja valitse Skannaa koodi skannataksesi tämän tai Syötä koodi kirjoittaaksesi koodin. Jokainen, jolla on tämä sivu ja pääsy pilveesi, voi avata kirjastosi: säilytä sitä yksityisessä paikassa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous perdez tous vos appareils, ouvrez bae sur un nouvel appareil et choisissez Scanner un code pour scanner ceci, ou Saisir un code pour saisir le code. Toute personne qui a cette page et l’accès à votre cloud peut ouvrir votre bibliothèque : gardez-la en lieu sûr."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אם איבדת את כל המכשירים שלך, פתח את bae במכשיר חדש ובחר בסריקת קוד כדי לסרוק את הקוד הזה, או בהזנת קוד כדי להקליד אותו. כל מי שיש לו את הדף הזה וגישה לענן שלך יכול לפתוח את הספרייה שלך: שמור אותו במקום פרטי."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ako izgubite sve svoje uređaje, otvorite bae na novom uređaju i odaberite Skeniraj kod za skeniranje ovoga ili Unesi kod za upis koda. Tko god ima ovu stranicu i pristup vašem oblaku može otvoriti vašu fonoteku: čuvajte je na privatnom mjestu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha elveszíted az összes eszközödet, nyisd meg a bae-et egy újon, és válaszd a Kód beolvasása lehetőséget ennek beolvasásához, vagy a Kód megadása lehetőséget a kód beírásához. Bárki, aki birtokolja ezt az oldalt és hozzáfér a felhődhöz, megnyithatja a könyvtáradat: tartsd magánál."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdi tutti i tuoi dispositivi, apri bae su uno nuovo e scegli Scansiona un codice per scansionare questo, o Inserisci un codice per digitare il codice. Chiunque abbia questa pagina e l’accesso al tuo cloud può aprire la tua libreria: conservala in un luogo privato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのデバイスを失ったら、新しいデバイスで bae を開き、これをスキャンするか、コードを入力してください。このページとクラウドへのアクセスがあれば誰でもライブラリを開けます。人目につかない場所に保管してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 기기를 잃어버렸다면, 새 기기에서 bae를 열고 코드 스캔을 선택해 이것을 스캔하거나 코드 입력을 선택해 코드를 입력하세요. 이 페이지와 클라우드 접근 권한이 있는 사람은 누구나 라이브러리를 열 수 있으니 안전한 곳에 보관하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvis du mister alle enhetene dine, åpner du bae på en ny enhet og velger Skann en kode for å skanne dette eller Skriv inn en kode for å skrive inn koden. Alle som har denne siden og tilgang til skyen din, kan åpne biblioteket ditt: oppbevar den på et privat sted."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je al je apparaten kwijtraakt, open je bae op een nieuw apparaat en kies je Code scannen om dit te scannen, of Code invoeren om de code te typen. Iedereen die deze pagina heeft en toegang tot je cloud, kan je bibliotheek openen: bewaar hem op een privéplek."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeśli stracisz wszystkie urządzenia, otwórz bae na nowym urządzeniu i wybierz Zeskanuj kod, żeby to zeskanować, albo Wpisz kod, żeby wpisać kod. Każdy, kto ma tę stronę i dostęp do Twojej chmury, może otworzyć Twoją bibliotekę: przechowuj ją w prywatnym miejscu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você perder todos os seus dispositivos, abra o bae em um novo e escolha Ler um código para ler este código ou Digitar um código para digitá-lo. Qualquer pessoa que tenha esta página e acesso à sua nuvem pode abrir sua biblioteca: guarde-a em um lugar privado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perder todos os seus dispositivos, abra o bae num novo e escolha Ler um código para ler este código ou Introduzir um código para o escrever. Qualquer pessoa que tenha esta página e acesso à sua nuvem pode abrir a sua biblioteca: guarde-a num local privado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dacă pierzi toate dispozitivele, deschide bae pe unul nou și alege Scanează un cod ca să scanezi acest cod sau Introdu un cod ca să-l tastezi. Oricine are această pagină și acces la cloudul tău îți poate deschide biblioteca: păstreaz-o într-un loc privat."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ak prídete o všetky zariadenia, otvorte bae na novom zariadení a vyberte Naskenovať kód na naskenovanie tohto kódu alebo Zadať kód na jeho prepísanie. Ktokoľvek, kto má túto stranu a prístup k vášmu cloudu, môže otvoriť vašu knižnicu: uschovajte ju na súkromnom mieste."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om du förlorar alla dina enheter öppnar du bae på en ny och väljer Skanna en kod för att skanna koden eller Ange en kod för att skriva in den. Alla som har den här sidan och åtkomst till ditt moln kan öppna ditt bibliotek: förvara den privat."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm cihazlarınızı kaybederseniz yeni bir cihazda bae’yi açın ve bunu taramak için Kod tara’yı, kodu yazmak için Kod gir’i seçin. Bu sayfaya ve bulutunuza erişimi olan herkes kitaplığınızı açabilir: özel bir yerde saklayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо ви втратите всі пристрої, відкрийте bae на новому пристрої та виберіть Сканувати код, щоб відсканувати це, або Ввести код, щоб ввести код. Будь-хто, у кого є ця сторінка й доступ до вашої хмари, може відкрити вашу бібліотеку: зберігайте її в приватному місці."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你丢失了所有设备，请在新设备上打开 bae，选择扫描代码来扫描此码，或选择输入代码来输入代码。任何拿到此页面并能访问你云端的人都可以打开你的库，请妥善保管。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果你遺失了所有裝置，請在新裝置上打開 bae，選擇掃描代碼來掃描此碼，或選擇輸入代碼來輸入代碼。任何拿到此頁面並能存取你雲端的人都可以打開你的資料庫，請妥善保管。"
+          }
+        }
+      }
+    },
+    "Printed %@" : {
+      "comment" : "On the printed restore code, the day it was printed",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تمت الطباعة في %@"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отпечатано на %@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytištěno %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udskrevet %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gedruckt am %@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εκτυπώθηκε στις %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Printed %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impreso el %@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tulostettu %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprimé le %@"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הודפס ב-%@"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ispisano %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyomtatva: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stampato il %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリント日: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인쇄일: %@"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrevet ut %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geprint op %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wydrukowano %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impresso em %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impresso em %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imprimat pe %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vytlačené %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utskriven %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazdırılma tarihi: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надруковано %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打印日期：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列印日期：%@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
