@@ -20,8 +20,8 @@
 # `--bundle baeShots` (after the action flag) names the shots' UI test
 # instead, which the `baeShots` scheme builds with the shots host app: the
 # `ios-shots-tests` step compiles it with `--build-only` for a change to the
-# scenes, and `builds app-build --test <Class>` builds and runs a class
-# declared under bae-ios/bae/baeShots through it (`.app-build`'s
+# scenes and for `builds app-build --test <Class>`, which then runs a class
+# declared under bae-ios/bae/baeShots through `--run-only` (`.app-build`'s
 # `test ios:shots` line). The `bae` scheme never builds either.
 #
 # Usage: bae-ios/test.sh [--build-only | --run-only] [--bundle baeUITests|baeShots] [<Type>[/<test>] ...]

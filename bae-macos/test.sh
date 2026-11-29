@@ -29,10 +29,11 @@
 # (the UI tests would, in `setUp`).
 #
 # `--bundle baeShots` (after the action flag) names the tests of the shot
-# scenes' bundle instead: `builds app-build --test <Class>` builds and runs a
-# class declared under bae-macos/bae/baeShots through it (`.app-build`'s
-# `test mac:shots` line), since the `bae` scheme never runs that bundle and the
-# `macos-tests` step never builds it.
+# scenes' bundle instead: `builds app-build --test <Class>` builds that bundle
+# with the `macos-shots-tests` step and runs a class declared under
+# bae-macos/bae/baeShots through `--run-only` (`.app-build`'s `test mac:shots`
+# line), since the `bae` scheme never runs that bundle and the `macos-tests`
+# step never builds it.
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a

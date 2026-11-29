@@ -34,15 +34,19 @@ on bae-bridge/ macos-tests ios-tests android-bridge android
 # that compiled both schemes would take twice as long as one that compiles the
 # app's. An app build compiles the scenes only for a change to them.
 # bae-macos/shots-capture.sh compiles them for a --shots run, and the
-# `test mac:shots` line for a --test run of a scenes' class.
+# `macos-shots-tests` step for a --test run of a scenes' class (the `needs
+# mac:shots` line).
 on bae-macos/bae/baeShots/ macos-shots-tests
 on bae-ios/bae/baeShots/ ios-shots-tests
 # Both capture lanes read the same sample covers.
 on design/system/assets/Artwork/ macos-shots-tests android-bridge android
-# What a --test or --shots run needs built when the branch changes nothing its
-# lane builds.
+# What each test line runs, which a --test run builds first: a test line
+# with no needs line of its own runs what its lane's line builds. A --shots
+# run builds its lane's line when the branch changes nothing its lane builds.
 needs mac macos-tests
+needs mac:shots macos-shots-tests
 needs ios ios-tests
+needs ios:shots ios-shots-tests
 needs android android-bridge android
 # The folders where builds looks for a test class to find its lane.
 sources mac bae-macos BaeKit
@@ -88,7 +92,7 @@ limit android 15m
 limit android-tests 10m
 
 test mac ./bae-macos/test.sh --run-only {class}
-test mac:shots ./bae-macos/test.sh --bundle baeShots {class}
+test mac:shots ./bae-macos/test.sh --run-only --bundle baeShots {class}
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # The UI tests launch the app and drive its windows, baeTests hosts views in
 # windows that a shot display added or removed at the same time moves onto a
@@ -100,5 +104,5 @@ opens-windows mac mac:ui mac:shots
 # component's (design/system/components/IosScreen). CI's runner has it too.
 simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
 test ios ./bae-ios/test.sh --run-only {class}
-test ios:shots ./bae-ios/test.sh --bundle baeShots {class}
+test ios:shots ./bae-ios/test.sh --run-only --bundle baeShots {class}
 test android ./bae-android/test-class.sh {class}
