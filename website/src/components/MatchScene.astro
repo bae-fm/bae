@@ -153,8 +153,8 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   /* The album: no height until it comes in, then it opens under the step line. */
   /* The album's card is as wide as the folder: the scene less the folder's 16px
      indent, less the card's 12px on each side. */
-  .ms-ident{position:relative;flex:none;transform-origin:0 0;align-self:center;width:calc(100% - 40px);height:0;margin-top:0;transition:height .6s cubic-bezier(.2,.8,.25,1),margin-top .6s cubic-bezier(.2,.8,.25,1),transform 1.2s cubic-bezier(.2,.8,.25,1);}
-  .match-scene.ms-scanning .ms-ident,.match-scene.ms-has-card .ms-ident{height:150px;margin-top:12px;}
+  .ms-ident{position:relative;flex:none;transform-origin:0 0;align-self:center;width:calc(100% - 40px);height:0;margin-top:12px;transition:height .6s cubic-bezier(.2,.8,.25,1);}
+  .match-scene.ms-scanning .ms-ident,.match-scene.ms-has-card .ms-ident{height:150px;}
   /* The album opens on an outlined card, 12px outside the cover, that holds its
      cover and title and its release rows. When bae chooses, the other releases
      go and the card closes up under the chosen one; when it finishes, the card
@@ -170,6 +170,8 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   /* From the second step, a skeleton marks where the album will open; the album
      fades in over it. */
   .ms-skel{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transition:opacity .35s;}
+  /* The skeleton's parts keep their sizes while the album's box opens, so they fade in in place. */
+  .ms-skel > *{flex:none;}
   .match-scene.ms-scanning .ms-skel{opacity:1;}
   .match-scene.ms-has-card .ms-skel{opacity:0;}
   /* The album shows in two parts: its cover and title, over the skeleton's, then
