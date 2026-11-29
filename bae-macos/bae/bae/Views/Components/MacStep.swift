@@ -78,7 +78,7 @@ private struct BalancedText: NSViewRepresentable {
             string: text,
             attributes: [
                 .font: role.nsFont,
-                .kern: role.tracking,
+                .kern: role.macOSTracking,
                 .foregroundColor: color,
                 .paragraphStyle: style,
             ]

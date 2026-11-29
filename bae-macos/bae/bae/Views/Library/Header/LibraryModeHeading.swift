@@ -31,7 +31,7 @@ struct LibraryModeHeading: View {
             // and follows the word in either reading direction.
             (Text(uiStore.libraryBrowserMode.displayName)
                 .font(.system(size: size, weight: ThemeText.display.weight))
-                .tracking(between(\.tracking))
+                .tracking(between(\.macOSTracking))
                 + Text(verbatim: " ")
                 + Text(Image(systemName: "chevron.down"))
                 .font(.system(size: chevronSize, weight: .bold))

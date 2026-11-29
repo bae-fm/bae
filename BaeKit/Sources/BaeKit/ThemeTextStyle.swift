@@ -20,7 +20,7 @@ private struct ThemeTextLine: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(macOS)
-            lined(content.tracking(text.tracking))
+            lined(content.tracking(text.macOSTracking))
         #else
             content
         #endif
