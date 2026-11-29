@@ -53,6 +53,7 @@
 .bae-i-row-trail { flex: none; display: flex; align-items: center; gap: var(--space-related); }
 .bae-i-row-value[class*="bae-tone-"] { color: var(--bae-tone); }
 .bae-i-row-chevron { flex: none; display: flex; color: var(--text-tertiary); }
+.bae-i-row-check { flex: none; display: flex; color: var(--accent); }
 
 /* Buttons: the filled capsule in the accent, the tinted capsule on the accent's tint, and the plain words; a large one takes a field's height across its space. */
 .bae-i-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-compact); min-height: 34px; padding: 0 var(--space-edge); border: 0; border-radius: 999px; cursor: pointer; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }

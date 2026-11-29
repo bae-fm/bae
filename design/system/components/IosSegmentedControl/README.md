@@ -1,5 +1,5 @@
 # IosSegmentedControl
 
-A segmented control, as UISegmentedControl draws one: its `options` (words joined by commas) on the control's fill, the `selected` one on a raised segment. `label` names the choice for VoiceOver.
+A segmented control, as UISegmentedControl draws one: its `options` (words joined by commas) on the control's fill, the `selected` one on a raised segment. `wide` stretches it across its space, its segments sharing the width equally. `label` names the choice for VoiceOver.
 
 **In the code:** iOS: none yet.

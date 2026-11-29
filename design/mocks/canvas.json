@@ -8,7 +8,7 @@
    "title": "About",
    "w": 412,
    "x": 0,
-   "y": 8036
+   "y": 16412
   },
   "android.settings.add-device.dc.html": {
    "h": 916,
@@ -216,7 +216,7 @@
    "title": "Appearance",
    "w": 412,
    "x": 0,
-   "y": 1556
+   "y": 2952
   },
   "android.settings.playback.receivers-looking.dc.html": {
    "h": 916,
@@ -224,7 +224,7 @@
    "title": "Playback: looking for receivers",
    "w": 412,
    "x": 492,
-   "y": 6740
+   "y": 13720
   },
   "android.settings.playback.receivers-found.dc.html": {
    "h": 916,
@@ -232,7 +232,7 @@
    "title": "Playback: receivers found",
    "w": 412,
    "x": 984,
-   "y": 6740
+   "y": 13720
   },
   "android.settings.sync.s3.dc.html": {
    "h": 916,
@@ -328,7 +328,7 @@
    "title": "Pinning",
    "w": 412,
    "x": 0,
-   "y": 5156
+   "y": 6552
   },
   "android.storage.pinning.none.dc.html": {
    "h": 916,
@@ -336,7 +336,7 @@
    "title": "Pinning: none",
    "w": 412,
    "x": 984,
-   "y": 5156
+   "y": 6552
   },
   "android.storage.pinning.failed.dc.html": {
    "h": 916,
@@ -344,7 +344,7 @@
    "title": "Pinning: one failed",
    "w": 412,
    "x": 492,
-   "y": 5156
+   "y": 6552
   },
   "android.playback.bar.values-failed.dc.html": {
    "h": 916,
@@ -472,7 +472,7 @@
    "title": "Loudness in Playback settings",
    "w": 412,
    "x": 770,
-   "y": 4148
+   "y": 8336
   },
   "android.playlists.playlist.dc.html": {
    "h": 916,
@@ -512,7 +512,7 @@
    "title": "Storage on this phone",
    "w": 412,
    "x": 0,
-   "y": 6452
+   "y": 9244
   },
   "mac.playlists.add-to-playlist.dc.html": {
    "h": 1020,
@@ -536,7 +536,7 @@
    "title": "Loudness in Playback settings",
    "w": 690,
    "x": 0,
-   "y": 4148
+   "y": 8336
   },
   "mac.playlists.new-playlist.dc.html": {
    "h": 760,
@@ -592,7 +592,7 @@
    "title": "Listening history: changed",
    "w": 412,
    "x": 492,
-   "y": 18040
+   "y": 32000
   },
   "android.settings.listening-history.choosing.dc.html": {
    "h": 916,
@@ -600,7 +600,7 @@
    "title": "Listening history: choosing",
    "w": 412,
    "x": 0,
-   "y": 18040
+   "y": 32000
   },
   "android.library.more-menu.libraries.dc.html": {
    "h": 916,
@@ -1160,7 +1160,7 @@
    "title": "Library (admin)",
    "w": 412,
    "x": 0,
-   "y": 15448
+   "y": 26616
   },
   "android.settings.library.member.dc.html": {
    "h": 916,
@@ -1168,7 +1168,7 @@
    "title": "Library (member)",
    "w": 412,
    "x": 492,
-   "y": 15448
+   "y": 26616
   },
   "android.settings.library.sync-problem.dc.html": {
    "h": 916,
@@ -1176,7 +1176,7 @@
    "title": "Library: sync problem (admin)",
    "w": 412,
    "x": 984,
-   "y": 15448
+   "y": 26616
   },
   "mac.settings.about.dc.html": {
    "h": 600,
@@ -1184,7 +1184,7 @@
    "title": "MacOS: About",
    "w": 690,
    "x": 652,
-   "y": 8036
+   "y": 16412
   },
   "mac.settings.add-device.dc.html": {
    "h": 600,
@@ -1232,7 +1232,7 @@
    "title": "MacOS: Appearance",
    "w": 690,
    "x": 652,
-   "y": 1556
+   "y": 2952
   },
   "mac.settings.playback.receivers-looking.dc.html": {
    "h": 600,
@@ -1240,7 +1240,7 @@
    "title": "MacOS: Playback: looking for receivers",
    "w": 690,
    "x": 2246,
-   "y": 6740
+   "y": 13720
   },
   "mac.settings.playback.receivers-found.dc.html": {
    "h": 600,
@@ -1248,7 +1248,7 @@
    "title": "MacOS: Playback: receivers found",
    "w": 690,
    "x": 3016,
-   "y": 6740
+   "y": 13720
   },
   "mac.settings.sync.s3.dc.html": {
    "h": 600,
@@ -1272,7 +1272,7 @@
    "title": "MacOS: Listening history: changed",
    "w": 690,
    "x": 1914,
-   "y": 18040
+   "y": 32000
   },
   "mac.settings.listening-history.choosing.dc.html": {
    "h": 600,
@@ -1280,7 +1280,7 @@
    "title": "MacOS: Listening history: choosing",
    "w": 690,
    "x": 1144,
-   "y": 18040
+   "y": 32000
   },
   "mac.settings.invite.cancel.dc.html": {
    "h": 600,
@@ -1400,7 +1400,7 @@
    "title": "MacOS: Library (admin)",
    "w": 690,
    "x": 2246,
-   "y": 15448
+   "y": 26616
   },
   "mac.settings.library.member.dc.html": {
    "h": 600,
@@ -1408,7 +1408,7 @@
    "title": "MacOS: Library (member)",
    "w": 690,
    "x": 3016,
-   "y": 15448
+   "y": 26616
   },
   "mac.settings.library.not-synced.dc.html": {
    "h": 600,
@@ -1416,7 +1416,7 @@
    "title": "MacOS: Library: not synced",
    "w": 690,
    "x": 1476,
-   "y": 15448
+   "y": 26616
   },
   "mac.settings.library.sync-problem.dc.html": {
    "h": 600,
@@ -1424,7 +1424,7 @@
    "title": "MacOS: Library: sync problem (admin)",
    "w": 690,
    "x": 3786,
-   "y": 15448
+   "y": 26616
   },
   "mac.settings.person.make-admin-done.dc.html": {
    "h": 600,
@@ -1504,7 +1504,7 @@
    "title": "MacOS: Playback",
    "w": 690,
    "x": 652,
-   "y": 2852
+   "y": 5644
   },
   "mac.settings.your-name.editing.dc.html": {
    "h": 600,
@@ -1552,7 +1552,7 @@
    "title": "MacOS: Rename library (admin)",
    "w": 690,
    "x": 1144,
-   "y": 16744
+   "y": 29308
   },
   "mac.settings.library.renamed.dc.html": {
    "h": 600,
@@ -1560,7 +1560,7 @@
    "title": "MacOS: After Rename (admin)",
    "w": 690,
    "x": 1914,
-   "y": 16744
+   "y": 29308
   },
   "mac.settings.window.library-offline.dc.html": {
    "h": 600,
@@ -2048,7 +2048,7 @@
    "title": "MacOS: Transfers",
    "w": 690,
    "x": 652,
-   "y": 5444
+   "y": 11028
   },
   "mac.settings.transfers.uploads-paused.dc.html": {
    "h": 600,
@@ -2056,7 +2056,7 @@
    "title": "MacOS: Transfers, uploads paused",
    "w": 690,
    "x": 1422,
-   "y": 5444
+   "y": 11028
   },
   "mac.welcome.libraries.dc.html": {
    "h": 600,
@@ -2376,7 +2376,7 @@
    "title": "Playback",
    "w": 412,
    "x": 0,
-   "y": 2852
+   "y": 5644
   },
   "android.settings.your-name.editing.dc.html": {
    "h": 916,
@@ -2424,7 +2424,7 @@
    "title": "Rename library (admin)",
    "w": 412,
    "x": 0,
-   "y": 16744
+   "y": 29308
   },
   "android.settings.library.renamed.dc.html": {
    "h": 916,
@@ -2432,7 +2432,7 @@
    "title": "After Rename (admin)",
    "w": 412,
    "x": 492,
-   "y": 16744
+   "y": 29308
   },
   "android.welcome.reset.confirm.dc.html": {
    "h": 916,
@@ -2576,7 +2576,7 @@
    "title": "MacOS: Automation, off",
    "w": 690,
    "x": 0,
-   "y": 13072
+   "y": 22844
   },
   "mac.settings.automation.start-failed.dc.html": {
    "h": 600,
@@ -2584,7 +2584,7 @@
    "title": "MacOS: Automation, server could not start",
    "w": 690,
    "x": 1540,
-   "y": 13072
+   "y": 22844
   },
   "mac.settings.automation.running.dc.html": {
    "h": 600,
@@ -2592,7 +2592,7 @@
    "title": "MacOS: Automation, on, token copied",
    "w": 690,
    "x": 770,
-   "y": 13072
+   "y": 22844
   },
   "mac.settings.save-as.delete-format.dc.html": {
    "h": 600,
@@ -2600,7 +2600,7 @@
    "title": "MacOS: Save as, delete a format",
    "w": 690,
    "x": 1540,
-   "y": 10672
+   "y": 20444
   },
   "mac.settings.save-as.format-editor.dc.html": {
    "h": 600,
@@ -2608,7 +2608,7 @@
    "title": "MacOS: Save as, editing a format",
    "w": 690,
    "x": 770,
-   "y": 10672
+   "y": 20444
   },
   "mac.settings.save-as.dc.html": {
    "h": 600,
@@ -2616,7 +2616,7 @@
    "title": "MacOS: Save as",
    "w": 690,
    "x": 0,
-   "y": 10672
+   "y": 20444
   },
   "mac.settings.import.dc.html": {
    "h": 600,
@@ -2624,7 +2624,7 @@
    "title": "MacOS: Import, no Discogs key",
    "w": 690,
    "x": 0,
-   "y": 9432
+   "y": 19204
   },
   "mac.settings.import.checking-key.dc.html": {
    "h": 600,
@@ -2632,7 +2632,7 @@
    "title": "MacOS: Import, checking the key",
    "w": 690,
    "x": 770,
-   "y": 9432
+   "y": 19204
   },
   "mac.settings.import.discogs-connected.dc.html": {
    "h": 600,
@@ -2640,7 +2640,7 @@
    "title": "MacOS: Import, Discogs connected",
    "w": 690,
    "x": 2310,
-   "y": 9432
+   "y": 19204
   },
   "mac.settings.import.key-rejected.dc.html": {
    "h": 600,
@@ -2648,7 +2648,7 @@
    "title": "MacOS: Import, key rejected",
    "w": 690,
    "x": 1540,
-   "y": 9432
+   "y": 19204
   },
   "mac.settings.import.key-unvalidated.dc.html": {
    "h": 600,
@@ -2656,7 +2656,7 @@
    "title": "MacOS: Import, key saved offline",
    "w": 690,
    "x": 3080,
-   "y": 9432
+   "y": 19204
   },
   "mac.settings.subsonic.off.dc.html": {
    "h": 600,
@@ -2664,7 +2664,7 @@
    "title": "MacOS: Subsonic, off",
    "w": 690,
    "x": 0,
-   "y": 11992
+   "y": 21764
   },
   "mac.settings.subsonic.running.dc.html": {
    "h": 600,
@@ -2672,7 +2672,7 @@
    "title": "MacOS: Subsonic, running on Wi-Fi",
    "w": 690,
    "x": 770,
-   "y": 11992
+   "y": 21764
   },
   "mac.settings.subsonic.no-sign-in.dc.html": {
    "h": 600,
@@ -2680,7 +2680,7 @@
    "title": "MacOS: Subsonic, on with no username or password",
    "w": 690,
    "x": 1540,
-   "y": 11992
+   "y": 21764
   },
   "android.settings.list.library-offline.dc.html": {
    "h": 916,
@@ -2880,7 +2880,7 @@
    "title": "Transfers",
    "w": 412,
    "x": 0,
-   "y": 5444
+   "y": 11028
   },
   "android.welcome.libraries.dc.html": {
    "h": 916,
@@ -3272,7 +3272,7 @@
    "title": "Playback: a receiver\u2019s menu",
    "w": 412,
    "x": 4286,
-   "y": 6740
+   "y": 13720
   },
   "android.settings.playback.receiver-details.dc.html": {
    "h": 916,
@@ -3280,7 +3280,7 @@
    "title": "Playback: a receiver\u2019s details",
    "w": 412,
    "x": 4778,
-   "y": 6740
+   "y": 13720
   },
   "mac.settings.playback.receiver-menu.dc.html": {
    "h": 600,
@@ -3288,7 +3288,7 @@
    "title": "MacOS: Playback: a receiver\u2019s menu",
    "w": 690,
    "x": 5270,
-   "y": 6740
+   "y": 13720
   },
   "mac.settings.playback.receiver-details.dc.html": {
    "h": 600,
@@ -3296,7 +3296,7 @@
    "title": "MacOS: Playback: a receiver\u2019s details",
    "w": 690,
    "x": 6040,
-   "y": 6740
+   "y": 13720
   },
   "mac.settings.import.turn-off-discogs.dc.html": {
    "h": 600,
@@ -3304,7 +3304,7 @@
    "title": "MacOS: Import, turning Discogs off",
    "w": 690,
    "x": 4710,
-   "y": 9432
+   "y": 19204
   },
   "mac.settings.save-as.format-menu.dc.html": {
    "h": 600,
@@ -3312,7 +3312,7 @@
    "title": "MacOS: Save as, a format\u2019s menu",
    "w": 690,
    "x": 3620,
-   "y": 10672
+   "y": 20444
   },
   "mac.settings.save-as.format-picker.dc.html": {
    "h": 600,
@@ -3320,7 +3320,7 @@
    "title": "MacOS: Save as, choosing a format",
    "w": 690,
    "x": 4890,
-   "y": 10672
+   "y": 20444
   },
   "mac.settings.save-as.bitrate-menu.dc.html": {
    "h": 600,
@@ -3328,7 +3328,7 @@
    "title": "MacOS: Save as, an MP3 bitrate",
    "w": 690,
    "x": 5660,
-   "y": 10672
+   "y": 20444
   },
   "mac.settings.save-as.bit-depth-menu.dc.html": {
    "h": 600,
@@ -3336,7 +3336,7 @@
    "title": "MacOS: Save as, a FLAC bit depth",
    "w": 690,
    "x": 6430,
-   "y": 10672
+   "y": 20444
   },
   "mac.settings.save-as.every-format-editor.dc.html": {
    "h": 760,
@@ -3344,7 +3344,7 @@
    "title": "MacOS: Save as, every format\u2019s editor",
    "w": 1080,
    "x": 7200,
-   "y": 10672
+   "y": 20444
   },
   "mac.album.save-as.format-menu.dc.html": {
    "h": 1020,
@@ -3368,7 +3368,7 @@
    "title": "MacOS: Save as, a name already taken",
    "w": 690,
    "x": 8370,
-   "y": 10672
+   "y": 20444
   },
   "mac.album.save-as.edit-formats-adding.dc.html": {
    "h": 1020,
@@ -3400,7 +3400,7 @@
    "title": "MacOS: Import, the \u24d8 popovers",
    "w": 360,
    "x": 4330,
-   "y": 9432
+   "y": 19204
   },
   "mac.settings.save-as.name-invalid.dc.html": {
    "h": 600,
@@ -3408,7 +3408,7 @@
    "title": "MacOS: Save as, a name that can\u2019t be made",
    "w": 690,
    "x": 9140,
-   "y": 10672
+   "y": 20444
   },
   "mac.settings.subsonic.start-failed.dc.html": {
    "h": 600,
@@ -3416,7 +3416,7 @@
    "title": "MacOS: Subsonic, could not start",
    "w": 690,
    "x": 2310,
-   "y": 11992
+   "y": 21764
   },
   "mac.settings.subsonic.network-menu.dc.html": {
    "h": 600,
@@ -3424,7 +3424,7 @@
    "title": "MacOS: Subsonic, where it listens",
    "w": 690,
    "x": 3080,
-   "y": 11992
+   "y": 21764
   },
   "mac.settings.subsonic.every-network.dc.html": {
    "h": 600,
@@ -3432,7 +3432,7 @@
    "title": "MacOS: Subsonic, running on every network",
    "w": 690,
    "x": 3850,
-   "y": 11992
+   "y": 21764
   },
   "mac.settings.subsonic.network-gone.dc.html": {
    "h": 600,
@@ -3440,7 +3440,7 @@
    "title": "MacOS: Subsonic, its network is gone",
    "w": 690,
    "x": 4620,
-   "y": 11992
+   "y": 21764
   },
   "mac.settings.subsonic.port-taken.dc.html": {
    "h": 600,
@@ -3448,7 +3448,7 @@
    "title": "MacOS: Subsonic, its port is taken",
    "w": 690,
    "x": 5390,
-   "y": 11992
+   "y": 21764
   },
   "mac.activity.panel.subsonic-not-running.dc.html": {
    "h": 760,
@@ -3456,7 +3456,7 @@
    "title": "MacOS: Subsonic not running, in the Activity panel",
    "w": 1200,
    "x": 6160,
-   "y": 11992
+   "y": 21764
   },
   "mac.settings.save-as.last-format.dc.html": {
    "h": 600,
@@ -3464,7 +3464,7 @@
    "title": "MacOS: Save as, the only format left",
    "w": 690,
    "x": 2310,
-   "y": 10672
+   "y": 20444
   },
   "android.settings.storage.dc.html": {
    "h": 916,
@@ -3472,7 +3472,7 @@
    "title": "Storage",
    "w": 412,
    "x": 0,
-   "y": 14152
+   "y": 23924
   },
   "android.settings.storage.from-before-reset.dc.html": {
    "h": 916,
@@ -3480,7 +3480,7 @@
    "title": "Storage, data from before a reset",
    "w": 412,
    "x": 492,
-   "y": 14152
+   "y": 23924
   },
   "mac.settings.storage.dc.html": {
    "h": 600,
@@ -3488,7 +3488,7 @@
    "title": "MacOS: Storage",
    "w": 690,
    "x": 984,
-   "y": 14152
+   "y": 23924
   },
   "mac.settings.storage.from-before-reset.dc.html": {
    "h": 600,
@@ -3496,7 +3496,7 @@
    "title": "MacOS: Storage, data from before a reset",
    "w": 690,
    "x": 1754,
-   "y": 14152
+   "y": 23924
   },
   "mac.settings.storage.delete-from-before-reset.dc.html": {
    "h": 600,
@@ -3504,7 +3504,7 @@
    "title": "MacOS: Storage, deleting data from before a reset",
    "w": 690,
    "x": 2524,
-   "y": 14152
+   "y": 23924
   },
   "android.settings.storage.delete-from-before-reset.dc.html": {
    "h": 916,
@@ -3512,7 +3512,7 @@
    "title": "Storage, deleting data from before a reset",
    "w": 412,
    "x": 3294,
-   "y": 14152
+   "y": 23924
   },
   "mac.welcome.create.name.dc.html": {
    "h": 600,
@@ -3584,7 +3584,7 @@
    "title": "Library rename: waiting to sync",
    "w": 412,
    "x": 3184,
-   "y": 16744
+   "y": 29308
   },
   "android.settings.library.rename-done.dc.html": {
    "h": 916,
@@ -3592,7 +3592,7 @@
    "title": "Library rename: done",
    "w": 412,
    "x": 3676,
-   "y": 16744
+   "y": 29308
   },
   "mac.settings.library.rename-waiting.dc.html": {
    "h": 600,
@@ -3600,7 +3600,7 @@
    "title": "MacOS: Library rename: waiting to sync",
    "w": 690,
    "x": 4168,
-   "y": 16744
+   "y": 29308
   },
   "mac.settings.library.rename-done.dc.html": {
    "h": 600,
@@ -3608,7 +3608,7 @@
    "title": "MacOS: Library rename: done",
    "w": 690,
    "x": 4938,
-   "y": 16744
+   "y": 29308
   },
   "mac.welcome.open-failed.dc.html": {
    "h": 600,
@@ -4448,7 +4448,7 @@
    "title": "MacOS: Playback: while a receiver's owner decides",
    "w": 690,
    "x": 6810,
-   "y": 6740
+   "y": 13720
   },
   "android.settings.playback.receivers-owner-deciding.dc.html": {
    "h": 916,
@@ -4456,7 +4456,7 @@
    "title": "Playback: while a receiver's owner decides",
    "w": 412,
    "x": 7580,
-   "y": 6740
+   "y": 13720
   },
   "mac.album.edit.drop-tracks.dc.html": {
    "h": 1020,
@@ -5545,6 +5545,270 @@
    "w": 402,
    "x": 2952,
    "y": 12412
+  },
+  "ios.settings.listening-history.changed.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Listening history: changed",
+   "w": 402,
+   "x": 492,
+   "y": 33396
+  },
+  "ios.settings.listening-history.choosing.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Listening history: choosing",
+   "w": 402,
+   "x": 0,
+   "y": 33396
+  },
+  "ios.settings.library.rename.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Rename library (admin)",
+   "w": 402,
+   "x": 0,
+   "y": 30704
+  },
+  "ios.settings.library.renamed.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "After Rename (admin)",
+   "w": 402,
+   "x": 492,
+   "y": 30704
+  },
+  "ios.settings.library.rename-waiting.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Library rename: waiting to sync",
+   "w": 402,
+   "x": 3184,
+   "y": 30704
+  },
+  "ios.settings.library.rename-done.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Library rename: done",
+   "w": 402,
+   "x": 3676,
+   "y": 30704
+  },
+  "ios.settings.library.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Library (admin)",
+   "w": 402,
+   "x": 0,
+   "y": 28012
+  },
+  "ios.settings.library.member.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Library (member)",
+   "w": 402,
+   "x": 492,
+   "y": 28012
+  },
+  "ios.settings.library.sync-problem.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Library: sync problem (admin)",
+   "w": 402,
+   "x": 984,
+   "y": 28012
+  },
+  "ios.settings.storage.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Storage",
+   "w": 402,
+   "x": 0,
+   "y": 25320
+  },
+  "ios.settings.storage.from-before-reset.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Storage, data from before a reset",
+   "w": 402,
+   "x": 492,
+   "y": 25320
+  },
+  "ios.settings.storage.delete-from-before-reset.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Storage, deleting data from before a reset",
+   "w": 402,
+   "x": 3294,
+   "y": 25320
+  },
+  "ios.settings.about.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "About",
+   "w": 402,
+   "x": 0,
+   "y": 17808
+  },
+  "ios.settings.playback.receivers-looking.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Playback: looking for receivers",
+   "w": 402,
+   "x": 492,
+   "y": 15116
+  },
+  "ios.settings.playback.receivers-found.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Playback: receivers found",
+   "w": 402,
+   "x": 984,
+   "y": 15116
+  },
+  "ios.settings.playback.receiver-menu.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Playback: a receiver\u2019s menu",
+   "w": 402,
+   "x": 4286,
+   "y": 15116
+  },
+  "ios.settings.playback.receiver-details.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Playback: a receiver\u2019s details",
+   "w": 402,
+   "x": 4778,
+   "y": 15116
+  },
+  "ios.settings.playback.receivers-owner-deciding.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Playback: while a receiver's owner decides",
+   "w": 402,
+   "x": 7580,
+   "y": 15116
+  },
+  "ios.settings.transfers.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Transfers",
+   "w": 402,
+   "x": 0,
+   "y": 12424
+  },
+  "ios.settings.playback.loudness.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Loudness in Playback settings",
+   "w": 402,
+   "x": 770,
+   "y": 9732
+  },
+  "ios.settings.playback.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Playback",
+   "w": 402,
+   "x": 0,
+   "y": 7040
+  },
+  "ios.settings.appearance.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Appearance",
+   "w": 402,
+   "x": 0,
+   "y": 4348
+  },
+  "ios.settings.list.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Settings",
+   "w": 402,
+   "x": 0,
+   "y": 1656
+  },
+  "ios.settings.list.library-offline.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Settings: library offline",
+   "w": 402,
+   "x": 492,
+   "y": 1656
+  },
+  "ios.settings.list.sync-problem.dc.html": {
+   "h": 874,
+   "page": "settings",
+   "title": "Settings: library sync problem",
+   "w": 402,
+   "x": 984,
+   "y": 1656
+  },
+  "ios.storage.releases.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "Storage on this iPhone",
+   "w": 402,
+   "x": 0,
+   "y": 10640
+  },
+  "ios.storage.pinning.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "Pinning",
+   "w": 402,
+   "x": 0,
+   "y": 7948
+  },
+  "ios.storage.pinning.none.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "Pinning: none",
+   "w": 402,
+   "x": 984,
+   "y": 7948
+  },
+  "ios.storage.pinning.failed.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "Pinning: one failed",
+   "w": 402,
+   "x": 492,
+   "y": 7948
+  },
+  "ios.activity.sheet.needs-attention.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "Needs attention",
+   "w": 402,
+   "x": 492,
+   "y": 5156
+  },
+  "ios.activity.sheet.status-failed.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "iOS: bae couldn\u2019t read sync\u2019s status",
+   "w": 402,
+   "x": 984,
+   "y": 5156
+  },
+  "ios.activity.sheet.moving.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "Sync activity, moving",
+   "w": 402,
+   "x": 0,
+   "y": 5156
+  },
+  "ios.activity.sheet.paused.dc.html": {
+   "h": 874,
+   "page": "storage",
+   "title": "Sync activity, paused",
+   "w": 402,
+   "x": 2060,
+   "y": 5156
   }
  },
  "createdOnFiles": {
@@ -5738,7 +6002,21 @@
   "row-ios-loading-4",
   "row-ios-loading-3",
   "row-ios-loading-2",
-  "row-ios-loading-1"
+  "row-ios-loading-1",
+  "row-ios-settings-11",
+  "row-ios-settings-10",
+  "row-ios-settings-9",
+  "row-ios-settings-8",
+  "row-ios-settings-7",
+  "row-ios-settings-6",
+  "row-ios-settings-5",
+  "row-ios-settings-4",
+  "row-ios-settings-3",
+  "row-ios-settings-2",
+  "row-ios-settings-1",
+  "row-ios-storage-3",
+  "row-ios-storage-2",
+  "row-ios-storage-1"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -5767,7 +6045,7 @@
    "text": "What the code needs for these boards:\n- Order Theme (System, Light, Dark), then Tone, then Accent. Today both apps show Mode (System, Light, Dark), Accent color, Background tone (AppearanceSection.kt:82-91, AppearanceControls.swift:15-59). bae change.\n- \u201cTone\u201d and \u201cAccent\u201d in every locale. Today \u201cAccent color\u201d and \u201cBackground tone\u201d (strings.xml:235-236, AppearanceControls.swift:21, :59). bae change.\n- The Accent row names the chosen colour on its second line, in secondary, as Theme and Tone show theirs: \u201cPink\u201d (Android: the CardRow subtitle under \u201cAccent\u201d, from accent.label; macOS: under the Accent label, from accent.title). Both names exist already as the swatches' accessibility labels.",
    "w": 420,
    "x": 1422,
-   "y": 1556
+   "y": 2952
   },
   "code-casting": {
    "page": "settings",
@@ -5775,7 +6053,7 @@
    "text": "What the code needs for these boards:\n- Playback settings hold the receivers as a group: the switch Play on other devices, its help text, and, while it is on, the receivers bae finds, drawn with the picker\u2019s own rows (tap to play on one; the one playing says Playing). They come from the same device-local table the picker reads, and bae browses only while the Playback settings or the picker is open. spec/bae.md \u00a77 \u201cFinding receivers\u201d says devices are searched for only while the picker is open; it changes to the picker or the Playback settings. Today the Casting page has the list\u2019s switch and no list (CastingSettingsTab.swift, SettingsCastSection.kt); the page goes and its contents move into Playback. bae change.\n- Until the first receiver answers, the list shows a spinner and \u201cLooking for receivers\u2026\u201d (MacSpinner, AndroidSpinner); it fills in as receivers answer, with no end state, since browsing runs while the settings are open.\n- Convert to shows while Play on other devices is on, as today (CastTranscodeFormatPicker).\n- Turning Play on other devices off while a receiver plays asks \u201cStop playing on <device>?\u201d with no second line; not drawn.\n- Android: the switch's explanation is a caption under the card, not the row's second line, which cut it off. Settings no longer has a Casting row; the Playback row's second line says whether Play on other devices is on.\n- The rows end in \u22ee (Android) or a \u22ef button (macOS) in place of Disconnect, as Welcome's library rows do: Details\u2026 on every row, and Disconnect on the one playing. The picker keeps Disconnect on its row. spec/bae.md \u00a77 \u201cPlay on in the Playback settings\u201d changes with it. bae change.\n- Details: a sheet (Android) or a popover off the \u22ef (macOS) titled with the receiver's name: Type (Chromecast, AirPlay, UPnP), Model, and Address. No status: the row already says Playing. The receiver list carries only id, name and kind today (BridgeCastReceiver); the model comes from what the receiver advertises (a Cast or AirPlay TXT record, a UPnP device description) and the address from where discovery found it (RendererDevice's connection), so both reach the device-local receiver table and the bridge. A receiver that states no model leaves the row out. bae change.",
    "w": 420,
    "x": 3786,
-   "y": 6740
+   "y": 13720
   },
   "code-history": {
    "page": "settings",
@@ -5783,7 +6061,7 @@
    "text": "What the code needs for these boards:\n- Listening history offers Off, Only me and Everyone. Today two: Only me and Household (BridgeSharing Private, Household: bae-bridge/src/types/personal.rs:4, mirroring bae-db's people::Sharing; strings.xml:370-371, HistorySharingSection.kt). Off is a third value: bae records no new plays for the person while it is set, and plays recorded before stay as they were (work-history-off). Household reads Everyone in every locale. bae change (bae-db, the bridge, both apps), with spec/bae.md's history section.",
    "w": 420,
    "x": 3144,
-   "y": 18040
+   "y": 32000
   },
   "code-invite": {
    "page": "people",
@@ -5799,7 +6077,7 @@
    "text": "What the code needs for these boards:\n- Library is five rows, with Sync and People and devices on their own pages. Today both apps show everything inline (LibrarySettingsTab.swift:43-105, SettingsScreen.kt:109-198). bae change.\n- macOS: Library folder with Show in Finder replaces the Path row (LibrarySettingsTab.swift:45). bae change.\n- Removing the library leaves this page for the welcome list. Today it's here (LibrarySettingsTab.swift:105, SettingsScreen.kt:198). bae change.\n- The Sync row shows only the state; its cause, its fix and Last synced are on the Sync page. Today both apps show them under the Sync row. bae change.",
    "w": 420,
    "x": 4556,
-   "y": 15448
+   "y": 26616
   },
   "code-make-admin": {
    "page": "people",
@@ -5831,7 +6109,7 @@
    "text": "What the code needs for these boards:\n- Countdown belongs to Pause between sides and discs: it sits right under it in the same group, with no divider between them (MacRow and AndroidRow `nested`). Today Android puts it in its own row after the switch (SettingsPlaybackSection.kt:54). bae change, macOS and Android.",
    "w": 420,
    "x": 1422,
-   "y": 2852
+   "y": 5644
   },
   "code-ratings-playlists": {
    "page": "home",
@@ -5847,7 +6125,7 @@
    "text": "What the code needs for these boards:\n- The library is renamed from Library settings' Name row: Rename\u2026 on macOS, tapping the row on Android, then a field and Rename. rename_library exists (bae-bridge/src/handle/configuration.rs:16). Today macOS renames from the main menu (MainMenu.swift), Android from a Rename button under the name (SettingsLibrarySection.kt:179). bae change: where it starts.",
    "w": 420,
    "x": 2684,
-   "y": 16744
+   "y": 29308
   },
   "code-settings": {
    "page": "settings",
@@ -5879,7 +6157,7 @@
    "text": "What the code needs for these boards:\n- macOS: Pause uploads moves here from the Library pane (LibrarySettingsTab.swift:79). bae change.\n- Android: no Transfers page today. It gets one, with Pins at once. bae change.\n- Android: Pause uploads goes (SyncUploadPauseControl.kt, shown from SettingsSyncSection.kt). bae change.\n- \u201cUploads paused\u201d shows here, not on the Sync row. bae change.\n- macOS: Pause pinning beside Pause uploads, lasting across restarts as the upload pause does; either one paused shows the amber Paused beside Transfers, with an arrow for which: \u2191 uploads, \u2193 downloads, \u21c5 both (VoiceOver reads \u201cUploads paused\u201d, \u201cDownloads paused\u201d, \u201cUploads and downloads paused\u201d). Today the pin queue pauses only from the footer under the library list, and the spec doesn't say the pause survives a restart (spec/bae.md \u00a74.3). The caption says what the pause holds: \u201cPaused files keep their place and continue when you resume. Changes to the library still sync.\u201d (the upload pause holds release files, not writes: \u00a74.1). Today \u201cWhile paused, changes wait on this Mac\u2026\u201d. bae change.\n- Order: the pause switches first (macOS Pause uploads and Pause pinning, Android Pin over Wi-Fi only), then the counts. bae change.",
    "w": 420,
    "x": 3112,
-   "y": 5444
+   "y": 11028
   },
   "code-welcome": {
    "page": "welcome",
@@ -6004,7 +6282,7 @@
    "text": "Downloads: Android",
    "w": 240,
    "x": 0,
-   "y": 4916
+   "y": 6312
   },
   "row-errors-android": {
    "page": "home",
@@ -6072,7 +6350,7 @@
   "row-exp-loudness": {
    "page": "settings",
    "x": 0,
-   "y": 3908,
+   "y": 8096,
    "text": "Loudness",
    "kind": "title1",
    "w": 240,
@@ -6202,7 +6480,7 @@
    "text": "Library: admin and member",
    "w": 240,
    "x": 0,
-   "y": 15208
+   "y": 26376
   },
   "row-library-1": {
    "kind": "title1",
@@ -6211,7 +6489,7 @@
    "text": "Rename the library",
    "w": 240,
    "x": 0,
-   "y": 16504
+   "y": 29068
   },
   "row-library-2": {
    "kind": "title1",
@@ -6247,7 +6525,7 @@
    "text": "Listening history",
    "w": 240,
    "x": 0,
-   "y": 17800
+   "y": 31760
   },
   "row-library-6": {
    "kind": "title1",
@@ -6477,7 +6755,7 @@
   "row-set-automation": {
    "page": "settings",
    "x": 0,
-   "y": 12832,
+   "y": 22604,
    "text": "Automation: desktop only",
    "kind": "title1",
    "w": 240,
@@ -6490,12 +6768,12 @@
    "text": "What looks unintended:\n- Nothing says what MCP is or how to connect.\n- Rotate token breaks connected tools with no confirmation.\n- A refused switch stays on, as in Subsonic.",
    "w": 460,
    "x": 2310,
-   "y": 13072
+   "y": 22844
   },
   "row-set-formats": {
    "page": "settings",
    "x": 0,
-   "y": 10432,
+   "y": 20204,
    "text": "Save as: desktop only",
    "kind": "title1",
    "w": 240,
@@ -6508,12 +6786,12 @@
    "text": "What looks unintended:\n- Deleting a default format, or turning off what a default needs, is refused only after the fact, in the generic Error alert.\n- Done is greyed for a blank name or a bad bitrate with nothing saying why.\n- Defaults say Release and Tracks; the toggles say Track and Release.",
    "w": 460,
    "x": 3080,
-   "y": 10672
+   "y": 20444
   },
   "row-set-import": {
    "page": "settings",
    "x": 0,
-   "y": 9192,
+   "y": 18964,
    "text": "Import: desktop only",
    "kind": "title1",
    "w": 240,
@@ -6526,12 +6804,12 @@
    "text": "What today's code does that looks unintended:\n- A key already rejected when the pane opens fills the field with no word that it was rejected.\n- \u201c\u2026paste it above\u201d stays when Connected, where there is no field.\n- \u201cCouldn't validate yet (offline)\u201d shows for any failed check.\n- Opening the pane re-checks the key every time.",
    "w": 460,
    "x": 3850,
-   "y": 9432
+   "y": 19204
   },
   "row-set-subsonic": {
    "page": "settings",
    "x": 0,
-   "y": 11752,
+   "y": 21524,
    "text": "Subsonic: desktop only",
    "kind": "title1",
    "w": 240,
@@ -6544,7 +6822,7 @@
    "text": "What the code needs for these boards (SubsonicSettingsTab.swift):\n- The switch is what the person wants; the row's second line is what is happening, live from core as it changes (no Refresh): off, \u201cStream your library using a Subsonic app\u201d; running, \u201cRunning\u201d; on but not running, \u201cNot running\u201d, with why shown where it's fixed. The switch never springs back: core keeps it on and starts the server the moment nothing stands in the way.\n- No Save buttons. Port, Username and Password save on Return or on leaving the field (CommittedTextField), each on its own; the pop-up on choosing. A port or network change restarts the server, and the new address under Available on is the confirmation (no \u201cRestarting\u2026\u201d step). A username or password change applies to the next sign-in without a restart. A saved password shows as dots in the placeholder colour, since the app can't read it back; typing replaces it; no \u201cPassword saved\u201d line.\n- Why it isn't running, where it's fixed: no username or no password marks that row (field red, row's second line \u201cRequired to start the server\u201d, danger); today the server runs with no password and nobody can sign in, and a missing username is refused with a notice. A port another app holds marks Port: \u201cAnother app is using this port\u201d; one out of range, \u201cUse a number from 1 to 65535\u201d. Port is MacPortField: five digits wide, digits only. The chosen network gone: the line reads \u201cNot running: Wi-Fi isn\u2019t connected\u201d, no notice. Any other start failure: a danger notice under the switch, \u201cSubsonic server could not start\u201d, with Details.\n- \u201cAvailable on\u201d is a pop-up in place of the \u201cAllow connections from other devices on your network\u201d switch: This Mac only (127.0.0.1, the default), then each network interface that has an address, by the name System Settings gives its service (else the interface's own name, else its BSD name, such as \u201cutun4\u201d), with its IPv4 address (\u201cWi-Fi \u00b7 192.168.1.20\u201d, \u201cTailscale \u00b7 100.64.0.3\u201d), then Every network (0.0.0.0). The choice is stored as the interface (its BSD name, en0), not its address: a new address on it moves the server to that address. While it runs, the address an app connects to is the Available on row's second line, \u201cApps connect at http://<its address>:<port>\u201d on one network, http://localhost:<port> on This Mac only; with more than one address (Every network), \u201cApps connect at:\u201d and a bullet per address followed by its interface's name: \u201c\u2022 http://192.168.1.20:4533 (Wi-Fi)\u201d, \u201c\u2022 http://100.64.0.3:4533 (Tailscale)\u201d. Not running, no address. Never 0.0.0.0, and no /rest. Each address is MacCopyText: selectable, with a copy button after it while the pointer is over it. Core lists the interfaces and binds; the app names them. The menu lists only interfaces that have an address, except the chosen one: while it has none it stays, ticked, as \u201cWi-Fi \u00b7 not connected\u201d, and it drops out once another is chosen. Core watches address changes (the if-watch crate: macOS's network configuration notifications, Linux netlink, Windows' address-change notifications; it reports addresses only, so on each change core re-reads the interfaces with if-addrs, already in the build through mdns-sd) and moves, stops or starts the server as the chosen interface's IPv4 address comes, changes or goes. Today it binds once at start and never notices.\n- Username and Password sit together in a \u201cSign-in\u201d box, with the note \u201cSubsonic apps sign in with this username and password. The password is kept in this Mac\u2019s keychain.\u201d\n- On but not running, for any reason, it shows outside Settings too: the sidebar's Subsonic carries an \u201cOffline\u201d chip, as Library's does (warning; danger when it could not start), and the Activity panel's Needs Attention lists \u201cSubsonic server isn\u2019t running\u201d (same tone) with \u201cOpen Subsonic Settings\u201d, which closes the panel and opens this pane, and an \u00d7 that takes it out of the panel without fixing it; it comes back if the server stops again after running. Clicking the row opens the alert with why and the causes. The toolbar's Activity button carries its warning mark while the row is listed. Off is a choice: no chip, no row.\nEvery locale.",
    "w": 460,
    "x": 7440,
-   "y": 11992
+   "y": 21764
   },
   "row-settings-0": {
    "kind": "title1",
@@ -6562,7 +6840,7 @@
    "text": "Appearance",
    "w": 240,
    "x": 0,
-   "y": 1316
+   "y": 2712
   },
   "row-settings-2": {
    "kind": "title1",
@@ -6571,7 +6849,7 @@
    "text": "Playback",
    "w": 240,
    "x": 0,
-   "y": 2612
+   "y": 5404
   },
   "row-settings-3": {
    "kind": "title1",
@@ -6580,7 +6858,7 @@
    "text": "Transfers",
    "w": 240,
    "x": 0,
-   "y": 5204
+   "y": 10788
   },
   "row-settings-4": {
    "kind": "title1",
@@ -6589,7 +6867,7 @@
    "text": "Play on other devices",
    "w": 240,
    "x": 0,
-   "y": 6500
+   "y": 13480
   },
   "row-settings-5": {
    "kind": "title1",
@@ -6598,7 +6876,7 @@
    "text": "About",
    "w": 240,
    "x": 0,
-   "y": 7796
+   "y": 16172
   },
   "row-store-mac": {
    "kind": "title1",
@@ -6723,7 +7001,7 @@
    "text": "Transfers:\nno upload or download speed limits on any platform (CloudKit can't be paced). Android has no Pause uploads: a phone never uploads files. On macOS, while uploads or downloads are paused the sidebar shows an amber Paused beside Transfers, with \u2191, \u2193 or \u21c5 for which.",
    "w": 380,
    "x": 2652,
-   "y": 5444
+   "y": 11028
   },
   "welcome-rules": {
    "fill": "blue",
@@ -6750,7 +7028,7 @@
    "text": "Listening history:\nOff records no new plays; plays recorded before stay as they were. Everyone shares your plays with the library's people.",
    "w": 380,
    "x": 2684,
-   "y": 18040
+   "y": 32000
   },
   "work-wifi-only": {
    "fill": "blue",
@@ -6759,7 +7037,7 @@
    "text": "Pin over Wi-Fi only (Android), off by default:\nwhile on, coven holds downloads and uploads on a metered network. coven watches the network itself. Playing a track that isn't pinned still streams.",
    "w": 380,
    "x": 2192,
-   "y": 5444
+   "y": 11028
   },
   "row-welcome-new": {
    "kind": "title1",
@@ -6868,7 +7146,7 @@
   "set-import-discogs-tip": {
    "page": "settings",
    "x": 4330,
-   "y": 9842,
+   "y": 19614,
    "w": 360,
    "size": 24,
    "fill": "blue",
@@ -6877,7 +7155,7 @@
   "code-set-formats": {
    "page": "settings",
    "x": 4390,
-   "y": 10672,
+   "y": 20444,
    "w": 420,
    "size": 24,
    "text": "What the code needs for these boards:\n- The Formats pane is \u201cSave as\u201d, in the sidebar and its title (SettingsView.swift, `.formats`); its list keeps the heading \u201cFormats\u201d, and the note \u201cFormats appear in Save as\u2026 on tracks and releases.\u201d goes.\n- Each format row ends in a \u22ef button (MoreMenu) with Edit\u2026 and Delete\u2026, in place of the Track and Release toggles and the minus (PresetRow, FormatsSettingsTab.swift). Clicking the row still opens the editor. Delete\u2026 asks as the minus does today.\n- A format keeps its Name, first in the editor, prefilled when added with the format's name and the next free number: \u201cFLAC\u201d, then \u201cFLAC (2)\u201d, \u201cFLAC (3)\u201d; while it is still that prefill, changing Format re-prefills it. Rows show only the name, no grey line; the save panel's Format pop-up lists the names, then a separator and Edit Formats\u2026, which opens Settings at the Save as pane in front of the save panel; the panel's pop-up follows any change made there, and a format added there is chosen in it. Names are unique on every add and edit: a taken name turns the Name field red with \u201cAnother format is named \u201cMP3\u201d.\u201d and Done off, and core refuses one; \u201c(2)\u201d is only the prefill. Two formats may save the same way. Names stay stored, not made from the settings: encoder settings to come will be more than a name can say.\n- \u201cAdd format\u2026\u201d is a button under the list, on the right, as Add library\u2026 is on Welcome; today \u201c+ Add format\u201d sits inside the box.\n- No Defaults section: Save as starts with the format last used for any save, track or release (one stored choice in place of default_track_save_preset and default_release_save_preset).\n- Track and Release go from the codebase: every format shows in Save as for tracks and releases. Core drops a preset's applies-to-track and applies-to-release.\n- The editor is Name, Format and its one quality setting, nothing else; Embed cover art moves to Extras, one setting for every format. Bit depth for FLAC, WAV and AIFF: \u201cSame as source\u201d (the default) or \u201c16-bit\u201d; core's SaveBitDepth becomes those two, so a CD stays 16-bit where a fixed 24 pads it today. Bitrate for MP3, AAC and Opus, a pop-up, not a text field.\n- The Format pop-up lists lossless first, then a separator, then lossy: FLAC, WAV, AIFF / MP3, AAC, Opus (core's SaveFormat::ALL order today: FLAC, MP3, AAC, Opus, WAV, AIFF).\n- Bitrates, from what each encoder does with bae's bit_rate (bae-audio/src/encode.rs sets bit_rate = kbps \u00d7 1000): MP3 is libmp3lame at a constant bitrate, which has only 14 legal values (32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320) and rounds anything between, so its pop-up lists exactly those; AAC (FFmpeg's own encoder) 96, 128, 160, 192, 256, 320; Opus (libopus, max 510) 64, 96, 128, 160, 192, 256.\n- No Advanced. Every save writes one file per track by one rule: a track's gap goes at the end of the track before, and hidden audio before track 1 stays at the start of track 1 (today's AppendToPreviousIncludingHtoa). An image + CUE source is split at its track marks. Core drops SavePregapPlacement and single file + CUE.\n- A release save of a track already in the chosen format at the same depth copies its audio without re-encoding, writing tags, cover and name fresh.\n- Names: one box on the pane, out of each format's editor, with two naming fields labeled above them. File name names each track's file in every format (one stored pattern in place of each preset's save_preset_filename_token). Folder name names the folder a release save makes. A pattern is text with values in it as chips, an NSTokenField as Finder's rename Format field is: the person types between chips, and Delete after a chip or Forward Delete (fn-Delete) before it takes the whole chip out; chips still drag to reorder and come from the Add line. Stored as ordered pieces, each a value or typed text (save_filename_token and save_folder_token rows); rendering fills each value and keeps the text as typed, no longer joining with spaces, and an empty value leaves its text. Defaults: file [Track \u2116] [Title], with a typed space between; folder [Artist] - [Album]. Text is kept as typed: spaces are not collapsed or trimmed (sanitize_filename_stem collapses runs today). Typed text that can't make a name turns the field red, and the preview line, which now sits right under the field with the Add line below it, becomes the error: \u201cA name can\u2019t start with \u201c.\u201d.\u201d (typed text first in the pattern starting with .), \u201cA name can\u2019t contain \u201c/\u201d.\u201d (the first of \\ : ? * \" < > | / in typed text), \u201cA name can\u2019t be empty.\u201d (no pieces). The pattern is stored as typed; while it is invalid, saves name by its default pattern, and the error says nothing about that. A value's own characters are still written as coven writes a name (Some/Weird:Title \u2192 Some\uff0fWeird\uff1aTitle). Both patterns add Album year, the album's own year (album.year), beside Release year, the release's (shown_year: its own year, else the album's). Folder values: Artist, Album, Album year, Release year, Label, Catalog number; file values: Title, Artist, Album, Album year, Release year, Track \u2116, Disc \u2116, Track total.\n- Extras, all on: Embed cover art (from each format), Cover image in the folder (a release save writes cover.jpg) and Loudness tags (ReplayGain track and album gain and peak from the loudness measured at import).\n- Spec \u00a74.6 lists Save as's cases: one track converted; a whole release converted; an exact copy is Export.\n- Deleting the format last used makes the first remaining one the last used, in the same write; the only format left can't be deleted: its \u22ef menu shows Delete\u2026 off (e23d69e33).\nbae change, every locale."
@@ -6885,7 +7163,7 @@
   "row-set-storage": {
    "page": "settings",
    "x": 0,
-   "y": 13912,
+   "y": 23684,
    "text": "Storage",
    "kind": "title1",
    "w": 240,
@@ -6897,7 +7175,7 @@
    "text": "What the code needs for these boards:\n- A Storage page on both: on macOS a Settings pane after Transfers (SettingsView.swift); on Android a row after Transfers in the Settings list (SettingsMenu.kt:56-83), its second line the total. bae change.\n- Sizes on this device, from core; nothing measures them today. Pinned: the pinned entries of coven's file cache. Cache: its unpinned entries in every namespace (release files, covers, artist images, avatars), with the Mac's catalog image cache (.bae/libraries/<id>/cache/remote-images-v2). Library: store.db, inputs.db, coven's settings and key files and its files/ folder. From before the reset: coven's discarded-device-* folders. Read when the page opens and again as they change. coven change (its per-namespace total, file_cache.rs:328, is crate-private and doesn't split pinned from unpinned) and bae change.\n- Clear Cache removes every unpinned entry and the catalog image cache in one go; pinned copies stay. Dimmed while the cache is empty. Nothing clears the cache today: evict_file is wrapped for tests only (bae-store coven_capabilities.rs:380). The old remote-images folder, left by 939b1aa76, goes. coven change and bae change.\n- Keep up to: 1 GB, 5 GB, 10 GB, 20 GB (the default), 50 GB; the limit on cached release files, per device. Pinned copies don't count toward it: today a namespace's total adds its pinned entries (coven file_cache_schema.rs:39-44), so 20 GB pinned leaves no room to cache a played track. bae sets it with set_cache_budget, which it never calls; the 20 GiB is fixed in bae-records/src/synced.rs:21-25. coven change and bae change.\n- Unpin removes the release's copies from this device at once, even with room in the cache. Today unpinning releases the pins and evicts the namespace only down to its budget (coven.md, Unpinning), so the copies stay as cache. coven change.\n- Ask before unpinning, on by default, per device: while on, Unpin asks first (the Unpin boards on the Library page), and Don't show this again there turns it off. Mac: .dialogSuppressionToggle on the alert. bae change.\n- From before the reset: shown only while a discarded-device folder exists, which today stays forever (coven device_reset.rs:24, 125-128). Delete\u2026 asks, then removes it. coven change (a call that deletes it) and bae change.\n- Local releases' originals stay in the person's folders and aren't counted.\nEvery locale.",
    "w": 460,
    "x": 3786,
-   "y": 14152
+   "y": 23924
   },
   "row-welcome-create": {
    "page": "welcome",
@@ -7077,7 +7355,7 @@
   "row-store-phone-android": {
    "page": "storage",
    "x": 0,
-   "y": 6212,
+   "y": 9004,
    "text": "Storage on this phone: Android",
    "kind": "title1",
    "w": 240,
@@ -7382,6 +7660,132 @@
    "w": 240,
    "maxW": 1878,
    "page": "loading"
+  },
+  "row-ios-settings-11": {
+   "x": 0,
+   "y": 33156,
+   "text": "Listening history: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 894,
+   "page": "settings"
+  },
+  "row-ios-settings-10": {
+   "x": 0,
+   "y": 30464,
+   "text": "Rename the library: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 4078,
+   "page": "settings"
+  },
+  "row-ios-settings-9": {
+   "x": 0,
+   "y": 27772,
+   "text": "Library: admin and member: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1386,
+   "page": "settings"
+  },
+  "row-ios-settings-8": {
+   "x": 0,
+   "y": 25080,
+   "text": "Storage: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 3696,
+   "page": "settings"
+  },
+  "row-ios-settings-7": {
+   "x": 0,
+   "y": 17568,
+   "text": "About: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 402,
+   "page": "settings"
+  },
+  "row-ios-settings-6": {
+   "x": 0,
+   "y": 14876,
+   "text": "Play on other devices: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 7982,
+   "page": "settings"
+  },
+  "row-ios-settings-5": {
+   "x": 0,
+   "y": 12184,
+   "text": "Transfers: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 402,
+   "page": "settings"
+  },
+  "row-ios-settings-4": {
+   "x": 0,
+   "y": 9492,
+   "text": "Loudness: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1172,
+   "page": "settings"
+  },
+  "row-ios-settings-3": {
+   "x": 0,
+   "y": 6800,
+   "text": "Playback: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 402,
+   "page": "settings"
+  },
+  "row-ios-settings-2": {
+   "x": 0,
+   "y": 4108,
+   "text": "Appearance: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 402,
+   "page": "settings"
+  },
+  "row-ios-settings-1": {
+   "x": 0,
+   "y": 1416,
+   "text": "Settings: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1386,
+   "page": "settings"
+  },
+  "row-ios-storage-3": {
+   "x": 0,
+   "y": 10400,
+   "text": "Storage on this iPhone: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 402,
+   "page": "storage"
+  },
+  "row-ios-storage-2": {
+   "x": 0,
+   "y": 7708,
+   "text": "Pinning: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1386,
+   "page": "storage"
+  },
+  "row-ios-storage-1": {
+   "x": 0,
+   "y": 4916,
+   "text": "Sync activity: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 2462,
+   "page": "storage"
   }
  },
  "order": [
@@ -8052,7 +8456,40 @@
   "ios.playback.full-player.no-volume.dc.html",
   "ios.playback.full-player.track-removed.dc.html",
   "ios.playback.queue.dc.html",
-  "ios.playback.queue.dragging.dc.html"
+  "ios.playback.queue.dragging.dc.html",
+  "ios.settings.about.dc.html",
+  "ios.settings.appearance.dc.html",
+  "ios.settings.library.dc.html",
+  "ios.settings.library.member.dc.html",
+  "ios.settings.library.rename-done.dc.html",
+  "ios.settings.library.rename-waiting.dc.html",
+  "ios.settings.library.rename.dc.html",
+  "ios.settings.library.renamed.dc.html",
+  "ios.settings.library.sync-problem.dc.html",
+  "ios.settings.list.dc.html",
+  "ios.settings.list.library-offline.dc.html",
+  "ios.settings.list.sync-problem.dc.html",
+  "ios.settings.listening-history.changed.dc.html",
+  "ios.settings.listening-history.choosing.dc.html",
+  "ios.settings.playback.dc.html",
+  "ios.settings.playback.loudness.dc.html",
+  "ios.settings.playback.receiver-details.dc.html",
+  "ios.settings.playback.receiver-menu.dc.html",
+  "ios.settings.playback.receivers-found.dc.html",
+  "ios.settings.playback.receivers-looking.dc.html",
+  "ios.settings.playback.receivers-owner-deciding.dc.html",
+  "ios.settings.storage.dc.html",
+  "ios.settings.storage.delete-from-before-reset.dc.html",
+  "ios.settings.storage.from-before-reset.dc.html",
+  "ios.settings.transfers.dc.html",
+  "ios.activity.sheet.moving.dc.html",
+  "ios.activity.sheet.needs-attention.dc.html",
+  "ios.activity.sheet.paused.dc.html",
+  "ios.activity.sheet.status-failed.dc.html",
+  "ios.storage.pinning.dc.html",
+  "ios.storage.pinning.failed.dc.html",
+  "ios.storage.pinning.none.dc.html",
+  "ios.storage.releases.dc.html"
  ],
  "pages": [
   {

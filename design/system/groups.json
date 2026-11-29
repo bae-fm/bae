@@ -1210,7 +1210,8 @@
         "components": [
           "IosButton",
           "IosSwitch",
-          "IosSegmentedControl"
+          "IosSegmentedControl",
+          "IosAccentPicker"
         ]
       },
       {
@@ -1294,6 +1295,17 @@
           "IosCastRow",
           "IosFullPlayer",
           "IosSidePause"
+        ]
+      },
+      {
+        "name": "Storage and transfers",
+        "about": "What this iPhone holds, and the Pinning screen.",
+        "components": [
+          "IosStorageUsage",
+          "IosUsageKey",
+          "IosPinningScreen",
+          "IosPinsAtOnce",
+          "IosPinningRow"
         ]
       },
       {

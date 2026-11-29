@@ -31,5 +31,7 @@
     IosCastRow: IosCastRow,
     IosSidePause: IosSidePause,
     IosPinField: IosPinField,
-    IosPullDownButton: IosPullDownButton
+    IosPullDownButton: IosPullDownButton,
+    IosAccentPicker: IosAccentPicker, IosUsageKey: IosUsageKey, IosStorageUsage: IosStorageUsage,
+    IosPinningScreen: IosPinningScreen, IosPinsAtOnce: IosPinsAtOnce, IosPinningRow: IosPinningRow
   });

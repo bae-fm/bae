@@ -1,0 +1,21 @@
+<!-- @dsCard section="iOS" group="Storage and transfers" height=520 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosPinningRow</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  var track = { trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' };
+  function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Queued', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { title: 'Late Arrivals', detail: '10 files · 344 MB' }))),
+    W('Pinning', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { title: 'Late Arrivals', detail: '10 files · 344 MB', state: 'active', progress: 0.35, bytes: '120 MB of 344 MB' }))),
+    W('Failed', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { title: 'Late Arrivals', detail: '10 files · 344 MB', state: 'failed' }))),
+    W('Release removed', h('div', { style: { width: 402 } }, h(B.IosPinningRow, { detail: '10 files · 344 MB' })))));
+</script>
+</body>
+</html>

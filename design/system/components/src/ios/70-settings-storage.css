@@ -1,0 +1,18 @@
+/* The accent's swatches: 30 points across, spread over the row, the chosen one ringed. */
+.bae-i-accents { display: flex; justify-content: space-between; }
+.bae-i-accents .bae-swatch { width: 30px; height: 30px; }
+.bae-i-accents .bae-swatch-on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text-primary); }
+
+/* Storage on this iPhone: the total in the title's size over the bar and its key, in body text. */
+.bae-usage-i { padding: var(--space-edge); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-usage-i .bae-usage-num { font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
+.bae-usage-key-i { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+
+/* The Pinning screen: Pins at once over its control, then each release 16 points in, a hairline under it. */
+.bae-i-pinsum { display: flex; flex-direction: column; gap: var(--space-related); padding: var(--space-related) var(--space-edge) var(--space-group); }
+.bae-i-pinrow { display: flex; flex-direction: column; gap: var(--space-inline); padding: var(--space-group) var(--space-edge); border-bottom: 1px solid var(--hairline); }
+.bae-i-pinrow-head { display: flex; align-items: center; gap: var(--space-related); margin: calc(-1 * var(--space-field-inset)) 0; }
+.bae-i-pinrow-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--type-heading-ios-weight); }
+.bae-i-pinrow-gone { font-weight: var(--type-body-ios-weight); color: var(--text-secondary); }
+.bae-i-pinrow-sub { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-pinrow-bar { display: flex; flex-direction: column; gap: var(--space-inline); }

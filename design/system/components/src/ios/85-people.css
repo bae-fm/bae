@@ -5,6 +5,8 @@
 .bae-i-seg { flex: none; display: inline-flex; height: 32px; box-sizing: border-box; padding: var(--space-hairline); border-radius: var(--radius-field); background: var(--tile); }
 .bae-i-seg-btn { display: flex; align-items: center; justify-content: center; min-width: 72px; padding: 0 var(--space-group); border-radius: var(--radius-control); color: var(--text-primary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-seg-on { background: var(--elevated); box-shadow: 0 2px 4px var(--shadow); font: var(--type-heading-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-seg-wide { display: flex; }
+.bae-i-seg-wide .bae-i-seg-btn { flex: 1; min-width: 0; padding: 0; }
 
 /* An invite form fills its sheet top down, a section between each part. */
 .bae-i-invitefields { display: flex; flex-direction: column; padding-bottom: var(--space-section); }

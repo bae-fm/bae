@@ -1,5 +1,6 @@
 /* A plain list's heading: the heading's size, 16 points in, with space above it. */
 .bae-i-listhead { padding: var(--space-section) var(--space-edge) var(--space-compact); font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-listhead-quiet { padding-top: var(--space-related); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 
 /* A library row: the cover beside the title and subtitle, 16 points in, with a hairline between rows from the text's edge. */
 .bae-i-librow { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: var(--size-hit-target-ios); padding: var(--space-compact) var(--space-edge); }

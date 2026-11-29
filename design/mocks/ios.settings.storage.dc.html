@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storage</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.IosScreen" title="Storage" back="Settings">
+  <x-import component-from-global-scope="Bae.IosSection"><x-import component-from-global-scope="Bae.IosList"><x-import component-from-global-scope="Bae.IosStorageUsage" total="3.9 GB" parts="Pinned:2.4 GB:0.6218,Cache:1.2 GB:0.3109,Library:260 MB:0.0674"></x-import></x-import></x-import><x-import component-from-global-scope="Bae.IosSection" title="Cache" note="bae keeps tracks you played from the cloud, covers and pictures here, and downloads them again when you play or open them."><x-import component-from-global-scope="Bae.IosList"><x-import component-from-global-scope="Bae.IosRow" title="Clear cache" value="1.2 GB" action="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosRow" title="Keep up to" value="20 GB" opens="{{yes}}"></x-import></x-import></x-import><x-import component-from-global-scope="Bae.IosSection" title="Pinned" note="Pinned releases stay whole on this iPhone to play offline, and do not count toward the cache."><x-import component-from-global-scope="Bae.IosList"><x-import component-from-global-scope="Bae.IosRow" title="Ask before unpinning" subtitle="Unpinning removes a release’s files from this iPhone at once"><x-import component-from-global-scope="Bae.IosSwitch" label="Ask before unpinning" on="{{yes}}"></x-import></x-import></x-import></x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

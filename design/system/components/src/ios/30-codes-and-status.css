@@ -4,3 +4,6 @@
 .bae-i-code-dialog { padding-top: var(--space-related); }
 /* A code to scan: the instruction in iOS's body text over the code, its buttons under it. */
 .bae-i-scan .bae-scan-text { color: var(--text-primary); }
+
+/* A status chip on an iPhone: its label in the chip style's iOS size. */
+.bae-i-chip { font: var(--type-chip-ios-weight) var(--type-chip-ios-size)/var(--type-chip-ios-line-height) var(--font-sans); }

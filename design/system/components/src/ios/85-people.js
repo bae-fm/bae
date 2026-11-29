@@ -7,9 +7,9 @@
     return h(IosList, null, [head].concat(props.open ? kids(props.children) : []));
   }
 
-  // A segmented control, as UISegmentedControl draws one: its `options` (words joined by commas) on the control's fill, the `selected` one on a raised segment.
+  // A segmented control, as UISegmentedControl draws one: its `options` (words joined by commas) on the control's fill, the `selected` one on a raised segment. `wide` stretches it across its space, its segments sharing the width equally.
   function IosSegmentedControl(props) {
-    return h('div', { className: 'bae-i-seg', role: 'radiogroup', 'aria-label': props.label }, list(props.options).map(function (x) {
+    return h('div', { className: cx('bae-i-seg', props.wide && 'bae-i-seg-wide'), role: 'radiogroup', 'aria-label': props.label }, list(props.options).map(function (x) {
       var on = x === String(props.selected);
       return h('span', { key: x, role: 'radio', 'aria-checked': on, className: cx('bae-i-seg-btn', on && 'bae-i-seg-on') }, x);
     }));
