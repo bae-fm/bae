@@ -157,7 +157,7 @@ targets:
         includes:
           - "**/*.swift"
         excludes:
-          - baeApp.swift
+          - App/baeApp.swift
           - bae_bridge.swift
     dependencies:
       - package: BaeKit
