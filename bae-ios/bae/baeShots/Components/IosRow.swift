@@ -1,3 +1,4 @@
+import BaeKit
 import SwiftUI
 
 @testable import baeViews
@@ -57,14 +58,21 @@ extension ShotScene {
                 press: .opens {}
             )
         },
-        row("ios.component.row.avatar-picture") {
-            IosRow(
-                Text("Storage"),
-                lead: .avatar(
-                    initials: "S",
-                    picture: BoardArtwork.gradient(named: "Storage")
-                ),
-                press: .opens {}
+        ShotScene(id: "ios.component.row.avatar-picture", frame: .component) {
+            ShotStage(
+                IosList {
+                    IosRow(
+                        Text("Storage"),
+                        lead: .avatar(
+                            initials: "S",
+                            picture: (person: "storage", version: "1")
+                        ),
+                        press: .opens {}
+                    )
+                },
+                images: ImageStore(fetchAvatarBytes: { _ in
+                    BoardArtwork.gradient(named: "Storage")
+                })
             )
         },
         row("ios.component.row.tag") {

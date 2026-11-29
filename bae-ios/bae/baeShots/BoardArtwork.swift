@@ -1,10 +1,11 @@
-import SwiftUI
 import UIKit
 
 /// The artwork the boards draw for a name that the sample covers lack: a
 /// gradient from the name's hue, as the design system's `Artwork` draws it.
 enum BoardArtwork {
-    static func gradient(named name: String) -> Image {
+    /// The PNG bytes of the gradient the boards draw for `name`, as the
+    /// image store reads a picture's bytes.
+    static func gradient(named name: String) -> Data {
         let side: CGFloat = 600
         let hue = name.utf16.reduce(0) { ($0 * 31 + Int($1)) % 360 }
         let colors = [
@@ -35,7 +36,10 @@ enum BoardArtwork {
                 options: []
             )
         }
-        return Image(uiImage: image)
+        guard let png = image.pngData() else {
+            preconditionFailure("a cover gradient encodes as PNG")
+        }
+        return png
     }
 
     /// The colour CSS's `hsl(hue saturation lightness)` names, with the
