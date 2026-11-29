@@ -390,9 +390,9 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
       },
 
       async play(step, tween) {
-        await step(1200);
+        await step(700);
         stack();
-        await step(1400);
+        await step(900);
         // The front folder comes forward and rises, and its first step fades in
         // with it, starting together and taking as long.
         front.classList.add('ms-active');
@@ -401,7 +401,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
         const card = cardFor(album);
         const steps = album.steps.length;
         for (let i = 1; i < steps; i++) {
-          await tween(1600, (t) => ring((i - 1 + t) / steps));
+          await tween(1100, (t) => ring((i - 1 + t) / steps));
           nextStep(album.steps[i]);
           root.classList.add('ms-scanning');
           if (i === album.groupAt) {
@@ -413,11 +413,11 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
           if (i === album.releasesAt) root.classList.add('ms-has-card');
           if (i === album.labelsAt) root.classList.add('ms-has-labels');
         }
-        await tween(1800, (t) => ring((steps - 1 + t) / steps));
+        await tween(1200, (t) => ring((steps - 1 + t) / steps));
         choose(card);
         status.querySelector('.ms-line')!.classList.add('ms-hidden');
         root.classList.add('ms-chosen');
-        await step(1600);
+        await step(1100);
         center(card);
         root.classList.add('ms-done');
       },
