@@ -105,12 +105,12 @@ window; the desktop views are ported from the macOS app later. Opening it
 while it runs hands the launch to the running copy; a launch that can't hand
 over, logged, takes over when that copy is gone.
 
-The Android app is the full phone app. On iOS, bae-ios holds the phone app's
-start-up and release machinery and one screen; the phone views are rebuilt
-from the Android app later. The screen shows the step that stopped the launch
-and its error, the names of the libraries on this device, or why bae could not
-read them. The iOS app opens no library, so none of the phone features in the
-table run there yet.
+The Android app is the full phone app. On iOS, bae-ios contains the phone
+app's start-up and release machinery and one launch screen. Each phone screen
+that bae-ios adds matches its iOS board, not the Android app's screen. The
+launch screen shows the step that stopped the launch and its error, the names
+of the libraries on this device, or why bae could not read them. The iOS app
+opens no library, so none of the phone features in the table run there yet.
 
 ### 1.2 Two editions
 
