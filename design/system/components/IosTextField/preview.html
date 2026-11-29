@@ -11,8 +11,8 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Placeholder', h(B.IosList, null, h(B.IosTextField, { placeholder: 'Library name' }))),
-    W('Value', h(B.IosList, null, h(B.IosTextField, { value: 'Home' }))),
-    W('Focused', h(B.IosList, null, h(B.IosTextField, { value: 'Home', focused: true }))),
+    W('Value', h(B.IosList, null, h(B.IosTextField, { placeholder: 'Library name', value: 'Home' }))),
+    W('Focused', h(B.IosList, null, h(B.IosTextField, { placeholder: 'Library name', value: 'Home', focused: true }))),
     W('Title', h(B.IosList, null, h(B.IosTextField, { title: 'Library name', value: 'Home' }))),
     W('Title width', h(B.IosList, null, h(B.IosTextField, { title: 'Library name', value: 'Home', titleWidth: 150 }))),
     W('Secret', h(B.IosList, null, h(B.IosTextField, { title: 'Library name', value: 'Home', secret: true }))),
