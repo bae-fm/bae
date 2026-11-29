@@ -141,7 +141,9 @@ struct IosRow<Trailing: View>: View {
         .padding(.vertical, ThemeSpace.fieldInset)
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
-        .contentShape(.rect)
+        // The row is its whole box, to a finger and to VoiceOver, as the
+        // board's is.
+        .contentShape([.interaction, .accessibility], .rect)
     }
 
     /// The checkmark of a chosen row, or the chevron of a row that opens a
