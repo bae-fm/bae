@@ -13,9 +13,9 @@ private let logger = Logger.bae("WelcomeHome")
 /// Scan code and Enter code. While a removal runs, its row shows each step,
 /// and nothing else can be opened or added until it ends.
 struct WelcomeHome: View {
-    /// The library to ask about removing once the list shows it, after the
-    /// open library closed for that; it is asked about once.
-    let askingToRemove: String?
+    /// Takes the library to ask about removing once the list shows it,
+    /// after the open library closed for that; nil when none waits.
+    let takeRemovalRequest: () -> String?
     /// The library whose unfinished join or restore on this iPhone can't be
     /// read, listed as a row that offers to discard it.
     let unreadableInstallation: String?
@@ -33,13 +33,17 @@ struct WelcomeHome: View {
     private var setup
     @Environment(LibraryRemovals.self)
     private var removals
+    @Environment(BugReports.self)
+    private var bugReports
 
     @State
     private var listings = WelcomeListings()
     @State
-    private var asked = false
-    @State
     private var pending: PendingRemoval?
+    /// The count of what removing a library would lose, before the
+    /// question; leaving the welcome stops it.
+    @State
+    private var counting = CancellableTaskSlot()
     @State
     private var details: BridgeLibrary?
     @State
@@ -57,10 +61,9 @@ struct WelcomeHome: View {
         .overlay {
             LibraryRemovalAlerts(
                 pending: $pending,
-                failed: removals.failed,
-                onRemove: removal.remove,
-                onRetry: removal.retry,
-                onDismissFailure: removals.dismissFailure
+                removals: removals,
+                onRemove: { confirmed in Task { await removal.remove(confirmed) } },
+                onRetry: { removal.retry($0, ask: ask) }
             )
         }
         .failureAlert($shownError)
@@ -96,8 +99,9 @@ struct WelcomeHome: View {
         }
         .task {
             await listings.load(from: setup)
-            askIfAsked()
+            askRequested()
         }
+        .onDisappear { counting.cancel() }
     }
 
     /// The Add library sheet's height, as the board draws it.
@@ -176,7 +180,7 @@ struct WelcomeHome: View {
                             ? removals.removing?.steps.steps : nil,
                         actions: LibraryRowActions(
                             onDetails: { details = $0 },
-                            onRemove: removal.ask
+                            onRemove: ask
                         )
                     )
                 }
@@ -211,26 +215,42 @@ struct WelcomeHome: View {
         }
     }
 
-    /// Ask about the library the open library closed for, once the list
-    /// holds it.
-    private func askIfAsked() {
-        guard !asked, let askingToRemove else { return }
-        asked = true
-        guard
-            let library = listings.localLibraries.value?
-                .first(where: { $0.id == askingToRemove })
+    /// Ask about the library the open library closed for, now that the
+    /// list holds it. A list that failed says so already; one that lacks
+    /// the library that just closed is a bug, reported and shown.
+    private func askRequested() {
+        guard let requested = takeRemovalRequest(),
+            let libraries = listings.localLibraries.value
         else {
-            logger.error("\(askingToRemove) to remove isn't listed")
             return
         }
-        removal.ask(library)
+        guard let library = libraries.first(where: { $0.id == requested }) else {
+            let detail =
+                "the library \(requested) closed for removal, and the welcome doesn't list it"
+            logger.error("\(detail)")
+            bugReports.report(operation: "WelcomeHome.askRequested", detail: detail)
+            shownError = DisplayError(
+                line: localizedCoreString("core.error.category.internal"),
+                detail: detail
+            )
+            return
+        }
+        ask(library)
+    }
+
+    /// Count what removing `library` would lose, then ask.
+    private func ask(_ library: BridgeLibrary) {
+        counting.replace {
+            if let asked = await removal.ask(library) {
+                pending = asked
+            }
+        }
     }
 
     private var removal: ClosedLibraryRemoval {
         ClosedLibraryRemoval(
             removals: removals,
             relist: { await listings.load(from: setup) },
-            onAsk: { pending = $0 },
             onFilesRemain: onFilesRemain
         )
     }

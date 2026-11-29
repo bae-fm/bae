@@ -16,12 +16,11 @@ enum AppScreen {
     /// the removals as they finish.
     case finishingRemovals(LibrarySetupSteps)
     /// A device reset loading its library from storage again: where it
-    /// stands and the counted step it runs; nil before the reset starts.
-    case resetting(DeviceResetSteps?)
+    /// stands and the counted step it runs.
+    case resetting(DeviceResetSteps)
     /// The welcome: the libraries on this iPhone, or a new iPhone's two ways
-    /// in. `askingToRemove` is the id of the library the welcome asks to
-    /// remove as it shows, after it closed for that.
-    case onboarding(askingToRemove: String?)
+    /// in.
+    case onboarding
     case libraryOpen(AppService)
     case recovery(Recovery)
     /// A library left its store, but this device's files for it remain;
@@ -58,13 +57,8 @@ enum Recovery {
     /// damaged and the library has storage, or because sync found another
     /// installation in this iPhone's place. Resetting loads the library from
     /// storage again under a new device id. The failure is why the open or
-    /// the last reset failed; none after the person cancelled a reset, or
-    /// when the Sync page offered the reset.
+    /// the last reset failed; none when sync found another installation.
     case resetOffered(libraryId: String, ScreenFailure?)
-    /// Another of the person's devices replaced their keys, so this copy
-    /// can't send. The library is closed and the person restores it with
-    /// their current restore code, which registers this iPhone again.
-    case restoreOffered(libraryId: String)
     /// A reset of this iPhone's copy stopped partway, and finishing it
     /// failed; finishing tries again, and the library opens once it does.
     case resetUnfinished(libraryId: String, ScreenFailure?)
@@ -79,8 +73,7 @@ enum Recovery {
 
     var libraryId: String {
         switch self {
-        case .resetOffered(let libraryId, _), .restoreOffered(let libraryId),
-            .resetUnfinished(let libraryId, _),
+        case .resetOffered(let libraryId, _), .resetUnfinished(let libraryId, _),
             .restoreUnfinished(let libraryId),
             .deletionUnfinished(let libraryId, _):
             libraryId

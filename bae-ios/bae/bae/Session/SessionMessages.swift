@@ -17,15 +17,19 @@ enum SessionMessage {
 }
 
 /// What a library's screens tell the person, one alert at a time: a later
-/// message replaces the one showing.
+/// message waits until the person dismisses the ones before it, as the
+/// Android app's snackbars do.
 @MainActor
 @Observable
 final class SessionMessages {
     private(set) var shown: SessionMessage?
+    /// The messages sent while another showed, in the order they came.
+    @ObservationIgnored
+    private var waiting: [SessionMessage] = []
 
     /// Show `error`, with no Retry.
     func show(_ error: DisplayError) {
-        shown = .failure(error, retry: nil)
+        send(.failure(error, retry: nil))
     }
 
     /// Show `error` when core gives it a line; a cancellation shows nothing.
@@ -36,16 +40,26 @@ final class SessionMessages {
 
     /// Show how many tracks an add put in the queue.
     func showAdded(_ count: Int) {
-        shown = .added(count)
+        send(.added(count))
     }
 
     /// Show a problem the Activity sheet lists, with its causes.
     func show(_ problem: AppProblem) {
-        shown = .problem(problem)
+        send(.problem(problem))
     }
 
+    /// Close the message showing, and show the next that waits.
     func dismiss() {
-        shown = nil
+        shown = waiting.isEmpty ? nil : waiting.removeFirst()
+    }
+
+    private func send(_ message: SessionMessage) {
+        if shown == nil {
+            shown = message
+        }
+        else {
+            waiting.append(message)
+        }
     }
 
     /// Run `work`, and when it fails show why, with Retry, which runs it
@@ -64,7 +78,7 @@ final class SessionMessages {
                 let retry: (() -> Void)? =
                     displayed.offersRetry
                     ? { [weak self] in self?.perform(operation, work) } : nil
-                shown = .failure(displayed, retry: retry)
+                send(.failure(displayed, retry: retry))
             }
         }
     }

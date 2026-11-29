@@ -8,3 +8,14 @@ enum AppLaunch {
     /// failure has nothing to show.
     case failed(DisplayError?)
 }
+
+/// What a launch that brought the host up gives the screens: the host,
+/// what the welcome lists and starts (the libraries, saved restore codes,
+/// restores and joins), and removing libraries from where the welcome and
+/// the Libraries screen list them.
+@MainActor
+struct ReadyLaunch {
+    let host: BridgeHost
+    let setup: LibrarySetup
+    let removals: LibraryRemovals
+}

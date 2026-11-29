@@ -43,21 +43,16 @@ struct StepsScreen<Step: ProgressStep>: View {
 /// it runs over its bar, or a spinner beside what it waits on, which before
 /// its first report is the reset itself.
 struct ResettingScreen: View {
-    let reset: DeviceResetSteps?
+    let reset: DeviceResetSteps
 
     var body: some View {
         InProgressScreen {
-            if let reset {
-                IosProgressContainer(steps: reset.steps) {
-                    BootstrapStatusLine(
-                        status: reset.status,
-                        waiting: Text("Resetting from cloud…")
-                    )
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            else {
-                IosSpinner(Text("Resetting from cloud…"))
+            IosProgressContainer(steps: reset.steps) {
+                BootstrapStatusLine(
+                    status: reset.status,
+                    waiting: Text("Resetting from cloud…")
+                )
+                .frame(maxWidth: .infinity)
             }
         }
     }
