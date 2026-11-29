@@ -36,6 +36,9 @@ final class ShotLibrary {
     /// The Settings and Pinning screens' reads, which answer nothing until
     /// the scene sets what its screen shows.
     var settings = BoardSettings.calls()
+    /// What this iPhone keeps, which answers nothing until the scene sets
+    /// what its screen shows.
+    var deviceStorage = BoardSettings.storage()
     /// The library's reads; each list or page a scene shows answers here.
     /// The open library's settings.
     let configStore = ConfigStore(config: Config(bridge: BoardConfig.homeMusic))
@@ -207,6 +210,7 @@ final class ShotLibrary {
                 .environment(downloadStore)
                 .environment(syncStatus)
                 .environment(settings)
+                .environment(deviceStorage)
                 .environment(\.launchProblems, launchProblems)
                 .environment(\.sessionActions, sessionActions),
             isReady: {

@@ -16,14 +16,14 @@ struct SettingsScreen: View {
     private var configStore
     @Environment(SyncStatusStore.self)
     private var syncStatus
+    @Environment(DeviceStorageStore.self)
+    private var deviceStorage
     private var appearance = AppearancePreferences()
     @AppStorage(RestorePlayback.key)
     private var restoresOnLaunch = RestorePlayback.standard
 
     @State
     private var libraryName = SettingsRead<String>("library name")
-    @State
-    private var deviceStorage = SettingsRead<BridgeDeviceStorage>("device storage")
 
     var body: some View {
         IosScreen(Text("Settings"), back: back) {
@@ -42,7 +42,7 @@ struct SettingsScreen: View {
             }
         }
         .task { await libraryName.follow(calls.libraryName) }
-        .task { await deviceStorage.follow(calls.deviceStorage) }
+        .task { await deviceStorage.follow() }
     }
 
     private func summary(_ page: SettingsPage) -> String? {
@@ -58,7 +58,7 @@ struct SettingsScreen: View {
         case .transfers:
             String(localized: "\(Int(configStore.config.maxConcurrentDownloads)) pins at once")
         case .storage:
-            deviceStorage.value.map {
+            deviceStorage.storage.map {
                 String(localized: "\($0.total.fileSizeText) on this iPhone")
             }
         case .about:

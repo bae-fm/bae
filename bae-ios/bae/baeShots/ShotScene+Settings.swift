@@ -97,10 +97,8 @@ extension ShotScene {
         let shot = ShotLibrary()
         shot.configStore.config = BoardSettings.config()
         shot.syncStatus.apply(sync)
-        shot.settings = BoardSettings.calls(
-            libraryName: shot.awaited("Home music"),
-            deviceStorage: shot.awaited(BoardStorage.usual)
-        )
+        shot.settings = BoardSettings.calls(libraryName: shot.awaited("Home music"))
+        shot.deviceStorage = BoardSettings.storage(shot.awaited(BoardStorage.usual))
         return shot.stage(SettingsScreen(back: Text("Albums")))
     }
 
@@ -147,7 +145,7 @@ extension ShotScene {
     /// The Storage page, measuring `storage`.
     private static func storagePage(_ storage: BridgeDeviceStorage) -> ShotStage {
         let shot = ShotLibrary()
-        shot.settings = BoardSettings.calls(deviceStorage: shot.awaited(storage))
+        shot.deviceStorage = BoardSettings.storage(shot.awaited(storage))
         return shot.stage(StorageScreen(back: Text("Settings")))
     }
 

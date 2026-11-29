@@ -184,8 +184,6 @@ enum BoardSettings {
         ratingSystems: @escaping @MainActor @Sendable () -> PulledValues<BridgeRatingSystems> =
             unanswered,
         unmeteredOnly: @escaping @MainActor @Sendable () -> PulledValues<Bool> = unanswered,
-        deviceStorage: @escaping @MainActor @Sendable () -> PulledValues<BridgeDeviceStorage> =
-            unanswered,
         downloadCounts: @escaping @MainActor @Sendable () -> PulledValues<BridgeDownloadCounts> =
             unanswered,
         downloadList: @escaping @Sendable () -> BridgeListQueries<BridgeDownloadOp> = {
@@ -198,13 +196,24 @@ enum BoardSettings {
             setRatingSystem: { _, _ in },
             unmeteredOnly: unmeteredOnly,
             setUnmeteredOnly: { _ in },
-            deviceStorage: deviceStorage,
-            clearCache: {},
-            setCacheLimit: { _ in },
-            deleteDataFromBeforeReset: {},
             downloadCounts: downloadCounts,
             downloadList: downloadList,
             retryDownloads: {}
+        )
+    }
+
+    /// What this iPhone keeps, as `measure` reads it; its commands do
+    /// nothing.
+    @MainActor
+    static func storage(
+        _ measure: @escaping @MainActor () -> PulledValues<BridgeDeviceStorage> = unanswered
+    ) -> DeviceStorageStore {
+        DeviceStorageStore(
+            subscribe: measure,
+            clearCache: {},
+            setCacheLimit: { _ in },
+            deleteDataFromBeforeReset: {},
+            showError: { _ in }
         )
     }
 

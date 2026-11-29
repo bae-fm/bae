@@ -3551,8 +3551,8 @@ holds a copy from before a reset, *From before the reset* offers
 *Delete…* for *Old library* on a Mac or *Delete this data* on Android and
 iOS; on iOS it asks in a confirmation dialog. The apps update the page as
 measurements change. Before the first measurement the phones' page shows
-nothing under its title. On Android and iOS, a measurement failure replaces
-the page's contents with the error, centred on iOS.
+nothing under its title. On Android a measurement failure replaces the page's
+contents with the error; on a Mac and on iOS an alert shows it.
 
 **Edge cases.**
 

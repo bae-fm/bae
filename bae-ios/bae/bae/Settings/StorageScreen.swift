@@ -3,37 +3,24 @@ import SwiftUI
 
 /// Storage: what this iPhone keeps for the open library, which it follows
 /// while it shows, with Clear cache, Keep up to, Ask before unpinning and,
-/// while a reset's data is here, its deletion. Nothing shows under the bar
-/// before the first measurement, and a failed measurement replaces the
-/// lists with why, and Retry.
+/// while a reset's data is here, its deletion. Nothing shows under the
+/// title until a measurement arrives; the store shows a failed one in an
+/// alert, as on a Mac.
 struct StorageScreen: View {
     let back: Text
 
-    @Environment(SettingsCalls.self)
-    private var calls
-
-    @State
-    private var storage = SettingsRead<BridgeDeviceStorage>("device storage")
+    @Environment(DeviceStorageStore.self)
+    private var store
 
     var body: some View {
         IosScreen(Text("Storage"), back: back) {
-            GeometryReader { screen in
-                ScrollView {
-                    switch storage.state {
-                    case .loading:
-                        EmptyView()
-                    case .loaded(let measured):
-                        StorageLists(storage: measured)
-                    case .failed(let error):
-                        SettingsReadFailure(error: error, retry: storage.retry)
-                    }
+            ScrollView {
+                if let storage = store.storage {
+                    StorageLists(storage: storage)
                 }
-                .environment(\.iosScreenRemainingHeight, screen.size.height)
             }
         }
-        .task {
-            await storage.follow(calls.deviceStorage)
-        }
+        .task { await store.follow() }
     }
 }
 
@@ -41,8 +28,8 @@ struct StorageScreen: View {
 private struct StorageLists: View {
     let storage: BridgeDeviceStorage
 
-    @Environment(SettingsCalls.self)
-    private var calls
+    @Environment(DeviceStorageStore.self)
+    private var store
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(Downloads.self)
@@ -67,9 +54,7 @@ private struct StorageLists: View {
                     Text("Clear cache"),
                     value: Text(verbatim: storage.cache.fileSizeText),
                     look: .action,
-                    press: .runs {
-                        messages.perform("clear cache") { try await calls.clearCache() }
-                    },
+                    press: .runs { Task { await store.clearCache() } },
                     off: !storage.canClearCache
                 )
                 IosRow(
@@ -87,11 +72,7 @@ private struct StorageLists: View {
                 chosen: storage.cacheLimit,
                 note: cacheNote,
                 words: { Text(verbatim: $0.bytes.fileSizeText) },
-                choose: { limit in
-                    messages.perform("set cache limit") {
-                        try await calls.setCacheLimit(limit.choice)
-                    }
-                }
+                choose: { limit in Task { await store.setCacheLimit(limit.choice) } }
             )
         }
         IosSection(
@@ -126,9 +107,7 @@ private struct StorageLists: View {
                 titleVisibility: .visible
             ) {
                 Button("Delete", role: .destructive) {
-                    messages.perform("delete data from before the reset") {
-                        try await calls.deleteDataFromBeforeReset()
-                    }
+                    Task { await store.deleteDataFromBeforeReset() }
                 }
             } message: {
                 Text(

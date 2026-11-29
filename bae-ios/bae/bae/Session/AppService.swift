@@ -12,6 +12,8 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     let messages: SessionMessages
     /// The Settings and Pinning screens' reads and writes.
     let settingsCalls: SettingsCalls
+    /// What this iPhone keeps, which Settings and Storage follow.
+    let deviceStorage: DeviceStorageStore
     /// What the library's screens do to the session itself.
     private var actions: SessionActions?
     /// Sign in again to the library's Dropbox or OneDrive, with the setup
@@ -68,6 +70,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         signInAgain = nil
         #endif
         settingsCalls = SettingsCalls(handle: appHandle)
+        deviceStorage = DeviceStorageStore(handle: appHandle, showError: { messages.show($0) })
         super
             .init(
                 appHandle: appHandle,
@@ -98,6 +101,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         return installSharedEnvironment(content)
             .environment(messages)
             .environment(settingsCalls)
+            .environment(deviceStorage)
             .environment(\.sessionActions, actions)
     }
 }
