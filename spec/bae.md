@@ -3812,12 +3812,11 @@ page draws the entries as stored, so a write that fails
 puts the row back.
 
 On Android and iOS a track's menu, on an album's page and on a playlist's,
-offers *Add to playlist…* when the person can make playlists: a sheet of their
-own playlists under *New playlist…*, which adds the track to the end of the one
-chosen or makes a new one holding it. The sheet shows a spinner while it reads
-the playlists, and why with Retry when the read fails. On iOS the menu offers
-the item until the read says the person can make no playlists, so a failed
-read shows in the sheet.
+offers *Add to playlist…* unless the playlists read says the person can make no
+playlists: a sheet of their own playlists under *New playlist…*, which adds the
+track to the end of the one chosen or makes a new one holding it. The sheet
+shows a spinner while it reads the playlists, and why with Retry when the read
+fails, so the menu offers the item during the read and after a failed read.
 
 Ben adds a track to his party playlist, which holds seven entries: the new
 entry takes position 7. He drags it to the top: the move names the entry and

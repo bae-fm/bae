@@ -36,8 +36,11 @@ import fm.bae.app.ui.components.retryAction
 internal class TrackPlaylistAdd(
     private val playlists: PlaylistListingStore,
 ) {
-    /** Whether the menu offers Add to playlist: the person can make playlists. */
-    val offered: Boolean get() = playlists.listing?.canCreate == true
+    /**
+     * Whether the menu offers Add to playlist: unless the read says the person can make no playlist. While the
+     * playlists are read, or after the read failed, the sheet shows the wait or the failure with Retry.
+     */
+    val offered: Boolean get() = playlists.listing?.canCreate != false
 
     /** The track whose Add to playlist sheet is open. */
     var trackId by mutableStateOf<String?>(null)
