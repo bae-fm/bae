@@ -1,0 +1,19 @@
+<!-- @dsCard section="iOS" group="Playing and the queue" height=1560 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosSidePause</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Default', h('div', { style: { position: 'relative', height: 360 } }, h(B.IosSidePause, Object.assign({ label: 'A' }, {})))),
+    W('Countdown', h('div', { style: { position: 'relative', height: 360 } }, h(B.IosSidePause, Object.assign({ label: 'A' }, { countdown: '12' })))),
+    W('Disc', h('div', { style: { position: 'relative', height: 360 } }, h(B.IosSidePause, Object.assign({ label: 'A' }, { kind: 'disc', label: '1' })))),
+    W('Unchecked', h('div', { style: { position: 'relative', height: 360 } }, h(B.IosSidePause, Object.assign({ label: 'A' }, { unchecked: true }))))));
+</script>
+</body>
+</html>

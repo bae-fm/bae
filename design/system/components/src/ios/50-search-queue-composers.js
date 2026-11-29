@@ -1,12 +1,15 @@
   // ---- iOS search, queue and composers ----
   // A heading over a run of rows in a plain list, such as Albums on an artist's page or Side A on a record's.
-  function IosListHeading(props) { return h('div', { className: 'bae-i-listhead' }, props.title); }
+  // `lead`: the heading of a list whose rows lead with a column (History's times), set in to the rows' covers.
+  function IosListHeading(props) { return h('div', { className: cx('bae-i-listhead', props.lead && 'bae-i-listhead-lead') }, props.title); }
 
-  // One row of a plain library list: Search's results, the artist and composer lists, the artist, composer and work pages' rows. Its cover (or `covers` for a playlist's picture), its `title` over its `subtitle`, and `trailing` at its end; `noArt` drops the cover, `part` sets the row in from its work's row, as a movement under its work.
+  // One row of a plain library list: Search's results, the artist and composer lists, the artist, composer and work pages' rows. Its cover (or `covers` for a playlist's picture), its `title` over its `subtitle`, and `trailing` at its end; `noArt` drops the cover, `part` sets the row in from its work's row, as a movement under its work. `lead` hangs a marker in a column before the cover, right-aligned, as History's times; `who`, the person who played it, adds their picture before `trailing`.
   function IosLibraryRow(props) {
-    return h('div', { className: cx('bae-i-librow', props.part && 'bae-i-librow-part', props.noArt && 'bae-i-librow-noart') },
+    return h('div', { className: cx('bae-i-librow', props.part && 'bae-i-librow-part', props.noArt && 'bae-i-librow-noart', props.lead && 'bae-i-librow-lead') },
+      props.lead ? h('span', { className: 'bae-i-librow-leadcol' }, props.lead) : null,
       props.noArt ? null : props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-row-artwork-ios' }) : h(Artwork, { title: props.art || props.title, size: 'size-row-artwork-ios', radius: 'radius-artwork', missing: props.missing }),
       h('div', { className: 'bae-i-librow-text' }, h('div', { className: 'bae-i-librow-title' }, props.title), props.subtitle ? h('div', { className: 'bae-i-librow-sub' }, props.subtitle) : null),
+      props.who ? h(Avatar, { name: props.who, size: 24 }) : null,
       props.trailing ? h('span', { className: 'bae-i-librow-trail' }, props.trailing) : null);
   }
 
@@ -17,9 +20,9 @@
       props.shuffle != null ? h('button', { type: 'button', className: cx('bae-i-barbtn', !props.shuffle && 'bae-muted'), 'aria-label': props.shuffle ? 'Turn off shuffle' : 'Shuffle' }, iosGlyph('shuffle', 'icon-medium')) : null);
   }
 
-  // A track in the queue: its cover, its title (in the accent on the current track) over its artist and album, and its length. A swipe removes a queued track and a long press moves it, as iOS lists do, so the row draws no buttons for them.
+  // A track in the queue: its cover, its title (in the accent on the current track) over its artist and album, and its length. A swipe removes a queued track and a long press moves it, as iOS lists do, so the row draws no buttons for them. `dragging`: the row a finger has lifted to move, raised over the rows on the elevated fill.
   function IosQueueRow(props) {
-    return h('div', { className: 'bae-i-librow' }, h(Artwork, { title: props.album || props.title, size: 'size-row-artwork-ios', radius: 'radius-artwork' }),
+    return h('div', { className: cx('bae-i-librow', props.dragging && 'bae-i-librow-dragging') }, h(Artwork, { title: props.album || props.title, size: 'size-row-artwork-ios', radius: 'radius-artwork' }),
       h('div', { className: 'bae-i-librow-text' }, h('div', { className: cx('bae-i-librow-title', props.current && 'bae-accent') }, props.title),
         h('div', { className: 'bae-i-librow-sub' }, props.current ? props.artist : props.artist + ' · ' + props.album)),
       props.current ? null : h('span', { className: 'bae-i-librow-trail' }, props.duration));

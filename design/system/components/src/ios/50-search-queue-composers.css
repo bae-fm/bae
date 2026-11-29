@@ -15,3 +15,13 @@
 /* A queue lane's heading: its title, then Clear and Shuffle at its end. */
 .bae-i-queuehead { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-section) var(--space-edge) var(--space-compact); }
 .bae-i-queuehead-title { flex: 1; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+
+/* A row with a lead column: the marker right-aligned in a column before the cover, the hairline from the text's edge; the list's heading set in to the covers' edge. */
+.bae-i-librow-lead, .bae-i-listhead-lead { --bae-i-leadcol: 56px; }
+.bae-i-librow-leadcol { flex: none; width: var(--bae-i-leadcol); text-align: end; color: var(--text-secondary); font-variant-numeric: tabular-nums; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-librow-lead + .bae-i-librow-lead::before, .sc-host-x:has(> .bae-i-librow-lead) + .sc-host-x > .bae-i-librow-lead::before { left: calc(var(--space-edge) + var(--bae-i-leadcol) + var(--size-row-artwork-ios) + 2 * var(--space-group)); }
+.bae-i-listhead-lead { padding-left: calc(var(--space-edge) + var(--bae-i-leadcol) + var(--space-group)); }
+
+/* A queue row lifted to move: raised over the rows on the elevated fill, with no hairline. */
+.bae-i-librow-dragging { z-index: 1; background: var(--elevated); box-shadow: 0 8px 24px var(--shadow); }
+.bae-i-librow-dragging::before, .bae-i-librow-dragging + .bae-i-librow::before, .sc-host-x:has(> .bae-i-librow-dragging) + .sc-host-x > .bae-i-librow::before { display: none; }

@@ -1,0 +1,27 @@
+<!-- @dsCard section="iOS" group="Playing and the queue" height=760 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosCastRow</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  var track = { trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' };
+  function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('AirPlay', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay' }))),
+    W('Cast', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'cast' }))),
+    W('UPnP', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'upnp' }))),
+    W('Playing', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', active: true }))),
+    W('Looking', h(B.IosList, null, h(B.IosCastRow, { waiting: 'Looking for receivers…' }))),
+    W('Owner deciding', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', waiting: 'Accept on Kitchen…' }))),
+    W('Menu', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', menu: true }))),
+    W('Menu open', h('div', { style: { height: 170 } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', menu: true, menuOpen: true })))),
+    W('Menu open, playing', h('div', { style: { height: 210 } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', active: true, menu: true, menuOpen: true })))),
+    W('Long name', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen receiver on the shelf beside the window over the sink', kind: 'airplay' })))));
+</script>
+</body>
+</html>

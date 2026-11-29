@@ -1,5 +1,5 @@
   // ---- iOS library ----
-  // The playing track in a bar that floats over the foot of a library screen, as an iPhone's mini player does: its cover, title and artist, which open the full player, then play or pause and next, and a line along its foot filled as far as the track has played. The full player holds previous, Play on…, the queue and repeat. `error` stands in the track's place when bae could not read what plays; `waiting` turns a spinner in play's place while the track waits on storage.
+  // The playing track in a bar that floats over the foot of a library screen, as an iPhone's mini player does: its cover, title and artist, which open the full player, then play or pause and next, and a line along its foot filled as far as the track has played. The full player holds previous, Play on…, the queue and repeat. `error` stands in the track's place when bae could not read what plays; `waiting` turns a spinner in play's place while the track waits on storage. `casting`, the name of the receiver that plays the track, stands in the artist's place in the accent, after the Play on glyph.
   function IosNowPlayingBar(props) {
     if (!props.title && !props.error) return null;
     var total = seconds(props.duration), played = total ? Math.min(1, seconds(props.elapsed) / total) : 0;
@@ -8,7 +8,8 @@
         props.error ? h('div', { className: 'bae-i-np-info bae-i-np-error' }, props.error)
           : h('button', { type: 'button', className: 'bae-i-np-info', 'aria-label': props.artist ? 'Now playing, ' + props.title + ' by ' + props.artist : props.title },
             h(Artwork, { title: props.album || props.title, size: 'size-bar-artwork-ios', radius: 'radius-artwork', missing: props.noCover }),
-            h('div', { className: 'bae-i-np-text', 'aria-hidden': true }, h('div', { className: 'bae-i-np-title' }, props.title), h('div', { className: 'bae-i-np-sub' }, props.artist))),
+            h('div', { className: 'bae-i-np-text', 'aria-hidden': true }, h('div', { className: 'bae-i-np-title' }, props.title),
+              props.casting ? h('div', { className: 'bae-i-np-sub bae-i-np-casting' }, iosGlyph('airplay', 'icon-small'), h('span', null, props.casting)) : h('div', { className: 'bae-i-np-sub' }, props.artist))),
         h('button', { type: 'button', className: 'bae-i-np-btn', 'aria-label': props.playing || props.waiting ? 'Pause' : 'Play' },
           props.waiting ? h(IosSpinner) : iosGlyph(props.playing ? 'pause' : 'play', 'icon-large')),
         h('button', { type: 'button', className: 'bae-i-np-btn', 'aria-label': 'Next' }, iosGlyph('next', 'icon-large'))),
@@ -28,7 +29,7 @@
     var content = [], over = [];
     kids(children).forEach(function (c) {
       var t = inner(c) && inner(c).type;
-      (t === IosAlert || t === IosSheet || t === IosConfirmationDialog || t === IosMenu ? over : content).push(c);
+      (t && (t.iosOverlay || t === IosMenu) ? over : content).push(c);
     });
     return { content: content, over: over };
   }
@@ -52,7 +53,7 @@
         collapsed ? null : title,
         collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'search' }, iosGlyph('search', 'icon-medium'), h('span', null, 'Search albums, tracks, composers, and works'))),
       h('main', { className: 'bae-i-main bae-i-libbody' }, split.content),
-      h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, error: props.barError }),
+      h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, casting: props.casting, error: props.barError }),
       h('div', { className: 'bae-i-home', 'aria-hidden': true }),
       split.over.length ? split.over : null);
   }
@@ -66,7 +67,7 @@
       iosStatusBar(),
       h(IosNavBar, { back: props.back || 'Albums', title: props.title, trailing: more }),
       h('main', { className: 'bae-i-main bae-i-libbody' }, split.content),
-      h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, error: props.barError }),
+      h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, casting: props.casting, error: props.barError }),
       h('div', { className: 'bae-i-home', 'aria-hidden': true }),
       split.over.length ? split.over : null);
   }

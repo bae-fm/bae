@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Playing and the queue" height=420 -->
+<!-- @dsCard section="iOS" group="Playing and the queue" height=510 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosNowPlayingBar</title></head>
@@ -16,7 +16,8 @@
     W('Paused', h(B.IosNowPlayingBar, Object.assign({}, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' }, { playing: false }))),
     W('Waiting', h(B.IosNowPlayingBar, Object.assign({}, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' }, { waiting: true }))),
     W('No cover', h(B.IosNowPlayingBar, Object.assign({}, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' }, { noCover: true }))),
-    W('Error', h(B.IosNowPlayingBar, { error: 'Could not read what is playing.', playing: true }))));
+    W('Error', h(B.IosNowPlayingBar, { error: 'Could not read what is playing.', playing: true })),
+    W('Casting', h(B.IosNowPlayingBar, Object.assign({}, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' }, { casting: 'Living Room' })))));
 </script>
 </body>
 </html>

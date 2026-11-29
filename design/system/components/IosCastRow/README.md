@@ -1,0 +1,7 @@
+# IosCastRow
+
+A receiver, in the Playback settings, as `AndroidCastRow` on iOS: its kind's SF Symbol, its name, and its kind under it (Chromecast, AirPlay, UPnP); or, with no receiver, the list's own wait (`waiting` alone: Looking for receivers…). The receiver playing (`active`) says Playing under its name in the accent, with the symbol in the accent and Disconnect at its end. While bae connects to a receiver or waits for its owner to accept (`waiting`, the words), the words stand in place of its kind, with a spinner before the row's end.
+
+In the Playback settings (`menu`) every row ends in the ellipsis instead: its menu holds Details…, a sheet of what bae knows of the receiver, and, on the one playing, Disconnect. `menuOpen` draws that menu open under the button.
+
+**In the code:** iOS: none yet.

@@ -60,3 +60,5 @@
 .bae-i-cu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-page); text-align: center; }
 .bae-i-cu-title { color: var(--text-secondary); }
 .bae-i-cu-actions { display: flex; gap: var(--space-related); margin-top: var(--space-group); }
+.bae-i-np-casting { display: flex; align-items: center; gap: var(--space-inline); color: var(--accent); }
+.bae-i-np-casting > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

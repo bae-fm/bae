@@ -552,7 +552,7 @@
    "title": "Three tracks picked, played together",
    "w": 1200,
    "x": 0,
-   "y": 10732
+   "y": 16316
   },
   "mac.playlists.list.dc.html": {
    "h": 760,
@@ -584,7 +584,7 @@
    "title": "The queue, These tracks",
    "w": 1200,
    "x": 1280,
-   "y": 10732
+   "y": 16316
   },
   "android.settings.listening-history.changed.dc.html": {
    "h": 916,
@@ -2248,7 +2248,7 @@
    "title": "The Play on picker",
    "w": 412,
    "x": 984,
-   "y": 2876
+   "y": 4272
   },
   "android.playback.casting.dc.html": {
    "h": 916,
@@ -2264,7 +2264,7 @@
    "title": "The full player",
    "w": 412,
    "x": 492,
-   "y": 2876
+   "y": 4272
   },
   "android.playback.bar.nothing-played.dc.html": {
    "h": 916,
@@ -2280,7 +2280,7 @@
    "title": "The queue",
    "w": 412,
    "x": 0,
-   "y": 2876
+   "y": 4272
   },
   "android.playback.bar.side-ended.dc.html": {
    "h": 916,
@@ -2288,7 +2288,7 @@
    "title": "Side ended, with a countdown",
    "w": 412,
    "x": 1476,
-   "y": 2876
+   "y": 4272
   },
   "android.playback.bar.waiting-on-cloud.dc.html": {
    "h": 916,
@@ -2304,7 +2304,7 @@
    "title": "MacOS: the Play on popover",
    "w": 1200,
    "x": 3840,
-   "y": 4272
+   "y": 7064
   },
   "mac.playback.casting.dc.html": {
    "h": 760,
@@ -2312,7 +2312,7 @@
    "title": "MacOS: playing on a receiver",
    "w": 1200,
    "x": 1280,
-   "y": 1636
+   "y": 3032
   },
   "mac.playback.bar.nothing-played.dc.html": {
    "h": 760,
@@ -2320,7 +2320,7 @@
    "title": "MacOS: nothing played yet",
    "w": 1200,
    "x": 2560,
-   "y": 1636
+   "y": 3032
   },
   "mac.playback.queue.dc.html": {
    "h": 760,
@@ -2328,7 +2328,7 @@
    "title": "MacOS: the queue",
    "w": 1200,
    "x": 0,
-   "y": 4272
+   "y": 7064
   },
   "mac.playback.queue.dropping.dc.html": {
    "h": 760,
@@ -2336,7 +2336,7 @@
    "title": "MacOS: dropping into Up Next, shuffled, rows loading",
    "w": 1200,
    "x": 2560,
-   "y": 4272
+   "y": 7064
   },
   "mac.playback.queue.nothing-up-next.dc.html": {
    "h": 760,
@@ -2344,7 +2344,7 @@
    "title": "MacOS: the queue, nothing up next",
    "w": 1200,
    "x": 1280,
-   "y": 4272
+   "y": 7064
   },
   "mac.playback.bar.side-ended.dc.html": {
    "h": 760,
@@ -2352,7 +2352,7 @@
    "title": "MacOS: side ended, with a countdown",
    "w": 1200,
    "x": 5120,
-   "y": 4272
+   "y": 7064
   },
   "mac.playback.bar.side-ended-no-pause.dc.html": {
    "h": 760,
@@ -2360,7 +2360,7 @@
    "title": "MacOS: side ended, pausing turned off",
    "w": 1200,
    "x": 6400,
-   "y": 4272
+   "y": 7064
   },
   "mac.playback.bar.waiting-on-cloud.dc.html": {
    "h": 760,
@@ -2368,7 +2368,7 @@
    "title": "MacOS: waiting on the cloud",
    "w": 1200,
    "x": 0,
-   "y": 1636
+   "y": 3032
   },
   "android.settings.playback.dc.html": {
    "h": 916,
@@ -3624,7 +3624,7 @@
    "title": "Queue: dragging a track, the rows slid apart",
    "w": 412,
    "x": 1968,
-   "y": 2876
+   "y": 4272
   },
   "mac.welcome.libraries.unreadable.dc.html": {
    "h": 600,
@@ -3872,7 +3872,7 @@
    "title": "MacOS: playing on a receiver with no volume control",
    "w": 1200,
    "x": 0,
-   "y": 5432
+   "y": 8224
   },
   "android.playback.full-player.no-volume.dc.html": {
    "h": 916,
@@ -3880,7 +3880,7 @@
    "title": "The full player, playing on a receiver with no volume control",
    "w": 412,
    "x": 1296,
-   "y": 5432
+   "y": 8224
   },
   "mac.welcome.libraries.damaged-join.dc.html": {
    "h": 600,
@@ -4016,7 +4016,7 @@
    "title": "MacOS: pair, asking for the PIN",
    "w": 1200,
    "x": 0,
-   "y": 8224
+   "y": 13808
   },
   "android.playback.cast-pin.pairing-lost.dc.html": {
    "h": 916,
@@ -4024,7 +4024,7 @@
    "title": "A pairing lost while playing on a receiver",
    "w": 412,
    "x": 3444,
-   "y": 6828
+   "y": 11016
   },
   "android.playback.cast-pin.wrong-code.dc.html": {
    "h": 916,
@@ -4032,7 +4032,7 @@
    "title": "Pair: a wrong PIN",
    "w": 412,
    "x": 984,
-   "y": 6828
+   "y": 11016
   },
   "mac.playback.cast-pin.pairing.dc.html": {
    "h": 760,
@@ -4040,7 +4040,7 @@
    "title": "MacOS: pair, pairing in progress",
    "w": 1200,
    "x": 3840,
-   "y": 8224
+   "y": 13808
   },
   "mac.playback.cast-pin.wrong-code.dc.html": {
    "h": 760,
@@ -4048,7 +4048,7 @@
    "title": "MacOS: pair, a wrong PIN",
    "w": 1200,
    "x": 1280,
-   "y": 8224
+   "y": 13808
   },
   "all.playback.cast-pin.words-table.dc.html": {
    "h": 1128,
@@ -4056,7 +4056,7 @@
    "title": "Every platform: pairing with an AirPlay receiver, every line",
    "w": 1300,
    "x": 0,
-   "y": 9224
+   "y": 14808
   },
   "android.playback.cast-pin.refused-snackbar.dc.html": {
    "h": 916,
@@ -4064,7 +4064,7 @@
    "title": "A receiver refuses to play: in a snackbar",
    "w": 412,
    "x": 2952,
-   "y": 6828
+   "y": 11016
   },
   "android.playback.cast-pin.refused.dc.html": {
    "h": 916,
@@ -4072,7 +4072,7 @@
    "title": "A receiver refuses to play: in the Play on picker",
    "w": 412,
    "x": 2460,
-   "y": 6828
+   "y": 11016
   },
   "android.playback.cast-pin.dc.html": {
    "h": 916,
@@ -4080,7 +4080,7 @@
    "title": "Pair, asking for the PIN: over the Play on picker",
    "w": 412,
    "x": 0,
-   "y": 6828
+   "y": 11016
   },
   "mac.playback.cast-pin.password.dc.html": {
    "h": 760,
@@ -4088,7 +4088,7 @@
    "title": "MacOS: pair, asking for a password",
    "w": 1200,
    "x": 2560,
-   "y": 8224
+   "y": 13808
   },
   "android.playback.cast-pin.password.dc.html": {
    "h": 916,
@@ -4096,7 +4096,7 @@
    "title": "Pair: asking for a password",
    "w": 412,
    "x": 1476,
-   "y": 6828
+   "y": 11016
   },
   "mac.playback.cast-pin.refused.dc.html": {
    "h": 760,
@@ -4104,7 +4104,7 @@
    "title": "MacOS: a receiver refuses to play",
    "w": 1200,
    "x": 5120,
-   "y": 8224
+   "y": 13808
   },
   "mac.playback.cast-pin.pairing-lost.dc.html": {
    "h": 760,
@@ -4112,7 +4112,7 @@
    "title": "MacOS: a pairing lost while playing on a receiver",
    "w": 1200,
    "x": 6400,
-   "y": 8224
+   "y": 13808
   },
   "android.playback.cast-pin.over-app.dc.html": {
    "h": 916,
@@ -4120,7 +4120,7 @@
    "title": "Pair, asking for the PIN: over the app, picker closed",
    "w": 412,
    "x": 492,
-   "y": 6828
+   "y": 11016
   },
   "android.playback.cast-pin.pairing.dc.html": {
    "h": 916,
@@ -4128,7 +4128,7 @@
    "title": "Pair: pairing in progress",
    "w": 412,
    "x": 1968,
-   "y": 6828
+   "y": 11016
   },
   "mac.settings.sync.s3-replace-key-checking.dc.html": {
    "h": 600,
@@ -4240,7 +4240,7 @@
    "title": "MacOS: the queue, the playing track removed from the library",
    "w": 1200,
    "x": 7680,
-   "y": 4272
+   "y": 7064
   },
   "android.playback.bar.track-removed.dc.html": {
    "h": 916,
@@ -4256,7 +4256,7 @@
    "title": "The full player, the playing track removed from the library",
    "w": 412,
    "x": 2460,
-   "y": 2876
+   "y": 4272
   },
   "mac.settings.add-device.ended.dc.html": {
    "h": 600,
@@ -4312,7 +4312,7 @@
    "title": "MacOS: the side pane's playlists",
    "w": 1200,
    "x": 8930,
-   "y": 4272
+   "y": 7064
   },
   "mac.playback.side-playlists-dropping.dc.html": {
    "h": 760,
@@ -4320,7 +4320,7 @@
    "title": "MacOS: dropping tracks on a playlist",
    "w": 1200,
    "x": 10210,
-   "y": 4272
+   "y": 7064
   },
   "mac.playback.side-history.dc.html": {
    "h": 760,
@@ -4328,7 +4328,7 @@
    "title": "MacOS: the side pane's history",
    "w": 1200,
    "x": 11490,
-   "y": 4272
+   "y": 7064
   },
   "android.history.dc.html": {
    "h": 916,
@@ -4336,7 +4336,7 @@
    "title": "History",
    "w": 412,
    "x": 0,
-   "y": 12132
+   "y": 17716
   },
   "mac.library.avatar-menu.no-cloud-home-asks.dc.html": {
    "h": 760,
@@ -4368,7 +4368,7 @@
    "title": "MacOS: the side pane's history, no plays",
    "w": 1200,
    "x": 12770,
-   "y": 4272
+   "y": 7064
   },
   "mac.playback.side-history.none-from-person.dc.html": {
    "h": 760,
@@ -4376,7 +4376,7 @@
    "title": "MacOS: the side pane's history, none from the person picked",
    "w": 1200,
    "x": 14050,
-   "y": 4272
+   "y": 7064
   },
   "android.history.empty.dc.html": {
    "h": 916,
@@ -4384,7 +4384,7 @@
    "title": "History, no plays",
    "w": 412,
    "x": 492,
-   "y": 12132
+   "y": 17716
   },
   "android.history.none-from-person.dc.html": {
    "h": 916,
@@ -4392,7 +4392,7 @@
    "title": "History, none from the person picked",
    "w": 412,
    "x": 984,
-   "y": 12132
+   "y": 17716
   },
   "mac.album.edit.reading-file.dc.html": {
    "h": 1100,
@@ -4432,7 +4432,7 @@
    "title": "MacOS: the Play on popover, while the receiver's owner decides",
    "w": 1200,
    "x": 3840,
-   "y": 5112
+   "y": 7904
   },
   "android.playback.cast-picker.owner-deciding.dc.html": {
    "h": 916,
@@ -4440,7 +4440,7 @@
    "title": "The Play on picker, while the receiver's owner decides",
    "w": 412,
    "x": 2952,
-   "y": 2876
+   "y": 4272
   },
   "mac.settings.playback.receivers-owner-deciding.dc.html": {
    "h": 600,
@@ -5361,6 +5361,190 @@
    "w": 402,
    "x": 8250,
    "y": 1656
+  },
+  "ios.history.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "History",
+   "w": 402,
+   "x": 0,
+   "y": 19112
+  },
+  "ios.history.empty.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "History, no plays",
+   "w": 402,
+   "x": 492,
+   "y": 19112
+  },
+  "ios.history.none-from-person.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "History, none from the person picked",
+   "w": 402,
+   "x": 984,
+   "y": 19112
+  },
+  "ios.playback.cast-pin.pairing-lost.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "A pairing lost while playing on a receiver",
+   "w": 402,
+   "x": 3444,
+   "y": 12412
+  },
+  "ios.playback.cast-pin.wrong-code.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Pair: a wrong PIN",
+   "w": 402,
+   "x": 984,
+   "y": 12412
+  },
+  "ios.playback.cast-pin.refused.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "A receiver refuses to play: in the Play on picker",
+   "w": 402,
+   "x": 2460,
+   "y": 12412
+  },
+  "ios.playback.cast-pin.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Pair, asking for the PIN: over the Play on picker",
+   "w": 402,
+   "x": 0,
+   "y": 12412
+  },
+  "ios.playback.cast-pin.password.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Pair: asking for a password",
+   "w": 402,
+   "x": 1476,
+   "y": 12412
+  },
+  "ios.playback.cast-pin.over-app.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Pair, asking for the PIN: over the app, picker closed",
+   "w": 402,
+   "x": 492,
+   "y": 12412
+  },
+  "ios.playback.cast-pin.pairing.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Pair: pairing in progress",
+   "w": 402,
+   "x": 1968,
+   "y": 12412
+  },
+  "ios.playback.full-player.no-volume.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "The full player, playing on a receiver with no volume control",
+   "w": 402,
+   "x": 1296,
+   "y": 9620
+  },
+  "ios.playback.cast-picker.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "The Play on picker",
+   "w": 402,
+   "x": 984,
+   "y": 5668
+  },
+  "ios.playback.full-player.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "The full player",
+   "w": 402,
+   "x": 492,
+   "y": 5668
+  },
+  "ios.playback.queue.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "The queue",
+   "w": 402,
+   "x": 0,
+   "y": 5668
+  },
+  "ios.playback.bar.side-ended.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Side ended, with a countdown",
+   "w": 402,
+   "x": 1476,
+   "y": 5668
+  },
+  "ios.playback.queue.dragging.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Queue: dragging a track, the rows slid apart",
+   "w": 402,
+   "x": 1968,
+   "y": 5668
+  },
+  "ios.playback.full-player.track-removed.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "The full player, the playing track removed from the library",
+   "w": 402,
+   "x": 2460,
+   "y": 5668
+  },
+  "ios.playback.cast-picker.owner-deciding.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "The Play on picker, while the receiver's owner decides",
+   "w": 402,
+   "x": 2952,
+   "y": 5668
+  },
+  "ios.playback.casting.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Playing on a receiver",
+   "w": 402,
+   "x": 492,
+   "y": 1636
+  },
+  "ios.playback.bar.nothing-played.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Nothing played yet: no bar",
+   "w": 402,
+   "x": 984,
+   "y": 1636
+  },
+  "ios.playback.bar.waiting-on-cloud.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Waiting on the cloud",
+   "w": 402,
+   "x": 0,
+   "y": 1636
+  },
+  "ios.playback.bar.track-removed.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "The playing track removed from the library",
+   "w": 402,
+   "x": 1476,
+   "y": 1636
+  },
+  "ios.playback.cast-pin.refused-alert.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "A receiver refuses to play: in an alert",
+   "w": 402,
+   "x": 2952,
+   "y": 12412
   }
  },
  "createdOnFiles": {
@@ -5549,7 +5733,12 @@
   "row-ios-people-4",
   "row-ios-people-3",
   "row-ios-people-2",
-  "row-ios-people-1"
+  "row-ios-people-1",
+  "row-ios-loading-5",
+  "row-ios-loading-4",
+  "row-ios-loading-3",
+  "row-ios-loading-2",
+  "row-ios-loading-1"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -5874,7 +6063,7 @@
   "row-exp-history": {
    "page": "loading",
    "x": 0,
-   "y": 11892,
+   "y": 17476,
    "text": "Listening history: Android",
    "kind": "title1",
    "w": 240,
@@ -5910,7 +6099,7 @@
   "row-exp-tracks": {
    "page": "loading",
    "x": 0,
-   "y": 10492,
+   "y": 16076,
    "text": "Playing picked tracks: macOS",
    "kind": "title1",
    "w": 240,
@@ -6211,7 +6400,7 @@
    "text": "Queue, full player, Play on picker, pause between sides: Android",
    "w": 240,
    "x": 0,
-   "y": 2636
+   "y": 4032
   },
   "row-play-mac": {
    "kind": "title1",
@@ -6220,7 +6409,7 @@
    "text": "Queue, Play on, pause between sides: macOS",
    "w": 240,
    "x": 0,
-   "y": 4032
+   "y": 6824
   },
   "row-play-np-android": {
    "kind": "title1",
@@ -6238,7 +6427,7 @@
    "text": "Now playing: macOS",
    "w": 240,
    "x": 0,
-   "y": 1396
+   "y": 2792
   },
   "row-reset-android": {
    "page": "welcome",
@@ -6768,7 +6957,7 @@
    "text": "Pairing with an AirPlay receiver: Android",
    "w": 240,
    "x": 0,
-   "y": 6588
+   "y": 10776
   },
   "row-play-pin-mac": {
    "kind": "title1",
@@ -6777,14 +6966,14 @@
    "text": "Pairing with an AirPlay receiver: macOS",
    "w": 240,
    "x": 0,
-   "y": 7984
+   "y": 13568
   },
   "code-casting-pin": {
    "page": "loading",
    "size": 24,
    "w": 420,
    "x": 3936,
-   "y": 6828,
+   "y": 11016,
    "text": "What the code needs for these boards:\n- Playing on an AirPlay receiver that asks for a PIN or a password does not fail: core answers with the code it needs and why, and the app opens the sheet (macOS, on the main window, since the connection is the app's) or the dialog (Android: over the picker or the Playback settings, whichever is open, else over the app). Closing either picker leaves the sheet open. Cancel closes it, plays nothing and asks core nothing.\n- The PIN field is PinField: one box per digit, the digit count from core (4 today), digits shown as typed, digits only, leading zeros kept. Pair is off until every box is filled; a password's Pair is off while the field is empty. The password field is a secure text field. Android uses the number pad for the PIN.\n- The line under the title comes from core with the request, in every language: first pairing, asks every time, no longer knows this device, and the PIN or password variants. The title is Pair with and the receiver's name.\n- A wrong code keeps the sheet open: the line becomes Enter the PIN that Kitchen shows now, the boxes and the line under them turn red, the typed digits stay for the person to correct. A new PIN is on the receiver by then.\n- Pairing in progress: the field is off, a spinner and Pairing\u2026 show under it, Pair is off, Cancel works. The sheet closes when the receiver connects, or becomes the next state (a wrong code, or a refusal as an alert or in the picker).\n- Refusals are alerts on macOS titled Could not play on and then the receiver's name, as in Could not play on Kitchen, with core's line as the message and OK. On Android the same title and line are a quiet danger notice at the top of the picker while it is open, and the line alone is a snackbar otherwise. Each line is a core string in every language; Back off carries its duration formatted for the language.\n- A pairing lost while playing on a receiver is the playback error line, shown as every playback error is.\nEvery locale."
   },
   "row-library-s3-key": {
@@ -6818,14 +7007,14 @@
    "text": "What the code needs for these boards:\n- History in the side pane, its whose-plays choice (Everyone or one person) at the end of the first day's heading, and one sentence when there are no plays to show: No plays yet, or No plays from and the person's name, with the choice under it as the empty state's action. Neither app lists plays today: the Mac's side pane is the queue alone (bae-macos/bae/bae/Views/Playback/Queue/MacQueuePanel.swift). Core has no live query of plays for the bridge: bae-people's history read (bae-people/src/people/history.rs) reaches no app. bae change, with the side pane's tabs.",
    "w": 420,
    "x": 15330,
-   "y": 4272
+   "y": 7064
   },
   "code-history-empty-android": {
    "page": "loading",
    "size": 24,
    "w": 420,
    "x": 1476,
-   "y": 12132,
+   "y": 17716,
    "text": "What the code needs for these boards:\n- A History screen listing plays, with the whose-plays choice at the end of its top bar; Android has none today. With no plays to show it says No plays yet, or No plays from and the person's name, as the library pages' EmptyList draws its line (bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryPageContent.kt). Core has no live query of plays for the bridge: bae-people's history read (bae-people/src/people/history.rs) reaches no app. bae change."
   },
   "code-cast-owner-wait": {
@@ -6834,7 +7023,7 @@
    "text": "What the code needs for these boards:\n- While bae connects to a receiver, that receiver's own row shows a small spinner at its end, where Disconnect sits on the row of the receiver playing, and says Connecting\u2026 under its name in place of its kind. Once an AirPlay receiver has held bae's request for 5 seconds, the row says Accept on Kitchen\u2026 until the receiver answers, in italic on the Mac. This holds in the Play on popover or picker and in the Playback settings, on the Mac and on Android. Today the Mac draws a line over the receivers that says Connecting to Kitchen\u2026 (MacCastConnectingLine, bae-macos/bae/bae/Views/Playback/NowPlaying/MacCastConnectingLine.swift), Android draws a separate row that says the same (WaitingRow in bae-android/app/src/main/java/fm/bae/app/ui/playback/AndroidCastRow.kt), and bae waits 10 seconds for any AirPlay reply (bae-cast/src/airplay). bae change.",
    "w": 420,
    "x": 5120,
-   "y": 5112
+   "y": 7904
   },
   "code-unplayable-tiles": {
    "page": "home",
@@ -7148,6 +7337,51 @@
    "w": 240,
    "maxW": 8652,
    "page": "people"
+  },
+  "row-ios-loading-5": {
+   "x": 0,
+   "y": 18872,
+   "text": "Listening history: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1386,
+   "page": "loading"
+  },
+  "row-ios-loading-4": {
+   "x": 0,
+   "y": 12172,
+   "text": "Pairing with an AirPlay receiver: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 3846,
+   "page": "loading"
+  },
+  "row-ios-loading-3": {
+   "x": 0,
+   "y": 9380,
+   "text": "The full player, no volume control: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1698,
+   "page": "loading"
+  },
+  "row-ios-loading-2": {
+   "x": 0,
+   "y": 5428,
+   "text": "Queue, full player, Play on picker, pause between sides: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 3354,
+   "page": "loading"
+  },
+  "row-ios-loading-1": {
+   "x": 0,
+   "y": 1396,
+   "text": "Now playing: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 1878,
+   "page": "loading"
   }
  },
  "order": [
@@ -7795,7 +8029,30 @@
   "ios.settings.your-name.blank.dc.html",
   "ios.settings.your-name.editing.dc.html",
   "ios.settings.your-name.save-failed.dc.html",
-  "ios.settings.your-name.saved.dc.html"
+  "ios.settings.your-name.saved.dc.html",
+  "ios.history.dc.html",
+  "ios.history.empty.dc.html",
+  "ios.history.none-from-person.dc.html",
+  "ios.playback.bar.nothing-played.dc.html",
+  "ios.playback.bar.side-ended.dc.html",
+  "ios.playback.bar.track-removed.dc.html",
+  "ios.playback.bar.waiting-on-cloud.dc.html",
+  "ios.playback.cast-picker.dc.html",
+  "ios.playback.cast-picker.owner-deciding.dc.html",
+  "ios.playback.cast-pin.dc.html",
+  "ios.playback.cast-pin.over-app.dc.html",
+  "ios.playback.cast-pin.pairing-lost.dc.html",
+  "ios.playback.cast-pin.pairing.dc.html",
+  "ios.playback.cast-pin.password.dc.html",
+  "ios.playback.cast-pin.refused-alert.dc.html",
+  "ios.playback.cast-pin.refused.dc.html",
+  "ios.playback.cast-pin.wrong-code.dc.html",
+  "ios.playback.casting.dc.html",
+  "ios.playback.full-player.dc.html",
+  "ios.playback.full-player.no-volume.dc.html",
+  "ios.playback.full-player.track-removed.dc.html",
+  "ios.playback.queue.dc.html",
+  "ios.playback.queue.dragging.dc.html"
  ],
  "pages": [
   {

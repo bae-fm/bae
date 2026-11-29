@@ -1217,7 +1217,8 @@
         "name": "Fields",
         "about": "Where a person types.",
         "components": [
-          "IosTextField"
+          "IosTextField",
+          "IosPinField"
         ]
       },
       {
@@ -1233,11 +1234,12 @@
       },
       {
         "name": "Menus",
-        "about": "What a button opens in place: a pull-down menu, and a row's ellipsis that opens one.",
+        "about": "What a button opens in place: a pull-down menu, a row's ellipsis that opens one, and a bar's pull-down button.",
         "components": [
           "IosMenu",
           "IosMenuItem",
-          "IosMoreMenu"
+          "IosMoreMenu",
+          "IosPullDownButton"
         ]
       },
       {
@@ -1284,11 +1286,14 @@
       },
       {
         "name": "Playing and the queue",
-        "about": "The mini player over a library screen's foot, and the queue's headings and rows.",
+        "about": "The mini player over a library screen's foot, the full player, the side pause, the receivers of Play on, and the queue's headings and rows.",
         "components": [
           "IosNowPlayingBar",
           "IosQueueSection",
-          "IosQueueRow"
+          "IosQueueRow",
+          "IosCastRow",
+          "IosFullPlayer",
+          "IosSidePause"
         ]
       },
       {

@@ -7,12 +7,12 @@
     return h(Glyph, Object.assign({ set: 'mac', name: name, size: tokenPoints(size + '-ios') }, extra));
   }
 
-  // Dialogs and sheets among a screen's children draw over the whole screen, the bars included.
+  // Dialogs and sheets among a screen's children (each component marked `iosOverlay`) draw over the whole screen, the bars included.
   function iosOverlays(children) {
     var content = [], over = [];
     kids(children).forEach(function (c) {
       var t = inner(c) && inner(c).type;
-      (t === IosAlert || t === IosSheet || t === IosConfirmationDialog ? over : content).push(c);
+      (t && t.iosOverlay ? over : content).push(c);
     });
     return { content: content, over: over };
   }
@@ -37,10 +37,11 @@
         h('span', { className: 'bae-i-statusbar-battery' }, h('i'))));
   }
 
-  // A screen on an iPhone: the status bar, the navigation bar when the screen has a title, the screen's content, and the home indicator. `keyboard` draws the keyboard up and fits the screen above it. An `IosAlert` or `IosSheet` among the children draws over the whole screen, or, with the keyboard up, over the space above it.
+  // A screen on an iPhone: the status bar, the navigation bar when the screen has a title, the screen's content, and the home indicator. `menu` ends the bar in a pull-down button that shows the screen's current choice, such as Everyone on History. `keyboard` draws the keyboard up and fits the screen above it. An `IosAlert` or `IosSheet` among the children draws over the whole screen, or, with the keyboard up, over the space above it.
   function IosScreen(props) {
     var split = iosOverlays(props.children);
-    var nav = props.title || props.back ? h(IosNavBar, { key: 'nav', title: props.title, large: props.large, back: props.back, backLabel: props.backLabel, trailing: props.trailing }) : null;
+    var trailing = props.trailing || (props.menu ? h(IosPullDownButton, null, props.menu) : null);
+    var nav = props.title || props.back ? h(IosNavBar, { key: 'nav', title: props.title, large: props.large, back: props.back, backLabel: props.backLabel, trailing: trailing }) : null;
     var main = h('main', { key: 'main', className: 'bae-i-main' }, split.content);
     return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
@@ -125,7 +126,7 @@
         props.focused && !empty ? h('span', { className: 'bae-i-field-caret', 'aria-hidden': true }) : null));
   }
 
-  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more. Each button is `{ label, preferred, destructive, cancel }`.
+  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more. Each button is `{ label, preferred, destructive }`.
   function IosAlert(props) {
     var buttons = props.buttons || [];
     var stacked = buttons.length > 2;
@@ -204,3 +205,6 @@
           })),
         h('div', { className: 'bae-i-confirm-panel' }, h('button', { type: 'button', className: 'bae-i-confirm-btn bae-i-confirm-cancel' }, props.cancel || 'Cancel'))));
   }
+  IosAlert.iosOverlay = true;
+  IosSheet.iosOverlay = true;
+  IosConfirmationDialog.iosOverlay = true;

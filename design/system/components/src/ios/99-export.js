@@ -26,5 +26,10 @@
     IosDisclosure: IosDisclosure,
     IosSegmentedControl: IosSegmentedControl,
     IosInviteFields: IosInviteFields,
-    IosInvite: IosInvite
+    IosInvite: IosInvite,
+    IosFullPlayer: IosFullPlayer,
+    IosCastRow: IosCastRow,
+    IosSidePause: IosSidePause,
+    IosPinField: IosPinField,
+    IosPullDownButton: IosPullDownButton
   });

@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Playing and the queue" height=260 -->
+<!-- @dsCard section="iOS" group="Playing and the queue" height=340 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosQueueRow</title></head>
@@ -13,7 +13,8 @@
   function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Default', h('div', { style: { width: 402 } }, h(B.IosQueueRow, { title: 'Tin Roof', artist: 'Mara Quill', album: 'Low Tide Hours', duration: '5:41' }))),
-    W('Current', h('div', { style: { width: 402 } }, h(B.IosQueueRow, Object.assign({ current: true }, { title: 'Tin Roof', artist: 'Mara Quill', album: 'Low Tide Hours', duration: '5:41' }))))));
+    W('Current', h('div', { style: { width: 402 } }, h(B.IosQueueRow, Object.assign({ current: true }, { title: 'Tin Roof', artist: 'Mara Quill', album: 'Low Tide Hours', duration: '5:41' })))),
+    W('Dragging', h('div', { style: { width: 402 } }, h(B.IosQueueRow, Object.assign({ dragging: true }, { title: 'Tin Roof', artist: 'Mara Quill', album: 'Low Tide Hours', duration: '5:41' }))))));
 </script>
 </body>
 </html>

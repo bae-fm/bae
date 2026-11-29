@@ -1,0 +1,44 @@
+/* The full player: a card over the whole screen on the screen's colour, the cover across its width a page's margin in from the edges, the words under it aligned to the cover's edge, the position line and the volume line across the same width, the transport spread between them, and Play on, the queue and repeat at its foot. */
+.bae-i-fullplayer { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--background); }
+.bae-i-fp-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-section) var(--space-page) 0; }
+.bae-i-fp-words { margin-top: var(--space-page); min-width: 0; }
+.bae-i-fp-title, .bae-i-fp-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-i-fp-title { font: var(--type-content-title-ios-weight) var(--type-content-title-ios-size)/var(--type-content-title-ios-line-height) var(--font-sans); }
+.bae-i-fp-artist { color: var(--text-secondary); }
+.bae-i-fp-seek { margin-top: var(--space-section); }
+.bae-i-fp-line { position: relative; flex: 1; height: 6px; border-radius: 999px; background: var(--hairline-strong); overflow: hidden; }
+.bae-i-fp-played { height: 100%; background: var(--accent); }
+.bae-i-fp-level { width: 70%; background: var(--text-secondary); }
+.bae-i-fp-times { display: flex; justify-content: space-between; margin-top: var(--space-compact); color: var(--text-secondary); font-variant-numeric: tabular-nums; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-fp-transport { display: flex; justify-content: space-evenly; align-items: center; margin-top: var(--space-section); }
+.bae-i-fp-btn { flex: none; min-width: var(--size-hit-target-ios); min-height: var(--size-hit-target-ios); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: none; color: var(--text-primary); cursor: pointer; }
+.bae-i-fp-btn.bae-muted { color: var(--text-secondary); }
+.bae-i-fp-btn.bae-accent { color: var(--accent); }
+.bae-i-fp-volume { display: flex; align-items: center; gap: var(--space-group); margin-top: var(--space-section); }
+.bae-i-fp-novolume { margin-top: var(--space-section); color: var(--text-secondary); text-align: center; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-fp-foot { display: flex; justify-content: space-evenly; margin-top: auto; padding-bottom: var(--space-related); }
+
+/* A receiver's row: the kind's symbol in the leading column, the name over its kind, the control at the end, and a hairline above every row but the first, from the text's edge. */
+.bae-i-castrow { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: var(--size-hit-target-ios); padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
+.bae-i-castrow + .bae-i-castrow::before, .sc-host-x:has(> .bae-i-castrow) + .sc-host-x > .bae-i-castrow::before { content: ""; position: absolute; top: 0; left: calc(var(--space-edge) + var(--size-lead-ios) + var(--space-group)); right: 0; height: 1px; background: var(--hairline); }
+.bae-i-castrow-icon { flex: none; width: var(--size-lead-ios); display: flex; justify-content: center; }
+.bae-i-castrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bae-i-castrow-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bae-i-castrow-kind, .bae-i-castrow-state { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-i-castrow-state { color: var(--accent); }
+.bae-i-castrow-wait { padding: var(--space-group) var(--space-edge); }
+
+/* The side pause's switch inside its alert: the words at the alert's start, the switch at its end. */
+.bae-i-sidepause-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--space-group); margin-top: var(--space-related); text-align: start; }
+
+/* A PIN field: a box per digit from the text edge of the rows around it on the control's fill, the next digit's box ringed in the accent, every box ringed in red when the PIN is wrong; the note under them. */
+.bae-i-pin { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-related); padding: 0 var(--space-edge); }
+.bae-i-pin-cells { display: flex; gap: var(--space-related); }
+.bae-i-pin-cell { width: 40px; height: var(--size-field-ios); display: flex; align-items: center; justify-content: center; border-radius: var(--radius-field); background: var(--tile); box-shadow: inset 0 0 0 1px var(--hairline); font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); font-variant-numeric: tabular-nums; }
+.bae-i-pin-cell-focused { box-shadow: inset 0 0 0 2px var(--accent); }
+.bae-i-pin-cell-error { box-shadow: inset 0 0 0 2px var(--danger); }
+.bae-i-pin-note { display: flex; align-items: center; gap: var(--space-related); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-pin-note.bae-tone-danger { color: var(--bae-tone); }
+
+/* A pull-down button: its words and the chevron after them in the accent. */
+.bae-i-pulldown { display: inline-flex; align-items: center; gap: var(--space-inline); border: 0; padding: 0; background: none; color: var(--accent); cursor: pointer; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
