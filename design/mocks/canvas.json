@@ -736,7 +736,7 @@
    "title": "Invite: Cancel invite",
    "w": 412,
    "x": 492,
-   "y": 6740
+   "y": 13720
   },
   "android.settings.invite.flow.dc.html": {
    "h": 630,
@@ -744,7 +744,7 @@
    "title": "Invite: how the states connect",
    "w": 1180,
    "x": 6138,
-   "y": 2852
+   "y": 5644
   },
   "android.settings.invite.dropbox.dc.html": {
    "h": 916,
@@ -752,7 +752,7 @@
    "title": "Invite: Dropbox",
    "w": 412,
    "x": 0,
-   "y": 2852
+   "y": 5644
   },
   "android.settings.invite.onedrive.dc.html": {
    "h": 916,
@@ -760,7 +760,7 @@
    "title": "Invite: OneDrive",
    "w": 412,
    "x": 492,
-   "y": 2852
+   "y": 5644
   },
   "android.settings.invite.s3.dc.html": {
    "h": 916,
@@ -768,7 +768,7 @@
    "title": "Invite: S3",
    "w": 412,
    "x": 984,
-   "y": 2852
+   "y": 5644
   },
   "android.settings.invite.s3-own-key.dc.html": {
    "h": 916,
@@ -776,7 +776,7 @@
    "title": "Invite: S3, your key",
    "w": 412,
    "x": 1476,
-   "y": 2852
+   "y": 5644
   },
   "android.settings.invite.joining.dc.html": {
    "h": 916,
@@ -784,7 +784,7 @@
    "title": "Invite: 5. joining",
    "w": 412,
    "x": 1968,
-   "y": 4148
+   "y": 8336
   },
   "android.settings.invite.no-code-yet.dc.html": {
    "h": 916,
@@ -792,7 +792,7 @@
    "title": "Invite: 1. no code yet",
    "w": 412,
    "x": 0,
-   "y": 5444
+   "y": 11028
   },
   "android.settings.invite.request.dc.html": {
    "h": 916,
@@ -800,7 +800,7 @@
    "title": "Invite: 4. their request",
    "w": 412,
    "x": 1476,
-   "y": 4148
+   "y": 8336
   },
   "android.settings.invite.sharing.dc.html": {
    "h": 916,
@@ -808,7 +808,7 @@
    "title": "Invite: 1. sharing",
    "w": 412,
    "x": 0,
-   "y": 4148
+   "y": 8336
   },
   "android.settings.invite.code.dc.html": {
    "h": 916,
@@ -816,7 +816,7 @@
    "title": "Invite: 2. the code",
    "w": 412,
    "x": 492,
-   "y": 4148
+   "y": 8336
   },
   "android.welcome.join.ended.dc.html": {
    "h": 916,
@@ -1288,7 +1288,7 @@
    "title": "MacOS: Invite: Cancel invite",
    "w": 690,
    "x": 1914,
-   "y": 6740
+   "y": 13720
   },
   "mac.settings.invite.code.dc.html": {
    "h": 600,
@@ -1296,7 +1296,7 @@
    "title": "MacOS: Invite: 2. the code",
    "w": 690,
    "x": 3390,
-   "y": 4148
+   "y": 8336
   },
   "mac.settings.invite.dropbox.dc.html": {
    "h": 600,
@@ -1304,7 +1304,7 @@
    "title": "MacOS: Invite: Dropbox",
    "w": 690,
    "x": 2128,
-   "y": 2852
+   "y": 5644
   },
   "mac.settings.invite.icloud.dc.html": {
    "h": 600,
@@ -1312,7 +1312,7 @@
    "title": "MacOS: Invite: iCloud",
    "w": 690,
    "x": 3668,
-   "y": 2852
+   "y": 5644
   },
   "mac.settings.invite.onedrive.dc.html": {
    "h": 600,
@@ -1320,7 +1320,7 @@
    "title": "MacOS: Invite: OneDrive",
    "w": 690,
    "x": 2898,
-   "y": 2852
+   "y": 5644
   },
   "mac.settings.invite.s3.dc.html": {
    "h": 600,
@@ -1328,7 +1328,7 @@
    "title": "MacOS: Invite: S3",
    "w": 690,
    "x": 4438,
-   "y": 2852
+   "y": 5644
   },
   "mac.settings.invite.s3-own-key.dc.html": {
    "h": 600,
@@ -1336,7 +1336,7 @@
    "title": "MacOS: Invite: S3, your key",
    "w": 690,
    "x": 5208,
-   "y": 2852
+   "y": 5644
   },
   "mac.settings.invite.joining.dc.html": {
    "h": 600,
@@ -1344,7 +1344,7 @@
    "title": "MacOS: Invite: 5. joining",
    "w": 690,
    "x": 5700,
-   "y": 4148
+   "y": 8336
   },
   "mac.settings.invite.no-code-yet.dc.html": {
    "h": 600,
@@ -1352,7 +1352,7 @@
    "title": "MacOS: Invite: 1. no code yet",
    "w": 690,
    "x": 1144,
-   "y": 5444
+   "y": 11028
   },
   "mac.settings.invite.request.dc.html": {
    "h": 600,
@@ -1360,7 +1360,7 @@
    "title": "MacOS: Invite: 4. their request",
    "w": 690,
    "x": 4930,
-   "y": 4148
+   "y": 8336
   },
   "mac.settings.invite.sharing.dc.html": {
    "h": 600,
@@ -1368,7 +1368,7 @@
    "title": "MacOS: Invite: 1. sharing",
    "w": 690,
    "x": 2620,
-   "y": 4148
+   "y": 8336
   },
   "mac.welcome.join.ended.dc.html": {
    "h": 600,
@@ -1432,7 +1432,7 @@
    "title": "MacOS: Make admin: done",
    "w": 690,
    "x": 1914,
-   "y": 8036
+   "y": 16412
   },
   "mac.settings.person.make-admin-waiting.dc.html": {
    "h": 600,
@@ -1440,7 +1440,7 @@
    "title": "MacOS: Make admin: waiting to sync",
    "w": 690,
    "x": 1144,
-   "y": 8036
+   "y": 16412
   },
   "mac.settings.people.dc.html": {
    "h": 600,
@@ -1456,7 +1456,7 @@
    "title": "MacOS: Invite: 3. in the list",
    "w": 690,
    "x": 4160,
-   "y": 4148
+   "y": 8336
   },
   "mac.settings.people.invite-failed.dc.html": {
    "h": 600,
@@ -1464,7 +1464,7 @@
    "title": "MacOS: Invite: sharing failed for good",
    "w": 690,
    "x": 1144,
-   "y": 6740
+   "y": 13720
   },
   "mac.settings.people.invite-waiting.dc.html": {
    "h": 600,
@@ -1472,7 +1472,7 @@
    "title": "MacOS: Invite: 2. in the list, waiting",
    "w": 690,
    "x": 1914,
-   "y": 5444
+   "y": 11028
   },
   "mac.settings.people.member.dc.html": {
    "h": 600,
@@ -1512,7 +1512,7 @@
    "title": "MacOS: Your name: editing",
    "w": 690,
    "x": 2128,
-   "y": 1556
+   "y": 2952
   },
   "mac.settings.your-name.blank.dc.html": {
    "h": 600,
@@ -1520,7 +1520,7 @@
    "title": "MacOS: Your name: blank, Save off",
    "w": 690,
    "x": 2898,
-   "y": 1556
+   "y": 2952
   },
   "mac.settings.your-name.save-failed.dc.html": {
    "h": 600,
@@ -1528,7 +1528,7 @@
    "title": "MacOS: Your name: save failed",
    "w": 690,
    "x": 3668,
-   "y": 1556
+   "y": 2952
   },
   "mac.settings.your-name.saved.dc.html": {
    "h": 600,
@@ -1536,7 +1536,7 @@
    "title": "MacOS: Your name: after Save",
    "w": 690,
    "x": 4438,
-   "y": 1556
+   "y": 2952
   },
   "mac.settings.sync.code-shown.dc.html": {
    "h": 600,
@@ -2120,7 +2120,7 @@
    "title": "Make admin: done",
    "w": 412,
    "x": 492,
-   "y": 8036
+   "y": 16412
   },
   "android.settings.person.make-admin-waiting.dc.html": {
    "h": 916,
@@ -2128,7 +2128,7 @@
    "title": "Make admin: waiting to sync",
    "w": 412,
    "x": 0,
-   "y": 8036
+   "y": 16412
   },
   "android.welcome.opening.failed.dc.html": {
    "h": 916,
@@ -2200,7 +2200,7 @@
    "title": "Invite: 3. in the list",
    "w": 412,
    "x": 984,
-   "y": 4148
+   "y": 8336
   },
   "android.settings.people.invite-failed.dc.html": {
    "h": 916,
@@ -2208,7 +2208,7 @@
    "title": "Invite: sharing failed for good",
    "w": 412,
    "x": 0,
-   "y": 6740
+   "y": 13720
   },
   "android.settings.people.invite-waiting.dc.html": {
    "h": 916,
@@ -2216,7 +2216,7 @@
    "title": "Invite: 2. in the list, waiting",
    "w": 412,
    "x": 492,
-   "y": 5444
+   "y": 11028
   },
   "android.settings.people.member.dc.html": {
    "h": 916,
@@ -2384,7 +2384,7 @@
    "title": "Your name: editing",
    "w": 412,
    "x": 0,
-   "y": 1556
+   "y": 2952
   },
   "android.settings.your-name.blank.dc.html": {
    "h": 916,
@@ -2392,7 +2392,7 @@
    "title": "Your name: blank, Save off",
    "w": 412,
    "x": 492,
-   "y": 1556
+   "y": 2952
   },
   "android.settings.your-name.save-failed.dc.html": {
    "h": 916,
@@ -2400,7 +2400,7 @@
    "title": "Your name: save failed",
    "w": 412,
    "x": 984,
-   "y": 1556
+   "y": 2952
   },
   "android.settings.your-name.saved.dc.html": {
    "h": 916,
@@ -2408,7 +2408,7 @@
    "title": "Your name: after Save",
    "w": 412,
    "x": 1476,
-   "y": 1556
+   "y": 2952
   },
   "android.settings.sync.code-shown.dc.html": {
    "h": 916,
@@ -4280,7 +4280,7 @@
    "title": "MacOS: People and devices, with your picture",
    "w": 690,
    "x": 6240,
-   "y": 1556
+   "y": 2952
   },
   "android.settings.people.picture.dc.html": {
    "h": 916,
@@ -4288,7 +4288,7 @@
    "title": "People and devices, with your picture",
    "w": 412,
    "x": 5748,
-   "y": 1556
+   "y": 2952
   },
   "android.library.avatar-menu.dc.html": {
    "h": 916,
@@ -5145,6 +5145,222 @@
    "w": 402,
    "x": 0,
    "y": 21212
+  },
+  "ios.settings.person.make-admin-done.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Make admin: done",
+   "w": 402,
+   "x": 492,
+   "y": 17808
+  },
+  "ios.settings.person.make-admin-waiting.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Make admin: waiting to sync",
+   "w": 402,
+   "x": 0,
+   "y": 17808
+  },
+  "ios.settings.invite.cancel.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: Cancel invite",
+   "w": 402,
+   "x": 492,
+   "y": 15116
+  },
+  "ios.settings.people.invite-failed.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: sharing failed for good",
+   "w": 402,
+   "x": 0,
+   "y": 15116
+  },
+  "ios.settings.invite.no-code-yet.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: 1. no code yet",
+   "w": 402,
+   "x": 0,
+   "y": 12424
+  },
+  "ios.settings.people.invite-waiting.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: 2. in the list, waiting",
+   "w": 402,
+   "x": 492,
+   "y": 12424
+  },
+  "ios.settings.invite.joining.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: 5. joining",
+   "w": 402,
+   "x": 1968,
+   "y": 9732
+  },
+  "ios.settings.invite.request.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: 4. their request",
+   "w": 402,
+   "x": 1476,
+   "y": 9732
+  },
+  "ios.settings.invite.sharing.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: 1. sharing",
+   "w": 402,
+   "x": 0,
+   "y": 9732
+  },
+  "ios.settings.invite.code.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: 2. the code",
+   "w": 402,
+   "x": 492,
+   "y": 9732
+  },
+  "ios.settings.people.invite-listed.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: 3. in the list",
+   "w": 402,
+   "x": 984,
+   "y": 9732
+  },
+  "ios.settings.invite.flow.dc.html": {
+   "h": 630,
+   "page": "people",
+   "title": "Invite: how the states connect",
+   "w": 1180,
+   "x": 6138,
+   "y": 7040
+  },
+  "ios.settings.invite.dropbox.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: Dropbox",
+   "w": 402,
+   "x": 0,
+   "y": 7040
+  },
+  "ios.settings.invite.onedrive.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: OneDrive",
+   "w": 402,
+   "x": 492,
+   "y": 7040
+  },
+  "ios.settings.invite.s3.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: S3",
+   "w": 402,
+   "x": 984,
+   "y": 7040
+  },
+  "ios.settings.invite.s3-own-key.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Invite: S3, your key",
+   "w": 402,
+   "x": 1476,
+   "y": 7040
+  },
+  "ios.settings.your-name.editing.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Your name: editing",
+   "w": 402,
+   "x": 0,
+   "y": 4348
+  },
+  "ios.settings.your-name.blank.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Your name: blank, Save off",
+   "w": 402,
+   "x": 492,
+   "y": 4348
+  },
+  "ios.settings.your-name.save-failed.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Your name: save failed",
+   "w": 402,
+   "x": 984,
+   "y": 4348
+  },
+  "ios.settings.your-name.saved.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Your name: after Save",
+   "w": 402,
+   "x": 1476,
+   "y": 4348
+  },
+  "ios.settings.people.picture.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "People and devices, with your picture",
+   "w": 402,
+   "x": 5748,
+   "y": 4348
+  },
+  "ios.settings.devices.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "Your devices",
+   "w": 402,
+   "x": 984,
+   "y": 1656
+  },
+  "ios.settings.people.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "People and devices (admin)",
+   "w": 402,
+   "x": 0,
+   "y": 1656
+  },
+  "ios.settings.people.member.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "People and devices (member)",
+   "w": 402,
+   "x": 492,
+   "y": 1656
+  },
+  "ios.settings.person.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "A person (admin)",
+   "w": 402,
+   "x": 1476,
+   "y": 1656
+  },
+  "ios.settings.person.admin.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "An admin (admin)",
+   "w": 402,
+   "x": 1968,
+   "y": 1656
+  },
+  "ios.settings.person.s3.dc.html": {
+   "h": 874,
+   "page": "people",
+   "title": "A person on an S3 library",
+   "w": 402,
+   "x": 8250,
+   "y": 1656
   }
  },
  "createdOnFiles": {
@@ -5326,7 +5542,14 @@
   "row-ios-home-4",
   "row-ios-home-3",
   "row-ios-home-2",
-  "row-ios-home-1"
+  "row-ios-home-1",
+  "row-ios-people-7",
+  "row-ios-people-6",
+  "row-ios-people-5",
+  "row-ios-people-4",
+  "row-ios-people-3",
+  "row-ios-people-2",
+  "row-ios-people-1"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -5379,7 +5602,7 @@
    "text": "What the code needs for the invite boards (refs are main as of Nov 6):\n- The People list is followed by the invite: on macOS an \u201cInvite\u2026\u201d button under the box, on the right (today \u201cInvite a person\u2026\u201d, MembersSection.swift:100), \u201cInvite\u201d with a + on Android (today a filled \u201cInvite a person\u201d button after the list, MembersScreen.kt:356, strings.xml:347). bae change.\n- The form asks only what the storage shares with: their Dropbox, Microsoft or Apple Account email, or on S3 an access key, with a line saying why; on S3, Use my key instead (under the fields on Android, left of the footer on macOS) hands them your own key, saying that removing them later means a new key on each of your devices; then Create invite. No name, no role (everyone joins as Member), no in person or sent, a week to expire. Today: name, role, \u201cTheir account email\u201d or keys, In person or Send, an expiry, \u201cCreate invitation\u201d (InvitePersonSheet.swift, InviteDialog.kt). coven change (\u00a713.2: the join request carries the name, not the invite; one kind of invite, always approved by comparing the number; confirm \u00a714.3 lets two members share one S3 key), then bae; the spec's walk-through (spec/bae.md:2369) changes with it.\n- The invite screen, titled Invite: while sharing, a bar and \u201cSharing the library with <email>\u2026\u201d; offline, that the code shows once this device is online; then one MacScanCode or AndroidScanCode: what to do, the QR code alone (no code text beside it), Copy code and Share, how long until it expires (\u201cExpires in 7 days\u201d, relative, as InviteCodeSheet.swift does today) and that the request shows up within seconds. The code has no such shared view yet: InviteCodeSheet.swift and InviteShownDialog.kt each lay out the QR code themselves. Today one spinner and \u201cSharing the library. The code shows once this library syncs.\u201d online or not (InviteCodeSheet.swift:89, strings.xml:401); an in-person invite shows only the QR code, a sent one only the code; the title is the invitee's name. bae change.\n- While the invite screen is open, the app asks sync to check every 5 seconds, as Add device does (bae-library/src/manager/people.rs, sync_often). Today nothing does for invites. bae change.\n- An open invite's row: its email (its key on S3), Invited, and a chevron that opens its screen; Shares access once online while offline; Joining once approved. No refresh button: today \u201cCheck for requests\u201d (MembersSection.swift:448, MembersScreen.kt InviteRow). bae change.\n- Their request: \u201c<name> wants to join\u201d, then \u201cApprove them if their screen shows this code:\u201d, the code, Decline and Approve. Today the request sheet shows the invitee's name, \u201cConfirmation number\u201d and the number, Close, Decline, Approve (MembersSection.swift JoinRequestSheet). bae change.\n- Cancel invite asks first: \u201cCancel this invite?\u201d with Keep. Today the same confirmation with core's words (core.invite.cancel_confirm.*). Matches; words only.\n- S3: the code screen also shows the key's ID and says to delete the key if nobody uses the invite (spec/bae.md:2412). Built (InviteCodeSheet.swift keyLine); not drawn yet.\n- A sharing failure a retry can't fix (no such account, say) ends the invite by itself, as a failed request check does (coven spec \u00a713.2). Its row becomes a notice, \u201cCouldn\u2019t invite: Dropbox has no account for it\u201d, with Dismiss; there is no failed screen to cancel from. A failure a retry can fix keeps retrying, the invite still Sharing. Today the invite stays open with coven's held reason, in its row and screen, until it is cancelled (InviteCodeSheet.swift:80, MembersSection.swift InviteRow). coven change (end the invite on a permanent sharing failure, keeping why for the app), then bae.",
    "w": 420,
    "x": 7558,
-   "y": 2852
+   "y": 5644
   },
   "code-library": {
    "page": "settings",
@@ -5395,7 +5618,7 @@
    "text": "What the code needs for these boards:\n- The change box (Changes from this device: Waiting to sync, then Done with Dismiss) shows on the page of the person it changes, above Role. It exists today, with waiting, done, refused, stopped and Dismiss, but on the Library page (AdminChangesSection.swift, shown from LibrarySettingsTab.swift:86) and on Android's people screen (MembersScreen.kt:183, SettingsLibraryModel.kt:121). A rename's change shows on the Library page, under Name. bae change: where it shows, not what it does.",
    "w": 420,
    "x": 2684,
-   "y": 8036
+   "y": 16412
   },
   "code-name": {
    "page": "people",
@@ -5403,7 +5626,7 @@
    "text": "What the code needs for these boards:\n- The Name row renames your profile. The bridge has rename_profile, but no app calls it. bae change.\n- The Picture row picks and removes your picture, and each person's row starts with theirs. The bridge has set_avatar, which no app calls. The Mac's Avatar view (bae-macos/bae/bae/Views/Components/Avatar.swift) draws a picture or initials, used today only for a playlist's owner; Android has none. The Mac's You section (bae-macos/bae/bae/Views/Settings/Library/PeopleAndDevicesPage.swift:371) and Android's (bae-android/app/src/main/java/fm/bae/app/ui/settings/PeoplePages.kt:128) have no Picture row, and neither People list draws pictures. bae change.",
    "w": 420,
    "x": 5208,
-   "y": 1556
+   "y": 2952
   },
   "code-people": {
    "page": "people",
@@ -5826,7 +6049,7 @@
    "text": "Change your name and picture",
    "w": 240,
    "x": 0,
-   "y": 1316
+   "y": 2712
   },
   "row-library-5": {
    "kind": "title1",
@@ -5844,7 +6067,7 @@
    "text": "Invite (admin): the form",
    "w": 240,
    "x": 0,
-   "y": 2612
+   "y": 5404
   },
   "row-library-7": {
    "kind": "title1",
@@ -5862,7 +6085,7 @@
    "text": "Make admin (admin)",
    "w": 240,
    "x": 0,
-   "y": 7796
+   "y": 16172
   },
   "row-library-9": {
    "kind": "title1",
@@ -5880,7 +6103,7 @@
    "text": "Invite (admin): sharing failed, or cancelled",
    "w": 240,
    "x": 0,
-   "y": 6500
+   "y": 13480
   },
   "row-library-invite-offline": {
    "kind": "title1",
@@ -5889,7 +6112,7 @@
    "text": "Invite (admin): offline",
    "w": 240,
    "x": 0,
-   "y": 5204
+   "y": 10788
   },
   "row-library-invite-online": {
    "kind": "title1",
@@ -5898,7 +6121,7 @@
    "text": "Invite (admin): online",
    "w": 240,
    "x": 0,
-   "y": 3908
+   "y": 8096
   },
   "row-library-setup": {
    "kind": "title1",
@@ -6862,6 +7085,69 @@
    "w": 240,
    "maxW": 1878,
    "page": "home"
+  },
+  "row-ios-people-7": {
+   "x": 0,
+   "y": 17568,
+   "text": "Make admin (admin): iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 894,
+   "page": "people"
+  },
+  "row-ios-people-6": {
+   "x": 0,
+   "y": 14876,
+   "text": "Invite (admin): sharing failed, or cancelled: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 894,
+   "page": "people"
+  },
+  "row-ios-people-5": {
+   "x": 0,
+   "y": 12184,
+   "text": "Invite (admin): offline: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 894,
+   "page": "people"
+  },
+  "row-ios-people-4": {
+   "x": 0,
+   "y": 9492,
+   "text": "Invite (admin): online: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 2370,
+   "page": "people"
+  },
+  "row-ios-people-3": {
+   "x": 0,
+   "y": 6800,
+   "text": "Invite (admin): the form: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 6540,
+   "page": "people"
+  },
+  "row-ios-people-2": {
+   "x": 0,
+   "y": 4108,
+   "text": "Change your name and picture: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 6150,
+   "page": "people"
+  },
+  "row-ios-people-1": {
+   "x": 0,
+   "y": 1416,
+   "text": "People and devices: admin and member: iOS",
+   "kind": "title1",
+   "w": 240,
+   "maxW": 8652,
+   "page": "people"
   }
  },
  "order": [
@@ -7482,7 +7768,34 @@
   "ios.library.view-menu.dc.html",
   "ios.library.work.dc.html",
   "ios.playback.bar.values-failed.dc.html",
-  "ios.playback.queue.failed.dc.html"
+  "ios.playback.queue.failed.dc.html",
+  "ios.settings.devices.dc.html",
+  "ios.settings.invite.cancel.dc.html",
+  "ios.settings.invite.code.dc.html",
+  "ios.settings.invite.dropbox.dc.html",
+  "ios.settings.invite.flow.dc.html",
+  "ios.settings.invite.joining.dc.html",
+  "ios.settings.invite.no-code-yet.dc.html",
+  "ios.settings.invite.onedrive.dc.html",
+  "ios.settings.invite.request.dc.html",
+  "ios.settings.invite.s3-own-key.dc.html",
+  "ios.settings.invite.s3.dc.html",
+  "ios.settings.invite.sharing.dc.html",
+  "ios.settings.people.dc.html",
+  "ios.settings.people.invite-failed.dc.html",
+  "ios.settings.people.invite-listed.dc.html",
+  "ios.settings.people.invite-waiting.dc.html",
+  "ios.settings.people.member.dc.html",
+  "ios.settings.people.picture.dc.html",
+  "ios.settings.person.admin.dc.html",
+  "ios.settings.person.dc.html",
+  "ios.settings.person.make-admin-done.dc.html",
+  "ios.settings.person.make-admin-waiting.dc.html",
+  "ios.settings.person.s3.dc.html",
+  "ios.settings.your-name.blank.dc.html",
+  "ios.settings.your-name.editing.dc.html",
+  "ios.settings.your-name.save-failed.dc.html",
+  "ios.settings.your-name.saved.dc.html"
  ],
  "pages": [
   {

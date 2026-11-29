@@ -1,0 +1,16 @@
+/* A disclosure group's row: the chevron in the accent at its end. */
+.bae-i-disclosure-chevron { flex: none; display: flex; color: var(--accent); }
+
+/* A segmented control: 32 points tall, its segments on the control's fill, the selected one raised on the elevated fill with a shadow. */
+.bae-i-seg { flex: none; display: inline-flex; height: 32px; box-sizing: border-box; padding: var(--space-hairline); border-radius: var(--radius-field); background: var(--tile); }
+.bae-i-seg-btn { display: flex; align-items: center; justify-content: center; min-width: 72px; padding: 0 var(--space-group); border-radius: var(--radius-control); color: var(--text-primary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-seg-on { background: var(--elevated); box-shadow: 0 2px 4px var(--shadow); font: var(--type-heading-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+
+/* An invite form fills its sheet top down, a section between each part. */
+.bae-i-invitefields { display: flex; flex-direction: column; padding-bottom: var(--space-section); }
+
+/* An invite's sheet: what the invite does centred in the space, Cancel invite under it. */
+.bae-i-invite { display: flex; flex-direction: column; align-items: center; gap: var(--space-section); padding: var(--space-section) var(--space-page) var(--space-page); text-align: center; }
+.bae-i-invite-body { align-self: stretch; display: flex; flex-direction: column; align-items: center; }
+.bae-i-invite-body > .bae-i-progress { align-self: stretch; }
+.bae-i-invite-message { margin: 0; color: var(--text-secondary); text-wrap: pretty; }

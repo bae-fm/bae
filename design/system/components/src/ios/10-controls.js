@@ -80,14 +80,15 @@
     return h('div', { className: 'bae-i-list' }, props.children);
   }
 
-  // One row of a list: `title`, a `subtitle` under it, a `value` at its end in secondary text, and a chevron when it opens a screen (`opens`). `action` draws the title in the accent, as a row that does something, and `destructive` in red. `tone` colours the subtitle, or the value when there is no subtitle. A control at the end, such as an `IosSwitch`, comes as the row's child. `icon` leads the row with an SF Symbol. `button` makes the whole row one to tap with no chevron, as a library on the welcome screen.
+  // One row of a list: `title`, a `subtitle` under it, a `value` at its end in secondary text, and a chevron when it opens a screen (`opens`). `action` draws the title in the accent, as a row that does something, and `destructive` in red. `tone` colours the subtitle, or the value when there is no subtitle. A control at the end, such as an `IosSwitch`, comes as the row's child. `icon` leads the row with an SF Symbol, and `avatar` with a person's picture (`avatarImage`) or the initials of the name it gives. `tag` puts a status chip after the title, as Invited on an invite's row. `button` makes the whole row one to tap with no chevron, as a library on the welcome screen.
   function IosRow(props) {
     var trail = kids(props.children);
     var tap = !!(props.opens || props.action || props.destructive || props.button);
-    return h('div', { className: cx('bae-i-row', props.subtitle && 'bae-i-row-two', props.off && 'bae-i-row-off'), role: tap ? 'button' : null, 'aria-disabled': props.off ? true : null },
+    return h('div', { className: cx('bae-i-row', props.subtitle && 'bae-i-row-two', props.avatar != null && 'bae-i-row-avatar', props.off && 'bae-i-row-off'), role: tap ? 'button' : null, 'aria-disabled': props.off ? true : null },
       props.icon ? h('span', { className: 'bae-i-row-icon' }, iosGlyph(props.icon, 'icon-medium')) : null,
+      props.avatar != null ? h('span', { className: 'bae-i-row-lead' }, h(Avatar, { name: props.avatar, image: props.avatarImage, size: tokenPoints('size-row-artwork-ios') })) : null,
       h('div', { className: 'bae-i-row-lines' },
-        h('div', { className: cx('bae-i-row-title', props.action && 'bae-i-row-action', props.destructive && 'bae-i-row-destructive') }, props.title),
+        h('div', { className: cx('bae-i-row-title', props.action && 'bae-i-row-action', props.destructive && 'bae-i-row-destructive') }, props.title, props.tag ? h(StatusChip, null, props.tag) : null),
         props.subtitle ? h('div', { className: cx('bae-i-row-subtitle', props.tone && 'bae-tone-' + props.tone) }, props.subtitle) : null),
       props.value != null ? h('span', { className: cx('bae-i-row-value', props.tone && !props.subtitle && 'bae-tone-' + props.tone) }, props.value) : null,
       trail.length ? h('span', { className: 'bae-i-row-trail' }, trail) : null,

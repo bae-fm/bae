@@ -21,5 +21,10 @@
     IosArtistOtherNames: IosArtistOtherNames,
     IosErrorDetails: IosErrorDetails,
     IosTransferLine: IosTransferLine,
-    IosActivity: IosActivity
+    IosActivity: IosActivity,
+    IosScanCode: IosScanCode,
+    IosDisclosure: IosDisclosure,
+    IosSegmentedControl: IosSegmentedControl,
+    IosInviteFields: IosInviteFields,
+    IosInvite: IosInvite
   });

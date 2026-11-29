@@ -1,0 +1,18 @@
+<!-- @dsCard section="iOS" group="Welcome, joining and adding a device" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosScanCode</title></head>
+<body class="bae-preview bae-preview-ios" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  var track = { trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' };
+  function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Default', h(B.IosScanCode, { code: 'CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', instruction: 'Scan or enter the code on their device.' }, h(B.IosButton, { kind: 'plain', icon: 'copy' }, 'Copy code'), h(B.IosButton, { kind: 'plain', icon: 'export' }, 'Share')))));
+</script>
+</body>
+</html>

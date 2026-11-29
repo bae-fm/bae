@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Settings sections, boxes and rows" height=820 -->
+<!-- @dsCard section="iOS" group="Settings sections, boxes and rows" height=1100 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosRow</title></head>
@@ -14,12 +14,16 @@
     W('Value', h(B.IosList, null, h(B.IosRow, { title: 'Storage', value: 'On this iPhone', opens: true }))),
     W('Value, success', h(B.IosList, null, h(B.IosRow, { title: 'Storage', value: 'On this iPhone', tone: 'success' }))),
     W('Value, warning', h(B.IosList, null, h(B.IosRow, { title: 'Storage', value: 'On this iPhone', tone: 'warning' }))),
+    W('Value, danger', h(B.IosList, null, h(B.IosRow, { title: 'Storage', value: 'On this iPhone', tone: 'danger' }))),
     W('Subtitle', h(B.IosList, null, h(B.IosRow, { title: 'Storage', subtitle: 'On this iPhone', opens: true }))),
     W('Switch', h(B.IosList, null, h(B.IosRow, { title: 'Storage' }, h(B.IosSwitch, { on: true, label: 'Storage' })))),
     W('Icon', h(B.IosList, null, h(B.IosRow, { title: 'Storage', icon: 'add', action: true }))),
     W('Action', h(B.IosList, null, h(B.IosRow, { title: 'Storage', action: true }))),
     W('Destructive', h(B.IosList, null, h(B.IosRow, { title: 'Storage', destructive: true }))),
     W('Button', h(B.IosList, null, h(B.IosRow, { title: 'Storage', button: true }))),
+    W('Avatar', h(B.IosList, null, h(B.IosRow, { title: 'Storage', avatar: 'Storage', opens: true }))),
+    W('Avatar, picture', h(B.IosList, null, h(B.IosRow, { title: 'Storage', avatar: 'Storage', avatarImage: 'Storage', opens: true }))),
+    W('Tag', h(B.IosList, null, h(B.IosRow, { title: 'Storage', tag: 'Invited', opens: true }))),
     W('Off', h(B.IosList, null, h(B.IosRow, { title: 'Storage', opens: true, off: true })))));
 </script>
 </body>

@@ -2,3 +2,5 @@
 .bae-i-code { display: flex; flex-direction: column; align-items: center; gap: var(--space-edge); text-align: center; }
 .bae-i-code-digits { font: var(--type-figure-ios-weight) var(--type-figure-ios-size)/var(--type-figure-ios-line-height) var(--font-sans); letter-spacing: 3px; color: var(--text-primary); }
 .bae-i-code-dialog { padding-top: var(--space-related); }
+/* A code to scan: the instruction in iOS's body text over the code, its buttons under it. */
+.bae-i-scan .bae-scan-text { color: var(--text-primary); }

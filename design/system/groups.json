@@ -1209,7 +1209,8 @@
         "about": "The controls a person presses or sets.",
         "components": [
           "IosButton",
-          "IosSwitch"
+          "IosSwitch",
+          "IosSegmentedControl"
         ]
       },
       {
@@ -1226,7 +1227,8 @@
           "IosSection",
           "IosList",
           "IosRow",
-          "IosNote"
+          "IosNote",
+          "IosDisclosure"
         ]
       },
       {
@@ -1297,7 +1299,16 @@
           "IosWelcomeActions",
           "IosStep",
           "IosMatchCode",
-          "IosQRScanner"
+          "IosQRScanner",
+          "IosScanCode"
+        ]
+      },
+      {
+        "name": "Sync and sharing",
+        "about": "Inviting a person to the library.",
+        "components": [
+          "IosInviteFields",
+          "IosInvite"
         ]
       }
     ]

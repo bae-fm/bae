@@ -39,6 +39,10 @@
 .bae-i-row + .bae-i-row::before, .sc-host-x + .sc-host-x > .bae-i-row::before { content: ""; position: absolute; top: 0; left: var(--space-edge); right: 0; height: 1px; background: var(--hairline); }
 .bae-i-row-off { opacity: var(--opacity-off); }
 .bae-i-row-icon { flex: none; display: flex; color: var(--accent); }
+/* A person's picture leads the row, and the hairline above the row starts at its text. A status chip follows the title. */
+.bae-i-row-lead { flex: none; display: flex; }
+.bae-i-row + .bae-i-row-avatar::before, .sc-host-x + .sc-host-x > .bae-i-row-avatar::before { left: calc(var(--space-edge) + var(--size-row-artwork-ios) + var(--space-group)); }
+.bae-i-row-title .bae-chip { margin-left: var(--space-related); vertical-align: middle; }
 .bae-i-row-lines { flex: 1; min-width: 0; }
 .bae-i-row-title { overflow: hidden; text-overflow: ellipsis; }
 .bae-i-row-action { color: var(--accent); }
