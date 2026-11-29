@@ -44,10 +44,6 @@ private struct AlbumPage: View {
 
     @Environment(Playback.self)
     private var playback
-    @Environment(PlaybackStore.self)
-    private var playbackStore
-    @Environment(Queue.self)
-    private var queue
 
     var body: some View {
         let shown = detail.shownRelease
@@ -72,23 +68,43 @@ private struct AlbumPage: View {
                     IosListHeading(Text(verbatim: heading))
                 }
                 ForEach(Array(group.tracks.enumerated()), id: \.element.id) { index, track in
-                    trackRow(track, releaseId: shown.id, first: index == 0)
+                    AlbumTrackRowContainer(track: track, releaseId: shown.id, first: index == 0)
                 }
             }
         }
     }
 
-    private func trackRow(_ track: Track, releaseId: String, first: Bool) -> some View {
+    private func isOnOtherDevice(_ release: BridgeRelease) -> Bool {
+        if case .onOtherDevice = release.playability { return true }
+        return false
+    }
+}
+
+/// One track of the album page, which reads what plays itself, so a play,
+/// pause or track change redraws only the rows it changes.
+private struct AlbumTrackRowContainer: View {
+    let track: Track
+    let releaseId: String
+    let first: Bool
+
+    @Environment(Playback.self)
+    private var playback
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+    @Environment(Queue.self)
+    private var queue
+
+    var body: some View {
         let nowPlaying = playbackStore.nowPlaying
         let isCurrent = nowPlaying.trackId == track.id
-        return IosTrackRow(
+        IosTrackRow(
             position: track.positionText,
             title: track.title,
             artist: track.displayArtist?.text,
             work: track.works.first.map(workLine),
             duration: track.durationLabel,
             current: isCurrent,
-            playing: nowPlaying.isPlaying,
+            playing: isCurrent && nowPlaying.isPlaying,
             first: first,
             actions: IosTrackRowActions(
                 play: {
@@ -109,10 +125,5 @@ private struct AlbumPage: View {
     private func workLine(_ work: BridgeTrackWork) -> String {
         guard let composers = work.composerNames else { return work.title }
         return FactList.joined([work.title, composers])
-    }
-
-    private func isOnOtherDevice(_ release: BridgeRelease) -> Bool {
-        if case .onOtherDevice = release.playability { return true }
-        return false
     }
 }
