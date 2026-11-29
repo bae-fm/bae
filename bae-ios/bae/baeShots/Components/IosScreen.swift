@@ -6,11 +6,12 @@ extension ShotScene {
     /// `IosScreen` holding the preview's slot: its title large and inline,
     /// under an alert, with the keyboard up, and with a pull-down button at
     /// the bar's end. Each row but the keyboard's draws the screen 420
-    /// points tall, under the status bar as the screen's top draws it.
+    /// points tall, between the status bar and the home indicator as a whole
+    /// screen draws it.
     static let iosScreenScenes: [ShotScene] = [
         ShotScene(id: "ios.component.screen.large-title", frame: .component) {
             try ShotStage(
-                underStatusBar:
+                asScreen:
                     IosScreen(Text("Storage"), large: true, back: Text("Settings")) {
                         PreviewSlot("The screen’s content")
                     }
@@ -18,7 +19,7 @@ extension ShotScene {
         },
         ShotScene(id: "ios.component.screen.inline-title", frame: .component) {
             try ShotStage(
-                underStatusBar:
+                asScreen:
                     IosScreen(Text("Storage"), back: Text("Settings")) {
                         PreviewSlot("The screen’s content")
                     }
@@ -26,7 +27,7 @@ extension ShotScene {
         },
         ShotScene(id: "ios.component.screen.alert", frame: .component) {
             try ShotStage(
-                underStatusBar:
+                asScreen:
                     IosScreen(Text("Storage"), back: Text("Settings")) {
                         PreviewSlot("The screen’s content")
                     }
@@ -55,7 +56,7 @@ extension ShotScene {
         },
         ShotScene(id: "ios.component.screen.menu", frame: .component) {
             try ShotStage(
-                underStatusBar:
+                asScreen:
                     IosScreen(Text("Storage"), back: Text("Settings")) {
                         IosPullDownButton(Text("Everyone")) {
                             Button("Everyone") {}

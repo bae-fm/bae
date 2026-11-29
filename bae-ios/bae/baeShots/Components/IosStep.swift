@@ -3,8 +3,8 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// `IosStep` on the join's screen, under the status bar, over the
-    /// preview's slot: centred, and at the top.
+    /// `IosStep` on the join's screen, between the status bar and the home
+    /// indicator, over the preview's slot: centred, and at the top.
     static let iosStepScenes: [ShotScene] = [
         step("ios.component.step.centred", top: false),
         step("ios.component.step.top", top: true),
@@ -13,7 +13,7 @@ extension ShotScene {
     private static func step(_ id: String, top: Bool) -> ShotScene {
         ShotScene(id: id, frame: .component) {
             try ShotStage(
-                underStatusBar: IosScreen(Text("Join"), back: Text("Libraries")) {
+                asScreen: IosScreen(Text("Join"), back: Text("Libraries")) {
                     IosStep(
                         Text("You are invited to Home music"),
                         text: Text("Everyone in the library sees this name."),

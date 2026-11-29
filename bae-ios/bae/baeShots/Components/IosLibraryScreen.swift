@@ -4,11 +4,11 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// `IosLibraryScreen` on Albums holding the preview's slot, under the
-    /// status bar: with the boards' track in the bar, with each look of the
-    /// Activity button, with nothing played, playing on a receiver, waiting
-    /// on storage, for a track with no cover, and with Search open on typed
-    /// text.
+    /// `IosLibraryScreen` on Albums holding the preview's slot, between the
+    /// status bar and the home indicator: with the boards' track in the bar,
+    /// with each look of the Activity button, with nothing played, playing
+    /// on a receiver, waiting on storage, for a track with no cover, and
+    /// with Search open on typed text.
     static let iosLibraryScreenScenes: [ShotScene] = [
         libraryScreen("ios.component.library-screen.default"),
         libraryScreen("ios.component.library-screen.activity", activity: .attention),
@@ -34,7 +34,7 @@ extension ShotScene {
         ShotScene(id: id, frame: .component) {
             let images = BoardArtwork.store()
             return try ShotStage(
-                underStatusBar:
+                asScreen:
                     IosLibraryScreen(
                         Text("Albums"),
                         searching: .constant(search != nil),

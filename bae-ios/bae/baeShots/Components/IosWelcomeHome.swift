@@ -3,15 +3,16 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// `IosWelcomeHome` on a screen of its own, under the status bar: over
-    /// the preview's libraries, as each of their states lists them; over
-    /// them and a slot; on an iPhone with no library; and with Home music's
-    /// menu open, which the scene taps its More button to show.
+    /// `IosWelcomeHome` on a screen of its own, between the status bar and
+    /// the home indicator: over the preview's libraries, as each of their
+    /// states lists them; over them and a slot; on an iPhone with no
+    /// library; and with Home music's menu open, which the scene taps its
+    /// More button to show.
     static let iosWelcomeHomeScenes: [ShotScene] = [
         home("ios.component.welcome-home.libraries", .resting),
         ShotScene(id: "ios.component.welcome-home.empty", frame: .component) {
             try ShotStage(
-                underStatusBar: IosScreen {
+                asScreen: IosScreen {
                     IosWelcomeHome(
                         empty: IosWelcomeActions(onScanCode: {}, onEnterCode: {})
                     )
@@ -20,7 +21,7 @@ extension ShotScene {
         },
         ShotScene(id: "ios.component.welcome-home.children", frame: .component) {
             try ShotStage(
-                underStatusBar: IosScreen {
+                asScreen: IosScreen {
                     IosWelcomeHome {
                         libraries(.resting)
                     } children: {
@@ -56,7 +57,7 @@ extension ShotScene {
     ) -> ShotScene {
         ShotScene(id: id, frame: .component, taps: taps) {
             try ShotStage(
-                underStatusBar: IosScreen {
+                asScreen: IosScreen {
                     IosWelcomeHome {
                         libraries(state)
                     } children: {
