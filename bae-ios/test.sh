@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Runs the iOS app's unit tests (baeTests) on an iOS simulator: with no names,
+# every test; with names, only the named Swift test types (`Type` or
+# `Type/test`). Fails when a name ran no tests: xcodebuild passes a filter that
+# matches nothing, such as a file name.
+#
+# `--build-only` compiles the app and its tests for the generic simulator
+# destination and runs nothing: `.app-build`'s `ios-tests` step.
+#
+# `--run-only` runs the tests a `--build-only` run already built, without
+# compiling anything, on the booted simulator whose id is in BUILDS_SIMULATOR:
+# `builds app-build --test <Class>` sets it to the device that builds sets up
+# on the host (`.app-build`'s `simulator ios` line), and CI to the device it
+# creates. A run with no flag builds and then runs on that device too.
+#
+# Every test has a minute to finish (`-test-timeouts-enabled`), as in
+# bae-macos/test.sh.
+#
+# Usage: bae-ios/test.sh [--build-only | --run-only] [<Type>[/<test>] ...]
+set -euo pipefail
+
+ACTION=test
+if [[ "${1:-}" == "--build-only" ]]; then
+    ACTION=build-for-testing
+    shift
+elif [[ "${1:-}" == "--run-only" ]]; then
+    ACTION=test-without-building
+    shift
+fi
+
+if [[ "$ACTION" == build-for-testing && $# -ne 0 ]]; then
+    echo "--build-only takes no test names" >&2
+    exit 2
+fi
+if [[ "$ACTION" != build-for-testing && -z "${BUILDS_SIMULATOR:-}" ]]; then
+    echo "BUILDS_SIMULATOR names no simulator: set it to the id of a booted iOS" >&2
+    echo "simulator device, or run the tests with builds app-build --test." >&2
+    exit 2
+fi
+
+cd "$(dirname "$0")/.."
+./scripts/build-layout.sh
+source scripts/xcode-trees.sh
+
+ONLY_TESTING=()
+for name in "$@"; do
+    ONLY_TESTING+=("-only-testing:baeTests/$name")
+done
+
+RESULTS="$(mktemp -d)"
+trap 'rm -rf "$RESULTS"' EXIT
+BUNDLE="$RESULTS/baeTests.xcresult"
+
+xcodebuild_tests() {
+    xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme bae -configuration Debug \
+        CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+        "${XCODE_IOS_ARGS[@]}" "$@"
+}
+
+status=0
+if [[ "$ACTION" != test-without-building ]]; then
+    # The bridge first, which writes Features.xcconfig and the bindings the
+    # project reads. The project lists the test files that existed when it was
+    # last generated, so generate it from project.yml now: a test file added
+    # since would not be built and would never run.
+    ./bae-bridge/build-ios.sh
+    (cd bae-ios/bae && xcodegen)
+    xcodebuild_tests -destination 'generic/platform=iOS Simulator' build-for-testing
+fi
+if [[ "$ACTION" != build-for-testing ]]; then
+    xcodebuild_tests -destination "id=$BUILDS_SIMULATOR" -resultBundlePath "$BUNDLE" \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 60 \
+        ${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"} test-without-building || status=$?
+fi
+
+# A build that failed before testing leaves no bundle; its own status says so.
+if [[ "$ACTION" != build-for-testing && -d "$BUNDLE" ]]; then
+    xcrun xcresulttool get test-results tests --path "$BUNDLE" > "$RESULTS/tests.json"
+    python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" "$@" || status=1
+fi
+exit "$status"

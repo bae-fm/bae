@@ -22,9 +22,10 @@ android build ./bae-android/run.sh
 # matches a path the branch changes from its merge-base with origin/main. For a
 # branch that changes only Rust files, `builds check` builds nothing.
 on bae-macos/ macos-tests
-on BaeKit/ macos-tests
+on bae-ios/ ios-tests
+on BaeKit/ macos-tests ios-tests
 on bae-android/ android-bridge android
-on bae-bridge/ macos-tests android-bridge android
+on bae-bridge/ macos-tests ios-tests android-bridge android
 # The shot scenes' scheme compiles the app again in its own tree, so a build
 # that compiled both schemes would take twice as long as one that compiles the
 # app's. An app build compiles the scenes only for a change to them.
@@ -36,6 +37,7 @@ on design/system/assets/Artwork/ macos-shots-tests android-bridge android
 # What a --test or --shots run needs built when the branch changes nothing its
 # lane builds.
 needs mac macos-tests
+needs ios ios-tests
 needs android android-bridge android
 # The folders where builds looks for a test class to find its lane.
 sources mac bae-macos BaeKit
@@ -44,6 +46,7 @@ sources mac bae-macos BaeKit
 sources mac:shots bae-macos/bae/baeShots
 # The UI tests are in baeUITests, which the `test mac` line does not run either.
 sources mac:ui bae-macos/bae/baeUITests
+sources ios bae-ios
 sources android bae-android
 
 step mac macos ./bae-macos/run.sh --no-open
@@ -51,13 +54,15 @@ step mac macos-tests ./bae-macos/test.sh --build-only
 step mac macos-shots-tests ./bae-macos/test.sh --build-only --bundle baeShots
 step mac macos-tests-run ./bae-macos/test.sh --run-only
 step mac macos-tests-all ./bae-macos/test.sh
+step ios ios-tests ./bae-ios/test.sh --build-only
+step ios ios-tests-all ./bae-ios/test.sh
 step android android-bridge ./bae-bridge/build-android.sh --abi arm64-v8a
 step android android ./bae-android/compile-all.sh
 step android android-tests ./bae-android/test-unit.sh
 # Only CI runs these steps, which run whole test suites.
 # builds app-build refuses them: an app build runs only the test classes of
 # the screens a change touches.
-ci-only macos-tests-run macos-tests-all android-tests
+ci-only macos-tests-run macos-tests-all ios-tests-all android-tests
 shared-shot-display mac
 shots mac builds shots run --app mac --windows --select {select}
 shots android builds shots run --app android --select {select}
@@ -66,6 +71,7 @@ limit macos 20m
 limit macos-tests 20m
 limit macos-shots-tests 20m
 limit macos-tests-run 10m
+limit ios-tests 20m
 limit android-bridge 15m
 limit android 15m
 limit android-tests 10m
@@ -79,4 +85,8 @@ test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # themselves, so builds runs all three only on a build host, where no one sits
 # at the screen, and holds the host's window lock while they run.
 opens-windows mac mac:ui mac:shots
+# The device type whose screen, 402 by 874 points, is the iOS screen
+# component's (design/system/components/IosScreen). CI's runner has it too.
+simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
+test ios ./bae-ios/test.sh --run-only {class}
 test android ./bae-android/test-class.sh {class}

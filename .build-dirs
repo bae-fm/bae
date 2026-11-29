@@ -7,11 +7,12 @@
 # scripts/cargo.sh, which records each build copy cargo uses, rebuilt or up to
 # date.
 #
-# The app checkouts (one per lane, mac and android) build without incremental
+# The app checkouts (one per lane: mac, ios and android) build without incremental
 # compilation (the builds tool passes --config build.incremental=false there),
-# and an `app <cap>` field is their cap. A `lane <lane>` field says that only that
-# lane's app checkout builds into the folder: it stays warm and takes the app cap
-# there, and is an ordinary side worktree's folder in the other lane's checkout.
+# and an `app <cap>` field is their cap. A `lane <lane>[,<lane>...]` field says that
+# only those lanes' app checkouts build into the folder: it stays warm and takes
+# the app cap there, and is an ordinary side worktree's folder in the other
+# lanes' checkouts.
 # A folder with no lane (host `target`) is every app checkout's. Measured there on 2026-11-06 under load: a full macOS bridge
 # build is 5.1G without incremental output against 8.0G with it (10.0G after
 # one switch to another branch), the Android bridge 5.2G against 6.9G (8.1G);
@@ -40,16 +41,16 @@
 target                                30G  app 15G
 target-ra                             10G
 target-macos                          15G  app 10G  lane mac
-target-ios                            24G  lane mac
+target-ios                            24G  lane ios
 target-android                        13G  app 10G  lane android
 shots                                 1G
 bae-macos/bae/.build                  20G  app 19G  lane mac
 # The app the person launches (main) and tests (the mac lane's app checkout) is
 # built here; builds never ages it out in those two checkouts.
 keep bae-macos/bae/.build/runApp
-bae-ios/bae/.build                    10G  lane mac
+bae-ios/bae/.build                    10G  lane ios
 BaeKit/.build                         9G   lane mac
-BaeKit/Frameworks                     7G   lane mac
+BaeKit/Frameworks                     7G   lane mac,ios
 bae-android/.gradle                   1G   lane android
 bae-android/debug-symbols             2G   lane android
 bae-android/app/build                 2G   lane android
