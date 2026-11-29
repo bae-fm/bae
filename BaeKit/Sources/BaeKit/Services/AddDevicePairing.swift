@@ -65,9 +65,24 @@ public final class AddDevicePairing {
                     "Failed to start the pairing: \(String(reflecting: error))"
                 )
                 // A failure with no line is a cancellation from core: the
-                // sheet keeps its spinner until it closes.
-                guard let shown = DisplayError(error) else { return }
+                // sheet keeps its spinner until it closes. A closed Add device
+                // shows nothing more.
+                guard !Task.isCancelled, let shown = DisplayError(error) else {
+                    return
+                }
                 phase = .failed(shown)
+                return
+            }
+            // Add device closed while core made the code: the pairing core
+            // started ends here, since nothing follows it.
+            guard !Task.isCancelled else {
+                logger.debug("Add device closed as its code was made")
+                do { try await sync.addDevice.end(adding.id) }
+                catch {
+                    logger.error(
+                        "Ending the closed pairing failed: \(String(reflecting: error))"
+                    )
+                }
                 return
             }
             phase = .started(adding)
@@ -101,15 +116,23 @@ public final class AddDevicePairing {
         with decision:
             @escaping @Sendable (BridgeAddDeviceRequest) async throws -> Void
     ) {
-        guard deciding == nil,
-            case .waiting(let request?) = store.addDeviceStatus
-        else {
+        guard deciding == nil else {
+            logger.debug("A decision on the request already runs")
+            return
+        }
+        guard case .waiting(let request?) = store.addDeviceStatus else {
+            logger.notice(
+                "No request to decide on; the pairing's status is \(String(describing: store.addDeviceStatus))"
+            )
             return
         }
         decisionError = nil
         deciding = Task {
             defer { deciding = nil }
             do { try await decision(request) }
+            catch is CancellationError {
+                logger.debug("Add device closed while deciding on the request")
+            }
             catch {
                 logger.error(
                     "Deciding on the request failed: \(String(reflecting: error))"
