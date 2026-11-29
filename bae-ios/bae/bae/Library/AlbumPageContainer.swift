@@ -1,8 +1,11 @@
 import BaeKit
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("AlbumPageContainer")
 
 /// An album's page: the release the person picked, else the primary
-/// release, read live.
+/// release, read live, with the album's More menu in the bar.
 struct AlbumPageContainer: View {
     let albumId: String
     let back: Text
@@ -14,32 +17,225 @@ struct AlbumPageContainer: View {
     private var chosenReleaseId: String?
 
     var body: some View {
+        DetailReadContainer(
+            id: BridgeAlbumDetailRequest(albumId: albumId, chosenReleaseId: chosenReleaseId),
+            open: library.albumDetail
+        ) { state, retry in
+            AlbumScreen(
+                albumId: albumId,
+                back: back,
+                state: state,
+                retry: retry,
+                onPickRelease: { chosenReleaseId = $0 }
+            )
+        }
+    }
+}
+
+/// The album page with its bar: the album's More menu once the album is
+/// read, and what the menu asks and shows over the page. Delete album… asks
+/// first; a delete that succeeds closes the page, and one that fails keeps
+/// it open with the error under the bar. Unpin asks first while the
+/// device's setting says to.
+private struct AlbumScreen: View {
+    let albumId: String
+    let back: Text
+    let state: DetailReadState<BridgeAlbumDetail>
+    let retry: () -> Void
+    let onPickRelease: (String) -> Void
+
+    @Environment(Library.self)
+    private var library
+    @Environment(Downloads.self)
+    private var downloads
+    @Environment(ConfigStore.self)
+    private var configStore
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(\.dismiss)
+    private var dismiss
+    /// A heart the person chose, shown until its write returns.
+    @State
+    private var pendingHeart = PendingHeart()
+    @State
+    private var asksToDelete = false
+    /// Why the last delete failed, under the bar until the next try.
+    @State
+    private var deleteFailure: DisplayError?
+    /// The release the Unpin question is about, while it shows.
+    @State
+    private var unpinAsked: String?
+    /// Whether an unpin runs, which takes Unpin from the menu.
+    @State
+    private var unpinning = false
+
+    var body: some View {
         IosDetailScreen(back: back) {
-            EmptyView()
+            if case .read(let detail) = state {
+                AlbumOptionsMenu(
+                    detail: detail,
+                    rating: shownRating(detail.rating),
+                    unpinning: unpinning,
+                    actions: menuActions(detail)
+                )
+            }
         } content: {
-            DetailReadContainer(
-                id: BridgeAlbumDetailRequest(albumId: albumId, chosenReleaseId: chosenReleaseId),
-                open: library.albumDetail
-            ) { state, retry in
-                switch state {
-                case .reading, .missing:
-                    EmptyView()
-                case .failed(let error):
-                    DetailReadFailure(
-                        title: Text("Could not load this album"),
-                        error: error,
-                        retry: retry
+            switch state {
+            case .reading, .missing:
+                EmptyView()
+            case .failed(let error):
+                DetailReadFailure(
+                    title: Text("Could not load this album"),
+                    error: error,
+                    retry: retry
+                )
+            case .read(let detail):
+                if let deleteFailure {
+                    IosNotice(
+                        Text("Album not deleted"),
+                        subtitle: Text("Its releases are still on your devices and in the cloud."),
+                        tone: .danger,
+                        primary: IosNoticeButton(label: Text("Retry"), action: delete),
+                        secondary: IosNoticeButton(label: Text("Details")) {
+                            messages.show(deleteFailure)
+                        }
                     )
-                case .read(let detail):
-                    AlbumPage(
-                        detail: detail,
-                        rating: detail.rating,
-                        onPickRelease: { chosenReleaseId = $0 }
-                    )
+                    .padding(.top, ThemeSpace.related)
+                    .padding(.horizontal, ThemeSpace.edge)
                 }
+                AlbumPage(
+                    detail: detail,
+                    rating: shownRating(detail.rating),
+                    onPickRelease: onPickRelease
+                )
             }
         } nowPlaying: {
             IosNowPlayingBarContainer()
+        }
+        .confirmationDialog(
+            Text("Delete this album?"),
+            isPresented: $asksToDelete,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive, action: delete)
+        } message: {
+            Text(
+                "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
+            )
+        }
+        .alert(
+            Text("Unpin this release?"),
+            isPresented: Binding(
+                get: { unpinAsked != nil },
+                set: { if !$0 { unpinAsked = nil } }
+            ),
+            presenting: unpinAsked
+        ) { releaseId in
+            Button("Unpin") { unpin(releaseId, after: .unpin(dontShowAgain: false)) }
+                .keyboardShortcut(.defaultAction)
+            Button("Unpin, do not ask again") {
+                unpin(releaseId, after: .unpin(dontShowAgain: true))
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text(
+                "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
+            )
+        }
+    }
+
+    /// The album's rating, with a heart the person chose in place of the
+    /// read's until its write returns.
+    private func shownRating(_ rating: BridgeAlbumRating) -> BridgeAlbumRating {
+        guard case .heart(_, let hearters) = rating, let chosen = pendingHeart.choice
+        else { return rating }
+        return .heart(hearted: chosen, hearters: hearters)
+    }
+
+    private func menuActions(_ detail: BridgeAlbumDetail) -> AlbumMenuActions {
+        let library = library
+        let downloads = downloads
+        let releaseId = detail.shownRelease.id
+        let target = BridgeRatingTarget.album(id: albumId)
+        return AlbumMenuActions(
+            rate: { stars in
+                messages.perform("rate album \(albumId)") {
+                    try await library.setRating(target, stars)
+                }
+            },
+            heart: { hearted in
+                pendingHeart.choose(hearted) { hearted in
+                    do {
+                        try await library.setHearted(target, hearted)
+                    }
+                    catch {
+                        logger.error("heart album failed: \(String(reflecting: error))")
+                        messages.show(error)
+                    }
+                }
+            },
+            pin: {
+                messages.perform("pin release \(releaseId)") {
+                    try await downloads.queuePins([releaseId])
+                }
+            },
+            unpin: {
+                if UnpinAsk.asks(askBeforeUnpinning: configStore.config.askBeforeUnpinning) {
+                    unpinAsked = releaseId
+                }
+                else {
+                    run(UnpinAsk.withoutAsking, unpinning: releaseId)
+                }
+            },
+            setPrimary: {
+                messages.perform("set primary release \(releaseId)") {
+                    try await library.setPrimaryRelease(albumId, releaseId)
+                }
+            },
+            delete: { asksToDelete = true }
+        )
+    }
+
+    private func unpin(_ releaseId: String, after answer: UnpinAsk.Answer) {
+        run(UnpinAsk.steps(after: answer), unpinning: releaseId)
+    }
+
+    /// Send an Unpin's `steps` for `releaseId`. A failed setting write
+    /// leaves the release pinned and shows why, as a failed unpin does.
+    private func run(_ steps: [UnpinAsk.Step], unpinning releaseId: String) {
+        let downloads = downloads
+        unpinning = true
+        Task {
+            defer { unpinning = false }
+            do {
+                try await UnpinAsk.run(
+                    steps,
+                    stopAsking: { try await downloads.setAskBeforeUnpinning(false) },
+                    unpin: { try await downloads.unpinReleases([releaseId]) }
+                )
+            }
+            catch {
+                logger.error("unpin release \(releaseId) failed: \(String(reflecting: error))")
+                messages.show(error)
+            }
+        }
+    }
+
+    /// Delete the album; the page closes once the delete succeeds, and a
+    /// failure keeps it open with why under the bar.
+    private func delete() {
+        let library = library
+        let albumId = albumId
+        deleteFailure = nil
+        Task {
+            do {
+                try await library.deleteAlbum(albumId)
+                dismiss()
+            }
+            catch {
+                logger.error("delete album \(albumId) failed: \(String(reflecting: error))")
+                deleteFailure = DisplayError(error)
+            }
         }
     }
 }

@@ -284,8 +284,12 @@ deletes ask first, saying that bae permanently deletes the release, or every
 release of the album, from the person's devices and the cloud, and keeps the
 original files in their folders. On macOS the
 album detail's menu offers *Delete release* and *Delete album…*, and a grid
-card's menu offers *Delete album…* when it acts on one album; on Android the
-album page's menu offers *Delete album…*.
+card's menu offers *Delete album…* when it acts on one album; on Android and
+iOS the album page's menu offers *Delete album…*, which on iOS asks in a
+confirmation dialog. A delete that succeeds closes the page. One that fails
+leaves the page open with the error under its bar, which on iOS says *Album
+not deleted* and that its releases are still on the person's devices and in
+the cloud, with Details and Retry.
 
 An album credited to the various-artists artist alone is a *compilation*, and
 its tracks show their own artists. The flag is decided from the album's
@@ -352,8 +356,13 @@ readers. The menu offers *Shuffle*, *Play next*, *Add to queue*, *Rate*,
 *Pin* or *Unpin* and the album's other items, then *Delete album…*. While a
 pin of the shown release waits, runs or has failed, the page shows its
 status and offers Cancel and, after a failure, Retry. The menu offers
-neither Pin nor Unpin during that time. The iOS album page shows the same
-status and offers the same buttons. When the album grid groups by
+neither Pin nor Unpin during that time. The iOS album page offers the same
+menu and shows the same status with the same buttons. Under the Stars rating
+system its *Rate* opens a submenu that names who rated the album, then lists
+five stars down to one with the person's own checked, then *Clear rating*.
+Under Heart the menu names who hearted the album over *Add heart* or *Remove
+heart*, and shows the person's choice until its write returns. Under None it
+offers no rating item. When the album grid groups by
 artist, each group shows the artist's picture, name and album count, and
 the group heading opens the artist. The grid keeps the current group's
 artist identifiable while the person scrolls. Each album in a group shows
@@ -3212,12 +3221,14 @@ unpinning a local release leaves its files here and refuses nothing.
 Unpin asks first while the device's `ask_before_unpinning` setting is on, in
 both apps and everywhere Unpin is offered: the Mac's Storage sheet for a
 release, the Storage Manager's row menu (one alert for the whole selection,
-naming the release when it is one and counting them when several), and the
-Android album's ⋮ menu. The alert says the files leave this
-device now and the release stays in the cloud and plays from there while online.
-Unpin in the alert unpins; with "Do not show this again" ticked it first turns
-the setting off, and if that write fails nothing unpins and the error reaches
-the person. Cancel changes nothing, ticked or not. With the setting off, Unpin
+naming the release when it is one and counting them when several), the
+Android album's ⋮ menu and the iOS album's More. The alert says the files
+leave this device now and the release stays in the cloud and plays from there
+while online. Unpin in the alert unpins; with "Do not show this again" ticked
+it first turns the setting off, and if that write fails nothing unpins and the
+error reaches the person. Cancel changes nothing, ticked or not. On iOS the
+alert has no box: *Unpin, do not ask again* turns the setting off and then
+unpins, as Unpin with the box ticked does. With the setting off, Unpin
 unpins at once. The MCP tool's unpin never asks.
 
 Asking to pin several releases queues, in the order asked and in one write,
