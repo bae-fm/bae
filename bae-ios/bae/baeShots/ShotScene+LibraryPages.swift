@@ -27,7 +27,7 @@ extension ShotScene {
             let detail = BoardLibrary.maraQuill
             return artistPage(detail, focusing: true) { page in
                 page.sheet(isPresented: .constant(true)) {
-                    ArtistMergeSheet(artist: detail.artist, text: .constant("Mara")) { _ in }
+                    ArtistMergeSheet(artist: detail.artist, text: "Mara") { _ in }
                 }
             }
         },

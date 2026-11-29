@@ -45,19 +45,13 @@ private struct ArtistPage: View {
     private var open
     @State
     private var task = ArtistTask.none
-    /// What the merge sheet's field holds.
-    @State
-    private var mergeText = ""
 
     var body: some View {
         IosDetailScreen(back: back) {
             if case .read = state {
                 IosMoreMenu {
                     Button("Edit artist…") { task = .editing }
-                    Button("Merge artist…") {
-                        mergeText = ""
-                        task = .pickingMerge
-                    }
+                    Button("Merge artist…") { task = .pickingMerge }
                 }
             }
         } content: {
@@ -83,7 +77,7 @@ private struct ArtistPage: View {
         }
         .sheet(isPresented: isShown(.pickingMerge)) {
             if case .read(let detail) = state {
-                ArtistMergeSheet(artist: detail.artist, text: $mergeText) { other in
+                ArtistMergeSheet(artist: detail.artist) { other in
                     task = .confirmingMerge(other: other)
                 }
             }

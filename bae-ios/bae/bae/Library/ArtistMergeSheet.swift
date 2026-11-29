@@ -4,12 +4,14 @@ import SwiftUI
 /// The sheet that finds the artist to merge `artist` with: a field of what
 /// to find, which has the focus as the sheet opens, and the artists it
 /// finds, every one but `artist`, each with its album count. Picking one
-/// hands it to `onPick`; Cancel closes the sheet.
+/// hands it to `onPick`; Cancel closes the sheet. The field opens with
+/// `text`, which is empty as the page opens the sheet.
 struct ArtistMergeSheet: View {
     let artist: BridgeArtistSummary
-    @Binding
-    var text: String
     let onPick: (BridgeArtistSummary) -> Void
+
+    @State
+    private var text: String
 
     @Environment(Library.self)
     private var library
@@ -17,6 +19,16 @@ struct ArtistMergeSheet: View {
     private var messages
     @FocusState
     private var isFieldFocused: Bool
+
+    init(
+        artist: BridgeArtistSummary,
+        text: String = "",
+        onPick: @escaping (BridgeArtistSummary) -> Void
+    ) {
+        self.artist = artist
+        self._text = State(initialValue: text)
+        self.onPick = onPick
+    }
 
     var body: some View {
         IosSheet(Text("Merge \(artist.name) with"), end: .cancel) {
