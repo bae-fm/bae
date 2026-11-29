@@ -125,13 +125,27 @@ struct PlaylistEntries<Notice: View>: View {
         return actions
     }
 
-    /// A drop: write the move to the place beside the entry the dropped
-    /// one now follows, or precedes when it went first.
+    /// A drop: write the move to the place the dropped entry now has.
     private func move(from: IndexSet, to destination: Int) {
         guard let from = from.first else { return }
         var order = shown.map(\.positionId)
-        let positionId = order[from]
         order.move(fromOffsets: [from], toOffset: destination)
+        place(shown[from].positionId, in: order)
+    }
+
+    /// VoiceOver's Move up or Move down: one place up or down.
+    private func step(_ positionId: String, up: Bool) {
+        var order = shown.map(\.positionId)
+        guard let from = order.firstIndex(of: positionId) else { return }
+        let to = up ? from - 1 : from + 1
+        guard order.indices.contains(to) else { return }
+        order.swapAt(from, to)
+        place(positionId, in: order)
+    }
+
+    /// Write `positionId`'s move to its place in `order`: after the entry
+    /// it now follows, or before the one it precedes when it went first.
+    private func place(_ positionId: String, in order: [String]) {
         guard let at = order.firstIndex(of: positionId), order.count > 1,
             order != shown.map(\.positionId)
         else { return }
@@ -140,16 +154,6 @@ struct PlaylistEntries<Notice: View>: View {
             ? .after(positionId: order[at - 1])
             : .before(positionId: order[at + 1])
         hold(order, writing: positionId, to: .beside(place: beside))
-    }
-
-    /// VoiceOver's Move up or Move down: one move of one place.
-    private func step(_ positionId: String, up: Bool) {
-        var order = shown.map(\.positionId)
-        guard let from = order.firstIndex(of: positionId) else { return }
-        let to = up ? from - 1 : from + 1
-        guard order.indices.contains(to) else { return }
-        order.swapAt(from, to)
-        hold(order, writing: positionId, to: up ? .up : .down)
     }
 
     /// Draw `order` until the write of `positionId`'s move to `place`
