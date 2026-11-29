@@ -22,6 +22,13 @@ extension BridgeSyncShown {
         }
     }
 
+    /// The line under the cause that counts down to when sync resumes, when
+    /// the cause names that moment.
+    public var causeCountdown: BridgeCountdown? {
+        guard case .message(_, let countdown) = cause else { return nil }
+        return countdown
+    }
+
     /// When sync last finished, as "2 hours ago" at `now`, while the state is
     /// a problem.
     public func lastSyncedLine(now: Date) -> String? {

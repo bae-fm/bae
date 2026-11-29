@@ -22,6 +22,11 @@ final class ShotLibrary {
     let images = BoardArtwork.store()
     let playbackStore: PlaybackStore
     var syncActivity = SyncActivityStore()
+    /// How the library syncs, as the Sync page's status reads it.
+    var syncStatus = SyncStatusStore()
+    /// The library's sync calls; a scene of the Sync page answers the
+    /// restore code from here.
+    var sync = Sync.stub()
     let castStore = CastStore()
     let messages = SessionMessages()
     let membership = MembershipStore.stub(people: BoardLibrary.ana, selfIsAdmin: true)
@@ -128,6 +133,22 @@ final class ShotLibrary {
         self.libraries = (libraries, LockedCount())
     }
 
+    /// `value`, a call the scene waits for until it has answered.
+    func awaited<Value: Sendable>(
+        _ value: @escaping @Sendable () async throws -> Value
+    ) -> @Sendable () async throws -> Value {
+        let answers = answers
+        answers.change(by: 1)
+        let answered = LockedCount()
+        return {
+            let answer = try await value()
+            if answered.increment() == 1 {
+                answers.change(by: -1)
+            }
+            return answer
+        }
+    }
+
     /// `screen` in this library, ready once the scene's reads and pictures
     /// have answered and `isReady` holds, and drawn once `isDrawn` holds.
     func stage(
@@ -137,7 +158,6 @@ final class ShotLibrary {
     ) -> ShotStage {
         let answers = answers
         let images = images
-        let libraries = libraries
         let downloadStore = downloadStore
         return ShotStage(
             NavigationStack { screen }
@@ -155,6 +175,7 @@ final class ShotLibrary {
                 .environment(playbackStore)
                 .environment(castStore)
                 .environment(syncActivity)
+                .environment(syncStatus)
                 .environment(configStore)
                 .environment(iPhone.setup)
                 .environment(iPhone.removals)
@@ -163,30 +184,43 @@ final class ShotLibrary {
                 .environment(messages)
                 .environment(Playback.stub())
                 .environment(Queue.stub())
-                .environment(Sync.stub())
+                .environment(sync)
                 .environment(Downloads.stub())
                 .environment(downloadStore)
                 .environment(\.launchProblems, launchProblems)
-                .environment(
-                    \.sessionActions,
-                    SessionActions(
-                        listLibraries: {
-                            guard let libraries else {
-                                preconditionFailure("a scene lists the libraries it shows")
-                            }
-                            if libraries.answer.increment() == 1 {
-                                answers.change(by: -1)
-                            }
-                            return libraries.listed
-                        },
-                        switchLibrary: { _ in },
-                        leaveLibrary: {}
-                    )
-                ),
+                .environment(\.sessionActions, sessionActions),
             isReady: {
                 answers.value == 0 && images.unansweredImages == 0 && isReady()
             },
             isDrawn: isDrawn
+        )
+    }
+
+    /// What the scene's screens ask of the session: the Libraries screen
+    /// lists the libraries the scene sets, which it waits for.
+    private var sessionActions: SessionActions {
+        let answers = answers
+        let libraries = libraries
+        return SessionActions(
+            listLibraries: {
+                guard let libraries else {
+                    preconditionFailure("a scene lists the libraries it shows")
+                }
+                if libraries.answer.increment() == 1 {
+                    answers.change(by: -1)
+                }
+                return libraries.listed
+            },
+            switchLibrary: { _ in },
+            prepareDeviceReset: {
+                preconditionFailure("a scene resets no library")
+            },
+            resetDevice: { _ in },
+            restoreFromCode: {},
+            leaveLibrary: {},
+            signInAgain: { _ in
+                preconditionFailure("a scene signs in to no provider")
+            }
         )
     }
 }

@@ -7,13 +7,6 @@ extension BridgeSyncShown {
     var causeLine: String? {
         cause?.macLine
     }
-
-    /// The line under the cause that counts down to when sync resumes, when
-    /// the cause names that moment.
-    var causeCountdown: BridgeCountdown? {
-        guard case .message(_, let countdown) = cause else { return nil }
-        return countdown
-    }
 }
 
 extension BridgeSyncCause {

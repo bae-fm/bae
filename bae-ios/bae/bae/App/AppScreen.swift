@@ -59,6 +59,10 @@ enum Recovery {
     /// storage again under a new device id. The failure is why the open or
     /// the last reset failed; none when sync found another installation.
     case resetOffered(libraryId: String, ScreenFailure?)
+    /// Another of the person's devices made a new restore code, which
+    /// replaced their keys, so this copy can't sync. The library is closed,
+    /// and the person's current restore code restores it over this copy.
+    case restoreOffered(libraryId: String)
     /// A reset of this iPhone's copy stopped partway, and finishing it
     /// failed; finishing tries again, and the library opens once it does.
     case resetUnfinished(libraryId: String, ScreenFailure?)
@@ -73,8 +77,8 @@ enum Recovery {
 
     var libraryId: String {
         switch self {
-        case .resetOffered(let libraryId, _), .resetUnfinished(let libraryId, _),
-            .restoreUnfinished(let libraryId),
+        case .resetOffered(let libraryId, _), .restoreOffered(let libraryId),
+            .resetUnfinished(let libraryId, _), .restoreUnfinished(let libraryId),
             .deletionUnfinished(let libraryId, _):
             libraryId
         }

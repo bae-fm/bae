@@ -62,6 +62,20 @@ final class SessionMessages {
         }
     }
 
+    /// Ask sync to retry everything now with `retry`, which returns once the
+    /// pass after it ends. A retry that didn't sync shows why, with Retry,
+    /// which asks again, when asking again can get past it.
+    func retrySync(
+        _ retry: @escaping @Sendable () async throws -> BridgeSyncRetryOutcome
+    ) {
+        perform("retry sync") { [weak self] in
+            guard let failure = try await retry().failure else { return }
+            let again: (() -> Void)? =
+                failure.offersRetry ? { [weak self] in self?.retrySync(retry) } : nil
+            self?.send(.failure(failure, retry: again))
+        }
+    }
+
     /// Run `work`, and when it fails show why, with Retry, which runs it
     /// again, when making the same call again can get past the failure.
     func perform(

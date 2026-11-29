@@ -113,8 +113,12 @@ library on the iPhone and shows the library screen, as the Android app
 does: the Albums, Artists and Composers views, the artist, composer, work
 and album pages, the Libraries screen, the mini player and Activity, with
 errors in alerts. The mini player's track opens the full player, which
-opens the queue and the Play on sheet, and the person's menu opens Playlists
-and History.
+opens the queue and the Play on sheet, and the person's menu opens
+Playlists and History. The Activity sheet's sync failure
+opens the Sync page, which shows the sync status and its fix, the cloud
+home with Replace key on S3, and the restore code with Show code, Copy and
+Print, and whose fixes reset, restore or remove the library as the Android
+app's do.
 The lock screen and Control Center show the playing track and play, pause,
 skip and seek it, as Android's media session does. A pushed screen closes
 with a swipe from the screen's leading edge. When the iPhone has no
@@ -4423,16 +4427,18 @@ about 24 a minute, only while the sheet is open
 
 The restore code is shown on the Sync page alone: Settings keeps
 the code there in **Restore code**, for the day she loses every device.
-bae makes the code from her keys on this device when Settings opens.
+bae makes the code from her keys on this device when Settings opens on a
+Mac, and when the Sync page opens on a phone.
 The pairing sheet says bae is making a code for the new device. The
 Restore code section says bae is making her restore code. It shows masked: its first two groups and its last, the groups
 between as dots, the same groups in every app.
 **Show** reveals it in
 groups of four and **Hide** masks it again; **Copy** copies the whole code,
-shown or not; **Print…** on a Mac and **Print** on Android print one page: the
+shown or not; **Print…** on a Mac and **Print** on Android and iOS print one page: the
 QR code, the code in groups of four, where the library is stored, the date, and
 how to use and keep the code. The page names no library and holds no S3 key,
-and its QR code holds the code to type. Closing Settings drops the code.
+and its QR code holds the code to type. Closing Settings on a Mac, or the
+Sync page on a phone, drops the code.
 The section says to print the code or keep it in a password manager.
 The section says nothing about iCloud Keychain or a phone's backup because
 bae cannot read the settings that decide whether they hold the code. On S3 the section also says she will need
@@ -4507,17 +4513,18 @@ refused key reads "This key was not accepted. Check the access key ID and secret
 access key.", and a key the S3 storage doesn't allow reads "This key cannot use this
 S3 storage. Give it read and write access, or use another key."
 
-**Replacing the S3 key.** The Sync page of an S3 library, on the Mac and on
-Android, shows the id of the access key the library records for the person,
+**Replacing the S3 key.** The Sync page of an S3 library, on the Mac, Android
+and iOS, shows the id of the access key the library records for the person,
 which another of their devices may have replaced, in its Cloud home rows (the
-secret never shows), with **Replace key…** (on Android, **Replace key**).
+secret never shows), with **Replace key…** (on Android and iOS, **Replace key**).
 Replace key opens the S3 key sheet: *Enter a key that can use this library's S3
 storage.* and offers Access key ID and Secret access key, with **Cancel** and
 **Save**, which stays off until both fields hold text. The welcome's S3 key
 sheet draws the same two fields. **Save** calls coven's one call for a new S3
 key, which checks the key with S3 storage and replaces the one the library uses;
 while it checks, the sheet says *Checking the key…* in place of the fields, with
-only **Cancel**. A key S3 storage refuses keeps the typed text and says *Could
+only **Cancel**; on iOS the fields stay, with the spinner and *Checking the
+key…* under them in place of the note, and **Save** off. A key S3 storage refuses keeps the typed text and says *Could
 not use this key* / *S3 storage does not accept this access key.* Any other
 failure also keeps the typed text and says *Could not use this key* followed
 by the reason. **Cancel** while bae checks closes the sheet and stops the
@@ -4789,10 +4796,10 @@ and when several hold the first of these shows: Not synced, Removed from the
 library, Device needs reset, New restore code, Update needed, Signed out, No
 access, Folder missing, Clock is wrong, Cloud full,
 Offline · unsent changes, Offline, Sync failed, Syncing…, Waiting to sync,
-Synced. Mac and Android show the same words and
+Synced. Mac, Android and iOS show the same words and
 the same button for each state, except that a line or button that names the
-device says *this Mac* on the Mac and *this device* on Android, and a state
-only the Mac has. The lines below are the Mac's.
+device says *this Mac* on the Mac and *this device* on Android and iOS, and a
+state only the Mac has. The lines below are the Mac's.
 
 Every line that names the provider names the library's: the lines below use
 Dropbox, and OneDrive and iCloud read the same with their own names. An S3
@@ -4839,14 +4846,17 @@ storage* where the line names the place the library is kept.
     this device as a new device that takes its place (below).
   - Update needed: *Another device uses a newer bae.* / *Update this one to
     keep syncing with it.*, with *Update…*, which opens bae's updater on the
-    Mac and bae's page in the Play Store on Android.
+    Mac, bae's page in the Play Store on Android, and bae's releases page on
+    GitHub on iOS, where bae's iPhone builds come from.
   - Signed out of Dropbox, and of OneDrive with its name: *Your changes stay on
     this Mac until you sign in to Dropbox again.*, with *Sign in to Dropbox…*.
-  - Signed out of iCloud, on the Mac only: *Your changes stay on this Mac until
-    you sign in to iCloud in System Settings.*, with *Open System Settings…*.
+  - Signed out of iCloud, on the Mac and iOS: *Your changes stay on this Mac until
+    you sign in to iCloud in System Settings.*, with *Open System Settings…*. On
+    iOS the line reads *Sign in to iCloud in Settings to keep syncing.*, with no
+    button: an app opens only its own page in Settings, not iCloud's.
   - Signed out of S3, while storage refuses the library's access key: *Your
-    changes stay on this Mac.*, with *Sign in to S3…* (on Android, *Sign in to
-    S3*), which opens the same S3 key sheet as
+    changes stay on this Mac.*, with *Sign in to S3…* (on Android and iOS, *Sign
+    in to S3*), which opens the same S3 key sheet as
     *Replace key…* (§6.2). The page keeps showing the recorded key's id, and a
     saved key shows the same line about deleting the old one.
   - A sign-in that expired reads the same as none saved.
@@ -4856,7 +4866,7 @@ storage* where the line names the place the library is kept.
     add this Mac from one of your other devices.*; when an admin removed the
     person: *An admin removed you from the library, so this Mac no longer
     syncs.* / *To reconnect, ask an admin to re-add you.* Both have *Remove
-    from this Mac…*.
+    from this Mac…* (on Android and iOS, *Remove from this device*).
   - Device needs reset, when a change from another device is damaged: *A
     change from another device arrived damaged, so this Mac cannot take in new
     changes.* / *Reset to reload the library from the cloud.*, with *Reset from

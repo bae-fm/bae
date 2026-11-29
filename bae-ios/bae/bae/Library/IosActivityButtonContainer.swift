@@ -60,7 +60,8 @@ struct IosActivityButtonContainer: View {
 }
 
 /// The Activity sheet's problems and transfers. A tap on a problem closes
-/// the sheet and opens an alert with its causes.
+/// the sheet and opens an alert with its causes. Sync's own failure offers
+/// Open sync settings, which closes the sheet and opens the Sync page.
 private struct ActivitySheetContent: View {
     @Binding
     var dismissed: Set<ActivityProblemID>
@@ -76,6 +77,8 @@ private struct ActivitySheetContent: View {
     private var sync
     @Environment(Downloads.self)
     private var downloads
+    @Environment(\.openLibraryRoute)
+    private var open
 
     var body: some View {
         let problems = ActivityProblems(
@@ -96,6 +99,7 @@ private struct ActivitySheetContent: View {
                             Text(verbatim: problem.title),
                             tone: id == .syncFailure ? .warning : .danger,
                             look: .quiet,
+                            primary: id == .syncFailure ? openSyncSettings : nil,
                             onDismiss: { dismissed.insert(id) }
                         )
                         .contentShape(.rect)
@@ -107,6 +111,16 @@ private struct ActivitySheetContent: View {
             if let activity = store.activity {
                 transfers(activity)
             }
+        }
+    }
+
+    /// Open sync settings, which closes the sheet and opens the Sync page.
+    private var openSyncSettings: IosNoticeButton {
+        IosNoticeButton(
+            label: Text(verbatim: localizedCoreString("core.activity.open_settings"))
+        ) {
+            close()
+            open(.sync)
         }
     }
 

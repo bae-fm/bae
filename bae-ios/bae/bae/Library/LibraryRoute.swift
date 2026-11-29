@@ -10,6 +10,7 @@ enum LibraryRoute: Hashable {
     case history
     case playlists
     case playlist(id: String)
+    case sync
 }
 
 extension LibraryRoute {
@@ -20,6 +21,7 @@ extension LibraryRoute {
         case .libraries: Text("Libraries")
         case .history: Text("History")
         case .playlists: Text("Playlists")
+        case .sync: Text("Sync")
         case .album, .artist, .composer, .work, .playlist: nil
         }
     }

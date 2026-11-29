@@ -119,6 +119,16 @@ private struct RecoveryScreen: View {
             // The board draws no back button; the edge swipe leaves without
             // resetting, as Back does on Android.
             .environment(\.iosBack, holder.leaveRecovery)
+        case .restoreOffered(let libraryId):
+            RestoreOverScreen(
+                form: form(.restoreOver(libraryId: libraryId)),
+                title: Text("Restore this library"),
+                message: Text(
+                    verbatim: localizedCoreString("core.sync.restore_device.warning")
+                ),
+                // Going back opens the library again as it was.
+                onBack: { holder.openLibrary(libraryId) }
+            )
         case .resetUnfinished(let libraryId, let failure):
             ResetUnfinishedScreen(failure: failure) {
                 Task { await holder.finishReset(libraryId) }

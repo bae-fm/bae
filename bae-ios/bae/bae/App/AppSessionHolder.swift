@@ -318,14 +318,27 @@ final class AppSessionHolder {
 /// What an open's outcome shows, and the steps that make a session the open
 /// library and close it.
 extension AppSessionHolder {
-    /// What the open library's screens ask of the app around it.
-    private var sessionActions: SessionActions {
-        SessionActions(
+    /// What the screens of `service`, the open library, ask of the app
+    /// around it.
+    private func sessionActions(for service: AppService) -> SessionActions {
+        let libraryId = service.libraryId
+        return SessionActions(
             listLibraries: { [host] in
                 try await host.listLibraries().libraries
             },
             switchLibrary: { [weak self] in self?.switchLibrary($0) },
-            leaveLibrary: { [weak self] in self?.leaveLibrary() }
+            prepareDeviceReset: { [weak self] in
+                guard let self else {
+                    preconditionFailure("the app outlives its libraries")
+                }
+                return try prepareDeviceReset(libraryId)
+            },
+            resetDevice: { [weak self] reset in
+                Task { await self?.resetDevice(libraryId, reset: reset, notice: nil) }
+            },
+            restoreFromCode: { [weak self] in self?.restoreOver(libraryId) },
+            leaveLibrary: { [weak self] in self?.leaveLibrary() },
+            signInAgain: service.signInAgain
         )
     }
 
@@ -433,7 +446,7 @@ extension AppSessionHolder {
                 shown.insert(failure, at: 0)
             }
             current = service
-            service.wireUp(actions: sessionActions)
+            service.wireUp(actions: sessionActions(for: service))
             waitForCopyReset(service)
             screen = .libraryOpen(service)
             for notice in shown {
@@ -630,6 +643,20 @@ extension AppSessionHolder {
             Task { await finishReset(libraryId) }
         case .restore:
             screen = .recovery(.restoreUnfinished(libraryId: libraryId))
+        }
+    }
+
+    /// Close the open library `libraryId` and offer restoring it over this
+    /// iPhone's copy with the person's current restore code, after another
+    /// of their devices made it.
+    func restoreOver(_ libraryId: String) {
+        guard let open = current, open.libraryId == libraryId else {
+            preconditionFailure("the Sync page asks for a restore only while its library is open")
+        }
+        current = nil
+        Task {
+            closeFailure = await closeShowing(open)
+            screen = .recovery(.restoreOffered(libraryId: libraryId))
         }
     }
 

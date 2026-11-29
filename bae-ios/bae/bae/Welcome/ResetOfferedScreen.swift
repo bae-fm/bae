@@ -26,24 +26,7 @@ struct ResetOfferedScreen: View {
 
     var body: some View {
         NoticeScreen(notice: notice, details: $details)
-            .confirmationDialog(
-                Text("Reset from cloud?"),
-                isPresented: Binding(
-                    get: { offered != nil },
-                    set: { if !$0 { offered = nil } }
-                ),
-                titleVisibility: .visible,
-                presenting: offered
-            ) { reset in
-                Button(role: .destructive) {
-                    offered = nil
-                    onReset(reset)
-                } label: {
-                    Text("Reset")
-                }
-            } message: { _ in
-                Text(verbatim: localizedCoreString(bridgeRecoveryLines().resetWarning))
-            }
+            .resetConfirmation($offered, onReset: onReset)
     }
 
     private var notice: IosNotice {
@@ -105,6 +88,35 @@ struct ResetOfferedScreen: View {
                 .map {
                     ScreenFailure(step: .deviceReset, error: $0)
                 }
+        }
+    }
+}
+
+extension View {
+    /// The question a reset asks over this view while `offered` holds a
+    /// prepared reset: Reset from cloud?, the reset's warning, and Reset,
+    /// which runs `onReset`.
+    func resetConfirmation(
+        _ offered: Binding<BridgeDeviceReset?>,
+        onReset: @escaping (BridgeDeviceReset) -> Void
+    ) -> some View {
+        confirmationDialog(
+            Text("Reset from cloud?"),
+            isPresented: Binding(
+                get: { offered.wrappedValue != nil },
+                set: { if !$0 { offered.wrappedValue = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: offered.wrappedValue
+        ) { reset in
+            Button(role: .destructive) {
+                offered.wrappedValue = nil
+                onReset(reset)
+            } label: {
+                Text("Reset")
+            }
+        } message: { _ in
+            Text(verbatim: localizedCoreString(bridgeRecoveryLines().resetWarning))
         }
     }
 }

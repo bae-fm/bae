@@ -55,6 +55,7 @@ struct LibraryOpenScreen: View {
         case .history: IosHistory(back: back)
         case .playlists: PlaylistsScreenContainer(back: back)
         case .playlist(let id): PlaylistPageContainer(playlistId: id, back: back)
+        case .sync: SyncScreen(back: back)
         }
     }
 
