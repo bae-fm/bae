@@ -318,7 +318,7 @@ impl FormatJson {
     /// is an error naming the track and the column.
     fn decoded(self) -> Result<DbAudioFormat, DbError> {
         let unreadable = |reason: String| DbError::unreadable("a track's audio format", reason);
-        let count = |raw: i64, column: &str| {
+        let count = |raw: i64, column: &'static str| {
             super::read::track_audio_count(raw, column, &self.track_id).map_err(unreadable)
         };
         Ok(DbAudioFormat {

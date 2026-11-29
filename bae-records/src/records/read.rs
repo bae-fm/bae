@@ -492,28 +492,28 @@ pub(super) fn file_of(columns: FileColumns) -> Result<DbFile, (&'static str, Str
     })
 }
 
-/// A track's stored audio value that must be above zero and fit a `u32`: its
-/// sample rate or channel count. A value that doesn't is an error naming the
-/// track, never a number wrapped into a different one.
+/// A track's stored sample rate or channel count, from its `column`: above
+/// zero and within a `u32`, as [`crate::stated_format::stored_count`] stores
+/// it. A value that doesn't is an error naming the track, never a number
+/// wrapped into a different one.
 pub(super) fn track_audio_count(
     raw: i64,
-    column: &str,
+    column: &'static str,
     track_id: &str,
 ) -> Result<std::num::NonZeroU32, String> {
-    u32::try_from(raw)
-        .ok()
-        .and_then(std::num::NonZeroU32::new)
-        .ok_or_else(|| format!("track {track_id} has {column} {raw}, not a count above zero"))
+    crate::stated_format::stored_count(column, raw)
+        .map_err(|refused| format!("track {track_id}: {refused}"))
 }
 
-/// A track's stored bit depth: absent for lossy audio, else 1 to
-/// [`crate::stated_format::MAX_BIT_DEPTH`].
+/// A track's stored bit depth, as
+/// [`crate::stated_format::stored_bit_depth`] stores it: absent for lossy
+/// audio, else 1 to [`crate::stated_format::MAX_BIT_DEPTH`].
 pub(super) fn track_bit_depth(
     raw: Option<i64>,
     track_id: &str,
 ) -> Result<Option<std::num::NonZeroU32>, String> {
     crate::stated_format::stored_bit_depth(raw)
-        .map_err(|refused| format!("track {track_id} bits_per_sample {refused}"))
+        .map_err(|refused| format!("track {track_id}: bits_per_sample {refused}"))
 }
 
 #[cfg(test)]
