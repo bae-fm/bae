@@ -25,6 +25,13 @@ final class IosBarTrackView: UIProgressView {
         }
     }
 
+    /// The track's own box: UIKit frames a progress view taller than the
+    /// track it draws.
+    override var accessibilityFrame: CGRect {
+        get { UIAccessibility.convertToScreenCoordinates(bounds, in: self) }
+        set { super.accessibilityFrame = newValue }
+    }
+
     /// The share done, as VoiceOver reads it; none while the fill moves.
     override var accessibilityValue: String? {
         get {
