@@ -133,7 +133,17 @@ class PersonMenuBoardShots : BaeBoardShot() {
                                                 isActive = true,
                                                 offersOpen = true,
                                             ),
-                                            PreviewData.library(id = "lib-2", name = "Odile’s records", isActive = false),
+                                            BridgeLibrary(
+                                                id = "lib-2",
+                                                name = "Odile’s records",
+                                                path = "/tmp/lib-2",
+                                                state =
+                                                    BridgeLibraryState.Openable(
+                                                        BridgeStorageLocation.S3("my-bucket", "us-east-1", null, null),
+                                                    ),
+                                                isActive = false,
+                                                offersOpen = true,
+                                            ),
                                         ),
                                     activeNeighbors = null,
                                 ),
