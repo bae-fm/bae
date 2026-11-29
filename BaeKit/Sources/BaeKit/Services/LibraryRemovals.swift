@@ -143,16 +143,18 @@ public final class LibraryRemovals {
         }
     }
 
-    /// Remove a library that isn't open, once the person confirmed `loss`,
-    /// then report the list changed. A library that opens is opened to leave
-    /// its store; one that can't is removed without opening.
+    /// Start removing a library that isn't open, once the person confirmed
+    /// `loss`, and return the removal's task, which a caller awaits to know
+    /// when it ended. A library that opens is opened to leave its store; one
+    /// that can't is removed without opening. The removal runs to its end
+    /// even when no caller waits.
+    @discardableResult
     public func remove(
         closedLibrary library: BridgeLibrary,
-        losing loss: RemovalLoss,
-        onFinished: @escaping () -> Void
-    ) {
+        losing loss: RemovalLoss
+    ) -> Task<Void, Never> {
         let libraryId = library.id
-        run(library, retry: .remove(loss), onFinished: onFinished) { steps in
+        return run(library, retry: .remove(loss)) { steps in
             switch loss {
             case .counted:
                 let progress = self.makeOpenProgress()
@@ -172,35 +174,33 @@ public final class LibraryRemovals {
         }
     }
 
-    /// Finish removing a library whose removal stopped partway, which
-    /// never opens again, then report the list changed.
-    public func finishRemoving(
-        library: BridgeLibrary,
-        onFinished: @escaping () -> Void
-    ) {
-        run(library, retry: .finish, onFinished: onFinished) { steps in
+    /// Start finishing the removal of a library whose removal stopped
+    /// partway, which never opens again, and return its task.
+    @discardableResult
+    public func finishRemoving(library: BridgeLibrary) -> Task<Void, Never> {
+        run(library, retry: .finish) { steps in
             try await self.finishDeletion(library.id, steps.closing)
         }
     }
 
     /// Run one removal of `library`, its steps on the library's row, and
     /// note how it ended; a failure is kept as `failed` with `retry`.
+    /// Returns the removal's task, which runs to the end.
     private func run(
         _ library: BridgeLibrary,
         retry: FailedRemoval.Retry,
-        onFinished: @escaping () -> Void,
         removal:
             @escaping (LibraryClosingSteps) async throws ->
             BridgeLibraryRemoval
-    ) {
+    ) -> Task<Void, Never> {
         precondition(task == nil, "one library removal at a time")
         let steps = makeRemovalSteps()
         removing = RunningRemoval(libraryId: library.id, steps: steps)
         failed = nil
-        task = Task {
+        let task = Task {
             defer {
                 removing = nil
-                task = nil
+                self.task = nil
             }
             do {
                 record(try await removal(steps))
@@ -214,8 +214,9 @@ public final class LibraryRemovals {
                         FailedRemoval(library: library, error: $0, retry: retry)
                     }
             }
-            onFinished()
         }
+        self.task = task
+        return task
     }
 
     /// Note how a removal ended: this device's files for it may remain to be

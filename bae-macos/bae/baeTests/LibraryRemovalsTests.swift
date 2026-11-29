@@ -96,11 +96,7 @@ struct LibraryRemovalsClosedLibraryTests {
         with removals: LibraryRemovals,
         losing loss: RemovalLoss
     ) async {
-        await withCheckedContinuation { finished in
-            removals.remove(closedLibrary: openable, losing: loss) {
-                finished.resume()
-            }
-        }
+        await removals.remove(closedLibrary: openable, losing: loss).value
     }
 
     @Test("what removal loses is read without removing anything")
@@ -150,11 +146,7 @@ struct LibraryRemovalsClosedLibraryTests {
     @Test("finishing a stopped removal finishes it without opening, once")
     func finishingRemovesWithoutOpening() async {
         let removals = removals
-        await withCheckedContinuation { finished in
-            removals.finishRemoving(library: library(deletionStopped)) {
-                finished.resume()
-            }
-        }
+        await removals.finishRemoving(library: library(deletionStopped)).value
 
         #expect(await bridge.calls == ["finish removing library-1"])
         #expect(removals.failed == nil)
@@ -198,12 +190,11 @@ struct LibraryRemovalsClosedLibraryTests {
             finishUnfinished: { _ in }
         )
 
-        await withCheckedContinuation { finished in
-            removals.remove(
-                closedLibrary: library(deletionStopped),
-                losing: .uncounted
-            ) { finished.resume() }
-        }
+        await removals.remove(
+            closedLibrary: library(deletionStopped),
+            losing: .uncounted
+        )
+        .value
 
         #expect(removals.failed?.library.id == "library-1")
         guard case .remove(.uncounted) = removals.failed?.retry else {

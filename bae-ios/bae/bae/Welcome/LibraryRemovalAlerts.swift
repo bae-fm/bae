@@ -8,13 +8,12 @@ import SwiftUI
 struct LibraryRemovalAlerts: View {
     @Binding
     var pending: PendingRemoval?
-    let failed: FailedRemoval?
+    let removals: LibraryRemovals
     let onRemove: (PendingRemoval) -> Void
     let onRetry: (FailedRemoval) -> Void
-    let onDismissFailure: () -> Void
 
     var body: some View {
-        if let failed {
+        if let failed = removals.failed {
             failure(failed)
         }
         else if let pending {
@@ -63,8 +62,8 @@ struct LibraryRemovalAlerts: View {
     @ViewBuilder
     private func failure(_ failed: FailedRemoval) -> some View {
         let isPresented = Binding(
-            get: { self.failed != nil },
-            set: { if !$0 { onDismissFailure() } }
+            get: { removals.failed != nil },
+            set: { if !$0 { removals.dismissFailure() } }
         )
         if failed.error.offersRetry {
             IosAlert(

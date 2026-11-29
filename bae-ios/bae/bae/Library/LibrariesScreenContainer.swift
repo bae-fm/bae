@@ -30,6 +30,10 @@ struct LibrariesScreenContainer: View {
     private var details: BridgeLibrary?
     @State
     private var pending: PendingRemoval?
+    /// The count of what removing a library would lose, before the
+    /// question; leaving the screen stops it.
+    @State
+    private var counting = CancellableTaskSlot()
     /// A removal that left the store but not this iPhone's files for it,
     /// which bae's next start finishes deleting.
     @State
@@ -85,10 +89,9 @@ struct LibrariesScreenContainer: View {
         .overlay {
             LibraryRemovalAlerts(
                 pending: $pending,
-                failed: removals.failed,
-                onRemove: removal.remove,
-                onRetry: removal.retry,
-                onDismissFailure: removals.dismissFailure
+                removals: removals,
+                onRemove: { confirmed in Task { await removal.remove(confirmed) } },
+                onRetry: { removal.retry($0, ask: ask) }
             )
         }
         .failureAlert($filesRemain)
@@ -97,7 +100,10 @@ struct LibrariesScreenContainer: View {
                 .presentationDetents([.medium, .large])
         }
         .task { await list() }
-        .onDisappear { retryRead.cancel() }
+        .onDisappear {
+            retryRead.cancel()
+            counting.cancel()
+        }
     }
 
     private var isBusy: Bool {
@@ -108,7 +114,6 @@ struct LibrariesScreenContainer: View {
         ClosedLibraryRemoval(
             removals: removals,
             relist: { await list() },
-            onAsk: { pending = $0 },
             onFilesRemain: { error in
                 filesRemain = error.map {
                     DisplayError(line: FailedStep.removal.title, detail: $0.detailText)
@@ -124,7 +129,16 @@ struct LibrariesScreenContainer: View {
             actions.leaveLibrary()
         }
         else {
-            removal.ask(library)
+            ask(library)
+        }
+    }
+
+    /// Count what removing `library` would lose, then ask.
+    private func ask(_ library: BridgeLibrary) {
+        counting.replace {
+            if let asked = await removal.ask(library) {
+                pending = asked
+            }
         }
     }
 

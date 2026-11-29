@@ -35,11 +35,7 @@ public final class WelcomeListings {
         with removals: LibraryRemovals,
         from setup: LibrarySetup
     ) async {
-        await withCheckedContinuation { finished in
-            removals.remove(closedLibrary: library, losing: loss) {
-                finished.resume()
-            }
-        }
+        await removals.remove(closedLibrary: library, losing: loss).value
         await load(from: setup)
     }
 
@@ -50,11 +46,7 @@ public final class WelcomeListings {
         with removals: LibraryRemovals,
         from setup: LibrarySetup
     ) async {
-        await withCheckedContinuation { finished in
-            removals.finishRemoving(library: library) {
-                finished.resume()
-            }
-        }
+        await removals.finishRemoving(library: library).value
         await load(from: setup)
     }
 

@@ -79,8 +79,7 @@ extension ShotScene {
         )
         removals.remove(
             closedLibrary: PreviewData.homeMusic,
-            losing: .counted(holdsUnsent: false),
-            onFinished: {}
+            losing: .counted(holdsUnsent: false)
         )
         return removals
     }
