@@ -34,8 +34,8 @@ export default {
   // you can use it and how it plays.
   rows: [
     {
-      title: 'Folders to albums',
-      text: 'bae finds signals in your music files and looks them up in MusicBrainz and Discogs:',
+      title: 'Folders to releases',
+      text: 'bae reads your rip logs, tags and cover scans, and automatically identifies each album in MusicBrainz and Discogs:',
       list: ['Disc IDs from rip logs', 'Barcodes from cover scans', 'Catalog numbers from covers, tags and file names', 'Tells CD rips from vinyl rips and downloads'],
     },
     {
