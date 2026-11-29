@@ -62,35 +62,23 @@ struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
 /// set from the stream on each display frame by `FrameFollowing`.
 final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
     private let label = UILabel()
-    private let track = UIView()
-    private let fill = UIView()
+    private let track = IosBarTrackView(thickness: 4)
     private lazy var following = FrameFollowing<Step>(view: self) {
         [weak self] step in
         self?.show(step)
     }
     private var title: (Step) -> String = { _ in "" }
     private var fraction: (Step) -> Double? = { _ in nil }
-    /// The fill's share of the track: nil moves the fill across it.
-    private var shown: Double?
-
-    /// The track's thickness.
-    private static var thickness: CGFloat { 4 }
-    /// The moving fill's share of the track, how long it takes to cross,
-    /// and where it stays with Reduce Motion on, as the board draws them.
-    private static var movingWidth: CGFloat { 0.3 }
-    private static var movingDuration: CFTimeInterval { 1.4 }
-    private static var stillStart: CGFloat { 0.38 }
-    private static var movingKey: String { "moving" }
 
     var accent: UIColor {
-        get { fill.backgroundColor ?? .clear }
-        set { fill.backgroundColor = newValue }
+        get { track.accent }
+        set { track.accent = newValue }
     }
 
     /// The bar's height: one line of the step's words, the gap, the track.
     var height: CGFloat {
         label.font.lineHeight.rounded(.up) + ThemeSpace.related
-            + Self.thickness
+            + track.thickness
     }
 
     init() {
@@ -100,11 +88,6 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
         label.textColor = UIColor(Theme.textPrimary)
         label.textAlignment = .natural
         label.lineBreakMode = .byTruncatingTail
-        track.backgroundColor = UIColor(Theme.hairline)
-        track.layer.cornerRadius = ThemeRadius.bar
-        track.clipsToBounds = true
-        fill.layer.cornerRadius = ThemeRadius.bar
-        track.addSubview(fill)
         addSubview(label)
         addSubview(track)
         label.isAccessibilityElement = false
@@ -139,20 +122,14 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let width = bounds.width
-        let labelHeight = bounds.height - ThemeSpace.related - Self.thickness
+        let labelHeight = bounds.height - ThemeSpace.related - track.thickness
         label.frame = CGRect(x: 0, y: 0, width: width, height: labelHeight)
         track.frame = CGRect(
             x: 0,
-            y: bounds.height - Self.thickness,
+            y: bounds.height - track.thickness,
             width: width,
-            height: Self.thickness
+            height: track.thickness
         )
-        layOutFill()
-    }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        layOutFill()
     }
 
     private func show(_ step: Step?) {
@@ -168,34 +145,6 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
             .formatted(
                 .percent.precision(.fractionLength(0))
             )
-        guard done != shown else { return }
-        shown = done
-        layOutFill()
-    }
-
-    /// Fill the track to the step's share, or move a fill across it while
-    /// the step counts nothing.
-    private func layOutFill() {
-        let width = track.bounds.width
-        let height = track.bounds.height
-        if let shown {
-            fill.layer.removeAnimation(forKey: Self.movingKey)
-            fill.frame = CGRect(x: 0, y: 0, width: width * shown, height: height)
-            return
-        }
-        let moving = width * Self.movingWidth
-        fill.frame = CGRect(x: 0, y: 0, width: moving, height: height)
-        if UIAccessibility.isReduceMotionEnabled {
-            fill.layer.removeAnimation(forKey: Self.movingKey)
-            fill.layer.position.x = width * Self.stillStart + moving / 2
-            return
-        }
-        let animation = CABasicAnimation(keyPath: "position.x")
-        animation.fromValue = -moving / 2
-        animation.toValue = width + moving / 2
-        animation.duration = Self.movingDuration
-        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        animation.repeatCount = .infinity
-        fill.layer.add(animation, forKey: Self.movingKey)
+        track.share = done
     }
 }

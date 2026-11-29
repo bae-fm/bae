@@ -1,0 +1,83 @@
+import BaeKit
+import UIKit
+
+/// A bar's track and its fill in the accent, as UIKit draws it for the views
+/// that set it from a fast stream on each display frame: the fill covers
+/// `share` of the track (0 to 1), or moves across it while `share` is nil.
+final class IosBarTrackView: UIView {
+    let thickness: CGFloat
+    private let fill = UIView()
+    /// The moving fill's share of the track, how long it takes to cross,
+    /// and where it stays with Reduce Motion on, as the board draws them.
+    private static var movingWidth: CGFloat { 0.3 }
+    private static var movingDuration: CFTimeInterval { 1.4 }
+    private static var stillStart: CGFloat { 0.38 }
+    private static var movingKey: String { "moving" }
+
+    /// The fill's share of the track: nil moves the fill across it.
+    var share: Double? {
+        didSet {
+            guard share != oldValue else { return }
+            layOutFill()
+        }
+    }
+
+    var accent: UIColor {
+        get { fill.backgroundColor ?? .clear }
+        set { fill.backgroundColor = newValue }
+    }
+
+    /// A track `thickness` points high, its ends rounded when `rounded`.
+    init(thickness: CGFloat, rounded: Bool = true) {
+        self.thickness = thickness
+        super.init(frame: .zero)
+        backgroundColor = UIColor(Theme.hairline)
+        clipsToBounds = true
+        if rounded {
+            layer.cornerRadius = ThemeRadius.bar
+            fill.layer.cornerRadius = ThemeRadius.bar
+        }
+        addSubview(fill)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layOutFill()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        layOutFill()
+    }
+
+    /// Fill the track to its share, or move a fill across it while it has
+    /// none.
+    private func layOutFill() {
+        let width = bounds.width
+        let height = bounds.height
+        if let share {
+            fill.layer.removeAnimation(forKey: Self.movingKey)
+            fill.frame = CGRect(x: 0, y: 0, width: width * share, height: height)
+            return
+        }
+        let moving = width * Self.movingWidth
+        fill.frame = CGRect(x: 0, y: 0, width: moving, height: height)
+        if UIAccessibility.isReduceMotionEnabled {
+            fill.layer.removeAnimation(forKey: Self.movingKey)
+            fill.layer.position.x = width * Self.stillStart + moving / 2
+            return
+        }
+        let animation = CABasicAnimation(keyPath: "position.x")
+        animation.fromValue = -moving / 2
+        animation.toValue = width + moving / 2
+        animation.duration = Self.movingDuration
+        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        animation.repeatCount = .infinity
+        fill.layer.add(animation, forKey: Self.movingKey)
+    }
+}
