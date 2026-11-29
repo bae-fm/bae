@@ -165,8 +165,8 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .match-scene.ms-chosen .ms-frame{height:152px;}
   /* When bae chooses, the last step stays with its ring full; as the card
      closes, the step line goes and an arrow from the folder down to the album
-     takes the ring's place, at the line's left end. */
-  .ms-arrow{position:absolute;left:calc(50% - var(--line-w, 14px) / 2 + 1px);top:50%;width:14px;height:14px;margin:-7px 0 0 0;fill:none;stroke:var(--text-tertiary);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:0;pointer-events:none;transition:opacity .5s .2s;}
+     appears in the middle. */
+  .ms-arrow{position:absolute;left:calc(50% - 7px);top:50%;width:14px;height:14px;margin:-7px 0 0 0;fill:none;stroke:var(--text-tertiary);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:0;pointer-events:none;transition:opacity .5s .2s;}
   .match-scene.ms-done .ms-arrow{opacity:1;}
   /* From the second step, a skeleton marks where the album will open; the album
      fades in over it. */
@@ -291,9 +291,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
       const texts = Array.from(status.querySelectorAll<HTMLElement>('.ms-text'));
       const sp = status.querySelector<HTMLElement>('.ms-sp')!;
       const gap = parseFloat(getComputedStyle(status.firstElementChild!).columnGap);
-      const width = sp.offsetWidth + gap + Math.max(...texts.map((t) => t.offsetWidth));
-      status.style.width = `${width}px`;
-      status.parentElement!.style.setProperty('--line-w', `${width}px`);
+      status.style.width = `${sp.offsetWidth + gap + Math.max(...texts.map((t) => t.offsetWidth))}px`;
       status.replaceChildren();
     }
 
@@ -340,7 +338,6 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
 
     playScene(root, {
       still() {
-        sizeLine();
         stack();
         front.classList.add('ms-active');
         const card = cardFor(album);
