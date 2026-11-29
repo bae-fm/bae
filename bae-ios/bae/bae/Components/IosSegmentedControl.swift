@@ -60,6 +60,8 @@ struct IosSegmentedControl<Option: Hashable>: View {
             }
             .pickerStyle(.segmented)
             .accessibilityLabel(label)
+            // The picker VoiceOver reads takes the drawn control's box.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
