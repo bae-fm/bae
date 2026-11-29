@@ -5,7 +5,9 @@ import UIKit
 /// A bar's track and its fill in the accent, as UIKit draws it for the views
 /// that set it from a fast stream on each display frame: the fill covers
 /// `share` of the track (0 to 1), or moves across it while `share` is nil.
-final class IosBarTrackView: UIView {
+/// The track is UIKit's progress view, which VoiceOver reads as a progress
+/// bar, with the board's track and fill drawn in place of UIKit's.
+final class IosBarTrackView: UIProgressView {
     let thickness: CGFloat
     private let fill = UIView()
     /// The moving fill's share of the track, how long it takes to cross,
@@ -19,8 +21,17 @@ final class IosBarTrackView: UIView {
     var share: Double? {
         didSet {
             guard share != oldValue else { return }
+            progress = Float(share ?? 0)
             layOutFill()
         }
+    }
+
+    /// The share done, as VoiceOver reads it; none while the fill moves.
+    override var accessibilityValue: String? {
+        get {
+            share?.formatted(.percent.precision(.fractionLength(0)))
+        }
+        set { super.accessibilityValue = newValue }
     }
 
     var accent: UIColor {
@@ -33,6 +44,8 @@ final class IosBarTrackView: UIView {
     init(thickness: CGFloat, rounded: Bool = true, track: Color = Theme.hairline) {
         self.thickness = thickness
         super.init(frame: .zero)
+        trackTintColor = .clear
+        progressTintColor = .clear
         backgroundColor = UIColor(track)
         clipsToBounds = true
         if rounded {

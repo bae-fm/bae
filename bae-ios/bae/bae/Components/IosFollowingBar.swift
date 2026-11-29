@@ -74,6 +74,7 @@ final class IosFollowingBarView<Value: Sendable & Equatable>: UIView {
         super.init(frame: .zero)
         addSubview(track)
         isAccessibilityElement = false
+        track.isAccessibilityElement = false
     }
 
     @available(*, unavailable)

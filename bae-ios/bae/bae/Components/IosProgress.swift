@@ -176,8 +176,6 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
             label.font = ThemeText.body.uiFont
             label.textColor = UIColor(Theme.textPrimary)
             label.isAccessibilityElement = false
-            track.isAccessibilityElement = true
-            track.accessibilityTraits = .updatesFrequently
             addSubview(track)
         case .note:
             label.font = ThemeText.detail.uiFont
@@ -244,12 +242,7 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
                 label.text = words
                 track.accessibilityLabel = words
             }
-            let done = fraction(step)
-            track.accessibilityValue = done?
-                .formatted(
-                    .percent.precision(.fractionLength(0))
-                )
-            track.share = done
+            track.share = fraction(step)
         }
         let stepping = step != nil
         isHidden = !stepping
