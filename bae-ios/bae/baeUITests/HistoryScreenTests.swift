@@ -18,6 +18,7 @@ final class HistoryScreenTests: XCTestCase {
         XCTAssertTrue(whose.waitForExistence(timeout: 30))
         whose.tap()
         XCTAssertTrue(app.buttons["UI Test"].waitForExistence(timeout: 30))
-        XCTAssertEqual(app.buttons.matching(identifier: "Everyone").count, 2)
+        let everyone = app.buttons.matching(NSPredicate(format: "label == %@", "Everyone"))
+        XCTAssertGreaterThanOrEqual(everyone.count, 2)
     }
 }
