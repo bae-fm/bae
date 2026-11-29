@@ -1,4 +1,7 @@
 import BaeKit
+import os.log
+
+private let logger = Logger.bae("AppLaunch")
 
 /// What launch brought up: the process-lifetime host, or the step that failed
 /// and its error.
@@ -32,4 +35,12 @@ enum AppLaunch {
 
     case ready(BridgeHost)
     case failed(Step, String)
+
+    /// The launch that `error` stopped at `step`, which the log records.
+    static func stopped(at step: Step, by error: any Error) -> AppLaunch {
+        logger.error(
+            "Launch stopped at \(step.name): \(String(describing: error))"
+        )
+        return .failed(step, String(describing: error))
+    }
 }

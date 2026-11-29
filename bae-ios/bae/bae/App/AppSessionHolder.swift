@@ -205,7 +205,7 @@ final class AppSessionHolder {
                 "Failed to open \(libraryId): \(String(reflecting: error))"
             )
             guard let replaced else {
-                screen = .launch(BaeApp.failed(.opening, error))
+                screen = .launch(.stopped(at: .opening, by: error))
                 return
             }
             replaced.showError(error)

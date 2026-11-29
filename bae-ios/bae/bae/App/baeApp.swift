@@ -63,7 +63,7 @@ struct BaeApp: App {
             )
         }
         catch {
-            return failed(.startup, error)
+            return .stopped(at: .startup, by: error)
         }
         return .ready(host)
     }
@@ -88,16 +88,6 @@ struct BaeApp: App {
         // under. Building it creates it.
         let appDir = try BridgeAppDir(home: dataDirectory().path)
         return BaeHost.make(diagnostics: diagnostics, appDir: appDir)
-    }
-
-    static func failed(
-        _ step: AppLaunch.Step,
-        _ error: any Error
-    ) -> AppLaunch {
-        logger.error(
-            "Launch stopped at \(step.name): \(String(describing: error))"
-        )
-        return .failed(step, String(describing: error))
     }
 
     /// The app's Application Support directory, which bae's directory is
