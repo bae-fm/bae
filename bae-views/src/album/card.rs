@@ -21,16 +21,20 @@ coven::fragment!(
 "#
 );
 
-// The cards of the albums the artist's credits show, in its page's order: by
-// year, an unknown year after every year, then by title and id, which
-// `album_artist_link`'s artist page index holds, so the read sorts nothing.
+// The cards of the albums the credits of the artist `artist` shows as show,
+// in its page's order: by year, an unknown year after every year, then by
+// title and id, which `album_artist_link`'s artist page index holds, so the
+// read sorts nothing.
 coven::read!(
     writer ArtistAlbums(artist: String),
     r#"
     SELECT card.*
     FROM album_artist_link AS link
     CROSS JOIN @crate::album::card::AlbumCardRow AS card ON card.summary_album_id = link.album_id
-    WHERE link.artist_id = :artist
+    WHERE link.artist_id = (
+        SELECT shown.shown_artist_id
+        FROM @bae_records::records::browse_fragments::ShownArtist AS shown
+        WHERE shown.artist_id = :artist)
     ORDER BY link.sort_year, link.title_sort_key, link.album_id
 "#
 );

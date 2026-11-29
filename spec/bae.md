@@ -588,7 +588,8 @@ more, and its credits print the artist's own name.
 
 Merging records that one artist was absorbed into the other; both rows stay, so
 a credit naming the absorbed artist still resolves. Every read shows the
-survivor. A chain of merges shows its last artist. The artist each artist
+survivor: the page of an artist merged away, open or opened later, shows the
+artist it merged into. A chain of merges shows its last artist. The artist each artist
 shows as is kept on the device (`artist_shown_as`), written in the same write
 as the artist or the merge that decides it. No write deletes a merge; an
 artist a merge names stays while the merge does, and any other artist is

@@ -484,8 +484,9 @@ async fn an_edit_with_an_unreadable_picture_writes_nothing() {
     assert_eq!(artist_page(manager, CREDIT_ARTIST_B).await.artist.artist.name, "Artist B");
 }
 
-/// After a merge the artist list shows the survivor alone, under the kept
-/// name, and a merge of an artist merged away says it changed meanwhile.
+/// After a merge the survivor's page shows it under the kept name, the page
+/// of the artist merged away shows the survivor too, and a merge of an
+/// artist merged away says it changed meanwhile.
 #[tokio::test]
 async fn a_merge_leaves_one_artist_page_under_the_kept_name() {
     let library = credited_library().await;
@@ -504,9 +505,7 @@ async fn a_merge_leaves_one_artist_page_under_the_kept_name() {
         page.artist.artist.name,
         manager.get_artist_by_id(absorbed).await.unwrap().unwrap().name
     );
-    let mut gone = views(manager).subscribe_artist_detail(Some(absorbed.to_string()));
-    let shown = gone.next_inline().await.expect("the query stays open").result.unwrap();
-    assert!(shown.detail.is_none());
+    assert_eq!(artist_page(manager, absorbed).await.artist.artist.id, survivor);
     let refused = manager
         .merge_artists(absorbed, survivor, bae_records::KeptName::This)
         .await

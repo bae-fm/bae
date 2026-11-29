@@ -254,7 +254,7 @@ async fn an_album_leaves_the_lists_with_its_last_release() {
 
 /// Alpha and Bravo each take one Discogs id on a device of their own, as two
 /// devices apart do; the next write naming it merges Bravo into Alpha, the
-/// smaller id, and Bravo's albums move under Alpha.
+/// smaller id, and Bravo's albums move under Alpha, whose page Bravo's shows.
 #[test]
 fn a_merge_moves_the_absorbed_artists_albums_under_the_survivor() {
     bae_store::test_devices::run_two_store_test(crate::TEST_SCHEMA, async |devices| {
@@ -291,7 +291,11 @@ fn a_merge_moves_the_absorbed_artists_albums_under_the_survivor() {
         assert_eq!(artists(db).await, vec![(ALPHA.to_string(), 3)]);
         let survivor = crate::test_artists::artist_page(db, ALPHA).await.expect("listed");
         assert_eq!(survivor.albums.len(), 3);
-        assert!(crate::test_artists::artist_page(db, BRAVO).await.is_none());
+        let absorbed = crate::test_artists::artist_page(db, BRAVO).await.expect("shown as Alpha");
+        assert_eq!(
+            absorbed.artist.artist.id, ALPHA,
+            "Bravo's page shows the artist it merged into"
+        );
     });
 }
 

@@ -61,8 +61,10 @@ impl LibraryViews {
         self.store.read(move |sql| artist_key_at_on(&sql, &sort, position)).await
     }
 
-    /// Follow the artist `initial` names, or none. The detail view moves to
-    /// another artist through the request handle, not another query.
+    /// Follow the artist `initial` names, or none: the artist it shows as,
+    /// so a page whose artist was merged away shows the artist it merged
+    /// into. The detail view moves to another artist through the request
+    /// handle, not another query.
     pub fn subscribe_artist_detail(
         &self,
         initial: Option<String>,
@@ -123,16 +125,18 @@ fn artist_detail_rows_of(
     })
 }
 
-// The artist `artist` as the artist list shows it, with the other printed
-// names it goes by; no row for an artist the list doesn't show.
+// The artist `artist` shows as, the survivor of its merges or itself, as the
+// artist list shows it, with the other printed names it goes by; no row for
+// an artist the list doesn't show.
 coven::read!(
     writer ArtistPageHead(artist: String),
     r#"
-    SELECT shown.*, names.*
-    FROM @crate::artist::ListedArtist AS shown
+    SELECT listed.*, names.*
+    FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+    JOIN @crate::artist::ListedArtist AS listed ON listed.listed_id = asked.shown_artist_id
     JOIN @bae_records::records::artist_credit_names::ArtistOtherNames AS names
-      ON names.names_artist_id = :artist
-    WHERE shown.listed_id = :artist
+      ON names.names_artist_id = asked.shown_artist_id
+    WHERE asked.artist_id = :artist
 "#
 );
 
@@ -150,7 +154,7 @@ impl ArtistDetailRows {
         };
         let (credit_names, credit_name_count) = head.names.into_names();
         Ok(Some(DbArtistDetail {
-            artist: head.shown.into_summary()?,
+            artist: head.listed.into_summary()?,
             credit_names,
             albums: self
                 .albums
