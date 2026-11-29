@@ -11,7 +11,8 @@ struct PendingRemoval: Identifiable {
 
 /// The question before removing a library that isn't open, from where
 /// libraries are listed: the count of what removing it would lose, which
-/// the screen that asked stops when it goes, then the question itself.
+/// the screen that asked stops when it goes (`stopCounting`), then the
+/// question itself.
 /// `LibraryRemovalAlerts` asks it and runs what the person answers.
 @MainActor
 @Observable

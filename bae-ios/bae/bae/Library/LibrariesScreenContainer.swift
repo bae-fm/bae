@@ -99,7 +99,10 @@ struct LibrariesScreenContainer: View {
                 .presentationDetents([.medium, .large])
         }
         .task { await list() }
-        .onDisappear { retryRead.cancel() }
+        .onDisappear {
+            retryRead.cancel()
+            removal.stopCounting()
+        }
     }
 
     private var isBusy: Bool {

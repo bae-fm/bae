@@ -18,15 +18,12 @@ struct LibraryRemovalAlerts: View {
     private var removals
 
     var body: some View {
-        Group {
-            if let failed = removals.failed {
-                failure(failed)
-            }
-            else if let pending = removal.pending {
-                question(pending)
-            }
+        if let failed = removals.failed {
+            failure(failed)
         }
-        .onDisappear { removal.stopCounting() }
+        else if let pending = removal.pending {
+            question(pending)
+        }
     }
 
     private func remove(_ confirmed: PendingRemoval) {

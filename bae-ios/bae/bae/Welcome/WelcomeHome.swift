@@ -96,6 +96,7 @@ struct WelcomeHome: View {
             await listings.load(from: setup)
             askRequested()
         }
+        .onDisappear { removal.stopCounting() }
     }
 
     /// The Add library sheet's height, as the board draws it.
