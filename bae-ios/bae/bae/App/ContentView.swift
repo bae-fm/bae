@@ -70,7 +70,7 @@ struct ContentView: View {
         case .finishingRemovals(let steps):
             StepsScreen(steps: steps.steps, title: LoadingWork.removing.title)
         case .resetting(let reset):
-            ResettingScreen(status: reset.status, steps: reset.steps)
+            ResettingScreenContainer(reset: reset)
         case .onboarding:
             WelcomeScreen(
                 takeRemovalRequest: holder.takeRemovalRequest,
