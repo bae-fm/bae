@@ -35,7 +35,9 @@ struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
                         .environment(\.iosScreenRemainingHeight, page.size.height)
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { nowPlaying }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                nowPlaying.iosMiniPlayerPlacement()
+            }
         }
     }
 }

@@ -98,7 +98,9 @@ struct IosLibraryScreen<
                 }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { nowPlaying }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            nowPlaying.iosMiniPlayerPlacement()
+        }
         .foregroundStyle(Theme.textPrimary)
         .background(Theme.background)
         .toolbar(.hidden, for: .navigationBar)

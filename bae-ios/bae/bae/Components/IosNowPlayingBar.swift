@@ -10,6 +10,15 @@ enum IosNowPlayingBarTrack {
     case failed(String)
 }
 
+extension View {
+    /// The mini player placed over the foot of a screen, inset from its
+    /// sides and foot as the boards place an `IosNowPlayingBar`.
+    func iosMiniPlayerPlacement() -> some View {
+        padding(.horizontal, ThemeSpace.related)
+            .padding(.bottom, ThemeSpace.related)
+    }
+}
+
 /// The playing track in a bar that floats over the foot of a library screen:
 /// its cover, title and artist, then play or pause and next, and a line along
 /// its foot filled as far as the track has played, which follows the track's
@@ -90,8 +99,6 @@ struct IosNowPlayingBar: View {
         .background(Theme.surfaceElevated, in: .rect(cornerRadius: ThemeRadius.panel))
         .clipShape(.rect(cornerRadius: ThemeRadius.panel))
         .shadow(color: Theme.shadow, radius: 16, y: 8)
-        .padding(.horizontal, ThemeSpace.related)
-        .padding(.bottom, ThemeSpace.related)
     }
 
     @ViewBuilder
