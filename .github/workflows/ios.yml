@@ -1,11 +1,11 @@
 name: iOS build
 
 # Reusable debug CI gate, called per-commit by build.yml: cross-compiles
-# bae-bridge for iOS, builds the Xcode app (simulator), and runs format, lint,
-# dead-code and clippy checks. The iOS app is a skeleton (launch, telemetry,
-# crash reporting, one screen over one bridge call), so it has no unit tests
-# or string catalog to check. Release-specific steps (versioning, archive, IPA
-# packaging, GitHub Release) live in release-ios.yml.
+# bae-bridge for iOS, builds the Xcode app (simulator), runs its unit tests on
+# a simulator, and runs format, lint, dead-code and clippy checks. The iOS app
+# is a skeleton (launch, telemetry, crash reporting, one screen over one bridge
+# call), so it has no string catalog to check. Release-specific steps
+# (versioning, archive, IPA packaging, GitHub Release) live in release-ios.yml.
 
 on:
   workflow_call:
@@ -115,6 +115,17 @@ jobs:
           -arch arm64 \
           "${XCODE_IOS_ARGS[@]}" \
           build
+
+    - name: Run the unit tests
+      if: ${{ !cancelled() && steps.build_ios.conclusion == 'success' }}
+      # On a device of the type .app-build's `simulator ios` line names, as
+      # builds' app builds run them. test.sh builds the app and its tests again
+      # in the same tree, which the build above left up to date.
+      run: |
+        DEVICE_TYPE="$(awk '$1 == "simulator" && $2 == "ios" { print $3 }' .app-build)"
+        BUILDS_SIMULATOR="$(xcrun simctl create builds "$DEVICE_TYPE")"
+        xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
+        BUILDS_SIMULATOR="$BUILDS_SIMULATOR" ./bae-ios/test.sh
 
     - name: Check the app loads only bundled or system libraries
       if: ${{ !cancelled() && steps.build_ios.conclusion == 'success' }}
