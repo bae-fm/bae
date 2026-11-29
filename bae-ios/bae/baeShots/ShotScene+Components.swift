@@ -59,11 +59,7 @@ extension ShotScene {
         @ViewBuilder _ view: @escaping @MainActor () -> Content
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
-            let images = BoardArtwork.store()
-            return ShotStage(
-                view().environment(images),
-                isReady: { images.unansweredImages == 0 }
-            )
+            ShotStage(view(), images: BoardArtwork.store())
         }
     }
 

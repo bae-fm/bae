@@ -58,20 +58,14 @@ extension ShotScene {
                 press: .opens {}
             )
         },
-        ShotScene(id: "ios.component.row.avatar-picture", frame: .component) {
-            ShotStage(
-                IosList {
-                    IosRow(
-                        Text("Storage"),
-                        lead: .avatar(
-                            initials: "S",
-                            picture: (person: "Storage", version: "1")
-                        ),
-                        press: .opens {}
-                    )
-                },
-                images: BoardArtwork.store()
-            )
+        pictured("ios.component.row.avatar-picture") {
+            IosList {
+                IosRow(
+                    Text("Storage"),
+                    lead: .avatar(initials: "S", picture: (person: "Storage", version: "1")),
+                    press: .opens {}
+                )
+            }
         },
         row("ios.component.row.tag") {
             IosRow(Text("Storage"), tag: Text("Invited"), press: .opens {})
