@@ -351,7 +351,14 @@ On Android, the library offers Search, Activity (§6.4), and a menu named
 direction, and for albums *Group by artist*), then *Shuffle library*. The
 person's menu follows these controls. Screen readers name the back button
 of an album, artist, composer or playlist page opened from the library
-*Back to library*, and *Back* when the person opened the page elsewhere.
+*Back to library*, and *Back* when the person opened the page elsewhere. On
+iOS, a tap on the library's search field opens Search: the field takes the
+keyboard and, with *Cancel*, the bar's place, and the field offers *Clear*
+while it holds text. The library's view stays under the field until the person
+types, and then Search's results replace it, one section each for albums,
+artists, tracks, composers and works, in that order. A track's row opens its
+album. The last text's results stay until the new text's results arrive.
+*Cancel* clears the text and closes Search.
 The album page offers Play and a menu named *Album options* for screen
 readers. The menu offers *Shuffle*, *Play next*, *Add to queue*, *Rate*,
 *Pin* or *Unpin* and the album's other items, then *Delete album…*. While a

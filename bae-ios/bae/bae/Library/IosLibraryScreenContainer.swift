@@ -3,12 +3,22 @@ import SwiftUI
 
 /// The library screen: the view the person picked under its large title, the
 /// bar's Activity button, More and the person's picture, and the mini player.
+/// Search shows the view until the person types, then Search's results.
 struct IosLibraryScreenContainer: View {
     @Bindable
     var browse: LibraryBrowse
 
+    @State
+    private var searching = false
+    @State
+    private var searchText = ""
+
     var body: some View {
-        IosLibraryScreen(browse.view.title) {
+        IosLibraryScreen(
+            browse.view.title,
+            searching: $searching,
+            searchText: $searchText
+        ) {
             IosActivityButtonContainer()
             IosMoreMenu {
                 LibraryMoreMenu(browse: browse)
@@ -24,16 +34,21 @@ struct IosLibraryScreenContainer: View {
             }
             .pickerStyle(.inline)
         } content: {
-            switch browse.view {
-            case .albums:
-                AlbumGridContainer(
-                    criteria: [browse.albumSort],
-                    groupByArtist: browse.groupByArtist
-                )
-            case .artists:
-                ArtistListContainer(criteria: [browse.artistSort])
-            case .composers:
-                ComposerListContainer(criteria: [browse.composerSort])
+            if searching, !searchText.isEmpty {
+                SearchResultsContainer(text: searchText)
+            }
+            else {
+                switch browse.view {
+                case .albums:
+                    AlbumGridContainer(
+                        criteria: [browse.albumSort],
+                        groupByArtist: browse.groupByArtist
+                    )
+                case .artists:
+                    ArtistListContainer(criteria: [browse.artistSort])
+                case .composers:
+                    ComposerListContainer(criteria: [browse.composerSort])
+                }
             }
         } nowPlaying: {
             IosNowPlayingBarContainer()

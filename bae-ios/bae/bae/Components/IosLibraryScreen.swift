@@ -6,7 +6,10 @@ import SwiftUI
 /// large title, which opens the menu that picks the view (`viewMenu`); the
 /// search field under it; the content; and the mini player over the foot
 /// (`nowPlaying`). Once the content scrolls under the bar, the title moves
-/// into the bar and the search field scrolls away. Content that fills what is
+/// into the bar and the search field scrolls away. A tap on the search field
+/// opens Search (`searching`): the field, with what the person types
+/// (`searchText`), and Cancel take the bar's place, and the title leaves;
+/// Cancel clears the text and closes Search. Content that fills what is
 /// left of the screen, such as a notice centred in it, takes
 /// `iosFillsScreen()`.
 struct IosLibraryScreen<
@@ -20,7 +23,14 @@ struct IosLibraryScreen<
     private let viewMenu: ViewMenu
     private let content: Content
     private let nowPlaying: NowPlaying
+    @Binding
+    private var isSearching: Bool
+    @Binding
+    private var searchText: String
 
+    /// Whether the search field takes the keyboard.
+    @FocusState
+    private var searchFocused: Bool
     /// Whether the content scrolled the large title under the bar.
     @State
     private var isCollapsed = false
@@ -35,12 +45,16 @@ struct IosLibraryScreen<
 
     init(
         _ title: Text,
+        searching: Binding<Bool>,
+        searchText: Binding<String>,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder viewMenu: () -> ViewMenu,
         @ViewBuilder content: () -> Content,
         @ViewBuilder nowPlaying: () -> NowPlaying
     ) {
         self.title = title
+        _isSearching = searching
+        _searchText = searchText
         self.trailing = trailing()
         self.viewMenu = viewMenu()
         self.content = content()
@@ -49,7 +63,12 @@ struct IosLibraryScreen<
 
     var body: some View {
         VStack(spacing: 0) {
-            bar
+            if isSearching {
+                activeSearch
+            }
+            else {
+                bar
+            }
             GeometryReader { screen in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -71,7 +90,7 @@ struct IosLibraryScreen<
                 // content starts at its top, so the answer is false until the
                 // first scroll, which reads the measured height.
                 .onScrollGeometryChange(for: Bool.self) { geometry in
-                    headerHeight > 0
+                    !isSearching && headerHeight > 0
                         && geometry.contentOffset.y + geometry.contentInsets.top
                             > headerHeight - Self.searchFieldHeight
                 } action: { _, collapsed in
@@ -100,14 +119,17 @@ struct IosLibraryScreen<
         }
     }
 
+    @ViewBuilder
     private var header: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            titleMenu(large: true)
-                .padding(.horizontal, ThemeSpace.edge)
-                .padding(.bottom, ThemeSpace.related)
-                .opacity(isCollapsed ? 0 : 1)
-                .accessibilityHidden(isCollapsed)
-            searchField
+        if !isSearching {
+            VStack(alignment: .leading, spacing: 0) {
+                titleMenu(large: true)
+                    .padding(.horizontal, ThemeSpace.edge)
+                    .padding(.bottom, ThemeSpace.related)
+                    .opacity(isCollapsed ? 0 : 1)
+                    .accessibilityHidden(isCollapsed)
+                searchField
+            }
         }
     }
 
@@ -132,22 +154,77 @@ struct IosLibraryScreen<
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// The search field, drawn with its placeholder.
+    /// The search field with its placeholder, which opens Search.
     private var searchField: some View {
-        HStack(spacing: ThemeSpace.compact) {
-            Image(systemName: "magnifyingglass")
-                .themeIcon(.medium)
-            Text("Search albums, tracks, composers, and works")
-                .lineLimit(1)
+        Button {
+            isSearching = true
+        } label: {
+            HStack(spacing: ThemeSpace.compact) {
+                Image(systemName: "magnifyingglass")
+                    .themeIcon(.medium)
+                Text("Search albums, tracks, composers, and works")
+                    .lineLimit(1)
+            }
+            .themeText(.body)
+            .foregroundStyle(Theme.textSecondary)
+            .padding(.horizontal, ThemeSpace.related)
+            .frame(maxWidth: .infinity, minHeight: Self.searchFieldHeight, alignment: .leading)
+            .background(Theme.tile, in: .rect(cornerRadius: ThemeRadius.control))
+            .contentShape(.rect)
         }
-        .themeText(.body)
-        .foregroundStyle(Theme.textSecondary)
-        .padding(.horizontal, ThemeSpace.related)
-        .frame(maxWidth: .infinity, minHeight: Self.searchFieldHeight, alignment: .leading)
-        .background(Theme.tile, in: .rect(cornerRadius: ThemeRadius.control))
+        .buttonStyle(.plain)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.related)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isSearchField)
+    }
+
+    /// Search open in the bar's place: the field, which takes the keyboard,
+    /// with Clear while it has text, then Cancel.
+    private var activeSearch: some View {
+        HStack(spacing: ThemeSpace.related) {
+            HStack(spacing: ThemeSpace.compact) {
+                Image(systemName: "magnifyingglass")
+                    .themeIcon(.medium)
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+                TextField(
+                    text: $searchText,
+                    prompt: Text("Search albums, tracks, composers, and works")
+                        .foregroundStyle(Theme.textSecondary)
+                ) {
+                    Text("Search")
+                }
+                .themeText(.body)
+                .foregroundStyle(Theme.textPrimary)
+                .tint(Theme.accent)
+                .focused($searchFocused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                if !searchText.isEmpty {
+                    Button {
+                        searchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .themeIcon(.medium)
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Clear"))
+                }
+            }
+            .padding(.horizontal, ThemeSpace.related)
+            .frame(maxWidth: .infinity, minHeight: Self.searchFieldHeight, alignment: .leading)
+            .background(Theme.tile, in: .rect(cornerRadius: ThemeRadius.control))
+            IosButton(Text("Cancel"), kind: .plain) {
+                searchText = ""
+                isSearching = false
+            }
+        }
+        .padding(.top, ThemeSpace.compact)
+        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.bottom, ThemeSpace.related)
+        .onAppear { searchFocused = true }
     }
 }
