@@ -141,7 +141,9 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   /* The spinner's box matches the folder icon's 16px box; its ring is 12px
      across, the width of the drawn folder in the icon. */
   .ms-sp{position:relative;flex:none;width:16px;height:16px;}
-  .ms-sp::after{content:"";position:absolute;inset:2px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--hairline);border-top-color:var(--accent);animation:ms-spin .7s linear infinite;}
+  /* The step line's ring fills as bae works through the steps, and is full when
+     bae chooses. */
+  .ms-sp::after{content:"";position:absolute;inset:2px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p, 0) * 1turn), var(--hairline) 0);-webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px));mask:radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px));}
   .ms-texts{position:relative;display:block;height:20px;}
   /* Steps move up like a list: the next one rises from below as it fades in,
      and the current one rises and fades out. */
@@ -220,7 +222,6 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
   .ms-pr .ms-tick{flex:none;margin-left:auto;color:var(--accent);opacity:0;transition:opacity .3s;}
   .ms-pr.ms-on{color:var(--text-primary);}
   .ms-pr.ms-on::before,.ms-pr.ms-on .ms-bar::after,.ms-pr.ms-on .ms-tick{opacity:1;}
-  @keyframes ms-spin{to{transform:rotate(360deg);}}
   @keyframes ms-pulse{50%{opacity:.45;}}
 </style>
 
@@ -299,6 +300,9 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
       void line.offsetHeight;
       line.classList.remove('ms-hidden');
     }
+
+    // Fills the step line's ring to a share of the steps.
+    const ring = (share: number) => status.querySelector<HTMLElement>('.ms-sp')?.style.setProperty('--p', String(share));
 
     // Changes the step line's text: the old text rises and fades out as the new one
     // rises from below and fades in.
@@ -385,7 +389,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
         list();
       },
 
-      async play(step) {
+      async play(step, tween) {
         await step(1200);
         stack();
         await step(1400);
@@ -395,8 +399,9 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
         root.classList.add('ms-engaged');
         startLine(album.steps[0]);
         const card = cardFor(album);
-        for (let i = 1; i < album.steps.length; i++) {
-          await step(1600);
+        const steps = album.steps.length;
+        for (let i = 1; i < steps; i++) {
+          await tween(1600, (t) => ring((i - 1 + t) / steps));
           nextStep(album.steps[i]);
           root.classList.add('ms-scanning');
           if (i === album.groupAt) {
@@ -408,7 +413,7 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
           if (i === album.releasesAt) root.classList.add('ms-has-card');
           if (i === album.labelsAt) root.classList.add('ms-has-labels');
         }
-        await step(1800);
+        await tween(1800, (t) => ring((steps - 1 + t) / steps));
         choose(card);
         status.querySelector('.ms-line')!.classList.add('ms-hidden');
         root.classList.add('ms-chosen');
