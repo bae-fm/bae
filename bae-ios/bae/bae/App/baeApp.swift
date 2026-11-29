@@ -48,7 +48,8 @@ struct BaeApp: App {
     }
 
     /// Bring up crash reporting, bae's directory and the host, stopping at
-    /// the first that fails.
+    /// the first that fails, then read the sign-in settings, whose failure
+    /// stays visible through the run without stopping it.
     private static func launch(
         diagnostics: BridgeDiagnostics,
         environment: [String: String]
@@ -66,7 +67,21 @@ struct BaeApp: App {
             logger.error("Launch stopped at startup: \(String(reflecting: error))")
             return .failed(DisplayError(error))
         }
-        return .ready(host, .none)
+        var signInSettings: DisplayError?
+        #if BAE_OAUTH_PROVIDERS
+        // The build's provider applications and the sign-in coven presents,
+        // before anything can restore, join or sign in.
+        do {
+            try OAuthSignIn.load()?.register(host: host)
+        }
+        catch {
+            logger.error(
+                "OAuth registration failed: \(String(reflecting: error))"
+            )
+            signInSettings = DisplayError(error)
+        }
+        #endif
+        return .ready(host, LaunchProblems(signInSettings: signInSettings))
     }
 
     /// The process's host. A UI test's launch keeps bae's directory in a

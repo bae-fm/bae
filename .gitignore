@@ -105,9 +105,10 @@ bae-android/local.properties
 bae-bridge/csharp-bindings-full/
 bae-bridge/csharp-bindings-baeium/
 
-# Each app's own OAuth client credentials; OAuthLinking (macOS) and
-# OAuthSignIn (Android) describe the file each reads.
+# Each app's own OAuth client credentials; OAuthLinking (macOS),
+# OAuthSignIn (iOS) and OAuthSignIn (Android) describe the file each reads.
 bae-macos/bae/bae/oauth-creds.json
+bae-ios/bae/bae/oauth-creds.json
 bae-android/app/src/full/assets/oauth-creds.json
 bae-android/.gradle
 bae-android/app/build
