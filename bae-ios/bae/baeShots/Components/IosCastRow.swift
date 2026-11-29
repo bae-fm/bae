@@ -53,7 +53,7 @@ extension ShotScene {
         active: Bool = false,
         waiting: Text? = nil,
         end: IosCastRowEnd = picker,
-        taps: String? = nil
+        taps: ShotTaps = []
     ) -> ShotScene {
         ShotScene(id: id, frame: .component, taps: taps) {
             ShotStage(

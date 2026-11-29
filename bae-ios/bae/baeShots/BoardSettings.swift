@@ -218,9 +218,7 @@ enum BoardSettings {
     }
 
     /// A read that never answers.
-    @MainActor
-    @Sendable
-    static func unanswered<Value: Sendable>() -> PulledValues<Value> {
+    nonisolated static func unanswered<Value: Sendable>() -> PulledValues<Value> {
         PulledValues(read: {
             try await Task.sleep(for: .seconds(3600))
             throw CancellationError()
