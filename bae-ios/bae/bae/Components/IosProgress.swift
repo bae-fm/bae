@@ -18,7 +18,8 @@ enum IosProgressLook {
 /// UIKit view reads the key's latest step on each display frame, so a step's
 /// progress never reruns SwiftUI's update. Between steps it takes no room,
 /// and a step starting or ending tells `onStepping`, so SwiftUI swaps what
-/// it shows only then. VoiceOver reads the step and its share done.
+/// it shows only then. VoiceOver reads the step's words, then the bar
+/// named by them with its share done, as the board lists them.
 struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
     private let steps: LatestSource<Step>
     private let title: (Step) -> String
@@ -175,7 +176,6 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
         case .bar:
             label.font = ThemeText.body.uiFont
             label.textColor = UIColor(Theme.textPrimary)
-            label.isAccessibilityElement = false
             addSubview(track)
         case .note:
             label.font = ThemeText.detail.uiFont
