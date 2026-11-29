@@ -14,8 +14,7 @@ private let logger = Logger.bae("DeviceStorageStore")
 public final class DeviceStorageStore {
     /// What the device keeps, or why it could not be read: loading before
     /// the first answer and once no screen follows it.
-    public private(set) var measurement: SectionLoad<BridgeDeviceStorage> =
-        .loading
+    public var measurement: SectionLoad<BridgeDeviceStorage> { read.state }
 
     /// What the device keeps, while a measurement is in hand.
     public var storage: BridgeDeviceStorage? { measurement.value }
@@ -34,9 +33,8 @@ public final class DeviceStorageStore {
     /// How many screens follow the storage now.
     @ObservationIgnored
     private var followers = 0
-    /// The read the followers share, while any follows.
-    @ObservationIgnored
-    private var pulls: ScreenSubscription<PulledValues<BridgeDeviceStorage>>?
+    /// The read the followers share, which runs while any follows.
+    private let read = SettingsRead<BridgeDeviceStorage>("device storage")
 
     public convenience init(
         handle: AppHandle,
@@ -73,48 +71,18 @@ public final class DeviceStorageStore {
     /// share one read.
     public func follow() async {
         followers += 1
-        if followers == 1 { pulls = start() }
+        if followers == 1 { read.start(subscribe) }
         // Held until the task is cancelled, which ends the stream's wait.
         let (cancelled, holding) = AsyncStream.makeStream(of: Never.self)
         for await _ in cancelled {}
         holding.finish()
         followers -= 1
-        if followers == 0 {
-            pulls?.stop()
-            pulls = nil
-            measurement = .loading
-        }
+        if followers == 0 { read.stop() }
     }
 
     /// Read again after a failure, while a screen follows the storage.
     public func retry() {
-        guard let current = pulls else {
-            logger.error(
-                "Retry of the device storage read came after no screen followed it"
-            )
-            return
-        }
-        current.stop()
-        pulls = start()
-    }
-
-    private func start() -> ScreenSubscription<
-        PulledValues<BridgeDeviceStorage>
-    > {
-        ScreenSubscription(
-            subscribe(),
-            onValue: { [weak self] storage in
-                self?.measurement = .loaded(storage)
-            },
-            onError: { [weak self] error in
-                logger.error(
-                    "device storage read failed: \(String(reflecting: error))"
-                )
-                // A cancelled read shows nothing and leaves the value as it was.
-                guard let shown = DisplayError(error) else { return }
-                self?.measurement = .failed(shown)
-            }
-        )
+        read.retry()
     }
 
     /// Remove the cached tracks, covers and pictures; pinned releases stay.
