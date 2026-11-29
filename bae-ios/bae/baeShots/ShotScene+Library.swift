@@ -168,7 +168,128 @@ extension ShotScene {
             shot.messages.show(problem)
             return albumsScreen(shot)
         },
+        ShotScene(id: "ios.library.view-menu", taps: "Albums") {
+            albumsScreen(albumsLibrary(BoardLibrary.albums))
+        },
+        ShotScene(id: "ios.library.more-menu", taps: "More") {
+            albumsScreen(albumsLibrary(BoardLibrary.albums))
+        },
+        // The board draws Libraries pressed; the shot shows the menu as it
+        // opens, with no item pressed.
+        ShotScene(id: "ios.library.more-menu.libraries", taps: "More") {
+            albumsScreen(albumsLibrary(BoardLibrary.albums))
+        },
+        ShotScene(id: "ios.activity.sheet.moving", taps: "Activity") {
+            activitySheet(
+                BridgeSyncActivity(
+                    moving: true,
+                    held: false,
+                    failure: nil,
+                    syncing: true,
+                    uploads: BridgeUploadQueueActivity(
+                        batch: BridgeTransferBatch(done: 1, total: 2),
+                        wait: nil
+                    ),
+                    pins: BridgeDownloadQueueActivity(
+                        batch: BridgeTransferBatch(done: 1, total: 3),
+                        wait: nil,
+                        paused: false
+                    ),
+                    movingToThisDevice: nil
+                ),
+                bars: [.uploads: 0.43, .pins: 0.3]
+            )
+        },
+        ShotScene(id: "ios.activity.sheet.launch-problem", taps: "Activity") {
+            activitySheet(
+                waitingUploads(failure: nil),
+                launchProblems: LaunchProblems(
+                    signInSettings: DisplayError(
+                        line: "The sign-in settings file is missing.",
+                        detail: "OAuthConfig: missing client id"
+                    )
+                )
+            )
+        },
+        ShotScene(id: "ios.activity.sheet.needs-attention", taps: "Activity") {
+            activitySheet(
+                waitingUploads(
+                    failure: BridgeError.Diagnostic(
+                        category: .signedOut(provider: .dropbox),
+                        detail: "Dropbox refused the refreshed token"
+                    )
+                )
+            )
+        },
+        ShotScene(id: "ios.activity.sheet.paused", taps: "Activity") {
+            activitySheet(
+                BridgeSyncActivity(
+                    moving: false,
+                    held: true,
+                    failure: nil,
+                    syncing: false,
+                    uploads: nil,
+                    pins: BridgeDownloadQueueActivity(
+                        batch: BridgeTransferBatch(done: 0, total: 2),
+                        wait: .paused,
+                        paused: true
+                    ),
+                    movingToThisDevice: nil
+                ),
+                bars: [.pins: 0]
+            )
+        },
+        ShotScene(id: "ios.activity.sheet.status-failed", taps: "Activity") {
+            activitySheet(
+                nil,
+                statusFailure: BridgeError.Diagnostic(
+                    category: .database,
+                    detail: "no such table: sync_activity"
+                )
+            )
+        },
     ]
+
+    /// The library screen on Albums with sync doing `activity`, each
+    /// transfer line's batch `bars` done, launch's `launchProblems`, and the
+    /// read of what sync does failing with `statusFailure`; the scene taps
+    /// the Activity button to open its sheet.
+    private static func activitySheet(
+        _ activity: BridgeSyncActivity?,
+        bars: [BridgeActivityLine: Double] = [:],
+        launchProblems: LaunchProblems = .none,
+        statusFailure: BridgeError? = nil
+    ) -> ShotStage {
+        let shot = albumsLibrary(BoardLibrary.albums)
+        shot.syncActivity = SyncActivityStore(
+            activity: activity,
+            bars: .activityBars(
+                holding: Dictionary(
+                    uniqueKeysWithValues: bars.map { (String($0.key.rawValue), $0.value) }
+                )
+            )
+        )
+        if let statusFailure { shot.syncActivity.fail(statusFailure) }
+        shot.launchProblems = launchProblems
+        return albumsScreen(shot)
+    }
+
+    /// Three releases waiting to upload, none of them sent, while sync
+    /// fails with `failure`.
+    private static func waitingUploads(failure: BridgeError?) -> BridgeSyncActivity {
+        BridgeSyncActivity(
+            moving: false,
+            held: false,
+            failure: failure,
+            syncing: false,
+            uploads: BridgeUploadQueueActivity(
+                batch: BridgeTransferBatch(done: 0, total: 3),
+                wait: nil
+            ),
+            pins: nil,
+            movingToThisDevice: nil
+        )
+    }
 
     /// A library whose Albums view reads `rows`, grouped under `groups`
     /// when it has any, with the boards' track playing `elapsed` seconds in

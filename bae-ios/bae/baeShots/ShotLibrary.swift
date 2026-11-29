@@ -20,7 +20,7 @@ final class ShotLibrary {
     let answers = UnansweredCount()
     let images = BoardArtwork.store()
     let playbackStore: PlaybackStore
-    let syncActivity = SyncActivityStore()
+    var syncActivity = SyncActivityStore()
     let castStore = CastStore()
     let messages = SessionMessages()
     let membership = MembershipStore.stub(people: BoardLibrary.ana, selfIsAdmin: true)
