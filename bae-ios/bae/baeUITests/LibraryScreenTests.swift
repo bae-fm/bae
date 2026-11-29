@@ -30,6 +30,32 @@ final class LibraryScreenTests: XCTestCase {
         XCTAssertTrue(tile.waitForExistence(timeout: 30))
     }
 
+    /// An album whose files only another device holds says Not on this
+    /// device, and its info button opens the sheet that names that device.
+    @MainActor
+    func testAnAlbumOnAnotherDeviceSaysWhichDeviceHasIt() throws {
+        let app = try launchApp(
+            library: LibraryFixture(
+                otherDevice: LibraryFixture.OtherDevice(
+                    name: "Other Device",
+                    albums: [
+                        LibraryFixture.OtherDeviceAlbum(
+                            title: "Far Shore",
+                            artists: ["Mara Quill"],
+                            tracks: [LibraryFixture.SilentTrack(title: "Distant Bell", seconds: 5)]
+                        )
+                    ]
+                )
+            )
+        )
+        let tile = app.buttons["Far Shore, Mara Quill"]
+        XCTAssertTrue(tile.waitForExistence(timeout: 30))
+        tile.tap()
+        XCTAssertTrue(app.staticTexts["Not on this device"].waitForExistence(timeout: 30))
+        app.buttons["Show where it is"].tap()
+        XCTAssertTrue(app.staticTexts["On Other Device"].waitForExistence(timeout: 30))
+    }
+
     @MainActor
     func testASwipeFromTheEdgeClosesAnAlbum() throws {
         let app = try launchApp(library: library)
