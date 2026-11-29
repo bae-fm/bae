@@ -161,6 +161,8 @@ pub fn insert_audio_segment_row(
     Ok(())
 }
 
+// Only a desktop import writes scrub points and carved tracks.
+#[cfg(any(test, feature = "test-utils", desktop))]
 coven::write!(
     InsertScrubPoints(audio_segment_id: &'p str, points: Vec<u8>),
     r#"
@@ -169,6 +171,7 @@ coven::write!(
 "#
 );
 
+#[cfg(any(test, feature = "test-utils", desktop))]
 pub fn insert_scrub_points_row(
     conn: &WriteContext<'_>,
     points: &DbScrubPoints,
@@ -180,6 +183,7 @@ pub fn insert_scrub_points_row(
     Ok(())
 }
 
+#[cfg(any(test, feature = "test-utils", desktop))]
 coven::write!(
     InsertCarvedTrack(track_id: &'p str, sheet_file_id: &'p str, file_reference: &'p str),
     r#"
@@ -191,6 +195,7 @@ coven::write!(
 /// Record that the CUE sheet `sheet_file_id`, one of a release's files,
 /// carves the track `track_id` out of an image, from under the sheet's
 /// `FILE` line `file_reference`.
+#[cfg(any(test, feature = "test-utils", desktop))]
 pub fn insert_carved_track_row(
     conn: &WriteContext<'_>,
     track_id: &str,
