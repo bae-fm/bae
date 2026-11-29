@@ -30,14 +30,16 @@ struct IosAlbumTile: View {
             VStack(alignment: .leading, spacing: 0) {
                 Artwork(cover, cornerRadius: ThemeRadius.cover, dimmed: isUnplayable)
                     .padding(.bottom, ThemeSpace.compact)
-                Text(verbatim: title)
-                    .foregroundStyle(Theme.textPrimary)
-                Text(verbatim: line)
-                    .foregroundStyle(Theme.textSecondary)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: title)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(verbatim: line)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .themeText(.detail)
+                .lineLimit(1)
+                .opacity(isUnplayable ? ThemeOpacity.dimmed : 1)
             }
-            .themeText(.detail)
-            .lineLimit(1)
-            .opacity(isUnplayable ? ThemeOpacity.dimmed : 1)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
