@@ -134,6 +134,17 @@ impl LibraryManager {
         let (storage, credentials) = data
             .into_location()
             .map_err(|error| LibraryError::Validation(format!("invalid S3 endpoint: {error}")))?;
+        self.save_s3_location(storage, credentials, steps).await
+    }
+
+    /// Set the S3 location `storage`, reached with `credentials`, up as the
+    /// library's storage, telling `steps` each step coven runs.
+    pub(crate) async fn save_s3_location(
+        &self,
+        storage: coven::StorageConfig,
+        credentials: coven::S3Credentials,
+        steps: crate::StorageSetupSteps<'_>,
+    ) -> Result<coven::StorageSetup, LibraryError> {
         let setup = self
             .heard_setup(self.store.setup_s3_storage(
                 storage,

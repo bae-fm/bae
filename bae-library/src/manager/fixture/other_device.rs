@@ -33,8 +33,6 @@ pub struct FixtureOtherDeviceAlbum {
 #[cfg(feature = "other-device-staging")]
 pub struct OtherDeviceStaging {
     storage: std::sync::Arc<coven::MemoryStorage>,
-    /// The S3 location the storage takes, which the library sets up.
-    location: S3Location,
     installation: coven::Coven,
     /// The other device's app directory, a temporary folder that is removed
     /// with this staging.
@@ -50,18 +48,8 @@ impl OtherDeviceStaging {
         let storage = coven::MemoryStorage::builder_on(clock)
             .build()
             .map_err(|error| std::io::Error::other(error.to_string()))?;
-        let coven::StorageConfig::S3 { bucket, region, endpoint, profile } = storage.config()
-        else {
-            return Err(std::io::Error::other("the in-memory storage names no S3 location"));
-        };
         Ok(Self {
             storage: std::sync::Arc::new(storage),
-            location: S3Location {
-                bucket,
-                region,
-                endpoint: endpoint.map(|url| url.to_string()),
-                profile,
-            },
             installation: installation.another_device(app_dir.coven_app_dir()),
             _app_dir: app_dir,
         })
@@ -72,15 +60,6 @@ impl OtherDeviceStaging {
     pub fn library_builder(&self, builder: coven::CovenBuilder) -> coven::CovenBuilder {
         builder.storage_connector(self.storage.clone())
     }
-}
-
-/// The fields of an S3 location as the library's storage setup takes them.
-#[cfg(feature = "other-device-staging")]
-struct S3Location {
-    bucket: String,
-    region: String,
-    endpoint: Option<String>,
-    profile: Option<coven::S3Profile>,
 }
 
 /// The S3 key the staged library's storage takes on both devices: its id
@@ -115,15 +94,11 @@ impl LibraryManager {
         added: impl Fn(usize) -> time::UtcDateTime,
     ) -> Result<(), LibraryFixtureError> {
         let (key_id, secret) = STAGING_KEY;
-        let location = &staging.location;
-        self.save_s3_config(
-            crate::sync::S3ConfigData {
-                bucket: location.bucket.clone(),
-                region: location.region.clone(),
-                endpoint: location.endpoint.clone(),
-                profile: location.profile,
-                access_key: key_id.to_string(),
-                secret_key: secret.to_string(),
+        self.save_s3_location(
+            staging.storage.config(),
+            coven::S3Credentials {
+                access_key_id: key_id.to_string(),
+                secret_access_key: coven::SecretText::new(secret.to_string()),
             },
             &|_| (),
         )
