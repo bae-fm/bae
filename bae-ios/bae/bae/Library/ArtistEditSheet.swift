@@ -25,6 +25,9 @@ struct ArtistEditSheet: View {
     private var picture = PictureChoice.kept
     @State
     private var isPickerShown = false
+    /// The read of the photo the person picked last.
+    @State
+    private var loading: Task<Void, Never>?
 
     /// The side of the sheet's picture, which the board draws as a circle.
     private static var pictureSize: CGFloat { 96 }
@@ -70,6 +73,7 @@ struct ArtistEditSheet: View {
             }
         }
         .photosPicker(isPresented: $isPickerShown, selection: picking, matching: .images)
+        .onDisappear { loading?.cancel() }
     }
 
     /// The picture the sheet shows: the one the person picked, else the
@@ -100,13 +104,15 @@ struct ArtistEditSheet: View {
     }
 
     /// The photo picker's selection, which holds nothing: each photo the
-    /// person picks is read as they pick it, the same photo again too.
+    /// person picks is read as they pick it, the same photo again too, and
+    /// a new pick ends the read of the one before.
     private var picking: Binding<PhotosPickerItem?> {
         Binding(
             get: { nil },
             set: { item in
                 guard let item else { return }
-                Task { await load(item) }
+                loading?.cancel()
+                loading = Task { await load(item) }
             }
         )
     }
@@ -116,6 +122,7 @@ struct ArtistEditSheet: View {
     private func load(_ item: PhotosPickerItem) async {
         do {
             let bytes = try await item.loadTransferable(type: Data.self)
+            guard !Task.isCancelled else { return }
             guard let bytes else {
                 logger.error("The photo library handed over no data for the picked photo")
                 messages.show(DisplayError(line: String(localized: "Could not read that picture.")))
@@ -129,6 +136,7 @@ struct ArtistEditSheet: View {
             picture = .picked(bytes, image)
         }
         catch {
+            guard !Task.isCancelled else { return }
             logger.error("Could not read the picked photo: \(String(reflecting: error))")
             messages.show(
                 DisplayError(
