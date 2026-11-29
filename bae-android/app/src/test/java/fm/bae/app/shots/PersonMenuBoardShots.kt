@@ -121,7 +121,6 @@ class PersonMenuBoardShots : BaeBoardShot() {
                                             ),
                                             PreviewData.library(id = "lib-2", name = "Odile’s records", isActive = false),
                                         ),
-                                    showsSwitcher = true,
                                     activeNeighbors = null,
                                 ),
                             ),

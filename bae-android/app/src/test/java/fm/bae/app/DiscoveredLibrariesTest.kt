@@ -45,6 +45,5 @@ class DiscoveredLibrariesTest {
     }
 
     /** A listing of [libraries] that names no neighbors. */
-    private fun listing(libraries: List<BridgeLibrary>) =
-        BridgeLibraryListing(libraries = libraries, showsSwitcher = libraries.size > 1, activeNeighbors = null)
+    private fun listing(libraries: List<BridgeLibrary>) = BridgeLibraryListing(libraries = libraries, activeNeighbors = null)
 }

@@ -181,15 +181,12 @@ pub struct BridgeLibrary {
 }
 
 /// The libraries registered on this device, in the order the device lists
-/// them, and what the library switcher does with them. Mirrors
+/// them, and which ones the next and previous library commands open. Mirrors
 /// `LibraryListing`.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeLibraryListing {
     pub libraries: Vec<BridgeLibrary>,
-    /// Whether the device lists more than one library, whatever each one's
-    /// state: the apps then show the library switcher.
-    pub shows_switcher: bool,
-    /// The libraries the switcher's next and previous commands open, when
+    /// The libraries the next and previous library commands open, when
     /// the active library opens and another listed library opens too.
     pub active_neighbors: Option<BridgeLibraryNeighbors>,
 }

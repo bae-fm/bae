@@ -21,13 +21,12 @@ pub fn available_cloud_providers() -> Vec<BridgeCloudProvider> {
 impl crate::BridgeLibraryListing {
     /// Converts core's listing and keeps its libraries in core's order.
     pub(crate) fn from_core(listing: bae_app_dir::LibraryListing) -> Result<Self, BridgeError> {
-        let bae_app_dir::LibraryListing { libraries, shows_switcher, active_neighbors } = listing;
+        let bae_app_dir::LibraryListing { libraries, active_neighbors } = listing;
         Ok(Self {
             libraries: libraries
                 .into_iter()
                 .map(BridgeLibrary::from_core_info)
                 .collect::<Result<_, _>>()?,
-            shows_switcher,
             active_neighbors: active_neighbors.map(crate::BridgeLibraryNeighbors::from_core),
         })
     }

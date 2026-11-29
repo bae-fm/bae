@@ -205,16 +205,6 @@ fn the_listing_names_the_active_librarys_neighbors_that_open() {
     assert_eq!(listing.active_neighbors, neighbors("a", "b"));
 }
 
-/// The switcher shows when the device lists a second library, whether or
-/// not it opens.
-#[test]
-fn the_switcher_shows_for_any_second_library() {
-    assert!(!LibraryListing::of(vec![listed("a", true, true)]).shows_switcher);
-    assert!(
-        LibraryListing::of(vec![listed("a", true, true), listed("b", false, false)]).shows_switcher
-    );
-}
-
 /// With no other library that opens, or an active library that doesn't
 /// open, the listing names no neighbor.
 #[test]

@@ -292,14 +292,11 @@ impl AppDir {
 }
 
 /// The libraries registered on this device, the active one first and then by
-/// name, and what the library switcher does with them.
+/// name, and which ones the next and previous library commands open.
 #[derive(Clone, Debug)]
 pub struct LibraryListing {
     pub libraries: Vec<LibraryInfo>,
-    /// Whether the device lists more than one library, whatever each one's
-    /// state: the apps then show the library switcher.
-    pub shows_switcher: bool,
-    /// The libraries the switcher's next and previous commands open, when
+    /// The libraries the next and previous library commands open, when
     /// the active library opens and another listed library opens too.
     pub active_neighbors: Option<LibraryNeighbors>,
 }
@@ -328,7 +325,7 @@ impl LibraryListing {
             }),
             Some(_) | None => None,
         };
-        Self { shows_switcher: libraries.len() > 1, active_neighbors, libraries }
+        Self { active_neighbors, libraries }
     }
 }
 
