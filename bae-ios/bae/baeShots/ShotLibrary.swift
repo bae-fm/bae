@@ -5,7 +5,7 @@ import SwiftUI
 @testable import baeViews
 
 /// The open library a board scene draws its screen in, as the app's
-/// `LibraryOpenScreen` draws it: in a navigation stack, under the session's
+/// `LibraryOpenScreen` draws it: in a navigation stack, under playback's and the session's
 /// alerts, with the environment an open library gives its screens. Its
 /// reads answer with fixed rows the scene sets (`library`), and its stores
 /// hold what the board shows: the track playing in the bar (`playing()`),
@@ -122,9 +122,13 @@ final class ShotLibrary {
             NavigationStack { screen }
                 .environment(\.openLibraryRoute, { _ in })
                 .overlay {
+                    IosSidePauseContainer()
+                    CastRefusalAlertContainer()
                     PlayFailureAlertContainer()
                     SessionAlertContainer()
                 }
+                .environment(PlaybackScreens())
+                .environment(CastStart.stub())
                 .environment(library)
                 .environment(images)
                 .environment(playbackStore)

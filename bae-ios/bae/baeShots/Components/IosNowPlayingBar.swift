@@ -52,7 +52,8 @@ extension ShotScene {
                 )
                 .source(for: "board"),
             onPlayPause: {},
-            onNext: {}
+            onNext: {},
+            onOpen: {}
         )
     }
 }
