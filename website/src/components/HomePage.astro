@@ -183,7 +183,7 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   /* The first row sits close under the section's intro, so the rows read as part of the section. */
   .fcard:first-child{border-top:none;padding-top:0;}
   /* A row's title stays clearly smaller than the section's title above the rows; wide windows set a larger size below. */
-  .fcard h3{font-size:24px;}
+  .fcard h3{font-size:27px;}
   .fscene{display:flex;justify-content:center;width:100%;min-height:300px;}
   .fscene > *{width:100%;max-width:440px;}
   .fscene > .match-scene{max-width:420px;}
@@ -194,13 +194,21 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   @media(max-width:860px){
     .fcard{gap:0;}
     .fcard .ftext{display:contents;}
+    /* The scene's own empty space at its bottom adds to the row's. */
+    .fcard{padding-bottom:24px;}
+    /* On phones the releases scene is as tall as its tallest frame, with its 8px bottom padding. */
+    .fcard .fscene:has(.match-scene){min-height:0;}
+    .fcard .fscene > .match-scene{height:289px;}
+    /* The first row starts with a line like the rows after it, with the same
+       space under the line. */
+    .fcard:first-child{border-top:1px solid var(--hairline);margin-top:-22px;padding-top:48px;}
     .fcard .ftext > *{max-width:520px;}
     .fcard h3{order:1;}
     /* The row's sentence is smaller than the section's intro, so the intro leads. */
     .fcard p{order:2;font-size:15px;}
     .center p{font-size:18px;line-height:1.45;}
     /* The scene's own top padding gives the space under the sentence. */
-    .fcard .fscene{order:3;margin:0 0 var(--space-section);padding:0 var(--space-group);box-sizing:border-box;}
+    .fcard .fscene{order:3;margin:0;padding:0 var(--space-group);box-sizing:border-box;}
     /* The scene's step line names the clues as bae reads them, so on a phone the list would only repeat it. */
     .fcard ul.checks{display:none;}
     .fcard:has(ul.checks) .lead-colon{display:none;}
