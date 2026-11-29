@@ -86,6 +86,7 @@ struct IosAlert<Content: View>: View {
                 in: .rect(cornerRadius: ThemeRadius.panel)
             )
             .accessibilityElement(children: .contain)
+            .accessibilityLabel(title)
             .accessibilityAddTraits(.isModal)
         }
     }
