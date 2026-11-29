@@ -3,20 +3,24 @@ mac app bae-macos/bae/.build/runApp/Build/Products/Debug/bae.app
 mac bundle fm.bae.desktop
 shots-capture mac ./bae-macos/shots-capture.sh
 shots-capture android ./bae-android/shots-capture.sh
+shots-capture ios ./bae-ios/shots-capture.sh
 shots-declared mac bae-macos/bae/baeShots
 shots-declared android bae-android/app/src/test/java/fm/bae/app/shots
+shots-declared ios bae-ios/bae/baeShots
 shots-preview .bae-preview-row .bae-preview-name .bae-preview-cell
 shots-preview-calls N W
-shots-unshot .bae-a-keyboard
+shots-unshot .bae-a-keyboard .bae-i-statusbar .bae-i-home .bae-i-keyboard
 shots-slot .bae-preview-slot
 shots-glyph svg.bae-glyph
 shots-window mac .bae-m-window, .bae-m-mainwin, .bae-m-storewin, .bae-m-face-sheet
 shots-body-class android bae-preview-android
 shots-design-only mac AppIcon MacWindow Logo.android Logo.inline Logo.inline-right-to-left Logo.sheep Logo.word Logo.small-32 Logo.small-16 MacRecordLinks.buttons MacProgress.named-only MacPopUpButton.native MacSavePanelFormat.open MacSavePanelFormat.new-format-chosen MacDetailHeader.options-open StatusChip.android
 shots-design-only android AppIcon AndroidKeyboard ImportSheep Logo.inline Logo.inline-right-to-left Logo.sheep Logo.word Logo.small-32 Logo.small-16 Artwork.ring Artwork.shadow-tile Artwork.shadow-bar StatusChip.neutral StatusChip.accent StatusChip.info StatusChip.success StatusChip.warning StatusChip.danger
+shots-design-only ios AppIcon IosKeyboard Logo.inline Logo.inline-right-to-left Logo.sheep Logo.word Logo.small-32 Logo.small-16 Avatar.android-initials Heart.android-hearted Stars.android-number-and-one-star StatusChip.neutral StatusChip.android StatusChip.accent StatusChip.info StatusChip.success StatusChip.warning StatusChip.danger StatusGlyph.android
 here macos
 results mac shots/mac
 results android shots/android bae-android/app/build/test-results
+results ios shots/ios
 android build ./bae-android/run.sh
 # What `builds check` builds for a branch: the steps of each rule whose pattern
 # matches a path the branch changes from its merge-base with origin/main. For a
@@ -32,6 +36,7 @@ on bae-bridge/ macos-tests ios-tests android-bridge android
 # bae-macos/shots-capture.sh compiles them for a --shots run, and the
 # `test mac:shots` line for a --test run of a scenes' class.
 on bae-macos/bae/baeShots/ macos-shots-tests
+on bae-ios/bae/baeShots/ ios-shots-tests
 # Both capture lanes read the same sample covers.
 on design/system/assets/Artwork/ macos-shots-tests android-bridge android
 # What a --test or --shots run needs built when the branch changes nothing its
@@ -47,6 +52,9 @@ sources mac:shots bae-macos/bae/baeShots
 # The UI tests are in baeUITests, which the `test mac` line does not run either.
 sources mac:ui bae-macos/bae/baeUITests
 sources ios bae-ios
+# The shots' UI test is in its own scheme, baeShots, which the `test ios`
+# line does not run.
+sources ios:shots bae-ios/bae/baeShots
 sources android bae-android
 
 step mac macos ./bae-macos/run.sh --no-open
@@ -55,6 +63,7 @@ step mac macos-shots-tests ./bae-macos/test.sh --build-only --bundle baeShots
 step mac macos-tests-run ./bae-macos/test.sh --run-only
 step mac macos-tests-all ./bae-macos/test.sh
 step ios ios-tests ./bae-ios/test.sh --build-only
+step ios ios-shots-tests ./bae-ios/test.sh --build-only --bundle baeShots
 step ios ios-tests-all ./bae-ios/test.sh
 step android android-bridge ./bae-bridge/build-android.sh --abi arm64-v8a
 step android android ./bae-android/compile-all.sh
@@ -66,12 +75,14 @@ ci-only macos-tests-run macos-tests-all ios-tests-all android-tests
 shared-shot-display mac
 shots mac builds shots run --app mac --windows --select {select}
 shots android builds shots run --app android --select {select}
+shots ios builds shots run --app ios --select {select}
 
 limit macos 20m
 limit macos-tests 20m
 limit macos-shots-tests 20m
 limit macos-tests-run 10m
 limit ios-tests 20m
+limit ios-shots-tests 20m
 limit android-bridge 15m
 limit android 15m
 limit android-tests 10m
@@ -89,4 +100,5 @@ opens-windows mac mac:ui mac:shots
 # component's (design/system/components/IosScreen). CI's runner has it too.
 simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
 test ios ./bae-ios/test.sh --run-only {class}
+test ios:shots ./bae-ios/test.sh --bundle baeShots {class}
 test android ./bae-android/test-class.sh {class}

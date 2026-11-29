@@ -17,7 +17,14 @@
 # Every test has a minute to finish (`-test-timeouts-enabled`), as in
 # bae-macos/test.sh.
 #
-# Usage: bae-ios/test.sh [--build-only | --run-only] [<Type>[/<test>] ...]
+# `--bundle baeShots` (after the action flag) names the shots' UI test
+# instead, which the `baeShots` scheme builds with the shots host app: the
+# `ios-shots-tests` step compiles it with `--build-only` for a change to the
+# scenes, and `builds app-build --test <Class>` builds and runs a class
+# declared under bae-ios/bae/baeShots through it (`.app-build`'s
+# `test ios:shots` line). The `bae` scheme never builds either.
+#
+# Usage: bae-ios/test.sh [--build-only | --run-only] [--bundle baeUITests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
 
 ACTION=test
@@ -28,6 +35,22 @@ elif [[ "${1:-}" == "--run-only" ]]; then
     ACTION=test-without-building
     shift
 fi
+
+BUNDLE_NAME=baeUITests
+if [[ "${1:-}" == "--bundle" ]]; then
+    case "${2:-}" in
+    baeUITests) ;;
+    baeShots) BUNDLE_NAME=baeShots ;;
+    *)
+        echo "--bundle takes baeUITests or baeShots" >&2
+        exit 2
+        ;;
+    esac
+    shift 2
+fi
+# Each bundle is its own scheme's test bundle.
+SCHEME=bae
+[[ "$BUNDLE_NAME" == baeShots ]] && SCHEME=baeShots
 
 if [[ "$ACTION" == build-for-testing && $# -ne 0 ]]; then
     echo "--build-only takes no test names" >&2
@@ -45,15 +68,15 @@ source scripts/xcode-trees.sh
 
 ONLY_TESTING=()
 for name in "$@"; do
-    ONLY_TESTING+=("-only-testing:baeUITests/$name")
+    ONLY_TESTING+=("-only-testing:$BUNDLE_NAME/$name")
 done
 
 RESULTS="$(mktemp -d)"
 trap 'rm -rf "$RESULTS"' EXIT
-BUNDLE="$RESULTS/baeUITests.xcresult"
+BUNDLE="$RESULTS/$BUNDLE_NAME.xcresult"
 
 xcodebuild_tests() {
-    xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme bae -configuration Debug \
+    xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme "$SCHEME" -configuration Debug \
         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
         "${XCODE_IOS_ARGS[@]}" "$@"
 }
@@ -63,8 +86,10 @@ if [[ "$ACTION" != test-without-building ]]; then
     # The bridge first, which writes Features.xcconfig and the bindings the
     # project reads. The project lists the test files that existed when it was
     # last generated, so generate it from project.yml now: a test file added
-    # since would not be built and would never run.
+    # since would not be built and would never run. The shots' targets
+    # compile builds' shots harness, so write it first.
     ./bae-bridge/build-ios.sh
+    builds shots harness ios --into bae-ios/bae/shots-harness
     (cd bae-ios/bae && xcodegen)
     # The xcframework's simulator slice is arm64 only (build-ios.sh), and a
     # generic destination builds every simulator architecture.
@@ -79,6 +104,6 @@ fi
 # A build that failed before testing leaves no bundle; its own status says so.
 if [[ "$ACTION" != build-for-testing && -d "$BUNDLE" ]]; then
     xcrun xcresulttool get test-results tests --path "$BUNDLE" > "$RESULTS/tests.json"
-    python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" --bundle baeUITests "$@" || status=1
+    python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" --bundle "$BUNDLE_NAME" "$@" || status=1
 fi
 exit "$status"
