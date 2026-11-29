@@ -120,3 +120,64 @@ extension View {
         }
     }
 #endif
+
+#if os(iOS)
+    import UIKit
+
+    extension ThemeText {
+        /// The role as a UIKit font, for UIKit labels: its Dynamic Type
+        /// style's size at the person's text size, in the role's weight and
+        /// design. A label that draws it sets
+        /// `adjustsFontForContentSizeCategory` to follow a change of the
+        /// text size.
+        public var uiFont: UIFont {
+            let style = uiTextStyle
+            let size =
+                UIFont.preferredFont(
+                    forTextStyle: style,
+                    compatibleWith: UITraitCollection(
+                        preferredContentSizeCategory: .large
+                    )
+                )
+                .pointSize
+            let font =
+                monospaced
+                ? UIFont.monospacedSystemFont(ofSize: size, weight: uiWeight)
+                : UIFont.systemFont(ofSize: size, weight: uiWeight)
+            return UIFontMetrics(forTextStyle: style).scaledFont(for: font)
+        }
+
+        private var uiTextStyle: UIFont.TextStyle {
+            switch iOSStyle {
+            case .largeTitle: .largeTitle
+            case .title: .title1
+            case .title2: .title2
+            case .title3: .title3
+            case .headline: .headline
+            case .subheadline: .subheadline
+            case .callout: .callout
+            case .footnote: .footnote
+            case .caption: .caption1
+            case .caption2: .caption2
+            case .body: .body
+            // theme-gen accepts only the styles above; a style a later
+            // SwiftUI adds reads as body.
+            @unknown default: .body
+            }
+        }
+
+        private var uiWeight: UIFont.Weight {
+            switch weight {
+            case .thin: .thin
+            case .medium: .medium
+            case .semibold: .semibold
+            case .bold: .bold
+            case .heavy: .heavy
+            case .black: .black
+            case .ultraLight: .ultraLight
+            case .light: .light
+            default: .regular
+            }
+        }
+    }
+#endif
