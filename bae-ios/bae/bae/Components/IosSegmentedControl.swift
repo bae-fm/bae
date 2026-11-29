@@ -59,6 +59,7 @@ struct IosSegmentedControl<Option: Hashable>: View {
                 label
             }
             .pickerStyle(.segmented)
+            .accessibilityLabel(label)
         }
     }
 
