@@ -1,23 +1,34 @@
 import SwiftUI
 
 extension View {
-    /// Sets text in a theme text role: its font, letter spacing and, on
-    /// macOS, the line height the role gives it.
+    /// Sets text in a theme text role: its font and, on macOS, the letter
+    /// spacing and line height the role gives it. On iOS the role takes its
+    /// Dynamic Type style's size and line height and keeps its weight; the
+    /// role's letter spacing is in macOS points, and the design system's iOS
+    /// text sets none.
     public func themeText(_ text: ThemeText) -> some View {
         font(text.font)
-            .tracking(text.tracking)
             .modifier(ThemeTextLine(text: text))
     }
 }
 
-/// Gives text the line height of its role where the role names one: each
-/// line is that tall, and so is a single line. A role that names none keeps
-/// its font's own line height.
+/// On macOS, gives text the letter spacing of its role and the line height
+/// the role names, if any: each line is that tall, and so is a single line. A
+/// role that names none keeps its font's own line height.
 private struct ThemeTextLine: ViewModifier {
     let text: ThemeText
 
     func body(content: Content) -> some View {
         #if os(macOS)
+            lined(content.tracking(text.tracking))
+        #else
+            content
+        #endif
+    }
+
+    #if os(macOS)
+        @ViewBuilder
+        private func lined(_ content: some View) -> some View {
             if let line = text.macOSLine {
                 // SwiftUI puts the spacing between lines only, so the first
                 // line gets it above, and n lines are n times the line high.
@@ -47,10 +58,8 @@ private struct ThemeTextLine: ViewModifier {
             else {
                 content
             }
-        #else
-            content
-        #endif
-    }
+        }
+    #endif
 }
 
 extension View {
