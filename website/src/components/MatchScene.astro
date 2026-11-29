@@ -185,6 +185,8 @@ const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2
      shows as bae's album page shows it, where it is: its title, its artist and
      year, and the chosen release's edition and copy lines. */
   .match-scene.ms-done .ms-folder:not(.ms-active){opacity:0;}
+  /* The folder bae matched dims, so the album reads as the result. */
+  .match-scene.ms-done .ms-folder.ms-active{opacity:.5;}
   .match-scene.ms-done .ms-card .ms-pr{opacity:0;}
   .ms-year{opacity:0;transition:opacity .5s;}
   .ms-ht .ms-more{max-height:0;overflow:hidden;opacity:0;font-size:13px;color:var(--text-tertiary);transition:max-height .6s cubic-bezier(.2,.8,.25,1),opacity .5s;}
