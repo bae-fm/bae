@@ -69,10 +69,7 @@ struct IosTransferLine: View {
                     .accessibilityLabel(pause.paused ? Text("Resume") : Text("Pause"))
                 }
                 if onOpen != nil {
-                    Image(systemName: "chevron.forward")
-                        .themeIcon(.small)
-                        .foregroundStyle(Theme.textTertiary)
-                        .accessibilityHidden(true)
+                    IosChevron()
                 }
             }
             .themeText(.body)

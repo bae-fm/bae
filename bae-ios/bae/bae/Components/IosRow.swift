@@ -165,10 +165,7 @@ struct IosRow<Trailing: View>: View {
     private var end: some View {
         switch press {
         case .opens:
-            Image(systemName: "chevron.forward")
-                .themeIcon(.small)
-                .foregroundStyle(Theme.textTertiary)
-                .accessibilityHidden(true)
+            IosChevron()
         case .chooses(let isChosen, _):
             Image(systemName: "checkmark")
                 .themeIcon(.medium)
