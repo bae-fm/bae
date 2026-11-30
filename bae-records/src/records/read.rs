@@ -91,7 +91,7 @@ impl ArtistJson {
     }
 }
 
-/// One credit as [`super::query::album_credits_json_sql`] spells it.
+/// One credit as [`super::fragments::AlbumCredits`] spells it.
 #[derive(serde::Deserialize)]
 pub(super) struct CreditJson {
     #[serde(flatten)]
@@ -102,7 +102,7 @@ pub(super) struct CreditJson {
 }
 
 /// Parses the credits in a JSON column of
-/// [`super::query::album_credits_json_sql`] and returns the line they print.
+/// [`super::fragments::AlbumCredits`] and returns the line they print.
 pub fn credit_line_of_json(json: &str) -> Result<bae_types::credits::CreditLine, DbError> {
     Ok(crate::credits::library_line(&credits_from_json(json)?))
 }
@@ -128,8 +128,8 @@ impl TryFrom<Vec<CreditJson>> for CreditListLine {
     }
 }
 
-/// The credits a JSON column of [`super::query::album_credits_json_sql`] or
-/// [`super::query::track_credits_json_sql`] holds, in list order.
+/// The credits a JSON column of [`super::fragments::AlbumCredits`] or
+/// [`super::credit_fragments::TrackCredits`] holds, in list order.
 pub(super) fn credits_from_json(json: &str) -> Result<Vec<LibraryCredit>, DbError> {
     let credits: Vec<CreditJson> = serde_json::from_str(json)
         .map_err(|error| DbError::unreadable_json("credit list", json, error))?;
