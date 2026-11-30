@@ -42,6 +42,7 @@ struct PaginatedListContainer<
         }
         .task(id: key) {
             let opened = open()
+            opened.replace(list)
             if list == nil { list = opened }
             await opened.loadInitial()
             await opened.waitForAnswers()
