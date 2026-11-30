@@ -69,7 +69,10 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
   </div>
   <i class="ms-link"></i>
   <div class="ms-card">
-    <div class="ms-hd"><i class="ms-art"></i><div class="ms-ht"><b>Glass Weather</b><span>Juno Vale · 2003</span><span class="ms-more">2013 · <span class="ms-long">Northlight Recordings</span><span class="ms-short">Northlight</span> · NL-0413</span><span class="ms-more">CD · Remastered · 47 min</span></div></div>
+    <div class="ms-stackcell">
+      <div class="ms-hd ms-skhd"><i class="ms-art ms-sk"></i><div><i class="ms-skl" style="width:150px"></i><i class="ms-skl" style="width:96px"></i></div></div>
+      <div class="ms-hd ms-realhd"><i class="ms-art"></i><div class="ms-ht"><b>Glass Weather</b><span>Juno Vale · 2003</span><span class="ms-more">2013 · <span class="ms-long">Northlight Recordings</span><span class="ms-short">Northlight</span> · NL-0413</span><span class="ms-more">CD · Remastered · 47 min</span></div></div>
+    </div>
     <div class="ms-rows">
       <div class="ms-pr"><b>CD</b><span>2003</span><span class="ms-lab"><span class="ms-long">Northlight Recordings</span><span class="ms-short">Northlight</span> · NL-0301</span><span class="ms-tick">✓</span></div>
       <div class="ms-pr ms-c"><b>CD</b><span>2013</span><span class="ms-lab"><span class="ms-long">Northlight Recordings</span><span class="ms-short">Northlight</span> · NL-0413</span><span class="ms-tick">✓</span></div>
@@ -191,15 +194,28 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
   @keyframes ms-dot-on{to{background:var(--accent);}}
   @keyframes ms-ping{0%{transform:scale(1);opacity:.9;}100%{transform:scale(3.2);opacity:0;}}
 
-  /* Once the lookup has answered and the folder has closed, the album's card
-     shows under the folder with the album's releases, the rows following the
-     card in; bae ticks one, the rows fold away as the card closes around the
-     album, and a line joins the folder to it: one change at a time. */
+  /* The album's card shows under the folder as it opens, a pulsing skeleton,
+     and the album fills in once bae has the barcode. The card grows to take
+     the album's releases as bae reads the catalog number, and bae ticks the one
+     with that number; when the lookup has answered, the rows fold away as the
+     card closes around the album, a line joins the folder to it, and the folder
+     closes: one change at a time. */
   .ms-link{flex:none;width:1px;height:14px;background:var(--hairline);transform:scaleY(0);transform-origin:top;transition:transform .55s var(--ms-out) .35s;}
   .match-scene.ms-done .ms-link{transform:none;}
   .ms-card{position:relative;width:calc(100% - 16px);box-sizing:border-box;flex:none;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);padding:12px;opacity:0;transform:translateY(6px);transition:opacity .45s ease-out .2s,transform .6s var(--ms-out) .2s;}
-  .match-scene.ms-group .ms-card{opacity:1;transform:none;}
+  .match-scene.ms-open .ms-card{opacity:1;transform:none;}
   .ms-hd{display:flex;align-items:center;gap:14px;}
+  .ms-stackcell{display:grid;}
+  .ms-stackcell > *{grid-area:1/1;}
+  .ms-art.ms-sk,.ms-skl{background:var(--hairline);animation:ms-pulse 1.4s ease-in-out infinite;}
+  .ms-skl{display:block;height:9px;border-radius:4px;}
+  .ms-skl:nth-child(2){animation-delay:-.4s;}
+  @keyframes ms-pulse{50%{opacity:.45;}}
+  .ms-skhd > div{display:flex;flex-direction:column;gap:8px;}
+  .ms-skhd{transition:opacity .2s ease-in;}
+  .ms-realhd{opacity:0;transform:translateY(4px);transition:opacity .45s ease-out,transform .6s var(--ms-out);}
+  .match-scene.ms-found .ms-skhd{opacity:0;}
+  .match-scene.ms-found .ms-realhd{opacity:1;transform:none;}
   .ms-art{flex:none;width:64px;height:64px;border-radius:9px;background:linear-gradient(135deg,#3fb6a8,#2d6ec9);}
   .ms-ht{display:flex;flex-direction:column;gap:1px;min-width:0;}
   .ms-ht b{font-weight:600;font-size:16px;}
@@ -207,15 +223,16 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
   .ms-ht .ms-more{max-height:0;overflow:hidden;opacity:0;font-size:12px;color:var(--text-tertiary);white-space:nowrap;text-overflow:ellipsis;transition:max-height .7s var(--ms-out),opacity .45s ease-out .15s;}
   .ms-ht .ms-more + .ms-more{transition-delay:0s,.25s;}
   .match-scene.ms-done .ms-ht .ms-more{max-height:18px;opacity:1;}
-  .ms-rows{margin-top:8px;}
+  .ms-rows{max-height:0;margin-top:0;overflow-y:clip;transition:max-height .6s var(--ms-out),margin .6s var(--ms-out);}
+  .match-scene.ms-rowson .ms-rows{max-height:64px;margin-top:8px;}
   .ms-pr{position:relative;display:flex;align-items:center;gap:9px;height:32px;margin:0 -6px;padding:0 10px;border-radius:9px;font-size:13px;color:var(--text-secondary);overflow:hidden;box-sizing:border-box;opacity:0;transform:translateY(4px);transition:color .35s,opacity .45s ease-out,transform .6s var(--ms-out),height .55s cubic-bezier(.65,0,.35,1);}
-  .ms-pr{transition-delay:0s,.35s,.35s,0s;}
-  .ms-pr + .ms-pr{transition-delay:0s,.44s,.44s,0s;}
+  .ms-pr{transition-delay:0s,.15s,.15s,0s;}
+  .ms-pr + .ms-pr{transition-delay:0s,.24s,.24s,0s;}
   .ms-pr > *{position:relative;}
   .ms-pr .ms-lab{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .ms-pr::before{content:"";position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--accent) 16%,transparent);opacity:0;transition:opacity .2s;}
   .ms-tick{flex:none;color:var(--accent);opacity:0;transform:scale(.6);transition:opacity .2s ease-out,transform .35s var(--ms-pop);}
-  .match-scene.ms-group .ms-pr{opacity:1;transform:none;}
+  .match-scene.ms-rowson .ms-pr{opacity:1;transform:none;}
   .match-scene.ms-chosen .ms-pr.ms-c{color:var(--text-primary);}
   .match-scene.ms-chosen .ms-pr.ms-c::before,.match-scene.ms-chosen .ms-pr.ms-c .ms-tick{opacity:1;transform:none;}
   .match-scene.ms-done .ms-rows{margin-top:0;transition:margin .55s cubic-bezier(.65,0,.35,1);}
@@ -253,7 +270,7 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
 
   function run(root: HTMLElement) {
     const views = Array.from(root.querySelectorAll<HTMLElement>('.ms-v'));
-    const states = ['ms-stacked', 'ms-open', 'ms-closed', 'ms-group', 'ms-chosen', 'ms-done', 'ms-shine'];
+    const states = ['ms-stacked', 'ms-open', 'ms-found', 'ms-closed', 'ms-rowson', 'ms-chosen', 'ms-done', 'ms-shine'];
     const timers: number[] = [];
 
     // Shows step i's name and moment, or none for -1, and starts its ID or digits
@@ -266,7 +283,7 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
 
     playScene(root, {
       still() {
-        root.classList.add('ms-stacked', 'ms-open', 'ms-closed', 'ms-group', 'ms-chosen', 'ms-done');
+        root.classList.add('ms-stacked', 'ms-open', 'ms-found', 'ms-closed', 'ms-rowson', 'ms-chosen', 'ms-done');
       },
       reset() {
         timers.splice(0).forEach(clearTimeout);
@@ -274,27 +291,36 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
         show(-1);
       },
       async play(step) {
-        // Each step takes its own time, a little different on each play. The
-        // lookup lasts until both sources have turned on, about 0.8s in.
-        const times = [1500, 2400, 1100, 1100, 1300];
+        // Each step takes its own time, a little different on each play.
+        const times = [1500, 2400, 1100];
         await step(vary(700));
         root.classList.add('ms-stacked');
         await step(vary(1300));
         root.classList.add('ms-open');
         await step(vary(450));
-        for (let i = 0; i < views.length; i++) {
+        for (let i = 0; i < times.length; i++) {
           show(i);
+          // bae has found the album once it has the barcode.
+          if (i === 2) root.classList.add('ms-found');
           await step(vary(times[i]));
         }
+        // Reading the catalog number: the album's releases come in, and bae
+        // ticks the one with that number just after the box locks onto it,
+        // about 0.8s in.
+        show(3);
+        root.classList.add('ms-rowson');
+        await step(950);
+        root.classList.add('ms-chosen');
+        await step(vary(450));
+        // Matching the release: the sources turn on, about 0.8s in, then the
+        // card closes around the album, and last the folder closes.
+        show(4);
+        await step(vary(900));
+        root.classList.add('ms-done');
+        await step(vary(700));
         show(-1);
         root.classList.add('ms-closed');
         await step(vary(500));
-        root.classList.add('ms-group');
-        await step(vary(900));
-        root.classList.add('ms-chosen');
-        await step(vary(350));
-        root.classList.add('ms-done');
-        await step(vary(700));
         root.classList.add('ms-shine');
       },
     });
