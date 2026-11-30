@@ -4036,8 +4036,9 @@ member's person rows open nothing: a member has nothing to do there. On Android
 the Name row opens the rename dialog and on iOS the Your name sheet, whose
 **Save** is off while the name is blank, and listening history is chosen from
 radio rows in a dialog on Android and from a screen of checked rows on iOS.
-A failed change or read shows its notice above the lists. On iOS the notice of a failed read has no Retry, since
-the reads keep pulling on their own. Removing a person or a device still asks first. A person's
+A failed change shows its notice above the lists. On iOS a failed read of
+the people shows its notice in place of the lists, with Retry, which reads them
+again, as on Android. Removing a person or a device still asks first. A person's
 page closes, and the people page shows, once that person has left the
 library. Rename Library starts from the name as it stands when it opens, and
 the macOS menu bar always shows Rename Library, enabled for an admin.

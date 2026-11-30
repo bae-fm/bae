@@ -12,7 +12,12 @@ struct DevicesScreen: View {
     var body: some View {
         IosScreen(Text("Your devices"), back: back) {
             ScrollView {
-                MembershipFailure()
+                if membership.people == nil, let error = membership.error {
+                    SettingsReadFailure(error: error, retry: membership.retry)
+                }
+                else {
+                    MembershipFailure()
+                }
                 if let own = membership.people?.own?.membership {
                     IosSection {
                         IosList {

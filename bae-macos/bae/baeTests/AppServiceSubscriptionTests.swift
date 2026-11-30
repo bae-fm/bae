@@ -236,6 +236,27 @@ struct InvitesSubscriptionTests {
     }
 
     @Test(
+        "retry reads the people, the admin and the invites again and clears the failure"
+    )
+    func retryReadsAgain() throws {
+        let handle = FakeAppHandle()
+        let store = MembershipStore(
+            handle: handle,
+            bugReporter: RecordingBugReporter()
+        )
+        store.start()
+        store.show()
+        #expect(handle.subscribed.filter { $0 == "people" }.count == 1)
+
+        store.retry()
+
+        #expect(handle.subscribed.filter { $0 == "people" }.count == 2)
+        #expect(handle.subscribed.filter { $0 == "members" }.count == 2)
+        #expect(handle.subscribed.filter { $0 == "invites" }.count == 2)
+        #expect(store.error == nil)
+    }
+
+    @Test(
         "the waiting join request leaves out the closed invites and stays until the next read answers"
     )
     func waitingRequestFollowsTheClosedInvites() async throws {

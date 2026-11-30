@@ -33,7 +33,12 @@ struct PeopleScreen: View {
     var body: some View {
         IosScreen(Text("People and devices"), back: back) {
             ScrollView {
-                MembershipFailure()
+                if membership.people == nil, let error = membership.error {
+                    SettingsReadFailure(error: error, retry: membership.retry)
+                }
+                else {
+                    MembershipFailure()
+                }
                 if let people = membership.people {
                     AdminChangesList(place: .people, followed: false)
                     YouSection(people: people) { sheet = .name($0) }

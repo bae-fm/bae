@@ -178,6 +178,17 @@ public final class MembershipStore {
         membersSubscriptions = subscribeMembers(self)
     }
 
+    /// Read the people and the rest again after a read failed: each running
+    /// subscription is replaced by a new one, and the failure is cleared
+    /// until a read fails again.
+    public func retry() {
+        error = nil
+        membersSubscriptions = subscribeMembers(self)
+        if shownSubscriptions != nil {
+            shownSubscriptions = subscribeShown(self)
+        }
+    }
+
     /// Read the invites and admin changes while a screen shows them.
     public func show() {
         guard shownSubscriptions == nil else { return }
