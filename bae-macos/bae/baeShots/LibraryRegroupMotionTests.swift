@@ -90,12 +90,14 @@ struct LibraryRegroupMotionTests {
 
     /// A card in view in `start`, or the detail, stands at its height in
     /// `start` on every frame, unless the scroll comes to rest at the
-    /// content's start or end.
+    /// content's start or end, or `start` shows no card and no track row of
+    /// the detail, such as the detail's header alone, with nothing to hold.
     static func held(_ start: MotionFrame, _ frames: [MotionFrame])
         -> [String]
     {
         guard let rest = frames.last,
-            rest.offset > 0.5, rest.offset < rest.end - 0.5
+            rest.offset > 0.5, rest.offset < rest.end - 0.5,
+            !start.cards.isEmpty || start.detailTop != nil
         else { return [] }
         let cardHeld = start.cards.contains { card in
             frames.allSatisfy { frame in
