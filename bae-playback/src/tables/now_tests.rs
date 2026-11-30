@@ -49,7 +49,12 @@ async fn now_playing_is_read_in_one_statement() {
     row.apply(&PlaybackChange::State(PlaybackState::Playing { track })).await.unwrap();
     let log = db.record_statements_for_test().await.unwrap();
     assert!(matches!(now(&db).await.playback.state, PlaybackState::Playing { .. }));
-    assert_eq!(log.take().len(), 1, "one statement reads the row and the track's display");
+    let statements = log.take();
+    assert_eq!(
+        statements.len(),
+        1,
+        "one statement reads the row and the track's display, not: {statements:#?}"
+    );
 }
 
 /// Each change reads back as it was written, the playing track joined with
