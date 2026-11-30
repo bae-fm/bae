@@ -50,7 +50,7 @@
         h(IosRow, { title: 'Print', action: true })));
   }
 
-  // The two fields of an S3 access key, as Replace key asks for them in its sheet: the fields in a list, and `note` under it says what the key is for. `focus`: 'id' or 'secret' (the default), the field with the caret. `refused`: S3 storage turned the key down, said above the list. `checking`: bae is checking the key, with a spinner under the list in place of the note.
+  // The two fields of an S3 access key, as Replace key asks for them in its sheet: the fields in a list, and `note` under it says what the key is for. `focus`: 'id' or 'secret' (the default), the field with the caret. `refused`: S3 storage turned the key down, said above the list. `checking`: bae is checking the key, with the fields off and a spinner under the list in place of the note.
   function IosS3KeyFields(props) {
     var focus = props.focus || 'secret';
     var checking = flag(props.checking);
@@ -58,7 +58,7 @@
       flag(props.refused) ? h('div', { className: 'bae-i-s3key-notice' }, h(IosNotice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'S3 storage does not accept this access key.' })) : null,
       h(IosSection, { note: checking ? null : props.note },
         h(IosList, null,
-          h(IosTextField, { title: 'Access key ID', titleWidth: 150, value: props.keyId || '', focused: !checking && focus === 'id' }),
-          h(IosTextField, { title: 'Secret access key', titleWidth: 150, value: props.secret || '', secret: true, focused: !checking && focus === 'secret' }))),
+          h(IosTextField, { title: 'Access key ID', titleWidth: 150, value: props.keyId || '', off: checking, focused: !checking && focus === 'id' }),
+          h(IosTextField, { title: 'Secret access key', titleWidth: 150, value: props.secret || '', secret: true, off: checking, focused: !checking && focus === 'secret' }))),
       checking ? h('div', { className: 'bae-i-s3key-checking' }, h(IosSpinner, { label: 'Checking the key…' })) : null);
   }

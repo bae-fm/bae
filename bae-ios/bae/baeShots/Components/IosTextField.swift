@@ -4,7 +4,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosTextField`, alone in an `IosList`: empty, filled, with focus,
-    /// titled, as a secret, and as a code.
+    /// titled, as a secret, as a code, and turned off.
     static let iosTextFieldScenes: [ShotScene] = [
         component("ios.component.text-field.placeholder") {
             IosList {
@@ -63,6 +63,16 @@ extension ShotScene {
                     placeholder: Text("Library name"),
                     kind: .code
                 )
+            }
+        },
+        component("ios.component.text-field.off") {
+            IosList {
+                IosTextField(
+                    text: .constant("Home"),
+                    placeholder: Text("Library name"),
+                    title: Text("Library name")
+                )
+                .disabled(true)
             }
         },
     ]

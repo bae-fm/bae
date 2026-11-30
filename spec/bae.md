@@ -4451,7 +4451,9 @@ bae makes the code from her keys on this device when Settings opens on a
 Mac, and when the Sync page opens on a phone.
 The pairing sheet says bae is making a code for the new device. The
 Restore code section says bae is making her restore code. It shows masked: its first two groups and its last, the groups
-between as dots, the same groups in every app.
+between as dots, the same groups in every app. On iOS, VoiceOver reads the
+masked code as a picture, *Restore code, partly hidden*, and reads the shown
+code's groups.
 **Show** reveals it in
 groups of four and **Hide** masks it again; **Copy** copies the whole code,
 shown or not; **Print…** on a Mac and **Print** on Android and iOS print one page: the
@@ -4543,8 +4545,9 @@ storage.* and offers Access key ID and Secret access key, with **Cancel** and
 sheet draws the same two fields. **Save** calls coven's one call for a new S3
 key, which checks the key with S3 storage and replaces the one the library uses;
 while it checks, the sheet says *Checking the key…* in place of the fields, with
-only **Cancel**; on iOS the fields stay, with the spinner and *Checking the
-key…* under them in place of the note, and **Save** off. A key S3 storage refuses keeps the typed text and says *Could
+only **Cancel**; on iOS the fields stay, turned off and holding the typed key,
+with the spinner and *Checking the key…* under them in place of the note, and
+**Save** off. A key S3 storage refuses keeps the typed text and says *Could
 not use this key* / *S3 storage does not accept this access key.* Any other
 failure also keeps the typed text and says *Could not use this key* followed
 by the reason. **Cancel** while bae checks closes the sheet and stops the

@@ -124,7 +124,7 @@
       h('span', { className: 'bae-i-switch-knob' }));
   }
 
-  // A text field as a row of a list: its `value`, or its `placeholder` in tertiary text; `focused` draws the caret after the value, or before the placeholder. `title` names the field at the row's start, as a form row does, in a column 120 points wide, or `titleWidth` for a set of fields whose longest title needs more. `secret` draws the value as dots, and `code` draws a restore code or invite in monospaced groups of four over several lines.
+  // A text field as a row of a list: its `value`, or its `placeholder` in tertiary text; `focused` draws the caret after the value, or before the placeholder. `title` names the field at the row's start, as a form row does, in a column 120 points wide, or `titleWidth` for a set of fields whose longest title needs more. `secret` draws the value as dots, `code` draws a restore code or invite in monospaced groups of four over several lines, and `off` draws the field turned off: it takes no typing, and its value looks the same.
   // As the app's field, the row is no control: the textbox is the text area alone, which the title names; the title itself is hidden from readers, and the placeholder is drawing only, named as aria-placeholder, so the field's value is what's typed.
   function IosTextField(props) {
     var empty = props.value == null || props.value === '';
@@ -133,7 +133,7 @@
     return h('div', { className: cx('bae-i-field', props.focused && 'bae-i-field-focused', props.code && 'bae-i-field-code') },
       props.title ? h('span', { className: 'bae-i-field-title', 'aria-hidden': true, style: props.titleWidth ? { width: Number(props.titleWidth) } : null }, props.title) : null,
       h('span', { className: 'bae-i-field-text', role: 'textbox', 'aria-label': props.title || props.label || props.placeholder,
-        'aria-placeholder': props.placeholder || null, 'aria-multiline': props.code ? true : null },
+        'aria-placeholder': props.placeholder || null, 'aria-multiline': props.code ? true : null, 'aria-disabled': props.off ? true : null },
         props.focused && empty ? h('span', { className: 'bae-i-field-caret bae-i-field-caret-first', 'aria-hidden': true }) : null,
         shown,
         props.focused && !empty ? h('span', { className: 'bae-i-field-caret', 'aria-hidden': true }) : null));
