@@ -123,6 +123,7 @@ public final class LibraryProjectionStore {
             }
         )
         composerRowsLoad = Task { [weak self] in
+            list.replace(self?.composerRows?.list)
             await list.loadInitial()
             guard let self, !Task.isCancelled, composerRowsArtistId == id
             else {

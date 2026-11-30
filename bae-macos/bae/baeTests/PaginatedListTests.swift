@@ -348,6 +348,25 @@ struct PaginatedListTests {
     }
 
     @MainActor
+    @Test("a list that replaces another opens with the old list's screen")
+    func replacingListOpensWithTheOldScreen() async throws {
+        let old = try await open(ProbeList(ids(0...199)))
+        old.fit(height: 600, rowHeight: 50)
+        let probe = ProbeList(ids(0...199))
+        let new = PaginatedList(
+            queries: probe.queries,
+            onError: { Issue.record("List failed: \($0)") }
+        )
+        new.replace(old)
+        await new.loadInitial()
+
+        #expect(new.screenRows == 13)
+        #expect(probe.views.first?.reported.first == 0...12)
+        old.cancel()
+        new.cancel()
+    }
+
+    @MainActor
     @Test("the list tells core the rows on screen each time they change")
     func reportsTheRowsOnScreen() async throws {
         let probe = ProbeList(ids(0...199))

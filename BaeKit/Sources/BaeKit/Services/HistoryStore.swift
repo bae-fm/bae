@@ -39,6 +39,7 @@ public final class HistoryStore {
             queries: library.historyList(person),
             onError: onError
         )
+        newList.replace(list)
         let task = Task { [weak self] in
             await newList.loadInitial()
             guard !Task.isCancelled, let self else { return }

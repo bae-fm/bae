@@ -423,6 +423,7 @@ extension ImportListSlot {
             queries: handle.queries(request),
             onError: { [weak self] error in self?.fail(error) }
         )
+        next.replace(current?.list)
         await next.reopen(at: position)
         await next.waitForCount()
         guard !Task.isCancelled else {
@@ -473,6 +474,7 @@ extension ImportListSlot {
             onError: { [weak self] error in self?.fail(error) }
         )
         openSurroundings(of: made)
+        newList.replace(current?.list)
         await newList.loadInitial()
         // The first read's failure never reaches `onError`: `PaginatedList`
         // keeps it as `initialLoadError` for a list view to render inline, the

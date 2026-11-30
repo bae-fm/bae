@@ -76,6 +76,7 @@ public final class ArtistSearchResults {
                 self?.error = DisplayError(error)
             }
         )
+        next.replace(list)
         await next.loadInitial()
         guard generation == current else {
             next.cancel()

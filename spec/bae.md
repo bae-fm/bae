@@ -6298,7 +6298,9 @@ a unique one, so every row has one place. A list shows a placeholder at each
 place whose row it hasn't read yet. When rows come or go above the rows on
 screen, the list keeps the top row on screen where it was. When another order,
 a reopen or a jump changes the list, the list keeps drawing the rows it has
-until the new rows arrive, so the screen never empties.
+until the new rows arrive, so the screen never empties. A list that replaces
+another opens with the screen size of the one it replaces, so the swap happens
+once the new rows fill the screen and no frame shows placeholder rows.
 
 The album grid keeps an open album's detail associated with the entry the
 person opened. When the grid groups by artist, the association uses that

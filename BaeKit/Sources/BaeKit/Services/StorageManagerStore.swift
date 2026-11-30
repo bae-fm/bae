@@ -103,6 +103,7 @@ public final class StorageManagerStore {
             onError: onError
         )
         rebuildTask = Task { [weak self] in
+            newList.replace(self?.list)
             await newList.loadInitial()
             guard !Task.isCancelled,
                 self?.generation == currentGeneration

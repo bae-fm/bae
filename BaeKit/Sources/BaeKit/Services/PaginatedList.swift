@@ -157,6 +157,14 @@ where Row.ID: Sendable {
         screenRows = (Int(ceil(height / rowHeight)) + 1) * columns
     }
 
+    /// Open with the screen size of `old`, the list this one replaces, so the
+    /// first rows this list reads cover the rows on screen, and the screen
+    /// can swap to it with no placeholder rows. Call it before `loadInitial`.
+    public func replace(_ old: PaginatedList<Row>?) {
+        guard let rows = old?.screenRows else { return }
+        screenRows = rows
+    }
+
     public init(
         queries: BridgeListQueries<Row>,
         onError: @escaping (any Error) -> Void
