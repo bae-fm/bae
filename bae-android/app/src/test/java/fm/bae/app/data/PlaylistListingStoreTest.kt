@@ -4,11 +4,9 @@ import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.NoErrorDisplays
-import fm.bae.screensubscription.PulledSubscription
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.channels.Channel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,15 +18,14 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
-import uniffi.bae_bridge.BridgePlaylistListing
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class PlaylistListingStoreTest {
-    private val reads = mutableListOf<RecordingRead>()
+    private val reads = mutableListOf<RecordingPlaylistRead>()
     private val store =
         PlaylistListingStore(
-            open = { RecordingRead().also(reads::add) },
+            open = { RecordingPlaylistRead().also(reads::add) },
             appContext = RuntimeEnvironment.getApplication(),
             errors = NoErrorDisplays,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
@@ -110,25 +107,5 @@ class PlaylistListingStoreTest {
         assertTrue(reads.single().cancelled)
         assertNull(store.listing)
         assertEquals(ListPageState.Waiting, store.state)
-    }
-
-    private class RecordingRead : PulledSubscription<BridgePlaylistListing> {
-        private val values = Channel<Result<BridgePlaylistListing>>(Channel.UNLIMITED)
-        var cancelled = false
-            private set
-
-        override suspend fun next(): BridgePlaylistListing = values.receive().getOrThrow()
-
-        override suspend fun cancel() {
-            cancelled = true
-        }
-
-        fun emit(listing: BridgePlaylistListing) {
-            values.trySend(Result.success(listing))
-        }
-
-        fun fail(error: BridgeException) {
-            values.trySend(Result.failure(error))
-        }
     }
 }
