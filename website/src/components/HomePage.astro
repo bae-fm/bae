@@ -195,9 +195,11 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .fcard .ftext{display:contents;}
     /* The scene's own empty space at its bottom adds to the row's. */
     .fcard{padding-bottom:24px;}
+    /* Each row's title starts 60px under the line above it. */
+    .fcard{padding-top:60px;}
     /* The first row starts with a line like the rows after it, with the same
        space under the line. */
-    .fcard:first-child{border-top:1px solid var(--hairline);margin-top:-22px;padding-top:48px;}
+    .fcard:first-child{border-top:1px solid var(--hairline);margin-top:-22px;padding-top:60px;}
     .fcard .ftext > *{max-width:520px;}
     .fcard h3{order:1;}
     /* The row's sentence is smaller than the section's intro, so the intro leads. */
