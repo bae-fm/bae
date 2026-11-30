@@ -3,22 +3,22 @@
 // drawn as a tree, roll up into one, and bae matches it. The folder opens into a
 // viewer that shows each step as it happens: the tags, the rip log's table of
 // contents becoming a Disc ID, the barcode, the catalog number on the back cover,
-// and the lookup in MusicBrainz and Discogs. The album's card shows under the
-// folder once bae has found the album, then its releases; bae picks one, the
-// folder closes, and a line joins it to the album as bae shows it. The artists,
-// albums and labels are made up.
+// and the lookup in MusicBrainz and Discogs. Then the folder closes, the album's
+// card shows under it with the album's releases, bae picks one, and a line joins
+// the folder to the album as bae shows it. The artists, albums and labels are
+// made up.
 interface Props {
   text: {
     readingTags: string;
-    computingDiscId: string;
+    calculatingDiscId: string;
     extractingBarcode: string;
-    identifyingCatalogNumber: string;
-    lookingUp: string;
+    readingCatalogNumber: string;
+    matchingRelease: string;
   };
 }
 
 const { text } = Astro.props;
-const steps = [text.readingTags, text.computingDiscId, text.extractingBarcode, text.identifyingCatalogNumber, text.lookingUp];
+const steps = [text.readingTags, text.calculatingDiscId, text.extractingBarcode, text.readingCatalogNumber, text.matchingRelease];
 const folderPath = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
 // The rip log's table of contents: each track's start and end sector.
 const toc = [
@@ -42,24 +42,28 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
   <div class="ms-panel">
     <div class="ms-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={folderPath} /></svg><span class="web-mono">Juno Vale - Glass Weather (2013 Remaster) [16B-44.1kHz]/</span></div>
     <div class="ms-view">
-      <div class="ms-cap"><span class="ms-cap-texts"></span></div>
       <div class="ms-v" aria-hidden="true">
+        <span class="ms-name">{steps[0]}</span>
         <div class="ms-tags"><span>Artist</span><b style="--d:0s">Juno Vale</b><span>Album</span><b style="--d:.25s">Glass Weather</b><span>Tracks</span><b style="--d:.5s">10</b></div>
       </div>
       <div class="ms-v" aria-hidden="true">
+        <span class="ms-name">{steps[1]}</span>
         <div class="ms-tocdisc">
           <div class="ms-toc"><div class="ms-toc-in">{toc.map((row) => <div>{row.map((cell) => <span>{cell}</span>)}</div>)}</div></div>
-          <div class="ms-discrow"><i class="ms-disc"></i><b class="ms-scramble web-mono" data-delay="1200" data-final="kT3p9Q2xR…">kT3p9Q2xR…</b></div>
+          <div class="ms-discrow"><i class="ms-disc"></i><b class="ms-scramble web-mono" data-delay="1100" data-ms="700" data-final="kT3p9Q2xR…">kT3p9Q2xR…</b></div>
         </div>
       </div>
       <div class="ms-v" aria-hidden="true">
-        <div class="ms-barrow"><div class="ms-bars">{bars.map((w, i) => <i style={`width:${w}px${i % 2 ? ';background:transparent' : ''}`}></i>)}<i class="ms-laser"></i></div><b class="ms-scramble web-mono" data-final="0 724384 260521">0 724384 260521</b></div>
+        <span class="ms-name">{steps[2]}</span>
+        <div class="ms-barrow"><div class="ms-bars">{bars.map((w, i) => <i style={`width:${w}px${i % 2 ? ';background:transparent' : ''}`}></i>)}<i class="ms-laser"></i></div><b class="ms-scramble web-mono" data-ms="750" data-final="0 724384 260521">0 724384 260521</b></div>
       </div>
       <div class="ms-v" aria-hidden="true">
+        <span class="ms-name">{steps[3]}</span>
         <div class="ms-backrow"><div class="ms-back"><i class="ms-tl"></i><i class="ms-tl"></i><i class="ms-tl"></i><i class="ms-tl"></i><i class="ms-cat"></i><i class="ms-focus"></i></div><b class="ms-zoom web-mono">NL-0413</b></div>
       </div>
       <div class="ms-v" aria-hidden="true">
-        <div class="ms-srcrow"><div class="ms-src" style="--d:0s"><i class="ms-ping"></i>MusicBrainz<em>✓ 2 releases</em></div><div class="ms-src" style="--d:.35s"><i class="ms-ping"></i>Discogs<em>✓ 2 releases</em></div></div>
+        <span class="ms-name">{steps[4]}</span>
+        <div class="ms-srcrow"><div class="ms-src" style="--d:.25s"><i class="ms-ping"></i>MusicBrainz</div><div class="ms-src" style="--d:.5s"><i class="ms-ping"></i>Discogs</div></div>
       </div>
     </div>
   </div>
@@ -71,7 +75,6 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
       <div class="ms-pr ms-c"><b>CD</b><span>2013</span><span class="ms-lab"><span class="ms-long">Northlight Recordings</span><span class="ms-short">Northlight</span> · NL-0413</span><span class="ms-tick">✓</span></div>
     </div>
   </div>
-  <script type="application/json" data-match-steps set:html={JSON.stringify(steps)} />
 </div>
 
 <style is:global>
@@ -97,23 +100,22 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
   .ms-panel{position:relative;z-index:2;width:calc(100% - 16px);box-sizing:border-box;flex:none;border:1px solid var(--hairline);border-radius:12px;background:var(--elevated);overflow:hidden;height:38px;box-shadow:0 0 0 rgba(0,0,0,0);transition:height .65s var(--ms-out),box-shadow .5s ease-out,opacity .7s ease-out .15s,transform 1.15s var(--ms-out) .12s,width 1.15s var(--ms-out) .12s;}
   .match-scene:not(.ms-stacked) .ms-panel{width:calc(100% - 32px);transform:translate(8px,144px);}
   .match-scene.ms-open .ms-panel{height:106px;box-shadow:0 14px 30px rgba(0,0,0,.45);}
-  .match-scene.ms-done .ms-panel{height:38px;box-shadow:none;opacity:.5;transition:height .5s cubic-bezier(.65,0,.35,1),box-shadow .5s,opacity .7s ease-out .25s;}
+  .match-scene.ms-closed .ms-panel{height:38px;box-shadow:none;opacity:.5;transition:height .5s cubic-bezier(.65,0,.35,1),box-shadow .5s,opacity .7s ease-out .25s;}
   .ms-head{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px 0 11px;color:var(--text-tertiary);transition:color .3s;}
   .match-scene.ms-open .ms-head{color:var(--text-primary);}
   .ms-view{position:relative;height:68px;border-top:1px solid var(--hairline);}
-  /* The step's name on the left, its moment on the right. */
-  .ms-cap{position:absolute;left:12px;top:0;bottom:0;width:180px;display:flex;align-items:center;white-space:nowrap;font-size:12px;line-height:15px;color:var(--text-secondary);}
-  .ms-cap-texts{position:relative;flex:1;align-self:stretch;}
-  .ms-cap-texts span{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);transition:opacity .4s ease-out .05s,transform .5s var(--ms-out) .05s;}
-  .ms-cap-texts span.ms-enter{opacity:0;transform:translateY(calc(-50% + 6px));}
-  .ms-cap-texts span.ms-gone{opacity:0;transform:translateY(calc(-50% - 5px));transition:opacity .2s ease-in,transform .25s ease-in;}
-  .ms-v{position:absolute;left:210px;right:12px;top:6px;bottom:6px;display:flex;align-items:center;opacity:0;transform:translateY(6px);transition:opacity .2s ease-in,transform .25s ease-in;}
+  /* Each step shows its name on the left and its moment 18px after it, and the
+     two fade in and out together, so each step's moment starts where its own
+     name ends. */
+  .ms-v{position:absolute;left:12px;right:12px;top:6px;bottom:6px;display:flex;align-items:center;gap:18px;opacity:0;transform:translateY(6px);transition:opacity .2s ease-in,transform .25s ease-in;}
   .ms-v.ms-on{opacity:1;transform:none;transition:opacity .45s ease-out .1s,transform .6s var(--ms-out) .1s;}
-  /* Narrow windows give the step's name two lines and draw the moments smaller. */
+  /* Windows 393px wide and up have room for 24px after the name. */
+  @media(min-width:393px){.ms-v{gap:24px;}}
+  .ms-name{flex:none;white-space:nowrap;font-size:12px;line-height:15px;color:var(--text-secondary);}
+  /* Narrow windows draw the moments smaller, so the widest step, "Extracting
+     barcode" and its barcode, fits at 375px wide. */
   @media(max-width:860px){
-    .ms-cap{width:104px;white-space:normal;}
-    .ms-v{left:124px;}
-    .ms-v > *{transform:scale(.85);transform-origin:left center;}
+    .ms-v > :not(.ms-name){transform:scale(.85);transform-origin:left center;}
   }
 
   /* Reading tags: each tag's value types in after the one above it. */
@@ -125,7 +127,7 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
 
   /* Computing the Disc ID: the rip log's table of contents scrolls past, then
      gives way to the disc, which spins while its ID resolves. */
-  .ms-tocdisc{position:relative;width:100%;height:100%;display:flex;align-items:center;}
+  .ms-tocdisc{position:relative;flex:none;width:150px;height:100%;display:flex;align-items:center;}
   .ms-tocdisc > *{position:absolute;left:0;}
   .ms-toc{height:52px;width:150px;overflow:hidden;font-family:var(--font-web-mono);font-size:10px;line-height:13px;-webkit-mask:linear-gradient(transparent,#000 30%);mask:linear-gradient(transparent,#000 30%);}
   .ms-toc-in div{display:grid;grid-template-columns:34px 52px 52px;white-space:nowrap;color:var(--text-secondary);}
@@ -152,39 +154,44 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
   .ms-bars{position:relative;flex:none;display:flex;height:22px;padding:0 2px;overflow:hidden;}
   .ms-bars i{display:block;height:100%;background:var(--text-tertiary);}
   .ms-bars .ms-laser{position:absolute;top:0;bottom:0;left:0;width:1.5px;background:var(--accent);opacity:0;}
-  .ms-on .ms-laser{animation:ms-laser 2.6s cubic-bezier(.45,0,.55,1) infinite;}
+  .ms-on .ms-laser{animation:ms-laser 1.8s cubic-bezier(.45,0,.55,1) infinite;}
   @keyframes ms-laser{0%{opacity:0;left:0;}6%{opacity:1;}40%{opacity:1;left:calc(100% - 1.5px);}48%,100%{opacity:0;left:calc(100% - 1.5px);}}
 
-  /* Identifying the catalog number: a box traces a Z over the back cover, along
-     the top, down the diagonal and along the bottom into the catalog number,
-     which then shows beside it. */
+  /* Reading the catalog number: a box frames the whole back cover, then closes in
+     on the catalog number and locks onto it, overshooting a little as a camera's
+     focus box does, and the number shows beside the cover as it locks on. */
   .ms-backrow{display:flex;align-items:center;gap:14px;}
   .ms-back{position:relative;flex:none;width:34px;height:38px;border-radius:3px;background:#2c3440;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);padding:5px 5px 0;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;}
   .ms-tl{display:block;height:2px;width:80%;border-radius:1px;background:rgba(255,255,255,.3);}
   .ms-tl:nth-child(2){width:65%;}
   .ms-tl:nth-child(4){width:55%;}
   .ms-cat{position:absolute;right:4px;bottom:4px;width:12px;height:3px;border-radius:1px;background:rgba(255,255,255,.55);}
-  .ms-focus{position:absolute;left:4px;top:4px;width:16px;height:9px;border:1.5px solid var(--accent);border-radius:2px;box-sizing:border-box;}
-  .ms-on .ms-focus{animation:ms-find 2.6s ease-in-out infinite;}
-  @keyframes ms-find{0%{transform:translate(0,0);}14%{transform:translate(11px,0);}32%{transform:translate(0,21px);}46%,100%{transform:translate(11px,21px);}}
+  .ms-focus{position:absolute;left:15px;top:25px;width:16px;height:9px;border:1.5px solid var(--accent);border-radius:2px;box-sizing:border-box;}
+  .ms-on .ms-focus{animation:ms-find 1.8s cubic-bezier(.65,0,.35,1) infinite;}
+  @keyframes ms-find{0%{opacity:0;transform:translate(-17px,-27px);width:40px;height:44px;}12%{opacity:1;transform:translate(-17px,-27px);width:40px;height:44px;}36%{transform:translate(1px,1px);width:14px;height:7px;}44%,100%{opacity:1;transform:none;width:16px;height:9px;}}
   .ms-zoom{font-weight:500;font-size:15px;color:var(--text-primary);opacity:0;}
-  .ms-on .ms-zoom{animation:ms-zoom 2.6s var(--ms-out) infinite;}
-  @keyframes ms-zoom{0%,50%{opacity:0;transform:scale(.92);}62%,100%{opacity:1;transform:none;}}
+  .ms-on .ms-zoom{animation:ms-zoom 1.8s var(--ms-out) infinite;}
+  @keyframes ms-zoom{0%,36%{opacity:0;transform:scale(.92);}44%,100%{opacity:1;transform:none;}}
 
-  /* Looking up: each source pings, then answers. */
-  .ms-srcrow{display:flex;flex-direction:column;align-items:flex-start;gap:4px;}
-  .ms-src{display:flex;align-items:center;gap:7px;height:24px;padding:0 10px 0 9px;border:1px solid var(--hairline);border-radius:999px;font-size:12px;color:var(--text-secondary);white-space:nowrap;}
-  .ms-src em{font-style:normal;color:var(--accent);font-size:11px;max-width:0;overflow:hidden;opacity:0;}
-  .ms-ping{position:relative;width:6px;height:6px;border-radius:50%;background:var(--accent);}
+  /* Matching the release: the two sources side by side, each turning on in turn,
+     its dot lighting pink with one ping as its name brightens. */
+  .ms-srcrow{display:flex;align-items:center;gap:6px;}
+  .ms-src{display:flex;align-items:center;gap:9px;height:32px;padding:0 14px 0 13px;border:1px solid var(--hairline);border-radius:999px;font-size:14px;color:var(--text-tertiary);white-space:nowrap;}
+  /* Windows under 393px wide draw the chips smaller, so both fit. */
+  @media(max-width:392px){.ms-src{gap:8px;height:28px;padding:0 12px 0 11px;font-size:13px;}}
+  .ms-ping{position:relative;width:8px;height:8px;border-radius:50%;background:var(--hairline);}
   .ms-ping::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid var(--accent);opacity:0;}
-  .ms-on .ms-ping::after{animation:ms-ping 1s ease-out var(--d) infinite;}
+  .ms-on .ms-src{animation:ms-src-on .3s ease-out var(--d) both;}
+  .ms-on .ms-ping{animation:ms-dot-on .3s ease-out var(--d) both;}
+  .ms-on .ms-ping::after{animation:ms-ping .8s ease-out var(--d);}
+  @keyframes ms-src-on{to{color:var(--text-secondary);}}
+  @keyframes ms-dot-on{to{background:var(--accent);}}
   @keyframes ms-ping{0%{transform:scale(1);opacity:.9;}100%{transform:scale(3.2);opacity:0;}}
-  .ms-on .ms-src em{animation:ms-answer 2.8s var(--ms-out) var(--d) infinite;}
-  @keyframes ms-answer{0%,38%{max-width:0;opacity:0;}55%,100%{max-width:90px;opacity:1;}}
 
-  /* The album's card shows under the folder once bae has found the album, then
-     its releases; bae picks one, the card closes around the album, and a line
-     joins the folder to it. */
+  /* Once the lookup has answered and the folder has closed, the album's card
+     shows under the folder with the album's releases, the rows following the
+     card in; bae ticks one, the rows fold away as the card closes around the
+     album, and a line joins the folder to it: one change at a time. */
   .ms-link{flex:none;width:1px;height:14px;background:var(--hairline);transform:scaleY(0);transform-origin:top;transition:transform .55s var(--ms-out) .35s;}
   .match-scene.ms-done .ms-link{transform:none;}
   .ms-card{position:relative;width:calc(100% - 16px);box-sizing:border-box;flex:none;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);padding:12px;opacity:0;transform:translateY(6px);transition:opacity .45s ease-out .2s,transform .6s var(--ms-out) .2s;}
@@ -197,27 +204,29 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
   .ms-ht .ms-more{max-height:0;overflow:hidden;opacity:0;font-size:12px;color:var(--text-tertiary);white-space:nowrap;text-overflow:ellipsis;transition:max-height .7s var(--ms-out),opacity .45s ease-out .15s;}
   .ms-ht .ms-more + .ms-more{transition-delay:0s,.25s;}
   .match-scene.ms-done .ms-ht .ms-more{max-height:18px;opacity:1;}
-  .ms-rows{margin-top:8px;transition:margin .55s cubic-bezier(.65,0,.35,1);}
+  .ms-rows{margin-top:8px;}
   .ms-pr{position:relative;display:flex;align-items:center;gap:9px;height:32px;margin:0 -6px;padding:0 10px;border-radius:9px;font-size:13px;color:var(--text-secondary);overflow:hidden;box-sizing:border-box;opacity:0;transform:translateY(4px);transition:color .35s,opacity .45s ease-out,transform .6s var(--ms-out),height .55s cubic-bezier(.65,0,.35,1);}
-  .ms-pr + .ms-pr{transition-delay:0s,.09s,.09s,0s;}
+  .ms-pr{transition-delay:0s,.35s,.35s,0s;}
+  .ms-pr + .ms-pr{transition-delay:0s,.44s,.44s,0s;}
   .ms-pr > *{position:relative;}
   .ms-pr .ms-lab{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .ms-pr::before{content:"";position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--accent) 16%,transparent);opacity:0;transition:opacity .35s;}
-  .ms-tick{flex:none;color:var(--accent);opacity:0;transform:scale(.6);transition:opacity .25s ease-out .1s,transform .45s var(--ms-pop) .1s;}
-  .match-scene.ms-rowson .ms-pr{opacity:1;transform:none;}
+  .ms-pr::before{content:"";position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--accent) 16%,transparent);opacity:0;transition:opacity .2s;}
+  .ms-tick{flex:none;color:var(--accent);opacity:0;transform:scale(.6);transition:opacity .2s ease-out,transform .35s var(--ms-pop);}
+  .match-scene.ms-group .ms-pr{opacity:1;transform:none;}
   .match-scene.ms-chosen .ms-pr.ms-c{color:var(--text-primary);}
   .match-scene.ms-chosen .ms-pr.ms-c::before,.match-scene.ms-chosen .ms-pr.ms-c .ms-tick{opacity:1;transform:none;}
-  .match-scene.ms-chosen .ms-pr:not(.ms-c){height:0;opacity:0;}
-  .match-scene.ms-done .ms-rows{margin-top:0;}
-  .match-scene.ms-done .ms-pr.ms-c{height:0;opacity:0;}
+  .match-scene.ms-done .ms-rows{margin-top:0;transition:margin .55s cubic-bezier(.65,0,.35,1);}
+  .match-scene.ms-done .ms-pr{height:0;opacity:0;transition-delay:0s;}
   /* Narrow windows show the label's shorter name. */
   .match-scene .ms-short{display:none;}
   @media(max-width:860px){.match-scene .ms-long{display:none;}.match-scene .ms-short{display:inline;}}
-  /* Once the card has closed around the album, light runs once along its edge,
-     left to right, the way a new thing's edge catches the light. */
-  .ms-card::after{content:"";position:absolute;inset:-1px;border-radius:15px;padding:1px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent) no-repeat;background-size:35% 100%;background-position:-60% 0;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;}
-  .match-scene.ms-shine .ms-card::after{animation:ms-edge 1.1s cubic-bezier(.45,0,.2,1);}
-  @keyframes ms-edge{0%{opacity:1;background-position:-60% 0;}85%{opacity:1;}100%{opacity:0;background-position:160% 0;}}
+  /* Once the card has closed around the album, it swells a little as its border
+     lights up with a soft glow, then settles back, as the details scene's card
+     does. */
+  .match-scene.ms-shine .ms-card{animation:ms-confirm 1.1s cubic-bezier(.2,.8,.25,1);}
+  @keyframes ms-confirm{
+    25%{transform:scale(1.015);border-color:color-mix(in srgb,var(--accent) 55%,var(--hairline));box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent),0 0 24px color-mix(in srgb,var(--accent) 18%,transparent);}
+  }
 </style>
 
 <script>
@@ -240,66 +249,49 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
   }
 
   function run(root: HTMLElement) {
-    const steps = JSON.parse(root.querySelector('[data-match-steps]')!.textContent!) as string[];
-    const texts = root.querySelector<HTMLElement>('.ms-cap-texts')!;
     const views = Array.from(root.querySelectorAll<HTMLElement>('.ms-v'));
-    const states = ['ms-stacked', 'ms-open', 'ms-group', 'ms-rowson', 'ms-chosen', 'ms-done', 'ms-shine'];
+    const states = ['ms-stacked', 'ms-open', 'ms-closed', 'ms-group', 'ms-chosen', 'ms-done', 'ms-shine'];
     const timers: number[] = [];
 
-    // Shows a step's name: the old name rises and fades out as the new one rises
-    // from below.
-    function caption(label: string) {
-      texts.querySelectorAll('span').forEach((old) => {
-        old.classList.add('ms-gone');
-        setTimeout(() => old.remove(), 300);
-      });
-      const next = document.createElement('span');
-      next.textContent = label;
-      next.className = 'ms-enter';
-      texts.appendChild(next);
-      void next.offsetHeight;
-      next.classList.remove('ms-enter');
-    }
-
-    // Shows step i's moment, or none for -1, and starts its ID or digits resolving.
+    // Shows step i's name and moment, or none for -1, and starts its ID or digits
+    // resolving.
     function show(i: number) {
       views.forEach((v, j) => v.classList.toggle('ms-on', j === i));
       const target = views[i]?.querySelector<HTMLElement>('.ms-scramble');
-      if (target) timers.push(window.setTimeout(() => scramble(target, 1100), Number(target.dataset.delay ?? 0)));
+      if (target) timers.push(window.setTimeout(() => scramble(target, Number(target.dataset.ms ?? 1100)), Number(target.dataset.delay ?? 0)));
     }
 
     playScene(root, {
       still() {
-        root.classList.add('ms-stacked', 'ms-open', 'ms-group', 'ms-rowson', 'ms-chosen', 'ms-done');
+        root.classList.add('ms-stacked', 'ms-open', 'ms-closed', 'ms-group', 'ms-chosen', 'ms-done');
       },
       reset() {
         timers.splice(0).forEach(clearTimeout);
         root.classList.remove(...states);
-        texts.replaceChildren();
         show(-1);
       },
       async play(step) {
-        // Each step takes its own time, a little different on each play.
-        const times = [1500, 2400, 1900, 1800, 1700];
+        // Each step takes its own time, a little different on each play. The
+        // lookup lasts until both sources have turned on, about 0.8s in.
+        const times = [1500, 2400, 1100, 1100, 1300];
         await step(vary(700));
         root.classList.add('ms-stacked');
         await step(vary(1300));
         root.classList.add('ms-open');
         await step(vary(450));
-        for (let i = 0; i < steps.length; i++) {
-          caption(steps[i]);
+        for (let i = 0; i < views.length; i++) {
           show(i);
-          // bae has found the album once it has the Disc ID, and its releases once
-          // it looks them up.
-          if (i === 2) root.classList.add('ms-group');
-          if (i === 4) root.classList.add('ms-rowson');
           await step(vary(times[i]));
         }
-        root.classList.add('ms-chosen');
-        await step(vary(1000));
         show(-1);
-        root.classList.add('ms-done');
+        root.classList.add('ms-closed');
+        await step(vary(500));
+        root.classList.add('ms-group');
         await step(vary(900));
+        root.classList.add('ms-chosen');
+        await step(vary(350));
+        root.classList.add('ms-done');
+        await step(vary(700));
         root.classList.add('ms-shine');
       },
     });

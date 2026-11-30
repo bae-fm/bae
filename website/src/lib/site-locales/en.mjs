@@ -57,10 +57,10 @@ export default {
   ],
   matchScene: {
     readingTags: 'Reading tags',
-    computingDiscId: 'Computing Disc ID',
+    calculatingDiscId: 'Calculating Disc ID',
     extractingBarcode: 'Extracting barcode',
-    identifyingCatalogNumber: 'Identifying catalog number',
-    lookingUp: 'Looking up',
+    readingCatalogNumber: 'Reading catalog number',
+    matchingRelease: 'Matching release',
   },
   engineEyebrow: 'Native',
   engineTitle: ['Native apps on', 'every platform'],
