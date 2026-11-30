@@ -327,8 +327,12 @@ its columns out for the width it has once the pane stops, as soon as the pane
 starts to move. Every card moves and resizes to its final place on the pane's
 own animation, and the album the person last scrolled to the top keeps its place
 on screen, so that after the pane opens and closes, the grid shows the same
-albums in the same places as before. When the person resizes the window, the
-grid changes its columns as the width crosses each column's threshold.
+albums in the same places as before. When the pane stops, the grid scrolls to
+the place of the album it keeps on top in the new columns, in the same frame in
+which its rows take their places. When the grid finds no place for that album,
+it logs a warning that names its slot and leaves the scroll where it is. When
+the person resizes the window, the grid changes its columns as the width
+crosses each column's threshold.
 
 **Names order in the device's language.** Every list that sorts by a name
 (album titles and artists in the grid, the artist and composer lists, a

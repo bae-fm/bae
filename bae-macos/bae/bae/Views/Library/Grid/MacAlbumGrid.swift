@@ -826,16 +826,22 @@ extension MacAlbumGrid {
     }
 
     /// The rows take their places and the scroll moves to keep the anchor
-    /// where it is, in the same frame, so nothing moves on screen: by the
-    /// motion's shift, unless core moved the album on top during the move.
+    /// where it is, in the same frame, so nothing moves on screen. An anchor
+    /// with no place in the rows leaves the scroll where it is.
     private func endPaneMotion(_ motion: AlbumGridPaneMotion) {
         guard paneMotion == motion else { return }
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { paneMotion = nil }
-        scrollWhenResized(
-            to: viewport.anchorOffset ?? viewport.scroll.offset + motion.shift
-        )
+        guard let anchor = viewport.anchor else { return }
+        if let offset = viewport.anchorOffset {
+            scrollWhenResized(to: offset)
+        }
+        else {
+            albumGridLogger.warning(
+                "No place for the slot on top, \(String(describing: anchor.slot)), as the cards' move with the side pane ends; the scroll stays where it is"
+            )
+        }
     }
 
     /// Scrolls to content offset `offset` in the layout that gives the
