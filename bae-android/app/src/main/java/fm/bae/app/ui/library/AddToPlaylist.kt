@@ -16,6 +16,7 @@ import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.ListPageState
+import fm.bae.app.data.PageError
 import fm.bae.app.data.PlaylistListingStore
 import fm.bae.app.factsLine
 import fm.bae.app.ui.appearance.SymbolIcons
@@ -27,6 +28,8 @@ import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.retryAction
+import uniffi.bae_bridge.BridgePlaylistListing
+import uniffi.bae_bridge.BridgePlaylistSummary
 
 /**
  * Adding a track to a playlist from a track's menu: whether the menu offers it, and the track whose
@@ -72,15 +75,20 @@ internal fun TrackPlaylistAddShown(
 ) {
     val trackId = add.trackId ?: return
     var creating by remember(trackId) { mutableStateOf(false) }
+    val playlists = session.browserPages.playlists
     AndroidSheet(onDismiss = add::dismiss, heading = AndroidSheetHeading(stringResource(R.string.playlist_add_title))) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            AndroidRow(
-                title = stringResource(R.string.playlist_new_row),
-                action = true,
-                leadingIcon = SymbolIcons.Add,
-                onClick = { creating = true },
+            PlaylistAddRows(
+                listing = playlists.listing,
+                loadError = (playlists.state as? ListPageState.Failed)?.error,
+                onNew = { creating = true },
+                onAdd = { playlist ->
+                    session.messages.perform("add track $trackId to playlist ${playlist.id}") {
+                        session.appHandle.appendPlaylistEntry(playlist.id, trackId)
+                    }
+                    add.dismiss()
+                },
             )
-            PlaylistTargets(session, add, trackId)
         }
     }
     if (creating) {
@@ -94,19 +102,24 @@ internal fun TrackPlaylistAddShown(
 }
 
 /**
- * Shows the playlists that [add]'s track can go into once the listing query returns them. Until then, it shows the
- * query's error or a spinner.
+ * The sheet's rows, also drawn by the shot of the open sheet: New playlist…, then the playlists a track can go
+ * into once the playlists read returns them ([listing]). Until then, the read's error ([loadError]) with Retry,
+ * or a spinner.
  */
 @Composable
-private fun PlaylistTargets(
-    session: OpenLibrary,
-    add: TrackPlaylistAdd,
-    trackId: String,
+internal fun PlaylistAddRows(
+    listing: BridgePlaylistListing?,
+    loadError: PageError?,
+    onNew: () -> Unit,
+    onAdd: (BridgePlaylistSummary) -> Unit,
 ) {
     val context = LocalContext.current
-    val playlists = session.browserPages.playlists
-    val listing = playlists.listing
-    val loadError = (playlists.state as? ListPageState.Failed)?.error
+    AndroidRow(
+        title = stringResource(R.string.playlist_new_row),
+        action = true,
+        leadingIcon = SymbolIcons.Add,
+        onClick = onNew,
+    )
     when {
         listing != null -> {
             listing.addTargets.forEach { playlist ->
@@ -120,12 +133,7 @@ private fun PlaylistTargets(
                             ),
                         ),
                     playlistCover = playlist.cover,
-                    onClick = {
-                        session.messages.perform("add track $trackId to playlist ${playlist.id}") {
-                            session.appHandle.appendPlaylistEntry(playlist.id, trackId)
-                        }
-                        add.dismiss()
-                    },
+                    onClick = { onAdd(playlist) },
                 )
             }
         }

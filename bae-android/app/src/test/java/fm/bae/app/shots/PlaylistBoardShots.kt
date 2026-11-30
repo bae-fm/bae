@@ -5,10 +5,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.AndroidMenuItemStyle
+import fm.bae.app.ui.components.AndroidSheetHeading
+import fm.bae.app.ui.components.TrackMenuItems
 import fm.bae.app.ui.library.AndroidDetailScreen
+import fm.bae.app.ui.library.PlaylistAddRows
 import fm.bae.app.ui.library.PlaylistContent
 import fm.bae.app.ui.library.PlaylistEntryActions
 import fm.bae.app.ui.library.PlaylistOptionsMenu
@@ -97,6 +103,37 @@ class PlaylistBoardShots : BaeBoardShot() {
             }
         }
 
+    /** An entry's menu open over the page: Play next, Add to queue, Add to playlist… and, on the person's own, Remove. */
+    @Test
+    fun androidPlaylistsTrackMenu() =
+        shot("android.playlists.track-menu") {
+            ScreenScene {
+                Box {
+                    Page()
+                    OpenMenu(top = TRACK_MENU_TOP, end = ThemeSpace.related) {
+                        AndroidMenuItemStyle { TrackMenuItems(actions.menu(entries[2], yours = true), close = {}) }
+                    }
+                }
+            }
+        }
+
+    /** The Add to playlist sheet over an album's page, with New playlist… over the person's playlists. */
+    @Test
+    fun androidPlaylistsAddToPlaylist() =
+        shot("android.playlists.add-to-playlist") {
+            SheetScene(
+                heading = AndroidSheetHeading(stringResource(R.string.playlist_add_title)),
+                behind = { AlbumPage(boardAlbum()) },
+            ) {
+                PlaylistAddRows(
+                    listing = BridgeFixtures.playlistListing(boardPlaylists),
+                    loadError = null,
+                    onNew = {},
+                    onAdd = {},
+                )
+            }
+        }
+
     /** The confirmation bae shows before it deletes a playlist. */
     @Test
     fun androidPlaylistsDelete() =
@@ -104,3 +141,6 @@ class PlaylistBoardShots : BaeBoardShot() {
             InPlaceDialogScene(behind = { Page() }) { deletePlaylistParts("Late night", onConfirm = {}, onDismiss = {}) }
         }
 }
+
+/** Where the board draws an entry's open menu, from the top of the screen. */
+private val TRACK_MENU_TOP = 462.dp

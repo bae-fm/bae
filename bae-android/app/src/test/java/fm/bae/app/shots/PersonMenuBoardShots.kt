@@ -168,13 +168,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
                         backLabel = stringResource(R.string.back_to_library),
                     ) {
                         PlaylistRows(
-                            playlists =
-                                listOf(
-                                    playlist("late-night", "Late night", BridgeSharing.HOUSEHOLD, 12uL, LATE_NIGHT_COVERS),
-                                    playlist("kitchen-radio", "Kitchen radio", BridgeSharing.HOUSEHOLD, 40uL, KITCHEN_RADIO_COVERS),
-                                    playlist("running", "Running", BridgeSharing.PRIVATE, 18uL, listOf("Small Hours", "Northbound")),
-                                    playlist("for-ana", "For Ana", BridgeSharing.PRIVATE, 9uL, listOf("Glass Harbor", "Salt and Cedar")),
-                                ),
+                            playlists = boardPlaylists,
                             listState = rememberLazyListState(),
                             onSelectPlaylist = {},
                             newPlaylistButton = {
@@ -187,23 +181,6 @@ class PersonMenuBoardShots : BaeBoardShot() {
                 }
             }
         }
-
-    private fun playlist(
-        id: String,
-        name: String,
-        sharing: BridgeSharing,
-        tracks: ULong,
-        covers: List<String>,
-    ) = BridgeFixtures.playlistSummary(id = id, name = name, sharing = sharing).copy(
-        // The board draws four covers as a grid and fewer as the first one alone.
-        cover =
-            if (covers.size == 4) {
-                BridgePlaylistCover.Grid(covers = covers.map { PreviewData.imageRef(it) })
-            } else {
-                BridgePlaylistCover.Single(PreviewData.imageRef(covers.first()))
-            },
-        trackCount = BridgeFixtures.playlistSummary().trackCount.copy(count = tracks),
-    )
 
     @Composable
     private fun HistoryScene(
@@ -261,8 +238,3 @@ internal fun BoardLibraryPerson(state: LibraryBrowserState) {
 }
 
 private val MENU_TOP = 52.dp
-
-/** The covers the boards draw for the playlists list's first two playlists. */
-private val LATE_NIGHT_COVERS = listOf("Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns")
-
-private val KITCHEN_RADIO_COVERS = listOf("Copper Sky", "Winter Kitchen", "Glass Harbor", "Field Recordings")
