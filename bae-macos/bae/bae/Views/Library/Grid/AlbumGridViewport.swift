@@ -281,12 +281,6 @@ final class AlbumGridViewport {
         asked = offset
     }
 
-    /// Whether the grid's last scroll asked for `offset`, and the scroll
-    /// view has not reported reaching it or another scroll since.
-    func asks(for offset: CGFloat) -> Bool {
-        asked.map { abs($0 - offset) < 0.5 } ?? false
-    }
-
     /// Takes the revealed track's row as a layout placed it, with where that
     /// layout had the scroll. Returns whether this brings the grid to the
     /// revealed album: the layout has the scroll at the album's offset,
