@@ -1,5 +1,5 @@
 # IosNotice
 
-A notice in a screen: the tone's glyph (`tone`: neutral, info, success, warning, danger), its `title`, a `subtitle` saying what to do, and its buttons under the words, plain buttons in the accent (`action`, with `secondary` before it). `quiet` drops the fill, and `dismiss` adds the × that closes it. `layout: 'centered'` centres a notice that stands for a whole view that failed, its primary a tinted button. `stage` draws it in the stage's text colours, on the gallery's dark backdrop.
+A notice in a screen: the tone's glyph (`tone`: neutral, info, success, warning, danger), its `title`, a `subtitle` saying what to do, and its buttons under the words, plain buttons in the accent (`action`, with `secondary` before it). `quiet` drops the fill, and `dismiss` adds the × that closes it. `compact` with `layout: 'centered'` takes only the height of its words and buttons, for the notice under a list whose tail failed to load. `layout: 'centered'` centres a notice that stands for a whole view that failed, its primary a tinted button. `stage` draws it in the stage's text colours, on the gallery's dark backdrop.
 
 **In the code:** iOS: none yet.
