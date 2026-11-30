@@ -806,26 +806,29 @@ extension MacAlbumGrid {
             viewport.anchorTopSlot()
             followAnchor()
         }
-        let shift =
-            viewport.anchor
-            .flatMap { anchor in
-                let rows = AlbumGridRows(
+        var shift: CGFloat = 0
+        if let anchor = viewport.anchor {
+            if let index = layout.index(of: anchor.slot),
+                let target = AlbumGridRows(
                     layout: layout,
                     metrics: metrics,
                     heights: rowHeights,
                     showsArtists: showsArtists(at:)
+                )?
+                .offset(
+                    ofSlot: index,
+                    delta: anchor.delta,
+                    visibleHeight: viewport.scroll.visibleHeight
                 )
-                return layout.index(of: anchor.slot)
-                    .flatMap { index in
-                        rows?
-                            .offset(
-                                ofSlot: index,
-                                delta: anchor.delta,
-                                visibleHeight: viewport.scroll.visibleHeight
-                            )
-                    }
+            {
+                shift = target - offset
             }
-            .map { $0 - offset } ?? 0
+            else {
+                albumGridLogger.warning(
+                    "No place for the slot on top, \(String(describing: anchor.slot)), in the columns of width \(width); the cards move without keeping it on top"
+                )
+            }
+        }
         let motion = AlbumGridPaneMotion(
             number: (paneMotion?.number ?? 0) + 1,
             shift: shift
