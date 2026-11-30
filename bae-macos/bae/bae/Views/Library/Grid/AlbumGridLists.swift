@@ -36,6 +36,12 @@ struct AlbumGridCard: Equatable {
     let sectionId: String?
 }
 
+/// The library's next list, while the grid draws the list before it.
+struct AlbumGridListChange {
+    let drawn: AlbumGridSource
+    let next: AlbumGridSource
+}
+
 /// Where a list that replaces the drawn one opens: at the position of the
 /// card the grid keeps on top, or else of the open album's card, or else of
 /// the drawn list's first row on screen.
@@ -75,10 +81,11 @@ final class AlbumGridLists {
         }
     }
 
-    /// `source`, while the grid draws another list in its place.
-    func incoming(_ source: AlbumGridSource) -> AlbumGridSource? {
+    /// The change to `source`, while the grid draws another list in its
+    /// place.
+    func change(to source: AlbumGridSource) -> AlbumGridListChange? {
         guard let drawn, drawn.list !== source.list else { return nil }
-        return source
+        return AlbumGridListChange(drawn: drawn, next: source)
     }
 
     /// Keeps the card that `shows` names on top, or none.
@@ -92,12 +99,13 @@ final class AlbumGridLists {
         }
     }
 
-    /// Where `incoming` opens, once core has placed the kept card and
-    /// `open` in it; nil before then.
+    /// Where `change`'s next list opens, once core has placed the kept card
+    /// and `open` in it; nil before then.
     func opening(
-        of incoming: AlbumGridSource,
+        of change: AlbumGridListChange,
         open: AlbumGridCard?
     ) -> AlbumGridOpening? {
+        let incoming = change.next
         var position: UInt64?
         if let kept {
             guard let place = keptPlaces.answer(incoming.placeRequest(of: kept))
@@ -111,7 +119,7 @@ final class AlbumGridLists {
         }
         return AlbumGridOpening(
             epoch: incoming.list.loadEpoch,
-            position: position.map(Int.init) ?? drawn?.list.topPosition ?? 0
+            position: position.map(Int.init) ?? change.drawn.list.topPosition
         )
     }
 
@@ -122,12 +130,15 @@ final class AlbumGridLists {
         await incoming.list.waitForAnswers()
     }
 
-    /// Draws `incoming` in place of the drawn list, with `viewport`'s anchor
-    /// on the kept card's place in it, so that the card stays where it is on
-    /// screen. An anchor on the open album's detail stays, and the detail
-    /// stands under the open card's place in `incoming`.
-    func draw(_ incoming: AlbumGridSource, in viewport: AlbumGridViewport) {
-        guard incoming.list !== drawn?.list else { return }
+    /// Draws `change`'s next list in place of the drawn list, with
+    /// `viewport`'s anchor on the kept card's place in it, so that the card
+    /// stays where it is on screen. An anchor on the open album's detail
+    /// stays, and the detail stands under the open card's place in the next
+    /// list. Nothing changes once the grid draws another list than the one
+    /// `change` replaces.
+    func draw(_ change: AlbumGridListChange, in viewport: AlbumGridViewport) {
+        guard drawn?.list === change.drawn.list else { return }
+        let incoming = change.next
         drawn = incoming
         switch viewport.anchor?.shows {
         case .album(let albumId, _, _):

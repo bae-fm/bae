@@ -20,21 +20,21 @@ struct AlbumGridListSwitch: ViewModifier {
     /// The grid's screen, which sizes the next list's window.
     let screen: AlbumGridScreen
 
-    private var incoming: AlbumGridSource? { lists.incoming(source) }
+    private var change: AlbumGridListChange? { lists.change(to: source) }
 
     private var opening: AlbumGridOpening? {
-        incoming.flatMap { lists.opening(of: $0, open: open) }
+        change.flatMap { lists.opening(of: $0, open: open) }
     }
 
     func body(content: Content) -> some View {
         content
             .onAppear { lists.start(source) }
             .task(id: opening) {
-                guard let incoming, let opening else { return }
-                screen.fit(incoming.list)
-                await lists.open(incoming, at: opening)
+                guard let change, let opening else { return }
+                screen.fit(change.next.list)
+                await lists.open(change.next, at: opening)
                 guard !Task.isCancelled else { return }
-                lists.draw(incoming, in: viewport)
+                lists.draw(change, in: viewport)
             }
             .task(id: placeRequest(of: lists.kept)) {
                 await follow(lists.kept, in: lists.keptPlaces)
@@ -45,8 +45,8 @@ struct AlbumGridListSwitch: ViewModifier {
     }
 
     private func placeRequest(of card: AlbumGridCard?) -> AlbumPlaceRequest? {
-        guard let incoming, let card else { return nil }
-        return incoming.placeRequest(of: card)
+        guard let change, let card else { return nil }
+        return change.next.placeRequest(of: card)
     }
 
     /// Follows where core places `card` in the next list. When core cannot
@@ -54,12 +54,12 @@ struct AlbumGridListSwitch: ViewModifier {
     private func follow(_ card: AlbumGridCard?, in places: AlbumGridPlaces)
         async
     {
-        guard let incoming, let request = placeRequest(of: card) else {
+        guard let change, let request = placeRequest(of: card) else {
             return
         }
         await places.follow(request, in: library) { error in
             uiStore.showError(error)
-            lists.draw(incoming, in: viewport)
+            lists.draw(change, in: viewport)
         }
     }
 }
