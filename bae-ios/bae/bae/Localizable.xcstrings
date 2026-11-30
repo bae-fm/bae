@@ -19161,7 +19161,7 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unesite ključ koji može koristiti S3 pohranu ove knjižnice."
+            "value" : "Unesite ključ koji može koristiti S3 pohranu ove fonoteke."
           }
         },
         "hu" : {
@@ -34822,7 +34822,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "列印此復原碼，或將其儲存到密碼管理器。如果你遺失了所有裝置，它能讓你找回資料庫。"
+            "value" : "列印此還原碼，或將其儲存到密碼管理器。如果你遺失了所有裝置，它能讓你找回資料庫。"
           }
         }
       }
@@ -52988,7 +52988,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你還需要 S3 存取密鑰和私密密鑰。"
+            "value" : "你還需要 S3 存取金鑰和秘密存取金鑰。"
           }
         }
       }
