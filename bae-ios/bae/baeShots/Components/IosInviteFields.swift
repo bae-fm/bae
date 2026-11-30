@@ -19,18 +19,17 @@ extension ShotScene {
         usesOwnKey: Bool = false
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
-            ShotStage(
-                focusing: IosInviteFields(
-                    storage: storage,
-                    email: .constant(storage == .s3 ? "" : "dan@example.com"),
-                    keyId: .constant("AKIAEXAMPLEKEY"),
-                    secret: .constant("abcdefghijklmnop"),
-                    usesOwnKey: .constant(usesOwnKey),
-                    role: .constant(.member),
-                    lifetime: .constant(.sevenDays)
-                ),
-                isReady: { true }
+            let fields = IosInviteFields(
+                storage: storage,
+                email: .constant(storage == .s3 ? "" : "dan@example.com"),
+                keyId: .constant("AKIAEXAMPLEKEY"),
+                secret: .constant("abcdefghijklmnop"),
+                usesOwnKey: .constant(usesOwnKey),
+                role: .constant(.member),
+                lifetime: .constant(.sevenDays)
             )
+            // This device's key has no field to hold the caret.
+            return usesOwnKey ? ShotStage(fields) : ShotStage(focusing: fields)
         }
     }
 }
