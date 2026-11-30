@@ -14,8 +14,8 @@
       h(IosList, null,
         removing
           ? h(IosRow, { title: 'Home music', subtitle: 'Leaving the library…' }, h(IosSpinner))
-          : h(IosRow, { title: 'Home music', button: true }, h(IosMoreMenu, props.menu ? { open: true, items: props.menu } : null)),
-        h(IosRow, { title: 'Odile’s records', button: true, off: removing }, h(IosMoreMenu, { off: removing })),
+          : h(IosRow, { title: 'Home music', button: true }, h(IosMoreMenu, { label: 'Options for Home music', open: !!props.menu, items: props.menu })),
+        h(IosRow, { title: 'Odile’s records', button: true, off: removing }, h(IosMoreMenu, { label: 'Options for Odile’s records', off: removing })),
         s === 'damaged-join' ? h(IosRow, { title: 'Unfinished join that cannot be read', subtitle: '3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81' }, h(IosButton, { kind: 'plain' }, 'Discard…')) : null,
         s === 'unreadable' ? h(IosRow, { title: 'Library that cannot be read', subtitle: '6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14' }, h(IosButton, { kind: 'plain' }, 'Remove…')) : null,
         h(IosRow, { title: 'Add library', action: true, icon: 'add', off: removing })));

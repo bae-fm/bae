@@ -192,9 +192,9 @@
       h('span', { className: 'bae-i-menu-words' }, props.children),
       props.icon ? h('span', { className: 'bae-i-menu-icon' }, iosGlyph(props.icon, 'icon-medium')) : null);
   }
-  // A row's ellipsis button in the accent, and its menu under it when `open`: `items` as words joined by commas, `-` for a divider. `off` dims it while none of its actions can run.
+  // A row's ellipsis button in the accent, and its menu under it when `open`: `items` as words joined by commas, `-` for a divider. `off` dims it while none of its actions can run. VoiceOver names it More, or `label` where several show at once, such as Options for Home music on each row of a list.
   function IosMoreMenu(props) {
-    var btn = h('button', { type: 'button', className: 'bae-i-more', 'aria-label': 'More', 'aria-haspopup': 'menu', disabled: !!props.off }, iosGlyph('ellipsis', 'icon-large'));
+    var btn = h('button', { type: 'button', className: 'bae-i-more', 'aria-label': props.label || 'More', 'aria-haspopup': 'menu', disabled: !!props.off }, iosGlyph('ellipsis', 'icon-large'));
     if (!props.open) return btn;
     return h('span', { className: 'bae-i-moremenu' }, btn, h(IosMenu, { top: 36, right: 0 }, list(props.items).map(function (t, i) {
       return t === '-' ? h(IosMenuItem, { key: i, divider: true }) : h(IosMenuItem, { key: i }, t);
