@@ -5826,14 +5826,6 @@
    "x": 492,
    "y": 12556
   },
-  "ios.settings.restore-code.printed.dc.html": {
-   "h": 792,
-   "page": "sync",
-   "title": "Restore code: printed",
-   "w": 612,
-   "x": 2524,
-   "y": 12556
-  },
   "ios.settings.add-device.dc.html": {
    "h": 874,
    "page": "sync",
@@ -9148,7 +9140,6 @@
   "ios.settings.devices.cut-off-other.dc.html",
   "ios.settings.devices.cut-off-running.dc.html",
   "ios.settings.devices.cut-off.dc.html",
-  "ios.settings.restore-code.printed.dc.html",
   "ios.settings.sync.code-shown.dc.html",
   "ios.settings.sync.dropbox.dc.html",
   "ios.settings.sync.every-state.dc.html",
