@@ -193,13 +193,16 @@ enum MotionCheck {
         }
     }
 
-    /// The grid shows what it showed before the pane opened: the same
-    /// offset, and every card at the same place.
+    /// The grid shows what it showed before the pane opened: every card at
+    /// the same place, or, with no card in view, the same offset. Rows above
+    /// the view that load while the pane moves can take another height,
+    /// such as grouped cards that show no artist line, so with cards in view
+    /// the offset can differ while nothing on screen does.
     static func returned(_ rest: MotionFrame, to before: MotionFrame)
         -> [String]
     {
         var found: [String] = []
-        if abs(rest.offset - before.offset) > 0.5 {
+        if before.cards.isEmpty, abs(rest.offset - before.offset) > 0.5 {
             found.append(
                 "offset \(points(rest.offset)) after the close, not \(points(before.offset))"
             )
