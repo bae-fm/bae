@@ -121,16 +121,19 @@ class PlaylistBoardShots : BaeBoardShot() {
     @Test
     fun androidPlaylistsAddToPlaylist() =
         shot("android.playlists.add-to-playlist") {
-            SheetScene(
-                heading = AndroidSheetHeading(stringResource(R.string.playlist_add_title)),
-                behind = { AlbumPage(boardAlbum()) },
-            ) {
-                PlaylistAddRows(
-                    listing = { BridgeFixtures.playlistListing(boardPlaylists) },
-                    loadError = { null },
-                    onNew = {},
-                    onAdd = {},
-                )
+            // The sheet's rows draw the playlists' covers, so the scene provides them as the page behind does.
+            Covers {
+                SheetScene(
+                    heading = AndroidSheetHeading(stringResource(R.string.playlist_add_title)),
+                    behind = { AlbumPage(boardAlbum()) },
+                ) {
+                    PlaylistAddRows(
+                        listing = { BridgeFixtures.playlistListing(boardPlaylists) },
+                        loadError = { null },
+                        onNew = {},
+                        onAdd = {},
+                    )
+                }
             }
         }
 
