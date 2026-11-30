@@ -29,7 +29,6 @@
 .bae-a-qrscan-cancel { padding-top: var(--space-edge); }
 /* The Details page: the title and artist, then the sections, in 16dp from the screen's edges. */
 .bae-a-reldet { display: flex; flex-direction: column; gap: var(--space-section); padding: 0 var(--space-edge) var(--space-section); }
-.bae-a-reldet > .bae-cr { gap: var(--space-section); }
 .bae-a-reldet-title { margin: 0; font: var(--type-android-hero-weight) var(--type-android-hero-size)/var(--type-android-hero-line-height) var(--font-android); letter-spacing: -0.5px; }
 .bae-a-reldet-artist { margin-top: calc(-1 * var(--space-related)); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 .bae-a-trackcred { padding: 0 var(--space-section); }

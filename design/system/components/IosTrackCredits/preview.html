@@ -20,8 +20,8 @@
   function sheet(props) { return h('div', { style: { position: 'relative', height: 640, width: 402 } }, h(B.IosTrackCredits, Object.assign({ title: 'Low Tide Hours', position: 4, height: 560 }, props))); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Work, musicians and production', sheet({ works: 'Low Tide Suite: I. Ebb|Ada Lindqvist', musicians: 'Juno Vale|Piano; Tomas Reye|Double bass; Northlight String Quartet|Strings', production: 'Ines Varga|Producer; Pell Marsh|Engineer; Pell Marsh|Mixer; Leo Brandt|Mastering' })),
-    W('No work', sheet({ musicians: 'Juno Vale|Piano', production: 'Ines Varga|Producer' })),
-    W('A link under the pointer', sheet({ works: 'Low Tide Suite: I. Ebb|Ada Lindqvist', musicians: 'Juno Vale|Piano', hover: 'Ada Lindqvist' }))));
+    W('No work', sheet({ musicians: 'Juno Vale|Piano; Tomas Reye|Double bass; Northlight String Quartet|Strings', production: 'Ines Varga|Producer; Pell Marsh|Engineer; Pell Marsh|Mixer; Leo Brandt|Mastering' })),
+    W('A link under the pointer', sheet({ works: 'Low Tide Suite: I. Ebb|Ada Lindqvist', musicians: 'Juno Vale|Piano; Tomas Reye|Double bass; Northlight String Quartet|Strings', production: 'Ines Varga|Producer; Pell Marsh|Engineer; Pell Marsh|Mixer; Leo Brandt|Mastering', hover: 'Ada Lindqvist' }))));
 </script>
 </body>
 </html>
