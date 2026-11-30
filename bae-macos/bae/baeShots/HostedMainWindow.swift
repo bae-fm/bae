@@ -143,8 +143,14 @@ struct HostedMainWindow {
     /// Groups the grid by artist, as the person's Group by artist does, and
     /// waits until the grid stands on the grouped rows.
     func groupByArtist() async throws {
+        let height = scrollView?.documentView?.frame.height
         session.setGroupAlbumsByArtist(true)
         try await Wait.until { regrouped(true) }
+        // The grid keeps drawing the flat list until it can draw the
+        // grouped one, whose headings make its content taller.
+        try await Wait.until {
+            scrollView?.documentView?.frame.height != height
+        }
         try await settle()
     }
 
