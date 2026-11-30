@@ -56,7 +56,7 @@
     return h('div', { className: 'bae-a-castrow' }, h(Glyph, { name: icon, size: 'large', className: cx('bae-a-castrow-icon', props.active ? 'bae-accent' : 'bae-muted') }),
       h('span', { className: 'bae-a-castrow-text' }, h('span', { className: 'bae-a-castrow-name' }, props.name), props.waiting ? h('span', { className: 'bae-a-castrow-kind' }, props.waiting) : h('span', { className: props.active ? 'bae-a-castrow-state' : 'bae-a-castrow-kind' }, props.active ? 'Playing' : CAST_KIND[props.kind || 'cast'])),
       props.waiting ? h(AndroidSpinner, { size: 20 }) : null,
-      props.menu ? h(AndroidMoreMenu, { open: props.menuOpen, items: props.active ? 'Details…,Disconnect' : 'Details…' }) : props.active ? h(AndroidButton, { kind: 'text' }, 'Disconnect') : null);
+      props.menu ? h(AndroidMoreMenu, { label: 'Options for ' + props.name, open: props.menuOpen, items: props.active ? 'Details…,Disconnect' : 'Details…' }) : props.active ? h(AndroidButton, { kind: 'text' }, 'Disconnect') : null);
   }
   function AndroidCheckbox(props) {
     return h('div', { className: 'bae-a-checkrow', role: 'checkbox', 'aria-checked': !!props.on }, h('span', { className: cx('bae-a-checkbox', props.on && 'bae-a-checkbox-on') }, props.on ? h(Glyph, { name: 'check', size: 'small' }) : null), h('span', null, props.label));
