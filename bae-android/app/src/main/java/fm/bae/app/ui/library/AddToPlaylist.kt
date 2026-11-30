@@ -79,8 +79,8 @@ internal fun TrackPlaylistAddShown(
     AndroidSheet(onDismiss = add::dismiss, heading = AndroidSheetHeading(stringResource(R.string.playlist_add_title))) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             PlaylistAddRows(
-                listing = playlists.listing,
-                loadError = (playlists.state as? ListPageState.Failed)?.error,
+                listing = { playlists.listing },
+                loadError = { (playlists.state as? ListPageState.Failed)?.error },
                 onNew = { creating = true },
                 onAdd = { playlist ->
                     session.messages.perform("add track $trackId to playlist ${playlist.id}") {
@@ -104,12 +104,12 @@ internal fun TrackPlaylistAddShown(
 /**
  * The sheet's rows, also drawn by the shot of the open sheet: New playlist…, then the playlists a track can go
  * into once the playlists read returns them ([listing]). Until then, the read's error ([loadError]) with Retry,
- * or a spinner.
+ * or a spinner. The rows read both, so a new answer redraws them and not the sheet.
  */
 @Composable
 internal fun PlaylistAddRows(
-    listing: BridgePlaylistListing?,
-    loadError: PageError?,
+    listing: () -> BridgePlaylistListing?,
+    loadError: () -> PageError?,
     onNew: () -> Unit,
     onAdd: (BridgePlaylistSummary) -> Unit,
 ) {
@@ -120,6 +120,8 @@ internal fun PlaylistAddRows(
         leadingIcon = SymbolIcons.Add,
         onClick = onNew,
     )
+    val listing = listing()
+    val loadError = loadError()
     when {
         listing != null -> {
             listing.addTargets.forEach { playlist ->

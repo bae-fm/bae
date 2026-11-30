@@ -126,8 +126,8 @@ class PlaylistBoardShots : BaeBoardShot() {
                 behind = { AlbumPage(boardAlbum()) },
             ) {
                 PlaylistAddRows(
-                    listing = BridgeFixtures.playlistListing(boardPlaylists),
-                    loadError = null,
+                    listing = { BridgeFixtures.playlistListing(boardPlaylists) },
+                    loadError = { null },
                     onNew = {},
                     onAdd = {},
                 )
