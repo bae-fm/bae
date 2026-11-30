@@ -33,9 +33,6 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
     }
 }
 
-/// Whether an album's detail still reads what it shows: it has neither what
-/// it shows nor a failure to show. The grid keeps the detail's row closed
-/// until then, so the row opens once, at its full height.
 extension Animation {
     /// The spring an album's detail opens and closes on, which the rows
     /// below it move on.
@@ -45,6 +42,9 @@ extension Animation {
     )
 }
 
+/// Whether an album's detail still reads what it shows: it has neither what
+/// it shows nor a failure to show. The grid keeps the detail's row closed
+/// until then, so the row opens once, at its full height.
 struct AlbumExpansionReadingKey: PreferenceKey {
     static let defaultValue = false
 
