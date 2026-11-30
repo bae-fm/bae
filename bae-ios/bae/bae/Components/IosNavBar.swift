@@ -81,6 +81,7 @@ struct IosNavBar<Trailing: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(backLabel ?? back)
+                .accessibilitySortPriority(2)
             }
             Spacer(minLength: 0)
             HStack(spacing: ThemeSpace.group) { trailing }
@@ -95,11 +96,16 @@ struct IosNavBar<Trailing: View>: View {
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilitySortPriority(1)
                     .containerRelativeFrame(.horizontal) { width, _ in
                         width * Self.titleShare
                     }
             }
         }
+        // VoiceOver reads the bar leading to trailing, as the boards do: the
+        // actions' 44-point frames start above the back button's and the
+        // title's boxes, so their tops alone would put the actions first.
+        .accessibilityElement(children: .contain)
     }
 }
 
