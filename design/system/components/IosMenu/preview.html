@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Menus" height=420 -->
+<!-- @dsCard section="iOS" group="Menus" height=560 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosMenu</title></head>
@@ -11,7 +11,7 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Items', h('div', { style: { position: 'relative', height: 240 } }, h(B.IosMenu, { top: 16 }, h(B.IosMenuItem, { icon: 'copy' }, 'Copy invite'), h(B.IosMenuItem, { icon: 'export' }, 'Share invite'), h(B.IosMenuItem, { divider: true }), h(B.IosMenuItem, { icon: 'close' }, 'Remove from this iPhone')))),
-    W('Behind', h('div', { style: { position: 'relative', height: 120 } }, h(B.IosMenu, { top: 16, behind: true }, h(B.IosMenuItem, { opens: true }, 'Rate'), h(B.IosMenuItem, null, 'Unpin'))))));
+    W('Behind', h('div', { style: { position: 'relative', height: 240 } }, h(B.IosMenu, { top: 16, behind: true }, h(B.IosMenuItem, { icon: 'copy' }, 'Copy invite'), h(B.IosMenuItem, { icon: 'export' }, 'Share invite'), h(B.IosMenuItem, { divider: true }), h(B.IosMenuItem, { icon: 'close' }, 'Remove from this iPhone'))))));
 </script>
 </body>
 </html>
