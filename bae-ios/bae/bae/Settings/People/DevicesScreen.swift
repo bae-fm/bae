@@ -17,14 +17,13 @@ struct DevicesScreen: View {
     private var removal: DeviceRemoval
     @State
     private var pairing = AddDevicePairing()
-    /// Whether the sheet is to open as the screen first shows.
-    @State
-    private var opensSheet: Bool
+    /// Whether the screen opens with Add a device open.
+    private let adding: Bool
 
     init(back: Text, adding: Bool) {
         self.back = back
+        self.adding = adding
         _removal = State(initialValue: DeviceRemoval())
-        _opensSheet = State(initialValue: adding)
     }
 
     #if DEBUG
@@ -32,20 +31,15 @@ struct DevicesScreen: View {
     /// The screen with `removal` at the step a board shows.
     init(back: Text, removal: DeviceRemoval) {
         self.back = back
+        self.adding = false
         _removal = State(initialValue: removal)
-        _opensSheet = State(initialValue: false)
     }
     #endif
 
     var body: some View {
         IosScreen(Text("Your devices"), back: back) {
             ScrollView {
-                if membership.people == nil, let error = membership.error {
-                    SettingsReadFailure(error: error, retry: membership.retry)
-                }
-                else {
-                    MembershipFailure()
-                }
+                MembershipFailure()
                 if let own = membership.people?.own?.membership {
                     IosSection {
                         IosList {
@@ -64,10 +58,8 @@ struct DevicesScreen: View {
         }
         .overlay { DeviceRemovalAlerts(removal: removal) }
         .addDeviceSheet(pairing)
-        .onAppear {
-            guard opensSheet else { return }
-            opensSheet = false
-            pairing.open(sync: sync, store: membership)
+        .task {
+            if adding { pairing.open(sync: sync, store: membership) }
         }
     }
 }

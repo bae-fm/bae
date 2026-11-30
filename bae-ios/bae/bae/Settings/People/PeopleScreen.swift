@@ -33,12 +33,7 @@ struct PeopleScreen: View {
     var body: some View {
         IosScreen(Text("People and devices"), back: back) {
             ScrollView {
-                if membership.people == nil, let error = membership.error {
-                    SettingsReadFailure(error: error, retry: membership.retry)
-                }
-                else {
-                    MembershipFailure()
-                }
+                MembershipFailure()
                 if let people = membership.people {
                     AdminChangesList(place: .people, followed: false)
                     YouSection(people: people) { sheet = .name($0) }
@@ -99,7 +94,8 @@ private enum PeopleSheet: Identifiable {
     }
 }
 
-/// Why the last membership read failed, above the lists.
+/// Why the last membership read failed: in place of the lists, with Retry,
+/// while no people have been read, and otherwise a notice above the lists.
 struct MembershipFailure: View {
     @Environment(MembershipStore.self)
     private var membership
@@ -107,7 +103,10 @@ struct MembershipFailure: View {
     private var messages
 
     var body: some View {
-        if let error = membership.error {
+        if membership.people == nil, let error = membership.error {
+            SettingsReadFailure(error: error, retry: membership.retry)
+        }
+        else if let error = membership.error {
             IosNotice(
                 Text(verbatim: error.line),
                 tone: .danger,
