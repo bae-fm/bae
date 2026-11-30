@@ -48,6 +48,17 @@ final class AlbumPageTests: XCTestCase {
     }
 
     @MainActor
+    func testVoiceOverReadsTheBackButtonBeforeAlbumOptions() throws {
+        let app = try launchApp(library: library)
+        openAlbum(app, "Low Tide Hours", by: "Mara Quill")
+        // The query lists the buttons in VoiceOver's reading order.
+        let labels = app.buttons.allElementsBoundByIndex.map(\.label)
+        let back = try XCTUnwrap(labels.firstIndex(of: "Albums"), "\(labels)")
+        let options = try XCTUnwrap(labels.firstIndex(of: "Album options"), "\(labels)")
+        XCTAssertLessThan(back, options, "\(labels)")
+    }
+
+    @MainActor
     func testDeleteAlbumAsksThenReturnsToTheGridWithoutIt() throws {
         let app = try launchApp(library: library)
         openAlbum(app, "Low Tide Hours", by: "Mara Quill")
