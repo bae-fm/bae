@@ -63,7 +63,7 @@
             h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'More' }, iosGlyph('ellipsis', 'icon-large')),
             h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'Your menu' }, h(Avatar, { name: props.avatar || 'Ana', image: props.avatarImage, size: 32 })))),
         collapsed ? null : title,
-        collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'search' }, iosGlyph('search', 'icon-medium'), h('span', null, 'Search albums, tracks, composers, and works'))),
+        collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'searchbox', 'aria-label': 'Search albums, tracks, composers, and works' }, iosGlyph('search', 'icon-medium'), h('span', { 'aria-hidden': true }, 'Search albums, tracks, composers, and works'))),
       h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content),
       h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, casting: props.casting, error: props.barError, behind: split.modal }),
       h('div', { className: 'bae-i-home', 'aria-hidden': true }),
