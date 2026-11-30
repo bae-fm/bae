@@ -56,6 +56,7 @@ extension ShotScene {
                 image: cover("The Slow Orchards"),
                 firstPosition: 0,
                 albumCount: 3,
+                artistLinePositions: [],
                 countLine: BridgeCountLabel(
                     key: "core.library.album_count",
                     count: 3
@@ -67,6 +68,7 @@ extension ShotScene {
                 image: cover("Tomas Brell"),
                 firstPosition: 3,
                 albumCount: 1,
+                artistLinePositions: [],
                 countLine: BridgeCountLabel(
                     key: "core.library.album_count",
                     count: 1

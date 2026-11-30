@@ -720,6 +720,46 @@ async fn a_grouped_row_names_the_albums_other_credits() {
         .all(|(row, _key)| { row.display_artist_line.as_ref() == Some(&row.album.artist_line) }));
 }
 
+/// Each group says which of its albums' cards show an artist line: those whose
+/// credits name another artist, at the positions of their rows, under every
+/// order of the group's albums.
+#[tokio::test]
+async fn a_section_names_the_positions_of_the_cards_with_an_artist_line() {
+    let (db, _dir) = grouped_library().await;
+    test_records(&db)
+        .credit_album_for_test(&grouped_album(0), &[ARTIST_A, ARTIST_B])
+        .await
+        .unwrap();
+    for sort in [
+        Vec::new(),
+        vec![AlbumSortCriterion {
+            field: AlbumSortField::Title,
+            direction: SortDirection::Descending,
+        }],
+        vec![AlbumSortCriterion {
+            field: AlbumSortField::Artist,
+            direction: SortDirection::Descending,
+        }],
+    ] {
+        let rows = unkeyed(window_under(&db, &sort, true, top(20)).await);
+        let sections = sections_under(&db, &sort).await;
+        for section in &sections {
+            let start = section.first_position as usize;
+            let end = start + section.album_count as usize;
+            let expected: Vec<u64> = (start..end)
+                .filter(|&position| rows[position].display_artist_line.is_some())
+                .map(|position| position as u64)
+                .collect();
+            assert_eq!(section.artist_line_positions, expected, "{sort:?} {}", section.id);
+        }
+        assert_eq!(
+            sections.iter().map(|section| section.artist_line_positions.len()).sum::<usize>(),
+            2,
+            "the one album credited to two artists shows a line in each group"
+        );
+    }
+}
+
 /// An artist's group carries the artist's picture, and follows it as it
 /// changes; an artist without one carries none.
 #[tokio::test]

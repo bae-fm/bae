@@ -62,6 +62,7 @@ enum BoardLibrary {
             image: BoardArtwork.ref(artist, type: .artist),
             firstPosition: UInt64(first),
             albumCount: UInt64(albums),
+            artistLinePositions: [],
             countLine: albumCount(albums)
         )
     }

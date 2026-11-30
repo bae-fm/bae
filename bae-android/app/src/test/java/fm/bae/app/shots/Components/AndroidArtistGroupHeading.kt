@@ -42,5 +42,6 @@ private val section =
         PreviewData.imageRef("Mara Quill"),
         0uL,
         12uL,
+        emptyList(),
         BridgeCountLabel("core.library.album_count", 12uL),
     )

@@ -11,6 +11,10 @@ pub struct BridgeLibraryBrowseSection {
     pub first_position: u64,
     /// How many albums the artist has: all of them, never a page of them.
     pub album_count: u64,
+    /// The grid's positions, in order, of the artist's albums whose cards
+    /// show an artist line: the albums whose credits name another artist
+    /// than this one. The group's other albums show none.
+    pub artist_line_positions: Vec<u64>,
     /// The line under the artist's name in the group's heading: how many
     /// albums the artist has.
     pub count_line: crate::types::BridgeCountLabel,
@@ -32,6 +36,7 @@ impl BridgeLibraryBrowseSection {
             image: section.image.map(crate::types::BridgeImageRef::from_core),
             first_position: section.first_position,
             album_count: section.album_count,
+            artist_line_positions: section.artist_line_positions,
             count_line,
         }
     }

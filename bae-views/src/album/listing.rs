@@ -93,28 +93,73 @@ fn flat_counts_of(row: FlatAlbumCountsRow) -> AlbumCounts {
     }
 }
 
-// The sections of the grid grouped by artist with the artists ascending: each
-// artist in the grouped order with its name, where its albums start in the
-// grid's rows, how many there are and the version of its picture.
+// For each artist of the grid grouped by artist under the sorts `first` to
+// `fourth`, the grid's positions, as a JSON array in order, of its albums that
+// credit another artist too: the cards that show an artist line. The albums
+// an artist's group lists are the albums with a link to it, and each link is
+// one of the album's shown credits, so an album names another artist beside it
+// exactly when it has another link. An artist with no such album has no row.
+coven::fragment!(
+    ArtistLinePositions(first: String, second: String, third: String, fourth: String) {
+        positions: json<Vec<u64>>
+    },
+    r#"
+    SELECT numbered.section_id AS lines_artist_id,
+           json_group_array(numbered.position ORDER BY numbered.position) AS positions
+    FROM @crate::album::order_fragments::GroupedAlbumCards(
+             first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
+    WHERE (SELECT COUNT(*) FROM album_artist_link AS link
+           WHERE link.album_id = numbered.album_id) > 1
+    GROUP BY numbered.section_id
+"#
+);
+
+// The sections of the grid grouped by artist with the artists ascending, the
+// albums in each group ordered by the sorts `first` to `fourth`: each artist
+// in the grouped order with its name, where its albums start in the grid's
+// rows, how many there are, the positions of those whose cards show an artist
+// line and the version of its picture.
 coven::read!(
-    writer AscendingArtistSections { first_position: u64, image_version: Option<String> },
+    writer AscendingArtistSections(
+        first: String,
+        second: String,
+        third: String,
+        fourth: String
+    ) {
+        first_position: u64,
+        artist_line_positions: json<Vec<u64>>,
+        image_version: Option<String>
+    },
     r#"
     SELECT artist.artist_id, artist.name,
            SUM(artist.album_count) OVER (
                ORDER BY artist.sort_name_sort_key, artist.artist_id ROWS UNBOUNDED PRECEDING)
                - artist.album_count AS first_position,
            artist.album_count,
+           COALESCE(lines.positions, '[]') AS artist_line_positions,
            (SELECT image.version
             FROM @bae_records::records::files::ArtistImageVersion AS image
             WHERE image.id = artist.artist_id) AS image_version
     FROM artist_listing AS artist
+    LEFT JOIN @crate::album::listing::ArtistLinePositions(
+             first: :first, second: :second, third: :third, fourth: :fourth) AS lines
+           ON lines.lines_artist_id = artist.artist_id
     ORDER BY artist.sort_name_sort_key, artist.artist_id
 "#
 );
 
 // [`AscendingArtistSections`] with the artists descending.
 coven::read!(
-    writer DescendingArtistSections { first_position: u64, image_version: Option<String> },
+    writer DescendingArtistSections(
+        first: String,
+        second: String,
+        third: String,
+        fourth: String
+    ) {
+        first_position: u64,
+        artist_line_positions: json<Vec<u64>>,
+        image_version: Option<String>
+    },
     r#"
     SELECT artist.artist_id, artist.name,
            SUM(artist.album_count) OVER (
@@ -122,23 +167,28 @@ coven::read!(
                ROWS UNBOUNDED PRECEDING)
                - artist.album_count AS first_position,
            artist.album_count,
+           COALESCE(lines.positions, '[]') AS artist_line_positions,
            (SELECT image.version
             FROM @bae_records::records::files::ArtistImageVersion AS image
             WHERE image.id = artist.artist_id) AS image_version
     FROM artist_listing AS artist
+    LEFT JOIN @crate::album::listing::ArtistLinePositions(
+             first: :first, second: :second, third: :third, fourth: :fourth) AS lines
+           ON lines.lines_artist_id = artist.artist_id
     ORDER BY artist.sort_name_sort_key DESC, artist.artist_id DESC
 "#
 );
 
-/// The sections of the grid grouped by artist, the artists in `direction`,
-/// live.
+/// The sections of the grid grouped by artist under `order`, the artists in
+/// its direction, live.
 pub(crate) fn subscribe_album_sections(
     store: &bae_store::Store,
-    direction: SortDirection,
+    order: &AlbumOrder,
 ) -> coven::LiveQuery<Vec<crate::LibraryBrowseSection>, DbError> {
+    let [first, second, third, fourth] = order.codes();
     macro_rules! sections {
-        ($params:expr) => {
-            store.subscribe($params).process(|rows| {
+        ($params:ident) => {
+            store.subscribe($params { first, second, third, fourth }).process(|rows| {
                 rows.into_iter()
                     .map(|row| {
                         section(
@@ -146,6 +196,7 @@ pub(crate) fn subscribe_album_sections(
                             row.name,
                             row.first_position,
                             row.album_count,
+                            row.artist_line_positions,
                             row.image_version,
                         )
                     })
@@ -153,9 +204,10 @@ pub(crate) fn subscribe_album_sections(
             })
         };
     }
-    match direction {
-        SortDirection::Ascending => sections!(AscendingArtistSectionsParams {}),
-        SortDirection::Descending => sections!(DescendingArtistSectionsParams {}),
+    match order.lead {
+        AlbumLead::Grouped(SortDirection::Ascending) => sections!(AscendingArtistSectionsParams),
+        AlbumLead::Grouped(SortDirection::Descending) => sections!(DescendingArtistSectionsParams),
+        AlbumLead::Flat(_) => unreachable!("the artist sections are of the grouped grid's order"),
     }
 }
 
@@ -165,6 +217,7 @@ fn section(
     name: String,
     first_position: u64,
     album_count: i64,
+    artist_line_positions: Vec<u64>,
     image_version: Option<String>,
 ) -> Result<crate::LibraryBrowseSection, DbError> {
     Ok(crate::LibraryBrowseSection {
@@ -174,6 +227,7 @@ fn section(
         first_position,
         album_count: u64::try_from(album_count)
             .map_err(|_error| DbError::unreadable("an artist's album count", album_count))?,
+        artist_line_positions,
     })
 }
 

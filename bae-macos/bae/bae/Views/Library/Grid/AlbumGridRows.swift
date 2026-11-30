@@ -71,9 +71,9 @@ struct AlbumGridRowHeightProbes: View {
 ///
 /// A row is `columnCount` slots of the grid's layout: an artist heading's,
 /// the open album's detail's, or cards. A card row has its tallest card's
-/// height: a card with an artist line, or one whose row has not loaded and
-/// keeps a line for it, is taller than a card without one. The open album's
-/// row ends `ThemeSpace.edge` above its detail instead of a row gap above
+/// height: a card with an artist line is taller than a card without one,
+/// and core says which positions have one, so a row stands as tall before
+/// its albums load as after. The open album's row ends `ThemeSpace.edge` above its detail instead of a row gap above
 /// the next row. Rows are a row gap apart.
 struct AlbumGridRows {
     struct Row: Equatable {
@@ -95,13 +95,13 @@ struct AlbumGridRows {
 
     /// Nil until the grid has measured a card, with and without its artist
     /// line, and, grouped, a heading. `showsArtists` says whether the card
-    /// at a list position shows an artist line, nil while its row has not
+    /// at a list position shows an artist line, whether or not its row has
     /// loaded.
     init?(
         layout: AlbumGridLayout,
         metrics: AlbumGridMetrics,
         heights: AlbumGridRowHeights,
-        showsArtists: (Int) -> Bool?
+        showsArtists: (Int) -> Bool
     ) {
         guard let cardText = heights.cardText,
             let cardTextWithoutArtists = heights.cardTextWithoutArtists
@@ -126,10 +126,9 @@ struct AlbumGridRows {
             case .album, .placeholder, .filler, .sectionFiller:
                 let withArtists = slots.contains { index in
                     switch layout[index] {
-                    case .album(let position, _, _):
-                        showsArtists(position) ?? true
-                    case .placeholder:
-                        true
+                    case .album(let position, _, _),
+                        .placeholder(let position, _):
+                        showsArtists(position)
                     case .heading, .detail, .filler, .sectionFiller:
                         false
                     }

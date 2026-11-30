@@ -53,7 +53,18 @@ where Row.ID: Sendable {
 
     /// The artist headings of the album grid grouped by artist, from their own
     /// read.
-    public private(set) var sections: [BridgeLibraryBrowseSection] = []
+    public private(set) var sections: [BridgeLibraryBrowseSection] = [] {
+        didSet {
+            artistLinePositions = Set(
+                sections.lazy.flatMap(\.artistLinePositions).map(Int.init)
+            )
+        }
+    }
+
+    /// The positions of the album grid grouped by artist whose cards show an
+    /// artist line, which the headings' read says for every group at once,
+    /// loaded or not.
+    public private(set) var artistLinePositions: Set<Int> = []
 
     /// Whether the list reads artist headings: the album grid grouped by
     /// artist.

@@ -14,7 +14,6 @@ pub(crate) use listing::{
     album_key_at_on, album_page_read, album_window_of, album_window_read, albums_before_read,
     albums_in_order_on, subscribe_album_counts, subscribe_album_sections, unshown_albums_read,
 };
-use order::grouped_artist_direction;
 pub(crate) use order::AlbumOrder;
 
 mod card;
@@ -180,14 +179,13 @@ impl LibraryViews {
     }
 
     /// Follow the artist sections of the album grid grouped by artist under
-    /// `sort`: each artist's heading and where its albums start, read again
-    /// whenever what they read changes.
+    /// `sort`: each artist's heading, where its albums start and which of them
+    /// show an artist line, read again whenever what they read changes.
     pub fn subscribe_album_sections(
         &self,
         sort: &[AlbumSortCriterion],
     ) -> coven::LiveQuery<Vec<crate::LibraryBrowseSection>, bae_store::DbError> {
-        let direction = grouped_artist_direction(sort);
-        subscribe_album_sections(&self.store, direction)
+        subscribe_album_sections(&self.store, &AlbumOrder::new(sort, true))
     }
 
     /// Follow which of the albums `initial` names — the grid's

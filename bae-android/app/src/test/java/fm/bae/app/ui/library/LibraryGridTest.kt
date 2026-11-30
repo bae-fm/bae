@@ -89,6 +89,7 @@ class LibraryGridTest {
                             null,
                             0uL,
                             3uL,
+                            emptyList(),
                             BridgeCountLabel("core.library.album_count", 3uL),
                         ),
                     ),

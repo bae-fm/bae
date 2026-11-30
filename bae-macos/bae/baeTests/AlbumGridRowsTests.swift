@@ -19,13 +19,14 @@ struct AlbumGridRowsTests {
     private func layout(
         count: Int,
         open: Int? = nil,
-        sections: [BridgeLibraryBrowseSection] = []
+        sections: [BridgeLibraryBrowseSection] = [],
+        idAt: @escaping (Int) -> String? = { "a\($0)" }
     ) -> AlbumGridLayout {
         AlbumGridLayout(
             totalCount: count,
             sections: sections,
             columnCount: columns,
-            idAt: { "a\($0)" },
+            idAt: idAt,
             open: open.map {
                 AlbumGridOpenCard(albumId: "a\($0)", position: $0)
             }
@@ -36,7 +37,7 @@ struct AlbumGridRowsTests {
         _ layout: AlbumGridLayout,
         detail: CGFloat? = nil,
         heading: CGFloat? = nil,
-        showsArtists: @escaping (Int) -> Bool? = { _ in true }
+        showsArtists: @escaping (Int) -> Bool = { _ in true }
     ) throws -> AlbumGridRows {
         try #require(
             AlbumGridRows(
@@ -133,25 +134,34 @@ struct AlbumGridRowsTests {
     }
 
     @Test(
-        "a row of cards with no artist line is shorter, and any card with one, or not loaded, makes it taller"
+        "a row of cards with no artist line is shorter, and any card with one makes it taller"
     )
     func artistLineRows() throws {
-        // Row 0: no card shows artists. Row 1: one card does. Row 2: one
-        // card has not loaded.
-        let rows = try rows(layout(count: columns * 3)) { position in
-            switch position {
-            case columns + 1: true
-            case 2 * columns + 1: nil
-            default: false
-            }
+        // Row 0: no card shows artists. Row 1: one card does.
+        let rows = try rows(layout(count: columns * 2)) { position in
+            position == columns + 1
         }
         let short = metrics.cardWidth + cardTextWithoutArtists
-        #expect(rows.rows.map(\.height) == [short, card, card])
+        #expect(rows.rows.map(\.height) == [short, card])
         #expect(rows.rows[1].top == short + gap)
         #expect(
             rows.frame(ofSlot: 0, in: rows.rows[0], spansRow: false).height
                 == short
         )
+    }
+
+    @Test(
+        "a row of placeholders stands as tall as its cards will, by the positions that show an artist line"
+    )
+    func placeholderRows() throws {
+        let unread = layout(count: columns * 2) { _ in nil }
+        let shown = try rows(unread) { position in position == columns }
+        let short = metrics.cardWidth + cardTextWithoutArtists
+        #expect(shown.rows.map(\.height) == [short, card])
+        let loaded = try rows(layout(count: columns * 2)) { position in
+            position == columns
+        }
+        #expect(loaded.rows == shown.rows)
     }
 
     @Test("the row at an offset, the last past the end and the first above it")

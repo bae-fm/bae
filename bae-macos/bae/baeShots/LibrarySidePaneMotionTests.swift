@@ -12,8 +12,9 @@ import Testing
 /// accessibility tree, as the person sees them, so that the test reads no
 /// state of the grid's own.
 ///
-/// At each scroll place, with and without an open album, and right after
-/// the person groups by artist a grid they scrolled, for both the opening
+/// At each scroll place, with and without an open album, and in the grid
+/// grouped by artist, both once the person has scrolled the grouped grid and
+/// right after the person groups a grid they scrolled, for both the opening
 /// and the closing:
 /// - the scroll stays inside the content;
 /// - the album on top before the pane opens keeps its height on screen on
@@ -35,16 +36,31 @@ struct LibrarySidePaneMotionTests {
     nonisolated static let runAtMost: Duration = .seconds(8)
     nonisolated static let lastAlbum = HostedMainWindow.albumCount - 1
 
+    /// When the grid groups its albums by artist.
+    enum Grouping: Sendable, CustomStringConvertible {
+        case none
+        /// Before the person scrolls to the place.
+        case beforeScroll
+        /// Once the person has scrolled to the place: the new list leaves
+        /// the grid with no slot the person scrolled to.
+        case afterScroll
+
+        var description: String {
+            switch self {
+            case .none: ""
+            case .beforeScroll: "-grouped"
+            case .afterScroll: "-regrouped"
+            }
+        }
+    }
+
     struct Scene: Sendable, CustomTestStringConvertible {
         let place: HostedMainWindow.Place
         let open: Int?
-        /// Whether the person groups the grid by artist once they have
-        /// scrolled to the place: the new list leaves the grid with no slot
-        /// the person scrolled to.
-        var regrouped = false
+        var grouping = Grouping.none
 
         var name: String {
-            "\(place)-\(open == nil ? "none" : "open")\(regrouped ? "-regrouped" : "")"
+            "\(place)-\(open == nil ? "none" : "open")\(grouping)"
         }
         var testDescription: String { name }
     }
@@ -58,7 +74,10 @@ struct LibrarySidePaneMotionTests {
             ]
         }
         + [HostedMainWindow.Place.share(0.4), .beforeEnd(150)]
-        .map { Scene(place: $0, open: nil, regrouped: true) }
+        .flatMap { place in
+            [Grouping.beforeScroll, .afterScroll]
+                .map { Scene(place: place, open: nil, grouping: $0) }
+        }
 
     @Test("the cards move with the side pane", arguments: sweep)
     func toggle(scene: Scene) async throws {
@@ -69,8 +88,11 @@ struct LibrarySidePaneMotionTests {
             on: try display.visibleFrame()
         )
         defer { hosted.window.close() }
+        if scene.grouping == .beforeScroll {
+            try await hosted.groupByArtist()
+        }
         try await hosted.place(scene.place)
-        if scene.regrouped {
+        if scene.grouping == .afterScroll {
             try await hosted.groupByArtist()
         }
         let watch = try MotionWatch(hosted: hosted, on: display.screen())
