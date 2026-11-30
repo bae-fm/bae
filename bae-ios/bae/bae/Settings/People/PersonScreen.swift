@@ -1,0 +1,105 @@
+import BaeKit
+import SwiftUI
+
+/// A person's page, titled with their name: the role changes this iPhone
+/// asked for, their role, which an admin changes, removing them from the
+/// library, which asks first, the id of their S3 access key, and their
+/// devices with the removed ones in a closed list. The page closes once the
+/// person has left the library.
+struct PersonScreen: View {
+    let memberId: String
+    let back: Text
+
+    @Environment(MembershipStore.self)
+    private var membership
+    @Environment(\.dismiss)
+    private var dismiss
+
+    @State
+    private var isRemoving = false
+
+    /// The person as the read last answered for this page's member.
+    private var read: Shown<String, BridgePerson?>? {
+        membership.person.shown.flatMap { $0.key == memberId ? $0 : nil }
+    }
+
+    private var person: BridgePerson? { read?.value }
+
+    var body: some View {
+        IosScreen(title, back: back) {
+            ScrollView {
+                MembershipFailure()
+                if let person {
+                    PersonPage(person: person) { isRemoving = true }
+                }
+            }
+        }
+        .overlay {
+            if isRemoving, let person {
+                RemovePersonAlert(person: person, isPresented: $isRemoving)
+            }
+        }
+        // A person who left the library has no page.
+        .onChange(of: read != nil && person == nil) { _, left in
+            if left { dismiss() }
+        }
+    }
+
+    private var title: Text {
+        guard let person else { return Text("No name yet") }
+        return person.profile.map { Text(verbatim: $0.name) } ?? Text("No name yet")
+    }
+}
+
+private struct PersonPage: View {
+    let person: BridgePerson
+    let onRemove: () -> Void
+
+    @Environment(MembershipStore.self)
+    private var membership
+    @Environment(Sync.self)
+    private var sync
+    @Environment(SessionMessages.self)
+    private var messages
+
+    private var member: BridgeMember { person.membership }
+
+    var body: some View {
+        AdminChangesList(place: .person(member: member.id), followed: false)
+        IosSection(note: member.access?.keyLine.map { Text(verbatim: $0) }) {
+            IosList {
+                IosRow(Text("Role"), value: Text(verbatim: member.role.label)) {
+                    if membership.selfIsAdmin, !member.isSelf {
+                        roleButton
+                    }
+                }
+                if member.canRemove {
+                    IosRow(
+                        Text("Remove from library"),
+                        look: .destructive,
+                        press: .runs(onRemove)
+                    )
+                }
+            }
+        }
+        IosSection(Text("Devices")) {
+            IosList {
+                DeviceRows(member: member)
+            }
+        }
+        FormerDevices(member: member)
+    }
+
+    /// Makes an admin a member, or a member an admin.
+    private var roleButton: some View {
+        let next: BridgeMemberRole = member.role == .admin ? .member : .admin
+        return IosButton(
+            member.role == .admin ? Text("Make member") : Text("Make admin"),
+            kind: .plain
+        ) {
+            messages.perform("set member role") {
+                try await sync.setMemberRole(member.id, next)
+            }
+        }
+    }
+}

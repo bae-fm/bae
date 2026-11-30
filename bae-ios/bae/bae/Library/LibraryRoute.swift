@@ -14,6 +14,12 @@ enum LibraryRoute: Hashable {
     case settings
     case settingsPage(SettingsPage)
     case pinning
+    /// People and devices, with the Invite a person sheet open over it when
+    /// `inviting`.
+    case people(inviting: Bool)
+    case person(id: String)
+    case devices
+    case listeningHistory
 }
 
 extension LibraryRoute {
@@ -29,6 +35,18 @@ extension LibraryRoute {
         case .settingsPage(let page): page.title
         case .pinning: Text("Pinning")
         case .album, .artist, .composer, .work, .playlist: nil
+        // These screens' titles are too long for the back button, which says
+        // Back, as the boards draw it.
+        case .people, .person, .devices, .listeningHistory: nil
+        }
+    }
+
+    /// Whether this is a screen of People and devices, which read the
+    /// library's people while any of them is open.
+    var isPeopleScreen: Bool {
+        switch self {
+        case .people, .person, .devices, .listeningHistory: true
+        default: false
         }
     }
 }

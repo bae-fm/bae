@@ -1,0 +1,48 @@
+import BaeKit
+import SwiftUI
+
+/// Listening history: Off, Only me and Everyone as rows that choose, the
+/// chosen one checked, and under them who sees what the person plays. A tap
+/// writes the choice and checks it at once.
+struct ListeningHistoryScreen: View {
+    let back: Text
+
+    @Environment(MembershipStore.self)
+    private var membership
+    @Environment(Sync.self)
+    private var sync
+    @Environment(SessionMessages.self)
+    private var messages
+
+    /// The choice the person made, until its write returns.
+    @State
+    private var pending: BridgeHistorySharing?
+
+    var body: some View {
+        if let current = membership.selfProfile?.historySharing {
+            SettingsChoiceScreen(
+                title: Text("Listening history"),
+                back: back,
+                choices: [BridgeHistorySharing.off, .private, .household],
+                chosen: pending ?? current,
+                note: Text(
+                    "Who sees what you play, or Off to keep no record. A change applies to plays from now on; earlier plays keep who could see them."
+                ),
+                words: { $0.words },
+                choose: choose
+            )
+        }
+        else {
+            IosScreen(Text("Listening history"), back: back) {}
+        }
+    }
+
+    private func choose(_ sharing: BridgeHistorySharing) {
+        guard pending == nil else { return }
+        pending = sharing
+        messages.perform("set history sharing") {
+            defer { pending = nil }
+            try await sync.setHistorySharing(sharing)
+        }
+    }
+}

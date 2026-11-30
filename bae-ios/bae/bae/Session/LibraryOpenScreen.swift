@@ -25,6 +25,7 @@ struct LibraryOpenScreen: View {
                     }
             }
             .environment(\.openLibraryRoute, { path.append($0) })
+            .readsPeople(while: path)
             .castCodeSheet(shown: !playbackScreens.isFullPlayerOpen)
             .overlay {
                 if playbackScreens.isFullPlayerOpen {
@@ -59,6 +60,10 @@ struct LibraryOpenScreen: View {
         case .settings: SettingsScreen(back: back)
         case .settingsPage(let page): SettingsPageScreen(page: page, back: back)
         case .pinning: DownloadsScreen(back: back)
+        case .people(let inviting): PeopleScreen(back: back, inviting: inviting)
+        case .person(let id): PersonScreen(memberId: id, back: back)
+        case .devices: DevicesScreen(back: back)
+        case .listeningHistory: ListeningHistoryScreen(back: back)
         }
     }
 

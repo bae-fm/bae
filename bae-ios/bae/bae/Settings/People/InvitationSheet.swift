@@ -1,0 +1,108 @@
+import BaeKit
+import SwiftUI
+import os.log
+
+private let logger = Logger.bae("InvitationSheet")
+
+/// One of this device's open invites, shown: while sync shares the library
+/// with the address, a bar saying so, or what keeps it waiting; while this
+/// device is offline, that the code shows once it is online and the library
+/// is shared; then the code to scan or enter on their device. Cancel invite
+/// sits under it and asks first (`onCancelInvite`). While the sheet shows,
+/// this device syncs every few seconds, so the invite's request arrives soon
+/// after it is sent. The sheet closes when the invite ends.
+struct InvitationSheet: View {
+    let inviteId: String
+    let onCancelInvite: (BridgeInvite) -> Void
+
+    @Environment(MembershipStore.self)
+    private var membership
+    @Environment(SyncStatusStore.self)
+    private var syncStatus
+    @Environment(ConfigStore.self)
+    private var configStore
+    @Environment(BugReports.self)
+    private var bugReports
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(\.dismiss)
+    private var dismiss
+
+    /// The invite as its read last answered, once it has answered for this
+    /// sheet's invite.
+    private var read: Shown<String, BridgeInvite?>? {
+        membership.invite.shown.flatMap { $0.key == inviteId ? $0 : nil }
+    }
+
+    private var invite: BridgeInvite? { read?.value }
+
+    var body: some View {
+        IosSheet(Text("Invite"), end: .done) {
+            ScrollView {
+                if let invite, let storage = configStore.storage {
+                    IosInvite(stage: stage(invite, storage), onCancel: { onCancelInvite(invite) }) {
+                        keyNotes(invite)
+                    }
+                }
+            }
+        }
+        .presentationDetents([.large])
+        .overlay { JoinRequestAlertContainer() }
+        // An ended invite has nothing left to show: its read answers none.
+        .onChange(of: read != nil && invite == nil) { _, ended in
+            if ended { dismiss() }
+        }
+        // A library with an invite always has a location. One without is a
+        // bug: report it, and close the sheet instead of showing it empty.
+        .onChange(of: invite != nil && configStore.storage == nil) { _, missing in
+            guard missing else { return }
+            let detail = "a library with an open invite has no storage location"
+            logger.error("\(detail)")
+            bugReports.report(operation: "show an invite", detail: detail)
+            messages.show(
+                DisplayError(line: localizedCoreString("core.error.category.internal"))
+            )
+            dismiss()
+        }
+        .onAppear { membership.showInvite(inviteId) }
+        .onDisappear { membership.hideInvite() }
+        .task { await membership.holdInviteScreenSync() }
+    }
+
+    private func stage(_ invite: BridgeInvite, _ storage: BridgeStorageLocation) -> IosInviteStage {
+        switch invite.shown {
+        case .code(let code, _):
+            return .code(code)
+        case .granting:
+            if let held = invite.held {
+                return .held(
+                    why: Text(verbatim: localizedCoreString(held.reason.key)),
+                    detail: held.reason.detail
+                )
+            }
+            if syncStatus.offline {
+                return .waiting(
+                    message: Text(
+                        "The code shows here once this device is online and \(storage.displayName) has shared the library with \(invite.label)."
+                    )
+                )
+            }
+            return .sharing(message: Text("Sharing the library with \(invite.label)…"))
+        }
+    }
+
+    /// On S3, the invite's key id and the line saying to delete the key if
+    /// nobody uses the invite.
+    @ViewBuilder
+    private func keyNotes(_ invite: BridgeInvite) -> some View {
+        if let keyLine = invite.access.keyLine, let unusedLine = invite.access.unusedInviteLine {
+            Text(verbatim: keyLine)
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+                .textSelection(.enabled)
+            Text(verbatim: unusedLine)
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+        }
+    }
+}

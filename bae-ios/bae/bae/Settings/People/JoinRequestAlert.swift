@@ -1,0 +1,26 @@
+import BaeKit
+import SwiftUI
+
+/// A request to join: the person's name and the code their screen shows, to
+/// compare before approving. The alert offers no other way to close it, so
+/// the request waits until the admin decides.
+struct JoinRequestAlert: View {
+    let name: String
+    let confirmation: String
+    let onDecline: () -> Void
+    let onApprove: () -> Void
+
+    var body: some View {
+        IosAlert(
+            Text("\(name) wants to join"),
+            message: Text("Approve them if their screen shows this code:"),
+            isPresented: .constant(true),
+            buttons: [
+                IosAlertButton(Text("Decline"), action: onDecline),
+                IosAlertButton(Text("Approve"), preferred: true, action: onApprove),
+            ]
+        ) {
+            IosMatchCode(confirmation, dialog: true)
+        }
+    }
+}

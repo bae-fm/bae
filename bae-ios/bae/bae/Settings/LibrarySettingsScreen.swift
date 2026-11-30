@@ -60,7 +60,11 @@ struct LibrarySettingsScreen: View {
                             press: .opens { open(.sync) }
                         )
                         if hasStorage {
-                            IosRow(Text("People and devices"), value: peopleAndDevices)
+                            IosRow(
+                                Text("People and devices"),
+                                value: peopleAndDevices,
+                                press: .opens { open(.people(inviting: false)) }
+                            )
                         }
                     }
                 }

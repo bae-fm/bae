@@ -200,6 +200,9 @@ extension ShotScene {
         ShotScene(id: "ios.library.more-menu", taps: "More") {
             albumsScreen(albumsLibrary(BoardLibrary.albums))
         },
+        ShotScene(id: "ios.library.avatar-menu", taps: "Your menu") {
+            albumsScreen(albumsLibrary(BoardLibrary.albums))
+        },
         ShotScene(id: "ios.activity.sheet.moving", taps: "Activity") {
             activitySheet(
                 BridgeSyncActivity(

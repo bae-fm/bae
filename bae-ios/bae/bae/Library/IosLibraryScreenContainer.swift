@@ -131,7 +131,8 @@ private struct LibraryMoreMenu: View {
 
 /// The person's picture at the end of the library screen's bar, or their
 /// initials while they have none, which opens the person's menu: Add
-/// device, then Playlists and History, then Settings after a divider.
+/// device, then Invite someone for an admin, then Playlists and History,
+/// then Settings after a divider.
 /// Nothing until the library reads who they are.
 private struct PersonPictureContainer: View {
     let addDevice: AddDevicePairing
@@ -148,6 +149,11 @@ private struct PersonPictureContainer: View {
             IosPersonMenuButton(profile: profile) {
                 Button("Add device") {
                     addDevice.open(sync: sync, store: membership)
+                }
+                if membership.selfIsAdmin {
+                    Button("Invite someone") {
+                        open(.people(inviting: true))
+                    }
                 }
                 Divider()
                 Button("Playlists") {

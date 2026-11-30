@@ -1,0 +1,277 @@
+import BaeKit
+import SwiftUI
+
+@testable import baeViews
+
+extension ShotScene {
+    /// People and devices over the Library page (`ios.settings.people`): the
+    /// first page for an admin and a member, with an invite listed, waiting,
+    /// refused or joining; a person's page; Your devices; the name, invite
+    /// and request sheets and alerts; and Listening history.
+    static let peopleScenes: [ShotScene] = [
+        ShotScene(id: "ios.settings.people") {
+            peoplePage(invites: [BoardPeople.waiting("another@example.com")])
+        },
+        ShotScene(id: "ios.settings.people.picture") {
+            peoplePage(
+                ana: BoardPeople.ana(picture: true),
+                invites: [BoardPeople.waiting("another@example.com")]
+            )
+        },
+        ShotScene(id: "ios.settings.people.invite-listed") {
+            peoplePage(invites: [BoardPeople.waiting("dan@example.com")])
+        },
+        ShotScene(id: "ios.settings.people.invite-waiting") {
+            peoplePage(
+                invites: [BoardPeople.granting("dan@example.com")],
+                sync: BoardSettings.offline
+            )
+        },
+        ShotScene(id: "ios.settings.people.invite-failed") {
+            peoplePage(refusedInvites: [BoardPeople.refused])
+        },
+        ShotScene(id: "ios.settings.people.member") {
+            peoplePage(
+                ana: member(BoardPeople.ana()),
+                ben: BoardPeople.ben(role: .admin),
+                admin: false
+            )
+        },
+        ShotScene(id: "ios.settings.invite.joining") {
+            peoplePage(invites: [BoardPeople.joining])
+        },
+        ShotScene(id: "ios.settings.invite.request") {
+            peoplePage(invites: [BoardPeople.waiting("dan@example.com")]) { page in
+                AnyView(
+                    page.overlay {
+                        JoinRequestAlert(
+                            name: "Dan",
+                            confirmation: "412 778",
+                            onDecline: {},
+                            onApprove: {}
+                        )
+                    }
+                )
+            }
+        },
+        ShotScene(id: "ios.settings.invite.cancel") {
+            let invite = BoardPeople.waiting("dan@example.com")
+            return peoplePage(invites: [invite]) { page in
+                AnyView(
+                    page.overlay {
+                        CancelInviteAlert(invite: invite, isPresented: .constant(true)) {}
+                    }
+                )
+            }
+        },
+        ShotScene(id: "ios.settings.invite.dropbox") {
+            invitePage(BoardSync.dropbox, email: "dan@example.com")
+        },
+        ShotScene(id: "ios.settings.invite.onedrive") {
+            invitePage(BoardSync.oneDrive, email: "dan@example.com")
+        },
+        ShotScene(id: "ios.settings.invite.s3") {
+            invitePage(BoardSync.s3, keyId: "AKIAEXAMPLEKEY", secret: "abcdefghijklmnop")
+        },
+        ShotScene(id: "ios.settings.invite.s3-own-key") {
+            invitePage(BoardSync.s3, usesOwnKey: true)
+        },
+        ShotScene(id: "ios.settings.invite.sharing") {
+            invitationPage(BoardPeople.granting("dan@example.com"))
+        },
+        ShotScene(id: "ios.settings.invite.no-code-yet") {
+            invitationPage(BoardPeople.granting("dan@example.com"), sync: BoardSettings.offline)
+        },
+        ShotScene(id: "ios.settings.invite.code") {
+            invitationPage(BoardPeople.waiting("dan@example.com"))
+        },
+        ShotScene(id: "ios.settings.your-name.editing") {
+            namePage(typed: "Annie")
+        },
+        ShotScene(id: "ios.settings.your-name.blank") {
+            namePage(typed: "")
+        },
+        ShotScene(id: "ios.settings.your-name.save-failed") {
+            namePage(
+                typed: "Annie",
+                failure: DisplayError(line: "Could not save the name.", detail: "write failed")
+            )
+        },
+        ShotScene(id: "ios.settings.your-name.saved") {
+            peoplePage(ana: BoardPeople.ana(name: "Annie"))
+        },
+        ShotScene(id: "ios.settings.listening-history.choosing") {
+            historyPage(.private)
+        },
+        ShotScene(id: "ios.settings.listening-history.changed") {
+            peoplePage(ana: BoardPeople.ana(sharing: .household))
+        },
+        ShotScene(id: "ios.settings.person") {
+            personPage(BoardPeople.ben())
+        },
+        ShotScene(id: "ios.settings.person.admin") {
+            personPage(BoardPeople.ben(role: .admin))
+        },
+        ShotScene(id: "ios.settings.person.s3") {
+            personPage(BoardPeople.ben(keyId: "AKIA4EXAMPLEBEN"))
+        },
+        ShotScene(id: "ios.settings.person.make-admin-waiting") {
+            personPage(BoardPeople.ben(), changes: makeAdmin(.waiting))
+        },
+        ShotScene(id: "ios.settings.person.make-admin-done") {
+            personPage(BoardPeople.ben(role: .admin), changes: makeAdmin(.done))
+        },
+        ShotScene(id: "ios.settings.devices") {
+            let shot = peopleLibrary(ana: BoardPeople.ana(removedDevices: true))
+            return shot.stage(DevicesScreen(back: Text("Back")))
+        },
+    ]
+
+    /// `person` as a member of the library, who is not an admin.
+    private static func member(_ person: BridgePerson) -> BridgePerson {
+        var member = person
+        member.membership.role = .member
+        return member
+    }
+
+    /// The library of the People boards: Ana and Ben, `invites` and
+    /// `refusedInvites` open, the library synced at `sync` and kept in
+    /// `storage`, and the changes of this device.
+    private static func peopleLibrary(
+        ana: BridgePerson = BoardPeople.ana(),
+        ben: BridgePerson = BoardPeople.ben(),
+        admin: Bool = true,
+        invites: [BridgeInvite] = [],
+        refusedInvites: [BridgeRefusedInvite] = [],
+        sync: BridgeSyncStatusSnapshot = BoardSettings.synced,
+        storage: BridgeStorageLocation = BoardSync.dropbox,
+        changes: [BridgeAdminChangePlace: [BridgeAdminChange]] = [:]
+    ) -> ShotLibrary {
+        let shot = ShotLibrary()
+        shot.membership = MembershipStore.stub(
+            people: BoardPeople.people(ana: ana, ben: ben),
+            selfIsAdmin: admin,
+            invites: invites,
+            refusedInvites: refusedInvites,
+            adminChanges: changes
+        )
+        var config = BoardConfig.homeMusic
+        config.storage = storage
+        shot.configStore.applyConfigSnapshot(config)
+        shot.syncStatus.apply(sync)
+        return shot
+    }
+
+    /// People and devices as an admin or a member sees it, with `overlay`
+    /// over it, such as an alert.
+    private static func peoplePage(
+        ana: BridgePerson = BoardPeople.ana(),
+        ben: BridgePerson = BoardPeople.ben(),
+        admin: Bool = true,
+        invites: [BridgeInvite] = [],
+        refusedInvites: [BridgeRefusedInvite] = [],
+        sync: BridgeSyncStatusSnapshot = BoardSettings.synced,
+        over overlay: (PeopleScreen) -> AnyView = { AnyView($0) }
+    ) -> ShotStage {
+        let shot = peopleLibrary(
+            ana: ana,
+            ben: ben,
+            admin: admin,
+            invites: invites,
+            refusedInvites: refusedInvites,
+            sync: sync
+        )
+        shot.membership.showAdminChanges(at: .people)
+        return shot.stage(overlay(PeopleScreen(back: Text("Library"), inviting: false)))
+    }
+
+    /// People and devices with the Invite a person sheet over it, holding
+    /// what the boards type, the caret in its first field.
+    private static func invitePage(
+        _ storage: BridgeStorageLocation,
+        email: String = "",
+        keyId: String = "",
+        secret: String = "",
+        usesOwnKey: Bool = false
+    ) -> ShotStage {
+        let shot = peopleLibrary(storage: storage)
+        return shot.stage(
+            PeopleScreen(back: Text("Library"), inviting: false)
+                .sheet(isPresented: .constant(true)) {
+                    InvitePersonSheet(
+                        email: email,
+                        keyId: keyId,
+                        secret: secret,
+                        usesOwnKey: usesOwnKey
+                    )
+                },
+            isDrawn: { usesOwnKey ? true : $0.windowHoldsFocus }
+        )
+    }
+
+    /// People and devices with `invite`'s sheet over it, once its read has
+    /// answered.
+    private static func invitationPage(
+        _ invite: BridgeInvite,
+        sync: BridgeSyncStatusSnapshot = BoardSettings.synced
+    ) -> ShotStage {
+        let shot = peopleLibrary(invites: [invite], sync: sync)
+        let membership = shot.membership
+        return shot.stage(
+            PeopleScreen(back: Text("Library"), inviting: false)
+                .sheet(isPresented: .constant(true)) {
+                    InvitationSheet(inviteId: invite.id) { _ in }
+                },
+            isReady: { membership.invite.shown != nil }
+        )
+    }
+
+    /// People and devices with Your name over it, holding `typed`, the
+    /// caret in its field, after a save failed with `failure`.
+    private static func namePage(typed: String, failure: DisplayError? = nil) -> ShotStage {
+        let shot = peopleLibrary()
+        return shot.stage(
+            PeopleScreen(back: Text("Library"), inviting: false)
+                .sheet(isPresented: .constant(true)) {
+                    YourNameSheet(typed: typed, failure: failure)
+                },
+            isDrawn: { $0.windowHoldsFocus }
+        )
+    }
+
+    /// Listening history, as Ana's choice stands at `sharing`.
+    private static func historyPage(_ sharing: BridgeHistorySharing) -> ShotStage {
+        let shot = peopleLibrary(ana: BoardPeople.ana(sharing: sharing))
+        return shot.stage(ListeningHistoryScreen(back: Text("Back")))
+    }
+
+    /// Ben's page for an admin, with this device's `changes` at his place.
+    private static func personPage(
+        _ ben: BridgePerson,
+        changes: [BridgeAdminChangePlace: [BridgeAdminChange]] = [:]
+    ) -> ShotStage {
+        let shot = peopleLibrary(ben: ben, changes: changes)
+        let membership = shot.membership
+        membership.showPerson(BoardPeople.benId)
+        membership.showAdminChanges(at: .person(member: BoardPeople.benId))
+        return shot.stage(
+            PersonScreen(memberId: BoardPeople.benId, back: Text("Back")),
+            isReady: { membership.person.shown != nil }
+        )
+    }
+
+    /// Making Ben an admin, `state`.
+    private static func makeAdmin(_ state: BridgeAdminChangeState)
+        -> [BridgeAdminChangePlace: [BridgeAdminChange]]
+    {
+        [
+            .person(member: BoardPeople.benId): [
+                BridgeAdminChange(
+                    operation: 1,
+                    change: .setRole(member: BoardPeople.benId, person: "Ben", role: .admin),
+                    state: state
+                )
+            ]
+        ]
+    }
+}
