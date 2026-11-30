@@ -75,16 +75,6 @@ extension ShotScene {
             }
             .frame(width: 540, alignment: .leading)
             .overlay(alignment: .topLeading) {
-                if popoverOpen {
-                    catalogLinksPopover(
-                        catalogLinkRecords,
-                        buttonX: 0,
-                        buttonTop: 62
-                    )
-                    // The app's popover is a window of its own, and the
-                    // board reads it after the header.
-                    .accessibilitySortPriority(-1)
-                }
                 if optionsOpen {
                     // Under the ⋯, which follows Play: the menu's right edge
                     // is the ⋯'s (85.5 pt in) and its top is 4 pt below it
