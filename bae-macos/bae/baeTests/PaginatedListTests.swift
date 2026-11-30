@@ -168,6 +168,13 @@ private func ids(_ range: ClosedRange<Int>) -> [String] {
     range.map { String(format: "a%04d", $0) }
 }
 
+/// The count extra of a flat album grid.
+private let flatGrid = BridgeListCountExtra.albumGrid(
+    canShuffle: false,
+    grouped: false,
+    everyCardShowsArtistLine: true
+)
+
 @Suite("PaginatedList")
 struct PaginatedListTests {
     @MainActor
@@ -331,11 +338,7 @@ struct PaginatedListTests {
                         BridgeListCount(
                             rows: 2,
                             items: 1,
-                            extra: .albumGrid(
-                                canShuffle: false,
-                                grouped: false,
-                                everyCardShowsArtistLine: true
-                            )
+                            extra: flatGrid
                         )
                     )
                 }
@@ -395,24 +398,6 @@ struct PaginatedListTests {
         list.cancel()
     }
 
-    /// A screen that starts to draw a list holds its rows one by one: the
-    /// list reports a screen of rows from the first row held, not the one
-    /// row, so the window it asks for holds the rows the screen draws.
-    @MainActor
-    @Test("a first row held reports a screen of rows from it")
-    func firstHoldReportsAScreen() async throws {
-        let probe = ProbeList(ids(0...199))
-        let list = try await open(probe)
-        let view = try #require(probe.views.first)
-        // Ten rows of ten points, and the row under them.
-        list.fit(height: 100, rowHeight: 10)
-
-        let tasks = held(list, 40...40)
-        try await Wait.until { view.shown == 40...50 }
-        for task in tasks { task.cancel() }
-        list.cancel()
-    }
-
     /// Rows inserted above the rows on screen move the window's start, and
     /// each row sits one place lower: the list holds the same rows and tells
     /// the grid to scroll back to the row it showed on top.
@@ -468,6 +453,50 @@ struct PaginatedListTests {
         try await Wait.until { list.idAt(5) == nil }
         #expect(idsAt(list, 0...4) == ids(0...4).map(Optional.init))
         for task in tasks { task.cancel() }
+        list.cancel()
+    }
+}
+
+extension PaginatedListTests {
+    /// A screen that starts to draw a list holds its rows one by one: the
+    /// list reports a screen of rows from the first row held, not the one
+    /// row, so the window it asks for holds the rows the screen draws.
+    @MainActor
+    @Test("a first row held reports a screen of rows from it")
+    func firstHoldReportsAScreen() async throws {
+        let probe = ProbeList(ids(0...199))
+        let list = try await open(probe)
+        let view = try #require(probe.views.first)
+        // Ten rows of ten points, and the row under them.
+        list.fit(height: 100, rowHeight: 10)
+
+        let tasks = held(list, 40...40)
+        try await Wait.until { view.shown == 40...50 }
+        for task in tasks { task.cancel() }
+        list.cancel()
+    }
+
+    @MainActor
+    @Test("rows that start their holds one after another make one report")
+    func holdsStartedTogetherAreReportedWhole() async throws {
+        let probe = ProbeList(ids(0...199))
+        let list = try await open(probe)
+        let view = try #require(probe.views.first)
+        let tasks = held(list, 0...12)
+        try await Wait.until { view.shown == 0...12 }
+        let before = view.reported.count
+
+        // A screen's new rows start in no order: the row at 15 holds before
+        // the rows at 13 and 14 do, and the run is whole only after all three.
+        let further = [15, 13, 14]
+            .map { position in
+                Task { await list.holdPage(containing: position) }
+            }
+        try await Wait.until { view.shown == 0...15 }
+
+        let reports = view.reported.dropFirst(before)
+        #expect(reports.allSatisfy { $0.contains(0...12) })
+        for task in tasks + further { task.cancel() }
         list.cancel()
     }
 }

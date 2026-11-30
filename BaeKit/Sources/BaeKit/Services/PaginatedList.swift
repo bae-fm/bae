@@ -103,7 +103,7 @@ where Row.ID: Sendable {
     @ObservationIgnored
     private var shown: [Int: Int] = [:]
     /// The position the screen held last, which names the run of held rows
-    /// on screen now when rows the screen showed before still hold theirs.
+    /// on screen when two runs are as long.
     @ObservationIgnored
     private var lastHeld: Int?
     /// How many reveals wait on each position: a reveal reads one row, which
@@ -348,18 +348,28 @@ where Row.ID: Sendable {
         settled()
     }
 
-    /// The rows on screen: the run of held positions around the one the
-    /// screen held last. A screen holds its rows in one run, and the holds of
-    /// rows it showed before a jump end soon after, so they are not part of
-    /// it.
+    /// The rows on screen: the longest run of held positions, and of two
+    /// runs as long, the one around the position the screen held last. A
+    /// screen holds its rows in one run. Its new rows start their holds one
+    /// after another, so a row that starts before its neighbours is a run of
+    /// one that must not name the screen, and the holds of rows it showed
+    /// before a jump end soon after, so the new run is the longest by then.
     private var held: ClosedRange<Int>? {
         let latest = lastHeld.flatMap { shown[$0] == nil ? nil : $0 }
         guard let seed = latest ?? shown.keys.max() else { return nil }
-        var low = seed
-        var high = seed
-        while shown[low - 1] != nil { low -= 1 }
-        while shown[high + 1] != nil { high += 1 }
-        return low...high
+        var runs: [ClosedRange<Int>] = []
+        for position in shown.keys.sorted() {
+            if let last = runs.last, last.upperBound + 1 == position {
+                runs[runs.count - 1] = last.lowerBound...position
+            }
+            else {
+                runs.append(position...position)
+            }
+        }
+        return runs.max {
+            ($0.count, $0.contains(seed) ? 1 : 0)
+                < ($1.count, $1.contains(seed) ? 1 : 0)
+        }
     }
 
     /// How many rows the screen shows: as many as it fits, else as many as
