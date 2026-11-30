@@ -1,4 +1,4 @@
-//! The release editor's Files rows ([`EditorReleaseFiles`]): the release's
+//! The release editor's Files rows (`EditorFiles`): the release's
 //! files as the edits its form makes to the CUE sheets lay them out.
 
 // The release editor's Files rows, as the form's edits `edits` (the JSON
