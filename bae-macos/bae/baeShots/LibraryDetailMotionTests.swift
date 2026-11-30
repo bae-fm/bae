@@ -85,7 +85,8 @@ struct LibraryDetailMotionTests {
         }
     }
 
-    /// No frame draws two cards over each other.
+    /// No frame draws two cards over each other. Each overlap names where
+    /// the two cards stand on every frame, and the offset.
     static func ownRows(_ frames: [MotionFrame]) -> [String] {
         frames.compactMap { frame in
             for (index, card) in frame.cards.enumerated() {
@@ -93,8 +94,19 @@ struct LibraryDetailMotionTests {
                 where card.frame.insetBy(dx: 1, dy: 1)
                     .intersects(other.frame.insetBy(dx: 1, dy: 1))
                 {
+                    let path = frames.map { each in
+                        let tops = [card.words, other.words]
+                            .map { words in
+                                each.card(words)
+                                    .map {
+                                        MotionCheck.points($0.frame.minY)
+                                    } ?? "-"
+                            }
+                        return
+                            "#\(each.number) \(MotionCheck.points(each.offset)): \(tops.joined(separator: ","))"
+                    }
                     return
-                        "#\(frame.number): \(other.words) at \(MotionCheck.rect(other.frame)) over \(card.words) at \(MotionCheck.rect(card.frame))"
+                        "#\(frame.number): \(other.words) at \(MotionCheck.rect(other.frame)) over \(card.words) at \(MotionCheck.rect(card.frame)); offset: tops of both by frame: \(path.joined(separator: " "))"
                 }
             }
             return nil
