@@ -285,7 +285,10 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     revision: list.contentRevision
                 )
             ) { old, new in
-                keepAnchor(columnChanged: old.columnCount != new.columnCount)
+                keepAnchor(
+                    columnChanged: old.columnCount != new.columnCount,
+                    resized: old.height != new.height
+                )
             }
             .onChange(of: contentRest, initial: true) { old, new in
                 guard let new else {
@@ -419,6 +422,9 @@ private struct RowsChange: Equatable {
     let columnCount: Int
     let rows: [AlbumGridRows.Row]?
     let revision: UInt64
+
+    /// How far the rows reach down, which gives the content its height.
+    var height: CGFloat? { rows?.last.map { $0.top + $0.height } }
 }
 
 /// A reveal, with what core answered for where its album's card is.
@@ -757,12 +763,20 @@ extension MacAlbumGrid {
     /// on top for a new column count. While the cards move with the side
     /// pane, the rows stand shifted so that the slot on top stays where it
     /// is, and the move's end puts the anchor back.
-    private func keepAnchor(columnChanged: Bool) {
+    ///
+    /// When the rows take a new height, the scroll lands in the layout that
+    /// gives the content that height, so the rows and the offset reach the
+    /// screen in the same frame.
+    private func keepAnchor(columnChanged: Bool, resized: Bool = false) {
         guard viewport.anchor != nil, paneMotion == nil else { return }
         if columnChanged {
             viewport.putAnchorOnTop()
         }
-        if let offset = viewport.keptOffset() {
+        guard let offset = viewport.keptOffset() else { return }
+        if resized {
+            scrollWhenResized(to: offset)
+        }
+        else {
             scroll(to: offset)
         }
     }
@@ -826,8 +840,15 @@ extension MacAlbumGrid {
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { paneMotion = nil }
-        let offset =
-            viewport.anchorOffset ?? viewport.scroll.offset + motion.shift
+        scrollWhenResized(
+            to: viewport.anchorOffset ?? viewport.scroll.offset + motion.shift
+        )
+    }
+
+    /// Scrolls to content offset `offset` in the layout that gives the
+    /// content its next height, keeping the anchor, and builds the rows
+    /// there in the same turn.
+    private func scrollWhenResized(to offset: CGFloat) {
         guard abs(offset - viewport.scroll.offset) >= 0.5 else { return }
         viewport.scrolls(to: offset)
         build(around: offset, showing: viewport.scroll.visibleHeight)
