@@ -112,7 +112,7 @@ struct LibrarySidePaneMotionTests {
                 watch.frames.last,
                 "\(direction): no frame before the toggle"
             )
-            watch.frames.removeAll()
+            watch.record()
             hosted.uiStore.toggleSidePane()
             try await watch.untilRest(afterMotion: true)
             let frames = [start] + watch.frames
@@ -349,7 +349,12 @@ enum MotionCheck {
 @MainActor
 final class MotionWatch: NSObject {
     let hosted: HostedMainWindow
-    var frames: [MotionFrame] = []
+    /// The frames read since the watch started or last `record`, up to
+    /// the rest that ended the last wait for one.
+    private(set) var frames: [MotionFrame] = []
+    /// Whether the watch reads the display frames: from its start, and from
+    /// each `record`, until a wait for rest sees the grid come to rest.
+    private var recording = true
     private var link: CADisplayLink?
     private var number = 0
     private var lastReadTime: CFTimeInterval = 0
@@ -399,16 +404,27 @@ final class MotionWatch: NSObject {
         return nil
     }
 
+    /// Forgets the frames read so far and reads each frame from now on,
+    /// until the grid comes to rest again.
+    func record() {
+        frames.removeAll()
+        recording = true
+    }
+
     @objc
     private func tick(_ link: CADisplayLink) {
         number += 1
+        guard recording else { return }
         let began = CACurrentMediaTime()
         if var frame = read(at: link.timestamp, lasting: link.duration) {
             frame.readTime = lastReadTime
             frames.append(frame)
         }
         lastReadTime = CACurrentMediaTime() - began
+        // The frames the checks judge end at the rest: what the grid shows
+        // after it belongs to the next toggle.
         if let wait = resting, isResting(afterMotion: wait.afterMotion) {
+            recording = false
             endWait(rested: true)
         }
     }
@@ -519,7 +535,10 @@ final class MotionWatch: NSObject {
     /// differs from the first one when `afterMotion`. Fails after
     /// `runAtMost`.
     func untilRest(afterMotion: Bool) async throws {
-        if isResting(afterMotion: afterMotion) { return }
+        if isResting(afterMotion: afterMotion) {
+            recording = false
+            return
+        }
         let limit = Task { @MainActor [weak self] in
             try await Task.sleep(for: LibrarySidePaneMotionTests.runAtMost)
             self?.endWait(rested: false)
