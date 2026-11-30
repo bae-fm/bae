@@ -164,7 +164,13 @@ struct MacAlbumPanel: View {
         .overlay(alignment: .topTrailing) {
             MacCloseButton(onClose: onClose)
                 .padding(ThemeSpace.edge)
+                // VoiceOver would read the button after the album title,
+                // which stands level with it; the board reads Close first.
+                // The priority orders the panel's elements, which the panel
+                // contains.
+                .accessibilitySortPriority(1)
         }
+        .accessibilityElement(children: .contain)
     }
 
     private var albumMenuItems: AlbumMenu {
