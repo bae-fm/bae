@@ -32,7 +32,7 @@
     <string name="shuffle">ערבב</string>
     <string name="play_next">נגן כהבא בתור</string>
     <string name="add_to_queue">הוסף לתור</string>
-    <string name="track_options">אפשרויות רצועה</string>
+    <string name="track_options">אפשרויות עבור %1$s</string>
     <string name="album_options">אפשרויות אלבום</string>
     <string name="delete_album">מחיקת אלבום…</string>
     <string name="delete_album_confirm_title">למחוק את האלבום הזה?</string>

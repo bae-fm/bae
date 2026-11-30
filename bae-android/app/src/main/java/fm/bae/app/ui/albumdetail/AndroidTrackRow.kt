@@ -28,6 +28,7 @@ import fm.bae.app.factsLine
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.TrackMenuActions
 import fm.bae.app.ui.components.TrackOptionsMenu
 import uniffi.bae_bridge.BridgeTrackWork
 
@@ -64,7 +65,7 @@ internal data class TrackRowCallbacks(
     val onClick: () -> Unit,
     val onPlayNext: () -> Unit,
     val onAddToQueue: () -> Unit,
-    /** The menu shows Add to playlist only when the person can make playlists; null hides it. */
+    /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
     val onAddToPlaylist: (() -> Unit)? = null,
 )
 
@@ -133,9 +134,13 @@ private fun TrackLine(
             modifier = Modifier.padding(start = ThemeSpace.related),
         )
         TrackOptionsMenu(
-            onPlayNext = callbacks.onPlayNext,
-            onAddToQueue = callbacks.onAddToQueue,
-            onAddToPlaylist = callbacks.onAddToPlaylist,
+            title = data.title,
+            actions =
+                TrackMenuActions(
+                    onPlayNext = callbacks.onPlayNext,
+                    onAddToQueue = callbacks.onAddToQueue,
+                    onAddToPlaylist = callbacks.onAddToPlaylist,
+                ),
         )
     }
 }

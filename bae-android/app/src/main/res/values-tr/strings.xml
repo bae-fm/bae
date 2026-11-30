@@ -32,7 +32,7 @@
     <string name="shuffle">Karıştır</string>
     <string name="play_next">Sırada çal</string>
     <string name="add_to_queue">Kuyruğa ekle</string>
-    <string name="track_options">Parça seçenekleri</string>
+    <string name="track_options">%1$s seçenekleri</string>
     <string name="album_options">Albüm seçenekleri</string>
     <string name="delete_album">Albümü sil…</string>
     <string name="delete_album_confirm_title">Bu albüm silinsin mi?</string>

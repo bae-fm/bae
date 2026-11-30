@@ -5,7 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -149,7 +148,7 @@ class PlaylistScreenTest {
     @Test
     fun anEntrysMenuRemovesItFromThePlaylist() {
         showPage()
-        compose.onAllNodesWithContentDescription("Track options")[1].performClick()
+        compose.onNodeWithContentDescription("Options for Footpath past the Tile Kiln").performClick()
         compose.onNodeWithText("Remove from playlist").performClick()
         compose.waitUntil(HANG_GUARD_MS) { handle.removed.isNotEmpty() }
 

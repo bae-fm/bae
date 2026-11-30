@@ -32,7 +32,7 @@
     <string name="shuffle">シャッフル</string>
     <string name="play_next">次に再生</string>
     <string name="add_to_queue">キューに追加</string>
-    <string name="track_options">トラックオプション</string>
+    <string name="track_options">%1$s のオプション</string>
     <string name="album_options">アルバムオプション</string>
     <string name="delete_album">アルバムを削除…</string>
     <string name="delete_album_confirm_title">このアルバムを削除しますか？</string>

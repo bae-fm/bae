@@ -32,7 +32,7 @@
     <string name="shuffle">Aleatoriu</string>
     <string name="play_next">Redă ca următor</string>
     <string name="add_to_queue">Adaugă la coadă</string>
-    <string name="track_options">Opțiuni pentru piesă</string>
+    <string name="track_options">Opțiuni pentru %1$s</string>
     <string name="album_options">Opțiuni pentru album</string>
     <string name="delete_album">Șterge albumul…</string>
     <string name="delete_album_confirm_title">Ștergi acest album?</string>

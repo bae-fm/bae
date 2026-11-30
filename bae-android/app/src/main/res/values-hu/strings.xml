@@ -32,7 +32,7 @@
     <string name="shuffle">Keverés</string>
     <string name="play_next">Lejátszás következőként</string>
     <string name="add_to_queue">Hozzáadás a sorhoz</string>
-    <string name="track_options">Szám beállításai</string>
+    <string name="track_options">Beállítások: %1$s</string>
     <string name="album_options">Album beállításai</string>
     <string name="delete_album">Album törlése…</string>
     <string name="delete_album_confirm_title">Törlöd ezt az albumot?</string>

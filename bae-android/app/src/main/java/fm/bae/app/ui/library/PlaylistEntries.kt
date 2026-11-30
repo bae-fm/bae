@@ -20,6 +20,7 @@ import fm.bae.app.creditLineText
 import fm.bae.app.durationClockLabel
 import fm.bae.app.factsLine
 import fm.bae.app.ui.components.AndroidListRow
+import fm.bae.app.ui.components.TrackMenuActions
 import fm.bae.app.ui.components.TrackOptionsMenu
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
@@ -35,7 +36,7 @@ internal class PlaylistEntryActions(
     val onPlay: (startPositionId: String?) -> Unit,
     val onPlayNext: (trackId: String) -> Unit,
     val onAddToQueue: (trackId: String) -> Unit,
-    /** The menu shows Add to playlist only when the person can make playlists; null hides it. */
+    /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
     val onAddToPlaylist: ((trackId: String) -> Unit)?,
     /** Take the entry named by its position id out of the playlist. */
     val onRemove: (positionId: String) -> Unit,
@@ -44,7 +45,18 @@ internal class PlaylistEntryActions(
      * playlist; [onReturned] runs when the write returns.
      */
     val onMove: (positionId: String, place: BridgeEntryPlace, onReturned: () -> Unit) -> Unit,
-)
+) {
+    /** What [entry]'s menu runs: Remove from playlist too when the playlist is the person's own ([yours]). */
+    fun menu(
+        entry: BridgePlaylistEntryRow,
+        yours: Boolean,
+    ) = TrackMenuActions(
+        onPlayNext = { onPlayNext(entry.trackId) },
+        onAddToQueue = { onAddToQueue(entry.trackId) },
+        onAddToPlaylist = onAddToPlaylist?.let { add -> { add(entry.trackId) } },
+        onRemove = if (yours) ({ onRemove(entry.positionId) }) else null,
+    )
+}
 
 /**
  * The order the page draws a playlist's entries in while its owner moves one: the order a drag draws
@@ -198,12 +210,7 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
                 Modifier
             },
         menu = {
-            TrackOptionsMenu(
-                onPlayNext = { actions.onPlayNext(entry.trackId) },
-                onAddToQueue = { actions.onAddToQueue(entry.trackId) },
-                onAddToPlaylist = actions.onAddToPlaylist?.let { add -> { add(entry.trackId) } },
-                onRemove = if (yours) ({ actions.onRemove(entry.positionId) }) else null,
-            )
+            TrackOptionsMenu(title = entry.title, actions = actions.menu(entry, yours))
         },
     )
 }

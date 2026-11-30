@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidListRow
 import fm.bae.app.ui.components.AvatarFace
+import fm.bae.app.ui.components.TrackMenuActions
 import fm.bae.app.ui.components.TrackOptionsMenu
 import org.junit.Test
 
@@ -39,6 +40,18 @@ private fun Entry(
         onClick = {},
         who = who,
         dragging = dragging,
-        menu = if (menu) ({ TrackOptionsMenu(onPlayNext = {}, onAddToQueue = {}) }) else null,
+        menu =
+            if (menu) {
+                (
+                    {
+                        TrackOptionsMenu(
+                            title = "Harbor Lights",
+                            actions = TrackMenuActions(onPlayNext = {}, onAddToQueue = {}),
+                        )
+                    }
+                )
+            } else {
+                null
+            },
     )
 }

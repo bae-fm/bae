@@ -1,7 +1,6 @@
 package fm.bae.app.ui.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,45 +11,47 @@ import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
 
 /**
- * A track's options button and its menu: Play next, Add to queue, then Add to playlist… when the caller
- * passes [onAddToPlaylist] (the person can make playlists), and Remove from playlist when the caller
- * passes [onRemove] (a track in a playlist of the person's own).
+ * What a track's menu runs: Play next, Add to queue, then Add to playlist… when [onAddToPlaylist] is set (the menu
+ * offers it), and Remove from playlist when [onRemove] is set (a track in a playlist of the person's own).
+ */
+internal data class TrackMenuActions(
+    val onPlayNext: () -> Unit,
+    val onAddToQueue: () -> Unit,
+    val onAddToPlaylist: (() -> Unit)? = null,
+    val onRemove: (() -> Unit)? = null,
+)
+
+/**
+ * A track's options button and its menu ([actions]). Screen readers name the button for the track's [title], so
+ * each row's button has a name of its own.
  */
 @Composable
 internal fun TrackOptionsMenu(
-    onPlayNext: () -> Unit,
-    onAddToQueue: () -> Unit,
-    onAddToPlaylist: (() -> Unit)? = null,
-    onRemove: (() -> Unit)? = null,
+    title: String,
+    actions: TrackMenuActions,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         AndroidIconButton(
             icon = SymbolIcons.MoreVert,
-            contentDescription = stringResource(R.string.track_options),
+            contentDescription = stringResource(R.string.track_options, title),
             onClick = { expanded = true },
             tone = IconTone.MUTED,
         )
         AndroidMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            TrackOption(R.string.play_next, onPlayNext) { expanded = false }
-            TrackOption(R.string.add_to_queue, onAddToQueue) { expanded = false }
-            onAddToPlaylist?.let { TrackOption(R.string.playlist_add_entry, it) { expanded = false } }
-            onRemove?.let { TrackOption(R.string.playlist_remove_entry, it) { expanded = false } }
+            TrackMenuItems(actions, close = { expanded = false })
         }
     }
 }
 
+/** The menu's items, also drawn by the shots that show an open menu. */
 @Composable
-private fun TrackOption(
-    label: Int,
-    onClick: () -> Unit,
+internal fun TrackMenuItems(
+    actions: TrackMenuActions,
     close: () -> Unit,
 ) {
-    AndroidMenuEntry(
-        text = { Text(stringResource(label)) },
-        onClick = {
-            close()
-            onClick()
-        },
-    )
+    AndroidMenuAction(stringResource(R.string.play_next), close, actions.onPlayNext)
+    AndroidMenuAction(stringResource(R.string.add_to_queue), close, actions.onAddToQueue)
+    actions.onAddToPlaylist?.let { AndroidMenuAction(stringResource(R.string.playlist_add_entry), close, it) }
+    actions.onRemove?.let { AndroidMenuAction(stringResource(R.string.playlist_remove_entry), close, it) }
 }

@@ -32,7 +32,7 @@
     <string name="shuffle">Náhodne</string>
     <string name="play_next">Prehrať ako ďalšie</string>
     <string name="add_to_queue">Pridať do poradia</string>
-    <string name="track_options">Možnosti skladby</string>
+    <string name="track_options">Možnosti pre %1$s</string>
     <string name="album_options">Možnosti albumu</string>
     <string name="delete_album">Odstrániť album…</string>
     <string name="delete_album_confirm_title">Odstrániť tento album?</string>

@@ -32,7 +32,7 @@
     <string name="shuffle">Sekoita</string>
     <string name="play_next">Toista seuraavaksi</string>
     <string name="add_to_queue">Lisää jonoon</string>
-    <string name="track_options">Raidan valinnat</string>
+    <string name="track_options">Valinnat: %1$s</string>
     <string name="album_options">Albumin valinnat</string>
     <string name="delete_album">Poista albumi…</string>
     <string name="delete_album_confirm_title">Poistetaanko tämä albumi?</string>

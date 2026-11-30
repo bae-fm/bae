@@ -85,7 +85,7 @@ internal data class AlbumDetailCallbacks(
     val onAddTrackToQueue: (String) -> Unit,
     val onRateAlbum: (BridgeStars?) -> Unit,
     val onSelectWork: (String) -> Unit,
-    /** The menu shows Add to playlist only when the person can make playlists; null hides it. */
+    /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
     val onAddTrackToPlaylist: ((String) -> Unit)? = null,
 )
 
