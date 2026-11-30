@@ -82,16 +82,13 @@ fn snapshot_with_picture(hash: Option<&str>) -> crate::file_tag_snapshot::FileTa
 
 #[test]
 fn an_embedded_cover_is_a_picture_the_snapshot_holds() {
-    let key = crate::CandidateKey::test("album");
     let selection = PreparedCover::Embedded("front".into());
     let snapshot = snapshot_with_picture(Some("front"));
-    let cover = ImportCover::selected(Some(selection.clone()), Some(&snapshot), &key).unwrap();
+    let cover = ImportCover::selected(Some(selection.clone()), &snapshot).unwrap();
     assert!(matches!(cover, Some(ImportCover::Embedded { hash }) if hash == "front"));
 
-    for snapshot in
-        [Some(snapshot_with_picture(Some("other"))), Some(snapshot_with_picture(None)), None]
-    {
-        let error = ImportCover::selected(Some(selection.clone()), snapshot.as_ref(), &key)
+    for snapshot in [snapshot_with_picture(Some("other")), snapshot_with_picture(None)] {
+        let error = ImportCover::selected(Some(selection.clone()), &snapshot)
             .err()
             .expect("no other picture stands in for the named one");
         assert!(matches!(error, crate::ImportError::Internal { .. }));

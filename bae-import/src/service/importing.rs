@@ -204,11 +204,7 @@ impl ImportService {
             }
             .into());
         }
-        let cover = ImportCover::selected(
-            preparation.metadata.cover,
-            Some(file_tag_snapshot),
-            &candidate_key,
-        )?;
+        let cover = ImportCover::selected(preparation.metadata.cover, file_tag_snapshot)?;
 
         let records = match &release_link {
             // Boxed: the worker thread's stack holds this future whole.

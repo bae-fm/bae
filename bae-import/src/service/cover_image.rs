@@ -33,25 +33,20 @@ impl ImportCover {
     /// it.
     pub(super) fn selected(
         cover: Option<PreparedCover>,
-        snapshot: Option<&FileTagSnapshot>,
-        candidate_key: &crate::CandidateKey,
+        snapshot: &FileTagSnapshot,
     ) -> Result<Option<Self>, ImportError> {
-        let internal = |detail: String| ImportError::Internal { detail };
         match cover {
             Some(PreparedCover::Remote { fetched, .. }) => {
                 Ok(Some(Self::Remote(downloaded_cover(fetched)?)))
             }
             Some(PreparedCover::Local(path)) => Ok(Some(Self::Local(path))),
             Some(PreparedCover::Embedded(hash)) => {
-                let Some(snapshot) = snapshot else {
-                    return Err(internal(format!(
-                        "{candidate_key}'s embedded cover has no prepared tag snapshot"
-                    )));
-                };
                 if !snapshot.holds_picture(&hash) {
-                    return Err(internal(format!(
-                        "Selected embedded picture {hash} is absent from the file-tag snapshot"
-                    )));
+                    return Err(ImportError::Internal {
+                        detail: format!(
+                            "Selected embedded picture {hash} is absent from the file-tag snapshot"
+                        ),
+                    });
                 }
                 Ok(Some(Self::Embedded { hash }))
             }
