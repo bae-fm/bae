@@ -789,7 +789,7 @@ extension MacAlbumGrid {
         if columnChanged {
             viewport.putAnchorOnTop()
         }
-        if let offset = viewport.anchorOffset {
+        if let offset = viewport.keptOffset() {
             scroll(to: offset)
         }
     }

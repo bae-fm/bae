@@ -109,6 +109,10 @@ final class AlbumGridViewport {
     /// What the scroll view is doing: a scroll is on its way until this is
     /// idle again.
     private var phase: ScrollPhase = .idle
+    /// Whether the anchor names an album at its place in a new list, where
+    /// the album can stand anywhere in its row: the next keep moves the
+    /// anchor to the first slot of the row on top.
+    private var takesTopSlot = false
     /// The rows the grid last laid out, and the slots they hold.
     private var rows: AlbumGridRows?
     private var layout: AlbumGridLayout?
@@ -158,6 +162,7 @@ final class AlbumGridViewport {
         {
             asked = nil
             anchor = topSlot()
+            takesTopSlot = false
             return nil
         }
         guard (reshaped && resized) || (moved && asked != nil) else {
@@ -175,8 +180,8 @@ final class AlbumGridViewport {
     /// The slot on top: the first album's or the detail's in the top row,
     /// or in the row under it when more than half of the top row is
     /// scrolled past, with how far the scroll stands past that slot's top.
-    func topSlot() -> AlbumGridAnchor? {
-        let offset = scroll.offset
+    func topSlot(at offset: CGFloat? = nil) -> AlbumGridAnchor? {
+        let offset = offset ?? scroll.offset
         guard let rows, let layout,
             var index = rows.rowIndex(at: offset - albumGridRingReach)
         else { return nil }
@@ -235,9 +240,35 @@ final class AlbumGridViewport {
         anchor.flatMap { offset(of: $0.slot, delta: $0.delta) }
     }
 
-    /// Ends the anchor, for a new list.
+    /// The offset that keeps the anchor where it is on screen as the rows
+    /// change. An anchor on an album at its place in a new list moves, at
+    /// that offset, to the first slot of the row on top, as a scroll to it
+    /// would leave the anchor.
+    func keptOffset() -> CGFloat? {
+        guard let offset = anchorOffset else { return nil }
+        if takesTopSlot {
+            takesTopSlot = false
+            anchor = topSlot(at: offset) ?? anchor
+        }
+        return offset
+    }
+
+    /// Ends the anchor: a new list holds no slot the anchor names.
     func release() {
         anchor = nil
+        takesTopSlot = false
+    }
+
+    /// The anchored album stands at `position`, in the group of the artist
+    /// `sectionId`, in a new list: the anchor follows it there, and the next
+    /// keep moves the anchor to the first slot of the album's row.
+    func carryAnchoredAlbum(
+        _ albumId: String,
+        to position: Int,
+        sectionId: String?
+    ) {
+        moveAnchoredAlbum(albumId, to: position, sectionId: sectionId)
+        takesTopSlot = true
     }
 
     /// Keeps `shows` on top from now on.
