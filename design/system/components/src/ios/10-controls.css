@@ -82,7 +82,7 @@
 .sc-host-x:has(> .bae-i-row, > .bae-i-field) + .sc-host-x > .bae-i-field::before, .sc-host-x:has(> .bae-i-field) + .sc-host-x > .bae-i-row::before { content: ""; position: absolute; top: 0; left: var(--space-edge); right: 0; height: 1px; background: var(--hairline); }
 .bae-i-field { gap: var(--space-group); }
 .bae-i-field-title { flex: none; width: 120px; }
-.bae-i-field-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bae-i-field-text { flex: 1; min-width: 0; min-height: 1lh; overflow-wrap: anywhere; }
 .bae-i-field-placeholder { color: var(--text-tertiary); }
 .bae-i-field-caret-first { margin: 0 var(--space-hairline) 0 0; }
 .bae-i-field-code { align-items: flex-start; }
