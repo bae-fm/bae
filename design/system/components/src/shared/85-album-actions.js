@@ -15,14 +15,14 @@
     all.forEach(function (p, i) { p.image = seeds[i] || (p.key === (props.cover || (first && first.key)) ? props.album : p.group.name + ' ' + p.name); });
     return { groups: groups, shown: shown, count: all.filter(function (p) { return !p.group.unknown || p === shown; }).length + groups.filter(function (g) { return g.unknown; }).length };
   }
-  // The strip under the shown picture: each source's name in secondary text over its thumbnails, the sources `space-section` apart and the thumbnails `space-compact`, each thumbnail `height` tall in its picture's shape, the shown one with the accent ring. The strip scrolls so the shown thumbnail is at its centre. `spinner()` draws the platform's spinner.
+  // The strip under the shown picture: each source's name in secondary text over its thumbnails, the sources `space-section` apart and the thumbnails `space-compact`, each thumbnail `height` tall in its picture's shape, the shown one with the accent ring. The strip scrolls so the shown thumbnail is at its centre. `platform` (android or ios) sets the label's type, the Mac's when absent. `spinner()` draws the platform's spinner.
   function GalleryStrip(props) {
     var model = props.model, height = props.height, scroller = React.useRef(null);
     React.useLayoutEffect(function () {
       var el = scroller.current, on = el && el.querySelector('[data-shown]');
       if (on) el.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - el.clientWidth / 2;
     });
-    return h('div', { className: 'bae-gs', ref: scroller },
+    return h('div', { className: cx('bae-gs', props.platform && 'bae-gs-' + props.platform), ref: scroller },
       h('div', { className: 'bae-gs-run' }, model.groups.map(function (g) {
         var pictures = g.unknown ? g.pictures.filter(function (p) { return p === model.shown; }) : g.pictures;
         return h('div', { key: g.name, className: 'bae-gs-group' },

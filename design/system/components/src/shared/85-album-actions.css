@@ -11,3 +11,5 @@
 .bae-gs-spin { display: flex; align-items: center; justify-content: center; flex: none; color: var(--on-fill-secondary); }
 @keyframes bae-gs-pulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .bae-gs-sk { animation: none; } }
+.bae-gs-android .bae-gs-label { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
+.bae-gs-ios .bae-gs-label { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
