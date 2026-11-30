@@ -80,8 +80,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     private var list: AlbumList { drawn.list }
     private var sortCriteria: [BridgeSortCriterion] { drawn.sortCriteria }
     private var groupByArtist: Bool { drawn.groupByArtist }
-    /// The list the library shows, while the grid draws another.
-    private var incoming: AlbumGridSource? { lists.incoming(source) }
 
     /// The open album's card: the one the person opened, else its first.
     private var openAlbumCard: AlbumGridCard? {
