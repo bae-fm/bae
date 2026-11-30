@@ -118,8 +118,11 @@ struct LibraryRegroupMotionTests {
             MotionCheck.held($0, frames).prefix(3)
                 .joined(separator: " / ")
         }
+        let detail = frames.map {
+            "#\($0.number) \(MotionCheck.points($0.offset)): \($0.detailTop.map(MotionCheck.points) ?? "-")"
+        }
         return [
-            "no card in view before the change, nor the detail, keeps its place: \(top ?? "no card in view")"
+            "no card in view before the change, nor the detail, keeps its place: \(top ?? "no card in view"); offset and detail top by frame: \(detail.joined(separator: " "))"
         ]
     }
 
