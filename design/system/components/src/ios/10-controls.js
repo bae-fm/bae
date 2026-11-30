@@ -17,9 +17,9 @@
     return { content: content, over: over, modal: iosModal(over) };
   }
 
-  // Whether a screen's overlays hold a dialog or sheet (`iosOverlay`), which iOS presents modally: VoiceOver then reaches only the overlay, so the screen hides its bars and content from readers (`aria-hidden`). `true` or null, as an attribute takes it.
+  // Whether a screen's overlays hold a dialog, sheet or open menu (`iosOverlay`, `IosMenu`), which iOS presents modally: VoiceOver then reaches only the overlay, so the screen hides its bars and content from readers (`aria-hidden`). `true` or null, as an attribute takes it.
   function iosModal(over) {
-    return over.some(function (c) { var t = inner(c) && inner(c).type; return !!(t && t.iosOverlay); }) || null;
+    return over.some(function (c) { var t = inner(c) && inner(c).type; return !!(t && (t.iosOverlay || t === IosMenu)); }) || null;
   }
 
   // The bar at a screen's top: the back button, named by where it goes (`back`, such as Library), the title inline or, `large`, under the bar at the large title's size, and the screen's own actions at the end (`trailing`). `behind`: a modal overlay covers the bar, which readers then skip.
@@ -199,7 +199,7 @@
   function IosMenuItem(props) {
     if (props.divider) return h('div', { className: 'bae-i-menu-divider', role: 'separator' });
     if (props.heading) return h('div', { className: 'bae-i-menu-heading' }, props.children);
-    return h('div', { className: cx('bae-i-menu-item', props.destructive && 'bae-i-menu-item-destructive', props.pressed && 'bae-i-menu-item-pressed', props.open && 'bae-i-menu-item-open'), role: 'menuitem' },
+    return h('div', { className: cx('bae-i-menu-item', props.destructive && 'bae-i-menu-item-destructive', props.pressed && 'bae-i-menu-item-pressed', props.open && 'bae-i-menu-item-open'), role: 'button' },
       props.check != null ? h('span', { className: 'bae-i-menu-check', style: { opacity: props.check ? 1 : 0 } }, iosGlyph('checkmark', 'icon-medium')) : null,
       props.icon ? h('span', { className: 'bae-i-menu-icon' }, iosGlyph(props.icon, 'icon-medium')) : null,
       h('span', { className: 'bae-i-menu-words' }, props.children),
