@@ -11,7 +11,7 @@ final class SettingsScreenTests: XCTestCase {
     @MainActor
     func testThePersonsMenuOpensSettings() throws {
         let app = try launchApp()
-        let picture = app.buttons["UI Test"]
+        let picture = app.buttons["Your menu"]
         XCTAssertTrue(picture.waitForExistence(timeout: 30))
         picture.tap()
         app.buttons["Settings"].tap()
