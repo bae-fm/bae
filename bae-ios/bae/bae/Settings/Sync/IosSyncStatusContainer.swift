@@ -144,7 +144,7 @@ struct IosSyncStatusContainer: View {
         case .removeFromThisDevice:
             actions.leaveLibrary()
         case .openInBrowser:
-            openFolderPage(of: location, openURL: openURL, bugReports: bugReports) {
+            OpenFolderPage.open(of: location, openURL: openURL, bugReports: bugReports) {
                 failure = $0
             }
         }

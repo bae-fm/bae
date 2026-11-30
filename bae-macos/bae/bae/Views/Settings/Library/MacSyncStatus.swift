@@ -232,7 +232,7 @@ struct SyncFixButton: View {
     }
 
     private func openFolder() {
-        openFolderPage(
+        OpenFolderPage.open(
             of: location,
             openURL: openURL,
             bugReports: bugReports

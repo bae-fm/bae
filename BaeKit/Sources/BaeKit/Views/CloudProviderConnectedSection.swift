@@ -61,7 +61,7 @@ public struct OpenFolderInBrowserRow: View {
 
     private func open() {
         openFailure = nil
-        openFolderPage(folder, openURL: openURL, bugReports: bugReports) {
+        OpenFolderPage.open(folder, openURL: openURL, bugReports: bugReports) {
             openFailure = $0
         }
     }
