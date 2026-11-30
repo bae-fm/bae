@@ -121,7 +121,8 @@ coven::fragment!(
 // albums in each group ordered by the sorts `first` to `fourth`: each artist
 // in the grouped order with its name, where its albums start in the grid's
 // rows, how many there are, whether each one's card shows an artist line and
-// the version of its picture.
+// the version of its picture. Each artist the list shows has an album, so each
+// has its flags.
 coven::read!(
     writer AscendingArtistSections(
         first: String,
@@ -139,12 +140,12 @@ coven::read!(
                ORDER BY artist.sort_name_sort_key, artist.artist_id ROWS UNBOUNDED PRECEDING)
                - artist.album_count AS first_position,
            artist.album_count,
-           COALESCE(lines.flags, '[]') AS artist_lines,
+           lines.flags AS artist_lines,
            (SELECT image.version
             FROM @bae_records::records::files::ArtistImageVersion AS image
             WHERE image.id = artist.artist_id) AS image_version
     FROM artist_listing AS artist
-    LEFT JOIN @crate::album::listing::ArtistLines(
+    JOIN @crate::album::listing::ArtistLines(
              first: :first, second: :second, third: :third, fourth: :fourth) AS lines
            ON lines.lines_artist_id = artist.artist_id
     ORDER BY artist.sort_name_sort_key, artist.artist_id
@@ -170,12 +171,12 @@ coven::read!(
                ROWS UNBOUNDED PRECEDING)
                - artist.album_count AS first_position,
            artist.album_count,
-           COALESCE(lines.flags, '[]') AS artist_lines,
+           lines.flags AS artist_lines,
            (SELECT image.version
             FROM @bae_records::records::files::ArtistImageVersion AS image
             WHERE image.id = artist.artist_id) AS image_version
     FROM artist_listing AS artist
-    LEFT JOIN @crate::album::listing::ArtistLines(
+    JOIN @crate::album::listing::ArtistLines(
              first: :first, second: :second, third: :third, fourth: :fourth) AS lines
            ON lines.lines_artist_id = artist.artist_id
     ORDER BY artist.sort_name_sort_key DESC, artist.artist_id DESC

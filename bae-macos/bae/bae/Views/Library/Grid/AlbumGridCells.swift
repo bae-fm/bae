@@ -59,17 +59,28 @@ struct AlbumGridOpenCard: Equatable {
 /// and each artist starts a new album row. Only section boundaries are held;
 /// each album slot reads the album at its position as it is requested.
 struct AlbumGridLayout: RandomAccessCollection {
+    /// What a group of slots is: an artist's section, whose entries say
+    /// which of its cards show an artist line, or the whole flat grid, whose
+    /// count says whether they all do.
+    private enum Kind {
+        case section(BridgeLibraryBrowseSection)
+        case flat(everyCardShowsArtistLine: Bool)
+    }
+
     private struct Group {
-        let heading: BridgeLibraryBrowseSection?
+        let kind: Kind
         let cells: AlbumGridCells
         let slots: Range<Int>
+
+        /// The group's artist heading; none for the flat grid.
+        var heading: BridgeLibraryBrowseSection? {
+            guard case .section(let section) = kind else { return nil }
+            return section
+        }
     }
 
     private let groups: [Group]
     private let columnCount: Int
-    /// Whether every card of a grid with no sections shows an artist line,
-    /// as core says of the flat grid.
-    private let everyCardShowsArtistLine: Bool
 
     init(
         totalCount: Int,
@@ -80,7 +91,6 @@ struct AlbumGridLayout: RandomAccessCollection {
         open: AlbumGridOpenCard?
     ) {
         self.columnCount = columnCount
-        self.everyCardShowsArtistLine = everyCardShowsArtistLine
         if sections.isEmpty {
             let cells = AlbumGridCells(
                 totalCount: totalCount,
@@ -88,7 +98,15 @@ struct AlbumGridLayout: RandomAccessCollection {
                 idAt: idAt,
                 open: open
             )
-            groups = [Group(heading: nil, cells: cells, slots: 0..<cells.count)]
+            groups = [
+                Group(
+                    kind: .flat(
+                        everyCardShowsArtistLine: everyCardShowsArtistLine
+                    ),
+                    cells: cells,
+                    slots: 0..<cells.count
+                )
+            ]
         }
         else {
             var groups: [Group] = []
@@ -109,7 +127,7 @@ struct AlbumGridLayout: RandomAccessCollection {
                     * columnCount
                 groups.append(
                     Group(
-                        heading: section,
+                        kind: .section(section),
                         cells: cells,
                         slots: offset..<(offset + count)
                     )
@@ -174,10 +192,12 @@ struct AlbumGridLayout: RandomAccessCollection {
         case .heading, .sectionFiller, .detail, .filler:
             return false
         }
-        guard let section = group(containing: index).heading else {
+        switch group(containing: index).kind {
+        case .flat(let everyCardShowsArtistLine):
             return everyCardShowsArtistLine
+        case .section(let section):
+            return section.artistLines[position - Int(section.firstPosition)]
         }
-        return section.artistLines[position - Int(section.firstPosition)]
     }
 
     subscript(index: Int) -> AlbumGridCell {
