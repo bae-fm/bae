@@ -200,8 +200,8 @@ final class AlbumGridViewport {
     /// scrolled past, with how far the scroll stands past that slot's top.
     /// The detail stays on top while any of it covers the top, since it can
     /// stand taller than the screen.
-    func topSlot(at offset: CGFloat? = nil) -> AlbumGridAnchor? {
-        let offset = offset ?? scroll.offset
+    func topSlot() -> AlbumGridAnchor? {
+        let offset = scroll.offset
         guard let rows, let layout,
             var index = rows.rowIndex(at: offset - albumGridRingReach)
         else { return nil }
