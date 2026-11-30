@@ -114,14 +114,17 @@ does: the Albums, Artists and Composers views, the artist, composer, work
 and album pages, the Libraries screen, the mini player and Activity, with
 errors in alerts. The mini player's track opens the full player, which
 opens the queue and the Play on sheet, and the person's menu opens Add
-device's sheet, Playlists and History. The person's menu, after a divider,
+device's sheet, Invite someone for an admin, Playlists and History. The person's menu, after a divider,
 and the library screen's More menu, after Libraries, open Settings and its
 pages (§9.5), and the Activity sheet's Pinning line opens the Pinning screen
 (§4.3). The Activity sheet's sync failure
 opens the Sync page, which shows the sync status and its fix, the cloud
 home with Replace key on S3, and the restore code with Show code, Copy and
 Print, and whose fixes reset, restore or remove the library as the Android
-app's do.
+app's do. The Settings Library page opens People and devices, which lists
+the library's people and the person's devices, and lets the person change
+their picture, name and listening history, and an admin invite and manage
+people, as the Android app's does (§5.6).
 The lock screen and Control Center show the playing track and play, pause,
 skip and seek it, as Android's media session does. A pushed screen closes
 with a swipe from the screen's leading edge. When the iPhone has no
@@ -412,9 +415,9 @@ change height as the list reads or drops the rows around them.
 control identifies the person by their picture or initials (§5.4), or
 shows no picture or initials when the person has no profile. The app
 shows no menu until it has read the library's sync state on a Mac or
-whether the person is an admin on Android. The menu offers *Add device…*,
+whether the person is an admin on Android and iOS. The menu offers *Add device…*,
 then *Invite someone…* for an admin, *Playlists*, *History* and
-*Settings…*. Android omits the ellipses from these labels.
+*Settings…*. Android and iOS omit the ellipses from these labels.
 Add device opens the pairing of a new device, as *Add device…* on Your devices
 does; Invite someone opens the invite, as People's *Invite…* does; on a Mac
 whose library has no cloud home yet, *Set up a cloud home…* comes first and
@@ -3975,10 +3978,11 @@ editable by every member.
 **People and devices.** Settings keeps the library's people on a page of their
 own, with two sections. *You* shows the person's picture first, or their
 initials while they have none. On a Mac, *Choose…* opens the system's image
-picker and *Remove* clears a picture. On Android, tapping *Picture* opens the
+picker and *Remove* clears a picture. On Android and iOS, tapping *Picture* opens the
 system's photo picker and *Remove picture* clears a picture. The removal
 control appears only while the person has a picture. When the phone cannot
-read a picked image, it shows "Could not read that picture." in a snackbar.
+read a picked image, it shows "Could not read that picture." in a snackbar on
+Android and in an alert with OK on iOS.
 Next, *Change…* lets the person
 rename themselves. The sheet says everyone in the library sees the name.
 When a rename fails, the sheet keeps the name as typed, says "Could not
@@ -3987,21 +3991,23 @@ again with *Save*. The page also shows their role, which only an admin
 can change from another person's page. The listening history setting offers
 *Off*, *Only me* or *Everyone* (§5.3). On a Mac the note says "Who sees what
 you play, or Off to keep no record. Applies to new plays; earlier plays keep
-who could see them." On Android the dialog says "A change applies to plays
-from now on; …". *Devices* opens *Your devices*. The list identifies the
+who could see them." On Android the dialog and on iOS the screen say "A change
+applies to plays from now on; …". *Devices* opens *Your devices*. The list identifies the
 current device as *This device*. Every other device offers *Remove…* in
 its menu. The current device has no menu because removing its library
 takes it out of the library. Your devices offers *Add device…* on
 a Mac and offers *Add…* last on Android. *People* shows each other person's
 picture or initials, role and device count, then the open invites. An admin
-can choose *Invite…* on a Mac or *Invite* on Android, where it comes last.
+can choose *Invite…* on a Mac or *Invite* on Android and iOS, where it comes last.
 Choosing a person opens their page for an admin. The page shows their role
 and devices, offers *Make admin* or *Make member* and *Remove from library…*,
 and offers *Remove…* in each device's menu. A
 member's person rows open nothing: a member has nothing to do there. On Android
-the Name row opens the rename dialog, whose **Save** is off while the name is
-blank, and listening history is chosen from radio
-rows in a dialog. Removing a person or a device still asks first. A person's
+the Name row opens the rename dialog and on iOS the Your name sheet, whose
+**Save** is off while the name is blank, and listening history is chosen from
+radio rows in a dialog on Android and from a screen of checked rows on iOS.
+A failed change or read shows its notice above the lists. On iOS the notice of a failed read has no Retry, since
+the reads keep pulling on their own. Removing a person or a device still asks first. A person's
 page closes, and the people page shows, once that person has left the
 library. Rename Library starts from the name as it stands when it opens, and
 the macOS menu bar always shows Rename Library, enabled for an admin.
@@ -4234,7 +4240,9 @@ while the person can cancel. When
 his request arrives, Ana's laptop shows a dialog titled "Dan wants to join", with the name Dan typed, says "Approve them if their screen shows this code:", and shows
 the same number and offers **Approve** and **Decline**. On a Mac the sheet also
 has **Close**, and on Android back or a tap outside does the same: it puts the
-request away undecided, and the invite's row opens it again. Ana compares it with
+request away undecided, and the invite's row opens it again. On iOS the
+request is an alert with **Decline** and **Approve** and no other way to close
+it, so it stays until Ana decides. Ana compares it with
 Dan's screen, or asks him for his number, and approves if it matches. Every
 invite waits for her approval: someone who saw the code could use it before Dan,
 and only the number shows whose request it is.
@@ -4276,7 +4284,8 @@ is offline, the screen says the code shows
 there once this device is online and the provider has shared the library with
 the address; once the library is shared it shows the code to scan or enter on
 Dan's device, with **Copy code** and **Share**, **Cancel invite** beside
-**Done**. While the screen shows, this device syncs every 5 seconds instead of
+**Done** (on iOS, the sheet is titled **Invite** with **Done**, and **Cancel
+invite** comes under the code). While the screen shows, this device syncs every 5 seconds instead of
 every 30, as Add device's sheet does. A row shows coven's
 pending record for its invite when it is a hold: a refused check, a failed
 grant, or a failure to read Dan's request. The invite's own waiting is not
@@ -6543,9 +6552,8 @@ On Android and iOS, **Library** in Settings opens the Library page. The page off
 **People and devices**. Rename opens a field under which "Everyone in the
 library sees this name." A phone's library always has storage; on iOS a
 library without it is a bug, reported, and the page says "Something went
-wrong". On Android each item opens its page. On iOS Sync opens Sync and People
-and devices opens nothing, and the More menu's Libraries switches libraries
-instead.
+wrong". On Android and iOS each item opens its page, and on iOS the More menu's
+Libraries, not Settings, switches libraries.
 
 On a phone, the library screen's More menu (⋮ on Android) offers
 **Libraries**, which lists each library on the device with its storage
