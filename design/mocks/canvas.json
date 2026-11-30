@@ -453,18 +453,10 @@
   "android.album.credits.dc.html": {
    "h": 1160,
    "page": "album",
-   "title": "Who did what, and the works",
+   "title": "Album details",
    "w": 412,
    "x": 1280,
    "y": 11600
-  },
-  "android.album.links-and-files.dc.html": {
-   "h": 1160,
-   "page": "album",
-   "title": "Catalog links and the release\u2019s files",
-   "w": 412,
-   "x": 0,
-   "y": 14536
   },
   "android.settings.playback.loudness.dc.html": {
    "h": 916,
@@ -525,7 +517,7 @@
   "mac.album.credits.dc.html": {
    "h": 1100,
    "page": "album",
-   "title": "Who did what, and the works, on the album",
+   "title": "Album details",
    "w": 1200,
    "x": 0,
    "y": 11600
@@ -4474,14 +4466,6 @@
    "x": 4920,
    "y": 3032
   },
-  "mac.library.albums.album-catalog-links.dc.html": {
-   "h": 1020,
-   "page": "home",
-   "title": "MacOS: Album, its catalog links open",
-   "w": 1200,
-   "x": 6200,
-   "y": 3032
-  },
   "android.library.albums.not-on-this-device.dc.html": {
    "h": 916,
    "page": "home",
@@ -5978,14 +5962,6 @@
    "x": 1968,
    "y": 1656
   },
-  "ios.album.links-and-files.dc.html": {
-   "h": 1118,
-   "page": "album",
-   "title": "Catalog links and the release\u2019s files",
-   "w": 402,
-   "x": 0,
-   "y": 15932
-  },
   "ios.album.set-primary-release.dc.html": {
    "h": 874,
    "page": "album",
@@ -5997,10 +5973,58 @@
   "ios.album.credits.dc.html": {
    "h": 1118,
    "page": "album",
-   "title": "Who did what, and the works",
+   "title": "Album details",
    "w": 402,
    "x": 1280,
    "y": 12996
+  },
+  "mac.album.credits.none.dc.html": {
+   "h": 1100,
+   "page": "album",
+   "title": "Album details, no credits",
+   "w": 1200,
+   "x": 0,
+   "y": 17100
+  },
+  "mac.album.track-credits.dc.html": {
+   "h": 1100,
+   "page": "album",
+   "title": "Track credits",
+   "w": 1200,
+   "x": 1280,
+   "y": 17100
+  },
+  "android.album.credits.none.dc.html": {
+   "h": 1160,
+   "page": "album",
+   "title": "Album details, no credits",
+   "w": 412,
+   "x": 0,
+   "y": 18300
+  },
+  "android.album.track-credits.dc.html": {
+   "h": 1160,
+   "page": "album",
+   "title": "Track credits",
+   "w": 412,
+   "x": 492,
+   "y": 18300
+  },
+  "ios.album.credits.none.dc.html": {
+   "h": 1118,
+   "page": "album",
+   "title": "Album details, no credits",
+   "w": 402,
+   "x": 984,
+   "y": 18300
+  },
+  "ios.album.track-credits.dc.html": {
+   "h": 1118,
+   "page": "album",
+   "title": "Track credits",
+   "w": 402,
+   "x": 1476,
+   "y": 18300
   },
   "ios.album.rating.dc.html": {
    "h": 874,
@@ -8603,7 +8627,6 @@
   "mac.library.albums.dc.html",
   "mac.library.albums.album-open.dc.html",
   "mac.library.albums.album-not-on-this-device.dc.html",
-  "mac.library.albums.album-catalog-links.dc.html",
   "mac.library.artists.dc.html",
   "android.library.albums.scrolled.dc.html",
   "android.library.view-menu.dc.html",
@@ -8809,8 +8832,11 @@
   "mac.settings.playback.loudness.dc.html",
   "android.settings.playback.loudness.dc.html",
   "mac.album.credits.dc.html",
+  "mac.album.credits.none.dc.html",
+  "mac.album.track-credits.dc.html",
   "android.album.credits.dc.html",
-  "android.album.links-and-files.dc.html",
+  "android.album.credits.none.dc.html",
+  "android.album.track-credits.dc.html",
   "android.album.set-primary-release.dc.html",
   "android.library.artist.other-names.dc.html",
   "android.storage.releases.dc.html",
@@ -9138,12 +9164,13 @@
   "ios.settings.sync.signed-out-s3-sign-in.dc.html",
   "ios.settings.sync.signed-out-s3.dc.html",
   "ios.album.credits.dc.html",
+  "ios.album.credits.none.dc.html",
+  "ios.album.track-credits.dc.html",
   "ios.album.delete.dc.html",
   "ios.album.delete.failed.dc.html",
   "ios.album.gallery.dc.html",
   "ios.album.gallery.loading.dc.html",
   "ios.album.gallery.zoom-failed.dc.html",
-  "ios.album.links-and-files.dc.html",
   "ios.album.menu.dc.html",
   "ios.album.on-another-device-sheet.dc.html",
   "ios.album.page.every-storage-state.dc.html",
