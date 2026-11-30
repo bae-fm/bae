@@ -19,15 +19,14 @@ struct AlbumGridRowHeights: Equatable {
     var detail: CGFloat?
 }
 
-/// Hidden placeholder cards, with and without an artist line, and, for a
-/// grid grouped by artist, a hidden artist heading, whose heights the rows
-/// take: a card's past its width, which every card width shares, and a
-/// heading's, which every heading shares.
+/// Hidden placeholder cards, with and without an artist line, and a hidden
+/// artist heading, whose heights the rows take: a card's past its width,
+/// which every card width shares, and a heading's, which every heading
+/// shares. The probe draws a heading whether or not the grid groups by
+/// artist, so that the grid can lay out grouped rows in the frame it first
+/// draws a grouped list.
 struct AlbumGridRowHeightProbes: View {
     let cardWidth: CGFloat
-    /// A section whose heading the probe draws, when the grid groups by
-    /// artist.
-    let heading: BridgeLibraryBrowseSection?
     @Binding
     var heights: AlbumGridRowHeights
 
@@ -45,17 +44,18 @@ struct AlbumGridRowHeightProbes: View {
                 } action: { size in
                     heights.cardTextWithoutArtists = size.height - size.width
                 }
-            if let heading {
-                MacArtistGroupHeading(
-                    name: heading.title,
-                    picture: nil,
-                    countLabel: heading.countLine
+            MacArtistGroupHeading(
+                name: "Artist",
+                picture: nil,
+                countLabel: BridgeCountLabel(
+                    key: "core.library.album_count",
+                    count: 1
                 )
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.height
-                } action: {
-                    heights.heading = $0
-                }
+            )
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                heights.heading = $0
             }
         }
         .hidden()

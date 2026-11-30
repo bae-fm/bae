@@ -185,7 +185,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 .background {
                     AlbumGridRowHeightProbes(
                         cardWidth: metrics.cardWidth,
-                        heading: groupByArtist ? list.sections.first : nil,
                         heights: $rowHeights
                     )
                 }
