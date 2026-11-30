@@ -6,7 +6,7 @@
 
 
 /* The gallery: the image centred on the backdrop in the stage's text colours, Close at the top end on the scrim, the caption at the foot. */
-.bae-i-lightbox { align-items: center; justify-content: center; background: var(--backdrop); color: var(--on-fill); }
+.bae-i-lightbox { align-items: center; justify-content: center; background: var(--image-viewer); color: var(--on-fill); }
 .bae-i-lightbox-close { position: absolute; top: var(--size-hit-target-ios); right: var(--space-edge); width: var(--size-hit-target-ios); height: var(--size-hit-target-ios); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; border-radius: 999px; background: var(--scrim); color: var(--on-fill); cursor: pointer; }
 .bae-i-lightbox-wait { display: flex; flex-direction: column; align-items: center; gap: var(--space-group); }
 .bae-i-lightbox-secondary { color: var(--on-fill-secondary); }
