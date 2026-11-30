@@ -14,8 +14,9 @@ struct AlbumGridRowHeights: Equatable {
     /// An artist heading's height. Every heading has one picture and two
     /// single lines, so every heading has this height.
     var heading: CGFloat?
-    /// The open album's detail's height, as it was last laid out; nil while
-    /// the detail reads what it shows, which keeps its row closed.
+    /// The open album's detail's height, as it was last laid out once it had
+    /// what it shows; nil from an album's opening until then, which keeps
+    /// its row closed.
     var detail: CGFloat?
 }
 
