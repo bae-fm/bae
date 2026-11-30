@@ -189,7 +189,11 @@ enum MotionCheck {
         else { return [] }
         return frames.compactMap { frame in
             guard let card = frame.card(held.words) else {
-                return "#\(frame.number): \(held.words) out of view"
+                let top = frame.top.map {
+                    "\($0.words) at \(points($0.frame.minY))"
+                }
+                return
+                    "#\(frame.number): \(held.words) out of view at offset \(points(frame.offset)) of \(points(frame.end)), \(frame.cards.count) cards, top \(top ?? "none")"
             }
             if abs(card.frame.minY - held.frame.minY) <= 1 {
                 return nil
