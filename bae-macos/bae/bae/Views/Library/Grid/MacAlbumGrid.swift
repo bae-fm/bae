@@ -522,7 +522,7 @@ extension MacAlbumGrid {
             // The row opens on the detail's spring once the detail has what
             // it shows.
             if rowHeights.detail == nil {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                withAnimation(.albumDetail) {
                     rowHeights.detail = height
                 }
             }
@@ -747,7 +747,7 @@ extension MacAlbumGrid {
         if let opened {
             // The detail that opens keeps its row closed until it has what
             // it shows.
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+            withAnimation(.albumDetail) {
                 rowHeights.detail = nil
             }
             viewport.holdCard(
@@ -913,7 +913,7 @@ extension MacAlbumGrid {
             selection.clear()
             // The person chose what to look at.
             reveal = nil
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+            withAnimation(.albumDetail) {
                 let isOpen =
                     uiStore.selectedAlbumId == albumId
                     && (!groupByArtist || expandedSectionId == sectionId)

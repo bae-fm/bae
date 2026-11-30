@@ -68,7 +68,7 @@ final class AlbumGridLists {
     /// Where core places the open album's card, under the drawn list's
     /// order and the next list's.
     let openPlaces = AlbumGridPlaces(
-        firstAnimation: .spring(response: 0.3, dampingFraction: 0.85)
+        firstAnimation: .albumDetail
     )
     /// Where core places the kept card, under the drawn list's order and
     /// the next list's.
