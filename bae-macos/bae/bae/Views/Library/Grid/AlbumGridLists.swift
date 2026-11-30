@@ -10,6 +10,7 @@ private let albumGridListsLogger = Logger.bae("AlbumGridLists")
 typealias AlbumGridSource = BrowseListSlot<AlbumList, BridgeSortCriterion>
     .Shown
 
+@MainActor
 extension AlbumGridSource {
     /// Whether the list reads its albums by artist: whether it reads the
     /// artists' headings.
