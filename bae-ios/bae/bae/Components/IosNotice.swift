@@ -123,8 +123,13 @@ struct IosNotice: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Dismiss"))
+                    // VoiceOver reads the subtitle before Dismiss, as the
+                    // board lists them, though the button sits beside the
+                    // title.
+                    .accessibilitySortPriority(-1)
                 }
             }
+            .accessibilityElement(children: .contain)
             if primary != nil || secondary != nil {
                 HStack(spacing: ThemeSpace.edge) {
                     if let secondary {
