@@ -20,6 +20,10 @@ struct IosPlaybackCastPin: View {
     /// hides core's line about the code it refused.
     @State
     private var editedSinceAsked = false
+    /// Whether the password field has the keyboard, which it takes as the
+    /// sheet opens, as the PIN field does.
+    @FocusState
+    private var passwordFocused: Bool
 
     var body: some View {
         IosSheet(
@@ -62,6 +66,7 @@ struct IosPlaybackCastPin: View {
                         title: Text("Password"),
                         kind: .secret
                     )
+                    .focused($passwordFocused)
                     .disabled(sheet.pairing)
                 }
                 Group {
@@ -76,6 +81,7 @@ struct IosPlaybackCastPin: View {
                 }
                 .padding(.horizontal, ThemeSpace.edge)
             }
+            .onAppear { passwordFocused = !sheet.pairing }
         }
     }
 
