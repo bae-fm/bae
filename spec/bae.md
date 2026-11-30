@@ -356,7 +356,8 @@ or clicks the field.
 
 On Android, the library offers Search, Activity (§6.4), and a menu named
 *More options* for screen readers. The menu offers *Sort by* (the fields, the
-direction, and for albums *Group by artist*), then *Shuffle library*. The
+direction, and for albums *Group by artist*), then *Shuffle library* and
+*Libraries*. The
 person's menu follows these controls. Screen readers name the back button
 of an album, artist, composer or playlist page opened from the library
 *Back to library*, and *Back* when the person opened the page elsewhere. On
