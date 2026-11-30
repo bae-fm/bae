@@ -198,7 +198,10 @@ struct AlbumGridRevealTests {
         try await revealed("grid-404-t28", in: hosted, stage)
         #expect(stage.flashCount == 1)
         #expect(try inView(stage.rowFrames["grid-404-t28"], of: hosted))
-        #expect(requestedSections.withLock { $0 } == [nil])
+        // The reveal asks for the album's first card, in no group. Once the
+        // grid keeps the album's card on top, it follows that card, in the
+        // group the card is in.
+        #expect(requestedSections.withLock { $0 }.first == .some(nil))
     }
 
     @Test("a track far down the grid is scrolled into view, then flashed")
