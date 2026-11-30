@@ -39,14 +39,17 @@
   // The search field while Search is open, at the top of a library screen in the bar's place: the field with what the person typed (`search`) and its clear button, or the placeholder after the caret, and Cancel, which closes Search.
   function iosActiveSearch(search, behind) {
     var caret = h('span', { className: 'bae-i-field-caret', 'aria-hidden': true });
+    var prompt = 'Search albums, tracks, composers, and works';
+    // As the app's field: a textbox named Search, whose value is what's typed; the prompt is drawing only, named as aria-placeholder.
     return h('header', { className: 'bae-i-navbar', 'aria-hidden': behind }, h('div', { className: 'bae-i-search-active' },
-      h('div', { className: 'bae-i-searchfield bae-i-searchfield-active', role: 'search' }, iosGlyph('search', 'icon-medium'),
-        search ? h('span', { className: 'bae-i-searchfield-value' }, search, caret) : h(React.Fragment, null, caret, h('span', null, 'Search albums, tracks, composers, and works')),
+      h('div', { className: 'bae-i-searchfield bae-i-searchfield-active' }, iosGlyph('search', 'icon-medium'),
+        h('span', { className: cx('bae-i-searchfield-text', search && 'bae-i-searchfield-value'), role: 'textbox', 'aria-label': 'Search', 'aria-placeholder': prompt },
+          search ? h(React.Fragment, null, search, caret) : h(React.Fragment, null, caret, h('span', { 'aria-hidden': true }, prompt))),
         search ? h('button', { type: 'button', className: 'bae-i-searchfield-clear', 'aria-label': 'Clear' }, iosGlyph('xcircle', 'icon-medium')) : null),
       h(IosButton, { kind: 'plain' }, 'Cancel')));
   }
 
-  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search field under it; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The open search field has the caret, so Search draws the keyboard up, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player; Search's content runs on under the keyboard, as the app's does.
+  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search button under it, which opens Search; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The open search field has the caret, so Search draws the keyboard up, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player; Search's content runs on under the keyboard, as the app's does.
   function IosLibraryScreen(props) {
     var split = iosLibraryOverlays(props.children);
     var collapsed = !!props.collapsed;
@@ -61,7 +64,7 @@
             h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'More' }, iosGlyph('ellipsis', 'icon-large')),
             h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'Your menu' }, h(Avatar, { name: props.avatar || 'Ana', image: props.avatarImage, size: 32 })))),
         collapsed ? null : title,
-        collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'searchbox', 'aria-label': 'Search albums, tracks, composers, and works' }, iosGlyph('search', 'icon-medium'), h('span', { 'aria-hidden': true }, 'Search albums, tracks, composers, and works')));
+        collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'button' }, iosGlyph('search', 'icon-medium'), h('span', null, 'Search albums, tracks, composers, and works')));
     var main = h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content);
     var over = split.over.length ? split.over : null;
     var overKeyboard = split.over.length ? iosAboveKeyboard(split.over) : null;
