@@ -72,81 +72,75 @@ struct IosSyncStatusContainer: View {
     }
 
     /// The fix's row: its words, this app's own but for those core words,
-    /// and what it runs. None for a fix the iPhone has no button for: iOS
-    /// opens no iCloud sign-in from an app, and an edition with no providers
-    /// signs in to none.
+    /// and what it runs, which first clears why the last fix failed. None for
+    /// a fix the iPhone has no button for: iOS opens no iCloud sign-in from
+    /// an app, and an edition with no providers signs in to none.
     private func fix(_ fix: BridgeSyncFix) -> IosSyncFix? {
-        label(fix).map { IosSyncFix(label: $0) { run(fix) } }
-    }
-
-    private func label(_ fix: BridgeSyncFix) -> Text? {
         switch fix {
         case .retryNow:
-            Text(verbatim: localizedCoreString("core.activity.retry_now"))
+            row(Text(verbatim: localizedCoreString("core.activity.retry_now"))) {
+                messages.retrySync(sync.nudges.retryNow)
+            }
         case .reconnect:
-            Text(verbatim: localizedCoreString("core.pending.action.reconnect"))
+            row(Text(verbatim: localizedCoreString("core.pending.action.reconnect")), reconnect)
         case .checkForUpdates:
-            Text("Update")
+            row(Text("Update")) { openURL(Self.releases) }
+        case .signIn(.s3):
+            row(Text("Sign in to S3"), keyReplacement.open)
         case .signIn(let provider):
-            provider == .s3 || actions.signInAgain != nil
-                ? Text("Sign in to \(provider.displayName)") : nil
+            actions.signInAgain.map { signInAgain in
+                row(Text("Sign in to \(provider.displayName)")) {
+                    signIns.run(sync: sync, signInAgain)
+                }
+            }
         case .enterAccessKey:
-            Text("Sign in to S3")
+            row(Text("Sign in to S3"), keyReplacement.open)
         case .openSystemSettings:
             nil
         case .resetDevice:
-            Text(verbatim: localizedCoreString("core.sync.reset_from_cloud"))
+            row(Text(verbatim: localizedCoreString("core.sync.reset_from_cloud")), prepareReset)
         case .enterRestoreCode:
-            Text(verbatim: localizedCoreString("core.sync.enter_restore_code"))
+            row(
+                Text(verbatim: localizedCoreString("core.sync.enter_restore_code")),
+                actions.restoreFromCode
+            )
         case .removeFromThisDevice:
-            Text("Remove from this device")
+            row(Text("Remove from this device"), actions.leaveLibrary)
         case .openInBrowser:
-            Text("Open in browser")
+            row(Text("Open in browser")) {
+                OpenFolderPage.open(of: location, openURL: openURL, bugReports: bugReports) {
+                    failure = $0
+                }
+            }
         }
     }
 
-    private func run(_ fix: BridgeSyncFix) {
-        failure = nil
-        switch fix {
-        case .retryNow:
-            messages.retrySync(sync.nudges.retryNow)
-        case .reconnect:
-            reconnecting?.cancel()
-            reconnecting = Task {
-                defer { reconnecting = nil }
-                do { try await sync.reconnectSync() }
-                catch {
-                    logger.error("Reconnecting sync failed: \(String(reflecting: error))")
-                    failure = DisplayError(error)
-                }
-            }
-        case .checkForUpdates:
-            openURL(Self.releases)
-        case .signIn(.s3), .enterAccessKey:
-            keyReplacement.open()
-        case .signIn:
-            guard let signInAgain = actions.signInAgain else {
-                preconditionFailure("only an edition with providers offers their sign-in")
-            }
-            signIns.run(sync: sync, signInAgain)
-        case .openSystemSettings:
-            preconditionFailure("the iPhone offers no button for iCloud's sign-in")
-        case .resetDevice:
-            do {
-                offered = try actions.prepareDeviceReset()
-            }
+    private func row(_ label: Text, _ action: @escaping () -> Void) -> IosSyncFix {
+        IosSyncFix(label: label) {
+            failure = nil
+            action()
+        }
+    }
+
+    private func reconnect() {
+        reconnecting?.cancel()
+        reconnecting = Task {
+            defer { reconnecting = nil }
+            do { try await sync.reconnectSync() }
             catch {
-                logger.error("Preparing the reset failed: \(String(reflecting: error))")
+                logger.error("Reconnecting sync failed: \(String(reflecting: error))")
                 failure = DisplayError(error)
             }
-        case .enterRestoreCode:
-            actions.restoreFromCode()
-        case .removeFromThisDevice:
-            actions.leaveLibrary()
-        case .openInBrowser:
-            OpenFolderPage.open(of: location, openURL: openURL, bugReports: bugReports) {
-                failure = $0
-            }
+        }
+    }
+
+    private func prepareReset() {
+        do {
+            offered = try actions.prepareDeviceReset()
+        }
+        catch {
+            logger.error("Preparing the reset failed: \(String(reflecting: error))")
+            failure = DisplayError(error)
         }
     }
 }
