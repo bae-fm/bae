@@ -16,8 +16,8 @@ enum IosCastRowEnd {
     /// playing ends in Disconnect.
     case picker(onPlay: () -> Void, onDisconnect: () -> Void)
     /// In the Playback settings: a tap on a receiver plays on it, and every
-    /// row ends in More, whose menu holds Details… and, on the one playing,
-    /// Disconnect.
+    /// row ends in More, named for its receiver (Options for Kitchen), whose
+    /// menu holds Details… and, on the one playing, Disconnect.
     case menu(onPlay: () -> Void, onDetails: () -> Void, onDisconnect: () -> Void)
 }
 
@@ -98,7 +98,7 @@ struct IosCastRow: View {
                 Button(action: onPlay) { label }
                     .buttonStyle(.plain)
             }
-            trailing(active: isActive)
+            trailing(name: name, active: isActive)
         }
         .padding(.trailing, ThemeSpace.edge)
         .containerValue(
@@ -109,14 +109,14 @@ struct IosCastRow: View {
     }
 
     @ViewBuilder
-    private func trailing(active isActive: Bool) -> some View {
+    private func trailing(name: String, active isActive: Bool) -> some View {
         switch end {
         case .picker(_, let onDisconnect):
             if isActive {
                 IosButton(Text("Disconnect"), kind: .plain, action: onDisconnect)
             }
         case .menu(_, let onDetails, let onDisconnect):
-            IosMoreMenu {
+            IosMoreMenu(label: Text("Options for \(name)")) {
                 Button("Details…", action: onDetails)
                 if isActive {
                     Button("Disconnect", action: onDisconnect)

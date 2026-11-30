@@ -23,13 +23,18 @@ extension ShotScene {
             waiting: Text("Accept on \("Kitchen")…")
         ),
         castRow("ios.component.cast-row.menu", kind: .airPlay, end: menu),
-        castRow("ios.component.cast-row.menu-open", kind: .airPlay, end: menu, taps: "More"),
+        castRow(
+            "ios.component.cast-row.menu-open",
+            kind: .airPlay,
+            end: menu,
+            taps: "Options for Kitchen"
+        ),
         castRow(
             "ios.component.cast-row.menu-open-playing",
             kind: .airPlay,
             active: true,
             end: menu,
-            taps: "More"
+            taps: "Options for Kitchen"
         ),
         castRow(
             "ios.component.cast-row.long-name",

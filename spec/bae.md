@@ -6003,7 +6003,9 @@ receiver found, with its name and kind (Chromecast, AirPlay or UPnP), and below
 them Convert to, which sets the format of tracks a receiver can't play as they
 are. Picking a receiver plays on it, as in the picker. While a receiver
 plays, its row says Playing in place of its kind. Each receiver's menu offers
-*Details…* and offers *Disconnect* for the one playing. Details opens a
+*Details…* and offers *Disconnect* for the one playing. On Android and iOS, the
+screen reader names each receiver's More button by the receiver, such as
+*Options for Kitchen*. Details opens a
 sheet on the phones and a popover on macOS, titled with the receiver's name and
 showing its Type, its Model, left out when it states none, and its Address; it
 shows no status, since the row already says Playing. The picker shows each
