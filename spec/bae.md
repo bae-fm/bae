@@ -197,10 +197,11 @@ album    Album Title, Artist Name
   release  download                           (Ben's MP3s)
 ```
 
-An album's page shows its title, artist and year, edition and copy, then
-offers Play. The page also shows the person's rating when they have rated
-the album. The release lines name the selected release wherever bae names a
-release under its album:
+An album's page shows its title, artist and year, then offers Play, Details and
+the album's menu, then lists the tracks (§2.4, *The album page*). The page also
+shows the person's rating when they have rated the album. The release lines
+name the selected release wherever bae names a release under its album,
+except on the album page, where Details shows them as the release's facts:
 
 - The edition line holds what is printed on the release and what a person looks
   up: its own year, each label with the catalog numbers it gives the pressing,
@@ -213,8 +214,8 @@ release under its album:
 - The copy line holds what the person has: the media and details, then the
   length, such as `CD · 52 min` or `2×Vinyl · Remastered · 52 min`.
 - The audio line holds the files' audio as bae read it, such as
-  `FLAC · 44.1 kHz · 16-bit · Stereo`. On an album's page it comes after the
-  track list, last, after the credits and works.
+  `FLAC · 44.1 kHz · 16-bit · Stereo`. Details shows it as the *Audio* row of
+  *Release*.
 
 A release line with nothing in it is left out. bae's core words the release
 lines, and the Mac and Android apps show the lines core gives, so they read the
@@ -387,7 +388,7 @@ types, and then Search's results replace it, one section each for albums,
 artists, tracks, composers and works, in that order. A track's row opens its
 album. The last text's results stay until the new text's results arrive.
 *Cancel* clears the text and closes Search.
-The album page offers Play and a menu named *Album options* for screen
+The album page offers Play, Details and a menu named *Album options* for screen
 readers. The menu offers *Shuffle*, *Play next*, *Add to queue*, *Rate*,
 *Pin* or *Unpin* and the album's other items, then *Delete album…*. While a
 pin of the shown release waits, runs or has failed, the page shows its
@@ -802,19 +803,48 @@ tracks it covers; artists who share a role and the same tracks are one row,
 and one artist in two roles is two rows. A row covering every track names no
 tracks. Rows go in the order of their first credit: the release's credits in
 the catalog's order, then each track's by track, then by the credit's order. A
-release with no credit has no row. On macOS Credits precede Works. Works
-appears only when a track performs a work and lists each work in track order,
-with the track's number, the work and its composers. Clicking a work opens
-its page. On Android each track names the works it performs and tapping a
-work opens it. Credits follow the tracks and list each role and its artists
-without naming the tracks the role covers.
-On macOS, when catalogs describe the release, the album page's edition line
-and copy line and an arrow form one button, which opens a popover that links
-each catalog's page; a click away or Escape closes the popover. A release no
-catalog describes shows those two lines as plain text.
-On Android the album page gives each catalog that describes the release a
-control that opens its catalog page. Files follows Credits and names every
-file no track plays from, with its kind.
+release with no credit has no row.
+
+**The album page** shows only what a person needs to pick and play: the cover,
+the title, the artist and the year, then Play, Details and the album's menu,
+then the tracks. It shows no edition line, copy line or audio line, no credits,
+no works and no files, and on Android and iOS a track's row has no work line.
+On Android, Play stays within the cover's height when the title wraps to two
+lines.
+
+**Details** opens from the Details button: a sheet on macOS, a page on Android
+and iOS, titled with the album's title and the artist under it. On a phone its
+sections follow one another in this order. On macOS they are two columns, with
+*Release*, *Catalogs* and *Files* on the left and the credits on the right:
+
+- *Release*: label, catalog number, country, released, medium, length and
+  audio, each a label and its value. The audio value lists the codec, sample
+  rate, bit depth and channels, as in `FLAC, 44.1 kHz, 16-bit, Stereo`.
+- *Catalogs*: one link for each catalog that describes the release, such as
+  *Open on Discogs* and *Open on MusicBrainz*. A link opens the catalog's page.
+- *Files*: each file no track plays from, with its kind and size. A file opens
+  in the document viewer.
+- *Musicians*: performer credits.
+- *Works*: each work the tracks perform, with its composers, and a work's parts
+  indented under it. A work opens its work page.
+- *Production*: producer, engineer, mixer, arranger and mastering.
+- *Other*: roles the catalog names in its own words, such as liner notes,
+  photography and design.
+
+A section with nothing in it is left out. A credit row shows the name, the
+role, and the tracks it covers only when it covers fewer than every track
+(*Tracks 1, 3 and 7*, *Tracks 1 to 6*, *Track 10*). On a phone the role is
+under the name and the tracks are at the row's end. The rows of each section
+keep the order and grouping of the rules above. A name opens the artist's page
+or the composer's page when bae has one for them today, and is plain text
+otherwise. A link draws in its row's own text colour and underlines under the
+pointer.
+
+**A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
+a sheet on Android and iOS, titled with the track's title and its number
+(*Track 4*). It lists the work the track performs with its composers, then the
+Musicians and Production credits that cover the track. It has no Other section
+and no tracks column.
 On Android the album's menu offers *Set as primary release* above *Delete
 album…* when the album holds more than one release and the release in view is
 not the primary one.
