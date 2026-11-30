@@ -33,6 +33,7 @@
     <string name="play_next">Als Nächstes abspielen</string>
     <string name="add_to_queue">Zur Warteschlange hinzufügen</string>
     <string name="track_options">Optionen für %1$s</string>
+    <string name="receiver_options">Optionen für %1$s</string>
     <string name="album_options">Albumoptionen</string>
     <string name="delete_album">Album löschen…</string>
     <string name="delete_album_confirm_title">Dieses Album löschen?</string>

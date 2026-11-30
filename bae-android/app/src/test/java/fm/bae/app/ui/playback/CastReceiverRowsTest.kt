@@ -90,7 +90,8 @@ class CastReceiverRowsTest {
     fun thePickerHasNoMenuOnItsRows() {
         setRows(BridgeCastReceiverList(casting = livingRoom, found = listOf(kitchen), isEmpty = false))
 
-        compose.onAllNodesWithContentDescription("More").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Options for Living Room").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Options for Kitchen").assertCountEquals(0)
     }
 
     @Test
@@ -102,10 +103,11 @@ class CastReceiverRowsTest {
             onDisconnect = { disconnected++ },
         )
 
-        compose.onAllNodesWithContentDescription("More").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Options for Living Room").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("More").assertCountEquals(0)
         compose.onAllNodesWithText("Disconnect").assertCountEquals(0)
 
-        compose.onAllNodesWithContentDescription("More")[1].performClick()
+        compose.onNodeWithContentDescription("Options for Kitchen").performClick()
         compose.onNodeWithText("Details…").assertIsDisplayed()
         compose.onAllNodesWithText("Disconnect").assertCountEquals(0)
         compose.onNodeWithText("Details…").performClick()
@@ -128,7 +130,7 @@ class CastReceiverRowsTest {
             onDisconnect = { disconnected++ },
         )
 
-        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithContentDescription("Options for Living Room").performClick()
         compose.onNodeWithText("Details…").assertIsDisplayed()
         compose.onNodeWithText("Disconnect").performClick()
 
@@ -142,7 +144,7 @@ class CastReceiverRowsTest {
             place = CastReceiverPlace.PAGE,
         )
 
-        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithContentDescription("Options for Living Room").performClick()
         compose.onNodeWithText("Details…").performClick()
         compose.waitForIdle()
 

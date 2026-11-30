@@ -33,6 +33,7 @@
     <string name="play_next">다음에 재생</string>
     <string name="add_to_queue">대기열에 추가</string>
     <string name="track_options">%1$s 옵션</string>
+    <string name="receiver_options">%1$s 옵션</string>
     <string name="album_options">앨범 옵션</string>
     <string name="delete_album">앨범 삭제…</string>
     <string name="delete_album_confirm_title">이 앨범을 삭제할까요?</string>

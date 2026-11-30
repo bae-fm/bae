@@ -33,6 +33,7 @@
     <string name="play_next">Spill av som neste</string>
     <string name="add_to_queue">Legg i kø</string>
     <string name="track_options">Valg for %1$s</string>
+    <string name="receiver_options">Valg for %1$s</string>
     <string name="album_options">Albumvalg</string>
     <string name="delete_album">Slett album…</string>
     <string name="delete_album_confirm_title">Slette dette albumet?</string>

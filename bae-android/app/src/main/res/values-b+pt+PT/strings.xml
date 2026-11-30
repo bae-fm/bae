@@ -33,6 +33,7 @@
     <string name="play_next">Reproduzir a seguir</string>
     <string name="add_to_queue">Adicionar à fila</string>
     <string name="track_options">Opções de %1$s</string>
+    <string name="receiver_options">Opções de %1$s</string>
     <string name="album_options">Opções do álbum</string>
     <string name="delete_album">Eliminar álbum…</string>
     <string name="delete_album_confirm_title">Eliminar este álbum?</string>

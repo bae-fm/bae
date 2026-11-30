@@ -114,7 +114,12 @@ internal fun AndroidCastRow(
         if (wait != null) {
             AndroidSpinner(size = ThemeIcon.medium)
         }
-        CastReceiverEnd(role = role, place = place, onDetails = { showsDetails = true })
+        CastReceiverEnd(
+            receiver = receiver,
+            role = role,
+            place = place,
+            onDetails = { showsDetails = true },
+        )
     }
     if (showsDetails) {
         AndroidSheet(heading = AndroidSheetHeading(receiver.name), onDismiss = { showsDetails = false }) {
@@ -175,9 +180,13 @@ private fun waitLine(
         CastWait.OWNER_DECIDING -> stringResource(R.string.cast_receiver_owner_deciding, receiver.name)
     }
 
-/** How a row ends: the picker's Disconnect on the receiver cast to, or the page's ⋮ menu on every row. */
+/**
+ * How a row ends: the picker's Disconnect on the receiver cast to, or the page's ⋮ menu on every row, named for its
+ * [receiver] to a screen reader.
+ */
 @Composable
 private fun CastReceiverEnd(
+    receiver: BridgeCastReceiver,
     role: CastReceiverRole,
     place: CastReceiverPlace,
     onDetails: () -> Unit,
@@ -192,7 +201,7 @@ private fun CastReceiverEnd(
         }
 
         CastReceiverPlace.PAGE -> {
-            AndroidMoreMenu { close ->
+            AndroidMoreMenu(label = stringResource(R.string.receiver_options, receiver.name)) { close ->
                 CastReceiverMenuItems(role = role, onDetails = onDetails, close = close)
             }
         }

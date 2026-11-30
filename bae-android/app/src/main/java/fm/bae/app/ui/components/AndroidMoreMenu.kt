@@ -13,10 +13,12 @@ import fm.bae.app.ui.appearance.SymbolIcons
 
 /**
  * The ⋮ button of a row, with the row's actions in its menu: a row offers its actions here, not as a button of each.
- * [items] gets a function that closes the menu, for an item to call before it acts.
+ * [items] gets a function that closes the menu, for an item to call before it acts. [label] names the button to a
+ * screen reader: More, or for a row among several, what its menu is about, such as Options for Kitchen.
  */
 @Composable
 fun AndroidMoreMenu(
+    label: String = stringResource(R.string.more),
     enabled: Boolean = true,
     items: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
@@ -24,7 +26,7 @@ fun AndroidMoreMenu(
     Box {
         AndroidIconButton(
             SymbolIcons.MoreVert,
-            stringResource(R.string.more),
+            label,
             onClick = { expanded = true },
             enabled = enabled,
         )
