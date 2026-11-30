@@ -324,3 +324,14 @@ extension View {
             .layoutValue(key: AlbumGridSlotSizesItself.self, value: sizesItself)
     }
 }
+
+/// What the grid's rows are: when it changes, the grid keeps the slot on
+/// top where it is on screen.
+struct AlbumGridRowsChange: Equatable {
+    let columnCount: Int
+    let rows: [AlbumGridRows.Row]?
+    let revision: UInt64
+
+    /// How far the rows reach down, which gives the content its height.
+    var height: CGFloat? { rows?.last.map { $0.top + $0.height } }
+}

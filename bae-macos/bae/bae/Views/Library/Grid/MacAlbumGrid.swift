@@ -279,7 +279,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             // A change of the rows keeps the slot on top where it is on
             // screen, and a new column count puts it on top.
             .onChange(
-                of: RowsChange(
+                of: AlbumGridRowsChange(
                     columnCount: metrics.columnCount,
                     rows: rows?.rows,
                     revision: list.contentRevision
@@ -415,17 +415,6 @@ private struct AlbumGridPaneMotion: Equatable {
     /// Tells this move from a later one that replaces it.
     let number: Int
     let shift: CGFloat
-}
-
-/// What the grid's rows are: when it changes, the grid keeps the slot on
-/// top where it is on screen.
-private struct RowsChange: Equatable {
-    let columnCount: Int
-    let rows: [AlbumGridRows.Row]?
-    let revision: UInt64
-
-    /// How far the rows reach down, which gives the content its height.
-    var height: CGFloat? { rows?.last.map { $0.top + $0.height } }
 }
 
 /// A reveal, with what core answered for where its album's card is.
