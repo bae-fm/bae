@@ -369,12 +369,17 @@ where Row.ID: Sendable {
     }
 
     /// The rows on screen: a screen from the last reveal that waits, else the
-    /// rows the screen holds, else a screen from where the view opened.
+    /// rows the screen holds, at least a screen of them from the first, else
+    /// a screen from where the view opened. A screen that starts to draw a
+    /// list holds its rows one by one, and until it holds them all, the rows
+    /// it holds are not all the rows it shows.
     private var visible: ClosedRange<Int> {
         if let reveal = reveals.keys.max() {
             return reveal...(reveal + screen - 1)
         }
-        return held ?? opening...(opening + screen - 1)
+        guard let held else { return opening...(opening + screen - 1) }
+        return held
+            .lowerBound...max(held.upperBound, held.lowerBound + screen - 1)
     }
 
     /// Tell the view the rows on screen when they changed since the list last

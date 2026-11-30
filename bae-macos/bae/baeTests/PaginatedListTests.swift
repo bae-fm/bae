@@ -391,6 +391,24 @@ struct PaginatedListTests {
         list.cancel()
     }
 
+    /// A screen that starts to draw a list holds its rows one by one: the
+    /// list reports a screen of rows from the first row held, not the one
+    /// row, so the window it asks for holds the rows the screen draws.
+    @MainActor
+    @Test("a first row held reports a screen of rows from it")
+    func firstHoldReportsAScreen() async throws {
+        let probe = ProbeList(ids(0...199))
+        let list = try await open(probe)
+        let view = try #require(probe.views.first)
+        // Ten rows of ten points, and the row under them.
+        list.fit(height: 100, rowHeight: 10)
+
+        let tasks = held(list, 40...40)
+        try await Wait.until { view.shown == 40...50 }
+        for task in tasks { task.cancel() }
+        list.cancel()
+    }
+
     /// Rows inserted above the rows on screen move the window's start, and
     /// each row sits one place lower: the list holds the same rows and tells
     /// the grid to scroll back to the row it showed on top.
