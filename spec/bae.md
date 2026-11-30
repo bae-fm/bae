@@ -4808,7 +4808,7 @@ nothing to show it says everything is up to date. The panel doesn't offer *Retry
 now*: the Sync page's fix does.
 
 **The Sync page.** On the Mac and Android, the Library page's *Sync*
-control opens Sync. The iPhone has no Sync page. The Sync page shows
+control opens Sync, on the phones too. The Sync page shows
 *Status*, the state in words, what happened, what to do, and the button
 that does it, in that order. The page leaves out anything the state does
 not have. For states listed below under waits or failures, *Last synced*
@@ -6506,8 +6506,8 @@ On Android and iOS, **Library** in Settings opens the Library page. The page off
 **People and devices**. Rename opens a field under which "Everyone in the
 library sees this name." A phone's library always has storage; on iOS a
 library without it is a bug, reported, and the page says "Something went
-wrong". On Android each item opens its page. On iOS Sync and People and
-devices open nothing, and the More menu's Libraries switches libraries
+wrong". On Android each item opens its page. On iOS Sync opens Sync and People
+and devices opens nothing, and the More menu's Libraries switches libraries
 instead.
 
 On a phone, the library screen's More menu (⋮ on Android) offers

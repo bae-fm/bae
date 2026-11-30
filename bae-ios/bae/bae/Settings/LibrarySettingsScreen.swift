@@ -14,6 +14,8 @@ struct LibrarySettingsScreen: View {
 
     @Environment(SettingsCalls.self)
     private var calls
+    @Environment(\.openLibraryRoute)
+    private var open
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(MembershipStore.self)
@@ -51,7 +53,12 @@ struct LibrarySettingsScreen: View {
                                 press: membership.selfIsAdmin ? .opens { isRenaming = true } : nil
                             )
                         }
-                        IosRow(Text("Sync"), value: syncWords, tone: syncTone)
+                        IosRow(
+                            Text("Sync"),
+                            value: syncWords,
+                            tone: syncTone,
+                            press: .opens { open(.sync) }
+                        )
                         if hasStorage {
                             IosRow(Text("People and devices"), value: peopleAndDevices)
                         }
