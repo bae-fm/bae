@@ -203,6 +203,40 @@ struct AlbumGridRows {
         return rows[first...last]
     }
 
+    /// A slot the grid builds, and where it lays it out.
+    struct Slot: Identifiable {
+        let cell: AlbumGridCell
+        let frame: CGRect
+
+        var id: AlbumGridCell.Identity { cell.id }
+    }
+
+    /// The slots of the rows that reach into `span`, each at its frame:
+    /// fillers take their place and build nothing.
+    func slots(of layout: AlbumGridLayout, in span: ClosedRange<CGFloat>)
+        -> [Slot]
+    {
+        rows(in: span)
+            .flatMap { row in
+                row.slots.compactMap { index -> Slot? in
+                    let cell = layout[index]
+                    switch cell {
+                    case .filler, .sectionFiller:
+                        return nil
+                    case .heading, .album, .placeholder, .detail:
+                        return Slot(
+                            cell: cell,
+                            frame: frame(
+                                ofSlot: index,
+                                in: row,
+                                spansRow: cell.spansRow
+                            )
+                        )
+                    }
+                }
+            }
+    }
+
     /// Where slot `index` of `row` is laid out: its column's place and a
     /// card's size, or the whole row for a heading or the detail.
     func frame(ofSlot index: Int, in row: Row, spansRow: Bool) -> CGRect {

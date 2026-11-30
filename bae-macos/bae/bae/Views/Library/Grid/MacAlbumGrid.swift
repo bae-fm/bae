@@ -164,8 +164,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     if let rows {
                         let span = builtSpan ?? 0...geometry.size.height * 2
                         ForEach(
-                            built(
-                                rows,
+                            rows.slots(
                                 of: layout,
                                 in: (span.lowerBound + shift)...(span.upperBound
                                     + shift)
@@ -392,14 +391,6 @@ private struct RowsChange: Equatable {
     let revision: UInt64
 }
 
-/// A slot the grid builds, and where it lays it out.
-private struct BuiltSlot: Identifiable {
-    let cell: AlbumGridCell
-    let frame: CGRect
-
-    var id: AlbumGridCell.Identity { cell.id }
-}
-
 /// The grid's height, its row height and its columns, which size the list's
 /// window.
 private struct GridScreen: Equatable {
@@ -533,34 +524,6 @@ extension MacAlbumGrid {
             rowHeights.detail = height
         }
         .transition(.opacity)
-    }
-
-    /// The slots of the rows that reach into `span`, each at its frame:
-    /// fillers take their place and build nothing.
-    private func built(
-        _ rows: AlbumGridRows,
-        of layout: AlbumGridLayout,
-        in span: ClosedRange<CGFloat>
-    ) -> [BuiltSlot] {
-        rows.rows(in: span)
-            .flatMap { row in
-                row.slots.compactMap { index -> BuiltSlot? in
-                    let cell = layout[index]
-                    switch cell {
-                    case .filler, .sectionFiller:
-                        return nil
-                    case .heading, .album, .placeholder, .detail:
-                        return BuiltSlot(
-                            cell: cell,
-                            frame: rows.frame(
-                                ofSlot: index,
-                                in: row,
-                                spansRow: cell.spansRow
-                            )
-                        )
-                    }
-                }
-            }
     }
 
     /// Builds the rows a screen above and below the visible area at
