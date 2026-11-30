@@ -6335,6 +6335,10 @@ until it can draw the new one this way, and then draws the new order in one
 frame. When the new order doesn't hold the album on top, the grid stays at the
 same scroll offset.
 
+When the person opens or closes an album's detail, the grid keeps that
+album's card where it stands on screen, and the rows below the card move with
+the detail.
+
 The album grid keeps an open album's detail associated with the entry the
 person opened. When the grid groups by artist, the association uses that
 artist's group. The grid uses the album's first entry if there is no grouping

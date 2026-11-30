@@ -333,6 +333,32 @@ final class AlbumGridViewport {
         )
     }
 
+    /// Keeps the card of `albumId` on screen, in the group of the artist
+    /// `sectionId` when one is named, where it stands from now on. Nothing
+    /// changes when no such card is on screen.
+    func holdCard(of albumId: String, sectionId: String?) {
+        guard let rows, let layout else { return }
+        let top = scroll.offset - albumGridRingReach
+        for row in rows.rows(in: top...(top + scroll.visibleHeight)) {
+            for slot in row.slots {
+                guard
+                    case .album(let position, let id, let cellSection) =
+                        layout[slot],
+                    id == albumId, sectionId == nil || cellSection == sectionId
+                else { continue }
+                anchor = AlbumGridAnchor(
+                    shows: .album(
+                        albumId: albumId,
+                        position: position,
+                        sectionId: cellSection
+                    ),
+                    delta: top - row.top
+                )
+                return
+            }
+        }
+    }
+
     /// Keeps the slot on top where it is on screen from now on.
     func anchorTopSlot() {
         anchor = topSlot()

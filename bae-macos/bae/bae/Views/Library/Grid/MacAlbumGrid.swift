@@ -366,11 +366,12 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     uiStore.showError(error)
                 }
             }
-            .onChange(of: uiStore.selectedAlbumId) { _, albumId in
+            .onChange(of: uiStore.selectedAlbumId) { closed, albumId in
                 // Another album open, or none: the person moved on.
                 if let reveal, reveal.albumId != albumId {
                     self.reveal = nil
                 }
+                holdToggledCard(opened: albumId, closed: closed)
             }
             .reportsHeaderScroll(id: "albumGrid")
             .focusable()
@@ -741,6 +742,23 @@ extension MacAlbumGrid {
         if reveal?.albumId == albumId {
             reveal = nil
         }
+    }
+
+    /// Keeps the card of the album whose detail opens, or else of the one
+    /// whose detail closes, where it stands on screen, so that the rows on
+    /// screen above the detail stay where they are as it opens or closes.
+    private func holdToggledCard(opened: String?, closed: String?) {
+        if let opened {
+            viewport.holdCard(
+                of: opened,
+                sectionId: openedCard?.albumId == opened
+                    ? openedCard?.sectionId : nil
+            )
+        }
+        else if let closed {
+            viewport.holdCard(of: closed, sectionId: expandedSectionId)
+        }
+        followAnchor()
     }
 
     /// Follows the place of the album the grid keeps on top, once the
