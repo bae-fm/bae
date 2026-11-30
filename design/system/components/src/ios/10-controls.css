@@ -122,6 +122,7 @@
 .bae-i-keys-row-inset { padding: 0 var(--space-section); }
 .bae-i-key { flex: 1; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--control); font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
 .bae-i-key-mod { background: var(--tile); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-i-key-blank { background: none; }
 
 /* The spinner: iOS's eight spokes in secondary text, its words beside it in the footnote's size. The progress bar: a 4-point track. */
 .bae-i-spinner { display: inline-flex; align-items: center; gap: var(--space-related); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
