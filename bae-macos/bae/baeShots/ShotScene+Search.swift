@@ -45,7 +45,7 @@ extension ShotScene {
                     name: "Mara Quill",
                     countLine: BridgeCountLabel(
                         key: "core.library.album_count",
-                        count: 3
+                        count: 4
                     ),
                     image: BridgeImageRef(
                         id: "Mara Quill",

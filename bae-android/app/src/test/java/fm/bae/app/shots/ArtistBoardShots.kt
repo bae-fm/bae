@@ -161,9 +161,9 @@ private fun artistPage(
 /** The artist the boards' page shows, with no other names. */
 private val maraQuill =
     artistPage(
-        artist("Mara Quill", 3),
+        artist("Mara Quill", 4),
         otherNames = emptyList(),
-        albums = listOf("Northbound" to 1974, "Field Recordings" to 1979, "Low Tide Hours" to 1992),
+        albums = listOf("Driftwood" to 1972, "Northbound" to 1974, "Field Recordings" to 1979, "Low Tide Hours" to 1992),
     )
 
 /** The artist the other-names board shows, whose tracks credit them by two other names. */
