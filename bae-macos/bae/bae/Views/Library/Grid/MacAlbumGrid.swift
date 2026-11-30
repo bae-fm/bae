@@ -443,6 +443,7 @@ private struct GridScreen: Equatable {
         )
     }
 
+    @MainActor
     func fit(_ list: AlbumList) {
         list.fit(height: height, rowHeight: rowHeight, columns: columns)
     }
@@ -956,8 +957,7 @@ extension MacAlbumGrid {
         var body: some View {
             let list = AlbumList.preview(albums: PreviewData.albums)
             MacAlbumGrid(
-                list: list,
-                sortCriteria: sortCriteria,
+                source: AlbumGridSource(list: list, sortCriteria: sortCriteria),
                 fullWidth: false,
                 selection: AlbumGridSelection(),
                 onPlay: { _ in },
