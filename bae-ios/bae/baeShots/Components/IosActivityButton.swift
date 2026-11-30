@@ -17,8 +17,5 @@ extension ShotScene {
         component("ios.component.activity-button.moving-attention") {
             IosActivityButton(IosActivityState(queue: .moving, needsAttention: true)) {}
         },
-        component("ios.component.activity-button.paused-attention") {
-            IosActivityButton(IosActivityState(queue: .paused, needsAttention: true)) {}
-        },
     ]
 }

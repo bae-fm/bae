@@ -5,7 +5,7 @@ import SwiftUI
 /// bytes move or pause while a queue is held, and the warning mark while a
 /// problem needs the person. The warning shows beside the queue's mark, as
 /// Android draws them.
-struct IosActivityState: Equatable {
+struct IosActivityState {
     /// What the sync queue does.
     enum Queue {
         /// Bytes move: a spinner.
