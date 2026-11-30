@@ -135,8 +135,8 @@ struct MotionFrame: Sendable {
     /// view.
     var detailTop: CGFloat?
     /// How many elements the reading could not read: elements of views that
-    /// went away while the watch read the tree, so that the reading may
-    /// miss what the frame showed.
+    /// went away while the watch read the tree, and cards the layout had not
+    /// placed yet, so that the reading may miss what the frame showed.
     var failedReads = 0
     /// Every album card the tree holds, in view or not, which tells a frame
     /// whose cards stand out of view from one that built none.
@@ -527,6 +527,12 @@ final class MotionWatch: NSObject {
                 width: card.width,
                 height: card.height
             )
+            // A card whose view the layout has not placed yet has no frame
+            // to judge.
+            guard placed.minY.isFinite, placed.maxY.isFinite else {
+                found.failedReads += 1
+                return
+            }
             found.built.append(.init(words: words, frame: placed))
             if placed.maxY > 0, placed.minY < view.height,
                 found.reached.insert(words).inserted
