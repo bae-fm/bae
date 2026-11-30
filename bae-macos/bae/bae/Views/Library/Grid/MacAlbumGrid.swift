@@ -69,6 +69,10 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// Where core places the open album's card, read live.
     @State
     private var openPlace = AlbumGridOpenPlace()
+    /// What the grid asks core to place: the album whose card the grid
+    /// keeps on top, while it keeps a card on top.
+    @State
+    private var anchorPlaceRequest: AlbumPlaceRequest?
     /// The reveal the grid took from `UiStore.albumReveals` and has not
     /// shown yet. It follows where core places the album's card, and ends
     /// once the grid has shown the card or flashed the row, or sooner when
@@ -246,6 +250,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 )
             } action: { _, scroll in
                 let keep = viewport.setScroll(scroll)
+                followAnchor()
                 build(around: scroll.offset, showing: scroll.visibleHeight)
                 // The cards' move with the side pane keeps the slot on top.
                 if let keep, paneMotion == nil {
@@ -320,6 +325,32 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             }
             .onChange(of: list.loadEpoch) {
                 viewport.release()
+                followAnchor()
+            }
+            // Rows coming or going above the album on top move it to
+            // another position: core says where, and the grid keeps it
+            // where it is on screen.
+            .task(id: anchorPlaceRequest) {
+                guard let request = anchorPlaceRequest else { return }
+                await AlbumGridOpenPlace.follow(request, in: library) {
+                    place in
+                    guard let place else {
+                        // The album left the list; the anchor keeps its
+                        // slot until the next scroll names another.
+                        albumGridLogger.info(
+                            "Core places no card for the album on top, \(request.albumId); the grid keeps its slot on top"
+                        )
+                        return
+                    }
+                    viewport.moveAnchoredAlbum(
+                        request.albumId,
+                        to: Int(place.position),
+                        sectionId: place.sectionId
+                    )
+                    keepAnchor(columnChanged: false)
+                } showError: { error in
+                    uiStore.showError(error)
+                }
             }
             .task(id: placeRequest) {
                 guard let request = placeRequest else {
@@ -665,7 +696,10 @@ extension MacAlbumGrid {
             endReveal(of: albumId)
             return
         }
-        viewport.anchor(slot, albumId: albumId)
+        viewport.anchor(
+            .album(albumId: albumId, position: index, sectionId: sectionId)
+        )
+        followAnchor()
         if viewport.revealScrolls(to: offset) {
             revealArrived()
             return
@@ -729,19 +763,29 @@ extension MacAlbumGrid {
         }
     }
 
+    /// Follows the place of the album the grid keeps on top, once the
+    /// anchor names another album or none.
+    private func followAnchor() {
+        var request: AlbumPlaceRequest?
+        if case .album(let albumId, _, let sectionId) = viewport.anchor?.shows {
+            request = AlbumPlaceRequest(
+                albumId: albumId,
+                sectionId: sectionId,
+                sortCriteria: sortCriteria,
+                groupByArtist: groupByArtist
+            )
+        }
+        if request != anchorPlaceRequest {
+            anchorPlaceRequest = request
+        }
+    }
+
     /// Keeps the slot on top where it is on screen as the rows change, and
-    /// on top for a new column count. A slot at a position follows its album
-    /// when rows come or go above it.
+    /// on top for a new column count.
     private func keepAnchor(columnChanged: Bool) {
-        guard let anchor = viewport.anchor else { return }
+        guard viewport.anchor != nil else { return }
         if columnChanged {
             viewport.putAnchorOnTop()
-        }
-        if case .position(let position, nil) = anchor.slot,
-            let albumId = anchor.albumId, list.idAt(position) != albumId,
-            let moved = list.loadedEntries.first(where: { $0.id == albumId })
-        {
-            viewport.moveAnchor(to: .position(moved.position))
         }
         if let offset = viewport.anchorOffset {
             scroll(to: offset)
@@ -760,6 +804,7 @@ extension MacAlbumGrid {
         // the slot on top now.
         if viewport.anchor == nil {
             viewport.anchorTopSlot()
+            followAnchor()
         }
         let shift =
             viewport.anchor

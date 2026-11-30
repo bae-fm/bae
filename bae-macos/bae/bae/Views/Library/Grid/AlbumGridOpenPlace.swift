@@ -31,6 +31,32 @@ final class AlbumGridOpenPlace {
         in library: Library,
         showError: @escaping @MainActor (any Error) -> Void
     ) async {
+        await Self.follow(request, in: library) { [weak self] place in
+            guard let self else { return }
+            let answer = (request: request, place: place)
+            // The detail of an album that was not open opens as a click
+            // opens it; a moved card moves the open detail at once.
+            if self.answer?.request.albumId != request.albumId {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                    self.answer = answer
+                }
+            }
+            else {
+                self.answer = answer
+            }
+        } showError: { error in
+            showError(error)
+        }
+    }
+
+    /// Hands `onPlace` each place core gives `request`'s card, nil when core
+    /// places no such card, until the calling task is cancelled.
+    static func follow(
+        _ request: AlbumPlaceRequest,
+        in library: Library,
+        onPlace: @escaping @MainActor (BridgeAlbumPlace?) -> Void,
+        showError: @escaping @MainActor (any Error) -> Void
+    ) async {
         let pulls = ScreenSubscription(
             library.albumPlaceReads(
                 request.sortCriteria,
@@ -38,21 +64,7 @@ final class AlbumGridOpenPlace {
                 request.groupByArtist,
                 request.sectionId
             ),
-            onValue: { [weak self] place in
-                guard let self else { return }
-                let answer = (request: request, place: place)
-                // The detail of an album that was not open opens as a click
-                // opens it; a moved card moves the open detail at once.
-                if self.answer?.request.albumId != request.albumId {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85))
-                    {
-                        self.answer = answer
-                    }
-                }
-                else {
-                    self.answer = answer
-                }
-            },
+            onValue: { place in onPlace(place) },
             onError: { error in showError(error) }
         )
         await Task.untilCancelled()

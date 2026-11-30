@@ -248,6 +248,11 @@ struct AlbumGridAnchorTests {
         )
     }
 
+    /// The card of the album the test layout shows at `position`.
+    private func album(at position: Int) -> AlbumGridAnchorSlot {
+        .album(albumId: "a\(position)", position: position, sectionId: nil)
+    }
+
     @Test("the person's scroll makes the slot on top the anchor")
     func scrollSetsAnchor() throws {
         let viewport = try viewport()
@@ -256,7 +261,6 @@ struct AlbumGridAnchorTests {
             scroll(albumGridRingReach + pitch * 3 + 10, rowCount: 20)
         )
         #expect(viewport.anchor?.slot == .position(3 * columns))
-        #expect(viewport.anchor?.albumId == "a\(3 * columns)")
         #expect(viewport.anchor?.delta == 10)
     }
 
@@ -276,7 +280,7 @@ struct AlbumGridAnchorTests {
     )
     func ownScrollKeepsAnchor() throws {
         let viewport = try viewport()
-        viewport.anchor(.position(5), albumId: "a5")
+        viewport.anchor(album(at: 5))
         let target = try #require(viewport.offset(of: .position(5)))
         viewport.scrolls(to: target)
         viewport.setScroll(scroll(target, rowCount: 20))
@@ -284,7 +288,7 @@ struct AlbumGridAnchorTests {
 
         // The rows above it grew, and the scroll view left the offset
         // where it was: the grid scrolls the anchor back where it was.
-        viewport.anchor(.position(2 * columns), albumId: nil)
+        viewport.anchor(album(at: 2 * columns))
         lay(viewport, rowCount: 20, open: 0)
         let moved = try #require(viewport.anchorOffset)
         #expect(viewport.setScroll(scroll(target, rowCount: 21)) == moved)
@@ -294,7 +298,7 @@ struct AlbumGridAnchorTests {
     @Test("a scroll the content's new end stops keeps the anchor")
     func clampedScrollKeepsAnchor() throws {
         let viewport = try viewport()
-        viewport.anchor(.position(19 * columns), albumId: nil)
+        viewport.anchor(album(at: 19 * columns))
         let end = scroll(0, rowCount: 18).offsets.upperBound
         viewport.setScroll(scroll(end, rowCount: 18))
         #expect(viewport.anchor?.slot == .position(19 * columns))
@@ -333,10 +337,27 @@ struct AlbumGridAnchorTests {
         #expect(viewport.anchor != before)
     }
 
+    @Test(
+        "the anchored album moves to the position core gives it, and another album's place moves nothing"
+    )
+    func anchoredAlbumFollowsItsPlace() throws {
+        let viewport = try viewport()
+        viewport.setScroll(
+            scroll(albumGridRingReach + pitch * 3 + 10, rowCount: 20)
+        )
+        let albumId = "a\(3 * columns)"
+        #expect(viewport.anchor?.shows == album(at: 3 * columns))
+        viewport.moveAnchoredAlbum("other", to: 0, sectionId: nil)
+        #expect(viewport.anchor?.slot == .position(3 * columns))
+        viewport.moveAnchoredAlbum(albumId, to: 4 * columns, sectionId: nil)
+        #expect(viewport.anchor?.slot == .position(4 * columns))
+        #expect(viewport.anchor?.delta == 10)
+    }
+
     @Test("a move while the scroll view scrolls is the person's")
     func personScrollMovesAnchor() throws {
         let viewport = try viewport()
-        viewport.anchor(.position(5), albumId: "a5")
+        viewport.anchor(album(at: 5))
         viewport.scrolls(to: 900)
         _ = viewport.setPhase(.interacting)
         #expect(
@@ -350,7 +371,7 @@ struct AlbumGridAnchorTests {
     @Test("a move with nothing asked is the person's, as a wheel's")
     func wheelScrollMovesAnchor() throws {
         let viewport = try viewport()
-        viewport.anchor(.position(5), albumId: "a5")
+        viewport.anchor(album(at: 5))
         viewport.setScroll(scroll(albumGridRingReach + pitch * 6, rowCount: 20))
         #expect(viewport.anchor?.slot == .position(6 * columns))
     }
@@ -360,7 +381,7 @@ struct AlbumGridAnchorTests {
     )
     func driftKeepsAnchor() throws {
         let viewport = try viewport()
-        viewport.anchor(.position(5), albumId: "a5")
+        viewport.anchor(album(at: 5))
         let target = try #require(viewport.anchorOffset)
         viewport.scrolls(to: target)
         #expect(viewport.setScroll(scroll(target + 40, rowCount: 20)) == target)
@@ -370,10 +391,10 @@ struct AlbumGridAnchorTests {
     @Test("the anchor's offset puts its slot on top, or the content's end")
     func anchorOffset() throws {
         let viewport = try viewport()
-        viewport.anchor(.position(2 * columns), albumId: nil)
+        viewport.anchor(album(at: 2 * columns))
         #expect(viewport.anchorOffset == albumGridRingReach + 2 * pitch)
 
-        viewport.anchor(.position(19 * columns), albumId: nil)
+        viewport.anchor(album(at: 19 * columns))
         let end =
             albumGridRingReach + 20 * pitch - AlbumGridMetrics.spacing
             + AlbumGridRows.bottomPadding - 700
@@ -404,7 +425,7 @@ struct AlbumGridAnchorTests {
     @Test("a new list ends the anchor")
     func releaseEndsAnchor() throws {
         let viewport = try viewport()
-        viewport.anchor(.position(5), albumId: "a5")
+        viewport.anchor(album(at: 5))
         viewport.release()
         #expect(viewport.anchor == nil)
         #expect(viewport.anchorOffset == nil)

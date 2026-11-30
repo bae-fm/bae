@@ -9,14 +9,36 @@ enum AlbumGridSlot: Hashable {
     case detail(albumId: String)
 }
 
+/// What the slot the grid keeps on top shows.
+enum AlbumGridAnchorSlot: Equatable {
+    /// The card of the album `albumId` at a list position, in the group of
+    /// the artist `sectionId` when the grid groups by artist. The grid
+    /// follows the album to its new position, as core places it, when rows
+    /// come or go above it.
+    case album(albumId: String, position: Int, sectionId: String?)
+    /// The placeholder at a list position, whose row has not loaded.
+    case placeholder(position: Int, sectionId: String?)
+    /// The open album's detail.
+    case detail(albumId: String)
+
+    var slot: AlbumGridSlot {
+        switch self {
+        case .album(_, let position, let sectionId),
+            .placeholder(let position, let sectionId):
+            .position(position, sectionId: sectionId)
+        case .detail(let albumId):
+            .detail(albumId: albumId)
+        }
+    }
+}
+
 /// The slot the grid keeps where it is on screen, and how far the scroll
 /// stands past the slot's top.
 struct AlbumGridAnchor: Equatable {
-    let slot: AlbumGridSlot
-    /// The album the slot showed, which a slot at a position follows to its
-    /// new position when rows come or go above it.
-    let albumId: String?
+    let shows: AlbumGridAnchorSlot
     var delta: CGFloat
+
+    var slot: AlbumGridSlot { shows.slot }
 }
 
 /// Where the grid's scroll view stands: its content offset, the height it
@@ -168,20 +190,24 @@ final class AlbumGridViewport {
                 switch layout[slot] {
                 case .album(let position, let albumId, let sectionId):
                     return AlbumGridAnchor(
-                        slot: .position(position, sectionId: sectionId),
-                        albumId: albumId,
+                        shows: .album(
+                            albumId: albumId,
+                            position: position,
+                            sectionId: sectionId
+                        ),
                         delta: delta
                     )
                 case .placeholder(let position, let sectionId):
                     return AlbumGridAnchor(
-                        slot: .position(position, sectionId: sectionId),
-                        albumId: nil,
+                        shows: .placeholder(
+                            position: position,
+                            sectionId: sectionId
+                        ),
                         delta: delta
                     )
                 case .detail(let albumId):
                     return AlbumGridAnchor(
-                        slot: .detail(albumId: albumId),
-                        albumId: nil,
+                        shows: .detail(albumId: albumId),
                         delta: delta
                     )
                 case .heading, .filler, .sectionFiller:
@@ -214,9 +240,30 @@ final class AlbumGridViewport {
         anchor = nil
     }
 
-    /// Keeps `slot`, showing `albumId`, on top from now on.
-    func anchor(_ slot: AlbumGridSlot, albumId: String?) {
-        anchor = AlbumGridAnchor(slot: slot, albumId: albumId, delta: 0)
+    /// Keeps `shows` on top from now on.
+    func anchor(_ shows: AlbumGridAnchorSlot) {
+        anchor = AlbumGridAnchor(shows: shows, delta: 0)
+    }
+
+    /// Core places the anchored album at `position`, in the group of the
+    /// artist `sectionId`: the anchor follows it there. Nothing changes
+    /// when the anchor shows another album, or no album.
+    func moveAnchoredAlbum(
+        _ albumId: String,
+        to position: Int,
+        sectionId: String?
+    ) {
+        guard let anchor, case .album(albumId, _, _) = anchor.shows else {
+            return
+        }
+        self.anchor = AlbumGridAnchor(
+            shows: .album(
+                albumId: albumId,
+                position: position,
+                sectionId: sectionId
+            ),
+            delta: anchor.delta
+        )
     }
 
     /// Keeps the slot on top where it is on screen from now on.
@@ -227,16 +274,6 @@ final class AlbumGridViewport {
     /// The anchor as it stands for rows of a new column count: on top.
     func putAnchorOnTop() {
         anchor?.delta = 0
-    }
-
-    /// The anchor's slot has moved to `slot`, its album's new position.
-    func moveAnchor(to slot: AlbumGridSlot) {
-        guard let anchor else { return }
-        self.anchor = AlbumGridAnchor(
-            slot: slot,
-            albumId: anchor.albumId,
-            delta: anchor.delta
-        )
     }
 
     /// The grid scrolls to `offset`; a report of it keeps the anchor.
