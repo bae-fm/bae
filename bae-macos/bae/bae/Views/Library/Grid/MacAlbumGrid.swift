@@ -325,8 +325,9 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     lists: lists,
                     source: source,
                     open: openAlbumCard,
-                    viewport: viewport
-                ) { AlbumGridScreen(geometry, metrics).fit($0) }
+                    viewport: viewport,
+                    screen: AlbumGridScreen(geometry, metrics)
+                )
             )
             // Rows coming or going above the album on top move it to
             // another position: core says where, and the grid keeps it
