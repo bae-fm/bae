@@ -1,9 +1,11 @@
 import BaeKit
 import SwiftUI
 
-/// One button of an `IosNotice`: its words and what it does.
+/// One button of an `IosNotice`: its words and what it does, dimmed and
+/// inert while it is `off`.
 struct IosNoticeButton {
     let label: Text
+    var off = false
     let action: () -> Void
 }
 
@@ -76,10 +78,20 @@ struct IosNotice: View {
             if primary != nil || secondary != nil {
                 HStack(spacing: ThemeSpace.related) {
                     if let secondary {
-                        IosButton(secondary.label, kind: .plain, action: secondary.action)
+                        IosButton(
+                            secondary.label,
+                            kind: .plain,
+                            off: secondary.off,
+                            action: secondary.action
+                        )
                     }
                     if let primary {
-                        IosButton(primary.label, kind: .tinted, action: primary.action)
+                        IosButton(
+                            primary.label,
+                            kind: .tinted,
+                            off: primary.off,
+                            action: primary.action
+                        )
                     }
                 }
             }
@@ -116,10 +128,20 @@ struct IosNotice: View {
             if primary != nil || secondary != nil {
                 HStack(spacing: ThemeSpace.edge) {
                     if let secondary {
-                        IosButton(secondary.label, kind: .plain, action: secondary.action)
+                        IosButton(
+                            secondary.label,
+                            kind: .plain,
+                            off: secondary.off,
+                            action: secondary.action
+                        )
                     }
                     if let primary {
-                        IosButton(primary.label, kind: .plain, action: primary.action)
+                        IosButton(
+                            primary.label,
+                            kind: .plain,
+                            off: primary.off,
+                            action: primary.action
+                        )
                     }
                 }
                 .padding(.top, ThemeSpace.compact)

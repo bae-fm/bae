@@ -159,7 +159,7 @@ private struct UndoneSetupNotice: View {
     @Environment(SessionMessages.self)
     private var messages
 
-    /// The Dismiss running; nil while none runs.
+    /// The Dismiss running, which turns the button off; nil while none runs.
     @State
     private var dismissing: Task<Void, Never>?
 
@@ -168,9 +168,9 @@ private struct UndoneSetupNotice: View {
             IosNotice(
                 Text(verbatim: error.line),
                 tone: .warning,
-                primary: dismissing == nil
-                    ? IosNoticeButton(label: Text("Dismiss")) { dismiss(undone.operation) }
-                    : nil
+                primary: IosNoticeButton(label: Text("Dismiss"), off: dismissing != nil) {
+                    dismiss(undone.operation)
+                }
             )
         }
     }
