@@ -56,7 +56,7 @@
       !props.keyboard && split.over.length ? split.over : null);
   }
 
-  // The keyboard, drawn plainly: three rows of letters, the bottom row with the space bar and return, and the home indicator under it. `digits` draws the number pad that a field of digits opens, such as a PIN's: three rows of three digits, then 0 with delete beside it.
+  // The keyboard, drawn plainly at the 328 points iOS gives it: the bar above the letters, three rows of letters, and the bottom row with the space bar and return. `digits` draws the number pad, 302 points tall, that a field of digits opens, such as a PIN's: three rows of three digits, then 0 with delete beside it.
   function IosKeyboard(props) {
     function key(label, kind, grow) {
       return h('span', { key: label, className: cx('bae-i-key', kind && 'bae-i-key-' + kind), style: grow ? { flex: grow } : null }, label);
@@ -65,16 +65,15 @@
       return h('div', { className: cx('bae-i-keys-row', inset && 'bae-i-keys-row-inset') }, keys);
     }
     var letters = function (s) { return s.split('').map(function (c) { return key(c); }); };
-    if (props.digits) return h('div', { className: 'bae-i-keyboard', 'aria-hidden': true },
+    if (props.digits) return h('div', { className: 'bae-i-keyboard bae-i-keyboard-digits', 'aria-hidden': true },
       row(letters('123')), row(letters('456')), row(letters('789')),
-      row([key('', 'blank'), key('0'), key('⌫', 'mod')]),
-      h('div', { className: 'bae-i-home bae-i-home-keyboard' }));
-    return h('div', { className: 'bae-i-keyboard', 'aria-hidden': true },
+      row([key('', 'blank'), key('0'), key('⌫', 'mod')]));
+    return h('div', { className: 'bae-i-keyboard bae-i-keyboard-letters', 'aria-hidden': true },
+      h('div', { className: 'bae-i-keyboard-bar' }, h('i'), h('i')),
       row(letters('qwertyuiop')),
       row(letters('asdfghjkl'), true),
       row([key('⇧', 'mod', 1.4)].concat(letters('zxcvbnm'), [key('⌫', 'mod', 1.4)])),
-      row([key('123', 'mod', 2.4), key('space', null, 6), key('return', 'mod', 2.4)]),
-      h('div', { className: 'bae-i-home bae-i-home-keyboard' }));
+      row([key('123', 'mod', 2.4), key('space', null, 6), key('return', 'mod', 2.4)]));
   }
 
   // A section's title over its list, as iOS draws a prominent header, and the note under the list (`note`). `flush` drops the space around it, for a section inside something that sets its own, such as an IosStep.
