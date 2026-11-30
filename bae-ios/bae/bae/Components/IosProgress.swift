@@ -21,9 +21,7 @@ enum IosProgressLook {
 /// it shows only then. VoiceOver reads the step's words, then the bar
 /// named by them with its share done, as the board lists them.
 struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
-    private let steps: LatestSource<Step>?
-    /// A step that shows as it is, with no stream to follow.
-    private let fixed: Step?
+    private let source: Source
     private let title: (Step) -> String
     private let fraction: (Step) -> Double?
     private let look: IosProgressLook
@@ -41,28 +39,19 @@ struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
         look: IosProgressLook = .bar,
         onStepping: @escaping (Bool) -> Void = { _ in }
     ) {
-        self.steps = steps
-        self.fixed = nil
+        self.source = .stream(steps)
         self.title = title
         self.fraction = fraction
         self.look = look
         self.onStepping = onStepping
     }
 
-    /// A bar that shows `step` as it is, such as a wait whose words never
-    /// change and that counts nothing.
-    init(
-        fixed step: Step,
-        title: @escaping (Step) -> String,
-        fraction: @escaping (Step) -> Double?,
-        look: IosProgressLook = .bar
-    ) {
-        self.steps = nil
-        self.fixed = step
-        self.title = title
-        self.fraction = fraction
-        self.look = look
-        self.onStepping = { _ in }
+    /// Where the bar's step comes from.
+    private enum Source {
+        /// A stream the bar follows.
+        case stream(LatestSource<Step>)
+        /// A step that shows as it is, with no stream to follow.
+        case fixed(Step)
     }
 
     func makeUIView(context _: Context) -> IosProgressUIView<Step> {
@@ -73,11 +62,9 @@ struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
         view.accent = UIColor(accent.color(in: colorScheme))
         view.describe(title: title, fraction: fraction)
         view.onStepping = onStepping
-        if let fixed {
-            view.show(fixed: fixed)
-        }
-        else if let steps {
-            view.follow(steps)
+        switch source {
+        case .stream(let steps): view.follow(steps)
+        case .fixed(let step): view.show(fixed: step)
         }
     }
 
@@ -108,13 +95,12 @@ struct IosProgressMessage: ProgressStep {
 
 extension IosProgress where Step == IosProgressMessage {
     /// A bar over `message`, whose fill moves while the wait lasts.
-    init(message: String, look: IosProgressLook = .bar) {
-        self.init(
-            fixed: IosProgressMessage(title: message),
-            title: { $0.title },
-            fraction: { $0.fraction },
-            look: look
-        )
+    init(message: String) {
+        source = .fixed(IosProgressMessage(title: message))
+        title = { $0.title }
+        fraction = { $0.fraction }
+        look = .bar
+        onStepping = { _ in }
     }
 }
 

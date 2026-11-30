@@ -3993,7 +3993,7 @@ can change from another person's page. The listening history setting offers
 you play, or Off to keep no record. Applies to new plays; earlier plays keep
 who could see them." On Android the dialog and on iOS the screen say "A change
 applies to plays from now on; …". *Devices* opens *Your devices*. The list identifies the
-current device as *This device*. Every other device offers *Remove…* in
+current device as *This device* and lists it first. Every other device offers *Remove…* in
 its menu. The current device has no menu because removing its library
 takes it out of the library. Your devices offers *Add device…* on
 a Mac and offers *Add…* last on Android. *People* shows each other person's

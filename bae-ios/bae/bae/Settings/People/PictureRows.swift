@@ -65,6 +65,9 @@ struct PictureRows: View {
             do {
                 bytes = try await read()
             }
+            catch is CancellationError {
+                return
+            }
             catch {
                 // A picked image that can't be read is the person's to hear
                 // of, not a bug.
@@ -77,6 +80,8 @@ struct PictureRows: View {
                 )
                 return
             }
+            // The rows left the screen while the picture was read.
+            guard !Task.isCancelled else { return }
             do {
                 try await sync.setAvatar(bytes)
             }
