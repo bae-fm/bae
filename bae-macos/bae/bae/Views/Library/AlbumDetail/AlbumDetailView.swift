@@ -160,7 +160,7 @@ struct AlbumDetailView: View {
         }
         .preference(
             key: AlbumExpansionReadingKey.self,
-            value: albumRead.value == nil
+            value: albumRead.value == nil && albumRead.error == nil
         )
         .onAppear { showAlbum() }
         .onChange(of: albumRequest) { showAlbum() }
