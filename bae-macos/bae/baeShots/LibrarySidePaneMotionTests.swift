@@ -150,6 +150,34 @@ struct MotionFrame: Sendable {
         cards.first { $0.words == words }
     }
 
+    /// What this frame shows otherwise than `other`.
+    func change(from other: MotionFrame) -> String {
+        var parts: [String] = []
+        if offset != other.offset || end != other.end {
+            parts.append(
+                "offset \(MotionCheck.points(other.offset)) of \(MotionCheck.points(other.end)) to \(MotionCheck.points(offset)) of \(MotionCheck.points(end))"
+            )
+        }
+        if visibleHeight != other.visibleHeight
+            || visibleWidth != other.visibleWidth
+        {
+            parts.append("visible size")
+        }
+        if detailTop != other.detailTop {
+            parts.append(
+                "detail top \(other.detailTop.map(MotionCheck.points) ?? "none") to \(detailTop.map(MotionCheck.points) ?? "none")"
+            )
+        }
+        if cards != other.cards {
+            let moved = cards.filter { !other.cards.contains($0) }.prefix(2)
+                .map { "\($0.words) at \(MotionCheck.rect($0.frame))" }
+            parts.append(
+                "cards \(other.cards.count) to \(cards.count): \(moved.joined(separator: ", "))"
+            )
+        }
+        return "#\(number): \(parts.joined(separator: "; "))"
+    }
+
     func showsSame(as other: MotionFrame) -> Bool {
         offset == other.offset && end == other.end
             && visibleHeight == other.visibleHeight
@@ -434,8 +462,10 @@ final class MotionWatch: NSObject {
 
     struct NoRest: Error, CustomStringConvertible {
         let frames: Int
+        /// What changed between the last frames the watch read.
+        let changes: [String]
         var description: String {
-            "the grid did not come to rest within \(LibrarySidePaneMotionTests.runAtMost) (\(frames) frames)"
+            "the grid did not come to rest within \(LibrarySidePaneMotionTests.runAtMost) (\(frames) frames); the last frames changed: \(changes.joined(separator: " / "))"
         }
     }
 
@@ -569,7 +599,14 @@ final class MotionWatch: NSObject {
         let rested = await withCheckedContinuation { done in
             resting = (afterMotion, done)
         }
-        if !rested { throw NoRest(frames: frames.count) }
+        if !rested {
+            let last = Array(frames.suffix(4))
+            throw NoRest(
+                frames: frames.count,
+                changes: zip(last, last.dropFirst())
+                    .map { $1.change(from: $0) }
+            )
+        }
     }
 
     private func isResting(afterMotion: Bool) -> Bool {
