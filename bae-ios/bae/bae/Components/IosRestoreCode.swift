@@ -59,10 +59,9 @@ struct IosRestoreCode: View {
             .padding(.vertical, ThemeSpace.fieldInset)
             .padding(.horizontal, ThemeSpace.edge)
         if isShown {
-            text
-                .textSelection(.enabled)
-                .accessibilityLabel(Text("Restore code"))
-                .accessibilityValue(Text(verbatim: groups))
+            // The shown code reads as its groups, as on Android, under the
+            // section's Restore code title.
+            text.textSelection(.enabled)
         }
         else {
             // A picture of the code, not words to read out: the dots say
