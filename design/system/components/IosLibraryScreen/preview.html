@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Windows and screens" height=4960 -->
+<!-- @dsCard section="iOS" group="Windows and screens" height=6340 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosLibraryScreen</title></head>
@@ -21,8 +21,9 @@
     W('Casting', h(B.IosLibraryScreen, screen({ view: 'Albums', casting: 'Living Room' }), slot())),
     W('Waiting', h(B.IosLibraryScreen, screen({ view: 'Albums', waiting: true }), slot())),
     W('No cover', h(B.IosLibraryScreen, screen({ view: 'Albums', trackNoCover: true }), slot())),
-    W('Searching', h(B.IosLibraryScreen, screen({ view: 'Albums', searching: true }), slot())),
-    W('Searching, typed', h(B.IosLibraryScreen, screen({ view: 'Albums', searching: true, search: 'low tide' }), slot()))));
+    W('Searching', h(B.IosLibraryScreen, screen({ view: 'Albums', searching: true, height: 874 }), slot())),
+    W('Searching, typed', h(B.IosLibraryScreen, screen({ view: 'Albums', searching: true, search: 'low tide', height: 874 }), slot())),
+    W('Keyboard', h(B.IosLibraryScreen, screen({ view: 'Albums', keyboard: true, height: 874 }), slot()))));
 </script>
 </body>
 </html>

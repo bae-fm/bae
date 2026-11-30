@@ -46,15 +46,13 @@
       h(IosButton, { kind: 'plain' }, 'Cancel')));
   }
 
-  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search field under it; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's.
+  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search field under it; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The open search field has the caret, so Search draws the keyboard up, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player.
   function IosLibraryScreen(props) {
     var split = iosLibraryOverlays(props.children);
     var collapsed = !!props.collapsed;
     var title = h('button', { type: 'button', 'aria-haspopup': 'menu', className: cx('bae-i-libtitle', collapsed ? 'bae-i-libtitle-inline' : 'bae-i-libtitle-large') },
       h('span', null, props.view || 'Albums'), iosGlyph('down', 'icon-small', { className: 'bae-i-libtitle-chevron' }));
-    return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
-      iosStatusBar(),
-      props.searching ? iosActiveSearch(props.search, split.modal) : h('header', { className: 'bae-i-navbar', 'aria-hidden': split.modal },
+    var header = props.searching ? iosActiveSearch(props.search, split.modal) : h('header', { className: 'bae-i-navbar', 'aria-hidden': split.modal },
         h('div', { className: 'bae-i-navbar-row' },
           h('span', { className: 'bae-i-navbar-spacer' }),
           collapsed ? title : null,
@@ -63,11 +61,17 @@
             h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'More' }, iosGlyph('ellipsis', 'icon-large')),
             h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'Your menu' }, h(Avatar, { name: props.avatar || 'Ana', image: props.avatarImage, size: 32 })))),
         collapsed ? null : title,
-        collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'searchbox', 'aria-label': 'Search albums, tracks, composers, and works' }, iosGlyph('search', 'icon-medium'), h('span', { 'aria-hidden': true }, 'Search albums, tracks, composers, and works'))),
-      h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content),
-      h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, casting: props.casting, error: props.barError, behind: split.modal }),
-      h('div', { className: 'bae-i-home', 'aria-hidden': true }),
-      split.over.length ? split.over : null);
+        collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'searchbox', 'aria-label': 'Search albums, tracks, composers, and works' }, iosGlyph('search', 'icon-medium'), h('span', { 'aria-hidden': true }, 'Search albums, tracks, composers, and works')));
+    var main = h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content);
+    var over = split.over.length ? split.over : null;
+    return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
+      iosStatusBar(),
+      props.searching || props.keyboard
+        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, header, main, over), h(IosKeyboard, { digits: props.keyboard === 'digits' }))
+        : h(React.Fragment, null, header, main,
+          h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, casting: props.casting, error: props.barError, behind: split.modal }),
+          h('div', { className: 'bae-i-home', 'aria-hidden': true }),
+          over));
   }
 
   // A page about one thing, opened from the library: the bar with the back button, named by the screen it goes back to (`back`, Albums unless given), and More when the page has a menu (`menu`); the page's content; and the mini player over the foot. `keyboard` draws the keyboard up, with no mini player.
