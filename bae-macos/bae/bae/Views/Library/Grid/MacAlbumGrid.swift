@@ -290,7 +290,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     revision: list.contentRevision
                 )
             ) { old, new in
-                guard paneMotion == nil else { return }
                 keepAnchor(columnChanged: old.columnCount != new.columnCount)
             }
             .onChange(of: contentRest, initial: true) { old, new in
@@ -781,9 +780,11 @@ extension MacAlbumGrid {
     }
 
     /// Keeps the slot on top where it is on screen as the rows change, and
-    /// on top for a new column count.
+    /// on top for a new column count. While the cards move with the side
+    /// pane, the rows stand shifted so that the slot on top stays where it
+    /// is, and the move's end puts the anchor back.
     private func keepAnchor(columnChanged: Bool) {
-        guard viewport.anchor != nil else { return }
+        guard viewport.anchor != nil, paneMotion == nil else { return }
         if columnChanged {
             viewport.putAnchorOnTop()
         }
@@ -843,15 +844,17 @@ extension MacAlbumGrid {
         }
     }
 
-    /// The rows take their places and the scroll moves by the motion's
-    /// shift, in the same frame, so nothing moves on screen.
+    /// The rows take their places and the scroll moves to keep the anchor
+    /// where it is, in the same frame, so nothing moves on screen: by the
+    /// motion's shift, unless core moved the album on top during the move.
     private func endPaneMotion(_ motion: AlbumGridPaneMotion) {
         guard paneMotion == motion else { return }
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { paneMotion = nil }
-        let offset = viewport.scroll.offset + motion.shift
-        guard abs(motion.shift) >= 0.5 else { return }
+        let offset =
+            viewport.anchorOffset ?? viewport.scroll.offset + motion.shift
+        guard abs(offset - viewport.scroll.offset) >= 0.5 else { return }
         viewport.scrolls(to: offset)
         build(around: offset, showing: viewport.scroll.visibleHeight)
         scroller.scrollWhenResized(to: offset)
