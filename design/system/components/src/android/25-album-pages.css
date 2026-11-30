@@ -37,3 +37,4 @@
 .bae-a-qrscan-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: var(--space-page); }
 .bae-a-qrscan-words { padding: var(--space-related); border-radius: var(--radius-control); background: var(--scrim); color: var(--on-fill); font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); text-align: center; }
 .bae-a-qrscan-cancel { padding-top: var(--space-edge); }
+.bae-a-lightbox .bae-gs-label { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }

@@ -24,3 +24,4 @@
 /* The playlist's head: the owner's picture beside their name in secondary text, and the sharing glyph after the facts. */
 .bae-i-plhead-owner { display: flex; align-items: center; gap: var(--space-compact); color: var(--text-secondary); }
 .bae-i-plhead-sharing { display: inline-flex; vertical-align: middle; margin-left: var(--space-compact); }
+.bae-i-lightbox .bae-gs-label { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
