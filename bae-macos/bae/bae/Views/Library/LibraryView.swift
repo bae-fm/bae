@@ -171,7 +171,8 @@ extension LibraryView {
 
     private var albumContent: some View {
         Group {
-            if let albumList = session.albums.list {
+            if let albums = session.albums.shown {
+                let albumList = albums.list
                 if let error = albumList.initialLoadError {
                     MacNotice(
                         title: String(localized: "Could not read your library"),
@@ -190,7 +191,7 @@ extension LibraryView {
                     MacAlbumGrid(
                         source: AlbumGridSource(
                             list: albumList,
-                            sortCriteria: session.albums.listSortCriteria
+                            sortCriteria: albums.sortCriteria
                         ),
                         fullWidth: fullWidth,
                         selection: session.albumSelection,

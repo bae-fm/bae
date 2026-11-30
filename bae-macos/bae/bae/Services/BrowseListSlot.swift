@@ -29,12 +29,20 @@ final class BrowseListSlot<
     List: WarmList,
     Criterion: SortCriterionRepresentable & Codable
 > {
-    private(set) var list: List?
+    /// A list the slot shows, with the sort criteria it reads.
+    struct Shown {
+        let list: List
+        let sortCriteria: [Criterion]
+    }
+
+    /// The list the slot shows, once its first rows have arrived. Its
+    /// criteria differ from `sortCriteria` until the list the new criteria
+    /// make replaces it.
+    private(set) var shown: Shown?
     /// The sort criteria the person chose, which the next list reads.
     private(set) var sortCriteria: [Criterion]
-    /// The sort criteria `list` reads, which differ from `sortCriteria`
-    /// until the list the new criteria make replaces it.
-    private(set) var listSortCriteria: [Criterion]
+
+    var list: List? { shown?.list }
 
     private var reloadTask: Task<Void, Never>?
 
@@ -56,7 +64,6 @@ final class BrowseListSlot<
             key: defaultsKey,
             defaultCriteria: defaultCriteria
         )
-        listSortCriteria = sortCriteria
     }
 
     /// Replace the sort criteria, persist them, and rebuild the list.
@@ -96,8 +103,7 @@ final class BrowseListSlot<
             return
         }
         let old = list
-        list = newList
-        listSortCriteria = criteria
+        shown = Shown(list: newList, sortCriteria: criteria)
         old?.cancel()
     }
 
