@@ -179,6 +179,18 @@ extension ShotScene {
         ShotScene(id: "ios.settings.add-device", taps: ["Your menu", "Add device"]) {
             addDeviceScreen(.waiting(request: nil))
         },
+        ShotScene(id: "ios.settings.add-device.request", taps: ["Your menu", "Add device"]) {
+            addDeviceScreen(
+                .waiting(
+                    request: PreviewAddDeviceRequest(
+                        BridgeAddDeviceRequestInfo(
+                            deviceName: "Tablet",
+                            confirmation: "412 778"
+                        )
+                    )
+                )
+            )
+        },
         ShotScene(id: "ios.settings.add-device.added", taps: ["Your menu", "Add device"]) {
             addDeviceScreen(.ended(end: .added(name: "Tablet")))
         },
