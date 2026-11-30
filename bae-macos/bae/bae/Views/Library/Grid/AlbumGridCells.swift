@@ -67,15 +67,20 @@ struct AlbumGridLayout: RandomAccessCollection {
 
     private let groups: [Group]
     private let columnCount: Int
+    /// Whether every card of a grid with no sections shows an artist line,
+    /// as core says of the flat grid.
+    private let everyCardShowsArtistLine: Bool
 
     init(
         totalCount: Int,
         sections: [BridgeLibraryBrowseSection],
+        everyCardShowsArtistLine: Bool,
         columnCount: Int,
         idAt: @escaping (Int) -> String?,
         open: AlbumGridOpenCard?
     ) {
         self.columnCount = columnCount
+        self.everyCardShowsArtistLine = everyCardShowsArtistLine
         if sections.isEmpty {
             let cells = AlbumGridCells(
                 totalCount: totalCount,
@@ -141,8 +146,8 @@ struct AlbumGridLayout: RandomAccessCollection {
         return nil
     }
 
-    subscript(index: Int) -> AlbumGridCell {
-        precondition(index >= startIndex && index < endIndex)
+    /// The group whose slots include slot `index`.
+    private func group(containing index: Int) -> Group {
         var lower = 0
         var upper = groups.count
         while lower + 1 < upper {
@@ -154,7 +159,30 @@ struct AlbumGridLayout: RandomAccessCollection {
                 upper = middle
             }
         }
-        let group = groups[lower]
+        return groups[lower]
+    }
+
+    /// Whether the card in slot `index` shows an artist line, as core says,
+    /// whether or not its album has loaded: every card of the flat grid, and
+    /// in a group the card's entry in its section. False for a slot that is
+    /// no card.
+    func showsArtistLine(atSlot index: Int) -> Bool {
+        let position: Int
+        switch self[index] {
+        case .album(let at, _, _), .placeholder(let at, _):
+            position = at
+        case .heading, .sectionFiller, .detail, .filler:
+            return false
+        }
+        guard let section = group(containing: index).heading else {
+            return everyCardShowsArtistLine
+        }
+        return section.artistLines[position - Int(section.firstPosition)]
+    }
+
+    subscript(index: Int) -> AlbumGridCell {
+        precondition(index >= startIndex && index < endIndex)
+        let group = group(containing: index)
         let local = index - group.slots.lowerBound
         guard let heading = group.heading else { return group.cells[local] }
         if local == 0 {

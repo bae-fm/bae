@@ -395,9 +395,9 @@ the group heading opens the artist. The grid keeps the current group's
 artist identifiable while the person scrolls. Each album in a group shows
 its year and, when it credits others besides the group's artist, "with"
 them. The groups' headings come from one read that answers every group at
-once, and it also says which positions of each group are albums that credit
-others besides the group's artist; the grid's count says that every card of
-the flat grid shows an artist line. A row of cards on the Mac is as tall as its
+once, and it also says, for each album of each group, whether the album
+credits others besides the group's artist; the grid's count says that every
+card of the flat grid shows an artist line. A row of cards on the Mac is as tall as its
 tallest card, and the grid takes that from the count and this read, so a row
 stands as tall before its albums load as after, and the rows on screen do not
 change height as the list reads or drops the rows around them.

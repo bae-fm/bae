@@ -147,8 +147,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             let rows = AlbumGridRows(
                 layout: layout,
                 metrics: metrics,
-                heights: rowHeights,
-                showsArtists: showsArtists(at:)
+                heights: rowHeights
             )
             // swiftlint:disable:next redundant_discardable_let
             let _ = viewport.lay(rows, of: layout)
@@ -481,6 +480,7 @@ extension MacAlbumGrid {
         return AlbumGridLayout(
             totalCount: list.positionCount,
             sections: groupByArtist ? list.sections : [],
+            everyCardShowsArtistLine: list.everyCardShowsArtistLine,
             columnCount: columnCount,
             idAt: { delivered?.row(at: $0)?.id },
             open: openCard
@@ -559,12 +559,6 @@ extension MacAlbumGrid {
             return
         }
         builtSpan = (top - height)...(top + height * 2)
-    }
-
-    /// Whether the card at a list position shows an artist line, as core
-    /// says it, whether or not its row has loaded.
-    private func showsArtists(at position: Int) -> Bool {
-        list.showsArtistLine(at: position)
     }
 
     /// The album's card, drawn from the row the grid's query returned at
@@ -801,8 +795,7 @@ extension MacAlbumGrid {
                 let target = AlbumGridRows(
                     layout: layout,
                     metrics: metrics,
-                    heights: rowHeights,
-                    showsArtists: showsArtists(at:)
+                    heights: rowHeights
                 )?
                 .offset(
                     ofSlot: index,

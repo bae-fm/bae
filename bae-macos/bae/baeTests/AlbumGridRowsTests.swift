@@ -25,6 +25,7 @@ struct AlbumGridRowsTests {
         AlbumGridLayout(
             totalCount: count,
             sections: sections,
+            everyCardShowsArtistLine: true,
             columnCount: columns,
             idAt: idAt,
             open: open.map {
@@ -36,8 +37,7 @@ struct AlbumGridRowsTests {
     private func rows(
         _ layout: AlbumGridLayout,
         detail: CGFloat? = nil,
-        heading: CGFloat? = nil,
-        showsArtists: @escaping (Int) -> Bool = { _ in true }
+        heading: CGFloat? = nil
     ) throws -> AlbumGridRows {
         try #require(
             AlbumGridRows(
@@ -48,8 +48,7 @@ struct AlbumGridRowsTests {
                     cardTextWithoutArtists: cardTextWithoutArtists,
                     heading: heading,
                     detail: detail
-                ),
-                showsArtists: showsArtists
+                )
             )
         )
     }
@@ -71,8 +70,7 @@ struct AlbumGridRowsTests {
             AlbumGridRows(
                 layout: layout(count: 10),
                 metrics: metrics,
-                heights: AlbumGridRowHeights(),
-                showsArtists: { _ in true }
+                heights: AlbumGridRowHeights()
             ) == nil
         )
     }
@@ -118,8 +116,7 @@ struct AlbumGridRowsTests {
                 heights: AlbumGridRowHeights(
                     cardText: cardText,
                     cardTextWithoutArtists: cardTextWithoutArtists
-                ),
-                showsArtists: { _ in true }
+                )
             ) == nil,
             "no rows before the heading is measured"
         )
@@ -137,16 +134,30 @@ struct AlbumGridRowsTests {
         "a row of cards with no artist line is shorter, and any card with one makes it taller"
     )
     func artistLineRows() throws {
-        // Row 0: no card shows artists. Row 1: one card does.
-        let rows = try rows(layout(count: columns * 2)) { position in
-            position == columns + 1
-        }
+        let rows = try rows(
+            layout(count: columns * 2, sections: [lines]),
+            heading: 50
+        )
         let short = metrics.cardWidth + cardTextWithoutArtists
-        #expect(rows.rows.map(\.height) == [short, card])
-        #expect(rows.rows[1].top == short + gap)
+        #expect(rows.rows.map(\.height) == [50, short, card])
+        #expect(rows.rows[2].top == 50 + gap + short + gap)
         #expect(
-            rows.frame(ofSlot: 0, in: rows.rows[0], spansRow: false).height
-                == short
+            rows.frame(ofSlot: columns, in: rows.rows[1], spansRow: false)
+                .height == short
+        )
+    }
+
+    /// An artist's group of two rows of cards, where core says only the
+    /// second row's second card shows an artist line.
+    private var lines: BridgeLibraryBrowseSection {
+        var flags = Array(repeating: false, count: columns * 2)
+        flags[columns + 1] = true
+        return .fixture(
+            "ar",
+            title: "Artist",
+            firstPosition: 0,
+            albumCount: UInt64(columns * 2),
+            artistLines: flags
         )
     }
 
@@ -154,13 +165,14 @@ struct AlbumGridRowsTests {
         "a row of placeholders stands as tall as its cards will, by the positions that show an artist line"
     )
     func placeholderRows() throws {
-        let unread = layout(count: columns * 2) { _ in nil }
-        let shown = try rows(unread) { position in position == columns }
+        let unread = layout(count: columns * 2, sections: [lines]) { _ in nil }
+        let shown = try rows(unread, heading: 50)
         let short = metrics.cardWidth + cardTextWithoutArtists
-        #expect(shown.rows.map(\.height) == [short, card])
-        let loaded = try rows(layout(count: columns * 2)) { position in
-            position == columns
-        }
+        #expect(shown.rows.map(\.height) == [50, short, card])
+        let loaded = try rows(
+            layout(count: columns * 2, sections: [lines]),
+            heading: 50
+        )
         #expect(loaded.rows == shown.rows)
     }
 
@@ -228,6 +240,7 @@ struct AlbumGridAnchorTests {
         let layout = AlbumGridLayout(
             totalCount: rowCount * columns,
             sections: [],
+            everyCardShowsArtistLine: true,
             columnCount: columns,
             idAt: { "a\($0)" },
             open: open.map {
@@ -242,8 +255,7 @@ struct AlbumGridAnchorTests {
                     cardText: 60,
                     cardTextWithoutArtists: 44,
                     detail: 400
-                ),
-                showsArtists: { _ in true }
+                )
             ),
             of: layout
         )

@@ -117,6 +117,7 @@ struct AlbumGridCellsTests {
             let cells = AlbumGridLayout(
                 totalCount: 5,
                 sections: sections,
+                everyCardShowsArtistLine: true,
                 columnCount: columns,
                 idAt: { ids[$0] },
                 open: AlbumGridOpenCard(albumId: "shared", position: 3)

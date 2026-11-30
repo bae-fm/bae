@@ -96,23 +96,23 @@ fn flat_counts_of(row: FlatAlbumCountsRow) -> AlbumCounts {
 }
 
 // For each artist of the grid grouped by artist under the sorts `first` to
-// `fourth`, the grid's positions, as a JSON array in order, of its albums that
-// credit another artist too: the cards that show an artist line, by the credits
-// the grid's window reads beside the artist (`AlbumCreditsBeside`). An artist
-// with no such album has no row.
+// `fourth`, a JSON array with one entry for each of its albums in the grid's
+// order: whether the album credits another artist too, so its card shows an
+// artist line, by the credits the grid's window reads beside the artist
+// (`AlbumCreditsBeside`).
 coven::fragment!(
-    ArtistLinePositions(first: String, second: String, third: String, fourth: String) {
-        positions: json<Vec<u64>>
+    ArtistLines(first: String, second: String, third: String, fourth: String) {
+        flags: json<Vec<bool>>
     },
     r#"
     SELECT numbered.section_id AS lines_artist_id,
-           json_group_array(numbered.position ORDER BY numbered.position) AS positions
+           json_group_array(json(CASE WHEN beside.credits IS NOT NULL THEN 'true' ELSE 'false' END)
+                            ORDER BY numbered.position) AS flags
     FROM @crate::album::order_fragments::GroupedAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
     CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
             ON beside.beside_album_id = numbered.album_id
            AND beside.beside_artist_id = numbered.section_id
-    WHERE beside.credits IS NOT NULL
     GROUP BY numbered.section_id
 "#
 );
@@ -120,8 +120,8 @@ coven::fragment!(
 // The sections of the grid grouped by artist with the artists ascending, the
 // albums in each group ordered by the sorts `first` to `fourth`: each artist
 // in the grouped order with its name, where its albums start in the grid's
-// rows, how many there are, the positions of those whose cards show an artist
-// line and the version of its picture.
+// rows, how many there are, whether each one's card shows an artist line and
+// the version of its picture.
 coven::read!(
     writer AscendingArtistSections(
         first: String,
@@ -130,7 +130,7 @@ coven::read!(
         fourth: String
     ) {
         first_position: u64,
-        artist_line_positions: json<Vec<u64>>,
+        artist_lines: json<Vec<bool>>,
         image_version: Option<String>
     },
     r#"
@@ -139,12 +139,12 @@ coven::read!(
                ORDER BY artist.sort_name_sort_key, artist.artist_id ROWS UNBOUNDED PRECEDING)
                - artist.album_count AS first_position,
            artist.album_count,
-           COALESCE(lines.positions, '[]') AS artist_line_positions,
+           COALESCE(lines.flags, '[]') AS artist_lines,
            (SELECT image.version
             FROM @bae_records::records::files::ArtistImageVersion AS image
             WHERE image.id = artist.artist_id) AS image_version
     FROM artist_listing AS artist
-    LEFT JOIN @crate::album::listing::ArtistLinePositions(
+    LEFT JOIN @crate::album::listing::ArtistLines(
              first: :first, second: :second, third: :third, fourth: :fourth) AS lines
            ON lines.lines_artist_id = artist.artist_id
     ORDER BY artist.sort_name_sort_key, artist.artist_id
@@ -160,7 +160,7 @@ coven::read!(
         fourth: String
     ) {
         first_position: u64,
-        artist_line_positions: json<Vec<u64>>,
+        artist_lines: json<Vec<bool>>,
         image_version: Option<String>
     },
     r#"
@@ -170,12 +170,12 @@ coven::read!(
                ROWS UNBOUNDED PRECEDING)
                - artist.album_count AS first_position,
            artist.album_count,
-           COALESCE(lines.positions, '[]') AS artist_line_positions,
+           COALESCE(lines.flags, '[]') AS artist_lines,
            (SELECT image.version
             FROM @bae_records::records::files::ArtistImageVersion AS image
             WHERE image.id = artist.artist_id) AS image_version
     FROM artist_listing AS artist
-    LEFT JOIN @crate::album::listing::ArtistLinePositions(
+    LEFT JOIN @crate::album::listing::ArtistLines(
              first: :first, second: :second, third: :third, fourth: :fourth) AS lines
            ON lines.lines_artist_id = artist.artist_id
     ORDER BY artist.sort_name_sort_key DESC, artist.artist_id DESC
@@ -199,7 +199,7 @@ pub(crate) fn subscribe_album_sections(
                             row.name,
                             row.first_position,
                             row.album_count,
-                            row.artist_line_positions,
+                            row.artist_lines,
                             row.image_version,
                         )
                     })
@@ -220,7 +220,7 @@ fn section(
     name: String,
     first_position: u64,
     album_count: i64,
-    artist_line_positions: Vec<u64>,
+    artist_lines: Vec<bool>,
     image_version: Option<String>,
 ) -> Result<crate::LibraryBrowseSection, DbError> {
     Ok(crate::LibraryBrowseSection {
@@ -230,7 +230,7 @@ fn section(
         first_position,
         album_count: u64::try_from(album_count)
             .map_err(|_error| DbError::unreadable("an artist's album count", album_count))?,
-        artist_line_positions,
+        artist_lines,
     })
 }
 

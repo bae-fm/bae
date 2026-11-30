@@ -94,14 +94,12 @@ struct AlbumGridRows {
     let rows: [Row]
 
     /// Nil until the grid has measured a card, with and without its artist
-    /// line, and, grouped, a heading. `showsArtists` says whether the card
-    /// at a list position shows an artist line, whether or not its row has
-    /// loaded.
+    /// line, and, grouped, a heading. The layout says whether a card shows
+    /// an artist line, whether or not its row has loaded.
     init?(
         layout: AlbumGridLayout,
         metrics: AlbumGridMetrics,
-        heights: AlbumGridRowHeights,
-        showsArtists: (Int) -> Bool
+        heights: AlbumGridRowHeights
     ) {
         guard let cardText = heights.cardText,
             let cardTextWithoutArtists = heights.cardTextWithoutArtists
@@ -124,14 +122,8 @@ struct AlbumGridRows {
             case .detail:
                 height = heights.detail ?? 0
             case .album, .placeholder, .filler, .sectionFiller:
-                let withArtists = slots.contains { index in
-                    switch layout[index] {
-                    case .album(let position, _, _),
-                        .placeholder(let position, _):
-                        showsArtists(position)
-                    case .heading, .detail, .filler, .sectionFiller:
-                        false
-                    }
+                let withArtists = slots.contains {
+                    layout.showsArtistLine(atSlot: $0)
                 }
                 card =
                     metrics.cardWidth

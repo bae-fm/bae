@@ -11,10 +11,10 @@ pub struct BridgeLibraryBrowseSection {
     pub first_position: u64,
     /// How many albums the artist has: all of them, never a page of them.
     pub album_count: u64,
-    /// The grid's positions, in order, of the artist's albums whose cards
-    /// show an artist line: the albums whose credits name another artist
-    /// than this one. The group's other albums show none.
-    pub artist_line_positions: Vec<u64>,
+    /// For each of the artist's albums in the grid's order, whether its card
+    /// shows an artist line: whether the album's credits name another artist
+    /// than this one. It has one entry for each album of the group.
+    pub artist_lines: Vec<bool>,
     /// The line under the artist's name in the group's heading: how many
     /// albums the artist has.
     pub count_line: crate::types::BridgeCountLabel,
@@ -36,7 +36,7 @@ impl BridgeLibraryBrowseSection {
             image: section.image.map(crate::types::BridgeImageRef::from_core),
             first_position: section.first_position,
             album_count: section.album_count,
-            artist_line_positions: section.artist_line_positions,
+            artist_lines: section.artist_lines,
             count_line,
         }
     }
@@ -191,7 +191,7 @@ pub enum BridgeListCountExtra {
         grouped: bool,
         /// Whether every card of the grid shows an artist line, as the flat
         /// grid's do; the grid grouped by artist names the cards that do in
-        /// its sections' `artist_line_positions`.
+        /// its sections' `artist_lines`.
         every_card_shows_artist_line: bool,
     },
     /// The Storage Manager's total size of its releases' files, and whether

@@ -129,7 +129,7 @@ struct HostedMainWindow {
                     image: ShotScene.cover(covers[first % covers.count]),
                     firstPosition: UInt64(first),
                     albumCount: UInt64(count),
-                    artistLinePositions: [],
+                    artistLines: Array(repeating: false, count: count),
                     countLine: BridgeCountLabel(
                         key: "core.library.album_count",
                         count: UInt64(count)

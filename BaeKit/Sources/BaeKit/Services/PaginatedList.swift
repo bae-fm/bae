@@ -502,56 +502,14 @@ extension PaginatedList {
 }
 
 extension PaginatedList {
-    // MARK: - The album grid's artist lines
-
-    /// Whether the card at `position` of the album grid shows an artist
-    /// line, as core says it, whether or not the row has loaded: every card
-    /// of the flat grid does, and in the grid grouped by artist the cards at
-    /// the positions its group's section names. False before the count
-    /// answers.
-    public func showsArtistLine(at position: Int) -> Bool {
+    /// Whether every card of the album grid shows an artist line, as the
+    /// flat grid's do, which the count says; false until the count answers,
+    /// and for the grid grouped by artist, whose sections say which cards do.
+    public var everyCardShowsArtistLine: Bool {
         guard case .albumGrid(_, _, let everyCard)? = count?.extra else {
             return false
         }
-        if everyCard { return true }
-        guard let section = section(holding: position) else { return false }
-        return Self.contains(section.artistLinePositions, UInt64(position))
-    }
-
-    /// The section whose albums include `position`; the sections run in the
-    /// grid's order, so each starts where the one before it ends.
-    private func section(holding position: Int) -> BridgeLibraryBrowseSection? {
-        var lower = 0
-        var upper = sections.count
-        while lower < upper {
-            let middle = (lower + upper) / 2
-            if sections[middle].firstPosition <= UInt64(position) {
-                lower = middle + 1
-            }
-            else {
-                upper = middle
-            }
-        }
-        guard lower > 0 else { return nil }
-        let section = sections[lower - 1]
-        return UInt64(position) < section.firstPosition + section.albumCount
-            ? section : nil
-    }
-
-    /// Whether `value` is in `sorted`, which core delivers in order.
-    private static func contains(_ sorted: [UInt64], _ value: UInt64) -> Bool {
-        var lower = 0
-        var upper = sorted.count
-        while lower < upper {
-            let middle = (lower + upper) / 2
-            if sorted[middle] < value {
-                lower = middle + 1
-            }
-            else {
-                upper = middle
-            }
-        }
-        return lower < sorted.count && sorted[lower] == value
+        return everyCard
     }
 }
 

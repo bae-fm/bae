@@ -17,10 +17,10 @@ pub struct LibraryBrowseSection {
     pub first_position: u64,
     /// How many albums the artist has: all of them, never a page of them.
     pub album_count: u64,
-    /// The grid's positions, in order, of the artist's albums whose cards
-    /// show an artist line: the albums whose credits name another artist
-    /// than this one. The other albums of the group show none.
-    pub artist_line_positions: Vec<u64>,
+    /// For each of the artist's albums in the grid's order, whether its card
+    /// shows an artist line: whether the album's credits name another artist
+    /// than this one. It has one entry for each album of the group.
+    pub artist_lines: Vec<bool>,
 }
 
 impl LibraryBrowseSection {
