@@ -373,7 +373,9 @@ direction, and for albums *Group by artist*), then *Shuffle library* and
 person's menu follows these controls. Screen readers name the back button
 of an album, artist, composer or playlist page opened from the library
 *Back to library*, and *Back* when the person opened the page elsewhere.
-On iOS, VoiceOver reads a page's bar from its leading edge: the back button,
+On iOS, the system opens a bar's menu over its button, as a pull-down menu with a divider
+between groups and an item's icon before its words. The library's menu offers
+the same items as on Android, with no *Sort by* heading. On iOS, VoiceOver reads a page's bar from its leading edge: the back button,
 the title, then the page's actions, such as More. On
 iOS, a tap on the library's search field opens Search: the field takes the
 keyboard and, with *Cancel*, the bar's place, and the field offers *Clear*
