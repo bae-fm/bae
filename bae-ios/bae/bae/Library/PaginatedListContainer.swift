@@ -4,9 +4,9 @@ import SwiftUI
 /// Opens the list `open` makes while the view shows, opens it again on each
 /// new `key`, such as a new sort or a new search, and cancels it when the
 /// view goes; draws the list with `content` once it is open. The first list
-/// draws as it opens. A later one replaces the list drawn only once its rows
-/// and count answer, or its read fails, so the screen keeps the last rows
-/// while the new ones load.
+/// draws as it opens. A later one replaces the list drawn only once its rows,
+/// count and artist headings answer, or a read fails, so the screen keeps the
+/// last rows and headings while the new ones load.
 struct PaginatedListContainer<
     Row: Identifiable & Sendable & Equatable,
     Key: Hashable,
@@ -44,7 +44,7 @@ struct PaginatedListContainer<
             let opened = open()
             if list == nil { list = opened }
             await opened.loadInitial()
-            await opened.waitForCount()
+            await opened.waitForAnswers()
             if !Task.isCancelled, list !== opened {
                 list?.cancel()
                 list = opened

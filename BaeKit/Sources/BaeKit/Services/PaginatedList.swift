@@ -118,6 +118,13 @@ where Row.ID: Sendable {
     private let rowWaiting = Waiting()
     @ObservationIgnored
     private let firstAnswerWaiting = Waiting()
+    /// The tasks waiting for every read of the list to answer.
+    @ObservationIgnored
+    private let answersWaiting = Waiting()
+    /// Whether the headings opened last have answered, with headings or a
+    /// failure; true for a list without headings.
+    @ObservationIgnored
+    private var sectionsAnswered = true
     /// Whether the view opened last has delivered.
     @ObservationIgnored
     private var firstAnswered = false
@@ -264,13 +271,21 @@ where Row.ID: Sendable {
     private func openSections() {
         guard let makeSections = queries.sections else { return }
         sectionDeliveries?.stop()
+        sectionsAnswered = false
         sectionDeliveries = ScreenSubscription(
             makeSections(),
             onValue: { [weak self] sections in
-                guard let self, self.sections != sections else { return }
-                self.sections = sections
+                guard let self else { return }
+                if self.sections != sections { self.sections = sections }
+                sectionsAnswered = true
+                settled()
             },
-            onError: { [weak self] error in self?.failed(error) }
+            onError: { [weak self] error in
+                guard let self else { return }
+                sectionsAnswered = true
+                failed(error)
+                settled()
+            }
         )
     }
 
@@ -376,7 +391,9 @@ where Row.ID: Sendable {
             report()
         }
     }
+}
 
+extension PaginatedList {
     // MARK: - Waiting
 
     /// Whether the current view has delivered the row at `position`, or the
@@ -396,11 +413,22 @@ where Row.ID: Sendable {
         if firstAnswered || initialLoadError != nil {
             firstAnswerWaiting.releaseAll()
         }
+        if hasAnswered {
+            answersWaiting.releaseAll()
+        }
+    }
+
+    /// Whether every read the list opened last has answered: its first
+    /// rows, its count and its headings, or the first read failed.
+    private var hasAnswered: Bool {
+        initialLoadError != nil
+            || (firstAnswered && count != nil && sectionsAnswered)
     }
 
     private func resolveAllWaiters() {
         rowWaiting.releaseAll()
         firstAnswerWaiting.releaseAll()
+        answersWaiting.releaseAll()
     }
 
     // MARK: - Failures
@@ -427,6 +455,13 @@ extension PaginatedList {
             key: Int.max,
             unless: count != nil || initialLoadError != nil
         )
+    }
+
+    /// Wait until every read the list opened last has answered: its first
+    /// rows, its count and, for the album grid grouped by artist, its artist
+    /// headings; or until a read failed.
+    public func waitForAnswers() async {
+        await answersWaiting.wait(unless: hasAnswered)
     }
 
     /// The position of the first row on screen: the top of the rows the
