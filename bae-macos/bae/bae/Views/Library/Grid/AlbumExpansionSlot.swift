@@ -7,10 +7,40 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
     /// The width of the row the detail is drawn across.
     let width: CGFloat
     let expansionContent: (String) -> ExpansionContent
+    /// Takes the detail's height each time it lays out, or nil while the
+    /// detail reads what it shows, which it draws hidden.
+    let onHeight: (CGFloat?) -> Void
+
+    @State
+    private var reading = false
+    @State
+    private var height: CGFloat = 0
 
     var body: some View {
         expansionContent(albumId)
             .frame(width: width)
+            .onPreferenceChange(AlbumExpansionReadingKey.self) {
+                reading = $0
+                onHeight(reading ? nil : height)
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                height = $0
+                onHeight(reading ? nil : height)
+            }
+            .opacity(reading ? 0 : 1)
+    }
+}
+
+/// Whether an album's detail still reads what it shows. The grid keeps the
+/// detail's row closed until the detail has what it shows, so the row opens
+/// once, at its full height.
+struct AlbumExpansionReadingKey: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
     }
 }
 
@@ -27,7 +57,8 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
         AlbumExpansionSlot(
             albumId: "album-0",
             width: 448,
-            expansionContent: previewExpansion
+            expansionContent: previewExpansion,
+            onHeight: { _ in }
         )
         .frame(width: 448, alignment: .leading)
         .padding()

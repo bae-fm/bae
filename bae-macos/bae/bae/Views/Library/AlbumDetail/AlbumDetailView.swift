@@ -158,6 +158,10 @@ struct AlbumDetailView: View {
                 detailPlaceholder
             }
         }
+        .preference(
+            key: AlbumExpansionReadingKey.self,
+            value: albumRead.value == nil
+        )
         .onAppear { showAlbum() }
         .onChange(of: albumRequest) { showAlbum() }
         // The picks are tracks of the release the page shows, so the page

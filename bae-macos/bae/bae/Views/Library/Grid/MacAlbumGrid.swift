@@ -517,13 +517,20 @@ extension MacAlbumGrid {
             albumId: albumId,
             width: metrics.rowWidth,
             expansionContent: expansionContent
-        )
-        .environment(\.revealedTrackId, reveal?.trackId)
-        .onGeometryChange(for: CGFloat.self) { geometry in
-            geometry.size.height
-        } action: { height in
-            rowHeights.detail = height
+        ) { height in
+            guard height != rowHeights.detail else { return }
+            // The row opens on the detail's spring once the detail has what
+            // it shows.
+            if rowHeights.detail == nil {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                    rowHeights.detail = height
+                }
+            }
+            else {
+                rowHeights.detail = height
+            }
         }
+        .environment(\.revealedTrackId, reveal?.trackId)
         .transition(.opacity)
     }
 
@@ -738,6 +745,11 @@ extension MacAlbumGrid {
     /// screen above the detail stay where they are as it opens or closes.
     private func holdToggledCard(opened: String?, closed: String?) {
         if let opened {
+            // The detail that opens keeps its row closed until it has what
+            // it shows.
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                rowHeights.detail = nil
+            }
             viewport.holdCard(
                 of: opened,
                 sectionId: openedCard?.albumId == opened

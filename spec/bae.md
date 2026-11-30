@@ -6337,7 +6337,8 @@ same scroll offset.
 
 When the person opens or closes an album's detail, the grid keeps that
 album's card where it stands on screen, and the rows below the card move with
-the detail.
+the detail. The detail opens once it has read what it shows, at its full
+height.
 
 The album grid keeps an open album's detail associated with the entry the
 person opened. When the grid groups by artist, the association uses that
