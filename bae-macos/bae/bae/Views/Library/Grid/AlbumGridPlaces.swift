@@ -43,13 +43,16 @@ final class AlbumGridPlaces {
     /// earlier request for the same album under the same order, such as the
     /// card in another group of the album the person opens next.
     func place(_ request: AlbumPlaceRequest) -> BridgeAlbumPlace?? {
-        answers[request]
-            ?? answers.first {
+        if let answer = answers[request] {
+            return answer
+        }
+        return
+            answers.first {
                 $0.key.albumId == request.albumId
                     && $0.key.sortCriteria == request.sortCriteria
                     && $0.key.groupByArtist == request.groupByArtist
-            }?
-            .value
+            }
+            .map(\.value)
     }
 
     /// Follow where core places `request`'s card until the calling task is
