@@ -251,7 +251,7 @@ struct AlbumGridRows {
 }
 
 extension AlbumGridCell {
-    fileprivate var isDetail: Bool {
+    var isDetail: Bool {
         if case .detail = self { return true }
         return false
     }

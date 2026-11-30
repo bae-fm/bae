@@ -422,6 +422,41 @@ struct AlbumGridAnchorTests {
         #expect(viewport.anchor?.delta == 20)
     }
 
+    @Test("the detail stays the anchor while any of it covers the top")
+    func detailStaysOnTop() throws {
+        let viewport = try viewport(open: 2 * columns)
+        let rowsAbove = albumGridRingReach + 2 * pitch
+        let detailTop =
+            rowsAbove + metrics.cardWidth + 60 + ThemeSpace.edge
+        viewport.setScroll(scroll(detailTop + 300, rowCount: 20))
+        #expect(viewport.anchor?.slot == .detail(albumId: "a\(2 * columns)"))
+        #expect(viewport.anchor?.delta == 300)
+    }
+
+    @Test(
+        "an album carried into a new list takes the first slot of its row at the next keep"
+    )
+    func carriedAlbumTakesRowStart() throws {
+        let viewport = try viewport()
+        viewport.anchor(album(at: 3 * columns))
+        viewport.carryAnchoredAlbum(
+            "a\(4 * columns + 2)",
+            to: 4 * columns + 2,
+            sectionId: nil
+        )
+        #expect(viewport.anchor?.slot == .position(3 * columns))
+
+        viewport.anchor(album(at: 4 * columns + 2))
+        viewport.carryAnchoredAlbum(
+            "a\(4 * columns + 2)",
+            to: 4 * columns + 2,
+            sectionId: nil
+        )
+        #expect(viewport.keptOffset() == albumGridRingReach + 4 * pitch)
+        #expect(viewport.anchor?.shows == album(at: 4 * columns))
+        #expect(viewport.anchor?.takesTopSlot == false)
+    }
+
     @Test("a new list ends the anchor")
     func releaseEndsAnchor() throws {
         let viewport = try viewport()
