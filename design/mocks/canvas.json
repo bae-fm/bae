@@ -4314,7 +4314,7 @@
    "x": 11490,
    "y": 7064
   },
-  "android.history.dc.html": {
+  "android.history.page.dc.html": {
    "h": 916,
    "page": "loading",
    "title": "History",
@@ -4362,7 +4362,7 @@
    "x": 14050,
    "y": 7064
   },
-  "android.history.empty.dc.html": {
+  "android.history.page.empty.dc.html": {
    "h": 916,
    "page": "loading",
    "title": "History, no plays",
@@ -4370,7 +4370,7 @@
    "x": 492,
    "y": 17716
   },
-  "android.history.none-from-person.dc.html": {
+  "android.history.page.none-from-person.dc.html": {
    "h": 916,
    "page": "loading",
    "title": "History, none from the person picked",
@@ -5330,7 +5330,7 @@
    "x": 8250,
    "y": 1656
   },
-  "ios.history.dc.html": {
+  "ios.history.page.dc.html": {
    "h": 874,
    "page": "loading",
    "title": "History",
@@ -5338,7 +5338,7 @@
    "x": 0,
    "y": 19112
   },
-  "ios.history.empty.dc.html": {
+  "ios.history.page.empty.dc.html": {
    "h": 874,
    "page": "loading",
    "title": "History, no plays",
@@ -5346,7 +5346,7 @@
    "x": 492,
    "y": 19112
   },
-  "ios.history.none-from-person.dc.html": {
+  "ios.history.page.none-from-person.dc.html": {
    "h": 874,
    "page": "loading",
    "title": "History, none from the person picked",
@@ -9084,9 +9084,9 @@
   "ios.settings.your-name.editing.dc.html",
   "ios.settings.your-name.save-failed.dc.html",
   "ios.settings.your-name.saved.dc.html",
-  "ios.history.dc.html",
-  "ios.history.empty.dc.html",
-  "ios.history.none-from-person.dc.html",
+  "ios.history.page.dc.html",
+  "ios.history.page.empty.dc.html",
+  "ios.history.page.none-from-person.dc.html",
   "ios.playback.bar.nothing-played.dc.html",
   "ios.playback.bar.side-ended.dc.html",
   "ios.playback.bar.track-removed.dc.html",

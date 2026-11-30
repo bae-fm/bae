@@ -21,8 +21,8 @@ android.album.page.two-releases-pinning
 android.errors.snackbar.bug
 android.errors.snackbar.play-failed
 android.errors.snackbar.retry
-android.history.empty
-android.history.none-from-person
+android.history.page.empty
+android.history.page.none-from-person
 android.library.albums
 android.library.albums.empty
 android.library.albums.failed

@@ -4,15 +4,14 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// History (`ios.history.`), opened from Albums: no plays at all, and no
-    /// plays from Ben, as the boards draw it. The board of Ana's and Ben's
-    /// plays is named `ios.history`, which no scene id can be, so no scene
-    /// takes it.
+    /// History (`ios.history.page.`), opened from Albums: no plays at all, and no
+    /// plays from Ben, as the boards draw it. No scene takes the board of
+    /// Ana's and Ben's plays, `ios.history.page`, yet.
     static let historyScenes: [ShotScene] = [
-        ShotScene(id: "ios.history.empty") {
+        ShotScene(id: "ios.history.page.empty") {
             historyScreen()
         },
-        ShotScene(id: "ios.history.none-from-person") {
+        ShotScene(id: "ios.history.page.none-from-person") {
             historyScreen(person: benMemberId)
         },
     ]
