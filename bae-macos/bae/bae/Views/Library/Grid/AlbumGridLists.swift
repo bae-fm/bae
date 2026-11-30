@@ -6,11 +6,13 @@ import SwiftUI
 private let albumGridListsLogger = Logger.bae("AlbumGridLists")
 
 /// A list the album grid can draw, with the order it reads its albums in:
-/// by artist when it reads the artists' headings.
-struct AlbumGridSource {
-    let list: AlbumList
-    let sortCriteria: [BridgeSortCriterion]
+/// the album browse slot's list as the slot shows it.
+typealias AlbumGridSource = BrowseListSlot<AlbumList, BridgeSortCriterion>
+    .Shown
 
+extension AlbumGridSource {
+    /// Whether the list reads its albums by artist: whether it reads the
+    /// artists' headings.
     var groupByArtist: Bool { list.readsHeadings }
 
     /// What the grid asks core to place: `card`'s album under this list's
