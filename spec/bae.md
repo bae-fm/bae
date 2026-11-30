@@ -2463,8 +2463,8 @@ the release's image files or embedded pictures, which then shows once, as that
 file or picture; the covers its
 catalogs offered when this device last fetched them; and the images a cover can be made from, the release's
 files or the folder's images in a format bae can store, and the embedded
-pictures, under all and the release's files and only while there are any. The
-sections run in that order, and the lightbox's strip and the arrows follow it. Each section shows its
+pictures, which come after the release's files and show only while there are
+any. The lightbox's strip and the arrows follow the order of the sections. Each section shows its
 count, and the picker its total. The picker's preview and its lightbox focus
 the cover the person last moved to; otherwise the release's saved cover or the
 candidate's chosen cover; otherwise its first cover. The preview shows where the focused cover
