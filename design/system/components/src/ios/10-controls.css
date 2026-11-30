@@ -118,6 +118,7 @@
 .bae-i-sheet-content { flex: 1; min-height: 0; overflow: hidden; }
 
 /* The keyboard, drawn plainly: keys 42 points tall on the keyboard's fill. */
+.bae-i-keyboard-over { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; }
 .bae-i-keyboard { flex: none; display: flex; flex-direction: column; gap: var(--space-group); padding: var(--space-related) var(--space-inline) 0; background: var(--surface); }
 .bae-i-keyboard-letters { box-sizing: border-box; height: 328px; gap: var(--space-group); padding-top: 0; }
 .bae-i-keyboard-bar { flex: none; height: 40px; display: flex; justify-content: center; gap: 33%; align-items: center; }

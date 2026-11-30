@@ -46,7 +46,7 @@
       h(IosButton, { kind: 'plain' }, 'Cancel')));
   }
 
-  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search field under it; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The open search field has the caret, so Search draws the keyboard up, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player.
+  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search field under it; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The open search field has the caret, so Search draws the keyboard up, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player; Search's content runs on under the keyboard, as the app's does.
   function IosLibraryScreen(props) {
     var split = iosLibraryOverlays(props.children);
     var collapsed = !!props.collapsed;
@@ -68,7 +68,7 @@
     return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       props.searching || props.keyboard
-        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, header, main, overKeyboard), h(IosKeyboard, { digits: props.keyboard === 'digits' }))
+        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, header, main, overKeyboard), h(IosKeyboard, { digits: props.keyboard === 'digits', over: !!props.searching }))
         : h(React.Fragment, null, header, main,
           h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, casting: props.casting, error: props.barError, behind: split.modal }),
           h('div', { className: 'bae-i-home', 'aria-hidden': true }),

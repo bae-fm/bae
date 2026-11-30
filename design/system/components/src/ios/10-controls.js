@@ -63,7 +63,7 @@
       !props.keyboard && split.over.length ? split.over : null);
   }
 
-  // The keyboard, drawn plainly at the 328 points iOS gives it: the bar above the letters, three rows of letters, and the bottom row with the space bar and return. `digits` draws the number pad, 302 points tall, that a field of digits opens, such as a PIN's: three rows of three digits, then 0 with delete beside it.
+  // The keyboard, drawn plainly at the 328 points iOS gives it: the bar above the letters, three rows of letters, and the bottom row with the space bar and return. `over` draws it over the screen's content instead of under it, as Search's keyboard covers the results; `digits` draws the number pad, 302 points tall, that a field of digits opens, such as a PIN's: three rows of three digits, then 0 with delete beside it.
   function IosKeyboard(props) {
     function key(label, kind, grow) {
       return h('span', { key: label, className: cx('bae-i-key', kind && 'bae-i-key-' + kind), style: grow ? { flex: grow } : null }, label);
@@ -72,10 +72,10 @@
       return h('div', { className: cx('bae-i-keys-row', inset && 'bae-i-keys-row-inset') }, keys);
     }
     var letters = function (s) { return s.split('').map(function (c) { return key(c); }); };
-    if (props.digits) return h('div', { className: 'bae-i-keyboard bae-i-keyboard-digits', 'aria-hidden': true },
+    if (props.digits) return h('div', { className: cx('bae-i-keyboard bae-i-keyboard-digits', props.over && 'bae-i-keyboard-over'), 'aria-hidden': true },
       row(letters('123')), row(letters('456')), row(letters('789')),
       row([key('', 'blank'), key('0'), key('⌫', 'mod')]));
-    return h('div', { className: 'bae-i-keyboard bae-i-keyboard-letters', 'aria-hidden': true },
+    return h('div', { className: cx('bae-i-keyboard bae-i-keyboard-letters', props.over && 'bae-i-keyboard-over'), 'aria-hidden': true },
       h('div', { className: 'bae-i-keyboard-bar' }, h('i'), h('i')),
       row(letters('qwertyuiop')),
       row(letters('asdfghjkl'), true),
