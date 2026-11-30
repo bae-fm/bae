@@ -1,0 +1,501 @@
+import AppKit
+import ApplicationServices
+import BaeKit
+import SwiftUI
+import Testing
+
+@testable import bae
+
+/// The album grid while the side pane opens and closes over the real main
+/// window, watched from outside the grid: each display frame reads the
+/// grid's scroll view from AppKit and every album card's frame from the
+/// accessibility tree, as the person sees them, so that the test reads no
+/// state of the grid's own.
+///
+/// At each scroll place, with and without an open album, and for both the
+/// opening and the closing:
+/// - the scroll stays inside the content;
+/// - the album on top before the pane opens keeps its height on screen on
+///   every frame of both moves, unless the scroll comes to rest at the
+///   content's start or end, where the scroll cannot keep it there;
+/// - every card moves and resizes from its place before the toggle to its
+///   place after it in a straight line, as far along as the side pane has
+///   come on every frame, with no jump;
+/// - the pane closing brings the grid back to where it stood before the pane
+///   opened.
+///
+/// The test reads the motion itself, so it keeps animation on. Its checks
+/// hold for any pacing of the frames: each judges a frame by the side
+/// pane's place in it and by the rest before and after the toggle.
+@MainActor
+@Suite("Library side pane motion", .serialized)
+struct LibrarySidePaneMotionTests {
+    /// A toggle whose frames have not come to rest by then fails.
+    nonisolated static let runAtMost: Duration = .seconds(8)
+    nonisolated static let lastAlbum = HostedMainWindow.albumCount - 1
+
+    struct Scene: Sendable, CustomTestStringConvertible {
+        let place: HostedMainWindow.Place
+        let open: Int?
+
+        var name: String { "\(place)-\(open == nil ? "none" : "open")" }
+        var testDescription: String { name }
+    }
+
+    nonisolated static let sweep: [Scene] = [
+        HostedMainWindow.Place.top, .share(0.4), .beforeEnd(150), .end,
+    ]
+    .flatMap { place in
+        [Scene(place: place, open: nil), Scene(place: place, open: lastAlbum)]
+    }
+
+    @Test("the cards move with the side pane", arguments: sweep)
+    func toggle(scene: Scene) async throws {
+        let display = try await ShotDisplay.forTests()
+        let hosted = try await HostedMainWindow.host(
+            uiStore: UiStore(),
+            openPosition: scene.open,
+            on: try display.visibleFrame()
+        )
+        defer { hosted.window.close() }
+        try await hosted.place(scene.place)
+        let watch = try MotionWatch(hosted: hosted, on: display.screen())
+        defer { watch.stop() }
+        try await watch.untilRest(afterMotion: false)
+        let before = try #require(
+            watch.frames.last,
+            "\(scene.name): no frame before the pane opens"
+        )
+        // Over the open album's detail, the album on top can be out of view;
+        // the detail's place is then what keeps the cards still.
+        let held = before.top
+
+        for opening in [true, false] {
+            let direction = "\(scene.name) \(opening ? "open" : "close")"
+            let start = try #require(
+                watch.frames.last,
+                "\(direction): no frame before the toggle"
+            )
+            watch.frames.removeAll()
+            hosted.uiStore.toggleSidePane()
+            try await watch.untilRest(afterMotion: true)
+            let frames = [start] + watch.frames
+            let end = try #require(frames.last)
+            let found =
+                MotionCheck.scroll(frames)
+                + (held.map { MotionCheck.held($0, frames) } ?? [])
+                + MotionCheck.followsPane(frames, start: start, end: end)
+                + (opening ? [] : MotionCheck.returned(end, to: before))
+            #expect(
+                found.isEmpty,
+                "\(direction): \(found.count) problems over \(frames.count) frames: \(found.prefix(8).joined(separator: " / "))"
+            )
+        }
+    }
+}
+
+/// What one display frame shows of the grid.
+struct MotionFrame: Sendable {
+    /// An album card's title and frame, in points from the grid's visible
+    /// top-left.
+    struct Card: Equatable, Sendable {
+        let words: String
+        let frame: CGRect
+    }
+
+    let number: Int
+    /// When the display showed this frame, and how long a frame lasts.
+    let time: CFTimeInterval
+    let frameDuration: CFTimeInterval
+    /// How long the watch took to read the frame before this one, so that a
+    /// missed display frame tells the watch's time from the app's.
+    var readTime: CFTimeInterval = 0
+    let offset: CGFloat
+    let end: CGFloat
+    let visibleHeight: CGFloat
+    let visibleWidth: CGFloat
+    /// The album cards in view, top to bottom, left to right.
+    let cards: [Card]
+
+    /// The album on top: the first of the first row less than half of
+    /// which is scrolled past the top.
+    var top: Card? { cards.first { $0.frame.midY >= 0 } }
+
+    func card(_ words: String) -> Card? {
+        cards.first { $0.words == words }
+    }
+
+    func showsSame(as other: MotionFrame) -> Bool {
+        offset == other.offset && end == other.end
+            && visibleHeight == other.visibleHeight
+            && visibleWidth == other.visibleWidth && cards == other.cards
+    }
+}
+
+/// The rules each toggle's frames keep, each returning what breaks it.
+enum MotionCheck {
+    /// The scroll stays inside the content on every frame.
+    static func scroll(_ frames: [MotionFrame]) -> [String] {
+        frames.compactMap { frame in
+            frame.offset < -0.5 || frame.offset > frame.end + 0.5
+                ? "#\(frame.number): offset \(points(frame.offset)) outside 0...\(points(frame.end))"
+                : nil
+        }
+    }
+
+    /// The album on top keeps its height on screen, unless the scroll comes
+    /// to rest at the content's start or end.
+    static func held(_ held: MotionFrame.Card, _ frames: [MotionFrame])
+        -> [String]
+    {
+        guard let rest = frames.last,
+            rest.offset > 0.5, rest.offset < rest.end - 0.5
+        else { return [] }
+        return frames.compactMap { frame in
+            guard let card = frame.card(held.words) else {
+                return "#\(frame.number): \(held.words) out of view"
+            }
+            if abs(card.frame.minY - held.frame.minY) <= 1 {
+                return nil
+            }
+            return
+                "#\(frame.number): \(held.words) at \(points(card.frame.minY)), not \(points(held.frame.minY))"
+        }
+    }
+
+    /// The grid shows what it showed before the pane opened: the same
+    /// offset, and every card at the same place.
+    static func returned(_ rest: MotionFrame, to before: MotionFrame)
+        -> [String]
+    {
+        var found: [String] = []
+        if abs(rest.offset - before.offset) > 0.5 {
+            found.append(
+                "offset \(points(rest.offset)) after the close, not \(points(before.offset))"
+            )
+        }
+        for card in before.cards {
+            guard let back = rest.card(card.words) else {
+                found.append("\(card.words) out of view after the close")
+                continue
+            }
+            if distance(back.frame, card.frame) > 1 {
+                found.append(
+                    "\(card.words) at \(rect(back.frame)) after the close, not \(rect(card.frame))"
+                )
+            }
+        }
+        return found
+    }
+
+    /// Every card in view before and after the toggle stands, on every
+    /// frame, on the straight path from its first frame to its last, as far
+    /// along it as the side pane has come: as far as the grid's visible
+    /// width has come from its width before the toggle to its width after.
+    /// SwiftUI moves a frame's edges in a straight line at the animation's
+    /// pace, so a card that moves on the pane's spring from the pane's first
+    /// frame stays on that place. A card that jumps, lags the pane, or takes
+    /// another path stands off it.
+    static func followsPane(
+        _ frames: [MotionFrame],
+        start: MotionFrame,
+        end: MotionFrame
+    ) -> [String] {
+        let widthChange = end.visibleWidth - start.visibleWidth
+        guard abs(widthChange) > 1 else {
+            return ["the grid's width did not change with the side pane"]
+        }
+        var found: [String] = []
+        var judged = 0
+        var traced = false
+        for card in start.cards {
+            guard let last = end.card(card.words),
+                distance(card.frame, last.frame) > 2
+            else { continue }
+            var path: [String] = []
+            var missedAny = false
+            for frame in frames {
+                guard let seen = frame.card(card.words) else { continue }
+                let share =
+                    (frame.visibleWidth - start.visibleWidth) / widthChange
+                if share > 0.05, share < 0.95 {
+                    judged += 1
+                }
+                let expected = between(card.frame, last.frame, share)
+                let missed = min(
+                    distance(seen.frame, expected),
+                    contentsDistance(seen.frame, expected)
+                )
+                path.append(
+                    "#\(frame.number) \(Int(share * 100))% offset \(points(frame.offset)) at \(rect(seen.frame)) not \(rect(expected))"
+                )
+                if missed > 3 {
+                    missedAny = true
+                    found.append(
+                        "#\(frame.number): \(card.words) stands \(points(missed)) off its place with the pane at \(Int(share * 100))%"
+                    )
+                }
+            }
+            if missedAny, !traced {
+                traced = true
+                found.insert(
+                    "\(card.words)'s path: \(path.joined(separator: "; "))",
+                    at: 0
+                )
+            }
+        }
+        // Readings while the pane moves are what tell a card that moves
+        // with it from one that jumps.
+        let moved = start.cards.contains { card in
+            end.card(card.words).map { distance(card.frame, $0.frame) > 2 }
+                ?? false
+        }
+        if moved, judged < 3 {
+            found.append(
+                "only \(judged) readings of a moving card fell while the pane moved"
+            )
+        }
+        return found
+    }
+
+    static func rect(_ r: CGRect) -> String {
+        "(\(points(r.minX)), \(points(r.minY)), \(points(r.width))x\(points(r.height)))"
+    }
+
+    static func between(_ a: CGRect, _ b: CGRect, _ share: CGFloat) -> CGRect {
+        CGRect(
+            x: a.minX + (b.minX - a.minX) * share,
+            y: a.minY + (b.minY - a.minY) * share,
+            width: a.width + (b.width - a.width) * share,
+            height: a.height + (b.height - a.height) * share
+        )
+    }
+
+    /// How far a card's reading stands from the contents of a card at
+    /// `card`: the card's frame without its padding (`ThemeSpace.compact`)
+    /// at the left, top and right, as far down as the contents reach. On
+    /// the frame the rows take their places, a card's accessibility element
+    /// can report the frame of its contents while the card stays where it
+    /// is.
+    static func contentsDistance(_ reading: CGRect, _ card: CGRect)
+        -> CGFloat
+    {
+        let inset = ThemeSpace.compact
+        return max(
+            abs(reading.minX - (card.minX + inset)),
+            abs(reading.minY - (card.minY + inset)),
+            abs(reading.maxX - (card.maxX - inset)),
+            reading.maxY > card.maxY - inset
+                ? reading.maxY - card.maxY + inset : 0
+        )
+    }
+
+    /// How far apart two frames are: the farthest any of their edges moved.
+    static func distance(_ a: CGRect, _ b: CGRect) -> CGFloat {
+        max(
+            abs(a.minX - b.minX),
+            abs(a.minY - b.minY),
+            abs(a.maxX - b.maxX),
+            abs(a.maxY - b.maxY)
+        )
+    }
+
+    static func points(_ value: CGFloat) -> String {
+        String(format: "%.1f", value)
+    }
+}
+
+/// Reads a `MotionFrame` on each display frame of the shot display.
+@MainActor
+final class MotionWatch: NSObject {
+    let hosted: HostedMainWindow
+    var frames: [MotionFrame] = []
+    private var link: CADisplayLink?
+    private var number = 0
+    private var lastReadTime: CFTimeInterval = 0
+    /// The grid's scroll area, whose elements alone the watch reads, so
+    /// that a reading takes less than a display frame.
+    private let grid: AXUIElement
+    private let origin: CGPoint
+
+    init(hosted: HostedMainWindow, on screen: NSScreen) throws {
+        self.hosted = hosted
+        let listed = try AccessibilityTree.listedWindow(
+            hosted.window,
+            subject: "the main window"
+        )
+        grid = try #require(
+            Self.element(identified: "album-grid", under: listed.element),
+            "no album grid in the main window's accessibility tree"
+        )
+        origin = listed.origin
+        super.init()
+        let link = screen.displayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    private static func element(
+        identified identifier: String,
+        under element: AXUIElement
+    ) -> AXUIElement? {
+        let reader = AccessibilityTree.Reader.self
+        if (try? reader.string(element, kAXIdentifierAttribute)) == identifier {
+            return element
+        }
+        let children =
+            (try? reader.children(of: element, subject: "the main window"))
+            ?? []
+        for child in children {
+            if let found = Self.element(identified: identifier, under: child) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    @objc
+    private func tick(_ link: CADisplayLink) {
+        number += 1
+        let began = CACurrentMediaTime()
+        if var frame = read(at: link.timestamp, lasting: link.duration) {
+            frame.readTime = lastReadTime
+            frames.append(frame)
+        }
+        lastReadTime = CACurrentMediaTime() - began
+        if let wait = resting, isResting(afterMotion: wait.afterMotion) {
+            endWait(rested: true)
+        }
+    }
+
+    /// The wait for rest, which the display frames or the time limit end.
+    private var resting:
+        (afterMotion: Bool, done: CheckedContinuation<Bool, Never>)?
+
+    private func endWait(rested: Bool) {
+        guard let wait = resting else { return }
+        resting = nil
+        wait.done.resume(returning: rested)
+    }
+
+    struct NoRest: Error, CustomStringConvertible {
+        let frames: Int
+        var description: String {
+            "the grid did not come to rest within \(LibrarySidePaneMotionTests.runAtMost) (\(frames) frames)"
+        }
+    }
+
+    private func read(
+        at time: CFTimeInterval,
+        lasting frameDuration: CFTimeInterval
+    ) -> MotionFrame? {
+        guard let scrollView = hosted.scrollView else { return nil }
+        let clip = scrollView.contentView
+        let documentHeight = scrollView.documentView?.frame.height ?? 0
+        // The grid's visible area in the accessibility tree's points, from
+        // the window's top-left.
+        let visible = clip.convert(clip.bounds, to: nil)
+        let view = CGRect(
+            x: visible.minX,
+            y: hosted.window.frame.height - visible.maxY,
+            width: visible.width,
+            height: visible.height
+        )
+        var cards: [MotionFrame.Card] = []
+        var reached: Set<String> = []
+        collect(
+            grid,
+            parentFrame: nil,
+            into: &cards,
+            reached: &reached,
+            view: view
+        )
+        cards.sort {
+            ($0.frame.minY, $0.frame.minX, $0.words)
+                < ($1.frame.minY, $1.frame.minX, $1.words)
+        }
+        return MotionFrame(
+            number: number,
+            time: time,
+            frameDuration: frameDuration,
+            offset: clip.bounds.origin.y,
+            end: max(0, documentHeight - clip.bounds.height),
+            visibleHeight: clip.bounds.height,
+            visibleWidth: clip.bounds.width,
+            cards: cards
+        )
+    }
+
+    /// The album cards under `element` in view: each card is the element
+    /// that holds its title.
+    private func collect(
+        _ element: AXUIElement,
+        parentFrame: CGRect?,
+        into cards: inout [MotionFrame.Card],
+        reached: inout Set<String>,
+        view: CGRect
+    ) {
+        let reader = AccessibilityTree.Reader.self
+        let frame = try? reader.frame(of: element)
+        if (try? reader.string(element, kAXRoleAttribute))
+            == kAXStaticTextRole,
+            let words = try? reader.string(element, kAXValueAttribute),
+            words.hasPrefix("Album Title "),
+            let card = parentFrame
+        {
+            let placed = CGRect(
+                x: card.minX - origin.x - view.minX,
+                y: card.minY - origin.y - view.minY,
+                width: card.width,
+                height: card.height
+            )
+            if placed.maxY > 0, placed.minY < view.height,
+                reached.insert(words).inserted
+            {
+                cards.append(.init(words: words, frame: placed))
+            }
+            return
+        }
+        let children =
+            (try? reader.children(of: element, subject: "the main window"))
+            ?? []
+        for child in children {
+            collect(
+                child,
+                parentFrame: frame,
+                into: &cards,
+                reached: &reached,
+                view: view
+            )
+        }
+    }
+
+    /// Returns once five frames in a row read the same, after a frame that
+    /// differs from the first one when `afterMotion`. Fails after
+    /// `runAtMost`.
+    func untilRest(afterMotion: Bool) async throws {
+        if isResting(afterMotion: afterMotion) { return }
+        let limit = Task { @MainActor [weak self] in
+            try await Task.sleep(for: LibrarySidePaneMotionTests.runAtMost)
+            self?.endWait(rested: false)
+        }
+        defer { limit.cancel() }
+        let rested = await withCheckedContinuation { done in
+            resting = (afterMotion, done)
+        }
+        if !rested { throw NoRest(frames: frames.count) }
+    }
+
+    private func isResting(afterMotion: Bool) -> Bool {
+        let tail = frames.suffix(5)
+        guard tail.count == 5, let last = tail.last else { return false }
+        guard tail.allSatisfy({ $0.showsSame(as: last) }) else { return false }
+        // After a toggle, the frames moved before they came to rest.
+        return !afterMotion || frames.contains { !$0.showsSame(as: last) }
+    }
+}

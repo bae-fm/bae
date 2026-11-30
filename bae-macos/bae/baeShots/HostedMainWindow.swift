@@ -1,0 +1,180 @@
+import AppKit
+import BaeKit
+import SwiftUI
+import Testing
+
+@testable import bae
+
+/// The app's main window, title bar, side pane and now playing bar, over a
+/// library of twenty albums, in a window placed on the shot display.
+@MainActor
+struct HostedMainWindow {
+    /// The app's main window as the person's Mac lays it out.
+    nonisolated static let windowSize = CGSize(width: 1350, height: 882)
+    nonisolated static let albumCount = 20
+
+    /// Where the grid is scrolled before a toggle.
+    enum Place: Sendable, CustomStringConvertible {
+        case top
+        /// This share of the way from the top to the end.
+        case share(Double)
+        /// This many points short of the end.
+        case beforeEnd(CGFloat)
+        case end
+
+        var description: String {
+            switch self {
+            case .top: "top"
+            case .share(let share): "share\(Int(share * 100))"
+            case .beforeEnd(let points): "end-\(Int(points))"
+            case .end: "end"
+            }
+        }
+    }
+
+    let window: NSWindow
+    let uiStore: UiStore
+
+    /// Twenty albums named by position, with the boards' placeholder covers,
+    /// and the open album's detail: a release of fifteen tracks.
+    static func host(
+        uiStore: UiStore,
+        openPosition: Int?,
+        on visible: CGRect
+    ) async throws -> HostedMainWindow {
+        let covers = ShotScene.boardAlbums().map(\.album.title)
+        let albums = (0..<HostedMainWindow.albumCount)
+            .map { index in
+                BridgeAlbumAppearance(
+                    album: BridgeAlbum(
+                        id: "grid-\(index)",
+                        title: "Album Title \(index)",
+                        year: 1990,
+                        isCompilation: false,
+                        artistLine: .named("Artist Name"),
+                        releaseIds: ["rel-grid-\(index)"],
+                        primaryReleaseId: "rel-grid-\(index)",
+                        cover: ShotScene.cover(covers[index % covers.count])
+                    ),
+                    primaryReleaseUnplayable: false,
+                    displayArtistLine: .named("Artist Name")
+                )
+            }
+        var detail = PreviewData.boardAlbumDetail(
+            tracks: (1...15).map { ("Track \($0)", UInt64(180 + $0 * 7)) }
+        )
+        if let openPosition {
+            detail.album.id = "grid-\(openPosition)"
+        }
+        let backing = ShotScene.boardLibraryBacking(
+            uiStore: uiStore,
+            albums: albums,
+            openAlbum: openPosition != nil,
+            detail: detail
+        )
+        let images = ShotScene.coverStore()
+        let size = HostedMainWindow.windowSize
+        let root = ShotScenes.libraryWindow(
+            uiStore: uiStore,
+            backing: backing,
+            playbackStore: ShotScene.idlePlayback(),
+            images: images,
+            size: size
+        )
+        let hosting = NSHostingController(
+            rootView: root.modalWindows(ModalWindows())
+        )
+        let window = NSWindow(contentViewController: hosting)
+        window.showOnlyWindowButtons()
+        hosting.safeAreaRegions.remove(.container)
+        window.setContentSize(size)
+        window.title = ""
+        window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
+        window.setFrameTopLeftPoint(
+            NSPoint(x: visible.minX, y: visible.maxY)
+        )
+        window.orderFrontRegardless()
+        let hosted = HostedMainWindow(window: window, uiStore: uiStore)
+        try await Wait.until { backing.session.albums.list?.delivered != nil }
+        try await hosted.settle()
+        return hosted
+    }
+
+    /// The grid's scroll view: the widest one, with the tallest content.
+    var scrollView: NSScrollView? {
+        var found: [NSScrollView] = []
+        func collect(_ view: NSView) {
+            if let scrollView = view as? NSScrollView {
+                found.append(scrollView)
+            }
+            view.subviews.forEach(collect)
+        }
+        if let content = window.contentView { collect(content) }
+        return found.filter { $0.frame.width > 600 }
+            .max {
+                ($0.documentView?.frame.height ?? 0)
+                    < ($1.documentView?.frame.height ?? 0)
+            }
+    }
+
+    struct ScrollState: Equatable {
+        let offset: CGFloat
+        let max: CGFloat
+    }
+
+    func scrollState() -> ScrollState {
+        guard let scrollView else { return ScrollState(offset: 0, max: 0) }
+        let clip = scrollView.contentView
+        let height = scrollView.documentView?.frame.height ?? 0
+        return ScrollState(
+            offset: clip.bounds.origin.y,
+            max: Swift.max(0, height - clip.bounds.height)
+        )
+    }
+
+    private struct Standing: Equatable {
+        let frames: [CGRect]
+        let scroll: ScrollState
+    }
+
+    func settle() async throws {
+        guard let content = window.contentView else { return }
+        try await Wait.untilSteady {
+            content.layoutSubtreeIfNeeded()
+            var frames: [CGRect] = []
+            func collect(_ view: NSView) {
+                frames.append(view.frame)
+                view.subviews.forEach(collect)
+            }
+            collect(content)
+            return Standing(frames: frames, scroll: scrollState())
+        }
+    }
+
+    /// Scroll to `place`, and again as the lazy grid lays out the rows
+    /// there and the content's height changes, until the scroll stands
+    /// there.
+    func place(_ place: Place) async throws {
+        for _ in 0..<20 {
+            let state = scrollState()
+            let target: CGFloat =
+                switch place {
+                case .top: 0
+                case .share(let share): (state.max * share).rounded()
+                case .beforeEnd(let points): Swift.max(0, state.max - points)
+                case .end: state.max
+                }
+            if abs(state.offset - target) < 0.5 { return }
+            try await scroll(to: target)
+        }
+    }
+
+    private func scroll(to offset: CGFloat) async throws {
+        let scrollView = try #require(scrollView)
+        let clip = scrollView.contentView
+        clip.scroll(to: NSPoint(x: 0, y: offset))
+        scrollView.reflectScrolledClipView(clip)
+        try await settle()
+    }
+}
