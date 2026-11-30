@@ -21,7 +21,9 @@ enum IosProgressLook {
 /// it shows only then. VoiceOver reads the step's words, then the bar
 /// named by them with its share done, as the board lists them.
 struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
-    private let steps: LatestSource<Step>
+    private let steps: LatestSource<Step>?
+    /// A step that shows as it is, with no stream to follow.
+    private let fixed: Step?
     private let title: (Step) -> String
     private let fraction: (Step) -> Double?
     private let look: IosProgressLook
@@ -40,10 +42,27 @@ struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
         onStepping: @escaping (Bool) -> Void = { _ in }
     ) {
         self.steps = steps
+        self.fixed = nil
         self.title = title
         self.fraction = fraction
         self.look = look
         self.onStepping = onStepping
+    }
+
+    /// A bar that shows `step` as it is, such as a wait whose words never
+    /// change and that counts nothing.
+    init(
+        fixed step: Step,
+        title: @escaping (Step) -> String,
+        fraction: @escaping (Step) -> Double?,
+        look: IosProgressLook = .bar
+    ) {
+        self.steps = nil
+        self.fixed = step
+        self.title = title
+        self.fraction = fraction
+        self.look = look
+        self.onStepping = { _ in }
     }
 
     func makeUIView(context _: Context) -> IosProgressUIView<Step> {
@@ -54,7 +73,12 @@ struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
         view.accent = UIColor(accent.color(in: colorScheme))
         view.describe(title: title, fraction: fraction)
         view.onStepping = onStepping
-        view.follow(steps)
+        if let fixed {
+            view.show(fixed: fixed)
+        }
+        else if let steps {
+            view.follow(steps)
+        }
     }
 
     static func dismantleUIView(
@@ -72,6 +96,24 @@ struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
         CGSize(
             width: proposal.replacingUnspecifiedDimensions().width,
             height: view.stepping ? view.height : 0
+        )
+    }
+}
+
+/// A step that is only its words and counts nothing.
+struct IosProgressMessage: ProgressStep {
+    let title: String
+    var fraction: Double? { nil }
+}
+
+extension IosProgress where Step == IosProgressMessage {
+    /// A bar over `message`, whose fill moves while the wait lasts.
+    init(message: String, look: IosProgressLook = .bar) {
+        self.init(
+            fixed: IosProgressMessage(title: message),
+            title: { $0.title },
+            fraction: { $0.fraction },
+            look: look
         )
     }
 }
@@ -221,6 +263,11 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
         joining = true
         following.follow(steps)
         joining = false
+    }
+
+    /// Show `step` as it is.
+    func show(fixed step: Step) {
+        show(step)
     }
 
     func stopFollowing() {

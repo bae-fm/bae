@@ -87,7 +87,7 @@ struct InvitationSheet: View {
                     )
                 )
             }
-            return .sharing(message: Text("Sharing the library with \(invite.label)…"))
+            return .sharing(message: String(localized: "Sharing the library with \(invite.label)…"))
         }
     }
 

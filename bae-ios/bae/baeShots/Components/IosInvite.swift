@@ -8,18 +8,24 @@ extension ShotScene {
     static let iosInviteScenes: [ShotScene] = [
         component("ios.component.invite.sharing") {
             IosInvite(
-                stage: .sharing(message: Text("Sharing the library with dan@example.com…")),
-                onCancel: {}
+                stage: .sharing(message: "Sharing the library with dan@example.com…"),
+                onCancel: {},
+                extra: {}
             )
         },
         component("ios.component.invite.waiting") {
             IosInvite(
                 stage: .waiting(message: Text("Sharing the library with dan@example.com…")),
-                onCancel: {}
+                onCancel: {},
+                extra: {}
             )
         },
         component("ios.component.invite.code") {
-            IosInvite(stage: .code("CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"), onCancel: {})
+            IosInvite(
+                stage: .code("CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"),
+                onCancel: {},
+                extra: {}
+            )
         },
     ]
 }

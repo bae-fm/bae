@@ -22,9 +22,10 @@ struct IosDisclosure<Children: View>: View {
     }
 
     var body: some View {
+        let target = !isOpen
         IosList {
             Button {
-                isOpen.toggle()
+                isOpen = target
             } label: {
                 HStack(spacing: ThemeSpace.group) {
                     label

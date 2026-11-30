@@ -4,25 +4,6 @@ import os.log
 
 private let logger = Logger.bae("InvitePersonSheet")
 
-/// What the invited person reaches the library's storage with: the account
-/// they sign in to, named for the provider, or on S3 a key.
-enum InviteStorage {
-    case dropbox
-    case oneDrive
-    case iCloud
-    case s3
-
-    /// The storage the library is on.
-    init(_ storage: BridgeStorageLocation) {
-        switch storage {
-        case .dropbox: self = .dropbox
-        case .oneDrive: self = .oneDrive
-        case .cloudKit: self = .iCloud
-        case .s3: self = .s3
-        }
-    }
-}
-
 /// An admin invites a person: the account they share the library with, or on
 /// S3 a key made for them or this device's own, the role they join in and how
 /// long the invite lasts. The invited person types their own name when they
@@ -61,20 +42,13 @@ struct InvitePersonSheet: View {
     }
 
     private var access: BridgeInviteAccess? {
-        switch storage {
-        case nil:
-            return nil
-        case .s3:
-            if usesOwnKey { return .heldS3AccessKey }
-            if accessKeyId.isEmpty || secretAccessKey.isEmpty { return nil }
-            return .s3AccessKey(
-                accessKeyId: accessKeyId,
-                secretAccessKey: secretAccessKey
+        storage?
+            .access(
+                email: email,
+                keyId: accessKeyId,
+                secret: secretAccessKey,
+                usesOwnKey: usesOwnKey
             )
-        case .dropbox, .oneDrive, .iCloud:
-            let trimmed = email.trimmingCharacters(in: .whitespaces)
-            return trimmed.isEmpty ? nil : .providerAccount(email: trimmed)
-        }
     }
 
     var body: some View {

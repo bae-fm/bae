@@ -1,12 +1,11 @@
 import BaeKit
 import SwiftUI
-import UIKit
 
 /// What an invite's sheet shows while the invite runs.
 enum IosInviteStage {
     /// Sync is sharing the library with the address: `message` over a moving
     /// bar.
-    case sharing(message: Text)
+    case sharing(message: String)
     /// Something keeps the sharing waiting: why in the danger tone, with
     /// the error behind it in mono when there is one.
     case held(why: Text, detail: String?)
@@ -54,16 +53,7 @@ struct IosInvite<Extra: View>: View {
     private var shown: some View {
         switch stage {
         case .sharing(let message):
-            VStack(alignment: .leading, spacing: ThemeSpace.related) {
-                message
-                    .themeText(.body)
-                    .foregroundStyle(Theme.textPrimary)
-                    .multilineTextAlignment(.leading)
-                IosMovingBar()
-                    .frame(height: 4)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+            IosProgress(message: message)
         case .held(let why, let detail):
             VStack(spacing: ThemeSpace.related) {
                 why
@@ -91,30 +81,5 @@ struct IosInvite<Extra: View>: View {
                 .iosButtonStyle(.plain)
             }
         }
-    }
-}
-
-extension IosInvite where Extra == EmptyView {
-    init(stage: IosInviteStage, onCancel: @escaping () -> Void) {
-        self.init(stage: stage, onCancel: onCancel) { EmptyView() }
-    }
-}
-
-/// A 4-point track with its fill moving across it, for a wait that counts
-/// nothing.
-private struct IosMovingBar: UIViewRepresentable {
-    @Environment(\.accentChoice)
-    private var accent
-    @Environment(\.colorScheme)
-    private var colorScheme
-
-    func makeUIView(context _: Context) -> IosBarTrackView {
-        let track = IosBarTrackView(thickness: 4)
-        track.share = nil
-        return track
-    }
-
-    func updateUIView(_ track: IosBarTrackView, context _: Context) {
-        track.accent = UIColor(accent.color(in: colorScheme))
     }
 }

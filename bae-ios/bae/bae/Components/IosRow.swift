@@ -1,4 +1,5 @@
 import BaeKit
+import PhotosUI
 import SwiftUI
 
 /// The colour of an `IosRow`'s title.
@@ -20,6 +21,9 @@ enum IosRowPress {
     /// Chooses the row from a list of choices: the chosen row ends in a
     /// checkmark in the accent.
     case chooses(isChosen: Bool, () -> Void)
+    /// Opens the system's photo picker, which sets `selection` to the image
+    /// the person picks: no chevron ends the row.
+    case picksPhoto(selection: Binding<PhotosPickerItem?>)
 }
 
 /// What leads an `IosRow`, before its text.
@@ -113,6 +117,9 @@ struct IosRow<Trailing: View>: View {
             Button(action: action) { content }
                 .buttonStyle(IosRowPressStyle())
                 .accessibilityAddTraits(isChosen ? .isSelected : [])
+        case .picksPhoto(let selection):
+            PhotosPicker(selection: selection, matching: .images) { content }
+                .buttonStyle(IosRowPressStyle())
         }
     }
 
@@ -172,7 +179,7 @@ struct IosRow<Trailing: View>: View {
                 .foregroundStyle(Theme.accent)
                 .opacity(isChosen ? 1 : 0)
                 .accessibilityHidden(true)
-        case .runs, nil:
+        case .runs, .picksPhoto, nil:
             EmptyView()
         }
     }

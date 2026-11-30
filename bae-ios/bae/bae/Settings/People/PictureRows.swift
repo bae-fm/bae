@@ -19,22 +19,23 @@ struct PictureRows: View {
 
     @State
     private var picked: PhotosPickerItem?
+    /// The write under way, which the rows leaving the screen cancel.
     @State
-    private var isSaving = false
+    private var saving: Task<Void, Never>?
+
+    private var isSaving: Bool { saving != nil }
 
     var body: some View {
-        PhotosPicker(selection: $picked, matching: .images) {
-            IosRow(
-                Text("Picture"),
-                lead: .avatar(
-                    initials: profile.initials,
-                    picture: profile.avatarVersion.map { (profile.id, $0) }
-                ),
-                off: isSaving
-            )
-        }
-        .buttonStyle(IosRowPressStyle())
-        .disabled(isSaving)
+        IosRow(
+            Text("Picture"),
+            lead: .avatar(
+                initials: profile.initials,
+                picture: profile.avatarVersion.map { (profile.id, $0) }
+            ),
+            press: .picksPhoto(selection: $picked),
+            off: isSaving
+        )
+        .onDisappear { saving?.cancel() }
         .onChange(of: picked) { _, item in
             guard let item else { return }
             picked = nil
@@ -58,9 +59,8 @@ struct PictureRows: View {
     /// Write the picture `read` returns, or clear it with none. `read` is
     /// sendable, so it runs off the main actor.
     private func save(_ read: @escaping @Sendable () async throws -> Data?) {
-        isSaving = true
-        Task {
-            defer { isSaving = false }
+        saving = Task {
+            defer { saving = nil }
             let bytes: Data?
             do {
                 bytes = try await read()

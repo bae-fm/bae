@@ -98,13 +98,17 @@ private enum PeopleSheet: Identifiable {
 struct MembershipFailure: View {
     @Environment(MembershipStore.self)
     private var membership
+    @Environment(SessionMessages.self)
+    private var messages
 
     var body: some View {
         if let error = membership.error {
             IosNotice(
                 Text(verbatim: error.line),
-                subtitle: error.detail.map { Text(verbatim: $0) },
-                tone: .danger
+                tone: .danger,
+                secondary: IosNoticeButton(label: Text("Details")) {
+                    messages.show(error)
+                }
             )
             .padding(.horizontal, ThemeSpace.edge)
             .padding(.top, ThemeSpace.related)
@@ -164,8 +168,6 @@ private struct PeopleSection: View {
 
     @Environment(MembershipStore.self)
     private var membership
-    @Environment(SyncStatusStore.self)
-    private var syncStatus
     @Environment(\.openLibraryRoute)
     private var open
 
@@ -178,7 +180,7 @@ private struct PeopleSection: View {
                 ForEach(membership.inviteEntries, id: \.rowId) { entry in
                     switch entry {
                     case .open(let invite):
-                        InviteRow(invite: invite, offline: syncStatus.offline) {
+                        InviteRow(invite: invite) {
                             onOpenInvite(invite)
                         }
                     case .refused(let refused):

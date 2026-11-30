@@ -45,9 +45,9 @@ struct PersonScreen: View {
         }
     }
 
-    private var title: Text {
-        guard let person else { return Text("No name yet") }
-        return person.profile.map { Text(verbatim: $0.name) } ?? Text("No name yet")
+    /// The person's name; none before the read answers.
+    private var title: Text? {
+        person.map { $0.profile.map { Text(verbatim: $0.name) } ?? Text("No name yet") }
     }
 }
 

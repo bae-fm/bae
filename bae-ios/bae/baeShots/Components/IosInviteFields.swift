@@ -15,7 +15,7 @@ extension ShotScene {
 
     private static func inviteFields(
         _ id: String,
-        storage: IosInviteStorage,
+        storage: InviteStorage,
         usesOwnKey: Bool = false
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {

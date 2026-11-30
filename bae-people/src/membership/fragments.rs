@@ -33,7 +33,7 @@ coven::fragment!(
            (SELECT json_group_array(json_object(
                        'id', hex(d.device), 'name', d.name,
                        'is_self', json(CASE WHEN d.is_self THEN 'true' ELSE 'false' END))
-                       ORDER BY d.device)
+                       ORDER BY d.is_self DESC, d.device)
             FROM coven_devices AS d
             WHERE d.member = m.member AND d.state = 'active') AS active_devices,
            (SELECT json_group_array(json_object(

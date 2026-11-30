@@ -26,15 +26,12 @@ struct DevicesScreen: View {
     }
 }
 
-/// A member's active devices, this one first.
+/// A member's active devices, in the order core gives them: this device first.
 struct DeviceRows: View {
     let member: BridgeMember
 
     var body: some View {
-        ForEach(
-            member.activeDevices.filter(\.isSelf) + member.activeDevices.filter { !$0.isSelf },
-            id: \.id
-        ) { device in
+        ForEach(member.activeDevices, id: \.id) { device in
             IosRow(
                 Text(verbatim: device.name),
                 subtitle: device.isSelf ? Text("This device") : nil

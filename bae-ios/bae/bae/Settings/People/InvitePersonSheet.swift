@@ -17,6 +17,12 @@ struct InvitePersonSheet: View {
     private var sync
     @Environment(ConfigStore.self)
     private var configStore
+    @Environment(BugReports.self)
+    private var bugReports
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(\.dismiss)
+    private var dismiss
 
     @State
     private var email = ""
@@ -34,6 +40,9 @@ struct InvitePersonSheet: View {
     private var creating: Task<Void, Never>?
     @State
     private var failure: DisplayError?
+    /// The cause of the failure, while its Details show.
+    @State
+    private var details: DisplayError?
 
     init(onCreated: @escaping (String) -> Void) {
         self.onCreated = onCreated
@@ -52,31 +61,13 @@ struct InvitePersonSheet: View {
     }
     #endif
 
-    /// Where the library is stored; none until it is set up, which an invite
-    /// needs.
-    private var storage: IosInviteStorage? {
-        switch configStore.storage {
-        case .dropbox: .dropbox
-        case .oneDrive: .oneDrive
-        case .cloudKit: .iCloud
-        case .s3: .s3
-        case nil: nil
-        }
-    }
+    /// Where the library is stored; none only for a library with no
+    /// storage, which a phone's never is.
+    private var storage: InviteStorage? { configStore.storage.map(InviteStorage.init) }
 
     /// The access the fields hold, or none while they are incomplete.
     private var access: BridgeInviteAccess? {
-        switch storage {
-        case nil:
-            return nil
-        case .s3:
-            if usesOwnKey { return .heldS3AccessKey }
-            if keyId.isEmpty || secret.isEmpty { return nil }
-            return .s3AccessKey(accessKeyId: keyId, secretAccessKey: secret)
-        case .dropbox, .oneDrive, .iCloud:
-            let trimmed = email.trimmingCharacters(in: .whitespaces)
-            return trimmed.isEmpty ? nil : .providerAccount(email: trimmed)
-        }
+        storage?.access(email: email, keyId: keyId, secret: secret, usesOwnKey: usesOwnKey)
     }
 
     var body: some View {
@@ -99,9 +90,11 @@ struct InvitePersonSheet: View {
                 if let failure {
                     IosNotice(
                         Text(verbatim: failure.line),
-                        subtitle: failure.detail.map { Text(verbatim: $0) },
                         tone: .danger,
-                        look: .quiet
+                        look: .quiet,
+                        secondary: IosNoticeButton(label: Text("Details")) {
+                            details = failure
+                        }
                     )
                     .padding(.horizontal, ThemeSpace.edge)
                     .padding(.bottom, ThemeSpace.section)
@@ -109,6 +102,19 @@ struct InvitePersonSheet: View {
             }
         }
         .presentationDetents([.large])
+        .failureAlert($details)
+        // A library with no storage is a bug: report it, and close the
+        // sheet instead of showing it empty.
+        .onChange(of: configStore.storage == nil, initial: true) { _, missing in
+            guard missing else { return }
+            let detail = "the open library has no storage to invite a person to"
+            logger.error("\(detail)")
+            bugReports.report(operation: "invite a person", detail: detail)
+            messages.show(
+                DisplayError(line: localizedCoreString("core.error.category.internal"))
+            )
+            dismiss()
+        }
         .onDisappear { creating?.cancel() }
     }
 

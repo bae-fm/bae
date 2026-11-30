@@ -1,22 +1,13 @@
 import BaeKit
 import SwiftUI
 
-/// What the invited person reaches the library's storage with: the account
-/// they sign in to, named for the provider, or on S3 a key.
-enum IosInviteStorage: Equatable {
-    case dropbox
-    case oneDrive
-    case iCloud
-    case s3
-}
-
 /// The invite form: the email of the person's account at the storage, or on
 /// S3 a key made for them with the action row that switches to this device's
 /// own key (`usesOwnKey`) and back; then the role and how long the invite
 /// lasts, each a segmented control in a row. The first field takes the
 /// caret as the form opens.
 struct IosInviteFields: View {
-    private let storage: IosInviteStorage
+    private let storage: InviteStorage
     @Binding
     private var email: String
     @Binding
@@ -36,7 +27,7 @@ struct IosInviteFields: View {
     private var keyFocus: IosS3KeyField?
 
     init(
-        storage: IosInviteStorage,
+        storage: InviteStorage,
         email: Binding<String>,
         keyId: Binding<String>,
         secret: Binding<String>,
@@ -130,12 +121,13 @@ struct IosInviteFields: View {
                 focus: $keyFocus
             )
         }
+        let shownOwnKey = usesOwnKey
         IosSection {
             IosList {
                 IosRow(
                     usesOwnKey ? Text("Use their own key instead") : Text("Use my key instead"),
                     look: .action,
-                    press: .runs { usesOwnKey.toggle() }
+                    press: .runs { usesOwnKey = !shownOwnKey }
                 )
             }
         }
