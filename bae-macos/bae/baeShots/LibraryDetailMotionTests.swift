@@ -65,8 +65,12 @@ struct LibraryDetailMotionTests {
                 "\(change): no frame before the change"
             )
             watch.record()
-            hosted.uiStore.selectAlbum(opens ? albumId : nil)
-            try await watch.untilRest(afterMotion: true)
+            // The detail can open or close out of view, so the watch waits
+            // for the content's new height rather than for a motion.
+            try await hosted.resizing {
+                hosted.uiStore.selectAlbum(opens ? albumId : nil)
+            }
+            try await watch.untilRest(afterMotion: false)
             let read = [start] + watch.frames
             let frames = read.filter { $0.failedReads == 0 }
             let end = try #require(frames.last)

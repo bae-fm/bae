@@ -143,19 +143,27 @@ struct HostedMainWindow {
     /// Groups the grid by artist, as the person's Group by artist does, and
     /// waits until the grid stands on the grouped rows.
     func groupByArtist() async throws {
-        let document = try #require(scrollView?.documentView)
-        let height = document.frame.height
-        session.setGroupAlbumsByArtist(true)
-        try await Wait.until { regrouped(true) }
+        try await resizing {
+            session.setGroupAlbumsByArtist(true)
+            try await Wait.until { regrouped(true) }
+        }
         // The grid keeps drawing the flat list until it can draw the
         // grouped one, whose headings make its content taller.
+        try await settle()
+    }
+
+    /// Runs `change`, and returns once the grid's content has taken another
+    /// height.
+    func resizing(_ change: () async throws -> Void) async throws {
+        let document = try #require(scrollView?.documentView)
+        let height = document.frame.height
+        try await change()
         document.postsFrameChangedNotifications = true
         try await Wait.until(
             notices: [.init(NSView.frameDidChangeNotification, of: document)]
         ) {
             document.frame.height != height
         }
-        try await settle()
     }
 
     /// Whether the library's list has its first rows, grouped by artist
