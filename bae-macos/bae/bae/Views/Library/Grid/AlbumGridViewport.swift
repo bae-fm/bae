@@ -122,8 +122,9 @@ final class AlbumGridViewport {
         case toRow
     }
 
-    /// Takes the scroll view's report, and returns the offset the grid
-    /// scrolls to so that the anchor stays where it is, if it is not there.
+    /// Takes the scroll view's report, and returns the offset that keeps the
+    /// anchor where it is when the report may have moved it; the grid's
+    /// scroll to it does nothing when the scroll stands there.
     ///
     /// The scroll view leaves the offset where it is when the content or
     /// the visible area changes size, unless the offset no longer fits, and
@@ -159,11 +160,10 @@ final class AlbumGridViewport {
             anchor = topSlot()
             return nil
         }
-        guard (reshaped && resized) || (moved && asked != nil),
-            let target = anchorOffset,
-            abs(target - new.offset) >= 0.5
-        else { return nil }
-        return target
+        guard (reshaped && resized) || (moved && asked != nil) else {
+            return nil
+        }
+        return anchorOffset
     }
 
     /// The rows the grid lays out, and the slots they hold.
