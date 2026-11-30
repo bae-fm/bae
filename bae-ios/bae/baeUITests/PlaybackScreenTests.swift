@@ -71,7 +71,7 @@ final class PlaybackScreenTests: XCTestCase {
                     title: "Album Title",
                     artists: ["Artist Name"],
                     tracks: ["First Track", "Second Track", "Third Track", "Fourth Track"]
-                        .map { LibraryFixture.SilentTrack(title: $0, seconds: 20) },
+                        .map { LibraryFixture.PlayingTrack(title: $0, seconds: 20) },
                     track: 1,
                     positionMs: 0
                 )

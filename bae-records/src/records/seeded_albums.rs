@@ -20,22 +20,18 @@ pub struct SeededAlbum {
 }
 
 /// The audio of a [`SeededAlbum`]'s tracks: the release's files, each the
-/// user's own file read as an import stages it, where the files are kept,
-/// and how each track's audio is laid out in them.
+/// user's own file read for the cloud as a cloud import stages it, and how
+/// each track's audio is laid out in them.
 pub struct SeededAudio {
     pub files: Vec<(NewReleaseFile, coven::PreparedUserFile)>,
-    /// `Cloud`, as a cloud import stages its files, or `DeviceOnly`, on the
-    /// device that writes them only.
-    pub place: coven::Place,
     pub audio_formats: Vec<DbAudioFormat>,
     pub audio_segments: Vec<DbAudioSegment>,
 }
 
 /// The rows of the seeded albums' files and layouts, in album order, and the
-/// user's own files they reference, in the same order, each with where its
-/// album's files are kept.
+/// user's own files they reference, in the same order.
 struct SeededFiles {
-    originals: Vec<(coven::PreparedUserFile, coven::Place)>,
+    originals: Vec<coven::PreparedUserFile>,
     layouts: Vec<(Vec<NewReleaseFile>, Vec<DbAudioFormat>, Vec<DbAudioSegment>)>,
 }
 
@@ -48,7 +44,7 @@ impl SeededFiles {
             if let Some(audio) = seeded.audio.take() {
                 let mut rows = Vec::with_capacity(audio.files.len());
                 for (file, prepared) in audio.files {
-                    originals.push((prepared, audio.place));
+                    originals.push(prepared);
                     rows.push(file);
                 }
                 layouts.push((rows, audio.audio_formats, audio.audio_segments));
@@ -64,8 +60,12 @@ impl SeededFiles {
         let files = self
             .originals
             .into_iter()
-            .map(|(prepared, place)| {
-                sql.put_user_file(crate::synced::RELEASE_FILES_NAMESPACE, prepared, place)
+            .map(|prepared| {
+                sql.put_user_file(
+                    crate::synced::RELEASE_FILES_NAMESPACE,
+                    prepared,
+                    coven::Place::Cloud,
+                )
             })
             .collect::<Result<Vec<coven::FileId>, _>>()?;
         let mut files = files.into_iter();

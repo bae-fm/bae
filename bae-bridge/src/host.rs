@@ -100,9 +100,7 @@ impl BridgeHost {
     }
 
     /// [`Self::open_app`] with the fixture a debug UI test left at `fixture`
-    /// written into the library before its services start. With the test
-    /// keyring, the library opens over in-memory storage, on which the
-    /// fixture can stage another of the person's devices.
+    /// written into the library before its services start.
     #[cfg(debug_assertions)]
     pub(crate) fn open_app_on_fixture(
         self: &Arc<Self>,
@@ -111,15 +109,6 @@ impl BridgeHost {
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        #[cfg(feature = "test-keyring")]
-        let staging = match bae_library::OtherDeviceStaging::new(&self.coven, self.clock.clone()) {
-            Ok(staging) => staging,
-            Err(error) => {
-                return self.opened(Err(OpenFailure::Failed(BootstrapError::Internal(format!(
-                    "stage a fixture's other device: {error}"
-                )))))
-            }
-        };
         self.opened(bae_app::bootstrap_on_fixture(
             fixture,
             self.app_dir.clone(),
@@ -133,8 +122,6 @@ impl BridgeHost {
             self.ids.clone(),
             &self.coven,
             self.library_builder(),
-            #[cfg(feature = "test-keyring")]
-            staging,
             opening.report(),
             start_handle(self.clone(), self.diagnostics.clone()),
         ))

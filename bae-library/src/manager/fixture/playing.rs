@@ -5,6 +5,7 @@ use super::*;
 
 #[cfg(desktop)]
 mod cue_sheet;
+mod track_files;
 
 /// The album a [`LibraryFixture`]'s library is playing, added after its
 /// albums.
@@ -33,7 +34,15 @@ pub enum FixturePlayingAudio {
     #[cfg(desktop)]
     CueSheet(PathBuf),
     /// One audio file for each track, in track order.
-    TrackFiles(Vec<FixtureTrackFile>),
+    TrackFiles(Vec<FixturePlayingTrack>),
+}
+
+/// One track of a [`FixturePlayingAudio::TrackFiles`] album.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct FixturePlayingTrack {
+    pub title: String,
+    /// The audio file the track plays whole.
+    pub file: PathBuf,
 }
 
 impl LibraryManager {
@@ -51,27 +60,7 @@ impl LibraryManager {
                 self.seeded_cue_album(playing, sheet, added, artists).await
             }
             FixturePlayingAudio::TrackFiles(tracks) => {
-                let (album, track_ids) = self
-                    .seeded_track_files_album(
-                        &playing.title,
-                        &playing.artists,
-                        tracks,
-                        coven::Place::Cloud,
-                        added,
-                        artists,
-                    )
-                    .await?;
-                let current = usize::try_from(playing.track)
-                    .ok()
-                    .and_then(|number| number.checked_sub(1))
-                    .and_then(|index| track_ids.get(index))
-                    .ok_or_else(|| {
-                        LibraryFixtureError::Invalid(format!(
-                            "the playing album holds no track {}",
-                            playing.track
-                        ))
-                    })?;
-                Ok((album, current.clone()))
+                self.seeded_track_files_album(playing, tracks, added, artists).await
             }
         }
     }
@@ -102,4 +91,18 @@ impl LibraryManager {
         tables.save_playback_state(&row).await.map_err(LibraryError::from)?;
         Ok(())
     }
+}
+
+/// The probe of the audio file at `path`, which opens in `place` and closes
+/// when the probe ends.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: a debug UI test's fixture probes the audio files it wrote, which no library holds"
+)]
+fn probe_file(
+    path: &std::path::Path,
+    place: coven::LeasePlace,
+) -> Result<bae_audio::ProbeResult, bae_audio::ProbeError> {
+    let file = place.open(path).map_err(bae_audio::ProbeError::Io)?;
+    bae_audio::probe_audio(file, path)
 }

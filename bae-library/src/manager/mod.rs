@@ -47,15 +47,10 @@ mod document;
 mod downloads;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 mod fixture;
-#[cfg(all(
-    any(test, feature = "test-utils", debug_assertions),
-    feature = "other-device-staging"
-))]
-pub use fixture::OtherDeviceStaging;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use fixture::{
-    FixtureAlbum, FixtureOtherDevice, FixtureOtherDeviceAlbum, FixturePlaying, FixturePlayingAudio,
-    FixtureTrackFile, LibraryFixture, LibraryFixtureError,
+    FixtureAlbum, FixturePlaying, FixturePlayingAudio, FixturePlayingTrack, LibraryFixture,
+    LibraryFixtureError,
 };
 #[cfg(all(any(test, feature = "test-utils", debug_assertions), desktop))]
 pub use fixture::{

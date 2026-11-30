@@ -68,8 +68,6 @@ fn open(
         std::sync::Arc::new(coven::SequentialIds::new()),
         installation,
         builder,
-        bae_library::OtherDeviceStaging::new(installation, std::sync::Arc::new(coven::SystemClock))
-            .unwrap(),
         |_| (),
         TestApp::start,
     )
@@ -93,36 +91,6 @@ fn a_library_opens_holding_its_fixtures_albums() {
     assert_eq!(
         albums.iter().map(|album| album.title.as_str()).collect::<Vec<_>>(),
         ["Album Title"]
-    );
-}
-
-/// The library opens holding the albums of the fixture's other device,
-/// whose files that device alone holds.
-#[test]
-fn a_library_opens_holding_its_fixtures_other_devices_albums() {
-    let originals = TestFolder::new();
-    let file = originals
-        .write("01.wav", bae_audio::test_samples::wav_with_fmt(1, 16, 2, 44_100, &[0; 44_100 * 4]));
-    let (_dir, app_dir, library_id, fixture, installation) =
-        library_with_fixture(serde_json::json!({
-            "albums": [],
-            "watched_folders": [],
-            "other_device": {
-                "name": "Other Device",
-                "albums": [{
-                    "title": "Elsewhere Album",
-                    "artists": ["Artist Name"],
-                    "tracks": [{ "title": "Elsewhere Track", "file": file }],
-                }],
-            },
-        }));
-
-    let app = open(&app_dir, &library_id, fixture, &installation);
-
-    let albums = app.runtime.block_on(app.services.get_albums(&[])).unwrap();
-    assert_eq!(
-        albums.iter().map(|album| album.title.as_str()).collect::<Vec<_>>(),
-        ["Elsewhere Album"]
     );
 }
 
@@ -178,11 +146,6 @@ fn a_fixture_that_cannot_be_read_fails_the_open() {
         std::sync::Arc::new(coven::SequentialIds::new()),
         &installation,
         bae_store::test_devices::test_builder(&installation),
-        bae_library::OtherDeviceStaging::new(
-            &installation,
-            std::sync::Arc::new(coven::SystemClock),
-        )
-        .unwrap(),
         |_| (),
         TestApp::start,
     );

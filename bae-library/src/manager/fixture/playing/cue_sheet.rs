@@ -154,7 +154,6 @@ impl LibraryManager {
             files,
             audio_formats: built.audio_formats,
             audio_segments: built.audio_segments,
-            place: coven::Place::Cloud,
         });
         Ok((seeded, current))
     }
