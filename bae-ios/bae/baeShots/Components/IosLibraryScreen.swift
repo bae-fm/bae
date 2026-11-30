@@ -9,7 +9,8 @@ extension ShotScene {
     /// with each look of the Activity button, with nothing played, playing
     /// on a receiver, waiting on storage, and for a track with no cover; and
     /// on the whole screen with the keyboard up, for Search open on typed
-    /// text and for a field in the slot.
+    /// text and for a field in the slot, and with the number pad up for a
+    /// field of digits in the slot.
     static let iosLibraryScreenScenes: [ShotScene] = [
         libraryScreen("ios.component.library-screen.default"),
         libraryScreen(
@@ -43,7 +44,14 @@ extension ShotScene {
         ShotScene(id: "ios.component.library-screen.keyboard") {
             let images = BoardArtwork.store()
             return ShotStage(
-                focusing: libraryScreen(editable: true).environment(images),
+                focusing: libraryScreen(editable: .default).environment(images),
+                isReady: { images.unansweredImages == 0 }
+            )
+        },
+        ShotScene(id: "ios.component.library-screen.keyboard-digits") {
+            let images = BoardArtwork.store()
+            return ShotStage(
+                focusing: libraryScreen(editable: .numberPad).environment(images),
                 isReady: { images.unansweredImages == 0 }
             )
         },
@@ -70,7 +78,7 @@ extension ShotScene {
         track: IosNowPlayingBarTrack? = .boardTrack(),
         waiting: Bool = false,
         search: String? = nil,
-        editable: Bool = false
+        editable keyboard: UIKeyboardType? = nil
     ) -> some View {
         IosLibraryScreen(
             Text("Albums"),
@@ -91,8 +99,10 @@ extension ShotScene {
         } viewMenu: {
             EmptyView()
         } content: {
-            if editable {
-                PreviewSlot("Content", editable: true).shotFocused()
+            if let keyboard {
+                PreviewSlot("Content", editable: true)
+                    .keyboardType(keyboard)
+                    .shotFocused()
             }
             else {
                 PreviewSlot("Content")
