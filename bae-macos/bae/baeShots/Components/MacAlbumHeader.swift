@@ -7,13 +7,9 @@ extension ShotScene {
     /// `MacAlbumHeader` at rest, over two releases, on another Mac's disk with and
     /// without its help tag,
     /// rated, rated under the Heart and None systems, with its menu open,
-    /// with no year, and with catalog links at rest, hovered and open.
+    /// and with no year.
     static let macAlbumHeaderScenes: [ShotScene] = [
         albumHeader("mac.component.album-header.resting", panelDetail()),
-        albumHeader(
-            "mac.component.album-header.a-reissue",
-            panelDetail(reissueYear: 2001)
-        ),
         albumHeader(
             "mac.component.album-header.two-releases",
             panelDetail(releases: ["CD", "LP"])
@@ -49,20 +45,6 @@ extension ShotScene {
         albumHeader(
             "mac.component.album-header.no-year",
             panelDetail(year: nil)
-        ),
-        albumHeader(
-            "mac.component.album-header.catalog-links",
-            panelDetail(records: catalogLinkRecords)
-        ),
-        albumHeader(
-            "mac.component.album-header.catalog-links-hovered",
-            panelDetail(records: catalogLinkRecords),
-            showsRecordsHover: true
-        ),
-        albumHeader(
-            "mac.component.album-header.catalog-links-open",
-            panelDetail(records: catalogLinkRecords),
-            popoverOpen: true
         ),
     ]
 

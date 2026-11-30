@@ -145,30 +145,6 @@ class AlbumBoardShots : BaeBoardShot() {
         }
 
     @Test
-    fun androidAlbumLinksAndFiles() =
-        shot("android.album.links-and-files", TALL_BOARD) {
-            val detail = boardAlbum()
-            val records =
-                listOf(BridgeCatalog.MUSIC_BRAINZ, BridgeCatalog.DISCOGS, BridgeCatalog.WIKIDATA).map {
-                    BridgeReleaseRecord(catalog = it, url = Uri.parse("https://records.example/${it.name}"))
-                }
-            val files =
-                listOf(
-                    "Low Tide Hours.cue" to BridgeFileKind.CueSheet,
-                    "Low Tide Hours.log" to BridgeFileKind.RipLog,
-                    "booklet.pdf" to BridgeFileKind.Pdf,
-                ).map { (name, kind) -> boardFile(name, kind) }
-            val release = detail.releases[0].copy(records = records, hasRecords = true, otherFiles = files, hasOtherFiles = true)
-            AlbumPage(detail.copy(releases = listOf(release), shownRelease = release)) {
-                when (it) {
-                    BridgeCatalog.MUSIC_BRAINZ -> "MusicBrainz"
-                    BridgeCatalog.DISCOGS -> "Discogs"
-                    else -> "Wikidata"
-                }
-            }
-        }
-
-    @Test
     fun androidAlbumPageOnAnotherDevice() =
         shot("android.album.page.on-another-device") {
             ScreenScene { UnavailableAlbumPage() }

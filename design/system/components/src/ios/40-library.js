@@ -115,19 +115,18 @@
       : h('span', { className: 'bae-i-track-pos' }, props.position));
   }
 
-  // One track of an album: its lead, its title (in the accent on the current track) over the artist when it differs from the album's, its length, and More, which VoiceOver names Options for the track's title. `work`: the work the track records, with its composer, under the title.
+  // One track of an album: its lead, its title (in the accent on the current track) over the artist when it differs from the album's, its length, and More, which VoiceOver names Options for the track's title.
   function IosTrackRow(props) {
     return h('div', { className: 'bae-i-track' },
       h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing }),
       h('div', { className: 'bae-i-track-text' },
         h('div', { className: cx('bae-i-track-title', props.current && 'bae-accent') }, props.title),
-        props.artist ? h('div', { className: 'bae-i-track-sub' }, props.artist) : null,
-        props.work ? h('div', { className: 'bae-i-track-sub' }, props.work) : null),
+        props.artist ? h('div', { className: 'bae-i-track-sub' }, props.artist) : null),
       h('span', { className: 'bae-i-track-time' }, props.duration),
       h('button', { type: 'button', className: 'bae-i-barbtn bae-muted', 'aria-label': 'Options for ' + props.title }, iosGlyph('ellipsis', 'icon-medium')));
   }
 
-  // The album page's head: the cover beside a column as tall as it, of the title, the artist, the year and rating, the edition and copy, and the page's actions (the children), such as Play, at the column's foot. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
+  // The album page's head: the cover beside a column as tall as it, of the title, the artist, the year and rating (`rating`, "1992  4 ★"), and the page's actions: Play (the children) and Details, which opens the Details page, at the column's foot. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
   function IosAlbumHeader(props) {
     var mark = albumMark(props.rating, props.ratingSystem, 13, 'bae-i-albumhead-mark', 'mac');
     return h('div', { className: 'bae-i-albumhead' },
@@ -135,12 +134,11 @@
       h('div', { className: 'bae-i-albumhead-text' },
       h('div', { className: 'bae-i-albumhead-title' }, props.title),
       h('div', { className: 'bae-i-albumhead-artist' }, props.artist),
-      props.year || mark ? h('div', { className: 'bae-i-albumhead-fact' }, props.year, props.year && mark ? ' · ' : null, mark) : null,
-      props.edition ? h('div', { className: 'bae-i-albumhead-fact bae-i-albumhead-release bae-i-albumhead-gap' }, props.edition) : null,
-      props.copy ? h('div', { className: 'bae-i-albumhead-fact bae-i-albumhead-release' }, props.copy) : null,
-      props.unplayable ? h('div', { className: 'bae-i-albumhead-actions' }, h('span', { className: 'bae-i-albumhead-unplayable' }, 'Not on this device'),
-        h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Show where it is' }, h(StatusGlyph, { tone: 'info', set: 'mac', size: tokenPoints('icon-medium-ios'), weight: 'regular' }))) : null,
-      props.children ? h('div', { className: 'bae-i-albumhead-actions' }, props.children) : null));
+      props.year || mark ? h('div', { className: 'bae-i-albumhead-fact' }, props.year, mark) : null,
+      h('div', { className: 'bae-i-albumhead-actions' },
+        props.unplayable ? [h('span', { key: 'u', className: 'bae-i-albumhead-unplayable' }, 'Not on this device'),
+          h('button', { key: 'i', type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Show where it is' }, h(StatusGlyph, { tone: 'info', set: 'mac', size: tokenPoints('icon-medium-ios'), weight: 'regular' }))] : null,
+        props.children, h(IosButton, { kind: 'tinted' }, 'Details'))));
   }
 
   // A screen with nothing to show: its one sentence (`title`) centred in what's left of the screen, and its actions (the children) under it.

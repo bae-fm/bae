@@ -30,19 +30,6 @@ class AndroidTrackRowShots : BaeBoardShot() {
         }
 
     @Test
-    fun androidComponentTrackRowWork() =
-        component("android.component.track-row.work") {
-            Column {
-                AndroidTrackRow(
-                    TrackRowData("4", "Low Tide Hours", null, "5:03", isCurrent = false, isPlaying = false),
-                    callbacks,
-                    positionColumnWidth = 40.dp,
-                    works = listOf(BridgeTrackWork("work-ebb", "Low Tide Suite: I. Ebb", "Ada Lindqvist")),
-                )
-            }
-        }
-
-    @Test
     fun androidComponentTrackRowCompilation() =
         component("android.component.track-row.compilation") {
             TrackRowShot(TrackRowData("4", "Low Tide Hours", "Mara Quill", "5:03", isCurrent = false, isPlaying = false))

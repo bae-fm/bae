@@ -11,15 +11,14 @@
   // The stand-in is as tall as one track row.
   function slot(t) { return h('div', { className: 'bae-preview-slot', style: { display: 'flex', alignItems: 'center', boxSizing: 'border-box', height: 40, paddingBlock: 0 } }, t); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Resting', h(B.MacAlbumPanel, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo' }, slot('Tracks'))),
-    W('Two releases', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo' }, { releases: 'CD, LP', release: 'CD' }), slot('Tracks'))),
-    W('Rated', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo' }, { rating: 4 }), slot('Tracks'))),
-    W('Heart system', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo' }, { rating: 4, ratingSystem: 'heart' }), slot('Tracks'))),
-    W('None system', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo' }, { rating: 4, ratingSystem: 'none' }), slot('Tracks'))),
-    W('Unplayable', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo' }, { unplayable: 'On Ana’s Mac' }), slot('Tracks'))),
-    W('Unplayable, hovered', h('div', { style: { paddingBottom: 28 } }, h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo' }, { unplayable: 'On Ana’s Mac', unplayableHover: true }), slot('Tracks')))),
-    W('No cover', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo' }, { noCover: true }), slot('Tracks'))),
-    W('Catalog links open', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo' }, { records: 'MusicBrainz,Discogs,AllMusic,Apple Music,Bandcamp,Deezer,Genius', recordsOpen: true }), slot('Tracks')))));
+    W('Resting', h(B.MacAlbumPanel, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, slot('Tracks'))),
+    W('Two releases', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { releases: 'CD, LP', release: 'CD' }), slot('Tracks'))),
+    W('Rated', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4 }), slot('Tracks'))),
+    W('Heart system', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4, ratingSystem: 'heart' }), slot('Tracks'))),
+    W('None system', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4, ratingSystem: 'none' }), slot('Tracks'))),
+    W('Unplayable', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac' }), slot('Tracks'))),
+    W('Unplayable, hovered', h('div', { style: { paddingBottom: 28 } }, h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac', unplayableHover: true }), slot('Tracks')))),
+    W('No cover', h(B.MacAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { noCover: true }), slot('Tracks')))));
 </script>
 </body>
 </html>

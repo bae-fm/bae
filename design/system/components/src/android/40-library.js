@@ -144,26 +144,25 @@
     return h('span', { className: 'bae-a-track-lead' }, props.current ? h(Glyph, { name: props.playing ? 'nowplaying' : 'play', size: 'large', className: 'bae-accent', label: props.playing ? 'Now playing' : 'Paused' }) : h('span', { className: 'bae-a-track-pos' }, props.position));
   }
 
-  // Its options button, which a screen reader names Options for the track's title. `work`: the work the track records, with its composer, on a line under the row.
+  // Its options button, which a screen reader names Options for the track's title.
   function AndroidTrackRow(props) {
-    var row = h('div', { className: 'bae-a-track' },
+    return h('div', { className: 'bae-a-track' },
       h(AndroidTrackLead, { position: props.position, current: props.current, playing: props.playing }),
       h('div', { className: 'bae-a-track-text' }, h('div', { className: cx('bae-a-track-title', props.current && 'bae-accent') }, props.title), props.artist ? h('div', { className: 'bae-a-track-artist' }, props.artist) : null),
       h('span', { className: 'bae-a-track-time' }, props.duration),
       h(AndroidIconButton, { icon: 'more', label: 'Options for ' + props.title, tone: 'muted' }));
-    return props.work ? h('div', null, row, h('div', { className: 'bae-a-track-work' }, props.work)) : row;
   }
 
   function AndroidEyebrow(props) { return h('div', { className: 'bae-a-eyebrow' }, props.children); }
 
+  // The album page's head: the 150dp cover beside the title (up to two lines), the artist, the year and, once the person has rated the album, its rating read-only (`rating`, "1992  4 ★"; `ratingSystem` is the library's system for albums: `heart` ends the line in one filled heart at three stars or more and nothing below, `none` shows no rating), and the actions, Play and Details, which opens the Details page. Play is the children, and its bottom edge is on the cover's. `unplayable`: only another device holds the files, so the words Not on this device and an info button that opens a sheet naming the device stand in place of Play. The album's other actions are the items of the ⋮ in the top bar.
   function AndroidAlbumHeader(props) {
     var mark = albumMark(props.rating, props.ratingSystem, 12, 'bae-a-albumhead-mark');
     return h('div', { className: 'bae-a-albumhead' }, h(Artwork, { title: props.title, size: 150, radius: 'radius-cover', missing: props.noCover }),
-      h('div', { className: 'bae-a-albumhead-text' }, h('div', { className: 'bae-a-albumhead-title' }, props.title), h('div', { className: 'bae-a-albumhead-artist' }, props.artist), props.year || mark ? h('div', { className: 'bae-a-albumhead-fact' }, props.year, props.year && mark ? ' · ' : null, mark) : null,
-        props.edition ? h('div', { className: 'bae-a-albumhead-fact bae-a-albumhead-release bae-a-albumhead-gap' }, props.edition) : null, props.copy ? h('div', { className: 'bae-a-albumhead-fact bae-a-albumhead-release' }, props.copy) : null,
-        // `unplayable`: only another device holds the files, so the words Not on this device stand where Play stood, and the info button opens a sheet that names the device.
-        props.unplayable ? h('div', { className: 'bae-a-albumhead-actions' }, h('span', { className: 'bae-a-albumhead-unplayable' }, 'Not on this device'), h(AndroidIconButton, { icon: 'info', label: 'Show where it is', size: 'medium', tone: 'muted' })) : null,
-        props.children ? h('div', { className: 'bae-a-albumhead-actions' }, props.children) : null));
+      h('div', { className: 'bae-a-albumhead-text' }, h('div', { className: 'bae-a-albumhead-title' }, props.title), h('div', { className: 'bae-a-albumhead-artist' }, props.artist), props.year || mark ? h('div', { className: 'bae-a-albumhead-fact' }, props.year, mark) : null,
+        h('div', { className: 'bae-a-albumhead-actions' },
+          props.unplayable ? [h('span', { key: 'u', className: 'bae-a-albumhead-unplayable' }, 'Not on this device'), h(AndroidIconButton, { key: 'i', icon: 'info', label: 'Show where it is', size: 'medium', tone: 'muted' })] : null,
+          props.children, h(AndroidButton, { kind: 'outlined' }, 'Details'))));
   }
 
   // The album page's pin control for one release while a pin is under way or has failed, as AndroidDownloadControlContainer draws it: Queued to pin, with Cancel; Pinning with its bar and bytes and Cancel pinning; Could not pin with Details and Retry, and Cancel. Pin and Unpin are items of the album's ⋮ menu. Nothing says how many wait ahead or what holds the queue back.

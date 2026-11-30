@@ -41,10 +41,8 @@
     IosReleasePicker: IosReleasePicker,
     IosPinControl: IosPinControl,
     IosUploadLine: IosUploadLine,
-    IosRecordLinks: IosRecordLinks,
-    IosAlbumCredits: IosAlbumCredits,
-    IosAlbumAudio: IosAlbumAudio,
-    IosReleaseFiles: IosReleaseFiles,
+    IosReleaseDetails: IosReleaseDetails,
+    IosTrackCredits: IosTrackCredits,
     IosLightbox: IosLightbox,
     IosGalleryStrip: IosGalleryStrip,
     IosPlaylistHeader: IosPlaylistHeader

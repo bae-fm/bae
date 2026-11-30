@@ -25,7 +25,7 @@
     MacReleaseFileRow: MacReleaseFileRow, MacIdentifierChip: MacIdentifierChip, MacSourcedValue: MacSourcedValue, MacBulkActionRow: MacBulkActionRow, MacImportReleaseSummary: MacImportReleaseSummary, MacAnswerAction: MacAnswerAction,
     MacSearchSourceLine: MacSearchSourceLine, MacImportEmptyState: MacImportEmptyState, MacTransport: MacTransport, MacVolumeSlider: MacVolumeSlider, MacSectionTabs: MacSectionTabs, MacActivityButton: MacActivityButton,
     MacAvatarButton: MacAvatarButton, MacTitleBar: MacTitleBar, MacTrackLead: MacTrackLead, MacReleasePicker: MacReleasePicker, MacAlbumHeader: MacAlbumHeader, MacHelpTag: MacHelpTag,
-    MacAlbumCredits: MacAlbumCredits, MacAlbumWorks: MacAlbumWorks, MacSortPill: MacSortPill, MacPersonTag: MacPersonTag, MacPlaylistHeader: MacPlaylistHeader, MacArtistAlbumGrid: MacArtistAlbumGrid,
+    MacReleaseDetails: MacReleaseDetails, MacTrackCredits: MacTrackCredits, MacSortPill: MacSortPill, MacPersonTag: MacPersonTag, MacPlaylistHeader: MacPlaylistHeader, MacArtistAlbumGrid: MacArtistAlbumGrid,
     MacArtistOtherNames: MacArtistOtherNames, MacCoverTile: MacCoverTile, MacCoverPreview: MacCoverPreview, MacThumbnailStrip: MacThumbnailStrip, MacStorageState: MacStorageState, MacPlaceholderLine: MacPlaceholderLine,
     MacSettingsSidebar: MacSettingsSidebar, MacPageHeading: MacPageHeading, MacToken: MacToken, MacErrorLine: MacErrorLine, MacTransferLine: MacTransferLine, MacReleaseFileTable: MacReleaseFileTable,
     MacFactsGrid: MacFactsGrid, MacQueueRate: MacQueueRate, MacStorageToolbar: MacStorageToolbar, MacUsageKey: MacUsageKey, MacSidePaneHeader: MacSidePaneHeader, MacListRow: MacListRow,

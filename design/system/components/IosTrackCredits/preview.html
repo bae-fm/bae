@@ -1,0 +1,27 @@
+<!-- @dsCard section="iOS" group="Album page" height=2200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>IosTrackCredits</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  // A release with every kind of credit: Juno Vale's credit covers every track, the others only some; the suite has parts.
+  var release = 'Label|Harbor Records; Catalog number|HR-1042; Country|US; Released|1992; Medium|CD; Length|52 min; Audio|FLAC, 44.1 kHz, 16-bit, Stereo';
+  var files = 'Low Tide Hours.log|Rip log|4 KB; Low Tide Hours.cue|Cue sheet|2 KB; booklet.pdf|PDF document|3.4 MB';
+  var musicians = 'Juno Vale|Piano; Tomas Reye|Double bass|Tracks 1, 3, 4, 7 and 9; Oren Lusk|Drums|Tracks 1, 3 and 7; Northlight String Quartet|Strings|Tracks 4, 9 and 10';
+  var works = 'Low Tide Suite|Ada Lindqvist; + I. Ebb||Track 4; + II. Slack Water||Track 5; + III. Flood||Track 6; Harbor Waltz|Ada Lindqvist|Track 9; Slow Morning|Juno Vale and Leo Brandt|Track 10';
+  var production = 'Ines Varga|Producer; Pell Marsh|Engineer; Pell Marsh|Mixer|Tracks 1 to 6; Ada Lindqvist|Arranger|Tracks 2 and 5; Leo Brandt|Mastering';
+  var other = 'Ines Hart|Liner notes; Mara Quill|Photography; Ada Morrow|Design';
+  var album = { title: 'Low Tide Hours', artist: 'Mara Quill' };
+  var all = Object.assign({ release: release, catalogs: 'Discogs,MusicBrainz', files: files, musicians: musicians, works: works, production: production, other: other }, album);
+  function sheet(props) { return h('div', { style: { position: 'relative', height: 640, width: 402 } }, h(B.IosTrackCredits, Object.assign({ title: 'Low Tide Hours', position: 4, height: 560 }, props))); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Work, musicians and production', sheet({ works: 'Low Tide Suite: I. Ebb|Ada Lindqvist', musicians: 'Juno Vale|Piano; Tomas Reye|Double bass; Northlight String Quartet|Strings', production: 'Ines Varga|Producer; Pell Marsh|Engineer; Pell Marsh|Mixer; Leo Brandt|Mastering' })),
+    W('No work', sheet({ musicians: 'Juno Vale|Piano', production: 'Ines Varga|Producer' })),
+    W('A link under the pointer', sheet({ works: 'Low Tide Suite: I. Ebb|Ada Lindqvist', musicians: 'Juno Vale|Piano', hover: 'Ada Lindqvist' }))));
+</script>
+</body>
+</html>

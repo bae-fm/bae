@@ -87,30 +87,17 @@
 .bae-m-plpage-actions { display: flex; align-items: center; gap: var(--space-related); margin-top: var(--space-line); }
 .bae-m-plpage-tracks { margin: 0; }
 .bae-m-tertiary { color: var(--text-tertiary); }
-.bae-m-albumpanel { display: flex; align-items: flex-start; gap: var(--space-page); padding: var(--space-page); border-radius: var(--radius-panel); background: var(--elevated); box-shadow: inset 0 0 0 1px var(--hairline), 0 18px 28px var(--shadow); }
+.bae-m-albumpanel { position: relative; display: flex; align-items: flex-start; gap: var(--space-page); padding: var(--space-page); border-radius: var(--radius-panel); background: var(--elevated); box-shadow: inset 0 0 0 1px var(--hairline), 0 18px 28px var(--shadow); }
 .bae-m-close { width: var(--size-hit-target); height: var(--size-hit-target); flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: var(--hover); color: var(--text-secondary); fill: currentColor; cursor: pointer; }
 .bae-m-albumpanel-close { position: absolute; top: 16px; right: 16px; }
 .bae-m-albumpanel-cover { box-shadow: 0 12px 20px var(--shadow); }
 .bae-m-albumpanel-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-inline); }
 .bae-m-albumhead { min-width: 0; display: flex; flex-direction: column; gap: var(--space-inline); }
 .bae-m-albumpanel-title { margin: 0; font: var(--type-hero-weight) var(--type-hero-size)/var(--type-hero-line-height) var(--font-sans); letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bae-m-albumpanel-sub { display: flex; gap: var(--space-related); font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); white-space: nowrap; }
+.bae-m-albumpanel-sub { display: flex; gap: var(--space-group); font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); white-space: nowrap; }
 .bae-m-albumpanel-releases { padding: var(--space-inline) 0 var(--space-line); }
-.bae-m-albumpanel-facts { display: flex; flex-direction: column; gap: var(--space-line); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
-.bae-m-albumpanel-audio { padding-top: var(--space-related); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
-.bae-m-albumpanel-facts > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The facts as a button that opens the catalogs' card: the lines, then an ↗ on the first line's baseline. The hover plate is drawn behind the button and reaches past its words, so the button keeps the box of its words. */
-.bae-m-albumfacts-anchor { display: flex; align-self: flex-start; min-width: 0; max-width: 100%; }
-.bae-m-albumfacts { display: inline-flex; align-items: baseline; gap: var(--space-inline); max-width: 100%; padding: 0; border: 0; background: none; text-align: start; cursor: default; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
-.bae-m-albumfacts > .bae-m-albumpanel-facts { min-width: 0; }
-.bae-m-albumfacts-hover { position: relative; isolation: isolate; }
-.bae-m-albumfacts-hover::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--space-line)) calc(-1 * var(--space-compact)); border-radius: var(--radius-chip); background: var(--hover); }
-.bae-m-albumfacts-arrow { flex: none; color: var(--text-secondary); }
 /* The catalogs' popover is drawn after the header, or after the panel that holds it, and hangs from the open button: centred under it, its arrow's tip 2pt under it. The scope keeps each popover on its own button. */
-.bae-m-albumhead-open, .bae-m-albumpanel { position: relative; anchor-scope: --bae-albumfacts; }
-.bae-m-albumfacts-anchor-open { anchor-name: --bae-albumfacts; }
-.bae-m-albumfacts-pop { position: absolute; z-index: 1; position-anchor: --bae-albumfacts; top: calc(anchor(bottom) + 9px); left: calc(anchor(center) - 160px); width: 320px; }
-.bae-m-albumfacts-card { padding: var(--space-group); }
 .bae-m-albumpanel-unplayable { display: inline-flex; align-items: center; min-height: 28px; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-helptag-anchor { position: relative; display: inline-flex; }
 .bae-m-helptag { position: absolute; left: 10px; top: calc(100% + 6px); z-index: 5; white-space: nowrap; padding: var(--space-line) var(--space-compact); border-radius: var(--radius-chip); background: var(--elevated); box-shadow: inset 0 0 0 1px var(--hairline-strong), 0 4px 12px var(--shadow); font: var(--type-cell-weight) var(--type-cell-size)/var(--type-cell-line-height) var(--font-sans); color: var(--text-primary); }
@@ -223,11 +210,15 @@
 .bae-m-othernames-label { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-othernames-add { display: flex; align-items: center; gap: var(--space-related); max-width: 320px; }
 .bae-m-othernames-add > .bae-m-field { flex: 1; }
-.bae-m-albumcredits { display: flex; flex-direction: column; gap: var(--space-related); }
-.bae-m-albumworks { display: flex; flex-direction: column; gap: var(--space-line); }
-.bae-m-albumworks-row { display: flex; gap: var(--space-related); }
-.bae-m-albumworks-pos { width: 20px; flex: none; }
 
 .bae-m-albumpanel-actions { align-items: center; }
 /* The rating is centred in the actions row, as the app's is, not set on a text baseline. */
 .bae-m-albumpanel-rating { display: flex; margin-left: var(--space-inline); }
+
+/* The Details sheet: the facts at the left, the credits at the right. */
+.bae-m-reldet { display: flex; flex-direction: column; height: 100%; }
+.bae-m-reldet-body { flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--space-page); padding: var(--space-section); }
+.bae-m-reldet-left, .bae-m-reldet-right { min-width: 0; }
+/* A track's credits popover. */
+.bae-m-trackcred { display: flex; flex-direction: column; gap: var(--space-group); }
+.bae-m-trackcred-title { font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); }

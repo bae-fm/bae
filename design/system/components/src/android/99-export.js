@@ -11,8 +11,8 @@
     AndroidPinningRow: AndroidPinningRow, AndroidSnackbar: AndroidSnackbar, AndroidWelcomeActions: AndroidWelcomeActions, AndroidWelcomeLibraries: AndroidWelcomeLibraries, AndroidWelcomeHome: AndroidWelcomeHome, AndroidRestoreCode: AndroidRestoreCode,
     AndroidCloudHome: AndroidCloudHome, AndroidS3KeyFields: AndroidS3KeyFields, AndroidInviteFields: AndroidInviteFields, AndroidSyncStatus: AndroidSyncStatus, AndroidLibraryHeader: AndroidLibraryHeader, AndroidSearchBar: AndroidSearchBar,
     AndroidActivityButton: AndroidActivityButton, AndroidTransport: AndroidTransport, AndroidNowPlayingTrack: AndroidNowPlayingTrack, AndroidTrackLead: AndroidTrackLead, AndroidTransferLine: AndroidTransferLine, AndroidUsageKey: AndroidUsageKey,
-    AndroidTopBar: AndroidTopBar, AndroidVolumeSlider: AndroidVolumeSlider, AndroidPlaceholderLine: AndroidPlaceholderLine, AndroidAlbumCredits: AndroidAlbumCredits, AndroidAlbumAudio: AndroidAlbumAudio, AndroidArtistOtherNames: AndroidArtistOtherNames,
+    AndroidTopBar: AndroidTopBar, AndroidVolumeSlider: AndroidVolumeSlider, AndroidPlaceholderLine: AndroidPlaceholderLine, AndroidReleaseDetails: AndroidReleaseDetails, AndroidTrackCredits: AndroidTrackCredits, AndroidArtistOtherNames: AndroidArtistOtherNames,
     AndroidPlaylistHeader: AndroidPlaylistHeader, AndroidPinsAtOnce: AndroidPinsAtOnce, AndroidReleasePicker: AndroidReleasePicker, AndroidLightbox: AndroidLightbox, AndroidGalleryCaption: AndroidGalleryCaption, AndroidGalleryStrip: AndroidGalleryStrip, AndroidSidePause: AndroidSidePause,
-    AndroidErrorLine: AndroidErrorLine, AndroidItem: AndroidItem, AndroidRecordLinks: AndroidRecordLinks, AndroidDivider: AndroidDivider, AndroidReleaseFiles: AndroidReleaseFiles, AndroidQRScanner: AndroidQRScanner,
+    AndroidErrorLine: AndroidErrorLine, AndroidItem: AndroidItem, AndroidDivider: AndroidDivider, AndroidQRScanner: AndroidQRScanner,
     AndroidListRow: AndroidListRow, AndroidStorageUsage: AndroidStorageUsage
   });

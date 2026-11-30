@@ -12,12 +12,12 @@
   var track = { trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' };
   function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Default', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min' }, slot('Actions')))),
-    W('Rating', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ rating: 4 }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min' }), slot('Actions')))),
-    W('Heart', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ rating: 5, ratingSystem: 'heart' }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min' }), slot('Actions')))),
-    W('No rating system', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ rating: 4, ratingSystem: 'none' }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min' }), slot('Actions')))),
-    W('Unplayable', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ unplayable: true }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min' })))),
-    W('No cover', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ noCover: true }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992', edition: 'Harbor Records · HR-1042 · US', copy: 'CD · 52 min' }), slot('Actions'))))));
+    W('Default', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, slot('Actions')))),
+    W('Rating', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ rating: 4 }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }), slot('Actions')))),
+    W('Heart', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ rating: 5, ratingSystem: 'heart' }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }), slot('Actions')))),
+    W('No rating system', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ rating: 4, ratingSystem: 'none' }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }), slot('Actions')))),
+    W('Unplayable', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ unplayable: true }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' })))),
+    W('No cover', h('div', { style: { width: 402 } }, h(B.IosAlbumHeader, Object.assign({ noCover: true }, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }), slot('Actions'))))));
 </script>
 </body>
 </html>

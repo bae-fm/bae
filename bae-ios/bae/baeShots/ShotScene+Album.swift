@@ -43,33 +43,6 @@ extension ShotScene {
                 }
             )
         },
-        ShotScene(id: "ios.album.links-and-files") {
-            albumPage(
-                BoardAlbum.lowTideHours.changingRelease { release in
-                    release.records = [
-                        BridgeReleaseRecord(
-                            catalog: .musicBrainz,
-                            url: catalogPage("https://musicbrainz.org/release/1")
-                        ),
-                        BridgeReleaseRecord(
-                            catalog: .discogs,
-                            url: catalogPage("https://www.discogs.com/release/1")
-                        ),
-                        BridgeReleaseRecord(
-                            catalog: .wikidata,
-                            url: catalogPage("https://www.wikidata.org/wiki/Q1")
-                        ),
-                    ]
-                    release.hasRecords = true
-                    release.otherFiles = [
-                        file("Low Tide Hours.cue", kind: .cueSheet),
-                        file("Low Tide Hours.log", kind: .ripLog),
-                        file("booklet.pdf", kind: .pdf),
-                    ]
-                    release.hasOtherFiles = true
-                }
-            )
-        },
         ShotScene(id: "ios.album.page.pin-queued") {
             albumPage(BoardAlbum.lowTideHours.pinning(.queued))
         },

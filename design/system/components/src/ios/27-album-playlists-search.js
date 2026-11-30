@@ -21,33 +21,20 @@
       props.missing ? h(IosNotice, { quiet: true, tone: 'warning', title: props.missing + ' is missing', subtitle: 'Restore it to finish uploading.' }) : null);
   }
 
-  // Every catalog that describes a release, under the header: a wrapped row of tinted buttons that each open the catalog's page, in the order core lists them (`records`: catalog names, comma separated).
-  function IosRecordLinks(props) {
-    return h('div', { className: 'bae-i-reclinks' }, list(props.records).map(function (r) {
-      return h(IosButton, { key: r, kind: 'tinted' }, r, iosGlyph('external', 'icon-small'));
-    }));
+  // The release's details on the Details page, a page under the back bar (an `IosDetailScreen`): the album's title with its artist under it, then the release's facts (`release`), catalogs (`catalogs`) and files (`files`), then the credits (`musicians`, `works`, `production`, `other`), one section under another, each as `ReleaseFacts` and `CreditSections` take it. `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
+  function IosReleaseDetails(props) {
+    var shared = Object.assign({}, props, { platform: 'ios' });
+    return h('div', { className: 'bae-i-reldet' },
+      h('h1', { className: 'bae-i-reldet-title' }, props.title), props.artist ? h('div', { className: 'bae-i-reldet-artist' }, props.artist) : null,
+      h(ReleaseFacts, shared), h(CreditSections, shared));
   }
 
-  // An album's credits at the foot of its page: the Credits heading, then one line per credit, its role in secondary text at the start and its names at the end (`credits`: "Role:Names", comma separated).
-  function IosAlbumCredits(props) {
-    return h('div', { className: 'bae-i-credits' }, h(IosListHeading, { title: 'Credits' }),
-      list(props.credits).map(function (c, i) {
-        var at = c.indexOf(':');
-        return h('div', { key: i, className: 'bae-i-credit' }, h('span', { className: 'bae-muted' }, c.slice(0, at)), h('span', { className: 'bae-i-credit-names' }, c.slice(at + 1)));
-      }));
+  // A track's credits, the sheet its menu's Credits item opens (an `IosSheet`, with Done): the track's title in the sheet's bar, its number under it (`position`), then the work the track performs with its composers (`works`), then the Musicians and Production credits that cover it. It has no Other section and no tracks column.
+  function IosTrackCredits(props) {
+    return h(IosSheet, { title: props.title, done: true, height: props.height },
+      h('div', { className: 'bae-i-trackcred' }, h('div', { className: 'bae-i-trackcred-number' }, 'Track ' + props.position), h(CreditSections, Object.assign({}, props, { platform: 'ios', track: true }))));
   }
-
-  // The release's audio as bae read it from its files (the children, such as FLAC · 44.1 kHz · 16-bit · Stereo), one line in tertiary text at the foot of the album page, after its credits.
-  function IosAlbumAudio(props) {
-    return h('div', { className: 'bae-i-albumaudio' }, props.children);
-  }
-
-  // The release's files that no track plays from, on the album page (`files`: "name|kind" entries separated by semicolons): the Files heading, then a line per file, its name at the start and its kind at the end, a hairline between lines.
-  function IosReleaseFiles(props) {
-    var files = String(props.files || '').split(';').map(function (f) { return f.split('|').map(function (x) { return x.trim(); }); }).filter(function (f) { return f[0]; });
-    return h('div', { className: 'bae-i-relfiles' }, h(IosListHeading, { title: 'Files' }),
-      files.map(function (f, i) { return h('div', { key: i, className: 'bae-i-relfiles-row' }, h('span', { className: 'bae-i-relfiles-name' }, f[0]), h('span', { className: 'bae-muted bae-i-relfiles-kind' }, f[1])); }));
-  }
+  IosTrackCredits.iosOverlay = true;
 
   // The strip of every picture of the release, grouped by source, under the caption (`groups`, `selected`, `cover`, `album`, `unknown` and `loading` as IosLightbox takes them). Each thumbnail is a button, 44 points tall in its picture's own shape.
   function IosGalleryStrip(props) {

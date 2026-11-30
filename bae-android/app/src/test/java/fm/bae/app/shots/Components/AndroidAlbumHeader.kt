@@ -54,17 +54,6 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
         }
 
     @Test
-    fun androidComponentAlbumHeaderAReissue() =
-        component("android.component.album-header.a-reissue") {
-            Header(
-                harborDetail.copy(
-                    shownRelease =
-                        harborRelease.copy(distinctYear = 2001),
-                ),
-            )
-        }
-
-    @Test
     fun androidComponentAlbumHeaderNotOnThisDevice() =
         component("android.component.album-header.not-on-this-device") {
             Header(

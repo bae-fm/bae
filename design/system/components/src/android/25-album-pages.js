@@ -1,14 +1,17 @@
   // ---- Android pieces: the album, artist and playlist pages, the gallery, the side pause, and the lines they share ----
 
-  // An album's credits at the foot of its page: the Credits eyebrow, then one line per credit, its role in secondary text at the start and its names at the end. `credits`: "Role:Names", comma separated.
-  function AndroidAlbumCredits(props) {
-    return h('div', { className: 'bae-a-credits' }, h('div', { className: 'bae-a-credits-head' }, h(AndroidEyebrow, null, 'Credits')),
-      list(props.credits).map(function (c, i) { var at = c.indexOf(':'); return h('div', { key: i, className: 'bae-a-credit' }, h('span', { className: 'bae-muted' }, c.slice(0, at)), h('span', { className: 'bae-a-credit-names' }, c.slice(at + 1))); }));
+  // The release's details on the Details page, under the back bar (an `AndroidDetailScreen`): the album's title with its artist under it, then the release's facts (`release`), catalogs (`catalogs`) and files (`files`), then the credits (`musicians`, `works`, `production`, `other`), one section under another, each as `ReleaseFacts` and `CreditSections` take it. `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
+  function AndroidReleaseDetails(props) {
+    var shared = Object.assign({}, props, { platform: 'android' });
+    return h('div', { className: 'bae-a-reldet' },
+      h('h1', { className: 'bae-a-reldet-title' }, props.title), props.artist ? h('div', { className: 'bae-a-reldet-artist' }, props.artist) : null,
+      h(ReleaseFacts, shared), h(CreditSections, shared));
   }
 
-  // The release's audio as bae read it from its files (`children`, such as FLAC · 44.1 kHz · 16-bit · Stereo), one line in tertiary text at the foot of the album page, after its credits (decision #1232).
-  function AndroidAlbumAudio(props) {
-    return h('div', { className: 'bae-a-albumaudio' }, props.children);
+  // A track's credits, the sheet its menu's Credits item opens (an `AndroidSheet` is its host): the track's title with its number under it (`position`), then the work the track performs with its composers (`works`), then the Musicians and Production credits that cover it. It has no Other section and no tracks column.
+  function AndroidTrackCredits(props) {
+    return h(AndroidSheet, { title: props.title, note: 'Track ' + props.position, top: props.top },
+      h('div', { className: 'bae-a-trackcred' }, h(CreditSections, Object.assign({}, props, { platform: 'android', track: true }))));
   }
 
   // The other names an artist's tracks credit them by, under the artist's row: the Also credited as eyebrow over the names (`names`, comma separated), joined by middle dots in secondary text.
@@ -38,16 +41,6 @@
       var on = r === props.selected;
       return h('span', { key: r, role: 'radio', 'aria-checked': on, className: cx('bae-a-relchip', on && 'bae-a-relchip-on') }, r);
     }));
-  }
-
-  // The release's Files on the album page: the files no track plays from (`files`: "name|kind" entries separated by semicolons), under the Files eyebrow, each a hairline over its name at the start and its kind at the end.
-  function AndroidReleaseFiles(props) {
-    var files = String(props.files || '').split(';').map(function (f) { return f.split('|').map(function (x) { return x.trim(); }); }).filter(function (f) { return f[0]; });
-    return h('div', { className: 'bae-a-relfiles' },
-      h('div', { className: 'bae-a-relfiles-head' }, h(AndroidEyebrow, null, 'Files')),
-      files.map(function (f, i) {
-        return h(React.Fragment, { key: i }, h(AndroidDivider), h('div', { className: 'bae-a-relfiles-row' }, h('span', { className: 'bae-a-relfiles-name' }, f[0]), h('span', { className: 'bae-muted bae-a-relfiles-kind' }, f[1])));
-      }));
   }
 
   // The camera screen that scans a restore code or an invite: the camera's picture fills the screen (drawn black), and at its foot the `instructions` on a scrim, when given, over Cancel.
@@ -100,10 +93,4 @@
   function AndroidItem(props) {
     var trail = kids(props.trail);
     return h('div', { className: 'bae-a-item' }, h('span', { className: 'bae-a-item-lead' }, props.lead), h('div', { className: 'bae-a-item-body' }, props.children), trail.length ? h('span', { className: 'bae-a-item-trail' }, trail) : null);
-  }
-
-  // Every catalog that describes a release, as a wrapped row of chips that each open the catalog's page, in the order core lists them (`records`: catalog names, comma separated).
-  function AndroidRecordLinks(props) {
-    // Each chip is a button that opens the catalog's page.
-    return h('div', { className: 'bae-a-reclinks' }, list(props.records).map(function (r) { return h('button', { key: r, type: 'button', className: 'bae-plainbtn bae-a-reclink' }, h(StatusChip, { android: true }, r + ' ↗')); }));
   }

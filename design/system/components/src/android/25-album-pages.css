@@ -1,7 +1,3 @@
-.bae-a-credits-head { padding: var(--space-inline) 0; }
-.bae-a-credit { display: flex; justify-content: space-between; gap: var(--space-edge); padding: var(--space-compact) 0; font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
-.bae-a-credit-names { text-align: end; }
-.bae-a-albumaudio { padding: var(--space-related) 0; font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-tertiary); }
 .bae-a-othernames { padding: 0 var(--space-edge) var(--space-related); }
 .bae-a-othernames-head { padding: 0 0 var(--space-inline); }
 .bae-a-othernames-list { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
@@ -26,14 +22,14 @@
 .bae-a-item-lead { flex: none; height: 20px; display: flex; align-items: center; justify-content: center; margin-inline-end: calc(var(--space-edge) - var(--space-related)); }
 .bae-a-item-body { flex: 1; min-width: 0; font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-a-item-trail { flex: none; height: 20px; display: flex; align-items: center; gap: var(--space-inline); }
-.bae-a-reclinks { display: flex; flex-wrap: wrap; gap: var(--space-related); }
-.bae-a-reclink { display: flex; }
-.bae-a-relfiles-head { padding: var(--space-inline) 0; }
-.bae-a-relfiles-row { display: flex; justify-content: space-between; gap: var(--space-group); padding: var(--space-related) 0; font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 /* The kind label keeps one line; a long file name wraps in the room the label leaves. */
-.bae-a-relfiles-name { min-width: 0; }
-.bae-a-relfiles-kind { flex: none; white-space: nowrap; }
 .bae-a-qrscan { position: relative; background: var(--backdrop); }
 .bae-a-qrscan-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: var(--space-page); }
 .bae-a-qrscan-words { padding: var(--space-related); border-radius: var(--radius-control); background: var(--scrim); color: var(--on-fill); font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); text-align: center; }
 .bae-a-qrscan-cancel { padding-top: var(--space-edge); }
+/* The Details page: the title and artist, then the sections, in 16dp from the screen's edges. */
+.bae-a-reldet { display: flex; flex-direction: column; gap: var(--space-section); padding: 0 var(--space-edge) var(--space-section); }
+.bae-a-reldet > .bae-cr { gap: var(--space-section); }
+.bae-a-reldet-title { margin: 0; font: var(--type-android-hero-weight) var(--type-android-hero-size)/var(--type-android-hero-line-height) var(--font-android); letter-spacing: -0.5px; }
+.bae-a-reldet-artist { margin-top: calc(-1 * var(--space-related)); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-trackcred { padding: 0 var(--space-section); }

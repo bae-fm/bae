@@ -40,11 +40,6 @@ extension ShotScene {
             "mac.component.album-panel.no-cover",
             detail: panelDetail(covered: false)
         ),
-        albumPanel(
-            "mac.component.album-panel.catalog-links-open",
-            detail: panelDetail(records: catalogLinkRecords),
-            popoverOpen: true
-        ),
     ]
 
     /// The seven catalogs the album facts' previews name, MusicBrainz to

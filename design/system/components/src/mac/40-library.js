@@ -202,23 +202,15 @@
     if (releases.length < 2) return null;
     return h(MacSegmentedControl, { options: releases.join(','), selected: props.selected || releases[0] });
   }
-  // The popover of the catalogs' links, 320pt wide, centred under the facts button with its arrow pointing at it. It is a window of its own, so it comes after everything the header or the panel draws.
-  function releaseRecordsPopover(records) {
-    return h('div', { className: 'bae-m-albumfacts-pop' }, h(MacPopover, { flush: true, width: 320, top: 0, right: 0, arrow: 160 }, h('div', { className: 'bae-m-albumfacts-card' }, h(MacRecordLinks, { records: records }))));
-  }
-
+  // The open album's head: the title, then the artist and the year on one line, the release picker when the album holds several releases (`releases`, `release`), and the actions: Play (or, when only another device holds the files, Not on this device with a help tag naming the device, `unplayable`; `unplayableHover` draws it showing), Details, which opens the release's Details sheet, and the album's ⋯ (`options`, `optionsOpen`, `highlighted`, a boxed MacMoreMenu). After the ⋯ comes the person's own rating, read-only (`rating`, "4 ★"): nothing while they have not rated the album. The rest of the album's actions, the rating included, are items of the ⋯ menu.
   function MacAlbumHeader(props) {
     var picker = h(MacReleasePicker, { releases: props.releases, selected: props.release });
-    var popover = props.recordsOpen && list(props.records).length > 0;
-    return h('div', { className: cx('bae-m-albumhead', popover && 'bae-m-albumhead-open') },
+    return h('div', { className: 'bae-m-albumhead' },
       h('h2', { className: 'bae-m-albumpanel-title' }, props.title),
-      h('div', { className: 'bae-m-albumpanel-sub' }, h('span', { className: 'bae-muted' }, props.artist), props.year ? [h('span', { key: 'd', className: 'bae-m-tertiary' }, '·'), h('span', { key: 'y', className: 'bae-m-tertiary' }, props.year)] : null),
+      h('div', { className: 'bae-m-albumpanel-sub' }, h('span', { className: 'bae-muted' }, props.artist), props.year ? h('span', { className: 'bae-m-tertiary' }, props.year) : null),
       list(props.releases).length > 1 ? h('div', { className: 'bae-m-albumpanel-releases' }, picker) : null,
-      releaseFactsLine(props),
-      // `unplayable`: where the files are, when only another device holds them; Play gives way to the words Not on this device, whose help tag names the device (`unplayableHover` draws it showing).
-      h('div', { className: 'bae-m-albumpanel-actions' }, props.unplayable ? h(MacHelpTag, { text: props.unplayableHover ? props.unplayable : null }, h('span', { className: 'bae-m-albumpanel-unplayable' }, 'Not on this device')) : h(MacButton, { kind: 'primary' }, 'Play'), h(MacMoreMenu, { boxed: true, label: 'Album options', items: props.options, open: props.optionsOpen, highlighted: props.highlighted }),
-        albumMark(props.rating, props.ratingSystem, 13, 'bae-m-albumpanel-rating', 'mac')),
-      popover ? releaseRecordsPopover(props.records) : null);
+      h('div', { className: 'bae-m-albumpanel-actions' }, props.unplayable ? h(MacHelpTag, { text: props.unplayableHover ? props.unplayable : null }, h('span', { className: 'bae-m-albumpanel-unplayable' }, 'Not on this device')) : h(MacButton, { kind: 'primary' }, 'Play'), h(MacButton, null, 'Details'), h(MacMoreMenu, { boxed: true, label: 'Album options', items: props.options, open: props.optionsOpen, highlighted: props.highlighted }),
+        albumMark(props.rating, props.ratingSystem, 13, 'bae-m-albumpanel-rating', 'mac')));
   }
 
   // A help tag: the short words macOS shows under the pointer after it rests on a control (SwiftUI's `.help`), drawn under the control it describes; with no `text`, only the control.
@@ -226,30 +218,33 @@
     return h('span', { className: 'bae-m-helptag-anchor' }, props.children, props.text ? h('span', { role: 'tooltip', className: 'bae-m-helptag' }, props.text) : null);
   }
 
-  // An album's credits: the Credits heading over its role and name pairs (`credits`: "Role: name" pairs separated by semicolons, as `MacFactsGrid` takes them).
-  function MacAlbumCredits(props) {
-    return h('div', { className: 'bae-m-albumcredits' }, h(MacFormHeading, null, 'Credits'), h(MacFactsGrid, { facts: props.credits, wide: true }));
-  }
-
-  // The works an album's tracks record: the Works heading over one line a work, its track's number, the work's title in the accent, a button that opens the work's page, and its composer (`works`: "number|title|composer" entries separated by semicolons).
-  function MacAlbumWorks(props) {
-    var works = String(props.works || '').split(';').map(function (w) { return w.split('|').map(function (x) { return x.trim(); }); }).filter(function (w) { return w[1]; });
-    return h('div', { className: 'bae-m-albumcredits' }, h(MacFormHeading, null, 'Works'),
-      h('div', { className: 'bae-m-albumworks' }, works.map(function (w, i) {
-        return h('div', { key: i, className: 'bae-m-albumworks-row' }, h('span', { className: 'bae-muted bae-num bae-m-albumworks-pos' }, w[0]), h('button', { type: 'button', className: 'bae-plainbtn bae-accent' }, w[1]), w[2] ? h('span', { className: 'bae-muted' }, '· ' + w[2]) : null);
-      })));
-  }
-
-  // The album opened in the grid: a panel under the album's row, its 340pt cover beside its header (`MacAlbumHeader`, which takes the same props), then its tracks, credits and works as children, then the release's audio line (`audio`). The catalogs' popover (`recordsOpen`) comes last.
+  // The album opened in the grid: a panel under the album's row, its 340pt cover beside its header (`MacAlbumHeader`, which takes the same props), then its tracks as children.
   function MacAlbumPanel(props) {
     return h('section', { className: 'bae-m-albumpanel' },
       h('span', { className: 'bae-m-albumpanel-close' }, h(MacCloseButton)),
       h(Artwork, { title: props.title, size: 340, radius: 'radius-cover', missing: props.noCover, className: 'bae-m-albumpanel-cover' }),
       h('div', { className: 'bae-m-albumpanel-body' },
-        h(MacAlbumHeader, { title: props.title, artist: props.artist, year: props.year, releases: props.releases, release: props.release, edition: props.edition, copy: props.copy, records: props.records, recordsHover: props.recordsHover, recordsAnchor: props.recordsOpen, unplayable: props.unplayable, unplayableHover: props.unplayableHover, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted, rating: props.rating, ratingSystem: props.ratingSystem }),
-        h('div', { className: 'bae-m-albumpanel-tracks bae-m-albumpanel-tracks-rated' }, props.children),
-        props.audio ? h('div', { className: 'bae-m-albumpanel-audio' }, props.audio) : null),
-      props.recordsOpen && list(props.records).length ? releaseRecordsPopover(props.records) : null);
+        h(MacAlbumHeader, { title: props.title, artist: props.artist, year: props.year, releases: props.releases, release: props.release, unplayable: props.unplayable, unplayableHover: props.unplayableHover, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted, rating: props.rating, ratingSystem: props.ratingSystem }),
+        h('div', { className: 'bae-m-albumpanel-tracks bae-m-albumpanel-tracks-rated' }, props.children)));
+  }
+
+  // The Details sheet's content, for a MacModal 1100pt wide: the album's title with its artist under it and Done, then two columns. On the left the release's facts (`release`), its catalogs (`catalogs`) and its files (`files`); on the right the credits (`musicians`, `works`, `production`, `other`). Each prop is as `ReleaseFacts` and `CreditSections` take it, and `hover` draws one link underlined, as it is under the pointer. A column with nothing in it is left out.
+  function MacReleaseDetails(props) {
+    var shared = Object.assign({}, props, { platform: 'mac' });
+    var credits = props.musicians || props.works || props.production || props.other;
+    return h('div', { className: 'bae-m-reldet' },
+      h(MacModalHeader, { title: props.title, subtitle: props.artist, large: true }, h(MacButton, null, 'Done')),
+      h('div', { className: 'bae-m-reldet-body' },
+        h('div', { className: 'bae-m-reldet-left' }, h(ReleaseFacts, shared)),
+        credits ? h('div', { className: 'bae-m-reldet-right' }, h(CreditSections, shared)) : null));
+  }
+
+  // A track's credits, a popover from its menu's Credits item (placed as `MacPopover` is, with `top` or `bottom`, `right` and `arrow`): the track's title with its number under it (`position`), then the work the track performs with its composers (`works`), then the Musicians and Production credits that cover it. It has no Other section and no tracks column.
+  function MacTrackCredits(props) {
+    return h(MacPopover, { width: 420, top: props.top, bottom: props.bottom, right: props.right, arrow: props.arrow },
+      h('div', { className: 'bae-m-trackcred' },
+        h('div', { className: 'bae-m-trackcred-head' }, h('div', { className: 'bae-m-trackcred-title' }, props.title), h('div', { className: 'bae-muted' }, 'Track ' + props.position)),
+        h(CreditSections, Object.assign({}, props, { platform: 'mac', track: true, narrow: true }))));
   }
 
   // A side's tracks in two columns once it has more than eight.

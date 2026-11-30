@@ -429,11 +429,11 @@
             ]
           },
           {
-            "name": "Credits, files and saving",
-            "about": "Who made the album, what it records, its files, and the format it saves its tracks in.",
+            "name": "Details, credits and saving",
+            "about": "The release's Details sheet, a track's credits, and the format an album saves its tracks in.",
             "components": [
-              "MacAlbumCredits",
-              "MacAlbumWorks",
+              "MacReleaseDetails",
+              "MacTrackCredits",
               "MacSavePanelFormat"
             ]
           },
@@ -1053,10 +1053,9 @@
           },
           {
             "name": "The header's controls",
-            "about": "What sits in and under an album's header: the release picker, the catalogs' links, and what this phone does with the release's files.",
+            "about": "What sits under an album's header: the release picker, and what this phone does with the release's files.",
             "components": [
               "AndroidReleasePicker",
-              "AndroidRecordLinks",
               "AndroidPinControl",
               "AndroidUploadLine"
             ]
@@ -1071,12 +1070,11 @@
             ]
           },
           {
-            "name": "Credits, audio and files",
-            "about": "Who made the album, its audio, and its files.",
+            "name": "Details and credits",
+            "about": "The release's Details page, and a track's credits.",
             "components": [
-              "AndroidAlbumCredits",
-              "AndroidAlbumAudio",
-              "AndroidReleaseFiles"
+              "AndroidReleaseDetails",
+              "AndroidTrackCredits"
             ]
           },
           {
@@ -1280,17 +1278,15 @@
       },
       {
         "name": "Album page",
-        "about": "The album page: its head and track rows, the release picker, pin control, upload line and catalog links under the head, the credits, audio and files at its foot, and the gallery.",
+        "about": "The album page: its head and track rows, the release picker, pin control and upload line under the head, the Details page, a track's credits, and the gallery.",
         "components": [
           "IosAlbumHeader",
           "IosTrackRow",
           "IosReleasePicker",
           "IosPinControl",
           "IosUploadLine",
-          "IosRecordLinks",
-          "IosAlbumCredits",
-          "IosAlbumAudio",
-          "IosReleaseFiles",
+          "IosReleaseDetails",
+          "IosTrackCredits",
           "IosLightbox",
           "IosGalleryStrip"
         ]

@@ -269,15 +269,15 @@ export interface AndroidAlbumTileProps { /** Only another device holds the album
 export declare function AndroidAlbumTile(props: AndroidAlbumTileProps): React.ReactElement;
 export interface AndroidArtistGroupHeadingProps { name: string; count?: string; pinned?: boolean; noImage?: boolean }
 export declare function AndroidArtistGroupHeading(props: AndroidArtistGroupHeadingProps): React.ReactElement;
-export interface AndroidTrackRowProps { position?: string; title: string; artist?: string; duration?: string; current?: boolean; playing?: boolean; /** The work the track records and its composer, on a line under the row. */ work?: string }
+export interface AndroidTrackRowProps { position?: string; title: string; artist?: string; duration?: string; current?: boolean; playing?: boolean; }
 export declare function AndroidTrackRow(props: AndroidTrackRowProps): React.ReactElement;
 export declare function AndroidEyebrow(props: { children?: React.ReactNode }): React.ReactElement;
-export interface AndroidAlbumHeaderProps { /** Only another device holds the files: Not on this device in place of Play, with an info button that opens a sheet naming the device. */ unplayable?: string; title: string; artist?: string; year?: string; rating?: number | string; edition?: string; copy?: string; noCover?: boolean; children?: React.ReactNode; /** The library's rating system for albums: `heart` shows one heart at three stars or more in place of the rating, `none` shows no rating. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
+export interface AndroidAlbumHeaderProps { /** Only another device holds the files: Not on this device in place of Play, with an info button that opens a sheet naming the device. */ unplayable?: string; title: string; artist?: string; year?: string; rating?: number | string; noCover?: boolean; children?: React.ReactNode; /** The library's rating system for albums: `heart` shows one heart at three stars or more in place of the rating, `none` shows no rating. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
 export declare function AndroidAlbumHeader(props: AndroidAlbumHeaderProps): React.ReactElement;
 export interface AndroidPinControlProps { state?: 'queued' | 'downloading' | 'failed'; progress?: number; bytes?: string }
 export declare function AndroidPinControl(props: AndroidPinControlProps): React.ReactElement;
 export declare function AndroidUploadLine(props: { phase?: string; missing?: string }): React.ReactElement;
-export interface MacAlbumPanelProps { title: string; artist?: string; year?: string; releases?: string; release?: string; edition?: string; copy?: string; /** As MacAlbumHeader takes them. */ records?: string; recordsHover?: boolean; recordsOpen?: boolean; /** The release's audio as bae read it, the panel's last line, after the tracks, credits and works. */ audio?: string; unplayable?: string; unplayableHover?: boolean; noCover?: boolean; options?: string; optionsOpen?: boolean; highlighted?: string; /** The album's stars, 0 while no one has rated it; leave it out to draw no rating. */ rating?: number | string; children?: React.ReactNode; /** The library's rating system for albums: `heart` shows one heart at three stars or more in place of the rating, `none` shows no rating. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
+export interface MacAlbumPanelProps { title: string; artist?: string; year?: string; releases?: string; release?: string; unplayable?: string; unplayableHover?: boolean; noCover?: boolean; options?: string; optionsOpen?: boolean; highlighted?: string; /** The album's stars, 0 while no one has rated it; leave it out to draw no rating. */ rating?: number | string; children?: React.ReactNode; /** The library's rating system for albums: `heart` shows one heart at three stars or more in place of the rating, `none` shows no rating. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
 /** A line of progress: the phase, a bar filling the rest of the line, an optional count. No `value` is a wait of no known length. */
 export declare function MacProgressLine(props: { label: string; value?: number | string; detail?: string }): React.ReactElement;
 /** Every catalog that describes a release, as a wrapped row of links (`records`: catalog names, comma-separated). */
@@ -528,10 +528,8 @@ export declare function MacReleasePicker(props: { releases?: string; selected?: 
 /** A help tag: the short words macOS shows under a control the pointer rests on. */
 export interface MacHelpTagProps { text?: string; children?: React.ReactNode }
 export declare function MacHelpTag(props: MacHelpTagProps): React.ReactElement;
-export interface MacAlbumHeaderProps { title: string; artist?: string; year?: string; releases?: string; release?: string; edition?: string; copy?: string; /** The catalogs that describe the release, comma-separated: the release lines and an ↗ form one button that opens a popover of their links. */ records?: string; /** Draws the facts button's hover plate. */ recordsHover?: boolean; /** Draws the popover of the catalogs' links open under the facts. */ recordsOpen?: boolean; /** The panel draws the popover: the header marks the facts button as the one it hangs from. */ recordsAnchor?: boolean; /** Where the files are when only another device holds them; Play gives way to an inert Not on this device. */ unplayable?: string; /** Draws the help tag that names the device. */ unplayableHover?: boolean; options?: string; optionsOpen?: boolean; highlighted?: string; rating?: number | string; ratingWho?: string; /** The library's rating system for albums: `heart` shows one heart at three stars or more in place of the rating, `none` shows no rating. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
+export interface MacAlbumHeaderProps { title: string; artist?: string; year?: string; releases?: string; release?: string; /** Where the files are when only another device holds them; Play gives way to an inert Not on this device. */ unplayable?: string; /** Draws the help tag that names the device. */ unplayableHover?: boolean; options?: string; optionsOpen?: boolean; highlighted?: string; rating?: number | string; ratingWho?: string; /** The library's rating system for albums: `heart` shows one heart at three stars or more in place of the rating, `none` shows no rating. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
 export declare function MacAlbumHeader(props: MacAlbumHeaderProps): React.ReactElement;
-export declare function MacAlbumCredits(props: { /** "Role: name" pairs separated by semicolons. */ credits: string }): React.ReactElement;
-export declare function MacAlbumWorks(props: { /** "number|title|composer" entries separated by semicolons. */ works: string }): React.ReactElement;
 export declare function MacSortPill(props: { field: string; direction?: 'up' | 'down'; removable?: boolean }): React.ReactElement;
 export declare function MacPersonTag(props: { name: string; /** A playlist header's owner line. */ strong?: boolean }): React.ReactElement;
 export declare function MacPlaylistHeader(props: Omit<MacPlaylistPageProps, 'children'>): React.ReactElement;
@@ -582,10 +580,6 @@ export interface AndroidVolumeSliderProps { value?: number | string }
 export declare function AndroidVolumeSlider(props: AndroidVolumeSliderProps): React.ReactElement;
 export interface AndroidPlaceholderLineProps { width: number | string; height: number | string; radius?: number | string; fixed?: boolean }
 export declare function AndroidPlaceholderLine(props: AndroidPlaceholderLineProps): React.ReactElement;
-export interface AndroidAlbumCreditsProps { credits: string }
-export interface AndroidAlbumAudioProps { /** The release's audio as bae read it, such as FLAC · 44.1 kHz · 16-bit · Stereo. */ children?: React.ReactNode }
-export declare function AndroidAlbumAudio(props: AndroidAlbumAudioProps): React.ReactElement;
-export declare function AndroidAlbumCredits(props: AndroidAlbumCreditsProps): React.ReactElement;
 export interface AndroidArtistOtherNamesProps { names: string }
 export declare function AndroidArtistOtherNames(props: AndroidArtistOtherNamesProps): React.ReactElement;
 export interface AndroidPlaylistHeaderProps { name: string; facts?: string; covers?: string }
@@ -605,13 +599,21 @@ export interface AndroidErrorLineProps { children?: React.ReactNode }
 export declare function AndroidErrorLine(props: AndroidErrorLineProps): React.ReactElement;
 export interface AndroidItemProps { lead?: React.ReactNode; trail?: React.ReactNode; children?: React.ReactNode }
 export declare function AndroidItem(props: AndroidItemProps): React.ReactElement;
-export interface AndroidRecordLinksProps { records: string }
-export declare function AndroidRecordLinks(props: AndroidRecordLinksProps): React.ReactElement;
 /** Material's HorizontalDivider: a 1dp line across the screen or list. */
 export declare function AndroidDivider(): React.ReactElement;
 /** The album page's Files: the files no track plays from, under the Files eyebrow (files: "name|kind" entries separated by semicolons). */
-export declare function AndroidReleaseFiles(props: { files: string }): React.ReactElement;
 /** The camera screen that scans a restore code or an invite: the camera's picture, and at its foot the instructions over Cancel. */
 export declare function AndroidQRScanner(props: { instructions?: string; width?: number | string; height?: number | string }): React.ReactElement;
 /** The camera's picture in the Scan a code sheet: starting, camera access off, no camera, or the picture. */
 export declare function MacQRScanner(props: { state?: 'starting' | 'denied' | 'unavailable' | 'camera' }): React.ReactElement;
+
+/** The Details sheet's content, for a MacModal: the album's title and artist, then the release's facts, catalogs and files at the left and its credits at the right. */
+export interface ReleaseDetailsProps { title: string; artist?: string; /** "label|value" entries separated by semicolons. */ release?: string; /** Catalog names, comma-separated, each a link. */ catalogs?: string; /** "name|kind|size" entries separated by semicolons. */ files?: string; /** "name|role|tracks" entries; no tracks: the credit covers every track. */ musicians?: string; /** "title|composers|tracks" entries; "+" starts a part of the work above. */ works?: string; production?: string; other?: string; /** Names with no page, comma-separated, drawn as plain text. */ plain?: string; /** The link drawn under the pointer. */ hover?: string }
+export declare function MacReleaseDetails(props: ReleaseDetailsProps): React.ReactElement;
+export declare function AndroidReleaseDetails(props: ReleaseDetailsProps): React.ReactElement;
+export declare function IosReleaseDetails(props: ReleaseDetailsProps): React.ReactElement;
+/** A track's credits: its title and number, its work, and the Musicians and Production credits that cover it. */
+export interface TrackCreditsProps { title: string; position: number | string; works?: string; musicians?: string; production?: string; plain?: string; hover?: string }
+export declare function MacTrackCredits(props: TrackCreditsProps & { top?: number; bottom?: number; right?: number; arrow?: number }): React.ReactElement;
+export declare function AndroidTrackCredits(props: TrackCreditsProps & { top?: number }): React.ReactElement;
+export declare function IosTrackCredits(props: TrackCreditsProps & { height?: number }): React.ReactElement;

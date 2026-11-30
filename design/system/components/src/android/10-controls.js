@@ -10,7 +10,7 @@
     var content = [], over = [];
     kids(children).forEach(function (c) {
       var t = inner(c) && inner(c).type;
-      (t === AndroidDialog || t === AndroidSheet ? over : content).push(c);
+      (t === AndroidDialog || t === AndroidSheet || t === AndroidTrackCredits ? over : content).push(c);
     });
     return { content: content, over: over };
   }
