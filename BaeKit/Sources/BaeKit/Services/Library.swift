@@ -129,20 +129,9 @@ public final class Library: Sendable, Observable {
     public let trackIdsBetween:
         @Sendable (_ anchorId: String, _ targetId: String) async throws
             -> [String]
-    /// Give an album or a track of this device's person these stars, or clear
-    /// their rating with none.
-    public let setRating:
-        @Sendable (_ target: BridgeRatingTarget, _ stars: BridgeStars?)
-            async throws -> Void
-    /// Turn this device's person's heart on an album or a track on or off.
-    public let setHearted:
-        @Sendable (_ target: BridgeRatingTarget, _ hearted: Bool)
-            async throws -> Void
-    /// Delete an album: every release it holds and what each owns.
-    public let deleteAlbum: @Sendable (_ albumId: String) async throws -> Void
-    /// Make `releaseId` the album's primary release.
-    public let setPrimaryRelease:
-        @Sendable (_ albumId: String, _ releaseId: String) async throws -> Void
+    /// The writes that rate, heart, delete and choose the primary release of
+    /// an album.
+    public let albumWrites: AlbumWrites
 
     public init(
         albumList:
@@ -264,20 +253,7 @@ public final class Library: Sendable, Observable {
                 _,
                 _ in throw StubError.notImplemented
             },
-        setRating:
-            @escaping @Sendable (BridgeRatingTarget, BridgeStars?) async throws
-            -> Void = { _, _ in throw StubError.notImplemented },
-        setHearted:
-            @escaping @Sendable (BridgeRatingTarget, Bool) async throws
-            -> Void = { _, _ in throw StubError.notImplemented },
-        deleteAlbum: @escaping @Sendable (String) async throws -> Void = {
-            _ in throw StubError.notImplemented
-        },
-        setPrimaryRelease:
-            @escaping @Sendable (String, String) async throws -> Void = {
-                _,
-                _ in throw StubError.notImplemented
-            }
+        albumWrites: AlbumWrites = AlbumWrites()
     ) {
         self.albumList = albumList
         self.albumPlaceReads = albumPlaceReads
@@ -308,10 +284,7 @@ public final class Library: Sendable, Observable {
         self.playlistWrites = playlistWrites
         self.artistWrites = artistWrites
         self.trackIdsBetween = trackIdsBetween
-        self.setRating = setRating
-        self.setHearted = setHearted
-        self.deleteAlbum = deleteAlbum
-        self.setPrimaryRelease = setPrimaryRelease
+        self.albumWrites = albumWrites
     }
 
     #if DEBUG
@@ -373,16 +346,7 @@ extension Library {
             playlistWrites: .live(handle),
             artistWrites: .live(handle),
             trackIdsBetween: Self.trackIdsBetween(handle),
-            setRating: {
-                try await handle.setRating(target: $0, stars: $1)
-            },
-            setHearted: {
-                try await handle.setHearted(target: $0, hearted: $1)
-            },
-            deleteAlbum: { try await handle.deleteAlbum(albumId: $0) },
-            setPrimaryRelease: {
-                try await handle.setPrimaryRelease(albumId: $0, releaseId: $1)
-            }
+            albumWrites: .live(handle)
         )
     }
 

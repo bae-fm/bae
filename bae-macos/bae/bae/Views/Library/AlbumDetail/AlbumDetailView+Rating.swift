@@ -11,7 +11,7 @@ extension AlbumDetailView {
         // person's rating even when they leave the page right away.
         Task {
             do {
-                try await library.setRating(target, stars)
+                try await library.albumWrites.setRating(target, stars)
             }
             catch {
                 uiStore.showError(error)
@@ -25,7 +25,7 @@ extension AlbumDetailView {
     /// once the write does. When the write fails, the app shows the error.
     func setHearted(_ target: BridgeRatingTarget, _ hearted: Bool) async {
         do {
-            try await library.setHearted(target, hearted)
+            try await library.albumWrites.setHearted(target, hearted)
         }
         catch {
             uiStore.showError(error)

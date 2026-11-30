@@ -202,7 +202,7 @@ struct AlbumDetailView: View {
             // succeeds, and a failure keeps the album in view with the error.
             Task {
                 do {
-                    try await library.deleteAlbum(albumId)
+                    try await library.albumWrites.deleteAlbum(albumId)
                     uiStore.closeAlbumDetail()
                 }
                 catch {
@@ -562,7 +562,10 @@ extension AlbumDetailView {
         let albumId = albumId
         Task {
             do {
-                try await library.setPrimaryRelease(albumId, releaseId)
+                try await library.albumWrites.setPrimaryRelease(
+                    albumId,
+                    releaseId
+                )
             }
             catch {
                 // No line means a cancellation, which raises no alert. The
