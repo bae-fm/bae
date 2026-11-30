@@ -207,7 +207,7 @@ final class ShotLibrary {
                 .environment(sync)
                 .environment(Downloads.stub())
                 .environment(downloadStore)
-                .environment(syncStatus)
+                .environment(settings)
                 .environment(deviceStorage)
                 .environment(\.launchProblems, launchProblems)
                 .environment(\.sessionActions, sessionActions),
