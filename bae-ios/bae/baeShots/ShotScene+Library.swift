@@ -291,7 +291,7 @@ extension ShotScene {
     /// A library whose Albums view reads `rows`, grouped under `groups`
     /// when it has any, with `track` playing `elapsed` seconds in when
     /// `playing`.
-    private static func albumsLibrary(
+    static func albumsLibrary(
         _ rows: [BridgeAlbumAppearance],
         groups: [BridgeLibraryBrowseSection] = [],
         playing: Bool = true,

@@ -29,6 +29,13 @@ final class ShotLibrary {
     /// restore code from here.
     var sync = Sync.stub()
     let castStore = CastStore()
+    /// The library's queue commands and its upcoming list; a scene of the
+    /// queue sets the list the sheet reads.
+    var queue = Queue.stub()
+    /// Which playback screens are open: a scene opens the Play on sheet
+    /// through it, so the refusal alert gives way to the sheet that says
+    /// the refusal itself.
+    let screens = PlaybackScreens()
     var castStart = CastStart.stub()
     let messages = SessionMessages()
     var membership = MembershipStore.stub(people: BoardLibrary.ana, selfIsAdmin: true)
@@ -166,10 +173,13 @@ final class ShotLibrary {
         return { values }
     }
 
-    /// `screen` in this library, ready once the scene's reads and pictures
-    /// have answered and `isReady` holds, and drawn once `isDrawn` holds.
+    /// `screen` in this library, with `covering` over the whole stack as the
+    /// open library draws the full player, ready once the scene's reads and
+    /// pictures have answered and `isReady` holds, and drawn once `isDrawn`
+    /// holds.
     func stage(
         _ screen: some View,
+        covering: AnyView? = nil,
         isReady: @escaping @MainActor () -> Bool = { true },
         isDrawn: @escaping @MainActor (UIView) -> Bool = { _ in true }
     ) -> ShotStage {
@@ -181,13 +191,14 @@ final class ShotLibrary {
             NavigationStack { screen }
                 .environment(\.openLibraryRoute, { _ in })
                 .defaultAppStorage(defaults)
+                .overlay { covering }
                 .overlay {
                     IosSidePauseContainer()
                     CastRefusalAlertContainer()
                     PlayFailureAlertContainer()
                     SessionAlertContainer()
                 }
-                .environment(PlaybackScreens())
+                .environment(screens)
                 .environment(castStart)
                 .environment(Cast.stub())
                 .environment(library)
@@ -203,7 +214,7 @@ final class ShotLibrary {
                 .environment(membership)
                 .environment(messages)
                 .environment(Playback.stub())
-                .environment(Queue.stub())
+                .environment(queue)
                 .environment(sync)
                 .environment(Downloads.stub())
                 .environment(downloadStore)
@@ -279,7 +290,7 @@ private final class FirstAnswer: Sendable {
 }
 
 /// A count that pulls on any thread add to.
-private final class LockedCount: @unchecked Sendable {
+final class LockedCount: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
 

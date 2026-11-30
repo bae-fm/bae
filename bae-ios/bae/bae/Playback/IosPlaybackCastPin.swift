@@ -15,7 +15,7 @@ struct IosPlaybackCastPin: View {
     /// The code as typed, which stays through a wrong code. Kept in memory
     /// only: a password never goes into saved state.
     @State
-    private var code = ""
+    private var code: String
     /// Whether the person edited the code since core last asked, which
     /// hides core's line about the code it refused.
     @State
@@ -24,6 +24,13 @@ struct IosPlaybackCastPin: View {
     /// sheet opens, as the PIN field does.
     @FocusState
     private var passwordFocused: Bool
+
+    /// The sheet asking `sheet`'s code, with `typed` already in its field,
+    /// as a shot draws the board's field.
+    init(sheet: CastStart.CodeSheet, typed: String = "") {
+        self.sheet = sheet
+        self._code = State(initialValue: typed)
+    }
 
     var body: some View {
         IosSheet(

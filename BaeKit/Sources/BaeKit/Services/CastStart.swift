@@ -268,11 +268,22 @@ public final class CastStart {
             CastStart(cast: .stub(), report: { _ in })
         }
 
-        /// A start whose cast is `connecting`, as the pictures of the
-        /// receiver lists draw it.
-        public static func drawn(connecting: Connecting) -> CastStart {
+        /// A start whose cast is `connecting`, or whose last cast a receiver
+        /// named `refusal.receiver` refused with `refusal.error`, as the
+        /// pictures of the receiver lists and of the refusal draw it.
+        public static func drawn(
+            connecting: Connecting? = nil,
+            refusal: (receiver: String, error: DisplayError)? = nil
+        ) -> CastStart {
             let start = stub()
             start.connecting = connecting
+            start.refusal = refusal.map {
+                Refusal(
+                    receiver: $0.receiver,
+                    error: $0.error,
+                    attempt: Attempt(number: 0)
+                )
+            }
             return start
         }
     #endif
