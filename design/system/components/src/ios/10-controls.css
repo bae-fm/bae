@@ -1,7 +1,7 @@
 /* ==== part: iOS ==== */
-/* An iPhone's screen: 402 by 874 points, its status bar 54 points, and the home indicator in the bottom 34. Text draws in iOS's sizes, from each text style's iOS values. */
+/* An iPhone's screen: 402 by 874 points, its status bar 62 points, the iPhone 17's top safe area, and the home indicator in the bottom 34. Text draws in iOS's sizes, from each text style's iOS values. */
 .bae-i-screen { position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--background); color: var(--text-primary); font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
-.bae-i-statusbar { flex: none; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-page); box-sizing: border-box; position: relative; }
+.bae-i-statusbar { flex: none; height: 62px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-page); box-sizing: border-box; position: relative; }
 .bae-i-statusbar-time { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
 .bae-i-statusbar-icons { display: flex; align-items: center; gap: var(--space-compact); }
 .bae-i-statusbar-signal { display: flex; align-items: flex-end; gap: var(--space-line); height: 12px; }
