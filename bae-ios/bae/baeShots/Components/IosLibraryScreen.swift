@@ -11,9 +11,18 @@ extension ShotScene {
     /// with Search open on typed text.
     static let iosLibraryScreenScenes: [ShotScene] = [
         libraryScreen("ios.component.library-screen.default"),
-        libraryScreen("ios.component.library-screen.activity", activity: .attention),
-        libraryScreen("ios.component.library-screen.activity-moving", activity: .moving),
-        libraryScreen("ios.component.library-screen.activity-paused", activity: .paused),
+        libraryScreen(
+            "ios.component.library-screen.activity",
+            activity: IosActivityState(needsAttention: true)
+        ),
+        libraryScreen(
+            "ios.component.library-screen.activity-moving",
+            activity: IosActivityState(queue: .moving)
+        ),
+        libraryScreen(
+            "ios.component.library-screen.activity-paused",
+            activity: IosActivityState(queue: .paused)
+        ),
         libraryScreen("ios.component.library-screen.nothing-playing", track: nil),
         libraryScreen(
             "ios.component.library-screen.casting",

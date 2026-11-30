@@ -13,6 +13,8 @@
 /* A bar's icon button: the glyph in the accent, in a 44-point box. */
 .bae-i-barbtn { flex: none; min-width: var(--size-hit-target-ios); height: var(--size-hit-target-ios); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: none; color: var(--accent); cursor: pointer; }
 .bae-i-barbtn.bae-muted { color: var(--text-secondary); }
+/* The Activity button's marks, a spinner or pause and the warning, side by side. */
+.bae-i-activity { gap: var(--space-inline); }
 
 /* The library's title, large under the bar or inline in it, with the chevron of the view menu after the words; the search field under it, on the control's fill. */
 .bae-i-libtitle { display: flex; align-items: center; gap: var(--space-compact); border: 0; background: none; color: var(--text-primary); cursor: pointer; }

@@ -16,12 +16,8 @@ struct IosActivityButtonContainer: View {
     private var isSheetShown = false
 
     var body: some View {
-        Group {
-            if let state = state(problems) {
-                IosActivityButton(state) {
-                    isSheetShown = true
-                }
-            }
+        IosActivityButton(state(problems)) {
+            isSheetShown = true
         }
         .sheet(isPresented: $isSheetShown) {
             IosSheet(
@@ -47,15 +43,15 @@ struct IosActivityButtonContainer: View {
         )
     }
 
-    /// The button's look: the warning mark while a problem needs the person,
-    /// a spinner while bytes move, pause while a queue is held; no button
-    /// with nothing moving, held or wrong.
-    private func state(_ problems: ActivityProblems) -> IosActivityState? {
-        if problems.needsAttention { return .attention }
-        guard let activity = store.activity else { return nil }
-        if activity.moving { return .moving }
-        if activity.held { return .paused }
-        return nil
+    /// The button's look: a spinner while bytes move or pause while a queue
+    /// is held, and the warning mark beside either, or alone, while a problem
+    /// needs the person; no button with nothing moving, held or wrong.
+    private func state(_ problems: ActivityProblems) -> IosActivityState {
+        let queue: IosActivityState.Queue? =
+            if store.activity?.moving == true { .moving }
+            else if store.activity?.held == true { .paused }
+            else { nil }
+        return IosActivityState(queue: queue, needsAttention: problems.needsAttention)
     }
 }
 

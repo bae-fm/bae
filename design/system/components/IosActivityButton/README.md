@@ -1,5 +1,5 @@
 # IosActivityButton
 
-The Activity button in a library screen's bar, by what the sync queue does (`state`): moving turns a spinner, attention shows the warning mark, and paused shows pause. With nothing moving or held there is no button.
+The Activity button in a library screen's bar, by what the sync queue does (`state`): moving turns a spinner, attention shows the warning mark, and paused shows pause. `attention` adds the warning mark beside the spinner or the pause while a problem needs the person, as the Android button draws them together. With nothing moving, held or wrong there is no button.
 
-**In the code:** iOS: none yet.
+**In the code:** iOS: `IosActivityButton` (`Components/IosActivityButton.swift`), in the library screen's bar (`Library/IosActivityButtonContainer.swift`).

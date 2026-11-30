@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Windows and screens" height=260 -->
+<!-- @dsCard section="iOS" group="Windows and screens" height=360 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosActivityButton</title></head>
@@ -14,7 +14,9 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('Moving', h(B.IosActivityButton, { state: 'moving' })),
     N('Attention', h(B.IosActivityButton, { state: 'attention' })),
-    N('Paused', h(B.IosActivityButton, { state: 'paused' }))));
+    N('Paused', h(B.IosActivityButton, { state: 'paused' })),
+    N('Moving, attention', h(B.IosActivityButton, { state: 'moving', attention: true })),
+    N('Paused, attention', h(B.IosActivityButton, { state: 'paused', attention: true }))));
 </script>
 </body>
 </html>

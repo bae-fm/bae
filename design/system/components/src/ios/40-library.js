@@ -16,12 +16,14 @@
       props.error ? null : h('div', { className: 'bae-i-np-line', 'aria-hidden': true }, h('div', { className: 'bae-i-np-played', style: { width: (played * 100) + '%' } })));
   }
 
-  // The Activity button in a library screen's bar, by what the sync queue does (`state`): moving turns a spinner, attention shows the warning mark, and paused shows pause. With nothing moving or held there is no button.
+  // The Activity button in a library screen's bar, by what the sync queue does (`state`): moving turns a spinner, attention shows the warning mark, and paused shows pause. `attention` adds the warning mark beside the spinner or the pause while a problem needs the person, as the Android button draws them together. With nothing moving, held or wrong there is no button.
   function IosActivityButton(props) {
-    if (props.state === 'moving') return h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Activity' }, h(IosSpinner));
-    if (props.state === 'attention') return h('button', { type: 'button', className: 'bae-i-barbtn bae-tone-warning', 'aria-label': 'Activity' }, h(StatusGlyph, { tone: 'warning', set: 'mac', size: tokenPoints('icon-large-ios'), weight: 'semibold' }));
-    if (props.state === 'paused') return h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Activity' }, iosGlyph('pause', 'icon-large'));
-    return null;
+    var queue = props.state === 'moving' || props.state === 'paused' ? props.state : null;
+    var attention = props.state === 'attention' || !!props.attention;
+    if (!queue && !attention) return null;
+    return h('button', { type: 'button', className: 'bae-i-barbtn bae-i-activity', 'aria-label': 'Activity' },
+      queue === 'moving' ? h(IosSpinner) : queue === 'paused' ? iosGlyph('pause', 'icon-large') : null,
+      attention ? h(StatusGlyph, { tone: 'warning', set: 'mac', size: tokenPoints('icon-large-ios'), weight: 'semibold' }) : null);
   }
 
   // Menus, alerts and sheets among a library screen's children draw over the whole screen.

@@ -4731,7 +4731,10 @@ has not dismissed from the Activity panel, even when files are moving.
 Dismissing every problem clears that indication. When no bytes move, the
 button indicates a held queue that has at least one waiting release. A queue
 is held while the Activity panel shows *Paused*, *Waiting for network*,
-*Waiting for Wi-Fi* or its retry time in place of its count. The button is
+*Waiting for Wi-Fi* or its retry time in place of its count. The button shows
+a spinner while files move and a pause symbol while a queue is held, and the
+warning mark while a problem needs the person, beside the spinner or the pause
+when both hold, on every platform. The button is
 absent when none of these conditions holds. A sync pass alone does not make
 the button appear.
 
