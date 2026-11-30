@@ -14,6 +14,9 @@
 .bae-i-statusbar-battery i { display: block; width: 80%; height: 100%; border-radius: var(--radius-bar); background: currentColor; }
 .bae-i-screen-above { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .bae-i-main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* A screen's content runs under the home indicator, as a scroll view does: content that fits stays above the indicator's 34 points, content that overflows draws on into them, and the screen clips it at its bottom edge. */
+.bae-i-main-home { overflow: visible; }
+.bae-i-home-over { position: relative; z-index: 1; }
 .bae-i-home { flex: none; height: 34px; display: flex; align-items: flex-end; justify-content: center; }
 .bae-i-home::before { content: ""; width: 139px; height: 5px; margin-bottom: var(--space-related); border-radius: 999px; background: var(--text-primary); }
 .bae-i-home-keyboard { height: 26px; }

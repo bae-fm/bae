@@ -47,12 +47,12 @@
     var split = iosOverlays(props.children);
     var trailing = props.trailing || (props.menu ? h(IosPullDownButton, null, props.menu) : null);
     var nav = props.title || props.back ? h(IosNavBar, { key: 'nav', title: props.title, large: props.large, back: props.back, backLabel: props.backLabel, trailing: trailing, behind: split.modal }) : null;
-    var main = h('main', { key: 'main', className: 'bae-i-main', 'aria-hidden': split.modal }, split.content);
+    var main = h('main', { key: 'main', className: cx('bae-i-main', !props.keyboard && 'bae-i-main-home'), 'aria-hidden': split.modal }, split.content);
     return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       props.keyboard
         ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, nav, main, split.over.length ? split.over : null), h(IosKeyboard))
-        : h(React.Fragment, null, nav, main, h('div', { className: 'bae-i-home', 'aria-hidden': true })),
+        : h(React.Fragment, null, nav, main, h('div', { className: 'bae-i-home bae-i-home-over', 'aria-hidden': true })),
       !props.keyboard && split.over.length ? split.over : null);
   }
 
