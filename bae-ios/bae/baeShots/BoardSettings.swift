@@ -83,12 +83,7 @@ enum BoardSettings {
         ]
     }
 
-    static let livingRoom = receiver(
-        "living-room",
-        "Living Room",
-        .cast,
-        model: "Google Nest Audio"
-    )
+    static let livingRoom = receiver("living-room", "Living Room", .cast)
     static let kitchen = receiver("kitchen", "Kitchen", .airPlay)
     static let den = receiver("den", "Den receiver", .dlna)
 
@@ -102,14 +97,13 @@ enum BoardSettings {
     private static func receiver(
         _ id: String,
         _ name: String,
-        _ kind: BridgeRendererKind,
-        model: String? = nil
+        _ kind: BridgeRendererKind
     ) -> BridgeCastReceiver {
         BridgeCastReceiver(
             id: id,
             name: name,
             kind: kind,
-            model: model,
+            model: nil,
             address: "192.168.1.42",
             takesVolume: true
         )

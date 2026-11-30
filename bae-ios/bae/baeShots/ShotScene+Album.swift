@@ -191,9 +191,6 @@ extension ShotScene {
                 )
             })
         },
-        component("ios.album.page.every-storage-state") {
-            everyStorageState
-        },
     ]
 
     /// The gallery of the album's cover, whose pictures `releaseImage`
@@ -224,48 +221,6 @@ extension ShotScene {
                 .environment(images),
                 isReady: { !waitsForPicture || images.unansweredImages == 0 }
             )
-    }
-
-    /// Every pin and upload state the board lists under its headings, each
-    /// under the words that name it.
-    @ViewBuilder
-    private static var everyStorageState: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            IosListHeading(Text("Pin"))
-            stateCaption("Queued to pin")
-            IosPinControl(.queued) {}
-            stateCaption("Pinning")
-            IosPinControl(.downloading(progress: pinProgress.source(for: "rel-pin"))) {}
-            stateCaption("Could not pin")
-            IosPinControl(.failed(details: {}, retry: {})) {}
-            IosListHeading(Text("Upload"))
-            stateCaption("Queued to upload")
-            IosUploadLine(phase: "Queued to upload", missing: nil)
-            stateCaption("Held by a missing original")
-            IosUploadLine(phase: "Queued to upload", missing: "01 Harbor Lights.flac")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private static var pinProgress: LatestStream<BridgeDownloadTransferProgress> {
-        .downloads(
-            holding: [
-                "rel-pin": BridgeDownloadTransferProgress(
-                    bytesDone: 120_000_000,
-                    bytesTotal: 300_000_000,
-                    fraction: 0.4,
-                    throughputBps: 0
-                )
-            ]
-        )
-    }
-
-    private static func stateCaption(_ words: String) -> some View {
-        Text(verbatim: words)
-            .themeText(.detail)
-            .foregroundStyle(Theme.textSecondary)
-            .padding(.horizontal, ThemeSpace.edge)
-            .padding(.bottom, ThemeSpace.compact)
     }
 
     /// Why the board's delete fails, behind its notice's Details.
