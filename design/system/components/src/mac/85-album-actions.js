@@ -56,8 +56,8 @@
     });
     var block = function (title, body) { return h('div', { className: 'bae-m-cgal-sec' }, h('div', { className: 'bae-m-cgal-head' }, title), body); };
     var note = remote === 'unlinked' ? h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--space-related)' } }, h('div', { className: 'bae-strong', style: { fontSize: 'var(--type-heading-size)', lineHeight: 'var(--type-heading-line-height)' } }, 'No linked release'), h('div', { className: 'bae-muted' }, 'Link a Discogs or MusicBrainz release to browse its artwork.'), h(MacButton, null, 'Find release…'))
-      : remote === 'fetching' ? h('div', { className: 'bae-muted', style: { display: 'flex', alignItems: 'center', gap: 'var(--space-related)' } }, h(MacProgressRing, { value: 0.3 }), 'Fetching pictures…')
-      : remote === 'failed' ? h(MacNotice, { tone: 'danger', title: 'Couldn’t fetch the pictures', subtitle: 'Check your connection, then try again.', action: 'Retry', buttons: 'below' }) : null;
+      : remote === 'fetching' ? h('div', { className: 'bae-muted', style: { display: 'flex', alignItems: 'center', gap: 'var(--space-related)' } }, h(MacSpinner, { label: 'Fetching pictures' }), 'Fetching pictures…')
+      : remote === 'failed' ? h(MacNotice, { tone: 'danger', title: 'Fetch failed', action: 'Retry' }) : null;
     return h('div', { className: 'bae-m-cgal' },
       h(MacModalHeader, { title: props.title || 'Change cover', large: true }, h(MacButton, null, 'Done')),
       h('div', { className: 'bae-m-cgal-body' },

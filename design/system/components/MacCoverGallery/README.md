@@ -4,7 +4,7 @@ The cover gallery shows Change cover and Done over a list of sections, one for e
 
 A tile names only what its picture shows. The saved cover's own tile carries the Cover chip (`cover`, as `Section:name`, the first release file unless given). `cover: 'orphan'` draws a saved cover that no listed picture matches as a tile of its own, first, in a section named Cover. The preview shows the selected tile (`selected`, the saved cover unless given) with its section as its source (Library for the Cover section), and Use as cover under it.
 
-`remote` replaces the catalog sections: `unlinked` shows No linked release, `fetching` shows a progress ring, and `failed` shows a notice with Retry.
+`remote` replaces the catalog sections: `unlinked` shows No linked release, `fetching` shows a spinner, and `failed` shows a notice with Retry at its right.
 
 Each tile is a `MacCoverTile`, and the preview is a `MacCoverPreview`.
 
