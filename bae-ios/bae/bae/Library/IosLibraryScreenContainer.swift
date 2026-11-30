@@ -8,10 +8,6 @@ struct IosLibraryScreenContainer: View {
     @Bindable
     var browse: LibraryBrowse
 
-    /// Add device, which the person's menu opens over the library screen.
-    @State
-    private var addDevice = AddDevicePairing()
-
     var body: some View {
         IosLibraryScreen(
             browse.view.title,
@@ -22,7 +18,7 @@ struct IosLibraryScreenContainer: View {
             IosMoreMenu {
                 LibraryMoreMenu(browse: browse)
             }
-            PersonPictureContainer(addDevice: addDevice)
+            PersonPictureContainer()
         } viewMenu: {
             Picker(selection: $browse.view) {
                 ForEach(LibraryView.allCases, id: \.self) { view in
@@ -52,7 +48,6 @@ struct IosLibraryScreenContainer: View {
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
-        .addDeviceSheet(addDevice)
     }
 }
 
@@ -135,12 +130,8 @@ private struct LibraryMoreMenu: View {
 /// then Settings after a divider.
 /// Nothing until the library reads who they are.
 private struct PersonPictureContainer: View {
-    let addDevice: AddDevicePairing
-
     @Environment(MembershipStore.self)
     private var membership
-    @Environment(Sync.self)
-    private var sync
     @Environment(\.openLibraryRoute)
     private var open
 
@@ -148,7 +139,7 @@ private struct PersonPictureContainer: View {
         if let profile = membership.selfProfile {
             IosPersonMenuButton(profile: profile) {
                 Button("Add device") {
-                    addDevice.open(sync: sync, store: membership)
+                    open(.devices(adding: true))
                 }
                 if membership.selfIsAdmin {
                     Button("Invite someone") {

@@ -18,7 +18,8 @@ enum LibraryRoute: Hashable {
     /// `inviting`.
     case people(inviting: Bool)
     case person(id: String)
-    case devices
+    /// Your devices, with the Add a device sheet open over it when `adding`.
+    case devices(adding: Bool)
     case listeningHistory
 }
 

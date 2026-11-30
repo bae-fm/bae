@@ -176,31 +176,7 @@ extension ShotScene {
         ShotScene(id: "ios.library.avatar-menu", taps: "Your menu") {
             albumsScreen(albumsLibrary(BoardLibrary.albums))
         },
-        ShotScene(id: "ios.settings.add-device", taps: ["Your menu", "Add device"]) {
-            addDeviceScreen(.waiting(request: nil))
-        },
-        ShotScene(id: "ios.settings.add-device.request", taps: ["Your menu", "Add device"]) {
-            addDeviceScreen(
-                .waiting(
-                    request: PreviewAddDeviceRequest(
-                        BridgeAddDeviceRequestInfo(
-                            deviceName: "Tablet",
-                            confirmation: "412 778"
-                        )
-                    )
-                )
-            )
-        },
-        ShotScene(id: "ios.settings.add-device.added", taps: ["Your menu", "Add device"]) {
-            addDeviceScreen(.ended(end: .added(name: "Tablet")))
-        },
-        ShotScene(id: "ios.settings.add-device.ended", taps: ["Your menu", "Add device"]) {
-            addDeviceScreen(.ended(end: .expired))
-        },
         ShotScene(id: "ios.library.more-menu", taps: "More") {
-            albumsScreen(albumsLibrary(BoardLibrary.albums))
-        },
-        ShotScene(id: "ios.library.avatar-menu", taps: "Your menu") {
             albumsScreen(albumsLibrary(BoardLibrary.albums))
         },
         ShotScene(id: "ios.activity.sheet.moving", taps: "Activity") {
@@ -358,24 +334,6 @@ extension ShotScene {
                 .defaultScrollAnchor(scrolled ? .bottom : nil),
             isReady: isReady
         )
-    }
-
-    /// The library screen with Add device open from the person's menu, over
-    /// a pairing whose status is `status`: its code until a request comes.
-    private static func addDeviceScreen(_ status: BridgeAddDeviceStatus) -> ShotStage {
-        let shot = albumsLibrary(BoardLibrary.albums)
-        shot.membership = MembershipStore.stub(
-            people: BoardLibrary.ana,
-            selfIsAdmin: true,
-            addDeviceStatus: status
-        )
-        let code = "CVP1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-        shot.sync = Sync(
-            addDevice: AddDeviceCalls(
-                start: { BridgeAddDevice(id: "pairing", code: code, qrText: code) }
-            )
-        )
-        return albumsScreen(shot)
     }
 
     /// The library screen on Composers, listing `composers`.

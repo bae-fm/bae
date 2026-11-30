@@ -17,6 +17,8 @@ struct PersonScreen: View {
 
     @State
     private var isRemoving = false
+    @State
+    private var removal = DeviceRemoval()
 
     /// The person as the read last answered for this page's member.
     private var read: Shown<String, BridgePerson?>? {
@@ -30,11 +32,12 @@ struct PersonScreen: View {
             ScrollView {
                 MembershipFailure()
                 if let person {
-                    PersonPage(person: person) { isRemoving = true }
+                    PersonPage(person: person, removal: removal) { isRemoving = true }
                 }
             }
         }
         .overlay {
+            DeviceRemovalAlerts(removal: removal)
             if isRemoving, let person {
                 RemovePersonAlert(person: person, isPresented: $isRemoving)
             }
@@ -53,6 +56,7 @@ struct PersonScreen: View {
 
 private struct PersonPage: View {
     let person: BridgePerson
+    let removal: DeviceRemoval
     let onRemove: () -> Void
 
     @Environment(MembershipStore.self)
@@ -84,7 +88,7 @@ private struct PersonPage: View {
         }
         IosSection(Text("Devices")) {
             IosList {
-                DeviceRows(member: member)
+                DeviceRows(member: member, removal: removal)
             }
         }
         FormerDevices(member: member)

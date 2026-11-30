@@ -156,7 +156,7 @@ private struct YouSection: View {
                     IosRow(
                         Text("Devices"),
                         value: Text("\(Int(own.membership.activeDeviceCount)) devices"),
-                        press: .opens { open(.devices) }
+                        press: .opens { open(.devices(adding: false)) }
                     )
                 }
             }

@@ -1,5 +1,6 @@
-import BaeKit
 import SwiftUI
+
+@testable import BaeKit
 
 @testable import baeViews
 
@@ -122,8 +123,37 @@ extension ShotScene {
             personPage(BoardPeople.ben(role: .admin), changes: makeAdmin(.done))
         },
         ShotScene(id: "ios.settings.devices") {
-            let shot = peopleLibrary(ana: BoardPeople.ana(removedDevices: true))
-            return shot.stage(DevicesScreen(back: Text("Back")))
+            devicesPage(ana: BoardPeople.ana(removedDevices: true))
+        },
+        ShotScene(id: "ios.settings.devices.cut-off") {
+            devicesPage(step: .cutOff(cutOff(offersCutOff: true)))
+        },
+        ShotScene(id: "ios.settings.devices.cut-off-other") {
+            devicesPage(step: .cutOff(cutOff(offersCutOff: false)))
+        },
+        ShotScene(id: "ios.settings.devices.cut-off-not-here") {
+            devicesPage(step: .retry(device: 2, reason: .deviceNotGone))
+        },
+        ShotScene(id: "ios.settings.devices.cut-off-running") {
+            devicesPage(step: .retry(device: 2, reason: .providerRequestRunning))
+        },
+        ShotScene(id: "ios.settings.add-device") {
+            addDevicePage(.waiting(request: nil))
+        },
+        ShotScene(id: "ios.settings.add-device.request") {
+            addDevicePage(
+                .waiting(
+                    request: PreviewAddDeviceRequest(
+                        BridgeAddDeviceRequestInfo(deviceName: "Tablet", confirmation: "412 778")
+                    )
+                )
+            )
+        },
+        ShotScene(id: "ios.settings.add-device.added") {
+            addDevicePage(.ended(end: .added(name: "Tablet")))
+        },
+        ShotScene(id: "ios.settings.add-device.ended") {
+            addDevicePage(.ended(end: .expired))
         },
     ]
 
@@ -237,6 +267,43 @@ extension ShotScene {
                 },
             isDrawn: { $0.windowHoldsFocus }
         )
+    }
+
+    /// Your devices, with `step` of removing a device showing.
+    private static func devicesPage(
+        ana: BridgePerson = BoardPeople.ana(),
+        step: DeviceRemoval.Step? = nil
+    ) -> ShotStage {
+        let shot = peopleLibrary(ana: ana)
+        return shot.stage(DevicesScreen(back: Text("Back"), removal: DeviceRemoval(step: step)))
+    }
+
+    /// Laptop, removed from the library of a person with Dropbox storage,
+    /// whose step in Dropbox is still to do.
+    private static func cutOff(offersCutOff: Bool) -> DeviceRemoval.CutOff {
+        DeviceRemoval.CutOff(
+            device: 2,
+            instruction: .removeAppAccess(provider: .dropbox),
+            offersCutOff: offersCutOff
+        )
+    }
+
+    /// Your devices with Add a device open over it, where its pairing stands
+    /// at `status`.
+    private static func addDevicePage(_ status: BridgeAddDeviceStatus) -> ShotStage {
+        let shot = peopleLibrary()
+        shot.membership = MembershipStore.stub(
+            people: BoardPeople.people(ana: BoardPeople.ana(), ben: BoardPeople.ben()),
+            selfIsAdmin: true,
+            addDeviceStatus: status
+        )
+        let code = "CVP1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+        shot.sync = Sync(
+            addDevice: AddDeviceCalls(
+                start: { BridgeAddDevice(id: "pairing", code: code, qrText: code) }
+            )
+        )
+        return shot.stage(DevicesScreen(back: Text("Back"), adding: true))
     }
 
     /// Listening history, as Ana's choice stands at `sharing`.

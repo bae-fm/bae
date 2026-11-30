@@ -57,7 +57,7 @@ struct IosActivityButtonContainer: View {
 
 /// The Activity sheet's problems and transfers. A tap on a problem closes
 /// the sheet and opens an alert with its causes. Sync's own failure offers
-/// Open sync settings, which closes the sheet and opens the Sync page, and a
+/// Open sync settings, which closes the sheet and opens Settings at Library and then Sync, and a
 /// tap on the pinning line closes it and opens the Pinning screen.
 private struct ActivitySheetContent: View {
     @Binding
@@ -111,12 +111,15 @@ private struct ActivitySheetContent: View {
         }
     }
 
-    /// Open sync settings, which closes the sheet and opens the Sync page.
+    /// Open sync settings, which closes the sheet and opens Settings at
+    /// Library, then Sync.
     private var openSyncSettings: IosNoticeButton {
         IosNoticeButton(
             label: Text(verbatim: localizedCoreString("core.activity.open_settings"))
         ) {
             close()
+            open(.settings)
+            open(.settingsPage(.library))
             open(.sync)
         }
     }

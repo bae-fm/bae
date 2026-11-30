@@ -62,7 +62,7 @@ struct LibraryOpenScreen: View {
         case .pinning: DownloadsScreen(back: back)
         case .people(let inviting): PeopleScreen(back: back, inviting: inviting)
         case .person(let id): PersonScreen(memberId: id, back: back)
-        case .devices: DevicesScreen(back: back)
+        case .devices(let adding): DevicesScreen(back: back, adding: adding)
         case .listeningHistory: ListeningHistoryScreen(back: back)
         }
     }

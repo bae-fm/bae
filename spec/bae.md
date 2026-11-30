@@ -113,7 +113,7 @@ library on the iPhone and shows the library screen, as the Android app
 does: the Albums, Artists and Composers views, the artist, composer, work
 and album pages, the Libraries screen, the mini player and Activity, with
 errors in alerts. The mini player's track opens the full player, which
-opens the queue and the Play on sheet, and the person's menu opens Add
+opens the queue and the Play on sheet, and the person's menu opens Your devices with Add
 device's sheet, Invite someone for an admin, Playlists and History. The person's menu, after a divider,
 and the library screen's More menu, after Libraries, open Settings and its
 pages (§9.5), and the Activity sheet's Pinning line opens the Pinning screen
@@ -4026,7 +4026,7 @@ applies to plays from now on; …". *Devices* opens *Your devices*. The list ide
 current device as *This device* and lists it first. Every other device offers *Remove…* in
 its menu. The current device has no menu because removing its library
 takes it out of the library. Your devices offers *Add device…* on
-a Mac and offers *Add…* last on Android. *People* shows each other person's
+a Mac and offers *Add…* last on Android and *Add device* last on iOS. *People* shows each other person's
 picture or initials, role and device count, then the open invites. An admin
 can choose *Invite…* on a Mac or *Invite* on Android and iOS, where it comes last.
 Choosing a person opens their page for an admin. The page shows their role
@@ -4101,11 +4101,11 @@ isn't offered. When bae can't find out whether the person's account holds the
 store, the removal fails to the person, changing nothing, and they retry it. Coven refuses a device the
 history doesn't have removed yet, which the removal on this device may not have
 reached; the app then says the removal hasn't reached this device yet and asks
-to **Try again** after the next sync, or **Not yet**. While a request to one of
+to **Retry** after the next sync, or **Not yet**. While a request to one of
 the accounts runs, coven changes nothing and the app says this device is still
-syncing with the cloud and to wait for it to end, with **Try again** and
+syncing with the cloud and to wait for it to end, with **Retry** and
 **Cancel**. Another person's device
-removed by an admin gets only **OK**: its person does the step.
+removed by an admin gets only **Close**: its person does the step.
 
 A new phone's first screen shows bae's name and "Your music, everywhere".
 The screen offers **Scan code** and **Enter code**. An invite
@@ -4467,7 +4467,7 @@ scanned: the new device asks for the key
 
 **Adding a device by pairing.** Carol adds a device from **Add device…** (on Android, **Add…**) on Your devices, under People and devices,
 shown only for a library with storage, or from Add device in her menu, which
-on an iPhone opens the sheet over the library screen. Pressing it starts a pairing, coven's *pairing code*, which lasts 30
+on an iPhone opens Your devices with the sheet open over it. Pressing it starts a pairing, coven's *pairing code*, which lasts 30
 minutes on her device's clock. The sheet tells her to scan or enter the code
 on the new device. The sheet shows the QR code and offers **Copy code** and
 **Share** (**Share…** on a Mac), which hand out the code to type. The sheet
@@ -4493,8 +4493,9 @@ a code already ended when it is entered ends the same way, before any sign-in.
 
 While her sheet shows the code it follows the pairing. A request replaces the
 code with a prompt. The prompt says "<name> wants to join" and "Add it if
-its screen shows this code:" and shows the number the new device shows.
-**Decline** and **Add** answer the request. Once she adds it, the sheet says
+its screen shows this code:" and shows the number the new device shows. On an
+iPhone the prompt is an alert over Your devices in place of the sheet, and
+**Add** returns to the sheet. **Decline** and **Add** answer the request. Once she adds it, the sheet says
 "Adding <name>…" until the device
 is in, then says that device's name was added in place of the code, and **Done**
 closes it. A pairing she declines closes the sheet. One that expires says "This code has
@@ -4830,7 +4831,8 @@ comes first, with one entry per problem. The app lists sign-in settings it
 can't read and, on macOS, a library that failed to open while another stays
 open. Each entry gives the title of the problem. The panel also lists a failure
 to read the sync state and any sync failure. A sync failure offers *Open sync
-settings*, which closes the panel and opens the Sync page. A file that can't move shows where the person can retry or cancel it, on
+settings*, which closes the panel and opens the Sync page, on iOS through
+Settings and its Library page. A file that can't move shows where the person can retry or cancel it, on
 its release in Storage Manager, and a change that can't go out shows in its
 change box, which offers *Dismiss* once the change has ended and no retry,
 never in the panel. Nothing in the panel retries. A row shows no
