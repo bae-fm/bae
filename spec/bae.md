@@ -206,7 +206,7 @@ except on the album page, where Details shows them as the release's facts:
 - The edition line holds what is printed on the release and what a person looks
   up: its own year, each label with the catalog numbers it gives the pressing,
   then its country, such as `2001 · Harbor Records · HR-1042 · US`. Where
-  the album's year appears with the release lines, as on the album page, the
+  the album's year appears with the release lines, as in Details, the
   edition line leaves out a year that matches it. The 1992 original of a 1992
   album reads `Harbor Records · HR-1042 · US` there. A country shows in the short form
   the person's language commonly uses where one exists (US, UK, EE. UU. in
@@ -777,22 +777,22 @@ Works come from MusicBrainz, which names them; a work's artists come with it,
 every one the work's relations state, each with its role (§3.4).
 A work no track performs any more is deleted by the write that leaves it so,
 with its credits and parts (§2.1); a work whose part a track performs is
-performed through it. A release's detail names the works each of its
+performed through it. A release names the works each of its
 tracks performs, in the track's order, each with its composers.
 
-**A release's tracks.** A release's detail lists its tracks in playing order,
+**A release's tracks.** The album page lists a release's tracks in playing order,
 in a group for each run of tracks on one side or disc. A track on a record or a
 cassette is on a lettered side, the letters counting the sides of the release's
-sided mediums in order, across mediums: the detail labels the groups of a CD,
+sided mediums in order, across mediums: the page labels the groups of a CD,
 then a record of two sides and a record of one, Disc 1, Side A, Side B, Side C.
 A track on any other medium is on a numbered disc when the release holds more
 than one medium, and the release with one such medium shows its tracks in one
 group with no heading. Each group carries its tracks' playing time. When the
-release has more than one group, the detail shows the groups' times and the
+release has more than one group, the page shows the groups' times and the
 release's total. Each track carries its own credits (or the album's), the works it
-performs and the stars the person gave it. The detail lists the release's
-images bae can show and the files no track plays from, with the files' count and
-total size.
+performs and the stars the person gave it. A release also holds the images bae
+can show, which its gallery shows, and the files no track plays from, which
+Details lists.
 
 **A release's credits.** A release's detail lists who did what on it, every
 role. Its credits are the release's own, each track's own, and for each track
@@ -836,7 +836,7 @@ role, and the tracks it covers only when it covers fewer than every track
 (*Tracks 1, 3 and 7*, *Tracks 1 to 6*, *Track 10*). On a phone the role is
 under the name and the tracks are at the row's end. The rows of each section
 keep the order and grouping of the rules above. A name opens the artist's page
-or the composer's page when bae has one for them today, and is plain text
+or the composer's page when the library has a page for them, and is plain text
 otherwise. A link draws in its row's own text colour and underlines under the
 pointer.
 
