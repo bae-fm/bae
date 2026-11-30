@@ -85,6 +85,13 @@ jobs:
           BAE_SKIP_RUST_BRIDGE=YES "${XCODE_MACOS_UNSIGNED_ARGS[@]}" \
           -resultBundlePath "$RUNNER_TEMP/baeTests.xcresult" test
 
+    - name: Run the side pane motion test (baeShots)
+      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
+      # The test hosts the main window on a virtual display and reads the
+      # album cards' frames from the accessibility tree.
+      timeout-minutes: 30
+      run: bae-macos/test.sh --bundle baeShots LibrarySidePaneMotionTests
+
     # The log does not say why a UI test's app stopped; the bundle holds its
     # crash report and screenshots.
     - name: Keep the macOS test results
