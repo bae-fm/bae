@@ -37,11 +37,11 @@ struct AlbumGridCard: Equatable {
 }
 
 /// Where a list that replaces the drawn one opens: at the position of the
-/// card the grid keeps on top, or else of the open album's card, or at its
-/// top when core places neither.
+/// card the grid keeps on top, or else of the open album's card, or else of
+/// the drawn list's first row on screen.
 struct AlbumGridOpening: Equatable {
     let epoch: LoadEpoch
-    let position: Int?
+    let position: Int
 }
 
 /// The list the album grid draws, and where core places the card it keeps
@@ -111,16 +111,14 @@ final class AlbumGridLists {
         }
         return AlbumGridOpening(
             epoch: incoming.list.loadEpoch,
-            position: position.map(Int.init)
+            position: position.map(Int.init) ?? drawn?.list.topPosition ?? 0
         )
     }
 
     /// Opens `incoming`'s list at `opening`, and returns once every read of
     /// the list has answered there.
     func open(_ incoming: AlbumGridSource, at opening: AlbumGridOpening) async {
-        if let position = opening.position {
-            await incoming.list.reopen(at: position)
-        }
+        await incoming.list.reopen(at: opening.position)
         await incoming.list.waitForAnswers()
     }
 
