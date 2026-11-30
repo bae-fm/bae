@@ -602,14 +602,6 @@
    "x": 0,
    "y": 32000
   },
-  "android.library.more-menu.libraries.dc.html": {
-   "h": 916,
-   "page": "home",
-   "title": "Home: \u22ee menu with Libraries",
-   "w": 412,
-   "x": 0,
-   "y": 23848
-  },
   "mac.import.folder.already-in-library.dc.html": {
    "h": 1100,
    "page": "import",
@@ -4922,14 +4914,6 @@
    "x": 3328,
    "y": 27956
   },
-  "ios.library.more-menu.libraries.dc.html": {
-   "h": 874,
-   "page": "home",
-   "title": "Home: More menu with Libraries",
-   "w": 402,
-   "x": 0,
-   "y": 25244
-  },
   "ios.library.libraries.dc.html": {
    "h": 874,
    "page": "home",
@@ -8538,7 +8522,6 @@
   "mac.settings.sync.s3-replace-key-refused.dc.html",
   "mac.settings.sync.s3-key-replaced.dc.html",
   "mac.settings.sync.signed-out-s3-sign-in.dc.html",
-  "android.library.more-menu.libraries.dc.html",
   "android.library.libraries.dc.html",
   "android.settings.invite.onedrive.dc.html",
   "android.settings.invite.s3.dc.html",
@@ -9008,7 +8991,6 @@
   "ios.library.composers.empty.dc.html",
   "ios.library.libraries.dc.html",
   "ios.library.more-menu.dc.html",
-  "ios.library.more-menu.libraries.dc.html",
   "ios.library.view-menu.dc.html",
   "ios.library.work.dc.html",
   "ios.playback.bar.values-failed.dc.html",

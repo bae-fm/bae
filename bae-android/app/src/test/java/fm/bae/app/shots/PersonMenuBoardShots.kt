@@ -83,24 +83,12 @@ class PersonMenuBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryMoreMenu() =
         shot("android.library.more-menu") {
-            LibraryMoreMenuScene()
-        }
-
-    /** The ⋮ menu, as the board that draws its Libraries entry shows it. */
-    @Test
-    fun androidLibraryMoreMenuLibraries() =
-        shot("android.library.more-menu.libraries") {
-            LibraryMoreMenuScene()
-        }
-
-    @Composable
-    private fun LibraryMoreMenuScene() {
-        ScreenScene {
-            LibraryWithMenu(end = 56.dp) {
-                LibraryMoreMenuItems(state = remember { LibraryBrowserState() }, onShuffleLibrary = {}, onLibraries = {})
+            ScreenScene {
+                LibraryWithMenu(end = 56.dp) {
+                    LibraryMoreMenuItems(state = remember { LibraryBrowserState() }, onShuffleLibrary = {}, onLibraries = {})
+                }
             }
         }
-    }
 
     /** The Libraries screen from the ⋮ menu: the open library over another to switch to. */
     @Test

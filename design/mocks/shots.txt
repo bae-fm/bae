@@ -36,7 +36,6 @@ android.library.composers
 android.library.composers.empty
 android.library.libraries
 android.library.more-menu
-android.library.more-menu.libraries
 android.library.view-menu
 android.library.work
 android.playback.bar.nothing-played

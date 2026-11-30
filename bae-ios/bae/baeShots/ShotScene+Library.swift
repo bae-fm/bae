@@ -176,11 +176,6 @@ extension ShotScene {
         ShotScene(id: "ios.library.more-menu", taps: "More") {
             albumsScreen(albumsLibrary(BoardLibrary.albums))
         },
-        // The board draws Libraries pressed; the shot shows the menu as it
-        // opens, with no item pressed.
-        ShotScene(id: "ios.library.more-menu.libraries", taps: "More") {
-            albumsScreen(albumsLibrary(BoardLibrary.albums))
-        },
         ShotScene(id: "ios.activity.sheet.moving", taps: "Activity") {
             activitySheet(
                 BridgeSyncActivity(
