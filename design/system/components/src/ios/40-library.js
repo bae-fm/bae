@@ -111,7 +111,7 @@
       : h('span', { className: 'bae-i-track-pos' }, props.position));
   }
 
-  // One track of an album: its lead, its title (in the accent on the current track) over the artist when it differs from the album's, its length, and More. `work`: the work the track records, with its composer, under the title.
+  // One track of an album: its lead, its title (in the accent on the current track) over the artist when it differs from the album's, its length, and More, which VoiceOver names Options for the track's title. `work`: the work the track records, with its composer, under the title.
   function IosTrackRow(props) {
     return h('div', { className: 'bae-i-track' },
       h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing }),
@@ -120,7 +120,7 @@
         props.artist ? h('div', { className: 'bae-i-track-sub' }, props.artist) : null,
         props.work ? h('div', { className: 'bae-i-track-sub' }, props.work) : null),
       h('span', { className: 'bae-i-track-time' }, props.duration),
-      h('button', { type: 'button', className: 'bae-i-barbtn bae-muted', 'aria-label': 'Track options' }, iosGlyph('ellipsis', 'icon-medium')));
+      h('button', { type: 'button', className: 'bae-i-barbtn bae-muted', 'aria-label': 'Options for ' + props.title }, iosGlyph('ellipsis', 'icon-medium')));
   }
 
   // The album page's head: the cover beside a column as tall as it, of the title, the artist, the year and rating, the edition and copy, and the page's actions (the children), such as Play, at the column's foot. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.

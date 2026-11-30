@@ -144,13 +144,13 @@
     return h('span', { className: 'bae-a-track-lead' }, props.current ? h(Glyph, { name: props.playing ? 'nowplaying' : 'play', size: 'large', className: 'bae-accent', label: props.playing ? 'Now playing' : 'Paused' }) : h('span', { className: 'bae-a-track-pos' }, props.position));
   }
 
-  // `work`: the work the track records, with its composer, on a line under the row.
+  // Its options button, which a screen reader names Options for the track's title. `work`: the work the track records, with its composer, on a line under the row.
   function AndroidTrackRow(props) {
     var row = h('div', { className: 'bae-a-track' },
       h(AndroidTrackLead, { position: props.position, current: props.current, playing: props.playing }),
       h('div', { className: 'bae-a-track-text' }, h('div', { className: cx('bae-a-track-title', props.current && 'bae-accent') }, props.title), props.artist ? h('div', { className: 'bae-a-track-artist' }, props.artist) : null),
       h('span', { className: 'bae-a-track-time' }, props.duration),
-      h(AndroidIconButton, { icon: 'more', label: 'Track options', tone: 'muted' }));
+      h(AndroidIconButton, { icon: 'more', label: 'Options for ' + props.title, tone: 'muted' }));
     return props.work ? h('div', null, row, h('div', { className: 'bae-a-track-work' }, props.work)) : row;
   }
 

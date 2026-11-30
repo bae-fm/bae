@@ -34,7 +34,7 @@ extension ShotScene {
             row(who: BridgePersonRef(person: "Ana", name: "Ana", initials: "A", avatarVersion: "1"))
         },
         pictured("ios.component.library-row.menu") {
-            row(menu: IosLibraryRowMenu(name: Text("Track options"), actions: []))
+            row(menu: IosLibraryRowMenu(name: Text("Options for Low Tide Hours"), actions: []))
         },
         pictured("ios.component.library-row.dragging") {
             VStack(spacing: 0) {
