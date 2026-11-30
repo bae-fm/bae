@@ -64,8 +64,8 @@ private struct AddDeviceSheetModifier: ViewModifier {
     }
 }
 
-/// The Add a device sheet, with Done: a spinner while bae makes the code;
-/// then the code to scan, with Copy code and Share, which hand out the code
+/// The Add a device sheet, with Cancel and Done, which both close Add device:
+/// a spinner while bae makes the code; then the code to scan, with Copy code and Share, which hand out the code
 /// to type; "Adding <name>…" once the person added a new device, then that
 /// it was added; or that the code ended or the request was refused.
 struct AddDeviceSheet: View {
@@ -78,7 +78,10 @@ struct AddDeviceSheet: View {
     static let height: CGFloat = 520
 
     var body: some View {
-        IosSheet(Text("Add a device"), end: .done) {
+        IosSheet(
+            Text("Add a device"),
+            end: .action(Text("Done"), off: false, run: pairing.close)
+        ) {
             content
         }
     }
