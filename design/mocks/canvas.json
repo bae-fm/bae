@@ -6138,12 +6138,20 @@
    "x": 0,
    "y": 1656
   },
-  "ios.album.page.every-storage-state.dc.html": {
-   "h": 1000,
+  "ios.album.page.upload-queued.dc.html": {
+   "h": 874,
    "page": "album",
-   "title": "Album: every storage state",
+   "title": "Album: queued to upload",
    "w": 402,
    "x": 1968,
+   "y": 1656
+  },
+  "ios.album.page.upload-missing-original.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "Album: held by a missing original",
+   "w": 402,
+   "x": 2952,
    "y": 1656
   },
   "ios.album.on-another-device-sheet.dc.html": {
@@ -9164,11 +9172,12 @@
   "ios.album.gallery.zoom-failed.dc.html",
   "ios.album.menu.dc.html",
   "ios.album.on-another-device-sheet.dc.html",
-  "ios.album.page.every-storage-state.dc.html",
   "ios.album.page.on-another-device.dc.html",
   "ios.album.page.pin-failed.dc.html",
   "ios.album.page.pin-queued.dc.html",
   "ios.album.page.two-releases-pinning.dc.html",
+  "ios.album.page.upload-missing-original.dc.html",
+  "ios.album.page.upload-queued.dc.html",
   "ios.album.rate.dc.html",
   "ios.album.rating.dc.html",
   "ios.album.rating.heart.dc.html",
