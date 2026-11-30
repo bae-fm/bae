@@ -18,20 +18,38 @@ enum IosTransferProgress {
 }
 
 /// A transfer in the Activity sheet: its `label` over its bar, with the
-/// count and Pause of a counted transfer.
+/// count and Pause of a counted transfer. A line that opens a screen
+/// (`onOpen`) ends in a chevron and opens it on a tap anywhere on the line,
+/// and VoiceOver reads it as a button, with its Pause and its bar apart.
 struct IosTransferLine: View {
     private let label: String
     private let progress: IosTransferProgress
+    private let onOpen: (() -> Void)?
 
     /// The bar's thickness, as `IosProgress` draws its track.
     private static var thickness: CGFloat { 4 }
 
-    init(label: String, progress: IosTransferProgress) {
+    init(label: String, progress: IosTransferProgress, onOpen: (() -> Void)? = nil) {
         self.label = label
         self.progress = progress
+        self.onOpen = onOpen
     }
 
     var body: some View {
+        if let onOpen {
+            line
+                .contentShape(.rect)
+                .onTapGesture(perform: onOpen)
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, onOpen)
+        }
+        else {
+            line
+        }
+    }
+
+    private var line: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.compact) {
             HStack(spacing: ThemeSpace.related) {
                 Text(verbatim: label)
@@ -49,6 +67,12 @@ struct IosTransferLine: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(pause.paused ? Text("Resume") : Text("Pause"))
+                }
+                if onOpen != nil {
+                    Image(systemName: "chevron.forward")
+                        .themeIcon(.small)
+                        .foregroundStyle(Theme.textTertiary)
+                        .accessibilityHidden(true)
                 }
             }
             .themeText(.body)

@@ -167,25 +167,22 @@ private struct ActivitySheetContent: View {
             )
         }
         if let pins = activity.pins {
-            Button {
-                close()
-                open(.pinning)
-            } label: {
-                IosTransferLine(
-                    label: localizedCoreString("core.activity.pinning"),
-                    progress: .counted(
-                        count: pins.wait?.text ?? pins.batch.text,
-                        bar: store.bar(.pins),
-                        pause: IosTransferPause(paused: pins.paused) {
-                            messages.perform("set downloads paused") {
-                                try await downloads.setDownloadsPaused(!pins.paused)
-                            }
+            IosTransferLine(
+                label: localizedCoreString("core.activity.pinning"),
+                progress: .counted(
+                    count: pins.wait?.text ?? pins.batch.text,
+                    bar: store.bar(.pins),
+                    pause: IosTransferPause(paused: pins.paused) {
+                        messages.perform("set downloads paused") {
+                            try await downloads.setDownloadsPaused(!pins.paused)
                         }
-                    )
-                )
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
+                    }
+                ),
+                onOpen: {
+                    close()
+                    open(.pinning)
+                }
+            )
         }
     }
 }
