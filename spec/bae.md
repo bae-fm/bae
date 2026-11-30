@@ -5776,7 +5776,9 @@ The sheet's title gives *Pair with* and the receiver's name. The sheet
 says why it asks and what to enter, and offers a field, Cancel and Pair. A PIN field accepts
 only digits, keeps leading zeros and takes the number of digits the
 receiver requires. The password field masks its text. Pair stays off until
-the PIN has all its digits or the password has a character.
+the PIN has all its digits or the password has a character. On a phone the
+field takes the keyboard as the sheet or dialog opens, the number pad for a
+PIN.
 
 - first pairing: "Enter the PIN it shows."
 - a receiver that asks for a PIN every time: "Kitchen asks for a PIN every
