@@ -58,6 +58,18 @@ extension ShotScene {
         ShotScene(id: "ios.settings.playback.receivers-found") {
             playbackPage(castEnabled: true, receivers: BoardSettings.receivers)
         },
+        ShotScene(
+            id: "ios.settings.playback.receiver-menu",
+            taps: "Options for Living Room"
+        ) {
+            playbackPage(castEnabled: true, receivers: BoardSettings.receivers)
+        },
+        ShotScene(
+            id: "ios.settings.playback.receiver-details",
+            taps: ["Options for Living Room", "Details…"]
+        ) {
+            playbackPage(castEnabled: true, receivers: BoardSettings.receivers)
+        },
         ShotScene(id: "ios.settings.playback.receivers-owner-deciding") {
             playbackPage(
                 castEnabled: true,
