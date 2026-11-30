@@ -1,6 +1,10 @@
 # MacCoverGallery
 
-The cover gallery shows a Source pop-up button, tiles under Current cover, Remote sources and Release files, a preview with ‹ N of M ›, and a Use this cover button. A tile shows its image and its name and no source line, since its section's heading says where it comes from; the gallery names the current cover's tile Cover, as a release's gallery names its cover, and core numbers each catalog image (Discogs · 1 · Front). The preview shows the selected image (`selected`), which is Cover unless given, since the sheet opens on the release's cover. It names the image and its source: Library for Cover, the catalog for a catalog's image, and Release files for a file. Its ‹ N of M › counts Cover, then the catalogs' images, then the files. `remote: 'unlinked'` shows No linked release and drops Refresh, which has nothing to fetch.
+The cover gallery shows Change cover and Done over a list of sections, one for each source: Release files; Embedded, only when the release has embedded pictures (`embedded`, each `Type/files`); then one for each catalog that offered pictures (`catalogs`, `Catalog:Front,Back;Other:Front`). Each heading is the heading type with the section's count after it in secondary text. While the list scrolls, the heading of the section at the top stays at the top, on the sheet's background, and a hairline rule under it shows it is stuck (`scrolled` draws the list scrolled so that the named section's heading is stuck). The gallery has no Refresh, since opening the sheet fetches, and no Source pop-up, since the sections split the pictures by source.
+
+A tile names only what its picture shows. The saved cover's own tile carries the Cover chip (`cover`, as `Section:name`, the first release file unless given). `cover: 'orphan'` draws a saved cover that no listed picture matches as a tile of its own, first, in a section named Cover. The preview shows the selected tile (`selected`, the saved cover unless given) with its section as its source (Library for the Cover section), and Use as cover under it.
+
+`remote` replaces the catalog sections: `unlinked` shows No linked release, `fetching` shows a progress ring, and `failed` shows a notice with Retry.
 
 Each tile is a `MacCoverTile`, and the preview is a `MacCoverPreview`.
 

@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Album page" height=880 -->
+<!-- @dsCard section="macOS" group="Album page" height=1500 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacCoverPreview</title></head>
@@ -10,8 +10,9 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    N('First', h(B.MacCoverPreview, { name: 'cover.jpg', source: 'Release files', position: 1, count: 6 })),
-    N('Third', h(B.MacCoverPreview, Object.assign({ name: 'cover.jpg', source: 'Release files', position: 1, count: 6 }, { position: 3 })))));
+    N('First', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'back.jpg', source: 'Release files', position: 2, count: 6 }))),
+    N('Booklet spread', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'booklet-02.jpg', source: 'Release files', ratio: 2, position: 3, count: 6 }))),
+    N('Saved cover', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', source: 'Release files', position: 1, count: 6, saved: true })))));
 </script>
 </body>
 </html>

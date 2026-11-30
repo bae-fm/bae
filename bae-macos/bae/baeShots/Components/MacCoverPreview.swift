@@ -5,8 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     static let macCoverPreviewScenes: [ShotScene] = [
-        coverPreviewScene("mac.component.cover-preview.first", position: 1),
-        coverPreviewScene("mac.component.cover-preview.third", position: 3),
+        coverPreviewScene("mac.component.cover-preview.first", position: 1)
     ]
 
     /// The preview of `cover.jpg`, the `position`th of six images, between

@@ -21,18 +21,6 @@ extension ShotScene {
             )
         },
         component(
-            "mac.component.cover-gallery.current-cover-shown",
-            width: 842,
-            height: 528,
-            images: coverGalleryImages()
-        ) {
-            importStores(
-                coverGallery(boardCoverGallery(), focus: nil) {
-                    .linked($0.remote?.items ?? [])
-                }
-            )
-        },
-        component(
             "mac.component.cover-gallery.no-linked-release",
             width: 842,
             height: 528,

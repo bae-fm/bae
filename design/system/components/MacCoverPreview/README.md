@@ -1,5 +1,5 @@
 # MacCoverPreview
 
-The cover gallery's preview of the picked image: the image large (`image`, drawn as a tile's), a button named View in lightbox that opens it there, its name (`name`), where it comes from (`source`), and its place among the gallery's images (`position` of `count`) between the Previous image and Next image buttons.
+The cover gallery's preview of the picked picture, 400px wide on the well: the picture as large as a 300px-tall stage holds, in its own shape (`image`, `ratio`), a button named View in lightbox that opens it there, its name (`name`) in the heading type, where it comes from (`source`) in the secondary colour, its place among the gallery's pictures (`position` of `count`) between the Previous image and Next image buttons, then Use as cover (primary), off while the preview shows the saved cover (`saved`).
 
 **In the code:** macOS: `MacCoverPreview` (`Views/Import/Confirmation/MacCoverPreview.swift`), in `MacCoverGallery`.

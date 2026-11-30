@@ -2328,18 +2328,34 @@ apps name each image in the viewer's language, from its parts: the service
 that serves it (the Cover Art Archive, Discogs), the album's front image as the
 album's, a gallery entry's number and what it shows (front, back, booklet and
 the archive's other types) and the archive's comment, joined by the language's
-separator. A release's gallery holds its cover and each image bae can show, a JPEG, PNG, GIF or WebP, and names its cover Cover and an image file by its
-filename. A cover made from one of the release's image files is that file's entry, named Cover, so
-the picture shows once, first; a cover made from art in an audio file, or that keeps a catalog image of its own, is an entry of its own, first. On Android and iOS the album page's cover opens the gallery only when the
+separator. The lightbox and the Android and iOS galleries name an image this way. The Mac's *Change cover* sheet names only what a tile's picture shows, because its section names the source: no service, no number and no separator (below). A release's gallery holds its cover and each image bae can show, a JPEG, PNG, GIF or WebP, and names its cover Cover and an image file by its
+filename. On Android and iOS, a cover made from one of the release's image files is that file's entry, named Cover, so
+the picture shows once, first; a cover made from art in an audio file, or that keeps a catalog image of its own, is an entry of its own, first. On the Mac's sheet the saved cover's own tile carries a *Cover* chip after its name (below). On Android and iOS the album page's cover opens the gallery only when the
 release has gallery items, and the gallery shows its page counter, with the
 number of items as its total, only when it holds more than one. Saving the cover picked, in the import's picker or a library
 release's, can download it from its catalog or read it from the release's
 storage, so the picker says it is saving the cover while it does. On the Mac,
 an album's cover and the release editor's cover open the *Change cover*
-sheet. Each entry shows its image and name, and its section names its source.
-The preview and the lightbox show the focused cover's name and source: *Library*
-for a library release's saved cover, the catalog's name for a catalog's image,
-and *Release files* for an image file.
+sheet. The sheet lists each source's pictures in a section of its own, under a
+heading that shows the section's count and stays at the top of the list, on the
+sheet's background with a hairline rule under it, while the section's pictures
+scroll under it. The sections come in this order: *Release files*; *Embedded*,
+only when the release has embedded pictures; then one section for each catalog
+that offered pictures, named as the app names the catalog (*Discogs*, *Cover Art
+Archive*). Each tile shows its picture in the picture's own shape at a fixed
+height, with its name under it. The name says only what the picture shows: a
+catalog's picture by what it shows (*Front*, *Back*, *Booklet* and the archive's
+other types), a release file by its filename, and an embedded picture by its
+picture type, with the number of audio files that hold it as a second line
+(*8 files*, *1 file*). The release's saved cover has a *Cover* chip after its
+name on its own tile, wherever the tile comes from. A saved cover that no listed
+picture matches, such as a catalog image the catalog no longer offers, is a tile
+of its own, first, in a section named *Cover*. The sheet's header has *Change
+cover* and *Done* only, with no source choice. The preview shows the focused
+picture large, in its own shape, with its name and its source under it: *Library*
+for the saved cover that no listed picture matches, otherwise its section's name.
+Under the preview, *Use as cover* saves the picture and is off while the preview
+shows the saved cover.
 Clicking an entry shows it in the preview; double-clicking opens the lightbox,
 whose *Browse all images* button closes the lightbox and shows the picker's entries. While the lightbox is open, the keyboard and VoiceOver reach only the lightbox, not the sheet under it. Until the
 picker fetches the catalogs' covers (below), a draft read from the tags, typed
@@ -2390,24 +2406,23 @@ the same order. When the person moves to another picture, the new one goes first
 and the one before takes its turn among the others again. A read under way goes
 on.
 
-A library release's picker and a candidate's each show, under the source the
-person chose (all, the release's files, or one catalog): a library release's
-saved cover, shown under all, unless the cover is made from one of the
-release's image files, which then shows once, as that file; the covers its
+A library release's picker and a candidate's each show, in sections, one for each
+source: a library release's saved cover, unless the cover is made from one of
+the release's image files, which then shows once, as that file; the covers its
 catalogs offered when this device last fetched them; and the images a cover can be made from, the release's
 files or the folder's images in a format bae can store. Each section shows its
 count, and the picker its total. The picker's preview and its lightbox focus
-the cover the person last moved to, while the source shows it; otherwise the
-release's saved cover or the candidate's chosen cover, while the source shows
-that; otherwise its first cover. The preview shows where the focused cover
+the cover the person last moved to; otherwise the release's saved cover or the
+candidate's chosen cover; otherwise its first cover. The preview shows where the focused cover
 sits among them all as "N of M", and the arrows of the preview and the
 lightbox move to the covers before and after it, wrapping around the ends; a
-picker that shows no cover focuses none. Opening the picker, and its Refresh,
-fetch the catalogs' covers and store them, replacing what the last fetch
+picker that shows no cover focuses none. Opening the picker fetches
+the catalogs' covers and store them, replacing what the last fetch
 stored on this device (§A.8). The open picker shows that fetch, a change to
 the release's files or saved cover, or the candidate's folder, draft or link,
-from this or another device, and the person's choice of another source or
-another cover as each happens. A scan of other folders, and the drafts and
+from this or another device, and the person's choice of another cover as each
+happens. A failed fetch shows a notice with *Retry*, in the catalog sections'
+place, and the picker has no *Refresh*. A scan of other folders, and the drafts and
 links bae stores for them, write none of the rows a candidate's picker reads,
 so coven reruns the picker's read for none of them. bae stores a candidate's
 fetch with the link it fetched for, and its picker shows the fetch only while the candidate
@@ -2847,7 +2862,7 @@ write that adds the release's files. Every device then shows the release's
 pictures from the previews, so the originals download only for the viewer: the
 viewer's strip of thumbnails, the *Change cover* sheet's tiles for the
 release's files, and any other small view of a release's image. 384 pixels
-covers the largest of those, the sheet's 360-pixel tile. A request for an
+covers the largest of those, the sheet's preview, at most 352 pixels wide. A request for an
 image file at a larger size is the viewer's, and reads the file. A preview is
 about 30 KB. No other write adds an image file to a release, so none has no preview,
 and no later pass makes one.
@@ -6942,9 +6957,9 @@ write commits, so the release and the row naming it land in either order.
 | `source_release_cover`, `source_release_cover_copy`, `source_release_archive_group` | the images it offers a picker |
 | `source_release_unfetched` | linked documents the fetch didn't get, and why: the source failed, its catalog was not asked (switched off, or Discogs had no key), or a run's read stopped short of it (the release's own page, where the run read it from a Disc ID answer) |
 | `release_cover_fetch` | the library release a picker fetched covers for, and whether it names a catalog release; deleting a release deletes its rows |
-| `release_cover_entry` | the covers a fetch found for a release, in the order offered, each as a stored cover with its catalog beside it for the picker's source filter |
+| `release_cover_entry` | the covers a fetch found for a release, in the order offered, each as a stored cover with its catalog beside it, for the picker's section of that catalog |
 | `candidate_cover_fetch` | the candidate a picker fetched covers for, the link it fetched them for, and whether it was linked then; deleting the candidate's state deletes its rows |
-| `candidate_cover_entry` | the covers a fetch found for a candidate, in the order offered, each as a stored cover with its catalog beside it for the picker's source filter |
+| `candidate_cover_entry` | the covers a fetch found for a candidate, in the order offered, each as a stored cover with its catalog beside it, for the picker's section of that catalog |
 
 ### A.9 Transfer queues
 

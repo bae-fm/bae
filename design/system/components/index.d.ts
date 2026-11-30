@@ -397,7 +397,7 @@ export declare function MacPressingRow(props: { year?: string; label?: string; c
 export declare function MacImportBulk(props: { count?: number; ready?: number; running?: string; cloud?: boolean; to?: 'This Mac' | 'Cloud' }): React.ReactElement;
 export declare function MacModal(props: { width?: number; height?: number; children?: React.ReactNode }): React.ReactElement;
 export declare function MacModalHeader(props: { title: string; subtitle?: string; large?: boolean; children?: React.ReactNode }): React.ReactElement;
-export declare function MacCoverGallery(props: { title?: string; selected?: string; source?: string; current?: string; remote?: 'unlinked'; remoteNames?: string; files?: string }): React.ReactElement;
+export declare function MacCoverGallery(props: { title?: string; album?: string; files?: string; embedded?: string; catalogs?: string; cover?: string; selected?: string; remote?: 'unlinked' | 'fetching' | 'failed'; scrolled?: string }): React.ReactElement;
 export declare function MacLightbox(props: { title?: string; label?: string; source?: string; images?: string; selected?: string; browse?: boolean; state?: 'loading' | 'failed'; details?: boolean }): React.ReactElement;
 export declare function MacStorageBand(props: { state?: 'local' | 'pinned' | 'cloud' | 'uploading' | 'waiting'; missing?: string; download?: 'queued' | 'downloading' | 'failed'; moveToThisDevice?: 'queued' | 'moving' | 'failed'; progress?: number; why?: string; actions?: string }): React.ReactElement;
 export declare function Stars(props: { value?: number; size?: number; who?: string }): React.ReactElement;
@@ -537,8 +537,8 @@ export declare function MacPersonTag(props: { name: string; /** A playlist heade
 export declare function MacPlaylistHeader(props: Omit<MacPlaylistPageProps, 'children'>): React.ReactElement;
 export declare function MacArtistAlbumGrid(props: { children?: React.ReactNode }): React.ReactElement;
 export declare function MacArtistOtherNames(props: { value?: string }): React.ReactElement;
-export declare function MacCoverTile(props: { name: string; image?: string; selected?: boolean }): React.ReactElement;
-export declare function MacCoverPreview(props: { name: string; image?: string; source?: string; position?: number; count: number }): React.ReactElement;
+export declare function MacCoverTile(props: { name: string; image?: string; detail?: string; ratio?: number; cover?: boolean; selected?: boolean }): React.ReactElement;
+export declare function MacCoverPreview(props: { name: string; image?: string; ratio?: number; source?: string; position?: number; count: number; saved?: boolean }): React.ReactElement;
 export declare function MacThumbnailStrip(props: { images: string; selected?: string }): React.ReactElement;
 export declare function MacStorageState(props: { state?: 'local' | 'pinned' | 'cloud' }): React.ReactElement;
 export interface AndroidLibraryHeaderProps { view?: string; collapsed?: boolean; searching?: boolean; search?: string; sync?: 'moving' | 'attention' | 'paused'; avatar?: string; avatarImage?: string }

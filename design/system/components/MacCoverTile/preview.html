@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Album page" height=560 -->
+<!-- @dsCard section="macOS" group="Album page" height=900 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacCoverTile</title></head>
@@ -10,9 +10,13 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    N('Resting', h('div', { style: { width: 130 } }, h(B.MacCoverTile, { name: 'cover.jpg' }))),
-    N('Selected', h('div', { style: { width: 130 } }, h(B.MacCoverTile, { name: 'cover.jpg', selected: true }))),
-    N('Long name', h('div', { style: { width: 130 } }, h(B.MacCoverTile, { name: 'cover-front-scan-600dpi.jpg', image: 'cover.jpg' })))));
+    N('Resting', h(B.MacCoverTile, { name: 'back.jpg' })),
+    N('Selected', h(B.MacCoverTile, { name: 'front.jpg', selected: true })),
+    N('Booklet spread', h(B.MacCoverTile, { name: 'booklet-02.jpg', ratio: 2 })),
+    N('Cover chip', h(B.MacCoverTile, { name: 'front.jpg', cover: true })),
+    N('Second line', h(B.MacCoverTile, { name: 'Front', detail: '8 files' })),
+    N('Long name', h(B.MacCoverTile, { name: 'cover-front-scan-600dpi.jpg', image: 'front.jpg' })),
+    N('Long name with chip', h(B.MacCoverTile, { name: 'cover-front-scan-600dpi.jpg', image: 'front.jpg', cover: true }))));
 </script>
 </body>
 </html>
