@@ -102,34 +102,16 @@ struct IosNotice: View {
 
     private var row: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-            HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.group) {
-                StatusGlyph(tone)
-                    .themeIcon(.medium)
-                    .frame(width: ThemeSize.lead)
-                VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                    title.themeText(.body)
-                    if let subtitle {
-                        subtitle
-                            .themeText(.detail)
-                            .foregroundStyle(look.secondaryText)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let onDismiss {
-                    Button(action: onDismiss) {
-                        Image(systemName: "xmark")
-                            .themeIcon(.small)
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Dismiss"))
-                    // VoiceOver reads the subtitle before Dismiss, as the
-                    // board lists them, though the button sits beside the
-                    // title.
-                    .accessibilitySortPriority(-1)
-                }
+            if subtitle != nil && onDismiss != nil {
+                // The sort that puts Dismiss after the subtitle holds
+                // within the title's row alone. A notice with no subtitle
+                // keeps no container of its own, so a button that holds it
+                // takes its title as the button's label.
+                lead.accessibilityElement(children: .contain)
             }
-            .accessibilityElement(children: .contain)
+            else {
+                lead
+            }
             if primary != nil || secondary != nil {
                 HStack(spacing: ThemeSpace.edge) {
                     if let secondary {
@@ -160,5 +142,36 @@ struct IosNotice: View {
             look == .filled ? tone.noticeFill(in: colorScheme) : .clear,
             in: .rect(cornerRadius: ThemeRadius.card)
         )
+    }
+
+    /// The glyph, the title with the subtitle under it, and Dismiss.
+    private var lead: some View {
+        HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.group) {
+            StatusGlyph(tone)
+                .themeIcon(.medium)
+                .frame(width: ThemeSize.lead)
+            VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                title.themeText(.body)
+                if let subtitle {
+                    subtitle
+                        .themeText(.detail)
+                        .foregroundStyle(look.secondaryText)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let onDismiss {
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .themeIcon(.small)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Dismiss"))
+                // VoiceOver reads the subtitle before Dismiss, as the
+                // board lists them, though the button sits beside the
+                // title.
+                .accessibilitySortPriority(subtitle == nil ? 0 : -1)
+            }
+        }
     }
 }
