@@ -176,9 +176,15 @@ impl BridgeListCount {
             items: count.items,
             extra: match count.extra {
                 bae_views::ListCountExtra::None => BridgeListCountExtra::None,
-                bae_views::ListCountExtra::AlbumGrid { can_shuffle, grouped } => {
-                    BridgeListCountExtra::AlbumGrid { can_shuffle, grouped }
-                }
+                bae_views::ListCountExtra::AlbumGrid {
+                    can_shuffle,
+                    grouped,
+                    every_card_shows_artist_line,
+                } => BridgeListCountExtra::AlbumGrid {
+                    can_shuffle,
+                    grouped,
+                    every_card_shows_artist_line,
+                },
                 bae_views::ListCountExtra::Storage { total_size, searching } => {
                     BridgeListCountExtra::Storage { total_size, searching }
                 }

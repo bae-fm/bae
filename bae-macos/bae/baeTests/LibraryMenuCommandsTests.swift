@@ -130,7 +130,11 @@ struct LibraryMenuCommandsTests {
                     .fixed(
                         rows,
                         answers: UnansweredCount(),
-                        extra: .albumGrid(canShuffle: true, grouped: false)
+                        extra: .albumGrid(
+                            canShuffle: true,
+                            grouped: false,
+                            everyCardShowsArtistLine: true
+                        )
                     )
                 }),
                 uiStore: uiStore

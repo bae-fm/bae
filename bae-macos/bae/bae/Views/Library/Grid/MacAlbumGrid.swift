@@ -561,11 +561,10 @@ extension MacAlbumGrid {
         builtSpan = (top - height)...(top + height * 2)
     }
 
-    /// Whether the card at a list position shows an artist line, whether or
-    /// not its row has loaded: every card of the flat grid does, and in a
-    /// group the cards core names in the headings' read.
+    /// Whether the card at a list position shows an artist line, as core
+    /// says it, whether or not its row has loaded.
     private func showsArtists(at position: Int) -> Bool {
-        !groupByArtist || list.artistLinePositions.contains(position)
+        list.showsArtistLine(at: position)
     }
 
     /// The album's card, drawn from the row the grid's query returned at

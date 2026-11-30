@@ -27,6 +27,31 @@ struct HostedAlbumGrid {
             )
         }
 
+    /// What the grid's count carries: the flat grid's every card shows an
+    /// artist line, and a grouped grid's cards show the lines its sections
+    /// name.
+    private static func count(grouped: Bool) -> BridgeListCountExtra {
+        .albumGrid(
+            canShuffle: true,
+            grouped: grouped,
+            everyCardShowsArtistLine: !grouped
+        )
+    }
+
+    /// The list's reads over `rows`, grouped when there are `sections`.
+    private static func queries(
+        _ rows: [BridgeAlbumAppearance],
+        answers: UnansweredCount,
+        sections: [BridgeLibraryBrowseSection]
+    ) -> BridgeListQueries<BridgeAlbumAppearance> {
+        .fixed(
+            rows,
+            answers: answers,
+            sections: sections,
+            extra: count(grouped: !sections.isEmpty)
+        )
+    }
+
     /// `grid` builds the view holding the grid over the list it is given.
     /// `preloaded` loads every page up front instead of each as its rows show.
     static func host(
@@ -49,14 +74,17 @@ struct HostedAlbumGrid {
             }
         let answers = UnansweredCount()
         let list = AlbumList(
-            queries: .fixed(rows, answers: answers, sections: sections),
+            queries: Self.queries(rows, answers: answers, sections: sections),
             onError: { error in
                 preconditionFailure("Hosted grid failed: \(error)")
             }
         )
         await list.loadInitial()
         if preloaded {
-            list.preloadRows(rows: rows, extra: .none)
+            list.preloadRows(
+                rows: rows,
+                extra: Self.count(grouped: !sections.isEmpty)
+            )
         }
         uiStore.selectAlbum(openAlbumId)
         let place = Self.place(in: rows.map(\.album), sections: sections)

@@ -468,6 +468,10 @@ pub struct AlbumCounts {
     /// Whether the grid groups its rows by artist, so the grid lays them out
     /// from the read that counts them.
     pub grouped: bool,
+    /// Whether every card of the grid shows an artist line: the flat grid's
+    /// do, and the grid grouped by artist names the cards that do in the
+    /// sections' read.
+    pub every_card_shows_artist_line: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]

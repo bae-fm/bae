@@ -98,12 +98,15 @@ async fn counts_of(db: &Store, group_by_artist: bool) -> AlbumCounts {
 }
 
 /// The grid's count reports whether the grid groups its rows by artist, so the
-/// grid can choose its layout from the count before any rows arrive.
+/// grid can choose its layout from the count before any rows arrive, and
+/// whether every card shows an artist line, as the flat grid's do.
 #[tokio::test]
 async fn the_grid_count_says_whether_the_grid_groups() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     for grouped in [false, true] {
-        assert_eq!(counts_of(&db, grouped).await.grouped, grouped);
+        let counts = counts_of(&db, grouped).await;
+        assert_eq!(counts.grouped, grouped);
+        assert_eq!(counts.every_card_shows_artist_line, !grouped);
     }
 }
 

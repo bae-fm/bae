@@ -189,6 +189,10 @@ pub enum BridgeListCountExtra {
         /// Whether the grid groups its rows by artist, so the grid lays them
         /// out from the read that counts them.
         grouped: bool,
+        /// Whether every card of the grid shows an artist line, as the flat
+        /// grid's do; the grid grouped by artist names the cards that do in
+        /// its sections' `artist_line_positions`.
+        every_card_shows_artist_line: bool,
     },
     /// The Storage Manager's total size of its releases' files, and whether
     /// a search narrows the list.

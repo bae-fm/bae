@@ -81,7 +81,11 @@ extension ShotScene {
                     rows,
                     answers: UnansweredCount(),
                     sections: sections,
-                    extra: .albumGrid(canShuffle: true, grouped: true)
+                    extra: .albumGrid(
+                        canShuffle: true,
+                        grouped: true,
+                        everyCardShowsArtistLine: false
+                    )
                 )
             },
             playlists: LibraryView.noPlaylists
@@ -170,13 +174,25 @@ extension ShotScene {
         }
         return { _, byArtist in
             guard byArtist, !sections.isEmpty else {
-                return .fixed(albums, answers: UnansweredCount())
+                return .fixed(
+                    albums,
+                    answers: UnansweredCount(),
+                    extra: .albumGrid(
+                        canShuffle: true,
+                        grouped: false,
+                        everyCardShowsArtistLine: true
+                    )
+                )
             }
             return .fixed(
                 grouped,
                 answers: UnansweredCount(),
                 sections: sections,
-                extra: .albumGrid(canShuffle: true, grouped: true)
+                extra: .albumGrid(
+                    canShuffle: true,
+                    grouped: true,
+                    everyCardShowsArtistLine: false
+                )
             )
         }
     }

@@ -80,6 +80,7 @@ fn grouped_counts_of(row: GroupedAlbumCountsRow) -> AlbumCounts {
         rows: row.appearances,
         can_shuffle: row.can_shuffle,
         grouped: true,
+        every_card_shows_artist_line: false,
     }
 }
 
@@ -90,15 +91,15 @@ fn flat_counts_of(row: FlatAlbumCountsRow) -> AlbumCounts {
         rows: row.albums,
         can_shuffle: row.can_shuffle,
         grouped: false,
+        every_card_shows_artist_line: true,
     }
 }
 
 // For each artist of the grid grouped by artist under the sorts `first` to
 // `fourth`, the grid's positions, as a JSON array in order, of its albums that
-// credit another artist too: the cards that show an artist line. The albums
-// an artist's group lists are the albums with a link to it, and each link is
-// one of the album's shown credits, so an album names another artist beside it
-// exactly when it has another link. An artist with no such album has no row.
+// credit another artist too: the cards that show an artist line, by the credits
+// the grid's window reads beside the artist (`AlbumCreditsBeside`). An artist
+// with no such album has no row.
 coven::fragment!(
     ArtistLinePositions(first: String, second: String, third: String, fourth: String) {
         positions: json<Vec<u64>>
@@ -108,8 +109,10 @@ coven::fragment!(
            json_group_array(numbered.position ORDER BY numbered.position) AS positions
     FROM @crate::album::order_fragments::GroupedAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
-    WHERE (SELECT COUNT(*) FROM album_artist_link AS link
-           WHERE link.album_id = numbered.album_id) > 1
+    CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
+            ON beside.beside_album_id = numbered.album_id
+           AND beside.beside_artist_id = numbered.section_id
+    WHERE beside.credits IS NOT NULL
     GROUP BY numbered.section_id
 "#
 );

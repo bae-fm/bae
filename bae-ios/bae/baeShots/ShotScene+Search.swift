@@ -14,7 +14,11 @@ extension ShotScene {
                 BridgeListQueries.fixed(
                     BoardLibrary.albums,
                     answers: shot.answers,
-                    extra: .albumGrid(canShuffle: true, grouped: false)
+                    extra: .albumGrid(
+                        canShuffle: true,
+                        grouped: false,
+                        everyCardShowsArtistLine: true
+                    )
                 )
             )
             shot.library = Library(albumList: { _, _ in albums })

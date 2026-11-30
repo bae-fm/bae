@@ -224,7 +224,7 @@ internal class FakeAlbumList(
                 },
             )
         },
-        extra = { BridgeListCountExtra.AlbumGrid(it > 0, grouped = false) },
+        extra = { BridgeListCountExtra.AlbumGrid(it > 0, grouped = false, everyCardShowsArtistLine = true) },
         deliverImmediately = deliverImmediately,
         windowFailure = windowFailure,
     ) {

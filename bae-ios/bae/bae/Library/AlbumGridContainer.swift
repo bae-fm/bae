@@ -79,7 +79,7 @@ private struct AlbumGrid: View {
     }
 
     private var isGrouped: Bool {
-        guard case .albumGrid(_, let grouped)? = list.count?.extra else {
+        guard case .albumGrid(_, let grouped, _)? = list.count?.extra else {
             preconditionFailure("the album grid's count carries the grid's extra")
         }
         return grouped

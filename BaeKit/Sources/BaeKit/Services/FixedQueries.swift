@@ -379,11 +379,16 @@
                     displayArtistLine: $0.artistLine
                 )
             }
+            let extra = BridgeListCountExtra.albumGrid(
+                canShuffle: true,
+                grouped: false,
+                everyCardShowsArtistLine: true
+            )
             let list = AlbumList(
-                queries: .fixed(rows, answers: UnansweredCount()),
+                queries: .fixed(rows, answers: UnansweredCount(), extra: extra),
                 onError: { _ in },
             )
-            list.preloadRows(rows: rows, extra: .none)
+            list.preloadRows(rows: rows, extra: extra)
             return list
         }
     }

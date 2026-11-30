@@ -331,7 +331,11 @@ struct PaginatedListTests {
                         BridgeListCount(
                             rows: 2,
                             items: 1,
-                            extra: .albumGrid(canShuffle: false, grouped: false)
+                            extra: .albumGrid(
+                                canShuffle: false,
+                                grouped: false,
+                                everyCardShowsArtistLine: true
+                            )
                         )
                     )
                 }

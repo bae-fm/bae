@@ -278,6 +278,7 @@ impl AppServices {
                     extra: bae_views::ListCountExtra::AlbumGrid {
                         can_shuffle: counts.can_shuffle,
                         grouped: counts.grouped,
+                        every_card_shows_artist_line: counts.every_card_shows_artist_line,
                     },
                 })
             }),

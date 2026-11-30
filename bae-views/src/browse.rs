@@ -104,11 +104,12 @@ pub struct ListCount {
 pub enum ListCountExtra {
     None,
     /// Whether the library holds at least one track, so the album grid's
-    /// Shuffle has something to play, and whether the grid groups its rows
-    /// by artist.
+    /// Shuffle has something to play, whether the grid groups its rows by
+    /// artist, and whether every card shows an artist line.
     AlbumGrid {
         can_shuffle: bool,
         grouped: bool,
+        every_card_shows_artist_line: bool,
     },
     /// The Storage Manager's total size of its releases' files, and whether
     /// a search narrows the list.

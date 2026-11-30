@@ -328,7 +328,11 @@ extension ShotScene {
                 rows,
                 answers: shot.answers,
                 sections: groups,
-                extra: .albumGrid(canShuffle: true, grouped: !groups.isEmpty)
+                extra: .albumGrid(
+                    canShuffle: true,
+                    grouped: !groups.isEmpty,
+                    everyCardShowsArtistLine: groups.isEmpty
+                )
             )
         )
         shot.library = Library(albumList: { _, _ in albums })
