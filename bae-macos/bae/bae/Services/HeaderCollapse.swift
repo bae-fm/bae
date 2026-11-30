@@ -28,32 +28,10 @@ final class HeaderCollapse {
 
     private var activeScroller: String?
 
-    /// The latest scroll report of this turn of the main run loop, which the
-    /// header takes once the turn is over.
-    private var pendingScroll: (scroller: String, offset: Double)?
-
     /// Report a pane's scroll position. `offset` is the content offset from
     /// the top edge (0 = at rest at the top), normalized for content insets
     /// and clamped to the scrollable span by the reporter.
-    ///
-    /// The header takes the last report of each turn of the main run loop,
-    /// after the turn. A pane can lay out and scroll several times in one
-    /// frame, as a grid keeping its top album on top while its width
-    /// changes does; a header that moved for each would change the pane's
-    /// height under each of those scrolls, and the pane would lay out again
-    /// in the same frame.
     func reportScroll(scroller: String, offset: Double) {
-        let queued = pendingScroll != nil
-        pendingScroll = (scroller, offset)
-        guard !queued else { return }
-        DispatchQueue.main.async { [weak self] in
-            self?.takePendingScroll()
-        }
-    }
-
-    private func takePendingScroll() {
-        guard let (scroller, offset) = pendingScroll else { return }
-        pendingScroll = nil
         activeScroller = scroller
         progress = min(max(offset / Self.trackDistance, 0), 1)
     }
@@ -63,8 +41,6 @@ final class HeaderCollapse {
     /// state; the next in-zone scroll event re-derives progress from the
     /// offset.
     func reportPhase(scroller: String, isScrolling: Bool) {
-        // The settled offset comes before the snap to an end state.
-        takePendingScroll()
         guard !isScrolling, scroller == activeScroller else {
             return
         }
