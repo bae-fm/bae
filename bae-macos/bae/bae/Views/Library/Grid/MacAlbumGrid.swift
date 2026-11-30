@@ -136,18 +136,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         openAnswer?.place.sectionId
     }
 
-    /// The open album's card at the place core gives it, under which the
-    /// detail stands.
-    private var openSlot: AlbumGridAnchorSlot? {
-        openAnswer.map {
-            .album(
-                albumId: $0.request.albumId,
-                position: Int($0.place.position),
-                sectionId: $0.place.sectionId
-            )
-        }
-    }
-
     var body: some View {
         GeometryReader { geometry in
             let metrics = AlbumGridMetrics(
@@ -295,14 +283,15 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     columnCount: metrics.columnCount,
                     rows: rows?.rows,
                     revision: list.contentRevision,
-                    open: openSlot
+                    openAlbumId: openCard?.albumId
                 )
             ) { old, new in
-                // The card whose detail opens or closes stays where it
-                // stands; its own detail stands below its row, so its row
-                // keeps its top in the new rows.
-                if let toggled = new.toggledCard(since: old) {
-                    viewport.hold(toggled)
+                // The slot on top in the new rows stands above the detail
+                // that opens, or is that detail, so it stays where it is as
+                // the detail grows; one that closes leaves the scroll where
+                // it is.
+                if new.openAlbumId != old.openAlbumId {
+                    viewport.anchorTopSlot()
                     followAnchor()
                 }
                 keepAnchor(

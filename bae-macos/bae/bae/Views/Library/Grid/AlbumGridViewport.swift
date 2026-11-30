@@ -333,18 +333,6 @@ final class AlbumGridViewport {
         )
     }
 
-    /// Keeps `shows` where it stands on screen from now on, wherever that
-    /// is; nothing changes when the rows hold no slot that shows it.
-    func hold(_ shows: AlbumGridAnchorSlot) {
-        guard let index = layout?.index(of: shows.slot),
-            let top = rows?.top(ofSlot: index)
-        else { return }
-        anchor = AlbumGridAnchor(
-            shows: shows,
-            delta: scroll.offset - albumGridRingReach - top
-        )
-    }
-
     /// Keeps the slot on top where it is on screen from now on.
     func anchorTopSlot() {
         anchor = topSlot()
