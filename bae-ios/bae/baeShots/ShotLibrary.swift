@@ -32,7 +32,6 @@ final class ShotLibrary {
     var castStart = CastStart.stub()
     let messages = SessionMessages()
     var membership = MembershipStore.stub(people: BoardLibrary.ana, selfIsAdmin: true)
-    let syncStatus = SyncStatusStore(snapshot: BoardSettings.synced)
     /// The Settings and Pinning screens' reads, which answer nothing until
     /// the scene sets what its screen shows.
     var settings = BoardSettings.calls()
@@ -209,7 +208,6 @@ final class ShotLibrary {
                 .environment(Downloads.stub())
                 .environment(downloadStore)
                 .environment(syncStatus)
-                .environment(settings)
                 .environment(deviceStorage)
                 .environment(\.launchProblems, launchProblems)
                 .environment(\.sessionActions, sessionActions),
