@@ -63,7 +63,7 @@ struct PeopleScreen: View {
             case .name(let current):
                 YourNameSheet(current: current)
             case .invite:
-                InvitePersonSheet { sheet = .invitation($0) }
+                InvitePersonSheet { self.sheet = .invitation($0) }
             case .invitation(let id):
                 InvitationSheet(inviteId: id) { invite in
                     cancelling = invite
