@@ -91,13 +91,13 @@ extension ShotScene {
         /// The address of the cover's image, which holds the tile's name so
         /// the shot's image store serves the art the board draws.
         var imageUrl: String {
-            "\(Self.imageHost)\(tileName).png"
+            "\(Self.imageHost)\(tileName).jpg"
         }
 
         /// The art the board draws for the Discogs image at `url`.
         static func artName(forUrl url: String) -> String {
             // A title that holds a slash is the whole name, not its last part.
-            if url.hasPrefix(Self.imageHost), url.hasSuffix(".png") {
+            if url.hasPrefix(Self.imageHost), url.hasSuffix(".jpg") {
                 return String(url.dropFirst(Self.imageHost.count).dropLast(4))
             }
             let name = (url as NSString).lastPathComponent

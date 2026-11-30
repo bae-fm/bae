@@ -420,7 +420,7 @@ internal fun Covers(content: @Composable () -> Unit) =
 
 /** The artwork the board draws for [title]: its picture when the design system has one, else the gradient for it. */
 internal fun boardArtwork(title: String): ByteArray =
-    BaeBoardShot::class.java.getResourceAsStream("/$title.png")?.use { it.readBytes() } ?: fallbackCover(title)
+    BaeBoardShot::class.java.getResourceAsStream("/$title.jpg")?.use { it.readBytes() } ?: fallbackCover(title)
 
 /**
  * The artwork the board draws for a title it has no picture of: a 135 degree gradient from `hsl(hue 42% 52%)` to

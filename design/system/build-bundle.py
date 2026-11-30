@@ -99,8 +99,8 @@ logos = components.parent / "assets" / "Logos"
 artwork = components.parent / "assets" / "Artwork"
 pictures = {}
 for title in json.loads((artwork / "titles.json").read_text()):
-    png = (artwork / (title + ".png")).read_bytes()
-    pictures[title] = "data:image/png;base64," + base64.b64encode(png).decode()
+    jpg = (artwork / (title + ".jpg")).read_bytes()
+    pictures[title] = "data:image/jpeg;base64," + base64.b64encode(jpg).decode()
 body = fill(body, "/* board artwork */ {}", pictures)
 symbols = components.parent / "assets" / "Symbols"
 body = fill(body, "/* assets/Symbols */ {}", {path.stem: symbol(path) for path in sorted(symbols.glob("*.svg"))})

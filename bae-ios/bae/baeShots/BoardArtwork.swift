@@ -7,10 +7,10 @@ import UIKit
 /// any other name a gradient from the name's hue, as the design system's
 /// `Artwork` draws it.
 enum BoardArtwork {
-    /// The board's picture of `name`, as PNG bytes.
+    /// The board's picture of `name`, as JPEG bytes (a gradient's are PNG).
     static func data(named name: String) throws -> Data {
         if try titles().contains(name) {
-            return try Data(contentsOf: url(name, extension: "png"))
+            return try Data(contentsOf: url(name, extension: "jpg"))
         }
         guard let png = gradient(named: name).pngData() else {
             preconditionFailure("a rendered gradient encodes as PNG")

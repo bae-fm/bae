@@ -12,7 +12,12 @@
     groups.forEach(function (g) { g.pictures.forEach(function (p) { all.push(p); }); });
     var shown = all.filter(function (p) { return p.key === (props.selected || (first && first.key)); })[0] || all[0];
     var seeds = list(props.seeds);
-    all.forEach(function (p, i) { p.image = seeds[i] || (p.key === (props.cover || (first && first.key)) ? props.album : p.group.name + ' ' + p.name); });
+    // The album's other pictures (`<album> back`, `<album> disc`, `<album> booklet`) are drawn when the board has them and the first source names such a file.
+    function albumPicture(p) {
+      var seed = props.album + ' ' + p.name.replace(/\.\w+$/, '').toLowerCase();
+      return p.group === groups[0] && Object.hasOwn(boardArtwork, seed) ? seed : null;
+    }
+    all.forEach(function (p, i) { p.image = seeds[i] || (p.key === (props.cover || (first && first.key)) ? props.album : albumPicture(p) || p.group.name + ' ' + p.name); });
     return { groups: groups, shown: shown, count: all.filter(function (p) { return !p.group.unknown || p === shown; }).length + groups.filter(function (g) { return g.unknown; }).length };
   }
   // The strip under the shown picture: each source's name in secondary text over its thumbnails, the sources `space-section` apart and the thumbnails `space-compact`, each thumbnail `height` tall in its picture's shape, the shown one with the accent ring. The strip scrolls so the shown thumbnail is at its centre. `platform` (android or ios) sets the label's type, the Mac's when absent. `spinner()` draws the platform's spinner.

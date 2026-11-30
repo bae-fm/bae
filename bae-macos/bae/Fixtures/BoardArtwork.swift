@@ -40,7 +40,7 @@ final class BoardArtwork {
     /// A named board picture comes from the catalog. The board draws other names as gradients.
     private static func bundledURL(named name: String) throws -> URL? {
         guard try titles.get().contains(name) else { return nil }
-        return try requireURL(name, extension: "png")
+        return try requireURL(name, extension: "jpg")
     }
 
     static func data(named name: String) throws -> Data {

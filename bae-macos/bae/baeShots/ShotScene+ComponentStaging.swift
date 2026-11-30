@@ -544,7 +544,7 @@ extension ShotScene {
         -> BridgeRemoteCover
     {
         let image = BridgeRemoteImageSet(
-            url: "\(BoardRemoteCover.imageHost)\(name).png",
+            url: "\(BoardRemoteCover.imageHost)\(name).jpg",
             downscaled: []
         )
         return BridgeRemoteCover(
