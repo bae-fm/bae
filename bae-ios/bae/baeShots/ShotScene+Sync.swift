@@ -41,6 +41,9 @@ extension ShotScene {
                 )
             )
         },
+        ShotScene(id: "ios.settings.sync.every-state", frame: .component) {
+            ShotStage(newRestoreCodeStatus)
+        },
         ShotScene(id: "ios.settings.sync.signed-out-dropbox") {
             syncPage(
                 BoardSync.dropbox,
@@ -138,6 +141,34 @@ extension ShotScene {
             cause: cause,
             fix: fix,
             lastSynced: lastSynced
+        )
+    }
+
+    /// The Sync page's status after another device made a new restore code:
+    /// the words, cause, fix and last sync the board shows, as the page words
+    /// them.
+    private static var newRestoreCodeStatus: some View {
+        let shown = shown(
+            .newRestoreCode,
+            key: "core.sync.status.new_restore_code",
+            cause: .enterNewRestoreCode(
+                madeOn: BridgeMessage(
+                    key: "core.sync.cause.new_code_made_on",
+                    args: [BridgeMessageArg(name: "device", value: "Mac")]
+                )
+            ),
+            fix: .enterRestoreCode,
+            lastSynced: BaeShotLook.clock.addingTimeInterval(-2 * 3_600)
+        )
+        return IosSyncStatus(
+            Text(verbatim: shown.statusLine),
+            tone: shown.statusTone,
+            cause: shown.iosCauseLine.map { Text(verbatim: $0) },
+            fix: IosSyncFix(
+                label: Text(verbatim: localizedCoreString("core.sync.enter_restore_code")),
+                action: {}
+            ),
+            lastSynced: shown.lastSyncedLine(now: BaeShotLook.clock).map { Text(verbatim: $0) }
         )
     }
 
