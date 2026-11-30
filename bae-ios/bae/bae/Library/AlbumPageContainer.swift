@@ -189,13 +189,13 @@ private struct AlbumScreen: View {
         return AlbumMenuActions(
             rate: { stars in
                 messages.perform("rate album \(albumId)") {
-                    try await library.setRating(target, stars)
+                    try await library.albumWrites.setRating(target, stars)
                 }
             },
             heart: { hearted in
                 pendingHeart.choose(hearted) { hearted in
                     do {
-                        try await library.setHearted(target, hearted)
+                        try await library.albumWrites.setHearted(target, hearted)
                     }
                     catch {
                         logger.error("heart album failed: \(String(reflecting: error))")
@@ -218,7 +218,7 @@ private struct AlbumScreen: View {
             },
             setPrimary: {
                 messages.perform("set primary release \(releaseId)") {
-                    try await library.setPrimaryRelease(albumId, releaseId)
+                    try await library.albumWrites.setPrimaryRelease(albumId, releaseId)
                 }
             },
             delete: { asksToDelete = true }
@@ -258,7 +258,7 @@ private struct AlbumScreen: View {
         deleteFailure = nil
         Task {
             do {
-                try await library.deleteAlbum(albumId)
+                try await library.albumWrites.deleteAlbum(albumId)
                 dismiss()
             }
             catch {

@@ -111,7 +111,7 @@ extension LibraryView {
         let uiStore = uiStore
         Task {
             do {
-                try await library.deleteAlbum(albumId)
+                try await library.albumWrites.deleteAlbum(albumId)
                 if uiStore.selectedAlbumId == albumId {
                     uiStore.closeAlbumDetail()
                 }
