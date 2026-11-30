@@ -4,14 +4,16 @@ import SwiftUI
 import os.log
 
 private let albumGridLogger = Logger.bae("MacAlbumGrid")
-private let albumCardSize: CGFloat = 200
-private let gridSpacing = ThemeSpace.page
 
+// swiftlint:disable:next type_body_length
 struct MacAlbumGrid<ExpansionContent: View>: View {
     @Environment(UiStore.self)
     private var uiStore
     @Environment(Library.self)
     private var library
+    /// The main window's content as it is once the side pane comes to rest.
+    @Environment(\.mainContentRest)
+    private var contentRest
     let list: AlbumList
     /// The active sort, under which core places the open album's card.
     let sortCriteria: [BridgeSortCriterion]
@@ -36,20 +38,34 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// Focused on a selection click, so Esc works right after it.
     @FocusState
     private var gridFocused: Bool
-    /// Where the grid is scrolled, held as the slot on top rather than an
-    /// offset, so a change of width keeps that slot in view.
+    /// Scrolls the grid's scroll view to an offset the rows work out
+    /// (`AlbumGridViewport.offset(of:delta:)`).
     @State
-    private var scrollPosition = ScrollPosition(
-        idType: AlbumGridCell.Identity.self
-    )
+    private var scroller = AlbumGridScroller()
     @State
     private var viewport = AlbumGridViewport()
+    /// The heights of the rows the column widths do not give, as measured.
+    @State
+    private var rowHeights = AlbumGridRowHeights()
+    /// The span of the content, from the top of the first row, whose rows
+    /// the grid builds: the visible area and a margin around it.
+    @State
+    private var builtSpan: ClosedRange<CGFloat>?
     /// The card the person opened or a reveal scrolled to. An album grouped
     /// by artist has a card in each of its artists' groups, and its detail
     /// opens under the one opened; an album selected elsewhere opens under
     /// its first card.
     @State
     private var openedCard: OpenedCard?
+    /// The width the columns are laid out for: the main window's content's
+    /// width once the side pane comes to rest, so that the cards move to
+    /// their final columns on the pane's spring. Nil outside the main
+    /// window, where the grid's own width gives the columns.
+    @State
+    private var columnsWidth: CGFloat?
+    /// The cards' move with the side pane, while it lasts.
+    @State
+    private var paneMotion: AlbumGridPaneMotion?
     /// Where core places the open album's card, read live.
     @State
     private var openPlace = AlbumGridOpenPlace()
@@ -119,31 +135,68 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     var body: some View {
         GeometryReader { geometry in
             let metrics = AlbumGridMetrics(
-                width: geometry.size.width,
+                width: columnsWidth ?? geometry.size.width,
                 fullWidth: fullWidth
             )
+            let shift = paneMotion?.shift ?? 0
+            let layout = cells(columnCount: metrics.columnCount)
+            let rows = AlbumGridRows(
+                layout: layout,
+                metrics: metrics,
+                heights: rowHeights,
+                showsArtists: showsArtists(at:)
+            )
+            // swiftlint:disable:next redundant_discardable_let
+            let _ = viewport.lay(rows, of: layout)
             ScrollView {
-                // One lazy grid over every slot, keyed by album: a new column
-                // count moves each card to its new place instead of making
-                // new cards in other rows.
-                LazyVGrid(
-                    columns: metrics.columns,
-                    alignment: .leading,
-                    spacing: ThemeSpace.page
+                // Every row at the place its height and the rows above give
+                // it, and only the rows in and near view built, each slot
+                // keyed by album: a new column count moves each card to its
+                // new place instead of making new cards in other rows.
+                // While the cards move with the side pane, every row stands
+                // `shift` higher, so the slot on top stays where it is.
+                AlbumGridPlacement(
+                    size: CGSize(
+                        width: metrics.rowWidth,
+                        height: (rows?.height ?? 0) - shift
+                    )
                 ) {
-                    let layout = cells(columnCount: metrics.columnCount)
-                    ForEach(layout) { cell in
-                        slot(cell, metrics: metrics, openRow: layout.openRow)
+                    if let rows {
+                        let span = builtSpan ?? 0...geometry.size.height * 2
+                        ForEach(
+                            built(
+                                rows,
+                                of: layout,
+                                in: (span.lowerBound + shift)...(span.upperBound
+                                    + shift)
+                            )
+                        ) { built in
+                            slot(built.cell, metrics: metrics)
+                                .albumGridSlotFrame(
+                                    built.frame.offsetBy(dx: 0, dy: -shift),
+                                    sizesItself: built.cell.spansRow
+                                )
+                        }
                     }
                 }
-                .scrollTargetLayout()
+                .background {
+                    AlbumGridRowHeightProbes(
+                        cardWidth: metrics.cardWidth,
+                        heading: groupByArtist ? list.sections.first : nil,
+                        heights: $rowHeights
+                    )
+                }
+                .albumGridScroller(scroller)
                 .padding(
                     .horizontal,
                     LibraryContentContainer.horizontalPadding
                 )
-                .padding(.bottom)
+                .padding(.bottom, AlbumGridRows.bottomPadding)
                 .padding(.top, albumGridRingReach)
-                .libraryContentContainer(fullWidth: fullWidth)
+                // The library's capped column, centred in the width the
+                // columns are laid out for.
+                .padding(.leading, metrics.leadingInset)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .coordinateSpace(.named(albumGridContentSpace))
                 // A click on the empty background clears the selection.
                 .contentShape(Rectangle())
@@ -182,7 +235,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 }
             }
             .accessibilityIdentifier("album-grid")
-            .scrollPosition($scrollPosition, anchor: .top)
             .onScrollGeometryChange(for: AlbumGridScroll.self) { geometry in
                 let top = -geometry.contentInsets.top
                 let bottom =
@@ -193,17 +245,12 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     visibleHeight: geometry.containerSize.height,
                     offsets: top...max(top, bottom)
                 )
-            } action: { old, scroll in
-                viewport.setScroll(scroll)
-                // The grid places rows it has not drawn by the heights of
-                // the ones it has, and moves them as it draws more, and the
-                // content's end can stop a slot short of the top until the
-                // rows under it are drawn; so the held slot goes back on top
-                // whenever the offsets the content scrolls between change.
-                // The viewport takes the new offsets first, so the hold
-                // measures against them.
-                if old.offsets != scroll.offsets {
-                    keepHeldSlotOnTop(columnCount: metrics.columnCount)
+            } action: { _, scroll in
+                let keep = viewport.setScroll(scroll)
+                build(around: scroll.offset, showing: scroll.visibleHeight)
+                // The cards' move with the side pane keeps the slot on top.
+                if let keep, paneMotion == nil {
+                    self.scroll(to: keep)
                 }
                 if let reveal {
                     albumGridLogger.debug(
@@ -230,16 +277,32 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     columns: screen.columns
                 )
             }
-            // A new column count re-lays every row before the scroll view
-            // knows which slot was on top, so the grid names it.
-            .onChange(of: metrics.columnCount) { old, new in
-                if let slot = viewport.anchor(from: old, to: new) {
-                    scrollToTop(slot)
+            // A change of the rows keeps the slot on top where it is on
+            // screen, and a new column count puts it on top.
+            .onChange(
+                of: RowsChange(
+                    columnCount: metrics.columnCount,
+                    rows: rows?.rows,
+                    revision: list.contentRevision
+                )
+            ) { old, new in
+                guard paneMotion == nil else { return }
+                keepAnchor(columnChanged: old.columnCount != new.columnCount)
+            }
+            .onChange(of: contentRest, initial: true) { old, new in
+                guard let new else {
+                    columnsWidth = nil
+                    return
+                }
+                if let old, old.sidePaneShown != new.sidePaneShown {
+                    moveWithSidePane(to: new.width)
+                }
+                else {
+                    columnsWidth = new.width
                 }
             }
-            // Scrolling, another sort, or another open album ends the hold.
-            // The person scrolling also ends the reveal: the grid no longer
-            // shows what they asked to see.
+            // The person scrolling ends the reveal: the grid no longer shows
+            // what they asked to see.
             .onScrollPhaseChange { _, phase in
                 if let reveal {
                     albumGridLogger.debug(
@@ -248,9 +311,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 }
                 if viewport.setPhase(phase) {
                     revealArrived()
-                }
-                if phase != .idle {
-                    viewport.release()
                 }
                 switch phase {
                 case .tracking, .interacting, .decelerating:
@@ -274,7 +334,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 }
             }
             .onChange(of: uiStore.selectedAlbumId) { _, albumId in
-                viewport.release()
                 // Another album open, or none: the person moved on.
                 if let reveal, reveal.albumId != albumId {
                     self.reveal = nil
@@ -308,11 +367,38 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
 }
 
 /// How far the grid reaches up over the heading, and starts its content down.
-private let albumGridRingReach: CGFloat = 2
+let albumGridRingReach: CGFloat = 2
 
 /// The grid content's coordinate space, in which a scroll to an offset
 /// measures.
 private let albumGridContentSpace = "albumGridContent"
+
+/// The cards' move to the columns of the width the side pane leaves: how
+/// far every row stands above its place, so that the slot on top keeps its
+/// place on screen while the scroll offset stays where it was. When the move
+/// ends, the rows take their places and the offset moves by `shift` in the
+/// same frame.
+private struct AlbumGridPaneMotion: Equatable {
+    /// Tells this move from a later one that replaces it.
+    let number: Int
+    let shift: CGFloat
+}
+
+/// What the grid's rows are: when it changes, the grid keeps the slot on
+/// top where it is on screen.
+private struct RowsChange: Equatable {
+    let columnCount: Int
+    let rows: [AlbumGridRows.Row]?
+    let revision: UInt64
+}
+
+/// A slot the grid builds, and where it lays it out.
+private struct BuiltSlot: Identifiable {
+    let cell: AlbumGridCell
+    let frame: CGRect
+
+    var id: AlbumGridCell.Identity { cell.id }
+}
 
 /// The grid's height, its row height and its columns, which size the list's
 /// window.
@@ -344,58 +430,15 @@ private struct OpenedCard: Equatable {
     let sectionId: String?
 }
 
-/// The grid's columns at one available width.
-struct AlbumGridMetrics {
-    /// The width a row spans: every column and the gaps between them.
-    let rowWidth: CGFloat
-    let columnCount: Int
-    let cardWidth: CGFloat
-
-    init(width: CGFloat, fullWidth: Bool) {
-        rowWidth = max(
-            0,
-            (fullWidth ? width : min(width, LibraryContentContainer.maxWidth))
-                - LibraryContentContainer.horizontalPadding * 2
-        )
-        columnCount = max(
-            1,
-            Int(floor((rowWidth + gridSpacing) / (albumCardSize + gridSpacing)))
-        )
-        cardWidth = max(
-            0,
-            (rowWidth - CGFloat(columnCount - 1) * gridSpacing)
-                / CGFloat(columnCount)
-        )
-    }
-
-    /// The height the list counts a row of cards as when it sizes its
-    /// window: a card's cover and the gap under it, which is shorter than
-    /// the card.
-    var rowHeight: CGFloat {
-        cardWidth + gridSpacing
-    }
-
-    var columns: [GridItem] {
-        Array(
-            repeating: GridItem(
-                .fixed(cardWidth),
-                spacing: gridSpacing,
-                alignment: .topLeading
-            ),
-            count: columnCount
-        )
-    }
-}
-
 extension MacAlbumGrid {
     /// Read the row and viewport from the same layout. Scroll callbacks can
     /// arrive from another layout and must not position the row.
     ///
-    /// The lazy grid places a cell it has just drawn before it grows to hold
-    /// it, so a row near the end can sit below the content's bottom for a
-    /// layout. The scroll bounds that layout gives stop short of the row, and
-    /// a scroll to it would go nowhere; the row counts as placed once the
-    /// content holds it.
+    /// The rows give a detail the last detail's height until the detail
+    /// that opens has laid out, so a row near the end can sit below the
+    /// content's bottom for a layout. The scroll bounds that layout gives
+    /// stop short of the row, and a scroll to it would go nowhere; the row
+    /// counts as placed once the content holds it.
     private nonisolated static func placedTrackRow(
         _ row: RevealedTrackRow?,
         in proxy: GeometryProxy
@@ -442,8 +485,7 @@ extension MacAlbumGrid {
     @ViewBuilder
     private func slot(
         _ cell: AlbumGridCell,
-        metrics: AlbumGridMetrics,
-        openRow: Range<Int>?
+        metrics: AlbumGridMetrics
     ) -> some View {
         switch cell {
         case .heading(let section):
@@ -453,45 +495,25 @@ extension MacAlbumGrid {
                 countLabel: section.countLine
             )
             .frame(width: metrics.rowWidth, alignment: .leading)
-            .frame(width: metrics.cardWidth, alignment: .leading)
         case .album(let position, let albumId, let sectionId):
-            placed(
-                albumCard(
-                    albumId,
-                    position: position,
-                    sectionId: sectionId,
-                    width: metrics.cardWidth
-                )
-                .task(
-                    id: RowLoadID(epoch: list.loadEpoch, index: position)
-                ) {
+            albumCard(
+                albumId,
+                position: position,
+                sectionId: sectionId,
+                width: metrics.cardWidth
+            )
+            .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
+                await list.holdPage(containing: position)
+            }
+        case .placeholder(let position, _):
+            AlbumCardPlaceholder(width: metrics.cardWidth)
+                .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
                     await list.holdPage(containing: position)
                 }
-                .padding(.bottom, spaceUnderCard(position, openRow: openRow)),
-                cell.id,
-                as: .position(position, sectionId: sectionId),
-                columnCount: metrics.columnCount
-            )
-        case .placeholder(let position, let sectionId):
-            placed(
-                AlbumCardPlaceholder(width: metrics.cardWidth)
-                    .task(
-                        id: RowLoadID(epoch: list.loadEpoch, index: position)
-                    ) {
-                        await list.holdPage(containing: position)
-                    }
-                    .padding(
-                        .bottom,
-                        spaceUnderCard(position, openRow: openRow)
-                    ),
-                cell.id,
-                as: .position(position, sectionId: sectionId),
-                columnCount: metrics.columnCount
-            )
         case .detail(let albumId):
             detailSlot(albumId, metrics: metrics)
         case .filler, .sectionFiller:
-            Color.clear.frame(width: metrics.cardWidth, height: 0)
+            EmptyView()
         }
     }
 
@@ -499,68 +521,66 @@ extension MacAlbumGrid {
         _ albumId: String,
         metrics: AlbumGridMetrics
     ) -> some View {
-        placed(
-            AlbumExpansionSlot(
-                albumId: albumId,
-                slotWidth: metrics.cardWidth,
-                rowWidth: metrics.rowWidth,
-                expansionContent: expansionContent
-            )
-            .environment(\.revealedTrackId, reveal?.trackId),
-            AlbumGridCell.Identity.detail,
-            as: .detail(albumId: albumId),
-            columnCount: metrics.columnCount
+        AlbumExpansionSlot(
+            albumId: albumId,
+            width: metrics.rowWidth,
+            expansionContent: expansionContent
         )
+        .environment(\.revealedTrackId, reveal?.trackId)
+        .onGeometryChange(for: CGFloat.self) { geometry in
+            geometry.size.height
+        } action: { height in
+            rowHeights.detail = height
+        }
         .transition(.opacity)
     }
 
-    /// The grid puts its row spacing under every row of cards, but the board
-    /// puts only the edge between the open album's row and its panel. The
-    /// open album's cards take the difference off their own bottom, so the
-    /// panel's cell starts where the panel draws, and a scroll to the cell
-    /// puts the panel on top.
-    private func spaceUnderCard(
-        _ position: Int,
-        openRow: Range<Int>?
-    ) -> CGFloat {
-        openRow?.contains(position) == true ? ThemeSpace.edge - gridSpacing : 0
+    /// The slots of the rows that reach into `span`, each at its frame:
+    /// fillers take their place and build nothing.
+    private func built(
+        _ rows: AlbumGridRows,
+        of layout: AlbumGridLayout,
+        in span: ClosedRange<CGFloat>
+    ) -> [BuiltSlot] {
+        rows.rows(in: span)
+            .flatMap { row in
+                row.slots.compactMap { index -> BuiltSlot? in
+                    let cell = layout[index]
+                    switch cell {
+                    case .filler, .sectionFiller:
+                        return nil
+                    case .heading, .album, .placeholder, .detail:
+                        return BuiltSlot(
+                            cell: cell,
+                            frame: rows.frame(
+                                ofSlot: index,
+                                in: row,
+                                spansRow: cell.spansRow
+                            )
+                        )
+                    }
+                }
+            }
     }
 
-    /// Reports where this cell sits in the visible area, and puts the held
-    /// slot back on top when the grid moves it.
-    private func placed(
-        _ view: some View,
-        _ cell: AlbumGridCell.Identity,
-        as slot: AlbumGridSlot,
-        columnCount: Int
-    ) -> some View {
-        view
-            .onGeometryChange(for: AlbumGridPlacedCell.self) { geometry in
-                AlbumGridPlacedCell(
-                    frame: geometry.frame(in: .scrollView),
-                    contentTop:
-                        geometry.frame(
-                            in: .named(albumGridContentSpace)
-                        )
-                        .minY
-                )
-            } action: { placed in
-                viewport.place(
-                    cell,
-                    as: slot,
-                    columnCount: columnCount,
-                    placed: placed
-                )
-                if viewport.held == slot {
-                    keepHeldSlotOnTop(columnCount: columnCount)
-                }
-                if viewport.revealArrivedInPlace() {
-                    revealArrived()
-                }
-            }
-            .onDisappear {
-                viewport.remove(cell, columnCount: columnCount)
-            }
+    /// Builds the rows a screen above and below the visible area at
+    /// `offset`, once the visible area comes within half a screen of the
+    /// span's edge.
+    private func build(around offset: CGFloat, showing height: CGFloat) {
+        let top = offset - albumGridRingReach
+        let needed = (top - height / 2)...(top + height * 1.5)
+        if let builtSpan, builtSpan.lowerBound <= needed.lowerBound,
+            builtSpan.upperBound >= needed.upperBound
+        {
+            return
+        }
+        builtSpan = (top - height)...(top + height * 2)
+    }
+
+    /// Whether the card at a list position shows an artist line, nil until
+    /// its row loads.
+    private func showsArtists(at position: Int) -> Bool? {
+        list.row(at: position).map { $0.displayArtistLine != nil }
     }
 
     /// The album's card, drawn from the row the grid's query returned at
@@ -600,8 +620,9 @@ extension MacAlbumGrid {
     /// `place`, where core places it, and scroll the card to the top; the
     /// scroll comes last, so a cancelled task changes nothing. A track: its
     /// row, which exists only once the album's detail is laid out — scrolling
-    /// to the album is what brings the detail into the lazy grid — so the
-    /// grid scrolls to the row and flashes it once the row is laid out
+    /// to the album is what brings the detail into the rows the grid builds
+    /// — so the grid scrolls to the row and flashes it once the row is laid
+    /// out
     /// (`showRevealedRow`). The reveal ends once the grid has shown what it
     /// names.
     ///
@@ -664,29 +685,29 @@ extension MacAlbumGrid {
     }
 
     /// Scrolls the card of the revealed album `albumId`, at list position
-    /// `index` in the group of the artist `sectionId`, to the top. The grid
-    /// arrives at the album once the card is laid out on top.
-    ///
-    /// The scroll does not animate. An animated scroll to the card left the
-    /// scroll view's position on the card after the scroll stopped, so the
-    /// scroll to the track's row that followed was undone: the grid went back
-    /// to the card with the row below the visible area.
+    /// `index` in the group of the artist `sectionId`, to the top, which
+    /// keeps it there from then on. The rows give the card's offset however
+    /// far it is, so the grid arrives at the album once the scroll stands
+    /// there.
     private func scrollToAlbum(
         _ albumId: String,
         at index: Int,
         in sectionId: String?
     ) {
-        viewport.release()
-        let card = AlbumGridCell.Identity.album(albumId, sectionId: sectionId)
-        if viewport.revealScrolls(to: card) {
+        let slot = AlbumGridSlot.position(index, sectionId: sectionId)
+        guard let offset = viewport.offset(of: slot) else {
+            albumGridLogger.warning(
+                "No slot at position \(index) for album \(albumId); ending its reveal"
+            )
+            endReveal(of: albumId)
+            return
+        }
+        viewport.anchor(slot, albumId: albumId)
+        if viewport.revealScrolls(to: offset) {
             revealArrived()
             return
         }
-        // The scroll lands where the lazy grid estimated the card, and the
-        // grid moves the card as it draws the rows around it; the hold puts
-        // the card back on top each time.
-        viewport.holdForReveal(.position(index, sectionId: sectionId))
-        scrollPosition.scrollTo(id: card, anchor: .top)
+        scroll(to: offset)
     }
 
     /// The grid has scrolled to the revealed album, and come to rest there.
@@ -715,10 +736,9 @@ extension MacAlbumGrid {
 
     /// Flashes the revealed track's row where it is in full view, as far as
     /// the scroll can bring it, which ends the reveal; otherwise scrolls it
-    /// there. The grid measures the row again where it lays it out next: a
-    /// far scroll lands over several layouts of the lazy grid, and the header
-    /// above the grid folds away as the grid leaves its top, resizing the
-    /// grid under the scroll.
+    /// there. The grid measures the row again where it lays it out next: the
+    /// header above the grid folds away as the grid leaves its top, resizing
+    /// the grid under the scroll.
     private func showRevealedRow(_ row: PlacedTrackRow) {
         guard let reveal, reveal.trackId == row.trackId else { return }
         guard let offset = row.scrollOffset else {
@@ -734,8 +754,8 @@ extension MacAlbumGrid {
             "reveal: scrolling to y \(offset) for row \(row.trackId)"
         )
         viewport.revealScrollsToRow()
-        viewport.release()
-        scrollPosition.scrollTo(y: offset)
+        // The person sees the row on top: the slot there is the anchor.
+        scroll(to: offset, keepingAnchor: false)
     }
 
     /// Ends the reveal of `albumId`; a reveal of another album that came
@@ -746,47 +766,96 @@ extension MacAlbumGrid {
         }
     }
 
-    /// Scrolls the held slot back to the top when the grid moved it, as
-    /// what holds it says (`AlbumGridHold`): a revealed card to its top in
-    /// the content, or by its cell while it is not laid out and so has no
-    /// top in the content.
-    private func keepHeldSlotOnTop(columnCount: Int) {
-        guard
-            let held = viewport.scrollBackingHeldSlot(columnCount: columnCount)
-        else { return }
-        if held.hold.reason == .reveal, let contentTop = held.contentTop {
-            scrollPosition.scrollTo(y: contentTop)
+    /// Keeps the slot on top where it is on screen as the rows change, and
+    /// on top for a new column count. A slot at a position follows its album
+    /// when rows come or go above it.
+    private func keepAnchor(columnChanged: Bool) {
+        guard let anchor = viewport.anchor else { return }
+        if columnChanged {
+            viewport.putAnchorOnTop()
         }
-        else {
-            scrollToTop(held.hold.slot)
+        if case .position(let position, nil) = anchor.slot,
+            let albumId = anchor.albumId, list.idAt(position) != albumId,
+            let moved = list.loadedEntries.first(where: { $0.id == albumId })
+        {
+            viewport.moveAnchor(to: .position(moved.position))
+        }
+        if let offset = viewport.anchorOffset {
+            scroll(to: offset)
         }
     }
 
-    /// Scrolls `slot` to the top by its cell.
-    private func scrollToTop(_ slot: AlbumGridSlot) {
-        guard let id = cell(at: slot) else {
-            // The slot left the grid; the next change keeps what is on top
-            // then.
-            viewport.release()
-            return
+    /// Moves every card to its place in the columns of `width` on the side
+    /// pane's spring, with the rows standing as far above their places as
+    /// keeps the slot on top where it is on screen.
+    private func moveWithSidePane(to width: CGFloat) {
+        let metrics = AlbumGridMetrics(width: width, fullWidth: fullWidth)
+        let layout = cells(columnCount: metrics.columnCount)
+        let offset = viewport.scroll.offset
+        // The slot the person last scrolled to stays the one on top, so that
+        // the pane closing brings back what it opened over. With none yet,
+        // the slot on top now.
+        if viewport.anchor == nil {
+            viewport.anchorTopSlot()
         }
-        scrollPosition.scrollTo(id: id, anchor: .top)
-    }
-
-    /// The cell that shows `slot`, or nil when the slot has left the grid.
-    private func cell(at slot: AlbumGridSlot) -> AlbumGridCell.Identity? {
-        switch slot {
-        case .position(let position, let sectionId)
-        where position < list.positionCount:
-            if let albumId = list.idAt(position) {
-                return .album(albumId, sectionId: sectionId)
+        let shift =
+            viewport.anchor
+            .flatMap { anchor in
+                let rows = AlbumGridRows(
+                    layout: layout,
+                    metrics: metrics,
+                    heights: rowHeights,
+                    showsArtists: showsArtists(at:)
+                )
+                return layout.index(of: anchor.slot)
+                    .flatMap { index in
+                        rows?
+                            .offset(
+                                ofSlot: index,
+                                delta: anchor.delta,
+                                visibleHeight: viewport.scroll.visibleHeight
+                            )
+                    }
             }
-            return .placeholder(position)
-        case .detail(let albumId) where uiStore.selectedAlbumId == albumId:
-            return .detail
-        case .position, .detail:
-            return nil
+            .map { $0 - offset } ?? 0
+        let motion = AlbumGridPaneMotion(
+            number: (paneMotion?.number ?? 0) + 1,
+            shift: shift
+        )
+        // The move ends once the spring has stopped, so that the rows take
+        // their places where the cards stand.
+        withAnimation(QueuePanelMotion.spring, completionCriteria: .removed) {
+            columnsWidth = width
+            paneMotion = motion
+        } completion: {
+            endPaneMotion(motion)
         }
+    }
+
+    /// The rows take their places and the scroll moves by the motion's
+    /// shift, in the same frame, so nothing moves on screen.
+    private func endPaneMotion(_ motion: AlbumGridPaneMotion) {
+        guard paneMotion == motion else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { paneMotion = nil }
+        let offset = viewport.scroll.offset + motion.shift
+        guard abs(motion.shift) >= 0.5 else { return }
+        viewport.scrolls(to: offset)
+        build(around: offset, showing: viewport.scroll.visibleHeight)
+        scroller.scrollWhenResized(to: offset)
+    }
+
+    /// Scrolls to content offset `offset` on the AppKit scroll view, with no
+    /// animation, in the layout that gives the content the height the
+    /// offset needs, and builds the rows there in the same turn.
+    private func scroll(to offset: CGFloat, keepingAnchor: Bool = true) {
+        guard abs(offset - viewport.scroll.offset) >= 0.5 else { return }
+        if keepingAnchor {
+            viewport.scrolls(to: offset)
+        }
+        build(around: offset, showing: viewport.scroll.visibleHeight)
+        scroller.scroll(to: offset)
     }
 
     /// Cmd toggles the album in the selection, shift extends the range, and a

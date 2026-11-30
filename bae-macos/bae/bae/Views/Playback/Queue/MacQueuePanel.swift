@@ -1,6 +1,11 @@
 import BaeKit
 import SwiftUI
 
+/// The side pane's size, which the main window lays its content out beside.
+enum MacSidePaneLayout {
+    static let width: CGFloat = 420
+}
+
 /// The side pane docked at the window's right. Its top holds the tabs, centred,
 /// and Close at its end, with `lead` at its start; the tab's content fills the
 /// rest. `MacQueuePanelContainer` reads the stores for each tab.
@@ -9,7 +14,6 @@ struct MacQueuePanel<Content: View>: View {
     let onSelectTab: (SidePaneTab) -> Void
     var lead: SidePaneLead = .none
     let onClose: () -> Void
-    var width: CGFloat = 420
     @ViewBuilder
     let content: () -> Content
 
@@ -28,7 +32,7 @@ struct MacQueuePanel<Content: View>: View {
                     alignment: .top
                 )
         }
-        .frame(width: width)
+        .frame(width: MacSidePaneLayout.width)
         .frame(maxHeight: .infinity)
         // Sidebar chrome: one surface step above the content beside it, and
         // a hairline on the docked edge.

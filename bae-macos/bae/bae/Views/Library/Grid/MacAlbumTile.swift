@@ -117,13 +117,19 @@ struct MacAlbumTileContainer: View {
     }
 }
 
-/// The space the grid reserves while an album's row loads.
+/// The space the grid reserves while an album's row loads: a card's, with
+/// a line for its artists when `showsArtists`.
 struct AlbumCardPlaceholder: View {
     let width: CGFloat
+    var showsArtists = true
 
     var body: some View {
-        AlbumCardStack(title: " ", artistNames: " ", year: nil, width: width) {
-            side in
+        AlbumCardStack(
+            title: " ",
+            artistNames: showsArtists ? " " : nil,
+            year: nil,
+            width: width
+        ) { side in
             Color.clear.frame(width: side, height: side)
         }
         .hidden()

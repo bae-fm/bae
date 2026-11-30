@@ -55,7 +55,7 @@ struct AlbumGridOpenCard: Equatable {
     let position: Int
 }
 
-/// One sequence of slots for the whole lazy grid. Headings occupy full rows,
+/// One sequence of slots for the whole grid. Headings occupy full rows,
 /// and each artist starts a new album row. Only section boundaries are held;
 /// each album slot reads the album at its position as it is requested.
 struct AlbumGridLayout: RandomAccessCollection {
@@ -121,6 +121,29 @@ struct AlbumGridLayout: RandomAccessCollection {
     /// The list positions of the open album's row, the row above its detail.
     var openRow: Range<Int>? {
         groups.lazy.compactMap { $0.cells.openRow }.first
+    }
+
+    /// The index of the slot that shows `slot`, nil when no slot does.
+    func index(of slot: AlbumGridSlot) -> Int? {
+        for group in groups {
+            let start =
+                group.slots.lowerBound
+                + (group.heading == nil ? 0 : columnCount)
+            switch slot {
+            case .position(let position, let sectionId)
+            where sectionId == group.heading?.id:
+                if let local = group.cells.index(ofPosition: position) {
+                    return start + local
+                }
+            case .detail:
+                if let local = group.cells.detailIndex {
+                    return start + local
+                }
+            case .position:
+                continue
+            }
+        }
+        return nil
     }
 
     subscript(index: Int) -> AlbumGridCell {
@@ -233,6 +256,20 @@ struct AlbumGridCells: RandomAccessCollection {
         expansion.map {
             startPosition + $0.rowStart..<startPosition + $0.insertAt
         }
+    }
+
+    /// The index of the slot showing list position `position`, nil when
+    /// these slots hold no such position.
+    func index(ofPosition position: Int) -> Int? {
+        let local = position - startPosition
+        guard local >= 0, local < totalCount else { return nil }
+        guard let expansion, local >= expansion.insertAt else { return local }
+        return local + expansion.count
+    }
+
+    /// The index of the open album's detail, when these slots hold it.
+    var detailIndex: Int? {
+        expansion.map { $0.insertAt + $0.leadingFillers }
     }
 
     subscript(index: Int) -> AlbumGridCell {

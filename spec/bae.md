@@ -314,6 +314,14 @@ language.
 On macOS, VoiceOver reads each tile's title, artist line and year in that order
 before moving to the next tile.
 
+On macOS, when the person opens or closes the side pane, the album grid lays
+its columns out for the width it has once the pane stops, as soon as the pane
+starts to move. Every card moves and resizes to its final place on the pane's
+own animation, and the album the person last scrolled to the top keeps its place
+on screen, so that after the pane opens and closes, the grid shows the same
+albums in the same places as before. When the person resizes the window, the
+grid changes its columns as the width crosses each column's threshold.
+
 **Names order in the device's language.** Every list that sorts by a name
 (album titles and artists in the grid, the artist and composer lists, a
 composer's page, the Storage manager's album and artist columns, and the
