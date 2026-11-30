@@ -331,7 +331,23 @@ struct AlbumGridRowsChange: Equatable {
     let columnCount: Int
     let rows: [AlbumGridRows.Row]?
     let revision: UInt64
+    /// The open album's card, under which the detail stands.
+    let open: AlbumGridAnchorSlot?
 
     /// How far the rows reach down, which gives the content its height.
     var height: CGFloat? { rows?.last.map { $0.top + $0.height } }
+
+    /// The card whose detail opens or closes since `old`: the open card when
+    /// another album opens, else the card whose detail closes. A new place of
+    /// the open card, as a new order or grouping gives it, opens and closes
+    /// no detail.
+    func toggledCard(since old: Self) -> AlbumGridAnchorSlot? {
+        guard openAlbumId != old.openAlbumId else { return nil }
+        return open ?? old.open
+    }
+
+    private var openAlbumId: String? {
+        guard case .album(let albumId, _, _) = open else { return nil }
+        return albumId
+    }
 }

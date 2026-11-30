@@ -136,6 +136,18 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         openAnswer?.place.sectionId
     }
 
+    /// The open album's card at the place core gives it, under which the
+    /// detail stands.
+    private var openSlot: AlbumGridAnchorSlot? {
+        openAnswer.map {
+            .album(
+                albumId: $0.request.albumId,
+                position: Int($0.place.position),
+                sectionId: $0.place.sectionId
+            )
+        }
+    }
+
     var body: some View {
         GeometryReader { geometry in
             let metrics = AlbumGridMetrics(
@@ -282,9 +294,17 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 of: AlbumGridRowsChange(
                     columnCount: metrics.columnCount,
                     rows: rows?.rows,
-                    revision: list.contentRevision
+                    revision: list.contentRevision,
+                    open: openSlot
                 )
             ) { old, new in
+                // The card whose detail opens or closes stays where it
+                // stands; its own detail stands below its row, so its row
+                // keeps its top in the new rows.
+                if let toggled = new.toggledCard(since: old) {
+                    viewport.hold(toggled)
+                    followAnchor()
+                }
                 keepAnchor(
                     columnChanged: old.columnCount != new.columnCount,
                     resized: old.height != new.height
@@ -366,12 +386,16 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     uiStore.showError(error)
                 }
             }
-            .onChange(of: uiStore.selectedAlbumId) { closed, albumId in
+            .onChange(of: uiStore.selectedAlbumId) { _, albumId in
                 // Another album open, or none: the person moved on.
                 if let reveal, reveal.albumId != albumId {
                     self.reveal = nil
                 }
-                holdToggledCard(opened: albumId, closed: closed)
+                // The detail that opens keeps its row closed until it has
+                // what it shows.
+                if albumId != nil {
+                    withAnimation(.albumDetail) { rowHeights.detail = nil }
+                }
             }
             .reportsHeaderScroll(id: "albumGrid")
             .focusable()
@@ -738,28 +762,6 @@ extension MacAlbumGrid {
         if reveal?.albumId == albumId {
             reveal = nil
         }
-    }
-
-    /// Keeps the card of the album whose detail opens, or else of the one
-    /// whose detail closes, where it stands on screen, so that the rows on
-    /// screen above the detail stay where they are as it opens or closes.
-    private func holdToggledCard(opened: String?, closed: String?) {
-        if let opened {
-            // The detail that opens keeps its row closed until it has what
-            // it shows.
-            withAnimation(.albumDetail) {
-                rowHeights.detail = nil
-            }
-            viewport.holdCard(
-                of: opened,
-                sectionId: openedCard?.albumId == opened
-                    ? openedCard?.sectionId : nil
-            )
-        }
-        else if let closed {
-            viewport.holdCard(of: closed, sectionId: expandedSectionId)
-        }
-        followAnchor()
     }
 
     /// Follows the place of the album the grid keeps on top, once the
