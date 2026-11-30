@@ -138,6 +138,9 @@ struct MotionFrame: Sendable {
     /// went away while the watch read the tree, so that the reading may
     /// miss what the frame showed.
     var failedReads = 0
+    /// Every album card the tree holds, in view or not, which tells a frame
+    /// whose cards stand out of view from one that built none.
+    var built: [Card] = []
 
     /// The album on top: the first of the first row less than half of
     /// which is scrolled past the top.
@@ -465,7 +468,8 @@ final class MotionWatch: NSObject {
             visibleWidth: clip.bounds.width,
             cards: cards,
             detailTop: found.detailTop,
-            failedReads: found.failedReads
+            failedReads: found.failedReads,
+            built: found.built
         )
     }
 
@@ -476,6 +480,8 @@ final class MotionWatch: NSObject {
         var reached: Set<String> = []
         var detailTop: CGFloat?
         var failedReads = 0
+        /// Every card the tree holds, in view or not.
+        var built: [MotionFrame.Card] = []
 
         /// `read`'s value, or nil after counting its failure: an element
         /// whose view went away while the watch read the tree.
@@ -521,6 +527,7 @@ final class MotionWatch: NSObject {
                 width: card.width,
                 height: card.height
             )
+            found.built.append(.init(words: words, frame: placed))
             if placed.maxY > 0, placed.minY < view.height,
                 found.reached.insert(words).inserted
             {

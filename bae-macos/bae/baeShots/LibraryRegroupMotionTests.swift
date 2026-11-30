@@ -134,8 +134,12 @@ struct LibraryRegroupMotionTests {
             }
             let cards = frame.cards.prefix(4)
                 .map { "\($0.words) at \(MotionCheck.rect($0.frame))" }
+            let nearest = frame.built
+                .sorted { abs($0.frame.midY) < abs($1.frame.midY) }
+                .prefix(3)
+                .map { "\($0.words) at \(MotionCheck.points($0.frame.minY))" }
             return
-                "#\(frame.number): offset \(MotionCheck.points(frame.offset)) shows neither the grid before nor after: \(cards.joined(separator: ", "))"
+                "#\(frame.number): offset \(MotionCheck.points(frame.offset)) of \(MotionCheck.points(frame.end)) shows neither the grid before nor after: \(cards.joined(separator: ", ")); \(frame.built.count) cards built, nearest \(nearest.joined(separator: ", "))"
         }
     }
 
