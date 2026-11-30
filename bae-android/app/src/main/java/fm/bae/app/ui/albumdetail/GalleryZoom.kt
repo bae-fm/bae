@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -500,10 +501,14 @@ internal fun GalleryZoom.after(
     page: Size,
     fit: Rect,
 ): GalleryZoom? {
+    // The event that lifts the last finger has no finger that stayed down, so it has no centroid to zoom about.
+    val held = event.calculateCentroid()
     val pinch = event.calculateZoom()
-    if (pinch == 1f && !zoomed) return null
-    val centroid = event.calculateCentroid() + fit.topLeft
-    return moved(pinch, centroid, event.calculatePan(), page, fit)
+    return if (held.isUnspecified || (pinch == 1f && !zoomed)) {
+        null
+    } else {
+        moved(pinch, held + fit.topLeft, event.calculatePan(), page, fit)
+    }
 }
 
 /** Pinch to zoom about the fingers, and drag to pan while zoomed. A drag at the fitted size is left to the pager
