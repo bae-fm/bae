@@ -34,6 +34,10 @@ import Testing
 struct LibrarySidePaneMotionTests {
     /// A toggle whose frames have not come to rest by then fails.
     nonisolated static let runAtMost: Duration = .seconds(8)
+    /// The grid ends its move once the side pane's spring is removed, which
+    /// comes after the cards have stopped on screen: the frames come to rest
+    /// once they have read the same for longer than that takes.
+    nonisolated static let restFor: CFTimeInterval = 1
     nonisolated static let lastAlbum = HostedMainWindow.albumCount - 1
 
     /// When the grid groups its albums by artist.
@@ -605,8 +609,8 @@ final class MotionWatch: NSObject {
         }
     }
 
-    /// Returns once five frames in a row read the same, after a frame that
-    /// differs from the first one when `afterMotion`. Fails after
+    /// Returns once the frames have read the same for `restFor`, after a
+    /// frame that differs from the first one when `afterMotion`. Fails after
     /// `runAtMost`.
     func untilRest(afterMotion: Bool) async throws {
         if isResting(afterMotion: afterMotion) {
@@ -632,9 +636,12 @@ final class MotionWatch: NSObject {
     }
 
     private func isResting(afterMotion: Bool) -> Bool {
-        let tail = frames.suffix(5)
-        guard tail.count == 5, let last = tail.last else { return false }
-        guard tail.allSatisfy({ $0.showsSame(as: last) }) else { return false }
+        guard let last = frames.last,
+            let first = frames.reversed()
+                .prefix(while: { $0.showsSame(as: last) })
+                .last,
+            last.time - first.time >= LibrarySidePaneMotionTests.restFor
+        else { return false }
         // After a toggle, the frames moved before they came to rest.
         return !afterMotion || frames.contains { !$0.showsSame(as: last) }
     }
