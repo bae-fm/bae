@@ -5858,10 +5858,10 @@
    "x": 3786,
    "y": 9864
   },
-  "ios.settings.sync.every-state.dc.html": {
-   "h": 300,
+  "ios.settings.sync.new-restore-code.dc.html": {
+   "h": 874,
    "page": "sync",
-   "title": "Sync status: every state",
+   "title": "Sync status: new restore code",
    "w": 402,
    "x": 0,
    "y": 6188
@@ -9150,7 +9150,7 @@
   "ios.settings.devices.cut-off.dc.html",
   "ios.settings.sync.code-shown.dc.html",
   "ios.settings.sync.dropbox.dc.html",
-  "ios.settings.sync.every-state.dc.html",
+  "ios.settings.sync.new-restore-code.dc.html",
   "ios.settings.sync.onedrive.dc.html",
   "ios.settings.sync.pending.dc.html",
   "ios.settings.sync.s3-key-replaced.dc.html",
