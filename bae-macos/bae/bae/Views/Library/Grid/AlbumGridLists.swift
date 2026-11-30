@@ -91,7 +91,7 @@ final class AlbumGridLists {
     /// Keeps the card that `shows` names on top, or none.
     func keep(_ shows: AlbumGridAnchorSlot?) {
         var card: AlbumGridCard?
-        if case .album(let albumId, _, let sectionId) = shows {
+        if case .album(let albumId, _, let sectionId, _) = shows {
             card = AlbumGridCard(albumId: albumId, sectionId: sectionId)
         }
         if card != kept {
@@ -141,7 +141,7 @@ final class AlbumGridLists {
         let incoming = change.next
         drawn = incoming
         switch viewport.anchor?.shows {
-        case .album(let albumId, _, _):
+        case .album(let albumId, _, _, _):
             if let kept,
                 case .some(let place?) = keptPlaces.answer(
                     incoming.placeRequest(of: kept)

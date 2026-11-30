@@ -476,7 +476,7 @@ struct AlbumGridAnchorTests {
         )
         #expect(viewport.keptOffset() == albumGridRingReach + 4 * pitch)
         #expect(viewport.anchor?.shows == album(at: 4 * columns))
-        #expect(viewport.anchor?.takesTopSlot == false)
+        #expect(viewport.anchor?.shows.takesTopSlot == false)
     }
 
     @Test("a new list ends the anchor")
