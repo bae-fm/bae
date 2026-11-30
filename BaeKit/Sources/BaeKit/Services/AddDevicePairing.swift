@@ -19,18 +19,26 @@ public final class AddDevicePairing {
         /// bae makes the pairing's code.
         case starting
         /// The pairing started, and its sheet or its request's alert shows.
-        case started(BridgeAddDevice)
+        /// `decision` is where the person's answer to a request stands.
+        case started(BridgeAddDevice, decision: Decision)
         /// The pairing could not start, for this reason.
         case failed(DisplayError)
     }
 
+    /// Where the person's answer to a new device's request stands.
+    public enum Decision {
+        /// No answer runs, and the last one went through or none was given.
+        case idle
+        /// Add or Decline runs.
+        case running(Task<Void, Never>)
+        /// The last answer failed, for this reason.
+        case failed(DisplayError)
+    }
+
     public private(set) var phase = Phase.closed
-    /// Why the last decision on a request failed, until the next one.
-    public private(set) var decisionError: DisplayError?
 
     @ObservationIgnored
     private var pairing: Task<Void, Never>?
-    private var deciding: Task<Void, Never>?
 
     public init() {}
 
@@ -43,14 +51,22 @@ public final class AddDevicePairing {
 
     /// Whether a decision on the request runs; the Mac turns Add and
     /// Decline off while one does.
-    public var isDeciding: Bool { deciding != nil }
+    public var isDeciding: Bool {
+        if case .started(_, .running) = phase { return true }
+        return false
+    }
+
+    /// Why the last decision on a request failed, until the next one.
+    public var decisionError: DisplayError? {
+        if case .started(_, .failed(let error)) = phase { return error }
+        return nil
+    }
 
     /// Start a pairing and follow it in `store` until the person closes Add
     /// device, then end it.
     public func open(sync: Sync, store: MembershipStore) {
         pairing?.cancel()
         phase = .starting
-        decisionError = nil
         pairing = Task {
             let adding: BridgeAddDevice
             do {
@@ -80,7 +96,7 @@ public final class AddDevicePairing {
                 await store.end(addDevice: adding.id, with: sync.addDevice.end)
                 return
             }
-            phase = .started(adding)
+            phase = .started(adding, decision: .idle)
             await store.followAddDevice(
                 adding.id,
                 endingWith: sync.addDevice.end
@@ -92,8 +108,9 @@ public final class AddDevicePairing {
     public func close() {
         pairing?.cancel()
         pairing = nil
-        deciding?.cancel()
-        deciding = nil
+        if case .started(_, .running(let deciding)) = phase {
+            deciding.cancel()
+        }
         phase = .closed
     }
 
@@ -111,7 +128,11 @@ public final class AddDevicePairing {
         with decision:
             @escaping @Sendable (BridgeAddDeviceRequest) async throws -> Void
     ) {
-        guard deciding == nil else {
+        guard case .started(let adding, let decided) = phase else {
+            logger.warning("No pairing to decide on a request of")
+            return
+        }
+        if case .running = decided {
             logger.debug("A decision on the request already runs")
             return
         }
@@ -122,20 +143,27 @@ public final class AddDevicePairing {
             )
             return
         }
-        decisionError = nil
-        deciding = Task {
-            defer { deciding = nil }
-            do { try await decision(request) }
-            catch is CancellationError {
-                logger.debug("Add device closed while deciding on the request")
+        let task = Task {
+            let outcome: Decision
+            do {
+                try await decision(request)
+                outcome = .idle
             }
             catch {
                 logger.error(
                     "Deciding on the request failed: \(String(reflecting: error))"
                 )
-                decisionError = DisplayError(error)
+                outcome = DisplayError(error).map { .failed($0) } ?? .idle
             }
+            // Closing Add device cancels the decision, which then leaves the
+            // closed phase as it is.
+            guard !Task.isCancelled else {
+                logger.debug("Add device closed while deciding on the request")
+                return
+            }
+            phase = .started(adding, decision: outcome)
         }
+        phase = .started(adding, decision: .running(task))
     }
 
     /// What Add device shows of the pairing whose status `store` follows:

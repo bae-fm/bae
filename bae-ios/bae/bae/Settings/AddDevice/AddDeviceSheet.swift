@@ -105,7 +105,7 @@ struct AddDeviceSheet: View {
             case .starting, .closed:
                 // A closed pairing's sheet still shows as it slides away.
                 waiting(Text("Making a code for your new device…"))
-            case .started(let adding):
+            case .started(let adding, _):
                 ScrollView {
                     // Copy code and Share hand out the code to type; on S3
                     // the QR code holds the key too, so a device that scans
