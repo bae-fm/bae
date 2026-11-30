@@ -150,24 +150,90 @@ extension ShotScene {
         return detail
     }
 
-    /// Where core places `albumId`'s card in the flat grid of `albums`.
+    /// The grid's list of `albums`, grouped under `sections` when the grid
+    /// groups by artist and there are any: core then names a card's artists
+    /// only when they differ from its group's.
+    nonisolated private static func boardAlbumList(
+        _ albums: [BridgeAlbumAppearance],
+        sections: [BridgeLibraryBrowseSection]
+    )
+        -> @Sendable ([BridgeSortCriterion], Bool) -> BridgeListQueries<
+            BridgeAlbumAppearance
+        >
+    {
+        let grouped = albums.map {
+            var album = $0
+            album.displayArtistLine = nil
+            return album
+        }
+        return { _, byArtist in
+            guard byArtist, !sections.isEmpty else {
+                return .fixed(albums, answers: UnansweredCount())
+            }
+            return .fixed(
+                grouped,
+                answers: UnansweredCount(),
+                sections: sections,
+                extra: .albumGrid(canShuffle: true, grouped: true)
+            )
+        }
+    }
+
+    /// Where core places each card of `albums`, in the group of `sections`
+    /// that holds it when the grid groups by artist.
+    nonisolated private static func boardAlbumPlaces(
+        _ albums: [BridgeAlbumAppearance],
+        sections: [BridgeLibraryBrowseSection]
+    )
+        -> @Sendable ([BridgeSortCriterion], String, Bool, String?) ->
+        PulledValues<BridgeAlbumPlace?>
+    {
+        { _, albumId, byArtist, _ in
+            .fixed(
+                boardAlbumPlace(
+                    albumId,
+                    in: albums,
+                    sections: byArtist ? sections : []
+                )
+            )
+        }
+    }
+
+    /// Where core places `albumId`'s card in the grid of `albums`, in the
+    /// group of `sections` that holds it.
     nonisolated private static func boardAlbumPlace(
         _ albumId: String,
-        in albums: [BridgeAlbumAppearance]
+        in albums: [BridgeAlbumAppearance],
+        sections: [BridgeLibraryBrowseSection]
     ) -> BridgeAlbumPlace? {
         albums.firstIndex { $0.id == albumId }
-            .map { BridgeAlbumPlace(position: UInt64($0), sectionId: nil) }
+            .map { index in
+                let section = sections.first {
+                    (Int(
+                        $0.firstPosition
+                    )..<Int(
+                        $0.firstPosition + $0.albumCount
+                    ))
+                    .contains(index)
+                }
+                return BridgeAlbumPlace(
+                    position: UInt64(index),
+                    sectionId: section?.id
+                )
+            }
     }
 
     /// A browse session over the first `albumCount` of `albums`, which
-    /// is as many cards as the scene's board draws, with the first album open
-    /// when `openAlbum` is set; `detailAnswered` learns when its detail is
+    /// is as many cards as the scene's board draws, listed under `sections`
+    /// when the grid groups by artist, with the first album open when
+    /// `openAlbum` is set; `detailAnswered` learns when its detail is
     /// answered.
     @MainActor
     static func boardLibraryBacking(
         uiStore: UiStore,
         albumCount: Int? = nil,
         albums listed: [BridgeAlbumAppearance] = boardAlbums(),
+        sections: [BridgeLibraryBrowseSection] = [],
         openAlbum: Bool = false,
         detailAnswered: AlbumDetailAnswered? = nil,
         detail: BridgeAlbumDetail = boardAlbumDetail(),
@@ -179,10 +245,8 @@ extension ShotScene {
     ) -> LibraryBacking {
         let albums = Array(listed.prefix(albumCount ?? listed.count))
         let library = Library(
-            albumList: { _, _ in .fixed(albums, answers: UnansweredCount()) },
-            albumPlaceReads: { _, albumId, _, _ in
-                .fixed(boardAlbumPlace(albumId, in: albums))
-            },
+            albumList: boardAlbumList(albums, sections: sections),
+            albumPlaceReads: boardAlbumPlaces(albums, sections: sections),
             librarySearch: {
                 // A search the title bar opens for typed text; it answers
                 // nothing, so the shot shows the field and no results.

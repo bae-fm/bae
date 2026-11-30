@@ -6,7 +6,8 @@ import Testing
 @testable import bae
 
 /// The app's main window, title bar, side pane and now playing bar, over a
-/// library of twenty albums, in a window placed on the shot display.
+/// library of twenty albums by artists of one, two or three albums each, in
+/// a window placed on the shot display.
 @MainActor
 struct HostedMainWindow {
     /// The app's main window as the person's Mac lays it out.
@@ -34,6 +35,7 @@ struct HostedMainWindow {
 
     let window: NSWindow
     let uiStore: UiStore
+    let session: LibraryBrowseSession
 
     /// Twenty albums named by position, with the boards' placeholder covers,
     /// and the open album's detail: a release of fifteen tracks.
@@ -43,23 +45,7 @@ struct HostedMainWindow {
         on visible: CGRect
     ) async throws -> HostedMainWindow {
         let covers = ShotScene.boardAlbums().map(\.album.title)
-        let albums = (0..<HostedMainWindow.albumCount)
-            .map { index in
-                BridgeAlbumAppearance(
-                    album: BridgeAlbum(
-                        id: "grid-\(index)",
-                        title: "Album Title \(index)",
-                        year: 1990,
-                        isCompilation: false,
-                        artistLine: .named("Artist Name"),
-                        releaseIds: ["rel-grid-\(index)"],
-                        primaryReleaseId: "rel-grid-\(index)",
-                        cover: ShotScene.cover(covers[index % covers.count])
-                    ),
-                    primaryReleaseUnplayable: false,
-                    displayArtistLine: .named("Artist Name")
-                )
-            }
+        let albums = albums(covers: covers)
         var detail = PreviewData.boardAlbumDetail(
             tracks: (1...15).map { ("Track \($0)", UInt64(180 + $0 * 7)) }
         )
@@ -69,6 +55,7 @@ struct HostedMainWindow {
         let backing = ShotScene.boardLibraryBacking(
             uiStore: uiStore,
             albums: albums,
+            sections: artists(covers: covers),
             openAlbum: openPosition != nil,
             detail: detail
         )
@@ -95,10 +82,73 @@ struct HostedMainWindow {
             NSPoint(x: visible.minX, y: visible.maxY)
         )
         window.orderFrontRegardless()
-        let hosted = HostedMainWindow(window: window, uiStore: uiStore)
+        let hosted = HostedMainWindow(
+            window: window,
+            uiStore: uiStore,
+            session: backing.session
+        )
         try await Wait.until { backing.session.albums.list?.delivered != nil }
         try await hosted.settle()
         return hosted
+    }
+
+    /// Twenty albums named by position, with the boards' placeholder covers.
+    private static func albums(covers: [String]) -> [BridgeAlbumAppearance] {
+        (0..<albumCount)
+            .map { index in
+                BridgeAlbumAppearance(
+                    album: BridgeAlbum(
+                        id: "grid-\(index)",
+                        title: "Album Title \(index)",
+                        year: 1990,
+                        isCompilation: false,
+                        artistLine: .named("Artist Name"),
+                        releaseIds: ["rel-grid-\(index)"],
+                        primaryReleaseId: "rel-grid-\(index)",
+                        cover: ShotScene.cover(covers[index % covers.count])
+                    ),
+                    primaryReleaseUnplayable: false,
+                    displayArtistLine: .named("Artist Name")
+                )
+            }
+    }
+
+    /// The artists of the twenty albums, in turn of one, three and two
+    /// albums each.
+    private static func artists(covers: [String])
+        -> [BridgeLibraryBrowseSection]
+    {
+        var sections: [BridgeLibraryBrowseSection] = []
+        var first = 0
+        while first < albumCount {
+            let count = min([1, 3, 2][sections.count % 3], albumCount - first)
+            sections.append(
+                BridgeLibraryBrowseSection(
+                    id: "artist-\(sections.count)",
+                    title: "Artist \(sections.count)",
+                    image: ShotScene.cover(covers[first % covers.count]),
+                    firstPosition: UInt64(first),
+                    albumCount: UInt64(count),
+                    countLine: BridgeCountLabel(
+                        key: "core.library.album_count",
+                        count: UInt64(count)
+                    )
+                )
+            )
+            first += count
+        }
+        return sections
+    }
+
+    /// Groups the grid by artist, as the person's Group by artist does, and
+    /// waits until the grid stands on the grouped rows.
+    func groupByArtist() async throws {
+        session.setGroupAlbumsByArtist(true)
+        try await Wait.until {
+            session.albums.list?.delivered != nil
+                && session.albums.list?.sections.isEmpty == false
+        }
+        try await settle()
     }
 
     /// The grid's scroll view: the widest one, with the tallest content.
