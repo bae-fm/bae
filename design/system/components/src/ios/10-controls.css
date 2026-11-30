@@ -40,6 +40,7 @@
 /* A row: 44 points or more, 16 points in from the list's edges, and the hairline above every row but the first, from the text's left edge. */
 .bae-i-row { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
 .bae-i-row + .bae-i-row::before, .sc-host-x + .sc-host-x > .bae-i-row::before { content: ""; position: absolute; top: 0; left: var(--space-edge); right: 0; height: 1px; background: var(--hairline); }
+.bae-i-row-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); }
 .bae-i-row-off { opacity: var(--opacity-off); }
 .bae-i-row-icon { flex: none; display: flex; color: var(--accent); }
 /* A person's picture leads the row, and the hairline above the row starts at its text. A status chip follows the title. */
