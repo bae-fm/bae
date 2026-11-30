@@ -116,14 +116,15 @@
       : h('span', { className: 'bae-i-track-pos' }, props.position));
   }
 
-  // One track of an album: its lead, its title (in the accent on the current track) over the artist when it differs from the album's, its length, and More, which VoiceOver names Options for the track's title.
+  // One track of an album: one button that plays from the track, as VoiceOver reads it: the lead, the title (in the accent on the current track) over the artist when it differs from the album's, and the length, joined; and beside it More, which VoiceOver names Options for the track's title.
   function IosTrackRow(props) {
     return h('div', { className: 'bae-i-track' },
-      h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing }),
-      h('div', { className: 'bae-i-track-text' },
-        h('div', { className: cx('bae-i-track-title', props.current && 'bae-accent') }, props.title),
-        props.artist ? h('div', { className: 'bae-i-track-sub' }, props.artist) : null),
-      h('span', { className: 'bae-i-track-time' }, props.duration),
+      h('div', { className: 'bae-i-track-tap', role: 'button' },
+        h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing }),
+        h('div', { className: 'bae-i-track-text' },
+          h('div', { className: cx('bae-i-track-title', props.current && 'bae-accent') }, props.title),
+          props.artist ? h('div', { className: 'bae-i-track-sub' }, props.artist) : null),
+        h('span', { className: 'bae-i-track-time' }, props.duration)),
       h('button', { type: 'button', className: 'bae-i-barbtn bae-muted', 'aria-label': 'Options for ' + props.title }, iosGlyph('ellipsis', 'icon-medium')));
   }
 

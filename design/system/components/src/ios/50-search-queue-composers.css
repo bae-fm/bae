@@ -7,6 +7,7 @@
 .bae-i-librow + .bae-i-librow::before, .sc-host-x:has(> .bae-i-librow) + .sc-host-x > .bae-i-librow::before { content: ""; position: absolute; top: 0; left: calc(var(--space-edge) + var(--size-row-artwork-ios) + var(--space-group)); right: 0; height: 1px; background: var(--hairline); }
 .bae-i-librow-noart + .bae-i-librow::before, .bae-i-librow + .bae-i-librow-noart::before, .sc-host-x:has(> .bae-i-librow) + .sc-host-x > .bae-i-librow-noart::before { left: var(--space-edge); }
 .bae-i-librow-part { padding-left: var(--space-page); }
+.bae-i-librow-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); }
 .bae-i-librow-text { flex: 1; min-width: 0; }
 .bae-i-librow-noart .bae-i-librow-text { padding: var(--space-compact) 0; }
 .bae-i-librow-title, .bae-i-librow-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

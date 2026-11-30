@@ -7,7 +7,7 @@ extension ShotScene {
     /// `IosLibraryRow`: two in a run, the hairline between them; with no
     /// art; set in as a part; with the missing-art tile; with trailing
     /// words; with a lead marker; with who played it; with its More menu;
-    /// and lifted while a drag moves it, between two others.
+    /// one that opens nothing; and lifted while a drag moves it, between two others.
     static let iosLibraryRowScenes: [ShotScene] = [
         pictured("ios.component.library-row.default") {
             VStack(spacing: 0) {
@@ -36,6 +36,9 @@ extension ShotScene {
         pictured("ios.component.library-row.menu") {
             row(menu: IosLibraryRowMenu(name: Text("Options for Low Tide Hours"), actions: []))
         },
+        pictured("ios.component.library-row.still") {
+            row(still: true)
+        },
         pictured("ios.component.library-row.dragging") {
             VStack(spacing: 0) {
                 row(first: true)
@@ -53,7 +56,8 @@ extension ShotScene {
         part: Bool = false,
         first: Bool = true,
         menu: IosLibraryRowMenu? = nil,
-        dragging: Bool = false
+        dragging: Bool = false,
+        still: Bool = false
     ) -> IosLibraryRow {
         IosLibraryRow(
             title: "Low Tide Hours",
@@ -65,7 +69,8 @@ extension ShotScene {
             part: part,
             first: first,
             menu: menu,
-            dragging: dragging
-        ) {}
+            dragging: dragging,
+            action: still ? nil : {}
+        )
     }
 }

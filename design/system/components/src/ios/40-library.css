@@ -44,6 +44,7 @@
 /* A track row: the lead column, the title over its second line, the length and More, with a hairline between rows from the title's edge. */
 .bae-i-track { position: relative; display: flex; align-items: center; gap: var(--space-related); min-height: var(--size-hit-target-ios); padding: 0 0 0 var(--space-edge); }
 .bae-i-track + .bae-i-track::before, .sc-host-x:has(> .bae-i-track) + .sc-host-x > .bae-i-track::before { content: ""; position: absolute; top: 0; left: calc(var(--space-edge) + var(--size-lead-ios) + var(--space-related)); right: 0; height: 1px; background: var(--hairline); }
+.bae-i-track-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-related); }
 .bae-i-track-lead { flex: none; width: var(--size-lead-ios); display: flex; justify-content: center; }
 .bae-i-track-pos { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .bae-i-track-text { flex: 1; min-width: 0; padding: var(--space-field-inset) 0; }
