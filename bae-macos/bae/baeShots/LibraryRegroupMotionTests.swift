@@ -12,9 +12,10 @@ import Testing
 /// At each scroll place, with no open album, with the last album open and
 /// with an album open in view:
 /// - the scroll stays inside the content;
-/// - the album on top before the change keeps its height on screen on
-///   every frame, unless the scroll comes to rest at the content's start or
-///   end, where the scroll cannot keep it there;
+/// - a card in view before the change, or the open album's detail, keeps
+///   its height on screen on every frame, unless the scroll comes to rest
+///   at the content's start or end, where the scroll cannot keep it there:
+///   the grid keeps the album on top, or the detail when it is on top;
 /// - every frame shows the cards as they stand before the change or as
 ///   they stand after it, and no frame in between.
 @MainActor
@@ -71,13 +72,46 @@ struct LibraryRegroupMotionTests {
             let end = try #require(frames.last)
             let found =
                 MotionCheck.scroll(frames)
-                + (start.top.map { MotionCheck.held($0, frames) } ?? [])
+                + Self.held(start, frames)
                 + Self.beforeOrAfter(frames, start: start, end: end)
             #expect(
                 found.isEmpty,
                 "\(change): \(found.count) problems over \(frames.count) frames: \(found.prefix(8).joined(separator: " / "))"
             )
         }
+    }
+
+    /// A card in view in `start`, or the detail, stands at its height in
+    /// `start` on every frame, unless the scroll comes to rest at the
+    /// content's start or end.
+    static func held(_ start: MotionFrame, _ frames: [MotionFrame])
+        -> [String]
+    {
+        guard let rest = frames.last,
+            rest.offset > 0.5, rest.offset < rest.end - 0.5
+        else { return [] }
+        let cardHeld = start.cards.contains { card in
+            frames.allSatisfy { frame in
+                frame.card(card.words)
+                    .map { abs($0.frame.minY - card.frame.minY) <= 1 } ?? false
+            }
+        }
+        let detailHeld =
+            start.detailTop.map { top in
+                frames.allSatisfy { frame in
+                    frame.detailTop.map { abs($0 - top) <= 1 } ?? false
+                }
+            } ?? false
+        if cardHeld || detailHeld {
+            return []
+        }
+        let top = start.top.map {
+            MotionCheck.held($0, frames).prefix(3)
+                .joined(separator: " / ")
+        }
+        return [
+            "no card in view before the change, nor the detail, keeps its place: \(top ?? "no card in view")"
+        ]
     }
 
     /// Each frame shows every card where `start` or `end` shows it, and the

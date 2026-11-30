@@ -130,6 +130,10 @@ struct MotionFrame: Sendable {
     let visibleWidth: CGFloat
     /// The album cards in view, top to bottom, left to right.
     let cards: [Card]
+    /// The top of the open album's first track row in view, in points from
+    /// the grid's visible top; nil when no track row of the detail is in
+    /// view.
+    var detailTop: CGFloat?
 
     /// The album on top: the first of the first row less than half of
     /// which is scrolled past the top.
@@ -143,6 +147,7 @@ struct MotionFrame: Sendable {
         offset == other.offset && end == other.end
             && visibleHeight == other.visibleHeight
             && visibleWidth == other.visibleWidth && cards == other.cards
+            && detailTop == other.detailTop
     }
 }
 
@@ -440,16 +445,9 @@ final class MotionWatch: NSObject {
             width: visible.width,
             height: visible.height
         )
-        var cards: [MotionFrame.Card] = []
-        var reached: Set<String> = []
-        collect(
-            grid,
-            parentFrame: nil,
-            into: &cards,
-            reached: &reached,
-            view: view
-        )
-        cards.sort {
+        var found = Found()
+        collect(grid, parentFrame: nil, into: &found, view: view)
+        let cards = found.cards.sorted {
             ($0.frame.minY, $0.frame.minX, $0.words)
                 < ($1.frame.minY, $1.frame.minX, $1.words)
         }
@@ -461,25 +459,43 @@ final class MotionWatch: NSObject {
             end: max(0, documentHeight - clip.bounds.height),
             visibleHeight: clip.bounds.height,
             visibleWidth: clip.bounds.width,
-            cards: cards
+            cards: cards,
+            detailTop: found.detailTop
         )
     }
 
-    /// The album cards under `element` in view: each card is the element
-    /// that holds its title.
+    /// What a reading found in view: the album cards, each once, and the
+    /// top of the detail's first track row.
+    private struct Found {
+        var cards: [MotionFrame.Card] = []
+        var reached: Set<String> = []
+        var detailTop: CGFloat?
+    }
+
+    /// The album cards under `element` in view, and the top of the first
+    /// track row of the open album's detail in view: each card is the
+    /// element that holds its title, and a track row's title starts with
+    /// "Track ".
     private func collect(
         _ element: AXUIElement,
         parentFrame: CGRect?,
-        into cards: inout [MotionFrame.Card],
-        reached: inout Set<String>,
+        into found: inout Found,
         view: CGRect
     ) {
         let reader = AccessibilityTree.Reader.self
         let frame = try? reader.frame(of: element)
-        if (try? reader.string(element, kAXRoleAttribute))
-            == kAXStaticTextRole,
-            let words = try? reader.string(element, kAXValueAttribute),
-            words.hasPrefix("Album Title "),
+        let text =
+            (try? reader.string(element, kAXRoleAttribute))
+                == kAXStaticTextRole
+            ? try? reader.string(element, kAXValueAttribute) : nil
+        if let words = text, words.hasPrefix("Track "), let frame {
+            let top = frame.minY - origin.y - view.minY
+            if top >= 0, top < view.height {
+                found.detailTop = min(found.detailTop ?? top, top)
+            }
+            return
+        }
+        if let words = text, words.hasPrefix("Album Title "),
             let card = parentFrame
         {
             let placed = CGRect(
@@ -489,9 +505,9 @@ final class MotionWatch: NSObject {
                 height: card.height
             )
             if placed.maxY > 0, placed.minY < view.height,
-                reached.insert(words).inserted
+                found.reached.insert(words).inserted
             {
-                cards.append(.init(words: words, frame: placed))
+                found.cards.append(.init(words: words, frame: placed))
             }
             return
         }
@@ -499,13 +515,7 @@ final class MotionWatch: NSObject {
             (try? reader.children(of: element, subject: "the main window"))
             ?? []
         for child in children {
-            collect(
-                child,
-                parentFrame: frame,
-                into: &cards,
-                reached: &reached,
-                view: view
-            )
+            collect(child, parentFrame: frame, into: &found, view: view)
         }
     }
 
