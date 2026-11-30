@@ -58,20 +58,26 @@
         h('div', { className: 'bae-a-qrscan-cancel' }, h(AndroidButton, null, 'Cancel'))));
   }
 
-  // The gallery's caption, centred on the backdrop: the shown image's name (`label`), then its place among the release's images (`page` of `count`) when there are several. Android pages through the images by swiping, so the caption is all it shows.
+  // The gallery's caption, centred on the backdrop: the shown picture's name (`label`) on one line. The strip under it names the picture's source.
   function AndroidGalleryCaption(props) {
-    var count = Number(props.count || 1);
-    return h('div', { className: 'bae-a-gallery-caption' }, h('div', null, props.label), count > 1 ? h('div', { className: 'bae-a-gallery-caption-count' }, (props.page || 1) + ' / ' + count) : null);
+    return h('div', { className: 'bae-a-gallery-caption' }, props.label);
+  }
+  // The strip of every picture of the release, grouped by source, under the caption (`groups`, `selected`, `cover`, `album`, `unknown` and `loading` as AndroidLightbox takes them). Each thumbnail is a button, 44px tall in its picture's own shape.
+  function AndroidGalleryStrip(props) {
+    return h(GalleryStrip, { model: galleryModel(props), height: 44, spinner: function () { return h(AndroidSpinner, { onfill: true }); } });
   }
 
-  // A release's images, full screen on the backdrop, as GalleryDialog draws them: close at the top end, the image (`title` is the release whose art it stands in for) fitted to the width, and the caption at the foot. `state`: `loading`, a spinner over Loading the image… in the image's place; `failed`, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it, such as a zoom whose tiles core could not read, and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
+  // A release's pictures, full screen on the backdrop, as GalleryDialog draws them: close at the top end, the shown picture in its own shape fitted to the width (`album` is the release whose art the cover stands in for), and at the foot its name over the strip of every picture grouped by source. The person swipes between pictures or taps a thumbnail; tapping anywhere that is not the picture, a thumbnail or Close closes the gallery, and so does swiping down. A lone picture goes without the strip.
+  // `groups` (`Source:picture,picture;Other source:picture`), `selected` (`Source:name`), `cover`, `unknown` (sources with no stored list) and `loading` are the strip's. `state`: `loading`, a spinner over Loading the image… in the picture's place; `failed`, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it, such as a zoom whose tiles core could not read, and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
   function AndroidLightbox(props) {
-    return h('div', { className: 'bae-a-screen bae-a-lightbox', role: 'dialog', 'aria-label': props.label },
+    var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', unknown: props.unknown, loading: props.loading });
+    var shown = model.shown;
+    return h('div', { className: 'bae-a-screen bae-a-lightbox', role: 'dialog', 'aria-label': shown.name },
       h('span', { className: 'bae-a-lightbox-close' }, h(AndroidIconButton, { icon: 'close', label: 'Close', tone: 'onfill' })),
       props.state === 'loading' ? h('div', { className: 'bae-a-lightbox-wait' }, h(AndroidSpinner, { onfill: true }), h('span', { className: 'bae-a-lightbox-secondary' }, 'Loading the image…'))
         : props.state === 'failed' ? h(AndroidNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load image', secondary: props.details ? 'Details' : null, action: props.final ? null : 'Retry' })
-        : h(Artwork, { title: props.title, label: props.title, size: 412, radius: 0 }),
-      h(AndroidGalleryCaption, { label: props.label, page: props.page, count: props.count }));
+        : h('div', { style: { width: 412, height: 412 / shown.ratio } }, h(Artwork, { title: shown.image, label: shown.name, className: 'bae-gs-fill', radius: 0 })),
+      h('div', { className: 'bae-a-lightbox-foot' }, h(AndroidGalleryCaption, { label: shown.name }), model.count < 2 ? null : h(GalleryStrip, { model: model, height: 44, spinner: function () { return h(AndroidSpinner, { onfill: true }); } })));
   }
 
   // The dialog when playback pauses at the end of a side or disc, as MacSidePause: `kind` side or disc, `label` its name; `countdown`, the seconds until the next one starts; `unchecked` draws the box cleared, with where to turn the pause back on.

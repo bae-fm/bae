@@ -12,7 +12,7 @@
     AndroidCloudHome: AndroidCloudHome, AndroidS3KeyFields: AndroidS3KeyFields, AndroidInviteFields: AndroidInviteFields, AndroidSyncStatus: AndroidSyncStatus, AndroidLibraryHeader: AndroidLibraryHeader, AndroidSearchBar: AndroidSearchBar,
     AndroidActivityButton: AndroidActivityButton, AndroidTransport: AndroidTransport, AndroidNowPlayingTrack: AndroidNowPlayingTrack, AndroidTrackLead: AndroidTrackLead, AndroidTransferLine: AndroidTransferLine, AndroidUsageKey: AndroidUsageKey,
     AndroidTopBar: AndroidTopBar, AndroidVolumeSlider: AndroidVolumeSlider, AndroidPlaceholderLine: AndroidPlaceholderLine, AndroidAlbumCredits: AndroidAlbumCredits, AndroidAlbumAudio: AndroidAlbumAudio, AndroidArtistOtherNames: AndroidArtistOtherNames,
-    AndroidPlaylistHeader: AndroidPlaylistHeader, AndroidPinsAtOnce: AndroidPinsAtOnce, AndroidReleasePicker: AndroidReleasePicker, AndroidLightbox: AndroidLightbox, AndroidGalleryCaption: AndroidGalleryCaption, AndroidSidePause: AndroidSidePause,
+    AndroidPlaylistHeader: AndroidPlaylistHeader, AndroidPinsAtOnce: AndroidPinsAtOnce, AndroidReleasePicker: AndroidReleasePicker, AndroidLightbox: AndroidLightbox, AndroidGalleryCaption: AndroidGalleryCaption, AndroidGalleryStrip: AndroidGalleryStrip, AndroidSidePause: AndroidSidePause,
     AndroidErrorLine: AndroidErrorLine, AndroidItem: AndroidItem, AndroidRecordLinks: AndroidRecordLinks, AndroidDivider: AndroidDivider, AndroidReleaseFiles: AndroidReleaseFiles, AndroidQRScanner: AndroidQRScanner,
     AndroidListRow: AndroidListRow, AndroidStorageUsage: AndroidStorageUsage
   });

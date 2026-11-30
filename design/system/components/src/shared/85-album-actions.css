@@ -1,0 +1,13 @@
+.bae-gs { container-type: inline-size; overflow-x: auto; scrollbar-width: none; padding: var(--space-compact) 0; }
+.bae-gs::-webkit-scrollbar { display: none; }
+.bae-gs-run { position: relative; width: max-content; display: flex; gap: var(--space-section); padding: 0 50cqw; }
+.bae-gs-group { display: flex; flex-direction: column; gap: var(--space-compact); flex: none; }
+.bae-gs-label { white-space: nowrap; color: var(--on-fill-secondary); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+.bae-gs-thumbs { display: flex; gap: var(--space-compact); }
+.bae-gs-thumb { display: block; flex: none; border-radius: var(--radius-artwork); box-shadow: 0 0 0 1px var(--on-fill-secondary); }
+.bae-gs-fill { width: 100%; height: 100%; }
+.bae-gs-on { box-shadow: none; outline: 2px solid var(--accent); outline-offset: 2px; }
+.bae-gs-sk { box-shadow: none; background: color-mix(in srgb, var(--on-fill) 16%, transparent); animation: bae-gs-pulse 1.3s ease-in-out infinite; }
+.bae-gs-spin { display: flex; align-items: center; justify-content: center; flex: none; color: var(--on-fill-secondary); }
+@keyframes bae-gs-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .bae-gs-sk { animation: none; } }

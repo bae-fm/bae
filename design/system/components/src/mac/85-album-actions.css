@@ -19,18 +19,13 @@
 .bae-m-ctile-fill { width: 100%; height: 100%; }
 .bae-m-ctile-title { display: flex; align-items: center; gap: var(--space-compact); min-width: 0; }
 .bae-m-lightbox { position: absolute; inset: 0; z-index: 12; background: var(--backdrop); color: var(--on-fill); display: flex; flex-direction: column; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
-.bae-m-lb-top { display: flex; justify-content: space-between; padding: var(--space-group); }
-.bae-m-lb-pill { display: inline-flex; align-items: center; padding: var(--space-compact) var(--space-group); border-radius: 999px; background: var(--scrim); }
+.bae-m-lb-top { display: flex; justify-content: flex-end; padding: var(--space-group); }
 .bae-m-lb-close { width: 36px; height: 36px; border-radius: 999px; background: var(--scrim); display: flex; align-items: center; justify-content: center; color: var(--on-fill-secondary); }
 .bae-m-lb-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-edge); }
 /* The image, as large as the stage holds inside its margins, under the arrows. */
 .bae-m-lb-picture { position: absolute; inset: var(--space-edge) var(--space-page); container-type: size; display: flex; align-items: center; justify-content: center; }
-.bae-m-lb-fit { width: min(100cqw, 100cqh); }
 .bae-m-lb-arrow { position: relative; z-index: 1; width: 48px; height: 48px; border-radius: 999px; background: var(--scrim); display: flex; align-items: center; justify-content: center; color: var(--on-fill-secondary); }
 .bae-m-lb-cap { text-align: center; padding: var(--space-related) var(--space-section); }
-.bae-m-lb-strip { height: 64px; display: flex; align-items: flex-start; justify-content: center; gap: var(--space-compact); padding-bottom: var(--space-group); }
-.bae-m-lb-thumb { display: flex; border-radius: var(--radius-artwork); box-shadow: 0 0 0 1px var(--on-fill-secondary); }
-.bae-m-lb-thumb-on { box-shadow: 0 0 0 2px var(--on-fill); }
 .bae-m-sband { display: flex; flex-direction: column; gap: var(--space-group); padding: var(--space-edge); }
 .bae-m-sband-line { display: flex; align-items: center; gap: var(--space-related); }
 .bae-m-sband-rest { display: flex; align-items: center; gap: var(--space-compact); color: var(--text-secondary); }
@@ -39,4 +34,4 @@
 .bae-m-cpreview-stage { width: 100%; height: 300px; container-type: size; display: flex; align-items: center; justify-content: center; }
 .bae-m-cpreview-pic { display: flex; }
 .bae-m-cpreview-cap { display: flex; flex-direction: column; align-items: center; }
-.bae-m-lb-foot { color: var(--on-fill); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-lb-foot { padding-bottom: var(--space-group); color: var(--on-fill); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }

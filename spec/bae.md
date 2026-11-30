@@ -2340,11 +2340,7 @@ apps name each image in the viewer's language, from its parts: the service
 that serves it (the Cover Art Archive, Discogs), the album's front image as the
 album's, a gallery entry's number and what it shows (front, back, booklet and
 the archive's other types) and the archive's comment, joined by the language's
-separator. The lightbox and the Android and iOS galleries name an image this way. The Mac's *Change cover* sheet names only what a tile's picture shows, because its section names the source: no service, no number and no separator (below). A release's gallery holds its cover and each image bae can show, a JPEG, PNG, GIF or WebP, and names its cover Cover and an image file by its
-filename. On Android and iOS, a cover made from one of the release's image files is that file's entry, named Cover, so
-the picture shows once, first; a cover made from art in an audio file, or that keeps a catalog image of its own, is an entry of its own, first. On the Mac's sheet the saved cover's own tile carries a *Cover* chip after its name (below). On Android and iOS the album page's cover opens the gallery only when the
-release has gallery items, and the gallery shows its page counter, with the
-number of items as its total, only when it holds more than one. Saving the cover picked, in the import's picker or a library
+separator. The import's picker names an image this way. The Mac's *Change cover* sheet, the lightbox and the Android and iOS galleries name only what a picture shows, because their section or group names the source: no service, no number and no separator (below). A release's gallery, which is the lightbox on the Mac, holds every picture of the release, in the *Change cover* sheet's groups and order: *Release files*; *Embedded*, only when the release has embedded pictures; then one group for each catalog that offered pictures. It names each picture as that sheet's tiles do, and each group has its source's name above it, in secondary text. The album's cover opens it on the cover's own entry, shown at once from bae's own copy of the cover: a cover made from a release file opens on that file under *Release files*, a cover made from embedded art on that picture under *Embedded*, and a catalog cover on that picture in its catalog's group. On the Mac, clicking the cover in the expanded album panel opens the lightbox, never the *Change cover* sheet; only the cover in *Edit release* opens that sheet, where the saved cover's own tile carries a *Cover* chip after its name (below). On Android and iOS the album page's cover opens the gallery only when the release has a picture to show. Saving the cover picked, in the import's picker or a library
 release's, can download it from its catalog or read it from the release's
 storage, so the picker says it is saving the cover while it does. On the Mac,
 an album's cover and the release editor's cover open the *Change cover*
@@ -2368,8 +2364,8 @@ picture large, in its own shape, with its name and its source under it: *Library
 for the saved cover that no listed picture matches, otherwise its section's name.
 Under the preview, *Use as cover* saves the picture and is off while the preview
 shows the saved cover.
-Clicking an entry shows it in the preview; double-clicking opens the lightbox,
-whose *Browse all images* button closes the lightbox and shows the picker's entries. While the lightbox is open, the keyboard and VoiceOver reach only the lightbox, not the sheet under it. Until the
+Clicking an entry shows it in the preview; double-clicking opens the lightbox at that picture.
+The lightbox has Close at the top, drawn with a thin X, and no *Browse all images* button. Its strip shows a thumbnail of every picture under its group's name, the groups `space-section` apart and the thumbnails `space-compact`. Each thumbnail keeps its picture's shape (a booklet spread is twice as wide as tall) and is `size-thumbnail` tall on the Mac. The shown thumbnail has the accent ring, not white, so that it shows on a white scan, and the strip scrolls to put it at its centre. The caption is one line, the shown picture's name; the strip's group label says where the picture came from. On the Mac the arrows move to the pictures before and after the shown one; on Android and iOS the person swipes between pictures or taps a thumbnail, and no page counter shows, since the strip shows the place. Clicking or tapping anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox: the empty stage around the picture, the space around the caption and the strip, and the gaps between groups. Swiping down closes it on Android and iOS, and Esc closes it on the Mac. The catalogs' picture lists stored on this device give each catalog's count and order before any picture downloads, and a picture that is downloading is a grey tile that pulses in its thumbnail's place. When this device has no stored list for the release, each catalog shows its name with the platform's spinner in place of its thumbnails until its answer arrives, and the cover's own catalog shows the cover first, then the spinner. While the lightbox is open, the keyboard and VoiceOver reach only the lightbox, not the window or sheet under it. Until the
 picker fetches the catalogs' covers (below), a draft read from the tags, typed
 in or cleared, or a candidate linked to an album or to nothing, has no
 catalog's covers to offer. The fetch finds the covers of the candidate's link:
@@ -2699,14 +2695,12 @@ folder's pane opens the folder's lightbox at that image. The lightbox shows the 
 moved to while the folder holds it, otherwise the folder's first image, and its
 arrows move to the images before and after it, wrapping around the ends; a lone
 image has none. On the Mac, the lightbox's strip shows a thumbnail of each image
-when it holds more than one, and VoiceOver reads each thumbnail button by its
+when it holds more than one, as one group named *Images*, as the folder pane's section is, and VoiceOver reads each thumbnail button by its
 image's name, the caption the lightbox shows for it. VoiceOver reads the Mac
 lightbox's top row first, then the back arrow, the image or the message in its
 place, the forward arrow, the caption and the strip. The folder's lightbox covers
-the whole main window, and its caption is the image's file name with *Release
-files* under it. The folder's lightbox has no
-*Browse all images* button. Clicking an image in the
-*Edit release* sheet opens the *Change cover* sheet's lightbox at that image,
+the whole main window, and its caption is the image's file name alone. Clicking an image in the
+*Edit release* sheet opens the lightbox at that image,
 with the lightbox's arrows (§3.7).
 
 **Files.** A release's *Files* list is one list, the same in all three places:
@@ -3261,9 +3255,13 @@ not load, with Retry when core says trying again can help, which loads the
 picture and its tiles again; a picture with no bytes shows the same failure
 with Retry, and a picture file the device cannot decode shows it with no Retry; a bug in the viewer shows it with no Retry too,
 and goes to the bug report.
-Pinching zooms in and out, and the picture stays zoomed until the person
-zooms out or moves to another picture; while it is zoomed, the person drags
-or scrolls across it. On the Mac, Live Text reads what is on screen at the
+A double-tap (a double-click on the Mac) zooms the picture to 100%, one
+picture pixel for each screen pixel, about the point tapped; when 100% is less
+than twice the fitted size, it zooms to twice the fitted size. A double-tap
+while zoomed returns the picture to the fitted size. Pinching zooms in and out,
+and the picture stays zoomed until the person zooms out or moves to another
+picture: it never snaps back. While it is zoomed, the person drags or scrolls
+across it. On the Mac, Live Text reads what is on screen at the
 current zoom.
 
 Core keeps the tiles in this device's tile cache, for library and import

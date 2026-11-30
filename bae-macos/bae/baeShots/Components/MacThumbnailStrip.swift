@@ -5,11 +5,9 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    /// `MacThumbnailStrip` of the lightbox's four images, on the first and on
-    /// the second.
+    /// `MacThumbnailStrip` of the lightbox's four images, on the first.
     static let macThumbnailStripScenes: [ShotScene] = [
-        thumbnailStrip("mac.component.thumbnail-strip.first", current: 0),
-        thumbnailStrip("mac.component.thumbnail-strip.second", current: 1),
+        thumbnailStrip("mac.component.thumbnail-strip.first", current: 0)
     ]
 
     private static func thumbnailStrip(

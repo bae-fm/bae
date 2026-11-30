@@ -70,22 +70,23 @@
           note ? h('div', { className: 'bae-m-cgal-sec' }, note) : null)),
         h('div', { className: 'bae-m-cgal-right' }, h(MacCoverPreview, { name: sel.name, image: sel.image, ratio: sel.ratio, source: sel.section === 'Cover' ? 'Library' : sel.section, position: all.indexOf(sel) + 1, count: all.length, saved: sel.isCover }))));
   }
-  // The lightbox's thumbnails of every image (`images`, each drawn as artwork seeded by it), the shown one (`selected`, the first unless given) ringed. Each thumbnail is a button that shows its image, named by the caption the lightbox shows for it (`names`, in the images' order; the image's seed where none is given).
+  // The lightbox's thumbnails, each source's under its name (`groups`, `selected`, `cover`, `album`, `unknown` and `loading` as the lightbox takes them), along the foot under the caption. Each thumbnail is a button named by its picture's name and is `size-thumbnail` tall in the picture's own shape; the shown one has the accent ring.
   function MacThumbnailStrip(props) {
-    var images = list(props.images), names = list(props.names), sel = props.selected || images[0];
-    return h('div', { className: 'bae-m-lb-strip' }, images.map(function (t, i) { return h('button', { key: i, type: 'button', 'aria-label': names[i] || t, className: cx('bae-plainbtn bae-m-lb-thumb', t === sel && 'bae-m-lb-thumb-on') }, h(Artwork, { title: t, size: 'size-thumbnail', radius: 'radius-artwork' })); }));
+    return h(GalleryStrip, { model: galleryModel(props), height: 56, spinner: function () { return h(MacSpinner); } });
   }
-  // The lightbox: the image on the backdrop, as large as the stage holds, the Close button, the Back and Forward buttons, then at its foot the shown image's caption (`label`, and `source` under it) over the thumbnail strip (`images`, `names`, `selected`), which a lone image goes without. `details`: the failure has causes behind it, such as core's error when the picture's tiles could not be read, so the failed notice has Details.
+  // The lightbox: the picture on the backdrop in its own shape, as large as the stage holds, Close at the top, the Back and Forward buttons, then at its foot the shown picture's name over the strip of every picture grouped by source. A lone picture goes without arrows and strip. Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox.
+  // `groups`, `selected`, `cover`, `album`, `unknown` and `loading` are the strip's (the folder's lightbox is one group, Images). `state`: loading or failed; `details`: the failure has causes behind it, such as core's error when the picture's tiles could not be read, so the failed notice has Details.
   function MacLightbox(props) {
-    var images = list(props.images || 'Low Tide Hours,Low Tide Hours back,Low Tide Hours disc,Low Tide Hours booklet');
-    // The default images' captions, which name their thumbnails.
-    var names = props.names || (props.images ? null : 'cover.jpg,back.jpg,disc.jpg,booklet.jpg');
+    var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', unknown: props.unknown, loading: props.loading });
+    var ratio = model.shown.ratio, alone = model.count < 2;
+    // The Close glyph is drawn thinner than the Mac's xmark symbol, at 1.1 points.
+    var close = h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': true }, h('path', { d: 'M2 2l10 10M12 2L2 12', stroke: 'currentColor', strokeWidth: 1.1, strokeLinecap: 'round', fill: 'none' }));
     return h('div', { className: 'bae-m-lightbox' },
-      h('div', { className: 'bae-m-lb-top' }, props.browse ? h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-pill' }, 'Browse all images') : h('span'), h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, h(Glyph, { set: 'mac', name: 'close', size: 'stageClose' }))),
-      h('div', { className: 'bae-m-lb-stage' }, images.length > 1 ? h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Back' }, h(Glyph, { set: 'mac', name: 'down', point: 'backward', size: 'stageArrow' })) : h('span'), props.state === 'failed' ? h(MacNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load the image', secondary: props.details ? 'Details' : null, action: 'Retry' }) : props.state === 'loading' ? h(MacSpinner, { label: 'Loading the image…' }) : h('div', { className: 'bae-m-lb-picture' }, h('div', { className: 'bae-m-lb-fit' }, h(Artwork, { title: props.title || 'Low Tide Hours', radius: 0 }))), images.length > 1 ? h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Forward' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'stageArrow' })) : h('span')),
+      h('div', { className: 'bae-m-lb-top' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, close)),
+      h('div', { className: 'bae-m-lb-stage' }, alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Back' }, h(Glyph, { set: 'mac', name: 'down', point: 'backward', size: 'stageArrow' })), props.state === 'failed' ? h(MacNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load the image', secondary: props.details ? 'Details' : null, action: 'Retry' }) : props.state === 'loading' ? h(MacSpinner, { label: 'Loading the image…' }) : h('div', { className: 'bae-m-lb-picture' }, h('div', { className: 'bae-m-lb-fit', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } }, h(Artwork, { title: model.shown.image, className: 'bae-gs-fill', radius: 0 }))), alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Forward' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'stageArrow' }))),
       h('div', { className: 'bae-m-lb-foot' },
-        h('div', { className: 'bae-m-lb-cap' }, h('div', null, props.label || 'cover.jpg'), h('div', { className: 'bae-m-detail', style: { opacity: 0.7 } }, props.source || 'Release files')),
-        images.length > 1 ? h(MacThumbnailStrip, { images: images.join(','), names: names, selected: props.selected }) : null));
+        h('div', { className: 'bae-m-lb-cap' }, model.shown.name),
+        alone ? null : h(GalleryStrip, { model: model, height: 56, spinner: function () { return h(MacSpinner); } })));
   }
   // A release's storage at rest (`state`: local, pinned or cloud): Local, Pinned or In cloud.
   function MacStorageState(props) {

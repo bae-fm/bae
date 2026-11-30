@@ -1081,10 +1081,11 @@
           },
           {
             "name": "The gallery",
-            "about": "An album's images, one at a time, with the caption at the foot.",
+            "about": "An album's pictures, one at a time, with the caption and the strip of every picture, grouped by source, at the foot.",
             "components": [
               "AndroidLightbox",
-              "AndroidGalleryCaption"
+              "AndroidGalleryCaption",
+              "AndroidGalleryStrip"
             ]
           }
         ]
@@ -1290,7 +1291,8 @@
           "IosAlbumCredits",
           "IosAlbumAudio",
           "IosReleaseFiles",
-          "IosLightbox"
+          "IosLightbox",
+          "IosGalleryStrip"
         ]
       },
       {

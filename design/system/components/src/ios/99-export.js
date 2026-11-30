@@ -46,5 +46,6 @@
     IosAlbumAudio: IosAlbumAudio,
     IosReleaseFiles: IosReleaseFiles,
     IosLightbox: IosLightbox,
+    IosGalleryStrip: IosGalleryStrip,
     IosPlaylistHeader: IosPlaylistHeader
   });

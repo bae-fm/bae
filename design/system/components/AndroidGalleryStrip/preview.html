@@ -1,0 +1,20 @@
+<!-- @dsCard section="Android" group="Album page" height=760 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>AndroidGalleryStrip</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
+<body class="bae-preview bae-preview-android" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('First', h('div', { style: { background: 'var(--backdrop)', color: 'var(--on-fill)' } }, h(B.AndroidGalleryStrip, { groups: 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Discogs:Front,Back,Booklet;Cover Art Archive:Front,Back' }))),
+    W('Spread shown', h('div', { style: { background: 'var(--backdrop)', color: 'var(--on-fill)' } }, h(B.AndroidGalleryStrip, { groups: 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Discogs:Front,Back,Booklet;Cover Art Archive:Front,Back', selected: 'Release files:booklet.jpg' }))),
+    W('Cover from a catalog', h('div', { style: { background: 'var(--backdrop)', color: 'var(--on-fill)' } }, h(B.AndroidGalleryStrip, { groups: 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Discogs:Front,Back,Booklet;Cover Art Archive:Front,Back', selected: 'Cover Art Archive:Front', cover: 'Cover Art Archive:Front' }))),
+    W('Pictures loading', h('div', { style: { background: 'var(--backdrop)', color: 'var(--on-fill)' } }, h(B.AndroidGalleryStrip, { groups: 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Discogs:Front,Back,Booklet;Cover Art Archive:Front,Back', selected: 'Cover Art Archive:Front', loading: 'Discogs,Cover Art Archive' }))),
+    W('No stored list', h('div', { style: { background: 'var(--backdrop)', color: 'var(--on-fill)' } }, h(B.AndroidGalleryStrip, { groups: 'Release files:front.jpg,back.jpg;Embedded:Front;Discogs:;Cover Art Archive:', selected: 'Embedded:Front', unknown: 'Discogs,Cover Art Archive' })))));
+</script>
+</body>
+</html>

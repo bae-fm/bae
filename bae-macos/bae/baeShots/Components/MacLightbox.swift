@@ -6,10 +6,9 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacLightbox` over the cover, with the thumbnail strip and the arrows:
-    /// at rest, with Browse all images, and when the image could not load.
+    /// at rest, and when the image could not load.
     static let macLightboxScenes: [ShotScene] = [
         lightbox("mac.component.lightbox.resting"),
-        lightbox("mac.component.lightbox.browse", browse: true),
         lightbox("mac.component.lightbox.loading", state: .loading),
         lightbox("mac.component.lightbox.failed", state: .failed),
         lightbox(
@@ -62,7 +61,6 @@ extension ShotScene {
     private static func lightbox(
         _ id: String,
         state: LightboxImageState = .shown,
-        browse: Bool = false,
         single: Bool = false
     ) -> ShotScene {
         ShotScene(
@@ -85,8 +83,7 @@ extension ShotScene {
                 ),
                 load: load,
                 onSelect: { _ in },
-                onDismiss: {},
-                onBrowseAll: browse ? {} : nil
+                onDismiss: {}
             )
             .environment(images)
             switch state {
