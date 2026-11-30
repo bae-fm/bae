@@ -40,9 +40,9 @@ export default {
     },
     {
       title: 'Artwork and credits',
-      text: 'bae enriches your collection with:',
+      text: 'Each release gets:',
       // Phones hide the list, so their sentence names what it holds.
-      phoneText: 'bae enriches your collection with cover art, artist photos and bios, track credits, and composers and works.',
+      phoneText: 'Each release gets cover art, artist photos and bios, track credits, and composers and works.',
       list: ['Cover and album art', 'Artist photos and bios', 'Track credits', 'Composers and works'],
     },
     {
