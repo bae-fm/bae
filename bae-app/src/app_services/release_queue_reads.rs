@@ -5,6 +5,7 @@
 //! travels apart, keyed by release.
 
 use super::*;
+#[cfg(desktop)]
 use bae_library::LibraryError;
 
 impl AppServices {
