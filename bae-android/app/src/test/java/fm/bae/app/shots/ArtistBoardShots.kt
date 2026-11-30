@@ -163,7 +163,7 @@ private val maraQuill =
     artistPage(
         artist("Mara Quill", 3),
         otherNames = emptyList(),
-        albums = listOf("Low Tide Hours" to 1992, "Field Recordings" to 1979, "Northbound" to 1974),
+        albums = listOf("Northbound" to 1974, "Field Recordings" to 1979, "Low Tide Hours" to 1992),
     )
 
 /** The artist the other-names board shows, whose tracks credit them by two other names. */
@@ -171,7 +171,7 @@ private val slowOrchards =
     artistPage(
         artist("The Slow Orchards", 3),
         otherNames = listOf("Slow Orchards", "The Slow Orchards Band"),
-        albums = listOf("Paper Lanterns" to 1971, "Salt and Cedar" to 1976, "Late Arrivals" to 1974),
+        albums = listOf("Paper Lanterns" to 1971, "Late Arrivals" to 1974, "Salt and Cedar" to 1976),
     )
 
 /** The artists the merge board's field finds for "Mara". */

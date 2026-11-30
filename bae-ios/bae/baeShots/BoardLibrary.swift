@@ -80,10 +80,10 @@ enum BoardLibrary {
         artist: artist("Mara Quill", albums: 4),
         creditNames: [],
         albums: [
-            album("Low Tide Hours", "Mara Quill", 1992),
-            album("Field Recordings", "Mara Quill", 1979),
-            album("Northbound", "Mara Quill", 1974),
             album("Driftwood", "Mara Quill", 1972),
+            album("Northbound", "Mara Quill", 1974),
+            album("Field Recordings", "Mara Quill", 1979),
+            album("Low Tide Hours", "Mara Quill", 1992),
         ],
         creditNameCount: 0,
         albumCount: 4
@@ -102,8 +102,8 @@ enum BoardLibrary {
             },
         albums: [
             album("Paper Lanterns", "The Slow Orchards", 1971),
-            album("Salt and Cedar", "The Slow Orchards", 1976),
             album("Late Arrivals", "The Slow Orchards", 1974),
+            album("Salt and Cedar", "The Slow Orchards", 1976),
         ],
         creditNameCount: 2,
         albumCount: 3

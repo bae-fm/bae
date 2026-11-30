@@ -309,7 +309,8 @@ other credits, those besides that artist, when there are any. The artist
 list shows every artist an album's credits show, sorted by name or album
 count, ties going by name and then id. An artist's row, page and search result
 say how many albums credit the artist ("1 album", "3 albums"), in the viewer's
-language.
+language. An artist's page lists the artist's albums oldest first, an album of
+unknown year after every year, and albums of one year by title.
 
 On macOS, VoiceOver reads each tile's title, artist line and year in that order
 before moving to the next tile.
