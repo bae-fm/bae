@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -492,6 +493,19 @@ private fun ReadTilesOnScreen(
     }
 }
 
+/** The zoom after [event]: a pinch zooms about the fingers, and a drag pans while zoomed. Null when the event moves
+ *  nothing, which a drag at the fitted size does not either. */
+internal fun GalleryZoom.after(
+    event: PointerEvent,
+    page: Size,
+    fit: Rect,
+): GalleryZoom? {
+    val pinch = event.calculateZoom()
+    if (pinch == 1f && !zoomed) return null
+    val centroid = event.calculateCentroid() + fit.topLeft
+    return moved(pinch, centroid, event.calculatePan(), page, fit)
+}
+
 /** Pinch to zoom about the fingers, and drag to pan while zoomed. A drag at the fitted size is left to the pager
  *  and the dismiss drag. */
 private fun Modifier.zoomGestures(
@@ -506,10 +520,8 @@ private fun Modifier.zoomGestures(
             awaitFirstDown(requireUnconsumed = false)
             do {
                 val event = awaitPointerEvent()
-                val pinch = event.calculateZoom()
-                if (pinch != 1f || zoom().zoomed) {
-                    val centroid = event.calculateCentroid() + fit.topLeft
-                    moved(zoom().moved(pinch, centroid, event.calculatePan(), page, fit))
+                zoom().after(event, page, fit)?.let { next ->
+                    moved(next)
                     // Consume so the pager and the dismiss drag don't take a pinch or a pan.
                     event.changes.forEach { it.consume() }
                 }

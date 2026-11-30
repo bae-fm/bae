@@ -3,6 +3,9 @@ package fm.bae.app.ui.albumdetail
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.data.PictureTileStore
 import fm.bae.app.data.TestImages
@@ -17,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,6 +99,58 @@ class GalleryZoomTest {
         assertEquals(0f, dragged.offset.x, 0.01f)
         // Pinched out past the fitted size: back to it.
         assertEquals(GalleryZoom.Fitted.scale, dragged.moved(0.1f, Offset.Zero, Offset.Zero, page, fit).scale)
+    }
+
+    private val page = Size(1200f, 2000f)
+    private val fit = Rect(Offset(0f, 600f), Size(1200f, 800f))
+
+    private fun event(vararg fingers: PointerInputChange) = PointerEvent(fingers.toList())
+
+    /** A finger that moves from [from] to [to], or lifts off at [from] when [down] is false. */
+    private fun finger(
+        id: Long,
+        from: Offset,
+        to: Offset = from,
+        down: Boolean = true,
+    ) = PointerInputChange(
+        id = PointerId(id),
+        uptimeMillis = 20L,
+        position = to,
+        pressed = down,
+        previousUptimeMillis = 10L,
+        previousPosition = from,
+        previousPressed = true,
+        isInitiallyConsumed = false,
+    )
+
+    @Test
+    fun aPinchZoomsThePictureAboutTheFingers() {
+        val spread =
+            event(
+                finger(1, Offset(590f, 1000f), Offset(500f, 1000f)),
+                finger(2, Offset(610f, 1000f), Offset(700f, 1000f)),
+            )
+
+        val zoomed = GalleryZoom.Fitted.after(spread, page, fit)!!
+
+        assertEquals(10f, zoomed.scale, 0.01f)
+        assertTrue("the picture sits at a place on the page: ${zoomed.offset}", zoomed.offset.isValid())
+    }
+
+    @Test
+    fun theEventThatLiftsTheLastFingerMovesAZoomedPictureNowhere() {
+        val zoomed = GalleryZoom(8f, Offset(-3000f, -2000f))
+
+        val lifted = zoomed.after(event(finger(1, Offset(500f, 1000f), down = false)), page, fit)
+
+        assertNull("a lift has no centroid to zoom about, so it moves nothing", lifted)
+    }
+
+    @Test
+    fun aDragAtTheFittedSizeMovesNothing() {
+        val drag = event(finger(1, Offset(500f, 1000f), Offset(520f, 1000f)))
+
+        assertNull(GalleryZoom.Fitted.after(drag, page, fit))
     }
 
     @Test
