@@ -390,11 +390,15 @@ async fn the_list_projects_the_persisted_embedded_file_metadata_cover() {
     let candidate = scanned(&db, &root, "Album").await;
     let hash = candidate.files.content_hash();
     let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft;
-    let bytes = vec![1, 2, 3, 4];
+    let picture = crate::file_tag_snapshot::EmbeddedPictureFact::test_jpeg(vec![1, 2, 3, 4]);
     let snapshot = crate::file_tag_snapshot::FileTagSnapshot {
         scan_generation: 1,
         file_edit_revision: 0,
         files: vec![crate::file_tag_snapshot::FileTagFact {
+            pictures: vec![crate::file_tag_snapshot::FilePictureFact {
+                hash: picture.hash.clone(),
+                picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+            }],
             // Read after the scan: the file was touched, its size unchanged.
             observation: crate::file_tag_snapshot::FileObservation {
                 relative_path: "01.flac".to_string(),
@@ -405,11 +409,7 @@ async fn the_list_projects_the_persisted_embedded_file_metadata_cover() {
                 crate::file_tag_snapshot::FileTags::untagged(),
             ),
         }],
-        embedded_cover: Some(crate::file_tag_snapshot::EmbeddedCoverFact {
-            source_relative_path: "01.flac".to_string(),
-            content_type: bae_util::content_type::ContentType::Jpeg,
-            data: bytes.clone(),
-        }),
+        pictures: vec![picture.clone()],
     };
     crate::tables::ImportTables::new(db.clone())
         .apply_file_metadata(
@@ -421,7 +421,7 @@ async fn the_list_projects_the_persisted_embedded_file_metadata_cover() {
             },
             &snapshot,
             &draft,
-            Some(&crate::cover_art::PreparedCover::Embedded("01.flac".to_string())),
+            Some(&crate::cover_art::PreparedCover::Embedded(picture.hash.clone())),
         )
         .await
         .unwrap();
@@ -433,31 +433,23 @@ async fn the_list_projects_the_persisted_embedded_file_metadata_cover() {
         .album()
         .cloned()
         .expect("the row carries its file-metadata draft");
-    // The row names the artwork by the version of the file the snapshot read
-    // it from and holds no bytes; the bytes are read apart, by the same name.
+    // The row names the picture by its hash and holds no bytes; the bytes are
+    // read apart, by the same name.
     assert_pane_and_row_draw(
         &tables,
         &candidate,
-        crate::CoverChoice::Embedded {
-            candidate: candidate.key(),
-            source_file_id: "01.flac".to_string(),
-            source: FileVersion {
-                path: root.join("Album").join("01.flac"),
-                size: 1_000,
-                modified_at_ns: 5,
-            },
-        },
+        crate::CoverChoice::Embedded { candidate: candidate.key(), hash: picture.hash.clone() },
     )
     .await;
     assert_eq!(
-        tables.load_embedded_cover_bytes(&candidate.key(), "01.flac").await.unwrap(),
-        Some(bytes),
-        "the artwork's bytes are read when a slot draws them"
+        tables.load_embedded_picture(&candidate.key(), &picture.hash).await.unwrap(),
+        Some(picture),
+        "the picture's bytes are read when a slot draws them"
     );
     assert_eq!(
-        tables.load_embedded_cover_bytes(&candidate.key(), "02.flac").await.unwrap(),
+        tables.load_embedded_picture(&candidate.key(), "no-such-hash").await.unwrap(),
         None,
-        "a file the snapshot stored no artwork from has none"
+        "a picture the snapshot stored none of has no bytes"
     );
 }
 

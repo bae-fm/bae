@@ -299,6 +299,7 @@ extension CoverLightboxTests {
                 items: files.map(\.cover),
                 count: UInt32(files.count)
             ),
+            embedded: nil,
             total: UInt32(remote.count + files.count),
             focus: nil
         )

@@ -40,6 +40,12 @@ struct MacCoverTile: View {
                 Text(verbatim: item.label)
                     .themeText(.rowTitle)
                     .lineLimit(1)
+                if let countLine = item.countLine {
+                    Text(verbatim: countLine)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
             }
             .contentShape(Rectangle())
         }

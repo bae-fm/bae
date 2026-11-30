@@ -627,3 +627,46 @@ impl PaneControls {
         self.preparations.set_track_edit_prepared(&self.key, &read, row).await
     }
 }
+
+/// The file-tag reading a scan stores for the pane's candidate, which says
+/// each of its audio files' tags do not parse, so the finalize's guard finds
+/// the reading the import was queued with.
+pub(crate) async fn stored_reading(
+    db: &Store,
+    candidate_key: &crate::CandidateKey,
+) -> crate::file_tag_snapshot::FileTagSnapshot {
+    let tables = crate::tables::ImportTables::new(db.clone());
+    let stored = tables
+        .load_candidate_file_tag_snapshot(candidate_key)
+        .await
+        .unwrap()
+        .expect("the scan stored the candidate");
+    let snapshot = crate::file_tag_snapshot::FileTagSnapshot {
+        scan_generation: stored.entry.generation,
+        file_edit_revision: stored.entry.candidate.file_edit_revision,
+        files: stored
+            .entry
+            .candidate
+            .files
+            .files
+            .iter()
+            .filter(|file| file.role == crate::folder_scanner::FileRole::Audio)
+            .map(|file| crate::file_tag_snapshot::FileTagFact {
+                observation: crate::file_tag_snapshot::FileObservation {
+                    relative_path: file.file.relative_path.clone(),
+                    size: file.file.version.size,
+                    modified_at_ns: file.file.version.modified_at_ns,
+                },
+                tags: crate::file_tag_snapshot::TagReading::Unparseable("test".to_string()),
+                pictures: Vec::new(),
+            })
+            .collect(),
+        pictures: Vec::new(),
+    };
+    let root = host_root("/music");
+    assert!(tables
+        .replace_candidate_file_tag_snapshot(&root, candidate_key, &snapshot)
+        .await
+        .unwrap());
+    snapshot
+}

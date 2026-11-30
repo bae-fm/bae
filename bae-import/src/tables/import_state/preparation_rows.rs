@@ -9,6 +9,7 @@
 
 use super::rows::full_state_of;
 use super::*;
+use crate::cover_art::PreparedCover;
 use crate::folder_scanner::CategorizedFiles;
 use crate::folder_scanner::FolderCandidate;
 use crate::preparations::{CandidatePreparation, StoredPreparation};
@@ -302,12 +303,13 @@ pub(super) fn save_preparation_on(
         .transpose()?;
     // Before any write, so a refused cover leaves everything as it was.
     if let Some(cover) = &prep.metadata.cover {
-        if let Some(refusal) = folder_scans::cover_refusal(
-            sql,
-            content_hash,
-            cover,
-            extras.file_tag_snapshot.as_ref(),
-        )? {
+        let in_saved_snapshot = match (cover, &extras.file_tag_snapshot) {
+            (PreparedCover::Embedded(hash), Some(snapshot)) => Some(snapshot.holds_picture(hash)),
+            _ => None,
+        };
+        if let Some(refusal) =
+            folder_scans::cover_refusal(sql, content_hash, cover, in_saved_snapshot)?
+        {
             return Ok(CandidateSaved::CoverRefused(refusal));
         }
     }

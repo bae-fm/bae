@@ -101,26 +101,44 @@ coven::fragment!(
 "#
 );
 
-// Each candidate's tag snapshot, under its key.
+// Each embedded picture of each candidate's tag snapshot as the picker lists it,
+// under the candidate's key: its place among them, what the tag that first holds
+// it says it shows, and how many of the candidate's audio files hold it.
 coven::fragment!(
-    CandidateTagSnapshot,
+    CandidateEmbeddedPictureEntries { entry_file_count: u32 },
     r#"
-    SELECT candidate.path AS candidate_key, snapshot.embedded_cover_source_relative_path
+    SELECT candidate.path AS candidate_key, picture.hash AS entry_hash,
+        picture.position AS entry_position,
+        (SELECT held.picture_type
+         FROM scan_candidate_file_picture AS held
+         JOIN scan_candidate_file AS file
+           ON file.watched_folder_path = held.watched_folder_path
+          AND file.candidate_path = held.candidate_path
+          AND file.relative_path = held.relative_path
+         WHERE held.watched_folder_path = picture.watched_folder_path
+           AND held.candidate_path = picture.candidate_path AND held.hash = picture.hash
+         ORDER BY file.position, held.place
+         LIMIT 1) AS entry_picture_type,
+        (SELECT COUNT(DISTINCT held.relative_path)
+         FROM scan_candidate_file_picture AS held
+         WHERE held.watched_folder_path = picture.watched_folder_path
+           AND held.candidate_path = picture.candidate_path
+           AND held.hash = picture.hash) AS entry_file_count
     FROM scan_candidate AS candidate
-    JOIN scan_candidate_tag_snapshot AS snapshot ON snapshot.watched_folder_path =
-        candidate.watched_folder_path AND snapshot.candidate_path = candidate.path
+    JOIN scan_candidate_embedded_picture AS picture ON picture.watched_folder_path =
+        candidate.watched_folder_path AND picture.candidate_path = candidate.path
 "#
 );
 
-// Each candidate's files' tags, under its key.
+// Each embedded picture of each candidate's tag snapshot, by hash, under the
+// candidate's key.
 coven::fragment!(
-    CandidateFileTags,
+    CandidateEmbeddedPictures,
     r#"
-    SELECT candidate.path AS candidate_key, tags.relative_path, tags.file_size,
-        tags.modified_at_ns
+    SELECT candidate.path AS candidate_key, picture.hash
     FROM scan_candidate AS candidate
-    JOIN scan_candidate_file_tag AS tags ON tags.watched_folder_path =
-        candidate.watched_folder_path AND tags.candidate_path = candidate.path
+    JOIN scan_candidate_embedded_picture AS picture ON picture.watched_folder_path =
+        candidate.watched_folder_path AND picture.candidate_path = candidate.path
 "#
 );
 

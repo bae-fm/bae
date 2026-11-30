@@ -543,8 +543,10 @@ impl crate::file_tag_reader::FileTagReader for EmbeddingTagReader {
         place: coven::LeasePlace,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         let mut read = self.counted.read(path, place)?;
-        read.embedded_cover =
-            Some((self.picture.clone(), bae_util::content_type::ContentType::Jpeg));
+        read.pictures = vec![crate::file_tag_snapshot::TagPictureRead::test_jpeg(
+            self.picture.clone(),
+            bae_catalogs::remote_image::CoverImageType::Front,
+        )];
         Ok(read)
     }
 }
@@ -552,7 +554,7 @@ impl crate::file_tag_reader::FileTagReader for EmbeddingTagReader {
 /// A first scan reads each track's tags once, though it reads each disc
 /// folder as a release of its own before reading the set as one: the walk's
 /// reading places the tracks, and every one of those releases' drafts takes
-/// its tags and its first track's picture from it.
+/// its tags and its tracks' pictures from it.
 #[tokio::test]
 async fn a_first_scan_reads_each_tracks_tags_once() {
     let test = setup_import_service().await;
@@ -603,10 +605,8 @@ async fn a_first_scan_reads_each_tracks_tags_once() {
         .snapshot
         .expect("the release's draft was seeded from its tags");
     assert_eq!(reading.files.len(), 4);
-    assert_eq!(
-        reading.embedded_cover.map(|cover| cover.source_relative_path),
-        Some("CD1/01.flac".to_string())
-    );
+    assert_eq!(reading.pictures.len(), 1, "every track embeds the same picture");
+    assert!(reading.files.iter().all(|fact| fact.pictures.len() == 1));
 }
 
 /// Re-reading a folder nothing has touched is a scan that finds what it found

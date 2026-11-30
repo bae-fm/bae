@@ -7,7 +7,7 @@ use crate::folder_scanner::CandidateFile;
 use crate::make_cover_copies;
 use crate::ImportError;
 use bae_catalogs::remote_image::RemoteImage;
-use bae_records::{CoverCopy, NewCover, NewCoverPicture};
+use bae_records::{CoverCopy, NewCover, NewCoverPicture, NewEmbeddedPicture};
 
 /// Where the bytes of an import's cover come from. Nothing is chosen at
 /// import: this is the candidate's stored selection, the image a person
@@ -20,18 +20,17 @@ pub(super) enum ImportCover {
     /// An image file in the folder, by its path under the candidate's folder,
     /// read when the release is written.
     Local(String),
-    /// The artwork embedded in one of the candidate's audio files, by the
-    /// file's path under the candidate's folder, with the art's bytes as the
-    /// file-tag snapshot that seeded the pane captured them, so the import
-    /// never opens the tags a second time.
-    Embedded { source_relative_path: String, art: Vec<u8> },
+    /// A picture embedded in the candidate's audio, by its hash, which the
+    /// file-tag snapshot that seeded the pane holds, so the import never
+    /// opens the tags a second time.
+    Embedded { hash: String },
 }
 
 impl ImportCover {
     /// The cover the draft holds, from the remote bytes it carries or the
     /// file-tag snapshot the import was queued with. A stored embedded
-    /// cover names the source audio exactly; no other snapshot image stands
-    /// in for it.
+    /// cover names its picture exactly; no other snapshot image stands in for
+    /// it.
     pub(super) fn selected(
         cover: Option<PreparedCover>,
         snapshot: Option<&FileTagSnapshot>,
@@ -43,27 +42,18 @@ impl ImportCover {
                 Ok(Some(Self::Remote(downloaded_cover(fetched)?)))
             }
             Some(PreparedCover::Local(path)) => Ok(Some(Self::Local(path))),
-            Some(PreparedCover::Embedded(source_file_id)) => {
+            Some(PreparedCover::Embedded(hash)) => {
                 let Some(snapshot) = snapshot else {
                     return Err(internal(format!(
                         "{candidate_key}'s embedded cover has no prepared tag snapshot"
                     )));
                 };
-                match &snapshot.embedded_cover {
-                    Some(cover) if cover.source_relative_path == source_file_id => {
-                        Ok(Some(Self::Embedded {
-                            source_relative_path: source_file_id,
-                            art: cover.data.clone(),
-                        }))
-                    }
-                    Some(cover) => Err(internal(format!(
-                        "Selected embedded cover {source_file_id} does not match snapshot source {}",
-                        cover.source_relative_path
-                    ))),
-                    None => Err(internal(format!(
-                        "Selected embedded cover {source_file_id} is absent from the file-tag snapshot"
-                    ))),
+                if !snapshot.holds_picture(&hash) {
+                    return Err(internal(format!(
+                        "Selected embedded picture {hash} is absent from the file-tag snapshot"
+                    )));
                 }
+                Ok(Some(Self::Embedded { hash }))
             }
             None => Ok(None),
         }
@@ -72,18 +62,16 @@ impl ImportCover {
     /// The cover as the import writes it: the picture it is made from and its
     /// browse and large copies. A folder's image is the release's own file
     /// `release_file_ids` names, and its copies come from the copies its
-    /// candidate keeps, read from the folder only when none exists. Embedded
-    /// art names the release's audio file that holds it, and its copies come
-    /// from the art the snapshot captured; where that audio is one of
-    /// `left_out_audio`, which the release has no file of, the art becomes the
-    /// cover's original. A catalog's image becomes the
-    /// cover's original, which the import keeps in the cover's own namespace
-    /// beside the copies.
+    /// candidate keeps, read from the folder only when none exists. An
+    /// embedded picture is the one of `embedded_pictures`, which the import
+    /// writes with the release, whichever audio holds it; its copies come from
+    /// the picture's bytes. A catalog's image becomes the cover's original,
+    /// which the import keeps in the cover's own namespace beside the copies.
     pub(super) async fn made(
         self,
         pictures: &crate::pictures::ImportPictures,
         discovered_files: &[CandidateFile],
-        left_out_audio: &[String],
+        embedded_pictures: &[NewEmbeddedPicture],
         release_file_ids: &std::collections::HashMap<std::path::PathBuf, String>,
         release_id: &str,
         diagnostics: &bae_diagnostics::Diagnostics,
@@ -100,16 +88,17 @@ impl ImportCover {
                 let large = pictures.read_copy(picture, CoverCopy::Large.step(), turn).await?;
                 (NewCoverPicture::ReleaseFile { file_id }, crate::cover_copies_of(browse, large)?)
             }
-            Self::Embedded { source_relative_path, art }
-                if left_out_audio.contains(&source_relative_path) =>
-            {
-                let copies = copies_of_bytes(art.clone(), diagnostics).await?;
-                (NewCoverPicture::Original { bytes: art }, copies)
-            }
-            Self::Embedded { source_relative_path, art } => {
-                let file = art_source(discovered_files, &source_relative_path)?;
-                let file_id = release_file_id(release_file_ids, file, &source_relative_path)?;
-                (NewCoverPicture::Embedded { file_id }, copies_of_bytes(art, diagnostics).await?)
+            Self::Embedded { hash } => {
+                let picture = embedded_pictures
+                    .iter()
+                    .find(|picture| picture.hash == hash)
+                    .ok_or_else(|| ImportError::Internal {
+                        detail: format!(
+                            "the selected embedded picture {hash} is not among the release's"
+                        ),
+                    })?;
+                let copies = copies_of_bytes(picture.original.clone(), diagnostics).await?;
+                (NewCoverPicture::Embedded { picture_id: picture.id.clone() }, copies)
             }
             Self::Remote(bytes) => {
                 let copies = copies_of_bytes(bytes.clone(), diagnostics).await?;
@@ -141,26 +130,6 @@ fn release_file_id(
     release_file_ids.get(&file.version.path).cloned().ok_or_else(|| ImportError::Internal {
         detail: format!("the selected cover {path} has no release file"),
     })
-}
-
-/// The audio file at `source_relative_path` among the folder's discovered
-/// files, whose tags hold the selected cover's art. The path is the
-/// candidate's stored selection, which the file-tag snapshot matched, so a
-/// folder that no longer holds that file is stated.
-fn art_source<'a>(
-    discovered_files: &'a [CandidateFile],
-    source_relative_path: &str,
-) -> Result<&'a crate::folder_scanner::ScannedFile, ImportError> {
-    discovered_files
-        .iter()
-        .find(|entry| entry.file.relative_path == source_relative_path)
-        .map(|entry| &entry.file)
-        .ok_or_else(|| ImportError::Internal {
-            detail: format!(
-                "the audio file {source_relative_path} whose art is the cover is not among the \
-                 discovered files"
-            ),
-        })
 }
 
 /// One downloaded cover's bytes. Its content type is checked and dropped: the

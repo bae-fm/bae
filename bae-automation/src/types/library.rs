@@ -156,6 +156,7 @@ pub enum AutomationGalleryLabel {
 pub enum AutomationGallerySource {
     Cover { image: AutomationImageRef },
     ReleaseFile { file_id: String },
+    EmbeddedPicture { picture_id: String },
 }
 
 #[derive(Debug, Clone, Serialize)]

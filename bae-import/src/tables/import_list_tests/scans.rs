@@ -64,6 +64,7 @@ impl Library {
             .files
             .audio()
             .map(|file| FileTagFact {
+                pictures: Vec::new(),
                 observation: FileObservation {
                     relative_path: file.relative_path.clone(),
                     size: file.version.size,
@@ -85,7 +86,7 @@ impl Library {
                 scan_generation: generation,
                 file_edit_revision: 0,
                 files,
-                embedded_cover: None,
+                pictures: Vec::new(),
             };
             let seed =
                 crate::file_metadata_seed::FileMetadataSeed::project(&candidate, snapshot, None)

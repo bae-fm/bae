@@ -185,7 +185,8 @@ async fn the_seeded_draft_for_a_cue_folder_matches_its_commit_layout() {
 }
 
 /// A tagged rip whose only artwork is embedded in the audio (no folder
-/// image, no remote selection) gets that embedded picture as its cover.
+/// image, no remote selection) keeps every picture its tags embed and gets
+/// the front one as its cover.
 #[tokio::test]
 async fn file_metadata_import_seeds_embedded_cover_when_no_folder_image() {
     bae_util::test_logs::install();
@@ -215,24 +216,29 @@ async fn file_metadata_import_seeds_embedded_cover_when_no_folder_image() {
     let (release_id, _) =
         bae_import::test_imports::wait_for_import_complete(&mut progress_rx).await;
 
-    // The cover names the audio file whose tags hold the art, and keeps no
-    // second copy of the art.
-    let files = f.library.manager().get_files_for_release(&release_id).await.unwrap();
-    let audio = files
-        .iter()
-        .find(|file| file.original_filename == "01.flac")
-        .expect("the release holds the audio file");
-    let source = f
-        .library
-        .records()
+    // Both pictures the tags embed are rows of the release, and the cover
+    // names the front one and keeps no second copy of it.
+    let records = f.library.records();
+    let front_id = records
+        .embedded_picture_id(&release_id, &bae_util::fs::hash_bytes(&embedded_cover_jpeg()))
+        .await
+        .unwrap()
+        .expect("the front picture is a row of the release");
+    let back_id = records
+        .embedded_picture_id(&release_id, &bae_util::fs::hash_bytes(&embedded_back_jpeg()))
+        .await
+        .unwrap()
+        .expect("the back picture is a row of the release");
+    assert_ne!(front_id, back_id);
+    let source = records
         .cover_source_for_test(&release_id)
         .await
         .unwrap()
         .expect("embedded cover should be written when no folder/remote image exists");
-    assert_eq!(source, bae_records::CoverSource::Embedded { file_id: audio.id.clone() });
-    assert!(f.library.records().cover_original_file_for_test(&release_id).await.unwrap().is_none());
+    assert_eq!(source, bae_records::CoverSource::Embedded { picture_id: front_id });
+    assert!(records.cover_original_file_for_test(&release_id).await.unwrap().is_none());
 
-    // The viewer opens the art as the audio file's tags hold it.
+    // The viewer opens the pictures as the tags held them.
     let cover = f.library.manager().cover_ref(&release_id).await.unwrap().expect("a cover");
     let art = f
         .library
@@ -241,6 +247,17 @@ async fn file_metadata_import_seeds_embedded_cover_when_no_folder_image() {
         .await
         .expect("the viewer reads the embedded art");
     assert_eq!(art, embedded_cover_jpeg());
+    let back = f
+        .library
+        .manager()
+        .read_gallery_bytes(
+            &release_id,
+            &bae_records::GallerySource::EmbeddedPicture { picture_id: back_id },
+            1800,
+        )
+        .await
+        .expect("the viewer reads the back picture");
+    assert_eq!(back, embedded_back_jpeg());
 
     // The embedded picture (≤600) keeps its dimensions but the store path
     // re-encodes it to JPEG, so assert on the decoded image, not raw bytes.

@@ -10,7 +10,8 @@ use bae_records::records::file_writes::{
     insert_release_file_row, insert_scrub_points_row,
 };
 use bae_records::records::image_writes::{
-    insert_preview_row, stage_cover, stage_preview, upsert_artist_image_row, upsert_cover_row,
+    insert_embedded_picture_rows, insert_preview_row, stage_cover, stage_embedded_picture,
+    stage_preview, upsert_artist_image_row, upsert_cover_row,
 };
 use bae_records::records::label_resolution::pressing_write;
 use bae_records::records::work_writes::{
@@ -416,6 +417,7 @@ impl ImportTables {
         files: Vec<crate::service::PreparedImportFile>,
         cover: Option<&bae_records::NewCover>,
         previews: &[bae_records::NewReleasePreview],
+        embedded_pictures: &[bae_records::NewEmbeddedPicture],
         artist_images: NewArtistImages<'_>,
     ) -> Result<String, ImportCommitError> {
         let album = album.map(|album| (album.row.clone(), album.picked_new));
@@ -440,6 +442,7 @@ impl ImportTables {
         let scrub_points = rows.scrub_points.to_vec();
         let cover = cover.cloned();
         let previews = previews.to_vec();
+        let embedded_pictures = embedded_pictures.to_vec();
         let artist_images: Vec<(bae_records::DbArtistImage, Vec<u8>)> = artist_images
             .images
             .iter()
@@ -449,6 +452,7 @@ impl ImportTables {
         // files, which the rows then reference.
         let cover_to_stage = cover.clone();
         let previews_to_stage = previews.clone();
+        let embedded_to_stage = embedded_pictures.clone();
         let artist_images_to_stage: Vec<Vec<u8>> =
             artist_images.iter().map(|(_, bytes)| bytes.clone()).collect();
         // Each original is staged as a coven file, on this device only or for
@@ -482,9 +486,13 @@ impl ImportTables {
                         .iter()
                         .map(|preview| stage_preview(w, preview))
                         .collect::<Vec<coven::FileId>>();
-                    Ok((staged_cover, artist_files, preview_files))
+                    let embedded_files = embedded_to_stage
+                        .iter()
+                        .map(|picture| stage_embedded_picture(w, picture))
+                        .collect::<Vec<_>>();
+                    Ok((staged_cover, artist_files, preview_files, embedded_files))
                 },
-                move |sql, (staged_cover, artist_file_ids, preview_file_ids)| {
+                move |sql, (staged_cover, artist_file_ids, preview_file_ids, embedded_files)| {
                     let original_file_ids = originals
                         .into_iter()
                         .map(|(original, place)| {
@@ -612,6 +620,9 @@ impl ImportTables {
                     }
                     for (preview, file) in previews.iter().zip(&preview_file_ids) {
                         insert_preview_row(tx, preview, file)?;
+                    }
+                    for (picture, staged) in embedded_pictures.iter().zip(&embedded_files) {
+                        insert_embedded_picture_rows(tx, picture, staged)?;
                     }
 
                     // The commit copies the person's decisions about the

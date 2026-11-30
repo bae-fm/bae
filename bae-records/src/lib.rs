@@ -40,9 +40,9 @@ pub use records::ReleaseMetadataRows;
 pub use records::{ArtistCredits, GonePicked};
 pub use records::{DbTrackTags, ReleaseWithFiles, TrackForSave, TrackSaveRead, UnknownTrackSource};
 pub use records::{
-    Deleted, DeletionError, DeletionRefusal, IdentityRefusal, IdentityWriteError, ImageWriteError,
-    ImageWriteRefusal, OtherDeviceError, PressingParts, PrimaryReleaseError, Records,
-    ReleaseDeletion,
+    Deleted, DeletionError, DeletionRefusal, EmbeddedPictureFileRefs, IdentityRefusal,
+    IdentityWriteError, ImageWriteError, ImageWriteRefusal, OtherDeviceError, PressingParts,
+    PrimaryReleaseError, Records, ReleaseDeletion,
 };
 #[cfg(desktop)]
 pub use records::{

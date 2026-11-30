@@ -81,6 +81,42 @@ pub enum CoverImageType {
     Other,
 }
 
+impl CoverImageType {
+    /// Every type with the key bae stores it under.
+    const KEYS: [(Self, &'static str); 17] = [
+        (Self::Front, "front"),
+        (Self::Back, "back"),
+        (Self::Booklet, "booklet"),
+        (Self::Medium, "medium"),
+        (Self::Obi, "obi"),
+        (Self::Spine, "spine"),
+        (Self::Track, "track"),
+        (Self::Liner, "liner"),
+        (Self::Sticker, "sticker"),
+        (Self::Poster, "poster"),
+        (Self::Watermark, "watermark"),
+        (Self::Raw, "raw"),
+        (Self::Matrix, "matrix"),
+        (Self::Top, "top"),
+        (Self::Bottom, "bottom"),
+        (Self::Tray, "tray"),
+        (Self::Other, "other"),
+    ];
+
+    /// The key bae stores the type under.
+    pub fn key(self) -> &'static str {
+        Self::KEYS
+            .iter()
+            .find_map(|(image_type, key)| (*image_type == self).then_some(*key))
+            .expect("every type has a key")
+    }
+
+    /// The type stored under `key`.
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::KEYS.iter().find_map(|(image_type, name)| (*name == key).then_some(*image_type))
+    }
+}
+
 /// Whether a catalog stated a cover is there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum CoverStanding {

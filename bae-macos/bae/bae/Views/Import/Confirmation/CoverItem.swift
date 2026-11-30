@@ -27,6 +27,18 @@ struct CoverItem: LightboxImage {
     let cover: BridgeGalleryCover
     let label: String
 
+    /// The line under the name of an embedded picture: how many audio files
+    /// hold it. Other covers have none.
+    var countLine: String? {
+        guard case .embedded(_, let fileCount, _) = cover.label else {
+            return nil
+        }
+        return localizedCoreString(
+            "core.cover.embedded.files",
+            Int(fileCount)
+        )
+    }
+
     /// Makes an item for a cover in a picker, labeled with the text for
     /// core's label.
     init(gallery cover: BridgeGalleryCover) {
@@ -35,6 +47,10 @@ struct CoverItem: LightboxImage {
             switch cover.label {
             case .current: String(localized: "Cover")
             case .file(let name, _): name
+            case .embedded(let pictureType, _, _):
+                localizedCoreString(
+                    bridgeCoverImageTypeKey(imageType: pictureType)
+                )
             case .remote(let sourceName, let label, _):
                 coverLabelText(sourceName: sourceName, label: label)
             }
@@ -47,7 +63,9 @@ extension BridgeGalleryCover {
     var selection: BridgeCoverSelection? {
         switch label {
         case .current: nil
-        case .file(_, let selection), .remote(_, _, let selection): selection
+        case .file(_, let selection), .embedded(_, _, let selection),
+            .remote(_, _, let selection):
+            selection
         }
     }
 }

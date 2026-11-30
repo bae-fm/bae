@@ -234,6 +234,7 @@ extension LibraryArtworkBrowserTests {
                 count: UInt32(covers.count)
             ),
             files: nil,
+            embedded: nil,
             total: UInt32(covers.count + (saved == nil ? 0 : 1)),
             focus: nil
         )

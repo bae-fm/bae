@@ -71,17 +71,26 @@ pub enum GalleryLabel {
     Current,
     /// An image file of the release or the folder, by its name there.
     File { name: String, selection: CoverSelection },
+    /// A picture embedded in the tags of the release's or the folder's audio:
+    /// what the tag that first holds it says it shows, and the number of audio
+    /// files that hold it.
+    Embedded {
+        picture_type: bae_catalogs::remote_image::CoverImageType,
+        file_count: u32,
+        selection: CoverSelection,
+    },
     /// A cover a catalog offers.
     Remote { label: CoverLabel, source: Catalog, selection: CoverSelection },
 }
 
 /// What names one cover of a picker: the saved cover, a catalog's image by
-/// its address, or an image file by its id.
+/// its address, an image file by its id, or an embedded picture by its hash.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CoverKey {
     Saved,
     Remote(String),
     File(String),
+    Embedded(String),
 }
 
 /// One cover the picker shows: its key, where its image comes from, and its
@@ -118,8 +127,9 @@ pub struct GalleryFocus {
     pub neighbors: Option<Neighbors<CoverKey>>,
 }
 
-/// A cover picker: a library release's saved cover, the catalogs' covers
-/// and the image files, each section only while the filter shows it, the
+/// A cover picker: a library release's saved cover, the catalogs' covers,
+/// the image files and the embedded pictures, each section only while the
+/// filter shows it (the embedded pictures only while there are any), the
 /// number of covers in all of them, and the cover it focuses, or none while
 /// it shows no cover.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,16 +138,19 @@ pub struct CoverGallery {
     pub fetch: CoverFetch,
     pub remote: Option<CoverSection>,
     pub files: Option<CoverSection>,
+    pub embedded: Option<CoverSection>,
     pub total: u32,
     pub focus: Option<GalleryFocus>,
 }
 
 // The gallery of the library release `:release` under one filter: its saved
-// cover only under all and only when the cover is made from no image file of
-// the release (one made from an image file is that file's entry), catalog
-// covers under all or their catalog, image files under all or the release's
-// files, each file in name order. The release focuses its saved cover, or the
-// file the cover is made from, unless the request names another.
+// cover only under all and only when the cover is made from no image file and
+// no embedded picture of the release (one made from either is that entry),
+// catalog covers under all or their catalog, image files under all or the
+// release's files, each file in name order, and the release's embedded
+// pictures in their order under the same two. The release focuses its saved
+// cover, or the file or picture the cover is made from, unless the request
+// names another.
 coven::read!(
     writer ReleaseGallery(
         release: String,
@@ -157,6 +170,7 @@ coven::read!(
             FROM @bae_records::records::files::CoverVersion AS saved
             WHERE saved.id = :release AND :filter = 'all'
               AND saved.version IS NOT NULL AND saved.source_file IS NULL
+              AND saved.embedded_picture IS NULL
             UNION ALL
             SELECT 1, entry.position, 'remote', json_extract(entry.cover, '$.image.url'), 0,
                    json_object('kind', 'remote', 'cover', json(entry.cover))
@@ -178,6 +192,19 @@ coven::read!(
               AND file.content_type IN (
                   SELECT shown.content_type
                   FROM @bae_records::records::file_fragments::ShowableImageTypes AS shown)
+            UNION ALL
+            SELECT 3, picture.picture_position, 'embedded', picture.picture_hash,
+                   COALESCE(picture.picture_id = (
+                       SELECT made.embedded_picture
+                       FROM @bae_records::records::files::CoverVersion AS made
+                       WHERE made.id = :release), 0),
+                   json_object('kind', 'release_embedded', 'id', picture.picture_id,
+                               'hash', picture.picture_hash,
+                               'picture_type', picture.picture_type,
+                               'file_count', picture.picture_file_count)
+            FROM @bae_records::records::files::EmbeddedPictureEntry AS picture
+            WHERE picture.picture_release = :release
+              AND :filter IN ('all', 'release_files')
         )) AS walk
 "#
 );
@@ -279,11 +306,7 @@ impl ImportTables {
                 };
                 let (walk, fetched) =
                     bae_store::exactly_one::<coven::ReadAs<GalleryRow>, _>(galleries)?;
-                let release_id = match &request.owner {
-                    CoverGalleryOwner::Release(release_id) => Some(release_id.as_str()),
-                    CoverGalleryOwner::Candidate(_) => None,
-                };
-                let gallery = walk.gallery(fetched, release_id)?;
+                let gallery = walk.gallery(fetched, &request.owner)?;
                 Ok(Some(CoverGallerySnapshot { request, gallery }))
             })
     }

@@ -5,6 +5,7 @@ use super::folder_scanner::ScannedFile;
 use super::left_out::{FolderInputs, InputRead, LeftOut};
 use super::track_numbers::TrackNumbers;
 use super::ImportError;
+use bae_catalogs::remote_image::CoverImageType;
 use bae_catalogs::StoreMarker;
 use bae_util::content_type::ContentType;
 use coven::{FileLease, LeasePlace};
@@ -53,6 +54,17 @@ impl FileObservation {
 pub(crate) struct FileTagFact {
     pub observation: FileObservation,
     pub tags: TagReading,
+    /// The pictures its tag embeds in a format a cover can be made from, in
+    /// the tag's order: none where its tags do not parse.
+    pub pictures: Vec<FilePictureFact>,
+}
+
+/// One picture of a file's tag: the picture its hash names, as the tag types
+/// it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct FilePictureFact {
+    pub hash: String,
+    pub picture_type: CoverImageType,
 }
 
 /// What one audio file's tags were read as.
@@ -128,11 +140,89 @@ pub(crate) struct DeliveryTags {
     pub store: Option<StoreMarker>,
 }
 
+/// One distinct picture the tags of a candidate's audio embed, named by the
+/// SHA-256 of its bytes.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct EmbeddedCoverFact {
-    pub source_relative_path: String,
+pub(crate) struct EmbeddedPictureFact {
+    pub hash: String,
     pub content_type: ContentType,
     pub data: Vec<u8>,
+}
+
+/// One picture a read of a file's tag found.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct TagPictureRead {
+    pub picture: EmbeddedPictureFact,
+    pub picture_type: CoverImageType,
+}
+
+impl TagPictureRead {
+    /// `picture` as the tag types it.
+    pub(crate) fn of(picture: bae_audio::tag_art::TagPicture) -> Self {
+        Self {
+            picture: EmbeddedPictureFact {
+                hash: bae_util::fs::hash_bytes(&picture.data),
+                content_type: picture.content_type,
+                data: picture.data,
+            },
+            picture_type: tag_picture_type(&picture.picture_type),
+        }
+    }
+
+    /// The place this picture has in its file's tag.
+    pub(crate) fn in_file(&self) -> FilePictureFact {
+        FilePictureFact { hash: self.picture.hash.clone(), picture_type: self.picture_type }
+    }
+}
+
+/// How bae names what a tag says a picture shows, with the nearest of the
+/// types bae words: a front cover, a back cover, a leaflet and the media are
+/// themselves, and every other kind is `Other`.
+fn tag_picture_type(picture_type: &lofty::picture::PictureType) -> CoverImageType {
+    use lofty::picture::PictureType;
+    match picture_type {
+        PictureType::CoverFront => CoverImageType::Front,
+        PictureType::CoverBack => CoverImageType::Back,
+        PictureType::Leaflet => CoverImageType::Booklet,
+        PictureType::Media => CoverImageType::Medium,
+        _ => CoverImageType::Other,
+    }
+}
+
+#[cfg(test)]
+impl EmbeddedPictureFact {
+    /// A JPEG picture of `data`, named by its hash.
+    pub(crate) fn test_jpeg(data: Vec<u8>) -> Self {
+        Self { hash: bae_util::fs::hash_bytes(&data), content_type: ContentType::Jpeg, data }
+    }
+}
+
+#[cfg(test)]
+impl TagPictureRead {
+    /// A JPEG picture of `data` that a tag types `picture_type`.
+    pub(crate) fn test_jpeg(data: Vec<u8>, picture_type: CoverImageType) -> Self {
+        Self { picture: EmbeddedPictureFact::test_jpeg(data), picture_type }
+    }
+}
+
+/// The distinct pictures of the files read so far, in the order each first
+/// appears.
+#[derive(Default)]
+pub(crate) struct DistinctPictures {
+    pictures: Vec<EmbeddedPictureFact>,
+}
+
+impl DistinctPictures {
+    /// Add `picture` unless a picture of the same bytes is there already.
+    pub(crate) fn add(&mut self, picture: &EmbeddedPictureFact) {
+        if !self.pictures.iter().any(|known| known.hash == picture.hash) {
+            self.pictures.push(picture.clone());
+        }
+    }
+
+    pub(crate) fn into_pictures(self) -> Vec<EmbeddedPictureFact> {
+        self.pictures
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -140,10 +230,22 @@ pub(crate) struct FileTagSnapshot {
     pub scan_generation: u64,
     pub file_edit_revision: u64,
     pub files: Vec<FileTagFact>,
-    pub embedded_cover: Option<EmbeddedCoverFact>,
+    /// The distinct pictures the files' tags embed, in the order each first
+    /// appears.
+    pub pictures: Vec<EmbeddedPictureFact>,
 }
 
 impl FileTagSnapshot {
+    /// The embedded picture named by `hash`.
+    pub(crate) fn picture(&self, hash: &str) -> Option<&EmbeddedPictureFact> {
+        self.pictures.iter().find(|picture| picture.hash == hash)
+    }
+
+    /// Whether the reading holds the embedded picture named by `hash`.
+    pub(crate) fn holds_picture(&self, hash: &str) -> bool {
+        self.picture(hash).is_some()
+    }
+
     /// Whether this reading was taken from exactly `audio_files`: the same
     /// files in the same order, each the size and modification time it was
     /// read at. A reading is a reading of the files it names and of nothing
@@ -172,34 +274,29 @@ impl FileTagSnapshot {
     /// same file edit revision. The scan stamp is left out: a pass that finds
     /// the candidate unchanged moves its stamp onto the reading it keeps.
     pub(crate) fn same_reading(&self, other: &Self) -> bool {
-        let Self { scan_generation: _, file_edit_revision, files, embedded_cover } = self;
+        let Self { scan_generation: _, file_edit_revision, files, pictures } = self;
         *file_edit_revision == other.file_edit_revision
             && *files == other.files
-            && *embedded_cover == other.embedded_cover
+            && *pictures == other.pictures
     }
 }
 
 /// A tag reading stored for a release, as a rescan takes it to read the
-/// release's files again: each file's tags, and the picture only when the file
-/// it came from has not changed, since a changed file is read from disk
-/// whatever the stored picture was.
+/// release's files again: each file's tags and pictures, which a rescan takes
+/// only for a file that has not changed, since a changed file is read from
+/// disk.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct StoredTagReading {
     pub files: Vec<FileTagFact>,
-    pub cover: StoredCover,
+    /// The distinct pictures its files' tags embed.
+    pub pictures: Vec<EmbeddedPictureFact>,
 }
 
-/// What a [`StoredTagReading`] holds of the picture its release embeds.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) enum StoredCover {
-    /// No file embeds a picture.
-    Absent,
-    Picture(EmbeddedCoverFact),
-    /// The first file to embed one is `source_relative_path`, which has
-    /// changed since: its stored picture is not taken.
-    Replaced {
-        source_relative_path: String,
-    },
+impl StoredTagReading {
+    /// The bytes of the picture named `hash`.
+    pub(crate) fn picture(&self, hash: &str) -> Option<&EmbeddedPictureFact> {
+        self.pictures.iter().find(|picture| picture.hash == hash)
+    }
 }
 
 pub(crate) fn observe_audio_files(
@@ -294,11 +391,17 @@ pub(crate) fn read_delivered_file_tags(
                 inputs.read(InputRead::AudioTags, &file.version.path, || {
                     Ok(read_observed(file, reader, lease.place_blocking())?)
                 })?;
-            let (tags, delivery) = match read {
-                Ok(read) => (TagReading::Stated(read.tags), read.delivery),
-                Err(reason) => (TagReading::Unparseable(reason), DeliveryTags::default()),
+            let (tags, pictures, delivery) = match read {
+                Ok(read) => (
+                    TagReading::Stated(read.tags),
+                    read.pictures.iter().map(TagPictureRead::in_file).collect(),
+                    read.delivery,
+                ),
+                Err(reason) => {
+                    (TagReading::Unparseable(reason), Vec::new(), DeliveryTags::default())
+                }
             };
-            Some(DeliveredFileTags { fact: FileTagFact { observation, tags }, delivery })
+            Some(DeliveredFileTags { fact: FileTagFact { observation, tags, pictures }, delivery })
         })
         .collect()
 }
@@ -311,26 +414,29 @@ pub(crate) fn extract_file_tag_snapshot(
     lease: &FileLease,
 ) -> Result<FileTagSnapshot, ImportError> {
     let mut facts = Vec::with_capacity(audio_files.len());
-    let mut embedded_cover = None;
+    let mut distinct = DistinctPictures::default();
     for file in audio_files {
         let (before, read) = read_observed(file, reader, lease.place_blocking())?;
-        let tags = match read {
+        let (tags, pictures) = match read {
             Ok(read) => {
-                if embedded_cover.is_none() {
-                    embedded_cover =
-                        read.embedded_cover.map(|(data, content_type)| EmbeddedCoverFact {
-                            source_relative_path: file.relative_path.clone(),
-                            content_type,
-                            data,
-                        });
+                for picture in &read.pictures {
+                    distinct.add(&picture.picture);
                 }
-                TagReading::Stated(read.tags)
+                (
+                    TagReading::Stated(read.tags),
+                    read.pictures.iter().map(TagPictureRead::in_file).collect(),
+                )
             }
-            Err(reason) => TagReading::Unparseable(reason),
+            Err(reason) => (TagReading::Unparseable(reason), Vec::new()),
         };
-        facts.push(FileTagFact { observation: before, tags });
+        facts.push(FileTagFact { observation: before, tags, pictures });
     }
-    Ok(FileTagSnapshot { scan_generation, file_edit_revision, files: facts, embedded_cover })
+    Ok(FileTagSnapshot {
+        scan_generation,
+        file_edit_revision,
+        files: facts,
+        pictures: distinct.into_pictures(),
+    })
 }
 
 /// `file` as it stands now, refused when its size is no longer the scanned

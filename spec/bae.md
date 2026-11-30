@@ -2362,6 +2362,16 @@ marked front cover, else its first picture of any kind, among those in a
 format bae can store (JPEG, PNG, GIF or WebP). Embedded art is the fallback,
 so having a picture comes before which picture it is.
 
+**Embedded pictures.** The scan reads every picture of the primary tag of each
+of a candidate's audio files, keeping those in a format bae can store, and
+names each by the SHA-256 of its bytes: identical bytes in several files are one
+picture. A picture's type is what the first tag that holds it says it shows:
+front cover, back cover, leaflet (booklet) or media (medium); any other type is
+*Other*. The pictures are in the order each first appears, through the files in
+play order and then each tag's order. A release keeps all of them. A draft's
+cover names an embedded picture by its hash, and the import stores the
+pictures it names, whichever audio holds them.
+
 While the draft is the one read from the pressing
 the candidate is linked to, the picker offers that pressing's covers: every
 claimed release's own images, then their albums'. When bae later stores more
@@ -2405,10 +2415,10 @@ catalog's covers to offer. The fetch finds the covers of the candidate's link:
 its claimed releases' covers for a pressing, the covers each catalog shows for
 the album for an album, and none for a candidate linked to nothing. A catalog's cover is fetched with the draft, before the
 import runs, so the import never asks a catalog for it. A cover is a catalog's image, or
-one of the folder's images in a format bae can store, or the artwork its
-tags hold, as the scan read them. When the person saves a draft naming a
+one of the folder's images in a format bae can store, or an
+embedded picture its tags hold, as the scan read them. When the person saves a draft naming a
 file the scan did not store as an image, an image in another format, or
-artwork the tags do not hold, bae refuses the draft, and the cover stays as
+a picture the tags do not hold, bae refuses the draft, and the cover stays as
 it was. Dropping one of the folder's images on the pane's cover makes it the
 cover, or bae refuses it by the same rule. When the cover is missing, the
 pane shows no text or invitation to add an image.
@@ -2419,7 +2429,7 @@ fetches them (step 2). An artist image or an avatar that syncs through coven
 is downscaled to at most 600 pixels on a side and stored as JPEG. A cover is
 no one size: it keeps two copies of its picture, and the picture itself (§4.1).
 
-The Mac shows a candidate's folder images and the art embedded in its tags as
+The Mac shows a candidate's folder images and the pictures embedded in its tags as
 copies that core makes, and its app never reads those files. A screen asks core
 for a picture at a pixel size, and core rounds the size up to the next step: 192,
 384, 768 or 1536 pixels on the longer side. It reads the original once, in
@@ -2449,9 +2459,12 @@ on.
 
 A library release's picker and a candidate's each show, in sections, one for each
 source: a library release's saved cover, unless the cover is made from one of
-the release's image files, which then shows once, as that file; the covers its
+the release's image files or embedded pictures, which then shows once, as that
+file or picture; the covers its
 catalogs offered when this device last fetched them; and the images a cover can be made from, the release's
-files or the folder's images in a format bae can store. Each section shows its
+files or the folder's images in a format bae can store, and the embedded
+pictures, under all and the release's files and only while there are any. The
+sections run in that order, and the lightbox's strip and the arrows follow it. Each section shows its
 count, and the picker its total. The picker's preview and its lightbox focus
 the cover the person last moved to; otherwise the release's saved cover or the
 candidate's chosen cover; otherwise its first cover. The preview shows where the focused cover
@@ -2870,8 +2883,8 @@ Two kinds of file, matching coven's
   PNG, which takes twice the memory to decode, up to about 5,800 pixels square.
 
 **A cover is a choice of a picture.** A release's cover names the picture it is
-made from: one of the release's image files, the art embedded in one of the
-release's audio files, or the catalog image the person picked, which the cover
+made from: one of the release's image files, one of the release's embedded
+pictures, or the catalog image the person picked, which the cover
 keeps as a picture of its own. The cover keeps two copies of that picture, made when
 the cover is set: a browse copy that fits 768 pixels, which grids and rows
 draw, and a large copy that fits 1536, which the Mac's album panel, Android's
@@ -2880,17 +2893,28 @@ the picture. A picture with transparency makes two PNGs, any other two JPEGs,
 and the cover's row names the format of both. A slot asks for the copy that
 covers its size in pixels, and the apps decode no more than that copy. The
 viewer opens the picture itself, at full quality: the release's image file,
-the art read from the audio file's tags, or the cover's original. bae reads the
-art from the stored audio file in plain chunked reads, never memory-mapped, and
-reads only the file's tags, none of its audio. Every writer of a cover makes the
+the embedded picture's original, or the cover's original. Every writer of a cover makes the
 copies and names the picture: the import, and the *Change cover* sheet of a
 library release. A catalog image that the cover keeps is stored once, in the
 `cover_originals` namespace, and bae downloads it once, when it makes the
 cover; another device fetches it only when its viewer opens the cover.
-A cover made from an image file or from embedded art keeps no second copy of
-the picture. The one exception is art embedded in audio the import left out
-(§3.6): the release has no file to name, so the cover keeps the art as its
-original.
+A cover made from an image file or from an embedded picture keeps no second
+copy of the picture.
+
+**A release keeps every picture its audio files embed.** Each distinct picture
+in the tags of the audio files of the folder an import read (§3.6, §3.7) is a
+row of `release_embedded_pictures`, named by the SHA-256 of its bytes, with the
+audio files of the release whose tags hold it in `release_embedded_picture_files`;
+audio the import left out has no release file, and no row there: a picture only
+such audio holds is kept with no row there, and the picker counts no files for it. The original
+is a coven file in the `embedded_pictures` namespace, which a device downloads
+only for the viewer, for a picker tile larger than 384 pixels, and for the
+*Change cover* save that makes a cover from the picture. The preview fits 384 pixels on its longer side, a JPEG or, for a picture
+with transparency, a PNG, and is a coven file in `release_previews`; a picture
+that already fits 384 pixels, and fits the preview's limit, has no second file:
+its original is its preview. The import writes every picture in the write that
+adds the release, from the bytes the scan read from the tags, so it never opens
+a tag again, and no other write adds an embedded picture to a release.
 
 **A release's image files have previews.** Every image file of a release (a
 scan, a booklet page, artwork; never audio, a log or a CUE sheet) has a preview
@@ -3244,6 +3268,7 @@ pushes the covers out:
 | Cover browse copies (768 pixels) | 1 GiB |
 | Cover large copies (1536 pixels) | 1 GiB |
 | Cover originals (catalog images) | 512 MiB |
+| Embedded picture originals | 512 MiB |
 | Release image previews (384 pixels) | 1 GiB |
 | Artist images | 256 MiB |
 | Avatars | 64 MiB |
@@ -3252,7 +3277,8 @@ pushes the covers out:
 A browse copy is about 100 KB, so its 1 GiB holds the copies of 10,000 albums,
 twice a library of 5,000. A device downloads a large copy (about 400 KB) only
 for a cover it shows large, and an original (about 2 MB) only when its viewer
-opens one. A preview is about 30 KB, so the 1 GiB holds about 35,000 of them,
+opens one, or, for an embedded picture, when a picker tile larger than 384
+pixels or the *Change cover* save that makes a cover from it reads it. A preview is about 30 KB, so the 1 GiB holds about 35,000 of them,
 the previews of 2,300 releases with 15 scans each.
 
 Pinned files don't count toward a budget: a device that pins 20 GiB of audio
@@ -4784,10 +4810,12 @@ with:
   ([coven §17.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#172-files-and-references)),
   each with its binding
   ([coven §17.4](https://github.com/bae-fm/coven/blob/main/spec/coven.md#174-bound-and-trailing-references)):
-  `file` on `release_files` and `original_file` on `covers` are trailing, so a
+  `file` on `release_files`, `original_file` on `covers` and `original_file` on
+  `release_embedded_pictures` are trailing, so a
   write setting one goes out at once and other devices see the file on its
   uploading device until it is stored; `browse_file` and `large_file` on
-  `covers`, `file` on `release_file_previews` and `artist_images` and
+  `covers`, `preview_file` on `release_embedded_pictures`, `file` on
+  `release_file_previews` and `artist_images` and
   `avatar_id` on `people` are bound, so
   a write setting one goes out only once its file is stored, together with it
   (§4.1): with coven's default limit of 1.5 MiB, except `browse_file` (4 MiB)
@@ -4796,7 +4824,7 @@ with:
 bae declares its kinds of file when the store opens, each a coven
 *namespace* with its kind and this device's cache budget (§4.3):
 `release_files`, the person's own; `cover_browse`, `cover_large`,
-`cover_originals`, `release_previews`, `artist_images` and `avatars`, bae's own. Each file is downloaded when it is first read.
+`cover_originals`, `embedded_pictures`, `release_previews`, `artist_images` and `avatars`, bae's own. Each file is downloaded when it is first read.
 
 Appendix B lists every declaration. Every table bae creates is either
 declared or listed as device-local, so a new table stays on one device only
@@ -6816,7 +6844,9 @@ All sync.
 | `release_barcodes` | a release's barcodes: each at its position in the list (§2.1) |
 | `release_media` | a release's media: each carrier with its count, at its position in the list (§2.1) |
 | `release_discogs_details` | a release's Discogs details: each at its position in the list, each detail once (§2.1) |
-| `covers` | release's cover, keyed by the release: the picture it is made from, exactly one of: one of the release's image files (`source_file`), the audio file whose tags hold the art (`embedded_file`), or a coven file of its own holding a catalog image (`original_file`); its browse copy and large copy, each a coven file it references (`browse_file`, `large_file`), with an index by each file; and the type of both copies |
+| `covers` | release's cover, keyed by the release: the picture it is made from, exactly one of: one of the release's image files (`source_file`), one of the release's embedded pictures (`embedded_picture`), or a coven file of its own holding a catalog image (`original_file`); its browse copy and large copy, each a coven file it references (`browse_file`, `large_file`), with an index by each file; and the type of both copies |
+| `release_embedded_pictures` | distinct picture embedded in the tags of a release's audio files, once per set of identical bytes (`hash`, the SHA-256 of the bytes, unique for the release), in its place in the picker's order (`position`, unique for the release), with what the first tag that holds it says it shows (`picture_type`: front, back, booklet, medium or other): its original, a coven file (`original_file`) and its content type, and its preview, a coven file (`preview_file`, the original's own file when the original already fits) and its content type, with an index by each file; deleting the release deletes it |
+| `release_embedded_picture_files` | audio file of the release whose tags hold an embedded picture, keyed by the picture and the release file, with an index by the file; deleting either deletes it |
 | `release_file_previews` | preview of an image file of a release, keyed by the release file: the coven file it references (`file`), with an index by it, and its type; deleting the file deletes it |
 | `release_files` | file of a release: name (its path in the release, each byte of it that isn't UTF-8 escaped, §3.1; none of its `/`-separated names empty), type, the role the scan gave it (audio, and only audio, stating audio facts) and, for a document and only a document, its kind, the audio facts the scan read, and the coven file it references (`file`, required), whose record holds its size and where it is, with an index by it; with an index of each release's files in `natural_order` of their names, id breaking a tie, the order every list of a release's files shows, read from the index; and by content type, name and id breaking a tie, another order a release's file table sorts by, read from its index forward or backward. Its order by size sorts the release's files by their coven files' sizes |
 | `release_artist_roles` | credit on a release, with the role it holds (a key of bae's list, `instrument` with an instrument's id, `voice` with a voice's id, `performer` with the catalog's words for its part, or `stated` with the catalog's words) and its qualifiers, and the other name it prints (none: the artist's own) |
@@ -6910,8 +6940,9 @@ All sync (§5), except `admin_operations`.
 | `folder_scan_generation_sequence`, `folder_scan_roots`, `folder_scan_directory` | each watched folder's last scan, with how it ended once it stored that, and the directories it saw; whether a pass is reading the folder is in `folder_scan_held` (§3.1). The schema seeds the one row of `folder_scan_generation_sequence`, which numbers the scans, and a scan fails when that row is missing |
 | `folder_scan_held` | what bae holds of each folder's scan that no scan stores (a pass reading it, or a failure its scan could not store); it lasts only as long as the process, so the library empties it as it opens (§3.1) |
 | `scan_candidate`, `scan_candidate_file`, `scan_candidate_part` | the candidates a scan found, their files and their folders, and for each the image the folder's cover rules pick when bae reads no tags (its blank cover, which the scan writes with its files) and, for a broken one, why bae can't import it (which the scan also writes with its files), with an index on each watched folder's candidates by the folder each reads its files from; each file by its name in the release and its path, a BLOB of coven's bytes for it |
-| `scan_candidate_tag_snapshot`, `scan_candidate_file_tag` | the tags read from a candidate's audio that place, name and seed it (no ISRCs, labels, copyright lines or store markers, §3.3), or for a file whose tags don't parse, why, and its embedded cover |
-| `import_picture_copy` | the copies of a candidate's pictures that this device made, one for each version of a picture's file and each step, deleted with the candidate: when a scan stops finding it, when it is imported and when it is set aside; never synced |
+| `scan_candidate_tag_snapshot`, `scan_candidate_file_tag` | the tags read from a candidate's audio that place, name and seed it (no ISRCs, labels, copyright lines or store markers, §3.3), or for a file whose tags don't parse, why |
+| `scan_candidate_embedded_picture`, `scan_candidate_file_picture` | each distinct picture the tags of a candidate's audio embed, by the SHA-256 of its bytes, with its content type, its bytes and its place in the order each first appears; and each picture of each audio file's tag, at its place in the tag, with the type that tag gives it |
+| `import_picture_copy`, `import_embedded_picture_copy` | the copies of a candidate's pictures that this device made, one for each version of an image file (or each hash of an embedded picture) and each step, deleted with the candidate: when a scan stops finding it, when it is imported and when it is set aside; never synced |
 | `scan_skipped_file`, `scan_skipped_tags` | a broken folder's files as the scan read them, and what its tags call it; two of its files can show one name, so each is unique by its path |
 | `scan_sidecar`, `scan_sidecar_file` | files under a folder no release owns, each unique by its path |
 | `scan_cue_sheet`, `scan_cue_track`, `scan_cue_index`, `scan_sheet_audio_file` | parsed CUE sheets and the audio each `FILE` line resolved to |
@@ -6933,7 +6964,7 @@ Keyed by the candidate's content hash.
 | `import_candidate_medium` | the draft's mediums |
 | `import_candidate_track_role`, `import_candidate_release_role`, `import_candidate_work`, `import_candidate_work_credit`, `import_candidate_work_part`, `import_candidate_track_work` | the draft's roles and works, as values, each credit with its role, qualifiers and the name its catalog printed |
 | `import_candidate_sheet_place`, `import_candidate_sheet_reference` | the person's CUE decisions |
-| `import_candidate_cover`, `import_candidate_cover_copy` | the chosen cover, a catalog's with the bytes it served on the same row, so a catalog's cover is never stored without them and no other cover holds any; a cover that names a file or embedded artwork its scan did not store is a damaged row; for embedded artwork a row carries the source file's version and names the artwork by candidate and file, never its bytes |
+| `import_candidate_cover`, `import_candidate_cover_copy` | the chosen cover, a catalog's with the bytes it served on the same row, so a catalog's cover is never stored without them and no other cover holds any; a cover that names a file or an embedded picture its scan did not store is a damaged row; an embedded picture's row names it by its hash, never its bytes |
 | `import_candidate_album_pick` | the library album the person picked for it to join |
 | `import_candidate_draft_provenance` | where the draft was read from |
 | `import_candidate_release_link`, `import_candidate_release_link_partner`, `import_candidate_release_link_album` | the pressing or album the candidate is linked to |
@@ -7057,7 +7088,7 @@ Never synced (§4.3, §4.7).
 
 | Table | One row per |
 |---|---|
-| `cached_tiles` | folder in the tile cache's folder, keyed by its name (the SHA-256 of what names the picture's bytes: a release file's id, a cover's version, a catalog image's address, or an import picture's file and version): the picture's width and height upright, the format of its tiles (JPEG, or PNG for a picture with transparency), the folder's size in bytes, and its place in the order of the cache's cuts and of viewers opening it, which eviction removes the lowest of first |
+| `cached_tiles` | folder in the tile cache's folder, keyed by its name (the SHA-256 of what names the picture's bytes: a release file's id, an embedded picture's id, a cover's version, a catalog image's address, or an import picture's file and version or embedded hash): the picture's width and height upright, the format of its tiles (JPEG, or PNG for a picture with transparency), the folder's size in bytes, and its place in the order of the cache's cuts and of viewers opening it, which eviction removes the lowest of first |
 
 ---
 
@@ -7107,6 +7138,8 @@ transfer queues (A.9), so they never sync.
 | `release_sheet_bindings` | shared key: the sheet's file and the `FILE` line | store | | |
 | `release_sheet_places` | shared key: the sheet's file | store | | |
 | `covers` | shared key: the release | store | | `browse_file`, bound to 4 MiB, in `cover_browse`; `large_file`, bound to 16 MiB, in `cover_large`; `original_file`, trailing, in `cover_originals`: bae's own; each read on first use |
+| `release_embedded_pictures` | independent | store | | `original_file`, trailing, in `embedded_pictures`; `preview_file`, bound, in `release_previews`: bae's own; each read on first use |
+| `release_embedded_picture_files` | independent: its picture and audio file | store | | |
 | `release_file_previews` | shared key: the release file | store | | `file`, bound, in `release_previews`: bae's own; read on first use |
 | `artist_images` | shared key: the artist | store | | `file`, bound, in `artist_images`: bae's own; read on first use; shared by two merged artists |
 | `people` | shared key: the person's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |

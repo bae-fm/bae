@@ -26,6 +26,8 @@ const DIRECT_KEYS: &[&str] = &[
     "core.gallery.cover",
     "core.cover.label.separator",
     "core.cover.label.release_group",
+    // The count line under an embedded picture: the audio files that hold it.
+    "core.cover.embedded.files",
     // A credit's role with its qualifiers: the UI joins the qualifiers and
     // words the role through it.
     "core.credit.qualified",

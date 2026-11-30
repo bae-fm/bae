@@ -70,15 +70,14 @@ struct LinkDocument {
 struct CoverDocument {
     kind: String,
     file_id: Option<String>,
+    embedded_hash: Option<String>,
     url: Option<String>,
     source: Option<String>,
     copies: String,
     /// The chosen folder image's path in hex, size and modification time.
     local: (String, Option<i64>, Option<i64>),
-    embedded_source: Option<String>,
-    /// The size, modification time and path in hex of the file the snapshot
-    /// read the chosen artwork from.
-    embedded: (Option<i64>, Option<i64>, String),
+    /// Whether the candidate's snapshot holds the chosen embedded picture.
+    embedded_held: bool,
 }
 
 /// What one release's row holds past its placement.
@@ -211,14 +210,18 @@ fn candidate_columns(
     let cover = cover
         .map(|cover| {
             let (local_path, local_size, local_modified) = cover.local;
-            let (embedded_size, embedded_modified, embedded_path) = cover.embedded;
             let versions = CoverVersionColumns::new(
                 (stored_path(&local_path)?, local_size, local_modified),
-                cover.embedded_source,
-                (embedded_size, embedded_modified, stored_path(&embedded_path)?),
+                cover.embedded_held,
             );
-            let stored =
-                StoredCover::new(cover.kind, cover.file_id, cover.url, cover.source, cover.copies);
+            let stored = StoredCover::new(
+                cover.kind,
+                cover.file_id,
+                cover.embedded_hash,
+                cover.url,
+                cover.source,
+                cover.copies,
+            );
             Ok::<_, DbError>((stored, versions))
         })
         .transpose()?;

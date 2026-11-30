@@ -451,17 +451,17 @@ CREATE TABLE IF NOT EXISTS release_discogs_details (
 
 -- One cover per release; `id` is the release's id. A cover is a choice of
 -- one picture, and names it in exactly one of three columns: one of the
--- release's image files (`source_file`), the art embedded in one of the
--- release's audio files (`embedded_file`, the audio file's id), or the
--- catalog image the person picked, which the cover keeps as its own original
--- (`original_file`, in `cover_originals`). The viewer opens that picture. The
+-- release's image files (`source_file`), one of the release's embedded
+-- pictures (`embedded_picture`), or the catalog image the person picked,
+-- which the cover keeps as its own original (`original_file`, in
+-- `cover_originals`). The viewer opens that picture. The
 -- grids and the album panel draw two copies made from it, a browse copy at
 -- 768 pixels (`browse_file`) and a large copy at 1536 (`large_file`). A new
 -- cover replaces the row; each file is a coven file (`coven_files`).
 CREATE TABLE IF NOT EXISTS covers (
     id TEXT PRIMARY KEY,
     source_file TEXT,
-    embedded_file TEXT,
+    embedded_picture TEXT,
     original_file TEXT,
     browse_file TEXT NOT NULL,
     large_file TEXT NOT NULL,
@@ -469,11 +469,11 @@ CREATE TABLE IF NOT EXISTS covers (
     -- with transparency makes two PNGs and any other two JPEGs.
     content_type TEXT NOT NULL,
     CHECK (
-        (source_file IS NOT NULL) + (embedded_file IS NOT NULL) + (original_file IS NOT NULL) = 1
+        (source_file IS NOT NULL) + (embedded_picture IS NOT NULL) + (original_file IS NOT NULL) = 1
     ),
     FOREIGN KEY (id) REFERENCES releases (id) ON DELETE CASCADE,
     FOREIGN KEY (source_file) REFERENCES release_files (id) ON DELETE CASCADE,
-    FOREIGN KEY (embedded_file) REFERENCES release_files (id) ON DELETE CASCADE
+    FOREIGN KEY (embedded_picture) REFERENCES release_embedded_pictures (id) ON DELETE CASCADE
 ) STRICT;
 
 -- A cover's row by each of its files, which coven's pending records name.
@@ -481,7 +481,47 @@ CREATE INDEX IF NOT EXISTS idx_covers_browse_file ON covers (browse_file);
 CREATE INDEX IF NOT EXISTS idx_covers_large_file ON covers (large_file);
 CREATE INDEX IF NOT EXISTS idx_covers_original_file ON covers (original_file);
 CREATE INDEX IF NOT EXISTS idx_covers_source_file ON covers (source_file);
-CREATE INDEX IF NOT EXISTS idx_covers_embedded_file ON covers (embedded_file);
+CREATE INDEX IF NOT EXISTS idx_covers_embedded_picture ON covers (embedded_picture);
+
+-- Each distinct picture the tags of a release's audio files embed, once per
+-- set of identical bytes (`hash`, the SHA-256 of the picture's bytes), in the
+-- order the picker lists them: where it first appears in the files' play
+-- order, then each tag's order (`position`). `picture_type` is what the tag
+-- that first holds it says it shows, in the Cover Art Archive's words. The
+-- original is the picture's bytes, a coven file in `embedded_pictures` that
+-- only the viewer reads. The preview fits 384 pixels on its longer side: a
+-- coven file in `release_previews`, or the original's own coven file when the
+-- original already fits.
+CREATE TABLE IF NOT EXISTS release_embedded_pictures (
+    id TEXT PRIMARY KEY,
+    release_id TEXT NOT NULL,
+    hash TEXT NOT NULL CHECK (hash <> ''),
+    position INTEGER NOT NULL CHECK (position >= 0),
+    picture_type TEXT NOT NULL CHECK (picture_type IN ('front', 'back', 'booklet', 'medium', 'other')),
+    original_file TEXT NOT NULL,
+    original_content_type TEXT NOT NULL,
+    preview_file TEXT NOT NULL,
+    preview_content_type TEXT NOT NULL,
+    UNIQUE (release_id, hash),
+    UNIQUE (release_id, position),
+    FOREIGN KEY (release_id) REFERENCES releases (id) ON DELETE CASCADE
+) STRICT;
+
+-- A picture's row by each of its files, which coven's pending records name.
+CREATE INDEX IF NOT EXISTS idx_release_embedded_pictures_original ON release_embedded_pictures (original_file);
+CREATE INDEX IF NOT EXISTS idx_release_embedded_pictures_preview ON release_embedded_pictures (preview_file);
+
+-- The audio files of a release whose tags hold each embedded picture. Audio an
+-- import leaves out is no release file, so it has no row here.
+CREATE TABLE IF NOT EXISTS release_embedded_picture_files (
+    picture_id TEXT NOT NULL,
+    release_file_id TEXT NOT NULL,
+    PRIMARY KEY (picture_id, release_file_id),
+    FOREIGN KEY (picture_id) REFERENCES release_embedded_pictures (id) ON DELETE CASCADE,
+    FOREIGN KEY (release_file_id) REFERENCES release_files (id) ON DELETE CASCADE
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_release_embedded_picture_files_file ON release_embedded_picture_files (release_file_id);
 
 -- A small copy of each image file of a release (a scan, a booklet page,
 -- artwork), 384 pixels on its longer side, which the device that imports the

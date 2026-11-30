@@ -123,10 +123,16 @@ async fn library_of(kind: Kind, rows: u64) -> Library {
                 let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft;
                 let audio = candidate.files.audio().next().unwrap();
                 let relative_path = audio.relative_path.clone();
+                let picture =
+                    crate::file_tag_snapshot::EmbeddedPictureFact::test_jpeg(vec![1, 2, 3, 4]);
                 let snapshot = crate::file_tag_snapshot::FileTagSnapshot {
                     scan_generation: 1,
                     file_edit_revision: 0,
                     files: vec![crate::file_tag_snapshot::FileTagFact {
+                        pictures: vec![crate::file_tag_snapshot::FilePictureFact {
+                            hash: picture.hash.clone(),
+                            picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+                        }],
                         observation: crate::file_tag_snapshot::FileObservation {
                             relative_path: relative_path.clone(),
                             size: audio.version.size,
@@ -136,11 +142,7 @@ async fn library_of(kind: Kind, rows: u64) -> Library {
                             crate::file_tag_snapshot::FileTags::untagged(),
                         ),
                     }],
-                    embedded_cover: Some(crate::file_tag_snapshot::EmbeddedCoverFact {
-                        source_relative_path: relative_path.clone(),
-                        content_type: bae_util::content_type::ContentType::Jpeg,
-                        data: vec![1, 2, 3, 4],
-                    }),
+                    pictures: vec![picture.clone()],
                 };
                 tables
                     .apply_file_metadata(
@@ -148,7 +150,7 @@ async fn library_of(kind: Kind, rows: u64) -> Library {
                         &as_read(&tables, &hash).await,
                         &snapshot,
                         &draft,
-                        Some(&crate::cover_art::PreparedCover::Embedded(relative_path)),
+                        Some(&crate::cover_art::PreparedCover::Embedded(picture.hash.clone())),
                     )
                     .await
                     .unwrap();

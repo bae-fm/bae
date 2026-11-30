@@ -11,18 +11,34 @@ use bae_catalogs::remote_image::RemoteImageSet;
 use bae_store::WriteStatements as _;
 use bae_util::content_type::ContentType;
 
-/// One cover selection as its row states it: the kind, and whichever of the
-/// file it names or the address and catalog it names that kind carries.
-fn cover_columns(
-    cover: &CoverSelection,
-) -> (&'static str, Option<&str>, Option<&str>, Option<&str>) {
+/// What one cover selection names, as its row states it: the kind, and
+/// whichever of the folder file, the embedded picture or the address and
+/// catalog that kind carries.
+struct CoverColumns<'a> {
+    kind: &'static str,
+    file_id: Option<&'a str>,
+    embedded_hash: Option<&'a str>,
+    url: Option<&'a str>,
+    source: Option<&'a str>,
+}
+
+fn cover_columns(cover: &CoverSelection) -> CoverColumns<'_> {
+    let none = CoverColumns {
+        kind: "remote",
+        file_id: None,
+        embedded_hash: None,
+        url: None,
+        source: None,
+    };
     match cover {
-        CoverSelection::Local(file_id) => ("local", Some(file_id.as_str()), None, None),
-        CoverSelection::Embedded(source_file_id) => {
-            ("embedded", Some(source_file_id.as_str()), None, None)
+        CoverSelection::Local(file_id) => {
+            CoverColumns { kind: "local", file_id: Some(file_id.as_str()), ..none }
+        }
+        CoverSelection::Embedded(hash) => {
+            CoverColumns { kind: "embedded", embedded_hash: Some(hash.as_str()), ..none }
         }
         CoverSelection::Remote(image, source) => {
-            ("remote", None, Some(image.url.as_str()), Some(source.as_str()))
+            CoverColumns { url: Some(image.url.as_str()), source: Some(source.as_str()), ..none }
         }
     }
 }
@@ -39,16 +55,19 @@ coven::write!(
         content_hash: &'p str,
         kind: &'static str,
         file_id: Option<&'p str>,
+        embedded_hash: Option<&'p str>,
         url: Option<&'p str>,
         source: Option<&'p str>,
         content_type: Option<&'p str>,
         bytes: Option<&'p [u8]>,
     ),
     r#"
-    INSERT INTO import_candidate_cover (content_hash, kind, file_id, url, source, content_type, bytes)
-    VALUES (:content_hash, :kind, :file_id, :url, :source, :content_type, :bytes)
+    INSERT INTO import_candidate_cover
+        (content_hash, kind, file_id, embedded_hash, url, source, content_type, bytes)
+    VALUES (:content_hash, :kind, :file_id, :embedded_hash, :url, :source, :content_type, :bytes)
     ON CONFLICT (content_hash) DO UPDATE SET
-        kind = excluded.kind, file_id = excluded.file_id, url = excluded.url,
+        kind = excluded.kind, file_id = excluded.file_id,
+        embedded_hash = excluded.embedded_hash, url = excluded.url,
         source = excluded.source, content_type = excluded.content_type, bytes = excluded.bytes
 "#
 );
@@ -76,14 +95,16 @@ coven::write!(
         content_hash: &'p str,
         kind: &'p str,
         file_id: Option<&'p str>,
+        embedded_hash: Option<&'p str>,
         url: Option<&'p str>,
         source: Option<&'p str>,
         content_type: Option<&'p str>,
         bytes: Option<&'p [u8]>,
     ),
     r#"
-    INSERT INTO import_candidate_cover (content_hash, kind, file_id, url, source, content_type, bytes)
-    VALUES (:content_hash, :kind, :file_id, :url, :source, :content_type, :bytes)
+    INSERT INTO import_candidate_cover
+        (content_hash, kind, file_id, embedded_hash, url, source, content_type, bytes)
+    VALUES (:content_hash, :kind, :file_id, :embedded_hash, :url, :source, :content_type, :bytes)
 "#
 );
 
@@ -96,7 +117,7 @@ pub(super) fn save_cover(
     cover: &PreparedCover,
 ) -> Result<(), DbError> {
     let selection = cover.selection();
-    let (kind, file_id, url, source) = cover_columns(&selection);
+    let columns = cover_columns(&selection);
     let fetched = match cover {
         PreparedCover::Remote { fetched, .. } => {
             Some((fetched.content_type.as_str(), fetched.bytes.as_slice()))
@@ -108,10 +129,11 @@ pub(super) fn save_cover(
     sql.run(&DeleteCoverCopiesParams { content_hash })?;
     sql.run(&UpsertCoverParams {
         content_hash,
-        kind,
-        file_id,
-        url,
-        source,
+        kind: columns.kind,
+        file_id: columns.file_id,
+        embedded_hash: columns.embedded_hash,
+        url: columns.url,
+        source: columns.source,
         content_type: fetched.map(|(content_type, _)| content_type),
         bytes: fetched.map(|(_, bytes)| bytes),
     })?;
@@ -140,6 +162,7 @@ pub(super) fn delete_cover(sql: &WriteContext<'_>, content_hash: &str) -> Result
 pub(crate) struct StoredCover {
     kind: String,
     file_id: Option<String>,
+    embedded_hash: Option<String>,
     url: Option<String>,
     source: Option<String>,
     copies: String,
@@ -150,11 +173,12 @@ impl StoredCover {
     pub(crate) fn new(
         kind: String,
         file_id: Option<String>,
+        embedded_hash: Option<String>,
         url: Option<String>,
         source: Option<String>,
         copies: String,
     ) -> Self {
-        Self { kind, file_id, url, source, copies }
+        Self { kind, file_id, embedded_hash, url, source, copies }
     }
 }
 
@@ -170,9 +194,9 @@ impl StoredCover {
         };
         match self.kind.as_str() {
             "local" => Ok(CoverSelection::Local(self.file_id.ok_or_else(|| absent("file_id"))?)),
-            "embedded" => {
-                Ok(CoverSelection::Embedded(self.file_id.ok_or_else(|| absent("file_id"))?))
-            }
+            "embedded" => Ok(CoverSelection::Embedded(
+                self.embedded_hash.ok_or_else(|| absent("embedded_hash"))?,
+            )),
             "remote" => Ok(CoverSelection::Remote(
                 RemoteImageSet::stored(
                     self.url.ok_or_else(|| absent("url"))?,
@@ -200,7 +224,8 @@ coven::fragment!(
     },
     r#"
     SELECT cover.content_hash AS prepared_hash, cover.kind AS prepared_kind,
-        cover.file_id AS prepared_file_id, cover.url AS prepared_url,
+        cover.file_id AS prepared_file_id, cover.embedded_hash AS prepared_embedded_hash,
+        cover.url AS prepared_url,
         cover.source AS prepared_source,
         (SELECT json_group_array(json_object('url', copy.url, 'max_edge', copy.max_edge)
                     ORDER BY copy.max_edge)
@@ -220,6 +245,7 @@ impl ChosenCover {
         let ChosenCover {
             prepared_kind,
             prepared_file_id,
+            prepared_embedded_hash,
             prepared_url,
             prepared_source,
             prepared_copies,
@@ -230,6 +256,7 @@ impl ChosenCover {
         let selection = StoredCover::new(
             prepared_kind,
             prepared_file_id,
+            prepared_embedded_hash,
             prepared_url,
             prepared_source,
             prepared_copies,
@@ -237,7 +264,7 @@ impl ChosenCover {
         .selection()?;
         Ok(match selection {
             CoverSelection::Local(file_id) => PreparedCover::Local(file_id),
-            CoverSelection::Embedded(source_file_id) => PreparedCover::Embedded(source_file_id),
+            CoverSelection::Embedded(hash) => PreparedCover::Embedded(hash),
             CoverSelection::Remote(image, source) => {
                 // The table's CHECK keeps a remote row's bytes filled, so one
                 // without them is a row nothing here writes.
@@ -275,6 +302,7 @@ impl ImportTables {
                     content_hash: &content_hash,
                     kind: "local",
                     file_id: Some(&file_id),
+                    embedded_hash: None,
                     url: None,
                     source: None,
                     content_type: None,

@@ -68,12 +68,8 @@ impl BridgeCoverImageSource {
             Self::Local { file } => {
                 Ok(bae_import::ImportPicture::Folder { file: file.into_core()? })
             }
-            Self::Embedded { source, candidate_key, source_file_id } => {
-                Ok(bae_import::ImportPicture::Embedded {
-                    source: source.into_core()?,
-                    candidate: candidate_key.into(),
-                    source_file_id,
-                })
+            Self::Embedded { candidate_key, hash } => {
+                Ok(bae_import::ImportPicture::Embedded { candidate: candidate_key.into(), hash })
             }
             Self::Library { .. } | Self::ReleaseImage { .. } | Self::Remote { .. } => {
                 Err(BridgeError::internal(

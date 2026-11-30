@@ -284,27 +284,148 @@ async fn an_image_file_with_no_preview_fails_a_small_read_and_still_opens_whole(
     assert_eq!(viewer, b"scan bytes", "a size above the preview's reads the file");
 }
 
-/// A file whose reads fail keeps its read failure when the parser of its tags
-/// meets it, as a stored picture's does, and a file that is no audio is a
-/// storage error.
-#[test]
-fn a_failed_read_of_an_audio_files_tags_keeps_its_file_read_failure() {
-    struct Unreadable;
-    impl std::io::Read for Unreadable {
-        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
-            Err(std::io::Error::other(coven::FileReadError::NoStorage))
-        }
-    }
-    impl std::io::Seek for Unreadable {
-        fn seek(&mut self, _: std::io::SeekFrom) -> std::io::Result<u64> {
-            Ok(0)
-        }
-    }
+/// Write the embedded picture of `release_id` whose original is `original`,
+/// with the preview `preview` says.
+async fn embedded_picture(
+    manager: &LibraryManager,
+    release_id: &str,
+    original: &[u8],
+    preview: bae_records::NewEmbeddedPreview,
+) -> String {
+    let id = coven::IdSource::new_id(&coven::UuidIds).to_string();
+    manager
+        .records
+        .write_embedded_picture_for_test(bae_records::NewEmbeddedPicture {
+            id: id.clone(),
+            release_id: release_id.to_string(),
+            hash: bae_util::fs::hash_bytes(original),
+            position: 0,
+            picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+            original: original.to_vec(),
+            original_content_type: ContentType::Jpeg,
+            preview,
+            release_file_ids: Vec::new(),
+        })
+        .await
+        .unwrap();
+    id
+}
 
-    let error = tag_art_of(Unreadable, "a cover").unwrap_err();
-    assert!(matches!(error, LibraryError::FileRead { .. }), "{error:?}");
-    assert_eq!(error.category(), bae_diagnostics::UiErrorCategory::Config);
+async fn release_of(manager: &LibraryManager) -> DbRelease {
+    let album = create_test_album();
+    let release = create_test_release(&album.id);
+    manager.records.insert_album(&album).await.unwrap();
+    insert_release(manager, &release).await;
+    release
+}
 
-    let error = tag_art_of(std::io::Cursor::new(vec![0u8; 64]), "a cover").unwrap_err();
-    assert!(matches!(error, LibraryError::Storage(_)), "{error:?}");
+/// The viewer opens the original of the embedded picture a cover is made
+/// from, not a copy.
+#[tokio::test]
+async fn read_cover_picture_of_an_embedded_cover_returns_the_pictures_original() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+    let id = embedded_picture(
+        manager,
+        &release.id,
+        b"original picture",
+        bae_records::NewEmbeddedPreview::Original,
+    )
+    .await;
+    manager
+        .records
+        .write_cover(bae_records::NewCover {
+            picture: bae_records::NewCoverPicture::Embedded { picture_id: id },
+            ..bae_records::test_fixtures::test_cover(&release.id, b"copy")
+        })
+        .await
+        .unwrap();
+
+    let picture = manager.read_cover_picture(&release.id).await.unwrap();
+
+    assert_eq!(picture.as_deref(), Some(b"original picture".as_slice()));
+}
+
+/// A slot sized to the preview reads the preview, and a larger one the
+/// original.
+#[tokio::test]
+async fn read_gallery_bytes_of_an_embedded_picture_reads_the_preview_then_the_original() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+    let id = embedded_picture(
+        manager,
+        &release.id,
+        b"original picture",
+        bae_records::NewEmbeddedPreview::Made {
+            bytes: b"made preview".to_vec(),
+            content_type: ContentType::Jpeg,
+        },
+    )
+    .await;
+    let slot = bae_records::GallerySource::EmbeddedPicture { picture_id: id };
+
+    let small = manager.read_gallery_bytes(&release.id, &slot, 384).await.unwrap();
+    let large = manager.read_gallery_bytes(&release.id, &slot, 385).await.unwrap();
+
+    assert_eq!(small, b"made preview");
+    assert_eq!(large, b"original picture");
+}
+
+/// An original that fits the preview's size is its own preview.
+#[tokio::test]
+async fn an_embedded_original_that_fits_is_its_own_preview() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+    let id = embedded_picture(
+        manager,
+        &release.id,
+        b"small original",
+        bae_records::NewEmbeddedPreview::Original,
+    )
+    .await;
+    let slot = bae_records::GallerySource::EmbeddedPicture { picture_id: id.clone() };
+
+    let small = manager.read_gallery_bytes(&release.id, &slot, 384).await.unwrap();
+
+    assert_eq!(small, b"small original");
+    let files = manager.records.embedded_picture_files(&id).await.unwrap().unwrap();
+    assert_eq!(files.preview.id(), files.original.id(), "no second file is stored");
+}
+
+/// `change_cover` of an embedded picture reads its stored original and names
+/// the picture.
+#[tokio::test]
+async fn change_cover_of_an_embedded_picture_names_it() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release = release_of(manager).await;
+    let image = ::image::RgbImage::from_pixel(40, 30, ::image::Rgb([20, 160, 90]));
+    let mut original = std::io::Cursor::new(Vec::new());
+    ::image::DynamicImage::ImageRgb8(image)
+        .write_to(&mut original, ::image::ImageFormat::Jpeg)
+        .unwrap();
+    let original = original.into_inner();
+    let id = embedded_picture(
+        manager,
+        &release.id,
+        &original,
+        bae_records::NewEmbeddedPreview::Original,
+    )
+    .await;
+
+    manager
+        .change_cover(
+            &release.id,
+            CoverSelection::Embedded { hash: bae_util::fs::hash_bytes(&original) },
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        manager.records.cover_source_for_test(&release.id).await.unwrap(),
+        Some(bae_records::CoverSource::Embedded { picture_id: id })
+    );
 }

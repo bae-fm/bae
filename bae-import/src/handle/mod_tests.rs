@@ -722,12 +722,19 @@ impl crate::file_tag_reader::FileTagReader for CountingFileTagReader {
                 ..crate::file_tag_snapshot::FileTags::untagged()
             },
             delivery: crate::file_tag_snapshot::DeliveryTags::default(),
-            embedded_cover: if index == 0 {
+            pictures: if index == 0 {
                 self.embedded_cover
                     .clone()
-                    .map(|data| (data, bae_util::content_type::ContentType::Jpeg))
+                    .map(|data| {
+                        crate::file_tag_snapshot::TagPictureRead::test_jpeg(
+                            data,
+                            bae_catalogs::remote_image::CoverImageType::Front,
+                        )
+                    })
+                    .into_iter()
+                    .collect()
             } else {
-                None
+                Vec::new()
             },
         })
     }

@@ -38,6 +38,8 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "carved_tracks",
             "covers",
             "release_file_previews",
+            "release_embedded_pictures",
+            "release_embedded_picture_files",
             "artist_images",
         ])
     );
@@ -66,6 +68,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "artist_credits" => &["artist_id", "name_key"],
             "audio_segment_scrub_points" => &["audio_format_segment_id"],
             "carved_tracks" => &["track_id"],
+            "release_embedded_picture_files" => &["picture_id", "release_file_id"],
             // A track's medium is named with its release, so the key includes both.
             "release_mediums" => &["id", "release_id"],
             _ => &["id"],
@@ -85,6 +88,9 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
         let expected: &[(&str, &Binding, bool)] = match table.name() {
             "release_files" => &[("file", &Binding::Trailing, false)],
             "artist_images" | "release_file_previews" => &[("file", &bound, false)],
+            "release_embedded_pictures" => {
+                &[("preview_file", &bound, false), ("original_file", &Binding::Trailing, false)]
+            }
             "covers" => &[
                 ("browse_file", &browse_bound, false),
                 ("large_file", &large_bound, false),
@@ -111,6 +117,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             (COVER_LARGE_NAMESPACE, &Provenance::AppProvided, 1024 * 1024 * 1024),
             (COVER_ORIGINALS_NAMESPACE, &Provenance::AppProvided, 512 * 1024 * 1024),
             (RELEASE_PREVIEWS_NAMESPACE, &Provenance::AppProvided, 1024 * 1024 * 1024),
+            (EMBEDDED_PICTURES_NAMESPACE, &Provenance::AppProvided, 512 * 1024 * 1024),
             (ARTIST_IMAGES_NAMESPACE, &Provenance::AppProvided, 256 * 1024 * 1024),
         ]
     );

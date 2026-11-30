@@ -42,6 +42,7 @@ struct CoverPickerEmptyStateTests {
                         fetch: .notFetched,
                         remote: BridgeCoverSection(items: [], count: 0),
                         files: nil,
+                        embedded: nil,
                         total: 0,
                         focus: nil
                     )

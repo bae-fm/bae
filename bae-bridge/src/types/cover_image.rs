@@ -24,11 +24,10 @@ pub enum BridgeCoverImageSource {
     Local {
         file: BridgeFileVersion,
     },
-    /// Tag artwork at its source file's version; `picture` has its bytes.
+    /// A picture embedded in the tags of a candidate's audio, by its hash.
     Embedded {
-        source: BridgeFileVersion,
         candidate_key: Vec<u8>,
-        source_file_id: String,
+        hash: String,
     },
 }
 
@@ -49,7 +48,7 @@ pub struct BridgeFileVersion {
 pub enum BridgeCoverSelection {
     ReleaseImage { file_id: String },
     RemoteCover { selection: BridgeRemoteCoverSelection },
-    EmbeddedCover { source_file_id: String },
+    EmbeddedCover { hash: String },
 }
 
 /// A cover and the one image every slot showing it draws; the slot's size

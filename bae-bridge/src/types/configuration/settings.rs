@@ -586,8 +586,8 @@ impl BridgeCoverSelection {
                 selection.image.into_core(),
                 selection.source.into_core(),
             ),
-            BridgeCoverSelection::EmbeddedCover { source_file_id } => {
-                bae_import::CoverSelection::Embedded(source_file_id)
+            BridgeCoverSelection::EmbeddedCover { hash } => {
+                bae_import::CoverSelection::Embedded(hash)
             }
         }
     }

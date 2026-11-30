@@ -8,7 +8,7 @@ use crate::folder_scanner::FileVersion;
 
 // The part every picker's statement shares, over the caller's `items`: one
 // row for each cover it shows, with its section's rank (0 the saved cover, 1 a
-// catalog's, 2 an image file), its place in the section, its key's kind and
+// catalog's, 2 an image file, 3 an embedded picture), its place in the section, its key's kind and
 // value, whether it is the owner's own cover, and the cover as an
 // [`ItemJson`]. The one row lists them in the order the picker walks them:
 // each section's covers and count, the total, and the cover the picker focuses
@@ -34,6 +34,9 @@ coven::fragment!(
         remote_count: u32,
         files: String,
         files_count: u32,
+        shows_embedded: bool,
+        embedded: String,
+        embedded_count: u32,
         total: u32,
         focus: Option<String>
     },
@@ -57,6 +60,10 @@ coven::fragment!(
            COUNT(*) FILTER (WHERE w.rank = 1) AS remote_count,
            json_group_array(json(w.item) ORDER BY w.n) FILTER (WHERE w.rank = 2) AS files,
            COUNT(*) FILTER (WHERE w.rank = 2) AS files_count,
+           :filter IN ('all', 'release_files')
+               AND COUNT(*) FILTER (WHERE w.rank = 3) > 0 AS shows_embedded,
+           json_group_array(json(w.item) ORDER BY w.n) FILTER (WHERE w.rank = 3) AS embedded,
+           COUNT(*) FILTER (WHERE w.rank = 3) AS embedded_count,
            COUNT(w.n) AS total,
            CASE WHEN COUNT(w.n) > 0 THEN json_object(
                'item', json(MAX(CASE WHEN w.n = f.n THEN w.item END)),
@@ -84,6 +91,10 @@ pub(super) enum ItemJson {
     Remote { cover: RemoteCover },
     /// An image file of the library release.
     ReleaseFile { id: String, name: String },
+    /// An embedded picture of the library release.
+    ReleaseEmbedded { id: String, hash: String, picture_type: String, file_count: u32 },
+    /// An embedded picture of the candidate's audio.
+    CandidateEmbedded { hash: String, picture_type: String, file_count: u32 },
     /// An image of the candidate's folder, at the version the scan read.
     FolderFile {
         id: String,
@@ -124,6 +135,7 @@ impl CoverKey {
             Self::Saved => ("saved", None),
             Self::Remote(url) => ("remote", Some(url)),
             Self::File(id) => ("file", Some(id)),
+            Self::Embedded(hash) => ("embedded", Some(hash)),
         }
     }
 
@@ -132,17 +144,30 @@ impl CoverKey {
             ("saved", None) => Ok(Self::Saved),
             ("remote", Some(url)) => Ok(Self::Remote(url)),
             ("file", Some(id)) => Ok(Self::File(id)),
+            ("embedded", Some(hash)) => Ok(Self::Embedded(hash)),
             (kind, key) => Err(DbError::unreadable("a gallery cover's key", (kind, key))),
         }
     }
 }
 
 impl ItemJson {
-    /// The cover this item is in the picker of the library release
-    /// `release_id`, or of a candidate (`None`).
-    fn cover(self, release_id: Option<&str>) -> Result<GalleryCover, DbError> {
-        let release = |what: &str| {
-            release_id.ok_or_else(|| DbError::unreadable("a candidate's gallery cover", what))
+    /// The cover this item is in the picker of `owner`.
+    fn cover(self, owner: &CoverGalleryOwner) -> Result<GalleryCover, DbError> {
+        let release = |what: &str| match owner {
+            CoverGalleryOwner::Release(release_id) => Ok(release_id.as_str()),
+            CoverGalleryOwner::Candidate(_) => {
+                Err(DbError::unreadable("a candidate's gallery cover", what))
+            }
+        };
+        let candidate = |what: &str| match owner {
+            CoverGalleryOwner::Candidate(key) => Ok(key.clone()),
+            CoverGalleryOwner::Release(_) => {
+                Err(DbError::unreadable("a release's gallery cover", what))
+            }
+        };
+        let picture_type = |key: &str| {
+            bae_catalogs::remote_image::CoverImageType::from_key(key)
+                .ok_or_else(|| DbError::unreadable("an embedded picture's type", key))
         };
         let remote = |cover: RemoteCover| GalleryCover {
             key: CoverKey::Remote(cover.image.url.clone()),
@@ -173,6 +198,34 @@ impl ItemJson {
                     bae_records::GallerySource::ReleaseFile { file_id: id },
                 ),
             },
+            Self::ReleaseEmbedded { id, hash, picture_type: stored_type, file_count } => {
+                GalleryCover {
+                    key: CoverKey::Embedded(hash.clone()),
+                    label: GalleryLabel::Embedded {
+                        picture_type: picture_type(&stored_type)?,
+                        file_count,
+                        selection: CoverSelection::Embedded(hash),
+                    },
+                    image: release_image(
+                        release("release_embedded")?,
+                        bae_records::GallerySource::EmbeddedPicture { picture_id: id },
+                    ),
+                }
+            }
+            Self::CandidateEmbedded { hash, picture_type: stored_type, file_count } => {
+                GalleryCover {
+                    key: CoverKey::Embedded(hash.clone()),
+                    label: GalleryLabel::Embedded {
+                        picture_type: picture_type(&stored_type)?,
+                        file_count,
+                        selection: CoverSelection::Embedded(hash.clone()),
+                    },
+                    image: CoverImageSource::Import(crate::ImportPicture::Embedded {
+                        candidate: candidate("candidate_embedded")?,
+                        hash,
+                    }),
+                }
+            }
             Self::FolderFile { id, path, size, modified_at_ns } => GalleryCover {
                 key: CoverKey::File(id.clone()),
                 label: GalleryLabel::File {
@@ -192,28 +245,28 @@ fn release_image(release_id: &str, source: bae_records::GallerySource) -> CoverI
 }
 
 /// The covers in a JSON array of [`ItemJson`]s.
-fn covers(json: &str, release_id: Option<&str>) -> Result<Vec<GalleryCover>, DbError> {
+fn covers(json: &str, owner: &CoverGalleryOwner) -> Result<Vec<GalleryCover>, DbError> {
     let items: Vec<ItemJson> = serde_json::from_str(json)
         .map_err(|error| DbError::unreadable_json("a picker's covers", json, error))?;
-    items.into_iter().map(|item| item.cover(release_id)).collect()
+    items.into_iter().map(|item| item.cover(owner)).collect()
 }
 
 impl PickerWalk {
-    /// The gallery these columns hold, for the picker of the library release
-    /// `release_id`, or of a candidate (`None`), whose last fetch stored
-    /// `fetched` as its `linked` column.
+    /// The gallery these columns hold, for the picker of `owner`, whose last
+    /// fetch stored `fetched` as its `linked` column.
     pub(super) fn gallery(
         self,
         fetched: Option<bool>,
-        release_id: Option<&str>,
+        owner: &CoverGalleryOwner,
     ) -> Result<CoverGallery, DbError> {
         let section = |shows: bool, json: &str, count: u32| {
             shows
-                .then(|| Ok::<_, DbError>(CoverSection { items: covers(json, release_id)?, count }))
+                .then(|| Ok::<_, DbError>(CoverSection { items: covers(json, owner)?, count }))
                 .transpose()
         };
         let remote = section(self.shows_remote, &self.remote, self.remote_count)?;
         let files = section(self.shows_files, &self.files, self.files_count)?;
+        let embedded = section(self.shows_embedded, &self.embedded, self.embedded_count)?;
         let current = self
             .saved
             .map(|json| {
@@ -221,7 +274,7 @@ impl PickerWalk {
                     .map_err(|error| {
                         DbError::unreadable_json("a picker's saved cover", &json, error)
                     })?
-                    .cover(release_id)
+                    .cover(owner)
             })
             .transpose()?;
         let focus = self
@@ -231,7 +284,7 @@ impl PickerWalk {
                     DbError::unreadable_json("a picker's focused cover", &json, error)
                 })?;
                 Ok::<_, DbError>(GalleryFocus {
-                    cover: focus.item.cover(release_id)?,
+                    cover: focus.item.cover(owner)?,
                     position: focus.position,
                     neighbors: focus
                         .neighbors
@@ -250,6 +303,7 @@ impl PickerWalk {
             fetch: CoverFetch::of_column(fetched),
             remote,
             files,
+            embedded,
             total: self.total,
             focus,
         })

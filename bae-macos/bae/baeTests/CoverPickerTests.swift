@@ -93,6 +93,7 @@ struct CoverPickerTests {
                 items: files,
                 count: UInt32(files.count)
             ),
+            embedded: nil,
             total: UInt32(files.count),
             focus: nil
         )

@@ -202,7 +202,7 @@ impl Records {
         else {
             return Ok(None);
         };
-        let source = CoverSource::of_columns(row.source_file, row.embedded_file);
+        let source = CoverSource::of_columns(row.source_file, row.embedded_picture);
         let file = row.file;
         let file = file.ok_or_else(|| DbError::unreadable("a cover's file", &source))?;
         Ok(Some(CoverPicture { source, file: self.store.file_ref(file).await? }))
@@ -270,6 +270,60 @@ impl Records {
         };
         let file = row.file;
         Ok(Some(self.store.file_ref(file).await?))
+    }
+
+    /// Write one embedded picture of a release, as the import writes it with
+    /// the release: its files staged and its rows written in one write.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn write_embedded_picture_for_test(
+        &self,
+        picture: NewEmbeddedPicture,
+    ) -> Result<(), DbError> {
+        self.store
+            .write_staged(
+                {
+                    let picture = picture.clone();
+                    move |w| Ok(stage_embedded_picture(w, &picture))
+                },
+                move |sql, staged| {
+                    insert_embedded_picture_rows(&sql, &picture, &staged)?;
+                    Ok(())
+                },
+            )
+            .await
+    }
+
+    /// The coven files of the embedded picture `picture_id`'s original and
+    /// its preview, as this device reads them now; `None` when there is no
+    /// such picture. A preview that is the original's own is the same file.
+    pub async fn embedded_picture_files(
+        &self,
+        picture_id: &str,
+    ) -> Result<Option<EmbeddedPictureFileRefs>, DbError> {
+        let statement = EmbeddedPictureFilesParams { picture: picture_id.to_string() };
+        let Some(row) =
+            self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?
+        else {
+            return Ok(None);
+        };
+        Ok(Some(EmbeddedPictureFileRefs {
+            original: self.store.file_ref(row.original_file).await?,
+            preview: self.store.file_ref(row.preview_file).await?,
+        }))
+    }
+
+    /// The id of the release's embedded picture whose bytes hash to `hash`;
+    /// `None` when the release has none.
+    pub async fn embedded_picture_id(
+        &self,
+        release_id: &str,
+        hash: &str,
+    ) -> Result<Option<String>, DbError> {
+        let statement =
+            EmbeddedPictureOfHashParams { release: release_id.to_string(), hash: hash.to_string() };
+        let row =
+            self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
+        Ok(row.map(|row| row.id))
     }
 
     /// The version of one release's cover, or `None` when it has no cover.
@@ -373,11 +427,12 @@ coven::read!(
 
 // Each cover's version, by the release it is the cover of: the version of its
 // browse copy. `source_file` is the release file the cover is made from, NULL
-// for a cover made from no file of the release.
+// for a cover made from no file of the release, and `embedded_picture` the
+// embedded picture it is made from, NULL for a cover made from none.
 coven::fragment!(
     CoverVersion { version: Option<String> },
     r#"
-    SELECT cover.id, cover.source_file,
+    SELECT cover.id, cover.source_file, cover.embedded_picture,
            (SELECT stored.version
             FROM @bae_store::file_version::StoredFileVersion AS stored
             WHERE stored.file = cover.browse_file) AS version
@@ -391,6 +446,21 @@ impl CoverVersion {
         self.version
     }
 }
+
+// Each embedded picture of each release, with the number of the release's
+// audio files whose tags hold it.
+coven::fragment!(
+    EmbeddedPictureEntry { picture_file_count: u32 },
+    r#"
+    SELECT picture.id AS picture_id, picture.release_id AS picture_release,
+           picture.hash AS picture_hash, picture.position AS picture_position,
+           picture.picture_type AS picture_type,
+           (SELECT COUNT(*)
+            FROM release_embedded_picture_files AS held
+            WHERE held.picture_id = picture.id) AS picture_file_count
+    FROM release_embedded_pictures AS picture
+"#
+);
 
 // Each artist image's version, by the artist it is the image of.
 coven::fragment!(
@@ -438,11 +508,11 @@ coven::read!(
 coven::read!(
     writer CoverPictureOfRelease(release: String) { file: Option<coven::FileId> },
     r#"
-    SELECT cover.source_file, cover.embedded_file,
-           COALESCE(image.file, audio.file, cover.original_file) AS file
+    SELECT cover.source_file, cover.embedded_picture,
+           COALESCE(image.file, picture.original_file, cover.original_file) AS file
     FROM covers AS cover
     LEFT JOIN release_files AS image ON image.id = cover.source_file
-    LEFT JOIN release_files AS audio ON audio.id = cover.embedded_file
+    LEFT JOIN release_embedded_pictures AS picture ON picture.id = cover.embedded_picture
     WHERE cover.id = :release
 "#
 );
@@ -468,6 +538,31 @@ coven::read!(
     SELECT preview.file
     FROM release_file_previews AS preview
     WHERE preview.id = :file
+"#
+);
+
+// The coven files of the embedded picture `picture`'s original and preview;
+// no row when there is no such picture.
+coven::read!(
+    writer EmbeddedPictureFiles(picture: String) {
+        original_file: coven::FileId,
+        preview_file: coven::FileId
+    },
+    r#"
+    SELECT picture.original_file, picture.preview_file
+    FROM release_embedded_pictures AS picture
+    WHERE picture.id = :picture
+"#
+);
+
+// The id of the embedded picture of the release `release` that holds the
+// bytes `hash` names; no row when it has none.
+coven::read!(
+    writer EmbeddedPictureOfHash(release: String, hash: String) { id: String },
+    r#"
+    SELECT picture.id
+    FROM release_embedded_pictures AS picture
+    WHERE picture.release_id = :release AND picture.hash = :hash
 "#
 );
 
@@ -534,3 +629,12 @@ impl Records {
 // Each coven file this device knows.
 #[cfg(test)]
 coven::read!(writer CovenFileIds, "SELECT stored.id FROM coven_files AS stored");
+
+/// The coven files of one embedded picture.
+#[derive(Debug, Clone)]
+pub struct EmbeddedPictureFileRefs {
+    pub original: coven::FileRef,
+    /// The picture's preview, which is the original's own file when the
+    /// original fits the preview's size.
+    pub preview: coven::FileRef,
+}

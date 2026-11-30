@@ -2,10 +2,9 @@
 //! label or store wrote there, and its embedded artwork, with the legacy
 //! ID3 text encodings decoded as the file wrote them.
 
-use super::file_tag_snapshot::{DeliveryTags, FileTags};
+use super::file_tag_snapshot::{DeliveryTags, FileTags, TagPictureRead};
 use super::track_numbers::TrackNumbers;
 use bae_catalogs::StoreMarker;
-use bae_util::content_type::ContentType;
 use coven::LeasePlace;
 use lofty::config::ParseOptions;
 use lofty::file::{AudioFile, FileType};
@@ -21,7 +20,9 @@ use std::path::Path;
 pub(crate) struct FileTagRead {
     pub tags: FileTags,
     pub delivery: DeliveryTags,
-    pub embedded_cover: Option<(Vec<u8>, ContentType)>,
+    /// The pictures its tag embeds in a format a cover can be made from, in
+    /// the tag's order.
+    pub pictures: Vec<TagPictureRead>,
 }
 
 pub(crate) trait FileTagReader: Send + Sync {
@@ -66,7 +67,7 @@ impl FileTagReader for LoftyFileTagReader {
             return Ok(FileTagRead {
                 tags: FileTags::untagged(),
                 delivery: DeliveryTags { store, ..DeliveryTags::default() },
-                embedded_cover: None,
+                pictures: Vec::new(),
             });
         };
         let legacy = match tag.tag_type() {
@@ -112,7 +113,10 @@ impl FileTagReader for LoftyFileTagReader {
                 copyrights: values(legacy.copyrights, ItemKey::CopyrightMessage),
                 store,
             },
-            embedded_cover: bae_audio::tag_art::tag_art(tag),
+            pictures: bae_audio::tag_art::tag_pictures(tag)
+                .into_iter()
+                .map(TagPictureRead::of)
+                .collect(),
         })
     }
 }

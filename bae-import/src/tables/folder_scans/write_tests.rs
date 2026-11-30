@@ -3,7 +3,7 @@
 /// version the scan read, so a rescan that finds the same file reads no copy
 /// again, and one that finds a replaced file asks for a copy of its new
 /// version beside the old. They go with the candidate's row.
-const KEPT_ACROSS_REWRITE: [&str; 1] = ["import_picture_copy"];
+const KEPT_ACROSS_REWRITE: [&str; 2] = ["import_picture_copy", "import_embedded_picture_copy"];
 
 /// An entry written again clears every table that hangs off its row, except
 /// the ones that are kept on purpose: the tables naming `scan_candidate` in a

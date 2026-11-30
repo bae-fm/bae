@@ -21,7 +21,9 @@ use crate::save::SaveService;
 use crate::sync::S3ConfigData;
 use bae_diagnostics::{Diagnostics, SyncOperation, TelemetryEvent};
 use bae_records::GallerySource;
-use bae_records::{CoverCopy, DbFile, DbRelease, ImageRef, LibraryImageType, NewReleasePreview};
+use bae_records::{
+    CoverCopy, DbFile, DbRelease, ImageRef, LibraryImageType, NewEmbeddedPreview, NewReleasePreview,
+};
 #[cfg(desktop)]
 use bae_records::{DbAlbum, DbArtist, DbTrack};
 #[cfg(desktop)]
@@ -858,6 +860,8 @@ pub enum CoverSelection {
     ReleaseImage { file_id: String },
     /// Download from a remote URL.
     RemoteCover { url: String },
+    /// Use one of the release's embedded pictures, by the hash of its bytes.
+    Embedded { hash: String },
 }
 
 /// Persistence and queries for albums, tracks, and files: import state

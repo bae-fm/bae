@@ -43,7 +43,7 @@ coven::fragment!(
            storage.*,
            cover.*,
            picture.source_file AS cover_source_file,
-           picture.embedded_file AS cover_embedded_file,
+           picture.embedded_picture AS cover_embedded_picture,
            (SELECT numbered.number FROM release_number_in_album AS numbered
             WHERE numbered.release_id = rel.id) AS release_number
     FROM releases AS rel
@@ -67,7 +67,7 @@ impl ReleaseDetail {
             .ok_or_else(|| DbError::unreadable("a release's number in its album", &release.id))?;
         let cover = self.cover.and_then(|cover| cover.version).map(|version| DbReleaseCover {
             version,
-            source: CoverSource::of_columns(self.cover_source_file, self.cover_embedded_file),
+            source: CoverSource::of_columns(self.cover_source_file, self.cover_embedded_picture),
         });
         let upload = self.storage.upload()?;
         let elsewhere = elsewhere_of_json(self.storage.elsewhere())?;

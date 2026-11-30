@@ -1,6 +1,8 @@
 //! A candidate's file-tag snapshot as stored, replaced and dropped.
 
-use crate::file_tag_snapshot::{EmbeddedCoverFact, FileObservation, FileTagFact, FileTagSnapshot};
+use crate::file_tag_snapshot::{
+    EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot,
+};
 use crate::folder_scanner::{
     CandidateFile, CategorizedFiles, FileRole, FolderCandidate, InvalidCandidate, ReleaseFileScope,
     ScanItem, ScannedFile,
@@ -54,12 +56,30 @@ pub(crate) async fn scanned_tagged_candidate(
     (candidate, generation)
 }
 
+/// The two pictures of [`tag_snapshot`]: a PNG front picture both files embed,
+/// and a JPEG back picture only the second does.
+pub(crate) fn snapshot_pictures() -> (EmbeddedPictureFact, EmbeddedPictureFact) {
+    let front = EmbeddedPictureFact {
+        hash: bae_util::fs::hash_bytes(&[1, 2, 3, 4]),
+        content_type: ContentType::Png,
+        data: vec![1, 2, 3, 4],
+    };
+    (front, EmbeddedPictureFact::test_jpeg(vec![5, 6, 7]))
+}
+
 pub(crate) fn tag_snapshot(generation: u64, revision: u64) -> FileTagSnapshot {
+    use bae_catalogs::remote_image::CoverImageType;
+    let (front, back) = snapshot_pictures();
+    let picture = |picture: &EmbeddedPictureFact, picture_type| FilePictureFact {
+        hash: picture.hash.clone(),
+        picture_type,
+    };
     FileTagSnapshot {
         scan_generation: generation,
         file_edit_revision: revision,
         files: vec![
             FileTagFact {
+                pictures: vec![picture(&front, CoverImageType::Front)],
                 observation: FileObservation {
                     relative_path: "01.flac".to_string(),
                     size: 1_000,
@@ -81,6 +101,10 @@ pub(crate) fn tag_snapshot(generation: u64, revision: u64) -> FileTagSnapshot {
                 ),
             },
             FileTagFact {
+                pictures: vec![
+                    picture(&back, CoverImageType::Back),
+                    picture(&front, CoverImageType::Other),
+                ],
                 observation: FileObservation {
                     relative_path: "02.flac".to_string(),
                     size: 2_000,
@@ -99,11 +123,7 @@ pub(crate) fn tag_snapshot(generation: u64, revision: u64) -> FileTagSnapshot {
                 ),
             },
         ],
-        embedded_cover: Some(EmbeddedCoverFact {
-            source_relative_path: "01.flac".to_string(),
-            content_type: ContentType::Png,
-            data: vec![1, 2, 3, 4],
-        }),
+        pictures: vec![front.clone(), back.clone()],
     }
 }
 
@@ -148,7 +168,7 @@ async fn file_tag_snapshot_round_trips_with_current_candidate_stamp() {
 }
 
 #[tokio::test]
-async fn replacement_removes_every_prior_file_and_embedded_cover() {
+async fn replacement_removes_every_prior_file_and_embedded_picture() {
     let (db, _tmp, root) = watched_root().await;
     let tables = crate::tables::ImportTables::new(db.clone());
     let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
@@ -163,6 +183,7 @@ async fn replacement_removes_every_prior_file_and_embedded_cover() {
         file_edit_revision: 0,
         files: vec![
             FileTagFact {
+                pictures: Vec::new(),
                 observation: FileObservation {
                     relative_path: "01.flac".to_string(),
                     size: 1_000,
@@ -181,6 +202,7 @@ async fn replacement_removes_every_prior_file_and_embedded_cover() {
                 ),
             },
             FileTagFact {
+                pictures: Vec::new(),
                 observation: FileObservation {
                     relative_path: "02.flac".to_string(),
                     size: 2_000,
@@ -199,7 +221,7 @@ async fn replacement_removes_every_prior_file_and_embedded_cover() {
                 ),
             },
         ],
-        embedded_cover: None,
+        pictures: Vec::new(),
     };
     assert!(tables.replace_candidate_file_tag_snapshot(&root, &key, &replacement).await.unwrap());
 

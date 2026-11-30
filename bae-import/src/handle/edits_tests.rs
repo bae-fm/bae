@@ -596,7 +596,7 @@ async fn a_cover_the_scan_did_not_store_is_refused() {
         ),
         (
             crate::CoverSelection::Embedded("01 Track.flac".to_string()),
-            crate::CoverRefusal::NoTagArtwork { source_file_id: "01 Track.flac".to_string() },
+            crate::CoverRefusal::NoTagArtwork { hash: "01 Track.flac".to_string() },
         ),
     ] {
         let error = handle.set_candidate_cover(&key, cover.clone()).await.expect_err("refused");

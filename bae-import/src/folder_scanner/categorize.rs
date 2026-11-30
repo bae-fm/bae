@@ -287,16 +287,6 @@ pub(super) fn categorize_files_from_tree(
     proposed
         .sort_by(|a, b| bae_util::natural_order::compare(&a.0.relative_path, &b.0.relative_path));
     lay_audio_in_play_order(&mut proposed, &tagged, parts);
-    // Of the pictures the tracks' tags embed, the release's draft takes the
-    // first in this order.
-    reads.keep_first_cover(
-        &proposed
-            .iter()
-            .filter(|(_, role)| *role == ProposedRole::Audio)
-            .map(|(file, _)| file)
-            .collect::<Vec<_>>(),
-    );
-
     // Parse every CUE exactly once. A sheet that will not parse is not a sheet;
     // it stays a document, and the folder imports without it.
     let mut sheets: HashMap<usize, crate::cue_sheet::CueSheet> = HashMap::new();

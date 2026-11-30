@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS import_candidate_cover (
     content_hash TEXT PRIMARY KEY,
     kind         TEXT NOT NULL CHECK (kind IN ('local', 'remote', 'embedded')),
     file_id      TEXT,
+    -- The SHA-256 of the embedded picture an 'embedded' cover names.
+    embedded_hash TEXT,
     url          TEXT,
     source       TEXT CHECK (source IS NULL OR source IN ('musicbrainz', 'discogs')),
     content_type TEXT,
@@ -12,7 +14,8 @@ CREATE TABLE IF NOT EXISTS import_candidate_cover (
     -- before it need not load the image.
     bytes        BLOB,
     FOREIGN KEY (content_hash) REFERENCES import_candidate_state (content_hash) ON DELETE CASCADE,
-    CHECK ((kind IN ('local', 'embedded')) = (file_id IS NOT NULL)),
+    CHECK ((kind = 'local') = (file_id IS NOT NULL)),
+    CHECK ((kind = 'embedded') = (embedded_hash IS NOT NULL)),
     -- Each on its own: a folder's or a tag's cover holds none of them, and a
     -- catalog's holds every one.
     CHECK ((kind = 'remote') = (url IS NOT NULL)),

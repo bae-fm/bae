@@ -125,7 +125,7 @@ extension ShotScene {
                         )
                     }
                     return try BoardArtwork.data(named: "Low Tide Hours")
-                case .releaseFile(let id):
+                case .releaseFile(let id), .embeddedPicture(let id):
                     return try BoardArtwork.data(named: id)
                 }
             },

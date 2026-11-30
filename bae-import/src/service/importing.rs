@@ -192,19 +192,23 @@ impl ImportService {
         }
         let release_link = preparation.link;
 
-        let file_tag_snapshot = expectation.file_tag_snapshot.as_ref();
-        if let Some(snapshot) = file_tag_snapshot {
-            if !snapshot.files.iter().map(|fact| &fact.observation).eq(audio_observations.iter()) {
-                return Err(crate::ImportError::FileTags {
-                    detail: format!(
-                        "{candidate_key}'s audio changed after its file tags were read"
-                    ),
-                }
-                .into());
+        let file_tag_snapshot = &expectation.file_tag_snapshot;
+        if !file_tag_snapshot
+            .files
+            .iter()
+            .map(|fact| &fact.observation)
+            .eq(audio_observations.iter())
+        {
+            return Err(crate::ImportError::FileTags {
+                detail: format!("{candidate_key}'s audio changed after its file tags were read"),
             }
+            .into());
         }
-        let cover =
-            ImportCover::selected(preparation.metadata.cover, file_tag_snapshot, &candidate_key)?;
+        let cover = ImportCover::selected(
+            preparation.metadata.cover,
+            Some(file_tag_snapshot),
+            &candidate_key,
+        )?;
 
         let records = match &release_link {
             // Boxed: the worker thread's stack holds this future whole.
@@ -584,6 +588,18 @@ impl ImportService {
         db_release.album_loudness_lufs = loudness.album_loudness_lufs;
         db_release.album_peak_linear = loudness.album_peak_linear;
 
+        // Every distinct picture the candidate's audio embeds is written with
+        // the release, and the cover may name one of them.
+        let embedded_pictures = self
+            .embedded_pictures(
+                &committed.expectation.file_tag_snapshot,
+                candidate_key,
+                discovered_files,
+                &file_ids,
+                &db_release.id,
+            )
+            .await?;
+
         // Finalize writes the cover's copies and row in one coven batch.
         let cover_winner = match cover {
             Some(cover) => Some(
@@ -591,7 +607,7 @@ impl ImportService {
                     .made(
                         &self.pictures,
                         discovered_files,
-                        left_out_audio,
+                        &embedded_pictures,
                         &file_ids,
                         &db_release.id,
                         &self.diagnostics,
@@ -656,6 +672,7 @@ impl ImportService {
                 prepared_files,
                 cover_winner.as_ref(),
                 &previews,
+                &embedded_pictures,
                 artist_images,
             )
             .await?;
@@ -701,6 +718,7 @@ impl ImportService {
         files: Vec<PreparedImportFile>,
         cover: Option<&bae_records::NewCover>,
         previews: &[bae_records::NewReleasePreview],
+        embedded_pictures: &[bae_records::NewEmbeddedPicture],
         artist_images: &[DiscogsArtistImage],
     ) -> Result<String, crate::ImportError> {
         let pictures = self.staged_artist_pictures(&rows.artists, artist_images).await?;
@@ -717,6 +735,7 @@ impl ImportService {
                 files,
                 cover,
                 previews,
+                embedded_pictures,
                 crate::tables::NewArtistImages {
                     expected_new_artists: &pictures.expected_new_artists,
                     images: &images,

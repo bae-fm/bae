@@ -38,24 +38,12 @@ coven::fragment!(
 "#
 );
 
-// Which file each release's file-tag snapshot read its embedded cover from.
+// The embedded pictures each release's file-tag snapshot holds, by hash.
 coven::fragment!(
-    ListedSnapshot,
+    ListedEmbeddedPicture,
     r#"
-    SELECT snapshot.watched_folder_path AS snapshot_root,
-        snapshot.candidate_path AS snapshot_candidate,
-        snapshot.embedded_cover_source_relative_path AS snapshot_cover_source
-    FROM scan_candidate_tag_snapshot AS snapshot
-"#
-);
-
-// The reading each release's file-tag snapshot took of each file.
-coven::fragment!(
-    ListedTagReading,
-    r#"
-    SELECT tags.watched_folder_path AS tags_root, tags.candidate_path AS tags_candidate,
-        tags.relative_path AS tags_file, tags.file_size AS tags_size,
-        tags.modified_at_ns AS tags_modified
-    FROM scan_candidate_file_tag AS tags
+    SELECT picture.watched_folder_path AS picture_root,
+        picture.candidate_path AS picture_candidate, picture.hash AS picture_hash
+    FROM scan_candidate_embedded_picture AS picture
 "#
 );

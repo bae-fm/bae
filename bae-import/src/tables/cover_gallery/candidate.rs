@@ -40,8 +40,8 @@ coven::read!(
 // covers show only while the candidate's link is the link this device fetched
 // them for; before such a fetch, the covers its draft's pressing offered show,
 // while its state is the one its scanned files hold. Folder images show under
-// all or the release's files. The candidate's own cover is the one its draft
-// chose.
+// all or the release's files, and so do its embedded pictures. The candidate's
+// own cover is the one its draft chose.
 coven::read!(
     writer CandidateGallery(
         key: crate::CandidateKey,
@@ -72,7 +72,7 @@ coven::read!(
     ),
     chosen (kind, key) AS (
         SELECT CASE own.cover_kind WHEN 'local' THEN 'file' ELSE own.cover_kind END,
-               COALESCE(own.cover_file_id, own.cover_url)
+               COALESCE(own.cover_file_id, own.cover_embedded_hash, own.cover_url)
         FROM own
         JOIN scanned ON scanned.content_hash = own.cover_hash
     ),
@@ -103,6 +103,14 @@ coven::read!(
                            'modified_at_ns', file.modified_at_ns)
         FROM @crate::tables::folder_scans::row_fragments::ShowableArtwork AS file WHERE file.candidate_key = :key
         AND :filter IN ('all', 'release_files')
+        UNION ALL
+        SELECT 3, picture.entry_position, 'embedded', picture.entry_hash,
+               json_object('kind', 'candidate_embedded', 'hash', picture.entry_hash,
+                           'picture_type', picture.entry_picture_type,
+                           'file_count', picture.entry_file_count)
+        FROM @crate::tables::folder_scans::row_fragments::CandidateEmbeddedPictureEntries
+            AS picture
+        WHERE picture.candidate_key = :key AND :filter IN ('all', 'release_files')
     )
     SELECT (SELECT fetched_covers.linked FROM fetched_covers) AS fetched, walk.*
     FROM @crate::tables::cover_gallery::walk::PickerWalk(

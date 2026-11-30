@@ -42,7 +42,7 @@ async fn superseded_preparation_leaves_snapshot_facts_and_cover_unchanged() {
         panic!("the reading's first file states its tags");
     };
     tags.title = Some("Stale title".into());
-    replacement.embedded_cover.as_mut().unwrap().data = vec![9, 8, 7];
+    replacement.pictures[0].data = vec![9, 8, 7];
     let result = tables
         .save_candidate_preparation(
             stale,
@@ -172,7 +172,7 @@ async fn a_save_of_a_tag_reading_outside_its_audio_is_a_bug() {
         prep.metadata_revision += 1;
         let mut invalid = original.clone();
         if invalid_cover {
-            invalid.embedded_cover.as_mut().unwrap().source_relative_path = "unread.flac".into();
+            invalid.files[0].pictures[0].hash = "unheld".into();
         } else {
             invalid.files.pop();
         }

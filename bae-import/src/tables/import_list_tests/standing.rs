@@ -319,6 +319,7 @@ pub(crate) async fn commit_import(
     let import_id = format!("import of {content_hash}");
     tables.claim_candidate_import(&key, &import_id, None).await.unwrap();
     let read = as_read(&tables, &content_hash).await;
+    let reading = crate::tables::import_state::tests::stored_reading(db, &key).await;
     let mediums = [bae_records::DbReleaseMedium::new_test(&release.id)];
     tables
         .finalize_import_atomic(
@@ -332,7 +333,7 @@ pub(crate) async fn commit_import(
                 },
                 expectation: crate::service::ImportExpectation {
                     candidate: read,
-                    file_tag_snapshot: None,
+                    file_tag_snapshot: reading,
                 },
                 import_id,
             },
@@ -342,6 +343,7 @@ pub(crate) async fn commit_import(
             crate::tables::ImportRows { mediums: &mediums, records, ..Default::default() },
             files,
             None,
+            &[],
             &[],
             crate::tables::NewArtistImages::default(),
         )

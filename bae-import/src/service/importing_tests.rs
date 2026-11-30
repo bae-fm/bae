@@ -663,7 +663,7 @@ async fn an_import_commits_after_a_pass_finds_its_folder_unchanged() {
                     file_edit_revision: candidate.file_edit_revision,
                     metadata_revision: revision,
                 },
-                file_tag_snapshot: Some(queued),
+                file_tag_snapshot: queued,
             },
             ImportDestination::ThisDevice,
         )

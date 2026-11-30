@@ -165,6 +165,7 @@ fn names(section: &CoverSection) -> Vec<String> {
         .iter()
         .map(|item| match &item.label {
             GalleryLabel::File { name, .. } => name.clone(),
+            GalleryLabel::Embedded { picture_type, .. } => picture_type.key().to_string(),
             GalleryLabel::Remote { .. } => match &item.image {
                 CoverImageSource::Remote { image } => image.url.clone(),
                 other => panic!("a remote cover draws from {other:?}"),
@@ -449,4 +450,170 @@ async fn a_cover_made_from_an_image_file_shows_once_as_that_file() {
     assert_eq!(gallery.total, 5);
     assert_eq!(names(files(&gallery)), ["art 2.png", "Back.jpg"]);
     assert_eq!(focus_of(&gallery).0, file_key("file-back"));
+}
+
+/// Write the embedded picture `hash` of the release, held by the audio files
+/// `holders`, at `position` in the picker.
+async fn embedded(
+    db: &Store,
+    hash: &str,
+    position: u32,
+    picture_type: bae_catalogs::remote_image::CoverImageType,
+    holders: &[&str],
+) -> String {
+    let id = bae_util::test_ids::test_uuid(hash);
+    bae_records::test_fixtures::test_records(db)
+        .write_embedded_picture_for_test(bae_records::NewEmbeddedPicture {
+            id: id.clone(),
+            release_id: RELEASE_ID.to_string(),
+            hash: hash.to_string(),
+            position,
+            picture_type,
+            original: hash.as_bytes().to_vec(),
+            original_content_type: ContentType::Jpeg,
+            preview: bae_records::NewEmbeddedPreview::Original,
+            release_file_ids: holders
+                .iter()
+                .map(|name| bae_util::test_ids::test_uuid(name))
+                .collect(),
+        })
+        .await
+        .unwrap();
+    id
+}
+
+fn embedded_section(gallery: &CoverGallery) -> &CoverSection {
+    gallery.embedded.as_ref().expect("the filter shows the embedded pictures")
+}
+
+/// What each entry of the embedded section says: its key, type and number of
+/// files.
+fn embedded_entries(
+    section: &CoverSection,
+) -> Vec<(CoverKey, bae_catalogs::remote_image::CoverImageType, u32)> {
+    section
+        .items
+        .iter()
+        .map(|item| match &item.label {
+            GalleryLabel::Embedded { picture_type, file_count, .. } => {
+                (item.key.clone(), *picture_type, *file_count)
+            }
+            other => panic!("an embedded entry is labelled {other:?}"),
+        })
+        .collect()
+}
+
+/// A release with two embedded pictures lists them after its image files, in
+/// the order they were stored, under all and under the release's files, and
+/// not under a catalog; each entry counts the files that hold it.
+#[tokio::test(flavor = "multi_thread")]
+async fn embedded_pictures_are_listed_under_all_and_the_release_files_only() {
+    use bae_catalogs::remote_image::CoverImageType;
+    let (tables, db, _temp, _files) = seeded().await;
+    // Stored out of order, listed by position.
+    embedded(&db, "back-hash", 1, CoverImageType::Back, &["file-art"]).await;
+    embedded(&db, "front-hash", 0, CoverImageType::Front, &["file-back", "file-art"]).await;
+    let expected = vec![
+        (CoverKey::Embedded("front-hash".to_string()), CoverImageType::Front, 2),
+        (CoverKey::Embedded("back-hash".to_string()), CoverImageType::Back, 1),
+    ];
+
+    let all = read(&tables, CoverFilter::All).await;
+    assert_eq!(embedded_entries(embedded_section(&all)), expected);
+    assert_eq!(embedded_section(&all).count, 2);
+    assert_eq!(all.total, 8);
+    let files_only = read(&tables, CoverFilter::ReleaseFiles).await;
+    assert_eq!(embedded_entries(embedded_section(&files_only)), expected);
+    let catalog = read(&tables, CoverFilter::Catalog(Catalog::Discogs)).await;
+    assert!(catalog.embedded.is_none());
+    let seeded_only = {
+        let (tables, _db, _temp, _files) = seeded().await;
+        read(&tables, CoverFilter::All).await
+    };
+    assert!(seeded_only.embedded.is_none(), "a release with no embedded pictures has no section");
+}
+
+/// A cover made from an embedded picture is that picture's entry: the saved
+/// entry does not show, and the picker focuses the picture.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_made_from_an_embedded_picture_shows_once_as_that_picture() {
+    use bae_catalogs::remote_image::CoverImageType;
+    let (tables, db, _temp, _files) = seeded().await;
+    embedded(&db, "front-hash", 0, CoverImageType::Front, &["file-back"]).await;
+    let back = embedded(&db, "back-hash", 1, CoverImageType::Back, &[]).await;
+    bae_records::test_fixtures::test_records(&db)
+        .write_cover(bae_records::NewCover {
+            picture: bae_records::NewCoverPicture::Embedded { picture_id: back },
+            ..bae_records::test_fixtures::test_cover(RELEASE_ID, b"copy")
+        })
+        .await
+        .unwrap();
+
+    let gallery = read_focused(&tables, CoverFilter::All, None).await;
+
+    assert!(gallery.current.is_none(), "no second entry for the picture");
+    assert_eq!(gallery.total, 7);
+    assert_eq!(
+        embedded_entries(embedded_section(&gallery)),
+        [
+            (CoverKey::Embedded("front-hash".to_string()), CoverImageType::Front, 1),
+            (CoverKey::Embedded("back-hash".to_string()), CoverImageType::Back, 0),
+        ],
+        "a picture only audio the import left out holds counts no files"
+    );
+    assert_eq!(focus_of(&gallery).0, CoverKey::Embedded("back-hash".to_string()));
+}
+
+/// A candidate's picker lists the pictures its tags embed, counting the audio
+/// files that hold each, and focuses the one its draft chose.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_candidates_picker_lists_its_embedded_pictures_and_focuses_its_chosen_one() {
+    use crate::tables::folder_scans::tag_snapshot::tests::{
+        scanned_tagged_candidate, snapshot_pictures, tag_snapshot,
+    };
+    use bae_catalogs::remote_image::CoverImageType;
+    let (db, _tmp, root) = crate::tables::tests::watched_root().await;
+    let tables = ImportTables::new(db.clone());
+    let (candidate, generation) = scanned_tagged_candidate(&db, &root).await;
+    let key = crate::CandidateKey::folder(&candidate.path);
+    let snapshot = tag_snapshot(generation, 0);
+    let hash = candidate.files.content_hash();
+    let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft;
+    let (front, back) = snapshot_pictures();
+    tables
+        .apply_file_metadata(
+            &key,
+            &crate::CandidateAsRead {
+                content_hash: hash,
+                file_edit_revision: 0,
+                metadata_revision: 0,
+            },
+            &snapshot,
+            &draft,
+            Some(&crate::cover_art::PreparedCover::Embedded(back.hash.clone())),
+        )
+        .await
+        .unwrap();
+    let asked = CoverGalleryRequest {
+        owner: CoverGalleryOwner::Candidate(key.clone()),
+        filter: CoverFilter::All,
+        focus: None,
+    };
+    let mut live = tables.subscribe_cover_gallery(Some(asked.clone()));
+
+    let gallery = gallery_until(&mut live, &asked, |_| true).await;
+
+    assert_eq!(
+        embedded_entries(embedded_section(&gallery)),
+        [
+            (CoverKey::Embedded(front.hash.clone()), CoverImageType::Front, 2),
+            (CoverKey::Embedded(back.hash.clone()), CoverImageType::Back, 1),
+        ]
+    );
+    assert_eq!(focus_of(&gallery).0, CoverKey::Embedded(back.hash.clone()));
+    assert!(matches!(
+        &gallery.embedded.as_ref().unwrap().items[1].image,
+        CoverImageSource::Import(crate::ImportPicture::Embedded { candidate, hash })
+            if *candidate == key && *hash == back.hash
+    ));
 }

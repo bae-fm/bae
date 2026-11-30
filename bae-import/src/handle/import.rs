@@ -211,14 +211,9 @@ impl ImportServiceHandle {
                         "{candidate_key} has no complete preparation for its current files"
                     ),
                 })?;
-        let metadata_provenance = preparation.metadata.provenance.clone();
-        let needs_file_tag_snapshot =
-            matches!(metadata_provenance, Some(crate::MetadataProvenance::FileMetadata))
-                || matches!(
-                    preparation.metadata.cover,
-                    Some(crate::cover_art::PreparedCover::Embedded(_))
-                );
-        let file_tag_snapshot = if needs_file_tag_snapshot {
+        // Every import writes the pictures the audio's tags embed, so every
+        // import needs the reading its scan stored.
+        let file_tag_snapshot = {
             let Some(stored) =
                 self.services.tables.load_candidate_file_tag_snapshot(candidate_key).await?
             else {
@@ -254,9 +249,7 @@ impl ImportServiceHandle {
                     ),
                 });
             }
-            Some(snapshot)
-        } else {
-            None
+            snapshot
         };
         let import_id = self.services.ids.new_id().to_string();
         let expectation = crate::service::ImportExpectation {
@@ -459,22 +452,15 @@ impl ImportServiceHandle {
                 detail: "test import has no candidate state".into(),
             })?
             .metadata_revision;
-        let file_tag_snapshot = if command.read_file_tags
-            || matches!(command.selected_cover, Some(crate::CoverSelection::Embedded(_)))
-        {
-            let snapshot = self
-                .services
-                .tables
-                .load_candidate_file_tag_snapshot(&command.candidate_key)
-                .await?
-                .and_then(|stored| stored.snapshot)
-                .ok_or_else(|| crate::ImportError::FileTags {
-                    detail: "test import has no prepared file-tag snapshot".into(),
-                })?;
-            Some(snapshot)
-        } else {
-            None
-        };
+        let file_tag_snapshot = self
+            .services
+            .tables
+            .load_candidate_file_tag_snapshot(&command.candidate_key)
+            .await?
+            .and_then(|stored| stored.snapshot)
+            .ok_or_else(|| crate::ImportError::FileTags {
+                detail: "test import has no prepared file-tag snapshot".into(),
+            })?;
         let expectation = crate::service::ImportExpectation {
             candidate: crate::CandidateAsRead {
                 content_hash,

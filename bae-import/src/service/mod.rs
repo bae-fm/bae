@@ -27,6 +27,7 @@ mod cover_image;
 mod file_identity;
 mod format_prep;
 pub use format_prep::{build_audio_formats, BuiltAudioFormats, CueImageOpener};
+mod embedded_pictures;
 mod importing;
 mod progress;
 mod reconcile;
@@ -133,7 +134,7 @@ pub(super) struct CommittedCandidate {
 #[derive(Debug, Clone)]
 pub(crate) struct ImportExpectation {
     pub(crate) candidate: crate::CandidateAsRead,
-    pub(crate) file_tag_snapshot: Option<crate::file_tag_snapshot::FileTagSnapshot>,
+    pub(crate) file_tag_snapshot: crate::file_tag_snapshot::FileTagSnapshot,
 }
 
 impl ImportExpectation {
@@ -161,14 +162,12 @@ impl ImportExpectation {
         {
             return Err(CandidateMoved::MetadataChanged(candidate_key.clone()));
         }
-        if let Some(snapshot) = &self.file_tag_snapshot {
-            if !current
-                .file_tag_snapshot
-                .as_ref()
-                .is_some_and(|current| current.same_reading(snapshot))
-            {
-                return Err(CandidateMoved::FileTagsChanged(candidate_key.clone()));
-            }
+        if !current
+            .file_tag_snapshot
+            .as_ref()
+            .is_some_and(|current| current.same_reading(&self.file_tag_snapshot))
+        {
+            return Err(CandidateMoved::FileTagsChanged(candidate_key.clone()));
         }
         Ok(())
     }

@@ -82,9 +82,7 @@ impl BridgeCoverSelection {
                     source: BridgeCatalog::from_core(source),
                 },
             },
-            bae_import::CoverSelection::Embedded(source_file_id) => {
-                Self::EmbeddedCover { source_file_id }
-            }
+            bae_import::CoverSelection::Embedded(hash) => Self::EmbeddedCover { hash },
         }
     }
 }
@@ -105,14 +103,9 @@ impl BridgeCoverImageSource {
                 Self::Local { file: BridgeFileVersion::from_core(file) }
             }
             bae_import::CoverImageSource::Import(bae_import::ImportPicture::Embedded {
-                source,
                 candidate,
-                source_file_id,
-            }) => Self::Embedded {
-                source: BridgeFileVersion::from_core(source),
-                candidate_key: candidate.into(),
-                source_file_id,
-            },
+                hash,
+            }) => Self::Embedded { candidate_key: candidate.into(), hash },
         }
     }
 }

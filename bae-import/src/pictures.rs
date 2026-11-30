@@ -22,8 +22,8 @@ use crate::{CoverRefusal, ImportError, ImportPicture};
 pub enum PictureError {
     /// The file is no image of a candidate the import list holds: it left the
     /// list or its folder after the screen asked, or was never one of them.
-    #[error("{} is not an image of a candidate in the import list", .0.display())]
-    NotInImport(std::path::PathBuf),
+    #[error("{0} is not an image of a candidate in the import list")]
+    NotInImport(String),
     /// The file is not the version the scan read: the person changed it
     /// since, and a copy of it would be kept under the old version.
     #[error("{} changed after its import candidate was scanned", .0.display())]
@@ -126,7 +126,7 @@ impl ImportPictures {
             .tables
             .picture_owner(&source, None)
             .await?
-            .ok_or_else(|| picture_error(PictureError::NotInImport(source.version().path.clone())))?
+            .ok_or_else(|| picture_error(PictureError::NotInImport(source.identity())))?
             .owner;
         match source_origin(services, &source).await.map_err(picture_error)? {
             Origin::Art(art) => Ok(Box::new(Cursor::new(art))),
@@ -172,7 +172,7 @@ impl Seek for FileOrigin {
 enum Origin {
     /// The image file, at the version the scan read.
     File(FileVersion),
-    /// The art the candidate's tag snapshot stored.
+    /// The picture the candidate's tag snapshot stored.
     Art(Vec<u8>),
 }
 
@@ -191,7 +191,7 @@ async fn make(
         .tables
         .picture_owner(&source, Some(step))
         .await?
-        .ok_or_else(|| PictureError::NotInImport(source.version().path.clone()))?;
+        .ok_or_else(|| PictureError::NotInImport(source.identity()))?;
     if let Some(kept) = picture.kept {
         return Ok(kept);
     }
@@ -221,14 +221,13 @@ async fn source_origin(
     source: &ImportPicture,
 ) -> Result<Origin, PictureError> {
     Ok(match source {
-        ImportPicture::Embedded { candidate, source_file_id, .. } => Origin::Art(
+        ImportPicture::Embedded { candidate, hash } => Origin::Art(
             services
                 .tables
-                .load_embedded_cover_bytes(candidate, source_file_id)
+                .load_embedded_picture(candidate, hash)
                 .await?
-                .ok_or_else(|| CoverRefusal::NoTagArtwork {
-                    source_file_id: source_file_id.clone(),
-                })?,
+                .ok_or_else(|| CoverRefusal::NoTagArtwork { hash: hash.clone() })?
+                .data,
         ),
         ImportPicture::Folder { file } => Origin::File(file.clone()),
     })

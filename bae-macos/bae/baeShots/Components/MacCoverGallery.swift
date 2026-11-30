@@ -47,7 +47,8 @@ extension ShotScene {
             fetchReleaseImageBytes: { _, source, _ in
                 switch source {
                 case .cover: try BoardArtwork.data(named: cover)
-                case .releaseFile(let id): try BoardArtwork.data(named: id)
+                case .releaseFile(let id), .embeddedPicture(let id):
+                    try BoardArtwork.data(named: id)
                 }
             },
             fetchRemoteImage: { image, _ in

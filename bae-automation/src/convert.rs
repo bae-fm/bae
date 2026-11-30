@@ -729,6 +729,7 @@ mirror_enum! {
     variants: {
         Cover(image: (AutomationImageRef)),
         ReleaseFile { file_id },
+        EmbeddedPicture { picture_id },
     },
 }
 

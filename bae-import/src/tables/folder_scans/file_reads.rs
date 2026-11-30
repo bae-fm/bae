@@ -174,7 +174,7 @@ pub(crate) enum ScanItemReadings {
     Unchanged,
     /// The tag reading stored for the item's candidate, when it reads the
     /// same files: none for an item with no tracks or no such reading. Its
-    /// picture is loaded only when the file it came from is unchanged.
+    /// pictures are loaded only for the files that are unchanged.
     Stored(Option<StoredTagReading>),
 }
 

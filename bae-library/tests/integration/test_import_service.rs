@@ -189,9 +189,19 @@ fn solid_jpeg((w, h): (u32, u32)) -> Vec<u8> {
     buf.into_inner()
 }
 
+/// The width and height of the back picture the tagged files embed beside
+/// their front cover.
+const EMBEDDED_BACK_DIMS: (u32, u32) = (32, 24);
+
+/// A real, decodable JPEG the tagged files embed as their back cover.
+fn embedded_back_jpeg() -> Vec<u8> {
+    solid_jpeg(EMBEDDED_BACK_DIMS)
+}
+
 /// Like `generate_tagged_album_files`, but also embeds a real JPEG cover
-/// (`embedded_cover_jpeg`) as the front cover in every file — a tagged rip
-/// whose only artwork is embedded in the audio.
+/// (`embedded_cover_jpeg`) as the front cover in every file, after a back
+/// cover (`embedded_back_jpeg`) — a tagged rip whose only artwork is embedded
+/// in the audio.
 fn generate_tagged_album_files_with_embedded_cover(
     folder: &bae_util::test_files::TestFolder,
     dir: &Path,
@@ -216,6 +226,12 @@ fn generate_tagged_album_files_with_embedded_cover(
         tag.set_album(album_title.to_string());
         tag.insert_text(ItemKey::AlbumArtist, album_artist.to_string());
         tag.set_track(t.track_number);
+        tag.push_picture(
+            Picture::unchecked(embedded_back_jpeg())
+                .pic_type(PictureType::CoverBack)
+                .mime_type(MimeType::Jpeg)
+                .build(),
+        );
         tag.push_picture(
             Picture::unchecked(embedded_cover_jpeg())
                 .pic_type(PictureType::CoverFront)

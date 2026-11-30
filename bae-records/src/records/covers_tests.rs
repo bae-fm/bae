@@ -8,6 +8,7 @@ use bae_util::content_type::ContentType;
 
 const IMAGE_FILE: &str = "5b0e2f47-83a1-4d63-9f4e-0c7d6a1b2e93";
 const AUDIO_FILE: &str = "9c41d2aa-0f6e-4b1d-8e2a-37f5c0b8d614";
+const PICTURE: &str = "2f7d4e10-6b3a-4c58-a9d1-5e8b0c3f7a46";
 
 async fn library() -> (bae_store::Store, bae_util::test_files::TestFolder) {
     let (db, folder) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
@@ -16,6 +17,20 @@ async fn library() -> (bae_store::Store, bae_util::test_files::TestFolder) {
     insert_file(&db, &folder, (IMAGE_FILE, RELEASE_A, "scans/front.jpg", 10)).await;
     insert_file(&db, &folder, (AUDIO_FILE, RELEASE_A, "01.flac", 20)).await;
     (db, folder)
+}
+
+fn embedded_picture(id: &str, hash: &str, position: u32) -> NewEmbeddedPicture {
+    NewEmbeddedPicture {
+        id: id.to_string(),
+        release_id: RELEASE_A.to_string(),
+        hash: hash.to_string(),
+        position,
+        picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+        original: b"original picture".to_vec(),
+        original_content_type: ContentType::Jpeg,
+        preview: NewEmbeddedPreview::Original,
+        release_file_ids: vec![AUDIO_FILE.to_string()],
+    }
 }
 
 fn cover(picture: NewCoverPicture, browse: &str, large: &str) -> NewCover {
@@ -62,13 +77,14 @@ async fn a_cover_made_from_a_release_file_names_it_and_keeps_no_original() {
 }
 
 #[tokio::test]
-async fn a_cover_made_from_embedded_art_names_its_audio_file_and_keeps_no_original() {
+async fn a_cover_made_from_an_embedded_picture_names_it_and_keeps_no_original() {
     let (db, _folder) = library().await;
     let records = crate::test_fixtures::test_records(&db);
+    records.write_embedded_picture_for_test(embedded_picture(PICTURE, "hash-a", 0)).await.unwrap();
 
     records
         .write_cover(cover(
-            NewCoverPicture::Embedded { file_id: AUDIO_FILE.to_string() },
+            NewCoverPicture::Embedded { picture_id: PICTURE.to_string() },
             "browse",
             "large",
         ))
@@ -76,11 +92,55 @@ async fn a_cover_made_from_embedded_art_names_its_audio_file_and_keeps_no_origin
         .unwrap();
 
     let row = records.cover_source_for_test(RELEASE_A).await.unwrap().expect("the cover row");
-    assert_eq!(row, CoverSource::Embedded { file_id: AUDIO_FILE.to_string() });
+    assert_eq!(row, CoverSource::Embedded { picture_id: PICTURE.to_string() });
     assert!(records.cover_original_file_for_test(RELEASE_A).await.unwrap().is_none());
     let browse =
         records.cover_copy(RELEASE_A, CoverCopy::Browse).await.unwrap().map(|copy| copy.file);
     assert_eq!(read(&db, browse).await.unwrap(), b"browse");
+    let picture = records.cover_picture(RELEASE_A).await.unwrap().expect("the cover's picture");
+    assert_eq!(read(&db, Some(picture.file)).await.unwrap(), b"original picture");
+}
+
+#[tokio::test]
+async fn deleting_the_release_deletes_its_embedded_pictures_and_their_files() {
+    let (db, _folder) = library().await;
+    let records = crate::test_fixtures::test_records(&db);
+    records.write_embedded_picture_for_test(embedded_picture(PICTURE, "hash-a", 0)).await.unwrap();
+    records
+        .write_cover(cover(
+            NewCoverPicture::Embedded { picture_id: PICTURE.to_string() },
+            "browse",
+            "large",
+        ))
+        .await
+        .unwrap();
+    assert!(records.embedded_picture_files(PICTURE).await.unwrap().is_some());
+
+    crate::test_fixtures::delete_release(&records, RELEASE_A).await;
+
+    assert!(records.embedded_picture_files(PICTURE).await.unwrap().is_none());
+    assert!(records.cover_source_for_test(RELEASE_A).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn a_release_holds_one_embedded_picture_for_each_set_of_bytes() {
+    let (db, _folder) = library().await;
+    let records = crate::test_fixtures::test_records(&db);
+    records.write_embedded_picture_for_test(embedded_picture(PICTURE, "hash-a", 0)).await.unwrap();
+
+    let again = records
+        .write_embedded_picture_for_test(embedded_picture(
+            "7a1c9e52-3d84-4f06-b2a7-91c5d0e8f3b4",
+            "hash-a",
+            1,
+        ))
+        .await;
+
+    assert!(again.is_err());
+    assert_eq!(
+        records.embedded_picture_id(RELEASE_A, "hash-a").await.unwrap().as_deref(),
+        Some(PICTURE)
+    );
 }
 
 #[tokio::test]

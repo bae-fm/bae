@@ -228,7 +228,14 @@ coven::fragment!(
         'track_artists', tags.track_artists, 'album_title', tags.album_title,
         'album_artists', tags.album_artists, 'compilation', tags.compilation,
         'years', tags.years, 'track_number', tags.track_number,
-        'disc_number', tags.disc_number) ORDER BY files.position) AS tag_files
+        'disc_number', tags.disc_number, 'pictures', json((
+            SELECT json_group_array(json_object('hash', picture.hash,
+                'picture_type', picture.picture_type) ORDER BY picture.place)
+            FROM scan_candidate_file_picture AS picture
+            WHERE picture.watched_folder_path = tags.watched_folder_path
+                AND picture.candidate_path = tags.candidate_path
+                AND picture.relative_path = tags.relative_path))
+        ) ORDER BY files.position) AS tag_files
     FROM scan_candidate_file_tag AS tags
     JOIN scan_candidate_file AS files
         ON files.watched_folder_path = tags.watched_folder_path
@@ -241,37 +248,41 @@ coven::fragment!(
 
 // The file-tag snapshot stored for each candidate in `wanted`, under the
 // watched folder storing the candidate's key, each row carrying its `at`. The
-// picture's bytes come with a row whose `found` is NULL, and otherwise only
-// when the file the picture came from is, as it was read, one of `found`: a
-// JSON array of files by relative path, size and modification time.
+// bytes of the pictures its files embed come with a row whose `found` is NULL,
+// and otherwise only for those some file holds that is, as it was read, one of
+// `found`: a JSON array of files by relative path, size and modification time.
+// Each picture is a JSON object with its bytes in hex.
 coven::fragment!(
     TagSnapshot with wanted(at INTEGER, candidate_key BLOB, found TEXT) {
         snapshot_at: i64,
         scan_generation: i64,
         tag_file_edit_revision: i64,
-        cover_source_relative_path: Option<String>,
-        cover_content_type: Option<String>,
-        has_cover_data: bool,
-        cover_data: Option<Vec<u8>>
+        tag_pictures: String
     },
     r#"
     SELECT wanted.at AS snapshot_at,
         snapshot.scan_generation,
         snapshot.file_edit_revision AS tag_file_edit_revision,
-        snapshot.embedded_cover_source_relative_path AS cover_source_relative_path,
-        snapshot.embedded_cover_content_type AS cover_content_type,
-        snapshot.embedded_cover_data IS NOT NULL AS has_cover_data,
-        CASE WHEN wanted.found IS NULL OR EXISTS (
-            SELECT 1
-            FROM scan_candidate_file_tag AS source
-            JOIN json_each(wanted.found) AS found
-                ON found.value ->> 'relative_path' = source.relative_path
-                AND found.value ->> 'size' = source.file_size
-                AND found.value ->> 'modified_at_ns' = source.modified_at_ns
-            WHERE source.watched_folder_path = snapshot.watched_folder_path
-                AND source.candidate_path = snapshot.candidate_path
-                AND source.relative_path = snapshot.embedded_cover_source_relative_path
-        ) THEN snapshot.embedded_cover_data END AS cover_data,
+        (SELECT json_group_array(json_object('hash', picture.hash,
+                    'content_type', picture.content_type, 'data', hex(picture.data))
+                ORDER BY picture.position)
+         FROM scan_candidate_embedded_picture AS picture
+         WHERE picture.watched_folder_path = snapshot.watched_folder_path
+           AND picture.candidate_path = snapshot.candidate_path
+           AND (wanted.found IS NULL OR EXISTS (
+                SELECT 1
+                FROM scan_candidate_file_picture AS held
+                JOIN scan_candidate_file_tag AS source
+                  ON source.watched_folder_path = held.watched_folder_path
+                 AND source.candidate_path = held.candidate_path
+                 AND source.relative_path = held.relative_path
+                JOIN json_each(wanted.found) AS found
+                  ON found.value ->> 'relative_path' = source.relative_path
+                 AND found.value ->> 'size' = source.file_size
+                 AND found.value ->> 'modified_at_ns' = source.modified_at_ns
+                WHERE held.watched_folder_path = picture.watched_folder_path
+                  AND held.candidate_path = picture.candidate_path
+                  AND held.hash = picture.hash))) AS tag_pictures,
         @crate::tables::folder_scans::fragments::SnapshotFileTags(parent: snapshot)
             AS file_tags
     FROM wanted

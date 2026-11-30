@@ -92,6 +92,13 @@ struct MacCoverGallery: View {
                                 count: files.count
                             )
                         }
+                        if let embedded = content.embedded {
+                            section(
+                                "Embedded",
+                                items: embedded.items,
+                                count: embedded.count
+                            )
+                        }
                     }
                     .padding(ThemeSpace.section)
                 }

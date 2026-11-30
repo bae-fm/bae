@@ -209,25 +209,31 @@ CREATE TABLE IF NOT EXISTS scan_candidate_file (
 CREATE INDEX IF NOT EXISTS idx_scan_candidate_file_absolute
     ON scan_candidate_file (absolute_path);
 
--- What a candidate's files were probed at, and the cover its tags carried.
+-- What a candidate's files were probed at.
 CREATE TABLE IF NOT EXISTS scan_candidate_tag_snapshot (
-    watched_folder_path                 BLOB NOT NULL,
-    candidate_path                      BLOB NOT NULL,
-    scan_generation                     INTEGER NOT NULL CHECK (scan_generation >= 0),
-    file_edit_revision                  INTEGER NOT NULL CHECK (file_edit_revision >= 0),
-    embedded_cover_source_relative_path TEXT,
-    embedded_cover_content_type         TEXT,
-    embedded_cover_data                 BLOB,
+    watched_folder_path BLOB NOT NULL,
+    candidate_path      BLOB NOT NULL,
+    scan_generation     INTEGER NOT NULL CHECK (scan_generation >= 0),
+    file_edit_revision  INTEGER NOT NULL CHECK (file_edit_revision >= 0),
     PRIMARY KEY (watched_folder_path, candidate_path),
     FOREIGN KEY (watched_folder_path, candidate_path)
-        REFERENCES scan_candidate (watched_folder_path, path) ON DELETE CASCADE,
-    CHECK (
-        (embedded_cover_source_relative_path IS NULL
-            AND embedded_cover_content_type IS NULL AND embedded_cover_data IS NULL)
-        OR
-        (embedded_cover_source_relative_path IS NOT NULL
-            AND embedded_cover_content_type IS NOT NULL AND embedded_cover_data IS NOT NULL)
-    )
+        REFERENCES scan_candidate (watched_folder_path, path) ON DELETE CASCADE
+) STRICT;
+
+-- Each distinct picture the tags of a candidate's audio embed, named by the
+-- SHA-256 of its bytes, in the order each first appears in the files' play
+-- order and then each tag's order.
+CREATE TABLE IF NOT EXISTS scan_candidate_embedded_picture (
+    watched_folder_path BLOB NOT NULL,
+    candidate_path      BLOB NOT NULL,
+    hash                TEXT NOT NULL CHECK (hash <> ''),
+    position            INTEGER NOT NULL CHECK (position >= 0),
+    content_type        TEXT NOT NULL CHECK (content_type <> ''),
+    data                BLOB NOT NULL,
+    PRIMARY KEY (watched_folder_path, candidate_path, hash),
+    UNIQUE (watched_folder_path, candidate_path, position),
+    FOREIGN KEY (watched_folder_path, candidate_path)
+        REFERENCES scan_candidate_tag_snapshot (watched_folder_path, candidate_path) ON DELETE CASCADE
 ) STRICT;
 
 -- The tags each audio file of a candidate carried when it was probed: what
@@ -271,6 +277,22 @@ CREATE TABLE IF NOT EXISTS scan_candidate_file_tag (
         REFERENCES scan_candidate_tag_snapshot (watched_folder_path, candidate_path) ON DELETE CASCADE,
     FOREIGN KEY (watched_folder_path, candidate_path, relative_path)
         REFERENCES scan_candidate_file (watched_folder_path, candidate_path, relative_path) ON DELETE CASCADE
+) STRICT;
+
+-- Each picture of each audio file's tag, at its place in the tag.
+CREATE TABLE IF NOT EXISTS scan_candidate_file_picture (
+    watched_folder_path BLOB NOT NULL,
+    candidate_path      BLOB NOT NULL,
+    relative_path       TEXT NOT NULL,
+    place               INTEGER NOT NULL CHECK (place >= 0),
+    hash                TEXT NOT NULL,
+    -- What the tag says the picture shows, in the Cover Art Archive's words.
+    picture_type        TEXT NOT NULL CHECK (picture_type IN ('front', 'back', 'booklet', 'medium', 'other')),
+    PRIMARY KEY (watched_folder_path, candidate_path, relative_path, place),
+    FOREIGN KEY (watched_folder_path, candidate_path, relative_path)
+        REFERENCES scan_candidate_file_tag (watched_folder_path, candidate_path, relative_path) ON DELETE CASCADE,
+    FOREIGN KEY (watched_folder_path, candidate_path, hash)
+        REFERENCES scan_candidate_embedded_picture (watched_folder_path, candidate_path, hash) ON DELETE CASCADE
 ) STRICT;
 
 -- The folders a release read from several is made of, in play order, and the

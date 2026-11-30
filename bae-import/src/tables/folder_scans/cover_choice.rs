@@ -5,7 +5,6 @@
 
 use super::*;
 use crate::cover_art::{CoverChoice, CoverRefusal, PreparedCover};
-use crate::file_tag_snapshot::FileTagSnapshot;
 use crate::CoverSelection;
 
 coven::read!(
@@ -21,32 +20,18 @@ coven::read!(
 "#
 );
 
-coven::read!(
-    writer TagArtworkHeld(content_hash: String, source_file_id: String) { held: bool },
-    r#"
-    SELECT EXISTS (
-        SELECT 1
-        FROM scan_candidate AS candidate
-        JOIN scan_candidate_tag_snapshot AS snapshot
-          ON snapshot.watched_folder_path = candidate.watched_folder_path
-         AND snapshot.candidate_path = candidate.path
-        WHERE candidate.content_hash = :content_hash
-          AND snapshot.embedded_cover_source_relative_path = :source_file_id) AS held
-"#
-);
-
 /// Why `cover` cannot be the cover of the candidate whose files hash to
 /// `content_hash`, or `None` when it can: a folder image must be a file the
 /// scan stored as one of the folder's images, in a format a cover can be
-/// (`bae_supported_cover`), and tag artwork must be what
-/// the file-tag snapshot holds, `snapshot` when the save stores that one with
-/// it. Every scan of these files holds the same paths, so any of them
+/// (`bae_supported_cover`), and an embedded picture must be one the
+/// file-tag snapshot holds: `in_saved_snapshot` says whether the snapshot the
+/// save stores with the cover holds it, `None` when the save stores none. Every scan of these files holds the same paths, so any of them
 /// answers. A catalog's image names nothing the scan holds.
 pub(crate) fn cover_refusal(
     sql: &impl bae_store::WriterRead,
     content_hash: &str,
     cover: &PreparedCover,
-    snapshot: Option<&FileTagSnapshot>,
+    in_saved_snapshot: Option<bool>,
 ) -> Result<Option<CoverRefusal>, DbError> {
     match cover {
         PreparedCover::Remote { .. } => Ok(None),
@@ -66,60 +51,44 @@ pub(crate) fn cover_refusal(
                 Some(_) => None,
             })
         }
-        PreparedCover::Embedded(source_file_id) => {
-            let held = match snapshot {
-                Some(snapshot) => snapshot
-                    .embedded_cover
-                    .as_ref()
-                    .is_some_and(|cover| cover.source_relative_path == *source_file_id),
-                None => {
-                    bae_store::statement_row(
-                        sql,
-                        &TagArtworkHeldParams {
-                            content_hash: content_hash.to_owned(),
-                            source_file_id: source_file_id.clone(),
-                        },
-                    )?
-                    .held
-                }
+        PreparedCover::Embedded(hash) => {
+            let held = match in_saved_snapshot {
+                Some(held) => held,
+                None => super::tag_snapshot::embedded_picture_held(sql, content_hash, hash)?,
             };
-            Ok((!held)
-                .then(|| CoverRefusal::NoTagArtwork { source_file_id: source_file_id.clone() }))
+            Ok((!held).then(|| CoverRefusal::NoTagArtwork { hash: hash.clone() }))
         }
     }
 }
 
-/// What the versions of the files a cover selection names are read from, as
-/// SQLite holds them: each kind of selection reads its own, and the others are
-/// `NULL`. A local selection reads one of the folder's images as the scan read
-/// it; an embedded one the file the file-tag snapshot read the artwork from,
-/// with the snapshot's reading of it.
+/// What the files a cover selection names are read from, as SQLite holds
+/// it: a local selection reads one of the folder's images as the scan read it
+/// (`NULL` for the others), and an embedded one reads a picture the candidate's
+/// file-tag snapshot holds.
 #[derive(Clone, PartialEq)]
 pub(crate) struct CoverVersionColumns {
     local: (Option<Vec<u8>>, Option<i64>, Option<i64>),
-    embedded_source: Option<String>,
-    embedded: (Option<i64>, Option<i64>, Option<Vec<u8>>),
+    embedded_held: bool,
 }
 
 impl CoverVersionColumns {
     /// The versions as read: the chosen folder image's path, size and
-    /// modification time; the file the snapshot read the artwork from; and
-    /// that file's size, modification time and path.
+    /// modification time, and whether the snapshot holds the chosen embedded
+    /// picture.
     pub(crate) fn new(
         local: (Option<Vec<u8>>, Option<i64>, Option<i64>),
-        embedded_source: Option<String>,
-        embedded: (Option<i64>, Option<i64>, Option<Vec<u8>>),
+        embedded_held: bool,
     ) -> Self {
-        Self { local, embedded_source, embedded }
+        Self { local, embedded_held }
     }
 
     /// The choice `selection` names for the candidate at `candidate_path`: a
     /// catalog's image as the selection holds it, one of the folder's images
-    /// at the version the scan read, or the artwork the file-tag snapshot
-    /// stored with the version of the file the scan read it from.
+    /// at the version the scan read, or a picture the file-tag snapshot
+    /// stored.
     ///
     /// bae stores the selection under the candidate's content hash, which
-    /// fixes its files, so a selection naming a file or artwork the scan did
+    /// fixes its files, so a selection naming a file or picture the scan did
     /// not store is a damaged row, and the read fails naming it.
     pub(crate) fn choice(
         self,
@@ -148,42 +117,16 @@ impl CoverVersionColumns {
                     },
                 })
             }
-            CoverSelection::Embedded(source_file_id) => {
-                let Some(stored_source) = self.embedded_source else {
+            CoverSelection::Embedded(hash) => {
+                if !self.embedded_held {
                     return Err(DbError::unreadable(
                         format!(
-                            "the tag snapshot of {candidate_path}, whose cover choice is embedded"
+                            "the picture that candidate {candidate_path}'s stored cover choice                              names"
                         ),
-                        None::<String>,
-                    ));
-                };
-                if stored_source != *source_file_id {
-                    return Err(DbError::unreadable(
-                        format!(
-                            "the source of {candidate_path}'s embedded cover and of its cover \
-                             choice"
-                        ),
-                        (&stored_source, source_file_id),
+                        hash,
                     ));
                 }
-                let (Some(size), Some(modified_at_ns), Some(path)) = &self.embedded else {
-                    return Err(DbError::unreadable(
-                        format!(
-                            "the reading of {source_file_id}, the source of {candidate_path}'s \
-                             cover"
-                        ),
-                        format!("{:?}", self.embedded),
-                    ));
-                };
-                Ok(CoverChoice::Embedded {
-                    candidate: candidate_path.clone(),
-                    source_file_id: source_file_id.clone(),
-                    source: crate::folder_scanner::FileVersion {
-                        path: path_column::decode(path.clone())?,
-                        size: to_u64(*size, "a file-tag reading's size")?,
-                        modified_at_ns: *modified_at_ns,
-                    },
-                })
+                Ok(CoverChoice::Embedded { candidate: candidate_path.clone(), hash: hash.clone() })
             }
         }
     }
@@ -197,16 +140,12 @@ pub(crate) fn cover_choice_of(
 ) -> Result<CoverChoice, DbError> {
     let versions = CoverVersionColumns {
         local: (cover.cover_local_path, cover.cover_local_size, cover.cover_local_modified),
-        embedded_source: cover.cover_embedded_source,
-        embedded: (
-            cover.cover_embedded_size,
-            cover.cover_embedded_modified,
-            cover.cover_embedded_path,
-        ),
+        embedded_held: cover.cover_embedded_held,
     };
     let selection = crate::tables::import_state::StoredCover::new(
         cover.cover_kind,
         cover.cover_file_id,
+        cover.cover_embedded_hash,
         cover.cover_url,
         cover.cover_source,
         cover.cover_copies,

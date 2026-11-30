@@ -185,8 +185,8 @@ forward! {
             Ok(this.services.move_releases_to_this_device(release_ids, &folder).await?)
         }
 
-        /// Change the cover art for an album's release: a library image, or a
-        /// remote cover fetched and stored.
+        /// Change the cover art for an album's release: a library image, one of
+        /// the release's embedded pictures, or a remote cover fetched and stored.
         fn change_cover(release_id: String, selection: BridgeCoverSelection) -> () {
             use bae_library::CoverSelection;
 
@@ -198,11 +198,7 @@ forward! {
                 BridgeCoverSelection::RemoteCover { selection } => CoverSelection::RemoteCover {
                     url: selection.image.url,
                 },
-                BridgeCoverSelection::EmbeddedCover { source_file_id } => {
-                    return Err(BridgeError::internal(format!(
-                        "embedded candidate cover {source_file_id} is not a library cover choice"
-                    )))
-                }
+                BridgeCoverSelection::EmbeddedCover { hash } => CoverSelection::Embedded { hash },
             };
 
             this.services

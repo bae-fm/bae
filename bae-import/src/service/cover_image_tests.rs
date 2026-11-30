@@ -1,15 +1,10 @@
 //! The cover an import picks from its folder's images and its files'
-//! embedded artwork.
+//! embedded pictures.
 
 use super::*;
 use crate::cover_art::PreparedCover;
 use crate::folder_scanner::ScannedFile;
-use crate::import_cancel::ImportStop;
 use crate::service::tests::*;
-use crate::ImportDestination;
-use crate::ImportProgress;
-use std::path::Path;
-use std::sync::Arc;
 
 #[tokio::test]
 async fn explicit_bmp_cover_is_rejected() {
@@ -47,180 +42,83 @@ async fn a_damaged_image_is_never_picked_as_the_cover() {
     assert!(matches!(error, crate::ImportError::LocalCover { .. }));
 }
 
-/// A retained reading from a tag reader that accepted BMP artwork.
-struct UnsupportedEmbeddedArtworkReader;
+fn test_jpeg() -> Vec<u8> {
+    let image = ::image::RgbImage::from_pixel(1, 1, ::image::Rgb([0, 0, 0]));
+    let mut jpeg = std::io::Cursor::new(Vec::new());
+    image.write_to(&mut jpeg, ::image::ImageFormat::Jpeg).unwrap();
+    jpeg.into_inner()
+}
 
-impl crate::file_tag_reader::FileTagReader for UnsupportedEmbeddedArtworkReader {
-    fn read(
-        &self,
-        path: &Path,
-        place: coven::LeasePlace,
-    ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
-        let mut read = crate::file_tag_reader::LoftyFileTagReader.read(path, place)?;
-        read.embedded_cover = Some((b"BM".to_vec(), bae_util::content_type::ContentType::Bmp));
-        Ok(read)
+fn embedded_picture(id: &str, release_file_ids: Vec<String>) -> bae_records::NewEmbeddedPicture {
+    let picture = crate::file_tag_snapshot::EmbeddedPictureFact::test_jpeg(test_jpeg());
+    bae_records::NewEmbeddedPicture {
+        id: id.to_string(),
+        release_id: "release".to_string(),
+        hash: picture.hash,
+        position: 0,
+        picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+        original: picture.data,
+        original_content_type: picture.content_type,
+        preview: bae_records::NewEmbeddedPreview::Original,
+        release_file_ids,
     }
 }
 
-#[tokio::test]
-async fn retained_unsupported_embedded_cover_is_only_used_when_explicitly_selected() {
-    for explicit in [false, true] {
-        let test = setup_import_service().await;
-        let tables = test.service.tables.clone();
-        let root = test.temp.path().join("watched");
-        let folder = root.join("Album");
-        test.temp.create_folder(&folder);
-        test.temp.write(folder.join("01.flac"), flac());
-        write_test_jpeg(&test.temp, &folder.join("front.jpg"));
-        let root_text = root.to_string_lossy().into_owned();
-        let key = crate::CandidateKey::folder(&folder);
-        tables.add_watched_import_folder(std::path::Path::new(&root_text)).await.unwrap();
-        let (scan, _) = test.scan_with(
-            Arc::new(UnsupportedEmbeddedArtworkReader),
-            Arc::new(crate::folder_scanner::OsDirectoryReader),
-        );
-        scan.rescan(&root).await.unwrap();
-        let candidate = tables.load_release_candidate(&key).await.unwrap().unwrap().unwrap();
-        let hash = candidate.files.content_hash();
-        let revision =
-            prepare_named_candidate(&test.service, &test.preparations, &hash, &key, "Cover Album")
-                .await;
-        let preparation = crate::preparations::stored_preparation(&test.service.tables, &hash)
-            .await
-            .unwrap()
-            .unwrap();
-        let revision = test
-            .preparations
-            .apply_source(
-                &crate::CandidateAsRead {
-                    content_hash: hash.clone(),
-                    file_edit_revision: candidate.file_edit_revision,
-                    metadata_revision: revision,
-                },
-                &key,
-                &crate::CandidateMetadataDraft {
-                    draft: preparation.metadata.draft,
-                    provenance: preparation.metadata.provenance,
-                    cover: explicit.then(|| PreparedCover::Embedded("01.flac".to_string())),
-                },
-            )
-            .await
-            .unwrap();
-        let snapshot =
-            tables.load_candidate_file_tag_snapshot(&key).await.unwrap().unwrap().snapshot.unwrap();
-        assert_eq!(
-            snapshot.embedded_cover.as_ref().unwrap().content_type,
-            bae_util::content_type::ContentType::Bmp
-        );
-        let mut events = test.service.event_tx.every_event();
-        test.service.queue_import_for_test(&key, "import-cover").await;
-        let result = test
-            .service
-            .prepare_and_run_folder_import(
-                "import-cover".to_string(),
-                key,
-                candidate.source(),
-                crate::service::ImportExpectation {
-                    candidate: crate::CandidateAsRead {
-                        content_hash: hash,
-                        file_edit_revision: candidate.file_edit_revision,
-                        metadata_revision: revision,
-                    },
-                    file_tag_snapshot: Some(snapshot),
-                },
-                ImportDestination::ThisDevice,
-            )
-            .await;
-        if explicit {
-            let error = result.unwrap_err();
-            assert!(
-                matches!(&error, ImportStop::Failed(crate::ImportError::CoverArt { detail }) if detail.contains("Bmp") && detail.contains("not supported")),
-                "{error:?}"
-            );
-        } else {
-            result.expect("automatic artwork should skip unsupported snapshot data");
-            let release_id = loop {
-                match events.try_recv() {
-                    Ok(crate::ImportEvent::ImportProgress {
-                        progress: ImportProgress::Complete { id, .. },
-                        ..
-                    }) => break id,
-                    Ok(_) => {}
-                    Err(error) => panic!("import completed without its completion event: {error}"),
-                }
-            };
-            // The embedded artwork is no image the store reads, so a stored
-            // cover is the folder's front.jpg.
-            bae_records::test_fixtures::test_records(&test.db)
-                .cover_source_for_test(&release_id)
-                .await
-                .unwrap()
-                .expect("the folder's cover is stored");
-        }
-    }
-}
-
-#[tokio::test]
-async fn explicit_local_cover_missing_from_discovered_images_is_an_error() {
-    let test = setup_import_service().await;
-    let fallback = test.temp.path().join("front.jpg");
-    test.temp.write(&fallback, b"jpg bytes");
-    let discovered =
-        vec![artwork(ScannedFile::new(fallback.clone(), "front.jpg".to_string(), 9, 1))];
-
-    let err = folder_cover(&discovered, "cover.bmp").unwrap_err();
-
-    assert!(
-        matches!(&err, crate::ImportError::LocalCover { detail } if detail.contains("Selected cover") && detail.contains("not found")),
-        "got: {err}"
-    );
-}
-
-#[tokio::test]
-async fn explicit_local_cover_with_no_discovered_images_is_an_error() {
-    let err = folder_cover(&[], "cover.bmp").unwrap_err();
-
-    assert!(
-        matches!(&err, crate::ImportError::LocalCover { detail } if detail.contains("Selected cover") && detail.contains("not found")),
-        "got: {err}"
-    );
-}
-
-fn snapshot_with_cover(
-    source_relative_path: Option<&str>,
-) -> crate::file_tag_snapshot::FileTagSnapshot {
+fn snapshot_with_picture(hash: Option<&str>) -> crate::file_tag_snapshot::FileTagSnapshot {
     crate::file_tag_snapshot::FileTagSnapshot {
         scan_generation: 1,
         file_edit_revision: 0,
         files: Vec::new(),
-        embedded_cover: source_relative_path.map(|path| {
-            crate::file_tag_snapshot::EmbeddedCoverFact {
-                source_relative_path: path.to_string(),
+        pictures: hash
+            .map(|hash| crate::file_tag_snapshot::EmbeddedPictureFact {
+                hash: hash.to_string(),
                 content_type: bae_util::content_type::ContentType::Jpeg,
                 data: vec![1, 2, 3],
-            }
-        }),
+            })
+            .into_iter()
+            .collect(),
     }
 }
 
 #[test]
-fn an_embedded_cover_is_the_snapshot_artwork_of_the_audio_it_names() {
+fn an_embedded_cover_is_a_picture_the_snapshot_holds() {
     let key = crate::CandidateKey::test("album");
-    let selection = PreparedCover::Embedded("01.flac".into());
-    let snapshot = snapshot_with_cover(Some("01.flac"));
+    let selection = PreparedCover::Embedded("front".into());
+    let snapshot = snapshot_with_picture(Some("front"));
     let cover = ImportCover::selected(Some(selection.clone()), Some(&snapshot), &key).unwrap();
-    assert!(matches!(
-        cover,
-        Some(ImportCover::Embedded { source_relative_path, art })
-            if source_relative_path == "01.flac" && art == [1, 2, 3]
-    ));
+    assert!(matches!(cover, Some(ImportCover::Embedded { hash }) if hash == "front"));
 
     for snapshot in
-        [Some(snapshot_with_cover(Some("02.flac"))), Some(snapshot_with_cover(None)), None]
+        [Some(snapshot_with_picture(Some("other"))), Some(snapshot_with_picture(None)), None]
     {
         let error = ImportCover::selected(Some(selection.clone()), snapshot.as_ref(), &key)
             .err()
-            .expect("no other artwork stands in for the named audio's");
+            .expect("no other picture stands in for the named one");
         assert!(matches!(error, crate::ImportError::Internal { .. }));
     }
+}
+
+/// A picture only audio the import leaves out holds is still a row of the
+/// release, so the cover made from it names that row and keeps no original.
+#[tokio::test]
+async fn an_embedded_cover_from_left_out_audio_names_a_picture_row_not_an_original() {
+    let test = setup_import_service().await;
+    let picture = embedded_picture("picture-id", Vec::new());
+
+    let cover = ImportCover::Embedded { hash: picture.hash.clone() }
+        .made(
+            &test.service.pictures,
+            &[],
+            std::slice::from_ref(&picture),
+            &std::collections::HashMap::new(),
+            "release",
+            &test.service.diagnostics,
+        )
+        .await
+        .unwrap();
+
+    assert!(matches!(
+        cover.picture,
+        NewCoverPicture::Embedded { picture_id } if picture_id == "picture-id"
+    ));
 }

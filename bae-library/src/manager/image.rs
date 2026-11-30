@@ -1,13 +1,10 @@
 //! Image domain operations for [`LibraryManager`].
 
 use super::*;
-use bae_audio::tag_art::TagArtError;
 use bae_pictures::{HeldOrigin, PictureOrigin};
-use bae_records::CoverSource;
-use std::io::{BufReader, Cursor, Read};
+use std::io::{BufReader, Read};
 
-/// The bytes each read of a stored picture or audio file asks coven for: the
-/// tags of most audio files, art and all, in one or two reads.
+/// The bytes each read of a stored picture asks coven for.
 const STORED_READ_BYTES: usize = 256 * 1024;
 
 /// A stored file read in ranges, holding its place of the open-files budget.
@@ -22,21 +19,6 @@ fn read_error(what: &str, error: std::io::Error) -> LibraryError {
         Some(Ok(failed)) => LibraryError::file_read(format!("read {what}"), *failed),
         _ => LibraryError::Storage(format!("read {what}: {message}")),
     }
-}
-
-/// The art the tags of the audio file `origin` holds, with `what` naming the
-/// file in errors: a read that failed is the failure of the read, and a file
-/// whose tags do not parse is a storage error.
-fn tag_art_of(
-    origin: impl Read + std::io::Seek,
-    what: &str,
-) -> Result<Option<(Vec<u8>, bae_util::content_type::ContentType)>, LibraryError> {
-    bae_audio::tag_art::read_tag_art(origin).map_err(|error| match error {
-        TagArtError::Read(error) => read_error(what, error),
-        TagArtError::Parse(error) => {
-            LibraryError::Storage(format!("read the tags of {what}: {error}"))
-        }
-    })
 }
 
 impl LibraryManager {
@@ -75,11 +57,35 @@ impl LibraryManager {
             GallerySource::ReleaseFile { file_id } => {
                 self.load_gallery_image(release_id, file_id).await
             }
+            GallerySource::EmbeddedPicture { picture_id } => {
+                let files = self.embedded_picture_files(picture_id).await?;
+                if pixels <= u32::from(NewEmbeddedPreview::STEP.edge()) {
+                    self.read_image_file(
+                        &format!("preview of embedded picture {picture_id}"),
+                        &files.preview,
+                    )
+                    .await
+                } else {
+                    self.read_image_file(&format!("embedded picture {picture_id}"), &files.original)
+                        .await
+                }
+            }
         }
     }
 
+    /// The coven files of the embedded picture `picture_id`; every embedded
+    /// picture is written with both, so a picture with none is an error.
+    pub(super) async fn embedded_picture_files(
+        &self,
+        picture_id: &str,
+    ) -> Result<bae_records::EmbeddedPictureFileRefs, LibraryError> {
+        self.records.embedded_picture_files(picture_id).await?.ok_or_else(|| {
+            LibraryError::Storage(format!("embedded picture {picture_id} has no row"))
+        })
+    }
+
     /// The picture the release's cover is made from, which the viewer opens:
-    /// the image file it names, the art in the audio file it names, or the
+    /// the image file it names, the embedded picture's original, or the
     /// catalog image it keeps as its original. `None` when the release has no
     /// cover.
     pub async fn read_cover_picture(
@@ -113,14 +119,9 @@ impl LibraryManager {
             return Ok(None);
         };
         let what = format!("the picture of {release_id}'s cover");
-        let origin: Box<dyn PictureOrigin> = match picture.source {
-            CoverSource::Embedded { .. } => {
-                Box::new(Cursor::new(self.read_tag_art(&what, &picture.file).await?))
-            }
-            CoverSource::ReleaseFile { .. } | CoverSource::Original => {
-                Box::new(self.open_stored(&what, &picture.file).await?)
-            }
-        };
+        // Whichever it is, the cover's picture is one stored coven file.
+        let origin: Box<dyn PictureOrigin> =
+            Box::new(self.open_stored(&what, &picture.file).await?);
         Ok(Some(origin))
     }
 
@@ -144,30 +145,6 @@ impl LibraryManager {
             ),
             lease,
         ))
-    }
-
-    /// The art the tags of the audio file `file` hold, read from the stored
-    /// file in ranges, so only its tags are read and none of its audio. A
-    /// file whose tags hold no art is an error: a cover names it only because
-    /// its tags held the art the cover was made from.
-    async fn read_tag_art(
-        &self,
-        what: &str,
-        file: &coven::FileRef,
-    ) -> Result<Vec<u8>, LibraryError> {
-        let origin = self.open_stored(what, file).await?;
-        let what_owned = what.to_string();
-        let art = self
-            .diagnostics
-            .blocking("read a cover's art from its audio file", move || {
-                tag_art_of(origin, &what_owned)
-            })
-            .await
-            .map_err(|failed| LibraryError::Storage(failed.to_string()))??;
-        let (bytes, _) = art.ok_or_else(|| {
-            LibraryError::Storage(format!("the tags of the audio file of {what} hold no art"))
-        })?;
-        Ok(bytes)
     }
 
     /// The preview of one of a release's image files, which the device that
@@ -209,9 +186,10 @@ impl LibraryManager {
 
     /// Change the cover art for an album's release. A `ReleaseImage` selection
     /// reads an image file already in the library by file id and makes the cover
-    /// from that file; a `RemoteCover` one downloads the catalog's image from a
-    /// URL and keeps it as the cover's original. Either way the cover's browse
-    /// and large copies are made from the picture.
+    /// from that file; an `Embedded` one reads the stored original of one of the
+    /// release's embedded pictures; a `RemoteCover` one downloads the catalog's
+    /// image from a URL and keeps it as the cover's original. In every case the
+    /// cover's browse and large copies are made from the picture.
     #[cfg(desktop)]
     pub async fn change_cover(
         &self,
@@ -235,6 +213,19 @@ impl LibraryManager {
                 }
                 let bytes = self.read_release_file(&file).await?;
                 (NewCoverPicture::ReleaseFile { file_id }, bytes)
+            }
+            CoverSelection::Embedded { hash } => {
+                let picture_id =
+                    self.records.embedded_picture_id(release_id, &hash).await?.ok_or_else(
+                        || bae_import::ImportError::CoverArt {
+                            detail: format!("release {release_id} has no embedded picture {hash}"),
+                        },
+                    )?;
+                let files = self.embedded_picture_files(&picture_id).await?;
+                let bytes = self
+                    .read_image_file(&format!("embedded picture {picture_id}"), &files.original)
+                    .await?;
+                (NewCoverPicture::Embedded { picture_id }, bytes)
             }
             CoverSelection::RemoteCover { url } => {
                 let bytes = self

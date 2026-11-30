@@ -823,33 +823,23 @@ struct ImageStoreContentIdentityTests {
         )
     }
 
-    @Test("embedded artwork is fetched once per source file version")
-    func embeddedCoverIsFetchedOncePerVersion() async throws {
+    @Test("an embedded picture is fetched once per hash")
+    func embeddedCoverIsFetchedOncePerHash() async throws {
         let bytes = try makePngBytes(width: 8, height: 8)
-        // No file exists at this path: the store never looks at it.
-        let source = BridgeFileVersion(
-            path: Data("/nonexistent/candidate/01.flac".utf8),
-            size: 1_000,
-            modifiedAtNs: 1_000
-        )
         let fetches = Counter()
         let store = ImageStore(fetchPicture: { source, _, _ in
-            guard
-                case .embedded(_, let candidateKey, let sourceFileId) =
-                    source
-            else {
-                Issue.record("embedded artwork asked for as \(source)")
+            guard case .embedded(let candidateKey, let hash) = source else {
+                Issue.record("embedded picture asked for as \(source)")
                 throw ImageStoreUnavailable()
             }
             #expect(candidateKey == Data("/candidate".utf8))
-            #expect(sourceFileId == "01.flac")
+            #expect(hash == "aa11")
             fetches.increment()
             return bytes
         })
         let content = ImageContent.embeddedCover(
-            source: source,
             candidateKey: Data("/candidate".utf8),
-            sourceFileId: "01.flac"
+            hash: "aa11"
         )
 
         let loaded = try #require(
@@ -862,26 +852,13 @@ struct ImageStoreContentIdentityTests {
         _ = try await store.image(content, pointSize: 56, displayScale: 2)
         #expect(fetches.count == 1, "the second draw is the cached decode")
 
-        let retagged = ImageContent.embeddedCover(
-            source: BridgeFileVersion(
-                path: source.path,
-                size: source.size,
-                modifiedAtNs: 2_000
-            ),
+        let other = ImageContent.embeddedCover(
             candidateKey: Data("/candidate".utf8),
-            sourceFileId: "01.flac"
+            hash: "bb22"
         )
         #expect(
-            store.cachedImage(retagged, pointSize: 56, displayScale: 2) == nil,
-            "a new version of the source file names new artwork"
-        )
-        #expect(
-            store.cachedImage(
-                .localFile(source),
-                pointSize: 56,
-                displayScale: 2
-            ) == nil,
-            "the file's embedded artwork is not the file"
+            store.cachedImage(other, pointSize: 56, displayScale: 2) == nil,
+            "another picture is other content"
         )
     }
 }

@@ -297,16 +297,14 @@ coven::fragment!(
         cover_row: String,
         cover_kind: String,
         cover_file_id: Option<String>,
+        cover_embedded_hash: Option<String>,
         cover_url: Option<String>,
         cover_source: Option<String>,
         cover_copies: String,
         cover_local_path: Option<Vec<u8>>,
         cover_local_size: Option<i64>,
         cover_local_modified: Option<i64>,
-        cover_embedded_source: Option<String>,
-        cover_embedded_size: Option<i64>,
-        cover_embedded_modified: Option<i64>,
-        cover_embedded_path: Option<Vec<u8>>
+        cover_embedded_held: bool
     },
     r#"
     WITH chosen(candidate_key, content_hash) AS (
@@ -318,7 +316,8 @@ coven::fragment!(
             LIMIT 1)
         FROM keys)
     SELECT chosen.candidate_key AS cover_choice_key, cover.content_hash AS cover_row,
-        cover.kind AS cover_kind, cover.file_id AS cover_file_id, cover.url AS cover_url,
+        cover.kind AS cover_kind, cover.file_id AS cover_file_id,
+        cover.embedded_hash AS cover_embedded_hash, cover.url AS cover_url,
         cover.source AS cover_source, (
             SELECT json_group_array(json_object('url', copy.url, 'max_edge', copy.max_edge)
                 ORDER BY copy.max_edge)
@@ -326,20 +325,13 @@ coven::fragment!(
             WHERE copy.content_hash = cover.content_hash AND copy.image_url = cover.url
         ) AS cover_copies, cover_local.absolute_path AS cover_local_path, cover_local.size AS
         cover_local_size, cover_local.modified_at_ns AS cover_local_modified,
-        cover_snapshot.embedded_cover_source_relative_path AS cover_embedded_source,
-        cover_tags.file_size AS cover_embedded_size, cover_tags.modified_at_ns AS
-        cover_embedded_modified, cover_source.absolute_path AS cover_embedded_path
+        cover_picture.hash IS NOT NULL AS cover_embedded_held
     FROM chosen
     JOIN import_candidate_cover AS cover ON cover.content_hash = chosen.content_hash
     LEFT JOIN @crate::tables::folder_scans::row_fragments::CandidateFiles AS cover_local
         ON cover_local.candidate_key = chosen.candidate_key AND cover.kind = 'local'
         AND cover_local.relative_path = cover.file_id
-    LEFT JOIN @crate::tables::folder_scans::row_fragments::CandidateTagSnapshot AS cover_snapshot
-        ON cover_snapshot.candidate_key = chosen.candidate_key AND cover.kind = 'embedded'
-    LEFT JOIN @crate::tables::folder_scans::row_fragments::CandidateFileTags AS cover_tags
-        ON cover_tags.candidate_key = chosen.candidate_key
-        AND cover_snapshot.candidate_key IS NOT NULL AND cover_tags.relative_path = cover.file_id
-    LEFT JOIN @crate::tables::folder_scans::row_fragments::CandidateFiles AS cover_source
-        ON cover_source.candidate_key = chosen.candidate_key
-        AND cover_snapshot.candidate_key IS NOT NULL AND cover_source.relative_path = cover.file_id
+    LEFT JOIN @crate::tables::folder_scans::row_fragments::CandidateEmbeddedPictures AS cover_picture
+        ON cover_picture.candidate_key = chosen.candidate_key AND cover.kind = 'embedded'
+        AND cover_picture.hash = cover.embedded_hash
 "#);

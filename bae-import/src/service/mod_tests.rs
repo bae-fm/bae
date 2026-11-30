@@ -254,7 +254,8 @@ pub(crate) async fn store_scanned_candidate(
         .await
         .unwrap()
         .expect("the candidate is stored")
-        .snapshot;
+        .snapshot
+        .expect("the candidate's file tags are read");
     (
         candidate_key,
         super::ImportExpectation {

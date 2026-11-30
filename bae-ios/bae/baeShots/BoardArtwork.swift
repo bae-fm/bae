@@ -29,7 +29,8 @@ enum BoardArtwork {
             fetchReleaseImageBytes: { _, source, _ in
                 switch source {
                 case .cover(let image): try data(named: image.id)
-                case .releaseFile(let fileId): try data(named: fileId)
+                case .releaseFile(let fileId), .embeddedPicture(let fileId):
+                    try data(named: fileId)
                 }
             },
             fetchAvatarBytes: { person in try data(named: person) }

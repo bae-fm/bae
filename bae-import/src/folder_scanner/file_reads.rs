@@ -13,21 +13,20 @@
 use super::*;
 use crate::file_tag_reader::{FileTagRead, FileTagReader, TagReadFailure};
 use crate::file_tag_snapshot::{
-    EmbeddedCoverFact, FileObservation, FileTagFact, FileTagSnapshot, FileTags, StoredCover,
-    StoredTagReading, TagReading,
+    DistinctPictures, FileObservation, FileTagFact, FileTagSnapshot, FileTags, StoredTagReading,
+    TagPictureRead, TagReading,
 };
 use crate::track_numbers::TrackNumbers;
 use crate::ImportError;
-use bae_util::content_type::ContentType;
 use coven::{FileBudget, FileLease, LeasePlace};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 /// How many bytes of the pictures tracks embed a pass holds at once. A
-/// release's draft takes its first track's picture, read by the walk, and is
+/// release's draft takes its tracks' pictures, read by the walk, and is
 /// seeded a few releases behind the walk; a pass over a library holds no more
-/// than this however many releases it reads, and a draft whose picture it let
-/// go reads that one track again.
+/// than this however many releases it reads, and a draft whose pictures it
+/// let go reads those tracks again.
 pub(super) const HELD_COVER_BYTES: usize = 64 * 1024 * 1024;
 
 /// Whether one track plays, as FFmpeg reads it.
@@ -65,24 +64,21 @@ struct TrackRead {
 /// What a track's tags were read as.
 #[derive(Debug, Clone, PartialEq)]
 enum TagRead {
-    /// What they state, and what is known of the picture they embed.
-    Read { tags: FileTags, cover: EmbeddedCover },
+    /// What they state, and what is known of the pictures they embed.
+    Read { tags: FileTags, pictures: EmbeddedPictures },
     /// They do not parse, for this reason.
     Unparseable(String),
 }
 
-/// What a pass knows of the picture a track's tags embed.
+/// What a pass knows of the pictures a track's tags embed.
 #[derive(Debug, Clone, PartialEq)]
-enum EmbeddedCover {
-    /// Nothing: the tags are a stored reading's, which keeps a release's
-    /// picture rather than each track's.
+enum EmbeddedPictures {
+    /// Nothing: the tags are a stored reading's, which keeps the pictures of
+    /// its files apart from the tags.
     Unknown,
-    /// They embed none.
-    Absent,
-    /// This picture, held while a draft may still take it. `kept` once a
-    /// reading of its folder takes it as its release's picture.
-    Held { data: Vec<u8>, content_type: ContentType, kept: bool },
-    /// They embed one the pass no longer holds.
+    /// They embed these, held while a draft may still take them.
+    Held(Vec<TagPictureRead>),
+    /// They embed some the pass no longer holds.
     Released,
 }
 
@@ -225,7 +221,7 @@ impl FileReads {
         for (version, reading) in stored_tags {
             let tags = match reading {
                 TagReading::Stated(tags) => {
-                    TagRead::Read { tags: tags.clone(), cover: EmbeddedCover::Unknown }
+                    TagRead::Read { tags: tags.clone(), pictures: EmbeddedPictures::Unknown }
                 }
                 TagReading::Unparseable(reason) => TagRead::Unparseable(reason.clone()),
             };
@@ -343,50 +339,13 @@ impl FileReads {
         })
     }
 
-    /// Settle which held picture the release whose tracks are `audio`, in
-    /// play order, takes: the first its tracks embed, which is kept, while
-    /// every other one no reading has kept is let go.
-    pub(super) fn keep_first_cover(&self, audio: &[&ScannedFile]) {
-        self.with_known(|known| {
-            let mut found = false;
-            let mut others = Vec::new();
-            for file in audio {
-                let version = file.version.clone();
-                let cover = match known.track_mut_if_known(&version) {
-                    Some(TrackRead { tags: Some(TagRead::Read { cover, .. }), .. }) => cover,
-                    // Tags that do not parse embed no picture bae can take.
-                    Some(TrackRead { tags: Some(TagRead::Unparseable(_)), .. }) => continue,
-                    // Until the first picture is found, a track whose picture
-                    // is not known could be the one, so none after it can be
-                    // told to be no release's.
-                    _ if !found => return,
-                    _ => continue,
-                };
-                match cover {
-                    EmbeddedCover::Unknown if !found => return,
-                    EmbeddedCover::Unknown | EmbeddedCover::Absent => {}
-                    EmbeddedCover::Released => found = true,
-                    EmbeddedCover::Held { kept, .. } if !found => {
-                        *kept = true;
-                        found = true;
-                    }
-                    EmbeddedCover::Held { kept: true, .. } => {}
-                    EmbeddedCover::Held { .. } => others.push(version),
-                }
-            }
-            for version in &others {
-                known.release(version);
-            }
-        });
-    }
-
     /// The reading of `audio_files`' tags a release's draft is seeded from,
     /// in their order, with each file's tags — or why they do not parse, which
-    /// leaves the rest to seed it — and the release's picture taken
-    /// from what is known rather than read again: what this pass read, and
-    /// `stored` — a reading stored for the release, taken from files under
-    /// the same folder — for each file it was read from at the version it has
-    /// now. A file nothing knows enough of is read now.
+    /// leaves the rest to seed it — and pictures, taken from what is known
+    /// rather than read again: what this pass read, and `stored` — a reading
+    /// stored for the release, taken from files under the same folder — for
+    /// each file it was read from at the version it has now. A file nothing
+    /// knows enough of is read now.
     pub(crate) fn tag_snapshot(
         &self,
         audio_files: &[ScannedFile],
@@ -395,46 +354,45 @@ impl FileReads {
         stored: Option<&StoredTagReading>,
     ) -> Result<FileTagSnapshot, ImportError> {
         let mut files = Vec::with_capacity(audio_files.len());
-        let mut embedded_cover = None;
+        let mut distinct = DistinctPictures::default();
         for file in audio_files {
             let observation = FileObservation::scanned(file);
             // Tags that do not parse embed no picture bae can take.
-            let (mut tags, mut cover) = self.with_known(|known| {
+            let known = self.with_known(|known| {
                 match known.track(&file.version).and_then(|track| track.tags.as_ref()) {
-                    Some(TagRead::Read { tags, cover }) => (
-                        Some(TagReading::Stated(tags.clone())),
-                        match cover {
-                            EmbeddedCover::Absent => CoverRead::Absent,
-                            EmbeddedCover::Held { data, content_type, .. } => {
-                                CoverRead::Picture(data.clone(), content_type.clone())
-                            }
-                            EmbeddedCover::Unknown | EmbeddedCover::Released => CoverRead::Unknown,
+                    Some(TagRead::Read { tags, pictures }) => Some((
+                        TagReading::Stated(tags.clone()),
+                        match pictures {
+                            EmbeddedPictures::Held(held) => Some(held.clone()),
+                            EmbeddedPictures::Unknown | EmbeddedPictures::Released => None,
                         },
-                    ),
+                    )),
                     Some(TagRead::Unparseable(reason)) => {
-                        (Some(TagReading::Unparseable(reason.clone())), CoverRead::Absent)
+                        Some((TagReading::Unparseable(reason.clone()), Some(Vec::new())))
                     }
-                    None => (None, CoverRead::Unknown),
+                    None => None,
                 }
             });
-            if let Some(stored) = stored {
-                if let Some(index) =
-                    stored.files.iter().position(|fact| fact.observation == observation)
-                {
-                    let reading = tags.get_or_insert_with(|| stored.files[index].tags.clone());
-                    if cover == CoverRead::Unknown {
-                        cover = match reading {
-                            TagReading::Stated(_) => stored_cover(stored, index)?,
-                            TagReading::Unparseable(_) => CoverRead::Absent,
-                        };
-                    }
+            let stored_fact = stored.and_then(|stored| {
+                stored
+                    .files
+                    .iter()
+                    .find(|fact| fact.observation == observation)
+                    .map(|fact| (stored, fact))
+            });
+            let (tags, pictures) = match (known, stored_fact) {
+                (Some((tags, Some(pictures))), _) => (Some(tags), Some(pictures)),
+                (Some((tags, None)), Some((stored, fact))) => {
+                    (Some(tags), Some(stored_pictures(stored, fact)?))
                 }
-            }
-            let wants_cover = embedded_cover.is_none();
-            let (observation, tags, cover) = match tags {
-                Some(tags) if !(wants_cover && cover == CoverRead::Unknown) => {
-                    (observation, tags, cover)
+                (None, Some((stored, fact))) => {
+                    (Some(fact.tags.clone()), Some(stored_pictures(stored, fact)?))
                 }
+                (Some((tags, None)), None) => (Some(tags), None),
+                (None, None) => (None, None),
+            };
+            let (observation, tags, pictures) = match (tags, pictures) {
+                (Some(tags), Some(pictures)) => (observation, tags, pictures),
                 _ => {
                     let place = self
                         .place()
@@ -446,34 +404,29 @@ impl FileReads {
                         size: observation.size,
                         modified_at_ns: observation.modified_at_ns,
                     };
-                    let (tags, cover) = match &read {
-                        Ok(read) => (
-                            TagReading::Stated(read.tags.clone()),
-                            match &read.embedded_cover {
-                                Some((data, content_type)) => {
-                                    CoverRead::Picture(data.clone(), content_type.clone())
-                                }
-                                None => CoverRead::Absent,
-                            },
-                        ),
-                        Err(reason) => (TagReading::Unparseable(reason.clone()), CoverRead::Absent),
+                    let (tags, pictures) = match &read {
+                        Ok(read) => (TagReading::Stated(read.tags.clone()), read.pictures.clone()),
+                        Err(reason) => (TagReading::Unparseable(reason.clone()), Vec::new()),
                     };
                     self.with_known(|known| known.remember_tags(&version, read));
-                    (observation, tags, cover)
+                    (observation, tags, pictures)
                 }
             };
-            if wants_cover {
-                if let CoverRead::Picture(data, content_type) = cover {
-                    embedded_cover = Some(EmbeddedCoverFact {
-                        source_relative_path: file.relative_path.clone(),
-                        content_type,
-                        data,
-                    });
-                }
+            for picture in &pictures {
+                distinct.add(&picture.picture);
             }
-            files.push(FileTagFact { observation, tags });
+            files.push(FileTagFact {
+                observation,
+                tags,
+                pictures: pictures.iter().map(TagPictureRead::in_file).collect(),
+            });
         }
-        Ok(FileTagSnapshot { scan_generation, file_edit_revision, files, embedded_cover })
+        Ok(FileTagSnapshot {
+            scan_generation,
+            file_edit_revision,
+            files,
+            pictures: distinct.into_pictures(),
+        })
     }
 
     /// Whether the image at `version` decodes as the picture its name says:
@@ -538,42 +491,25 @@ impl FileReads {
     }
 }
 
-/// What a draft's reading knows of the picture one track's tags embed.
-#[derive(Debug, Clone, PartialEq)]
-enum CoverRead {
-    Unknown,
-    Absent,
-    Picture(Vec<u8>, ContentType),
-}
-
-/// What `stored` says of the picture the tags of its file at `index` embed:
-/// the reading's picture is the first its files embed, so every file before
-/// that one embeds none, and what the files after it embed it does not say.
-fn stored_cover(stored: &StoredTagReading, index: usize) -> Result<CoverRead, ImportError> {
-    let (source_relative_path, picture) = match &stored.cover {
-        StoredCover::Absent => return Ok(CoverRead::Absent),
-        StoredCover::Picture(cover) => (&cover.source_relative_path, Some(cover)),
-        StoredCover::Replaced { source_relative_path } => (source_relative_path, None),
-    };
-    let source = stored
-        .files
+/// The pictures `stored` says its file `fact` embeds, with their bytes.
+fn stored_pictures(
+    stored: &StoredTagReading,
+    fact: &FileTagFact,
+) -> Result<Vec<TagPictureRead>, ImportError> {
+    fact.pictures
         .iter()
-        .position(|fact| &fact.observation.relative_path == source_relative_path)
-        .ok_or_else(|| ImportError::Internal {
-            detail: format!(
-                "a stored tag reading's picture is {source_relative_path}'s, which is none of \
-                 its files"
-            ),
-        })?;
-    Ok(match (index.cmp(&source), picture) {
-        (std::cmp::Ordering::Less, _) => CoverRead::Absent,
-        (std::cmp::Ordering::Equal, Some(cover)) => {
-            CoverRead::Picture(cover.data.clone(), cover.content_type.clone())
-        }
-        // The file the picture came from has changed, so a file at its place
-        // is not the one that held it.
-        (std::cmp::Ordering::Equal, None) | (std::cmp::Ordering::Greater, _) => CoverRead::Unknown,
-    })
+        .map(|file_picture| {
+            let picture =
+                stored.picture(&file_picture.hash).ok_or_else(|| ImportError::Internal {
+                    detail: format!(
+                        "a stored tag reading's file {} embeds picture {}, which the reading \
+                         does not hold",
+                        fact.observation.relative_path, file_picture.hash
+                    ),
+                })?;
+            Ok(TagPictureRead { picture: picture.clone(), picture_type: file_picture.picture_type })
+        })
+        .collect()
 }
 
 impl Known {
@@ -603,21 +539,18 @@ impl Known {
     }
 
     /// Keep what one read of the track at `version`'s tags gave, holding the
-    /// picture they embed, or why they do not parse. What the file's label or
+    /// pictures they embed, or why they do not parse. What the file's label or
     /// store wrote is not kept: identification reads it from the file.
     fn remember_tags(&mut self, version: &FileVersion, read: Result<FileTagRead, String>) {
         let read = match read {
-            Ok(FileTagRead { tags, delivery: _, embedded_cover }) => TagRead::Read {
-                tags,
-                cover: match embedded_cover {
-                    Some((data, content_type)) => {
-                        self.held.push_back(version.clone());
-                        self.held_bytes += data.len();
-                        EmbeddedCover::Held { data, content_type, kept: false }
-                    }
-                    None => EmbeddedCover::Absent,
-                },
-            },
+            Ok(FileTagRead { tags, delivery: _, pictures }) => {
+                let bytes: usize = pictures.iter().map(|read| read.picture.data.len()).sum();
+                if bytes > 0 {
+                    self.held.push_back(version.clone());
+                    self.held_bytes += bytes;
+                }
+                TagRead::Read { tags, pictures: EmbeddedPictures::Held(pictures) }
+            }
             Err(reason) => TagRead::Unparseable(reason),
         };
         self.track_mut(version).tags = Some(read);
@@ -629,16 +562,16 @@ impl Known {
         }
     }
 
-    /// Let go of the picture held for the track at `version`, if one is.
+    /// Let go of the pictures held for the track at `version`, if any are.
     fn release(&mut self, version: &FileVersion) {
-        let Some(TrackRead { tags: Some(TagRead::Read { cover, .. }), .. }) =
+        let Some(TrackRead { tags: Some(TagRead::Read { pictures, .. }), .. }) =
             self.track_mut_if_known(version)
         else {
             return;
         };
-        if let EmbeddedCover::Held { data, .. } = cover {
-            let released = data.len();
-            *cover = EmbeddedCover::Released;
+        if let EmbeddedPictures::Held(held) = pictures {
+            let released: usize = held.iter().map(|read| read.picture.data.len()).sum();
+            *pictures = EmbeddedPictures::Released;
             self.held_bytes -= released;
         }
     }

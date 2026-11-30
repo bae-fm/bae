@@ -133,12 +133,13 @@ fn file_metadata_keeps_the_releases_numbering_instead_of_the_tags() {
     let snapshot = FileTagSnapshot {
         scan_generation: 1,
         file_edit_revision: 0,
-        embedded_cover: None,
+        pictures: Vec::new(),
         files: release
             .files
             .audio()
             .enumerate()
             .map(|(index, file)| FileTagFact {
+                pictures: Vec::new(),
                 observation: FileObservation {
                     relative_path: file.relative_path.clone(),
                     size: file.version.size,

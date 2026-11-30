@@ -54,10 +54,11 @@ fn cue_and_loose_audio_both_keep_their_metadata_in_playback_order() {
     let snapshot = FileTagSnapshot {
         scan_generation: 1,
         file_edit_revision: 0,
-        embedded_cover: None,
+        pictures: Vec::new(),
         files: files
             .audio()
             .map(|file| FileTagFact {
+                pictures: Vec::new(),
                 observation: FileObservation {
                     relative_path: file.relative_path.clone(),
                     size: file.version.size,
@@ -129,6 +130,7 @@ fn stored_file_tag_facts_project_without_opening_the_source_file() {
         scan_generation: 7,
         file_edit_revision: 3,
         files: vec![crate::file_tag_snapshot::FileTagFact {
+            pictures: Vec::new(),
             observation: crate::file_tag_snapshot::FileObservation {
                 relative_path: "01.flac".to_string(),
                 size: 123,
@@ -146,7 +148,7 @@ fn stored_file_tag_facts_project_without_opening_the_source_file() {
                 },
             ),
         }],
-        embedded_cover: None,
+        pictures: Vec::new(),
     };
 
     let parsed = file_metadata_values(&files, &snapshot, Some("Folder Alpha")).unwrap();
@@ -192,10 +194,11 @@ pub(super) fn map_cue_folder(sheets: Vec<CueSheet>, folder_name: Option<&str>) -
     let snapshot = FileTagSnapshot {
         scan_generation: 1,
         file_edit_revision: 0,
-        embedded_cover: None,
+        pictures: Vec::new(),
         files: files
             .audio()
             .map(|file| FileTagFact {
+                pictures: Vec::new(),
                 observation: FileObservation {
                     relative_path: file.relative_path.clone(),
                     size: file.version.size,

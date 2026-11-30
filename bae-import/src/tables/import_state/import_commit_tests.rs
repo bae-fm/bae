@@ -101,6 +101,7 @@ struct Commit<'a> {
     files: Vec<crate::service::PreparedImportFile>,
     cover: Option<&'a bae_records::NewCover>,
     previews: &'a [bae_records::NewReleasePreview],
+    embedded_pictures: &'a [bae_records::NewEmbeddedPicture],
     artist_images: crate::tables::NewArtistImages<'a>,
 }
 
@@ -127,6 +128,7 @@ async fn claimed_candidate_guard(db: &Store) -> crate::tables::ImportCommitGuard
         tables.claim_candidate_import(&candidate_key, "import-1", None).await.unwrap(),
         crate::tables::ImportClaim::Claimed { identification: None }
     );
+    let reading = crate::tables::import_state::tests::stored_reading(db, &candidate_key).await;
     crate::tables::ImportCommitGuard::Candidate {
         candidate_key,
         source: crate::release_candidate::CandidateSource {
@@ -140,7 +142,7 @@ async fn claimed_candidate_guard(db: &Store) -> crate::tables::ImportCommitGuard
                 file_edit_revision: state.file_edits.revision,
                 metadata_revision: state.metadata_revision,
             },
-            file_tag_snapshot: None,
+            file_tag_snapshot: reading,
         },
         import_id: "import-1".to_string(),
     }
@@ -162,6 +164,7 @@ async fn commit_import(db: &Store, release: &DbRelease, commit: Commit<'_>) {
             commit.files,
             commit.cover,
             commit.previews,
+            commit.embedded_pictures,
             commit.artist_images,
         )
         .await
@@ -229,7 +232,12 @@ async fn finalize_refuses_metadata_that_changed_after_queue_admission() {
                         file_edit_revision: 0,
                         metadata_revision: 0,
                     },
-                    file_tag_snapshot: None,
+                    file_tag_snapshot: crate::file_tag_snapshot::FileTagSnapshot {
+                        scan_generation: 0,
+                        file_edit_revision: 0,
+                        files: Vec::new(),
+                        pictures: Vec::new(),
+                    },
                 },
                 import_id: "import-1".to_string(),
             },
@@ -239,6 +247,7 @@ async fn finalize_refuses_metadata_that_changed_after_queue_admission() {
             crate::tables::ImportRows::default(),
             Vec::new(),
             None,
+            &[],
             &[],
             crate::tables::NewArtistImages::default(),
         )
@@ -281,6 +290,7 @@ async fn finalize_refuses_an_album_deleted_since_the_import_was_prepared() {
             crate::tables::ImportRows::default(),
             Vec::new(),
             None,
+            &[],
             &[],
             crate::tables::NewArtistImages::default(),
         )

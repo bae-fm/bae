@@ -127,18 +127,22 @@ async fn a_cover_row_holds_only_what_its_kind_names() {
     let source = Some("discogs");
     let content_type = Some("image/jpeg");
     let bytes = Some(vec![1_u8, 2, 3]);
-    for (kind, file_id, url, source, content_type, bytes) in [
-        ("local", Some("cover.jpg"), url, None, None, None),
-        ("local", Some("cover.jpg"), None, source, None, None),
-        ("local", Some("cover.jpg"), None, None, content_type, bytes.clone()),
-        ("embedded", Some("01.flac"), url, None, None, None),
-        ("embedded", Some("01.flac"), None, source, None, None),
-        ("embedded", Some("01.flac"), None, None, content_type, bytes.clone()),
-        ("remote", None, url, None, content_type, bytes.clone()),
-        ("remote", None, None, source, content_type, bytes.clone()),
-        ("remote", Some("cover.jpg"), url, source, content_type, bytes.clone()),
-        ("remote", None, url, source, None, None),
-        ("remote", None, url, source, content_type, None),
+    for (kind, file_id, embedded_hash, url, source, content_type, bytes) in [
+        ("local", Some("cover.jpg"), None, url, None, None, None),
+        ("local", Some("cover.jpg"), None, None, source, None, None),
+        ("local", Some("cover.jpg"), None, None, None, content_type, bytes.clone()),
+        ("local", Some("cover.jpg"), Some("hash"), None, None, None, None),
+        ("embedded", None, Some("hash"), url, None, None, None),
+        ("embedded", None, Some("hash"), None, source, None, None),
+        ("embedded", None, Some("hash"), None, None, content_type, bytes.clone()),
+        ("embedded", Some("01.flac"), Some("hash"), None, None, None, None),
+        ("embedded", None, None, None, None, None, None),
+        ("remote", None, None, url, None, content_type, bytes.clone()),
+        ("remote", None, None, None, source, content_type, bytes.clone()),
+        ("remote", Some("cover.jpg"), None, url, source, content_type, bytes.clone()),
+        ("remote", None, Some("hash"), url, source, content_type, bytes.clone()),
+        ("remote", None, None, url, source, None, None),
+        ("remote", None, None, url, source, content_type, None),
     ] {
         let hash = hash.clone();
         let refused = db
@@ -147,6 +151,7 @@ async fn a_cover_row_holds_only_what_its_kind_names() {
                     content_hash: &hash,
                     kind,
                     file_id,
+                    embedded_hash,
                     url,
                     source,
                     content_type,
@@ -158,7 +163,7 @@ async fn a_cover_row_holds_only_what_its_kind_names() {
             .expect_err("the row states what its kind does not hold");
         assert!(
             refused.to_string().contains("CHECK constraint failed"),
-            "{kind} {file_id:?} {url:?} {source:?} {content_type:?}: {refused}"
+            "{kind} {file_id:?} {embedded_hash:?} {url:?} {source:?} {content_type:?}: {refused}"
         );
     }
 }

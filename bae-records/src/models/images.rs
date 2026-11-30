@@ -47,7 +47,13 @@ pub struct ImageRef {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GallerySource {
     Cover(ImageRef),
-    ReleaseFile { file_id: String },
+    ReleaseFile {
+        file_id: String,
+    },
+    /// One of the release's embedded pictures, by its id.
+    EmbeddedPicture {
+        picture_id: String,
+    },
 }
 
 /// The cover of the release `release_id` at `version`, as its row read it;
@@ -94,17 +100,16 @@ impl DbArtistImage {
 pub enum CoverSource {
     /// One of the release's image files, by its release file id.
     ReleaseFile { file_id: String },
-    /// The art embedded in one of the release's audio files, by the audio
-    /// file's release file id.
-    Embedded { file_id: String },
+    /// One of the release's embedded pictures, by its id.
+    Embedded { picture_id: String },
     /// The catalog image the person picked, which the cover keeps as its
     /// original.
     Original,
 }
 
 /// The picture a release's cover is made from, with the coven file that holds
-/// it: the image file, the audio file whose tags hold the art, or the
-/// catalog image the cover keeps as its original.
+/// it: the image file, the embedded picture's original, or the catalog image
+/// the cover keeps as its original.
 #[derive(Debug, Clone)]
 pub struct CoverPicture {
     pub source: CoverSource,
@@ -112,14 +117,14 @@ pub struct CoverPicture {
 }
 
 impl CoverSource {
-    /// The source a row's `source_file` and `embedded_file` columns state:
-    /// the image file or the audio file one of them names, or neither for a
-    /// cover that keeps its own picture. The table's CHECK lets at most one
-    /// be set.
-    pub fn of_columns(source_file: Option<String>, embedded_file: Option<String>) -> Self {
-        match (source_file, embedded_file) {
+    /// The source a row's `source_file` and `embedded_picture` columns
+    /// state: the image file or the embedded picture one of them names, or
+    /// neither for a cover that keeps its own picture. The table's CHECK lets
+    /// at most one be set.
+    pub fn of_columns(source_file: Option<String>, embedded_picture: Option<String>) -> Self {
+        match (source_file, embedded_picture) {
             (Some(file_id), _) => Self::ReleaseFile { file_id },
-            (None, Some(file_id)) => Self::Embedded { file_id },
+            (None, Some(picture_id)) => Self::Embedded { picture_id },
             (None, None) => Self::Original,
         }
     }
@@ -177,9 +182,8 @@ pub struct NewCover {
 pub enum NewCoverPicture {
     /// One of the release's image files, by its release file id.
     ReleaseFile { file_id: String },
-    /// The art embedded in one of the release's audio files, by the audio
-    /// file's release file id.
-    Embedded { file_id: String },
+    /// One of the release's embedded pictures, by its id.
+    Embedded { picture_id: String },
     /// A catalog image the cover keeps as its own original: these bytes.
     Original { bytes: Vec<u8> },
 }
@@ -199,4 +203,40 @@ impl NewReleasePreview {
     /// The step a preview is made at.
     pub const STEP: bae_types::picture_step::PictureStep =
         bae_types::picture_step::PictureStep::S384;
+}
+
+/// One distinct picture the tags of a release's audio files embed, as the
+/// import writes it.
+#[derive(Debug, Clone)]
+pub struct NewEmbeddedPicture {
+    /// The picture's id, which the release's cover may name.
+    pub id: String,
+    pub release_id: String,
+    /// The SHA-256 of the picture's bytes.
+    pub hash: String,
+    /// Where the picture first appears in the release's files' play order,
+    /// then each tag's order, among the release's pictures, from zero.
+    pub position: u32,
+    /// What the tag that first holds the picture says it shows.
+    pub picture_type: bae_catalogs::remote_image::CoverImageType,
+    /// The picture's bytes and format.
+    pub original: Vec<u8>,
+    pub original_content_type: ContentType,
+    pub preview: NewEmbeddedPreview,
+    /// The release files, among the release's audio, whose tags hold it.
+    pub release_file_ids: Vec<String>,
+}
+
+/// The copy of an embedded picture that fits 384 pixels on its longer side.
+#[derive(Debug, Clone)]
+pub enum NewEmbeddedPreview {
+    /// The original already fits, so it is its own preview.
+    Original,
+    /// A copy made from the original.
+    Made { bytes: Vec<u8>, content_type: ContentType },
+}
+
+impl NewEmbeddedPreview {
+    /// The step a preview is made at: the release files' previews'.
+    pub const STEP: bae_types::picture_step::PictureStep = NewReleasePreview::STEP;
 }

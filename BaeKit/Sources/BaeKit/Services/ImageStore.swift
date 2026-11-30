@@ -35,16 +35,12 @@ public enum ImageContent: Equatable, Hashable, Sendable {
     /// content; nothing here reads the file to find that out, and core reads
     /// it for every decode.
     case localFile(BridgeFileVersion)
-    /// Artwork embedded in an audio file's tags, as core stored it in the
-    /// candidate's tag snapshot, with the version of that file core read it
-    /// from — the identity of these bytes. A list row names the artwork and
-    /// carries none of it: the bytes are fetched, by candidate and source
-    /// file, when a slot draws it.
-    case embeddedCover(
-        source: BridgeFileVersion,
-        candidateKey: Data,
-        sourceFileId: String
-    )
+    /// A picture embedded in the tags of a candidate's audio files, as core
+    /// stored it in the candidate's tag snapshot, named by the hash of its
+    /// bytes — the identity of these bytes. A list row names the picture and
+    /// carries none of it: the bytes are fetched, by candidate and hash, when
+    /// a slot draws it.
+    case embeddedCover(candidateKey: Data, hash: String)
     /// A person's avatar, at the version their profile names: a new picture
     /// is a new version, so it is new content.
     case avatar(person: String, version: String)
@@ -62,12 +58,8 @@ public enum ImageContent: Equatable, Hashable, Sendable {
             self = .localFile(file)
         case .remote(let image):
             self = .remote(image)
-        case .embedded(let source, let candidateKey, let sourceFileId):
-            self = .embeddedCover(
-                source: source,
-                candidateKey: candidateKey,
-                sourceFileId: sourceFileId
-            )
+        case .embedded(let candidateKey, let hash):
+            self = .embeddedCover(candidateKey: candidateKey, hash: hash)
         }
     }
 
@@ -83,12 +75,8 @@ public enum ImageContent: Equatable, Hashable, Sendable {
             .remote(image: image)
         case .localFile(let file):
             .local(file: file)
-        case .embeddedCover(let source, let candidateKey, let sourceFileId):
-            .embedded(
-                source: source,
-                candidateKey: candidateKey,
-                sourceFileId: sourceFileId
-            )
+        case .embeddedCover(let candidateKey, let hash):
+            .embedded(candidateKey: candidateKey, hash: hash)
         case .avatar:
             nil
         }
@@ -105,8 +93,8 @@ public enum ImageContent: Equatable, Hashable, Sendable {
             return "remote image: \(image.url)"
         case .localFile(let file):
             return "image at path: \(file.url.path)"
-        case .embeddedCover(let source, _, _):
-            return "image embedded in: \(source.url.path)"
+        case .embeddedCover(_, let hash):
+            return "embedded picture: \(hash)"
         case .avatar(let person, _):
             return "avatar of: \(person)"
         }
@@ -513,13 +501,9 @@ extension ImageStore {
                 pixels,
                 turn
             )
-        case .embeddedCover(let source, let candidateKey, let sourceFileId):
+        case .embeddedCover(let candidateKey, let hash):
             return try await fetchPicture(
-                .embedded(
-                    source: source,
-                    candidateKey: candidateKey,
-                    sourceFileId: sourceFileId
-                ),
+                .embedded(candidateKey: candidateKey, hash: hash),
                 pixels,
                 turn
             )
@@ -558,6 +542,10 @@ extension ImageStore {
                 // a fresh id per file and a re-import mints new ones, so an id
                 // never comes to name different bytes.
                 return "file:\(fileId)"
+            case .embeddedPicture(let pictureId):
+                // An embedded picture's bytes are immutable per id, as a
+                // release file's are.
+                return "embedded-picture:\(pictureId)"
             }
         case .remote(let image):
             // The original names the image; the pixel size beside it in the
@@ -565,8 +553,9 @@ extension ImageStore {
             return "remote:\(image.url)"
         case .localFile(let file):
             return "local:\(Self.versionToken(file))"
-        case .embeddedCover(let source, _, _):
-            return "embedded:\(Self.versionToken(source))"
+        case .embeddedCover(_, let hash):
+            // The hash names the bytes.
+            return "embedded:\(hash)"
         case .avatar(let person, let version):
             return "avatar:\(person):\(version)"
         }

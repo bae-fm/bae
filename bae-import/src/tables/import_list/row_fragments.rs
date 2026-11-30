@@ -122,13 +122,12 @@ coven::fragment!(
         'cover', iif(cover.cover_hash IS NULL, NULL, json_object(
             'kind', cover.cover_kind,
             'file_id', cover.cover_file_id,
+            'embedded_hash', cover.cover_embedded_hash,
             'url', cover.cover_url,
             'source', cover.cover_source,
             'copies', cover.cover_copies,
             'local', json_array(hex(local.file_path), local.file_size, local.file_modified),
-            'embedded_source', snapshot.snapshot_cover_source,
-            'embedded', json_array(reading.tags_size, reading.tags_modified,
-                hex(embedded.file_path))))) AS listed_row
+            'embedded_held', iif(embedded.picture_hash IS NULL, json('false'), json('true'))))) AS listed_row
     FROM (SELECT 1) AS one
     LEFT JOIN @crate::tables::folder_scans::listed_fragments::ListedScan AS scan
         ON scan.listed_root = @parent.watched_folder_path AND scan.listed_key = @parent.key
@@ -161,18 +160,11 @@ coven::fragment!(
         ON cover.cover_kind = 'local'
        AND local.file_root = scan.listed_root AND local.file_candidate = scan.listed_key
        AND local.file_name = cover.cover_file_id
-    LEFT JOIN @crate::tables::folder_scans::listed_fragments::ListedSnapshot AS snapshot
+    LEFT JOIN @crate::tables::folder_scans::listed_fragments::ListedEmbeddedPicture AS embedded
         ON cover.cover_kind = 'embedded'
-       AND snapshot.snapshot_root = scan.listed_root
-       AND snapshot.snapshot_candidate = scan.listed_key
-    LEFT JOIN @crate::tables::folder_scans::listed_fragments::ListedTagReading AS reading
-        ON reading.tags_root = snapshot.snapshot_root
-       AND reading.tags_candidate = snapshot.snapshot_candidate
-       AND reading.tags_file = cover.cover_file_id
-    LEFT JOIN @crate::tables::folder_scans::listed_fragments::ListedFile AS embedded
-        ON embedded.file_root = snapshot.snapshot_root
-       AND embedded.file_candidate = snapshot.snapshot_candidate
-       AND embedded.file_name = cover.cover_file_id
+       AND embedded.picture_root = scan.listed_root
+       AND embedded.picture_candidate = scan.listed_key
+       AND embedded.picture_hash = cover.cover_embedded_hash
 "#
 );
 

@@ -33,45 +33,32 @@ pub enum CoverImageSource {
     Import(ImportPicture),
 }
 
-/// A picture of the import list: a file of a candidate's folder, or art in the
-/// tags of one of its audio files. A screen asks core for it at a pixel size,
-/// and core reads the file the scan read, at its version, so a file the person
-/// replaced is another picture.
+/// A picture of the import list: a file of a candidate's folder, or a picture
+/// embedded in the tags of its audio files. A screen asks core for it at a
+/// pixel size, and core reads the file the scan read, at its version, so a file
+/// the person replaced is another picture.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ImportPicture {
     /// An image file of the folder, at the version the scan read.
     Folder { file: crate::folder_scanner::FileVersion },
-    /// Artwork embedded in an audio file's tags, as the file-tag snapshot
-    /// stored it, with the version of that file the snapshot read it from.
-    /// The bytes are not here: a list row names the artwork, and the reader
-    /// that draws it fetches them from the candidate's snapshot by
-    /// `candidate` and `source_file_id`.
-    Embedded {
-        source: crate::folder_scanner::FileVersion,
-        candidate: crate::CandidateKey,
-        source_file_id: String,
-    },
+    /// A picture embedded in the tags of the candidate's audio files, by the
+    /// SHA-256 of its bytes. The bytes are not here: a list row names the
+    /// picture, and the reader that draws it fetches them from the
+    /// candidate's snapshot by `candidate` and `hash`.
+    Embedded { candidate: crate::CandidateKey, hash: String },
 }
 
 impl ImportPicture {
-    /// The version of the file the picture is read from: the image file, or
-    /// the audio file whose tags hold the art.
-    pub fn version(&self) -> &crate::folder_scanner::FileVersion {
-        match self {
-            Self::Folder { file } | Self::Embedded { source: file, .. } => file,
-        }
-    }
-
-    /// What names the picture's bytes: the kind of picture and the version
-    /// of the file it is read from, which changes when the person replaces
-    /// the file.
+    /// What names the picture's bytes: the kind of picture and, for a file of
+    /// the folder, its version, which changes when the person replaces the
+    /// file; for an embedded picture, its hash.
     pub fn identity(&self) -> String {
-        let kind = match self {
-            Self::Folder { .. } => "folder image",
-            Self::Embedded { .. } => "tag art",
-        };
-        let version = self.version();
-        format!("{kind} {:?} {} {}", version.path, version.size, version.modified_at_ns)
+        match self {
+            Self::Folder { file } => {
+                format!("folder image {:?} {} {}", file.path, file.size, file.modified_at_ns)
+            }
+            Self::Embedded { hash, .. } => format!("tag picture {hash}"),
+        }
     }
 }
 
@@ -84,15 +71,14 @@ pub enum CoverSelection {
     Remote(bae_catalogs::remote_image::RemoteImageSet, Catalog),
     /// Local file in the album folder (relative path from album root)
     Local(String),
-    /// Artwork embedded in one audio file, identified by that file's relative
-    /// path in the file-tag snapshot.
+    /// A picture embedded in the folder's audio, by its hash.
     Embedded(String),
 }
 
 /// Why a cover was refused: it names something the candidate's scan did not
 /// store, or an image in a format no cover can be. A cover is one of the
-/// folder's images in a cover's format or the artwork its tags hold, as the
-/// scan read them, and nothing else.
+/// folder's images in a cover's format or one of the pictures its tags hold,
+/// as the scan read them, and nothing else.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CoverRefusal {
     #[error("the folder holds no file {file_id}")]
@@ -101,8 +87,8 @@ pub enum CoverRefusal {
     NotAnImage { file_id: String },
     #[error("{file_id} is an image in a format a cover can't be")]
     NotACover { file_id: String },
-    #[error("the tags read from {source_file_id} hold no artwork")]
-    NoTagArtwork { source_file_id: String },
+    #[error("the tags read hold no picture {hash}")]
+    NoTagArtwork { hash: String },
 }
 
 /// The cover a candidate's draft holds: a [`CoverSelection`] with whatever
@@ -121,8 +107,7 @@ pub enum PreparedCover {
     },
     /// Local file in the album folder (relative path from album root)
     Local(String),
-    /// Artwork embedded in one audio file, identified by that file's relative
-    /// path in the file-tag snapshot.
+    /// A picture embedded in the folder's audio, by its hash.
     Embedded(String),
 }
 
@@ -132,7 +117,7 @@ impl PreparedCover {
         match self {
             Self::Remote { image, source, .. } => CoverSelection::Remote(image.clone(), *source),
             Self::Local(file_id) => CoverSelection::Local(file_id.clone()),
-            Self::Embedded(source_file_id) => CoverSelection::Embedded(source_file_id.clone()),
+            Self::Embedded(hash) => CoverSelection::Embedded(hash.clone()),
         }
     }
 }
@@ -153,15 +138,11 @@ pub enum CoverChoice {
     /// One of the folder's own images, named by its relative path and drawn
     /// from where it sits on disk.
     Local { file_id: String, file: crate::folder_scanner::FileVersion },
-    /// Artwork stored in the candidate's file-tag snapshot, named by the file
-    /// it came from and drawn from the bytes the snapshot holds, which both
-    /// the pane and the list render. The choice names the artwork without
-    /// holding its bytes.
-    Embedded {
-        candidate: crate::CandidateKey,
-        source_file_id: String,
-        source: crate::folder_scanner::FileVersion,
-    },
+    /// A picture stored in the candidate's file-tag snapshot, named by its
+    /// hash and drawn from the bytes the snapshot holds, which both the pane
+    /// and the list render. The choice names the picture without holding its
+    /// bytes.
+    Embedded { candidate: crate::CandidateKey, hash: String },
 }
 
 impl CoverChoice {
@@ -170,9 +151,7 @@ impl CoverChoice {
         match self {
             Self::Remote { image, source } => CoverSelection::Remote(image.clone(), *source),
             Self::Local { file_id, .. } => CoverSelection::Local(file_id.clone()),
-            Self::Embedded { source_file_id, .. } => {
-                CoverSelection::Embedded(source_file_id.clone())
-            }
+            Self::Embedded { hash, .. } => CoverSelection::Embedded(hash.clone()),
         }
     }
 
@@ -183,28 +162,28 @@ impl CoverChoice {
             Self::Local { file, .. } => {
                 CoverImageSource::Import(crate::ImportPicture::Folder { file })
             }
-            Self::Embedded { candidate, source_file_id, source } => {
-                CoverImageSource::Import(crate::ImportPicture::Embedded {
-                    source,
-                    candidate,
-                    source_file_id,
-                })
+            Self::Embedded { candidate, hash } => {
+                CoverImageSource::Import(crate::ImportPicture::Embedded { candidate, hash })
             }
         }
     }
 }
 
-/// The cover a draft read from its files' tags is committed with: the
-/// snapshot's embedded artwork, when its bytes are an image the import can
-/// store. Folder artwork remains the candidate's source-neutral fallback.
+/// The cover a draft read from its files' tags is committed with: the picture
+/// of the first audio file in play order that embeds one, its front cover
+/// else its first, when its bytes are an image the import can store. Folder
+/// artwork remains the candidate's source-neutral fallback.
 pub(crate) fn embedded_cover_selection(
     snapshot: &crate::file_tag_snapshot::FileTagSnapshot,
 ) -> Option<PreparedCover> {
-    let cover = snapshot.embedded_cover.as_ref()?;
-    cover
-        .content_type
-        .is_supported_cover()
-        .then(|| PreparedCover::Embedded(cover.source_relative_path.clone()))
+    use bae_catalogs::remote_image::CoverImageType;
+    let pictures =
+        snapshot.files.iter().find(|fact| !fact.pictures.is_empty())?.pictures.as_slice();
+    let picked = pictures
+        .iter()
+        .find(|picture| picture.picture_type == CoverImageType::Front)
+        .unwrap_or(&pictures[0]);
+    Some(PreparedCover::Embedded(picked.hash.clone()))
 }
 
 /// The cover a folder holds for itself, first of:

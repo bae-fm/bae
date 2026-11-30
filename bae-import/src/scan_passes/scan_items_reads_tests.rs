@@ -3,7 +3,6 @@
 //! stands, and an entry that changed after it was read, read again.
 
 use super::*;
-use crate::file_tag_snapshot::StoredCover;
 use crate::scan_passes::tests::*;
 use crate::service::tests::*;
 use bae_util::test_channels::HANG_GUARD;
@@ -78,8 +77,10 @@ impl crate::file_tag_reader::FileTagReader for PictureTagReader {
         place: coven::LeasePlace,
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         let mut read = crate::file_tag_reader::LoftyFileTagReader.read(path, place)?;
-        read.embedded_cover =
-            Some((vec![0xD8; self.bytes], bae_util::content_type::ContentType::Jpeg));
+        read.pictures = vec![crate::file_tag_snapshot::TagPictureRead::test_jpeg(
+            vec![0xD8; self.bytes],
+            bae_catalogs::remote_image::CoverImageType::Front,
+        )];
         Ok(read)
     }
 }
@@ -144,10 +145,9 @@ fn picture_bytes(readings: &[crate::tables::ScanItemReadings]) -> usize {
     readings
         .iter()
         .map(|readings| match readings {
-            crate::tables::ScanItemReadings::Stored(Some(stored)) => match &stored.cover {
-                StoredCover::Picture(cover) => cover.data.len(),
-                StoredCover::Absent | StoredCover::Replaced { .. } => 0,
-            },
+            crate::tables::ScanItemReadings::Stored(Some(stored)) => {
+                stored.pictures.iter().map(|picture| picture.data.len()).sum()
+            }
             _ => 0,
         })
         .sum()
@@ -199,10 +199,10 @@ async fn an_unchanged_release_is_not_seeded_and_its_picture_is_not_loaded() {
     assert_eq!(picture_bytes(&readings), PICTURE_BYTES, "the moved entry's picture is loaded");
 }
 
-/// A release whose cover's source track changed is read from that track on
-/// disk, so the picture its stored reading holds is not loaded; a release
-/// whose other track changed still takes the stored picture. The stored result
-/// has the picture the changed track embeds now.
+/// A release whose every track changed is read from disk, so the picture its
+/// stored reading holds is not loaded; a release whose one track changed still
+/// takes the stored picture another track embeds. The stored result has the
+/// picture the changed track embeds now.
 #[tokio::test]
 async fn a_changed_cover_source_track_does_not_load_the_stored_picture() {
     const NEW_PICTURE_BYTES: usize = 2048;
@@ -214,26 +214,30 @@ async fn a_changed_cover_source_track_does_not_load_the_stored_picture() {
     let [ScanItem::Valid(candidate)] = items.as_slice() else {
         panic!("one valid release was scanned: {items:?}")
     };
-    // Every track embeds a picture, so the first track is the cover's source.
-    let with_track_changed = |track: usize| {
+    // Every track embeds the same picture.
+    let with_tracks_changed = |tracks: &[usize]| {
         let mut changed = candidate.clone();
-        let audio = changed
-            .files
-            .files
-            .iter_mut()
-            .filter(|entry| matches!(entry.role, crate::folder_scanner::FileRole::Audio))
-            .nth(track)
-            .expect("the release has the track");
-        audio.file.version.modified_at_ns += 1;
+        for track in tracks {
+            let audio = changed
+                .files
+                .files
+                .iter_mut()
+                .filter(|entry| matches!(entry.role, crate::folder_scanner::FileRole::Audio))
+                .nth(*track)
+                .expect("the release has the track");
+            audio.file.version.modified_at_ns += 1;
+        }
         vec![ScanItem::Valid(changed)]
     };
 
-    let source_changed =
-        tables.load_scan_batch_readings(&with_track_changed(0), &HashSet::new()).await.unwrap();
-    assert_eq!(picture_bytes(&source_changed), 0, "the changed source's picture is not loaded");
+    let all_changed = tables
+        .load_scan_batch_readings(&with_tracks_changed(&[0, 1]), &HashSet::new())
+        .await
+        .unwrap();
+    assert_eq!(picture_bytes(&all_changed), 0, "a picture only changed tracks embed is not loaded");
     let counter = services.store.track_work_for_test().await.unwrap();
     let other_changed =
-        tables.load_scan_batch_readings(&with_track_changed(1), &HashSet::new()).await.unwrap();
+        tables.load_scan_batch_readings(&with_tracks_changed(&[1]), &HashSet::new()).await.unwrap();
     assert_eq!(
         counter.take().app_read_statements,
         2,
@@ -242,7 +246,7 @@ async fn a_changed_cover_source_track_does_not_load_the_stored_picture() {
     assert_eq!(
         picture_bytes(&other_changed),
         PICTURE_BYTES,
-        "the picture of a source that did not change is loaded"
+        "the picture an unchanged track embeds is loaded"
     );
 
     let source = test
@@ -263,7 +267,7 @@ async fn a_changed_cover_source_track_does_not_load_the_stored_picture() {
         .snapshot
         .expect("its reading is stored");
     assert_eq!(
-        snapshot.embedded_cover.map(|cover| cover.data.len()),
+        snapshot.pictures.first().map(|picture| picture.data.len()),
         Some(NEW_PICTURE_BYTES),
         "the picture is the changed track's, read from disk"
     );
@@ -330,7 +334,7 @@ async fn an_entry_changed_between_the_read_and_the_write_is_read_again() {
         .expect("its reading is stored");
     assert_eq!(snapshot.scan_generation, generation, "the reading is the pass's");
     assert_eq!(
-        snapshot.embedded_cover.map(|cover| cover.data.len()),
+        snapshot.pictures.first().map(|picture| picture.data.len()),
         Some(PICTURE_BYTES),
         "the reading keeps its picture"
     );

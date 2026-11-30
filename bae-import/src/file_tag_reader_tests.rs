@@ -1,4 +1,6 @@
 use super::*;
+use bae_catalogs::remote_image::CoverImageType;
+use bae_util::content_type::ContentType;
 use bae_util::test_files::TestFolder;
 use lofty::tag::{Tag, TagType};
 use std::path::PathBuf;
@@ -167,14 +169,9 @@ fn embedded_cover_in_an_unsynchronised_id3v24_tag_reads_as_the_original_image() 
     let dir = TestFolder::new();
     let path = dir.write("01.mp3", unsynchronised_id3v24_mp3(PLACEHOLDER_JPEG));
 
-    let (bytes, content_type) = LoftyFileTagReader
-        .read(&path, bae_util::test_files::place())
-        .unwrap()
-        .embedded_cover
-        .expect("the tag carries a picture");
+    let pictures = embedded_pictures(&path).unwrap();
 
-    assert_eq!(content_type, ContentType::Jpeg);
-    assert_eq!(bytes, PLACEHOLDER_JPEG);
+    assert_eq!(pictures, [(PLACEHOLDER_JPEG.to_vec(), ContentType::Jpeg, CoverImageType::Front)]);
     assert_eq!(
         LoftyFileTagReader
             .read(&path, bae_util::test_files::place())
@@ -430,14 +427,20 @@ fn copy_with_picture(
     dest
 }
 
-/// The cover a file's tag read carries.
-fn embedded_cover(
+/// The pictures a file's tag read carries, in the tag's order, each with its
+/// bytes, format and type.
+fn embedded_pictures(
     path: &std::path::Path,
-) -> Result<Option<(Vec<u8>, ContentType)>, crate::file_tag_reader::TagReadFailure> {
+) -> Result<Vec<(Vec<u8>, ContentType, CoverImageType)>, crate::file_tag_reader::TagReadFailure> {
     use crate::file_tag_reader::FileTagReader;
-    crate::file_tag_reader::LoftyFileTagReader
-        .read(path, bae_util::test_files::place())
-        .map(|read| read.embedded_cover)
+    crate::file_tag_reader::LoftyFileTagReader.read(path, bae_util::test_files::place()).map(
+        |read| {
+            read.pictures
+                .into_iter()
+                .map(|read| (read.picture.data, read.picture.content_type, read.picture_type))
+                .collect()
+        },
+    )
 }
 
 /// An embedded front cover is read and mapped to its `ContentType`.
@@ -451,25 +454,26 @@ fn tag_read_cover_returns_front_cover() {
         lofty::picture::MimeType::Jpeg,
         JPEG_BYTES,
     );
-    let (bytes, content_type) = embedded_cover(&f).unwrap().expect("cover present");
-    assert_eq!(bytes, JPEG_BYTES);
-    assert_eq!(content_type, ContentType::Jpeg);
+    assert_eq!(
+        embedded_pictures(&f).unwrap(),
+        [(JPEG_BYTES.to_vec(), ContentType::Jpeg, CoverImageType::Front)]
+    );
 }
 
-/// No embedded picture → None (the caller falls through to no cover).
+/// No embedded picture → none (the caller falls through to no cover).
 #[test]
 fn tag_read_cover_none_when_no_picture() {
     let temp = TestFolder::new();
     let src = crate::test_fixtures::flac_dir().join("01 Test Track 1.flac");
     let dest = temp.path().join("01.flac");
     temp.copy_fixture(&src, &dest);
-    assert!(embedded_cover(&dest).unwrap().is_none());
+    assert!(embedded_pictures(&dest).unwrap().is_empty());
 }
 
-/// When a file carries both a back and a front cover, the front cover
-/// wins regardless of which was pushed first.
+/// A file that carries both a back and a front cover keeps both pictures, in
+/// the tag's order, each with its type.
 #[test]
-fn tag_read_cover_prefers_front_over_other() {
+fn tag_read_keeps_every_picture_in_tag_order() {
     use lofty::picture::{MimeType, Picture, PictureType};
 
     let temp = TestFolder::new();
@@ -495,15 +499,18 @@ fn tag_read_cover_prefers_front_over_other() {
     tagged.insert_tag(tag);
     crate::test_fixtures::save_tagged(&temp, &dest, &tagged);
 
-    let (bytes, content_type) = embedded_cover(&dest).unwrap().expect("cover present");
-    assert_eq!(bytes, JPEG_BYTES, "front cover wins over back");
-    assert_eq!(content_type, ContentType::Jpeg);
+    assert_eq!(
+        embedded_pictures(&dest).unwrap(),
+        [
+            (vec![0x89, b'P', b'N', b'G'], ContentType::Png, CoverImageType::Back),
+            (JPEG_BYTES.to_vec(), ContentType::Jpeg, CoverImageType::Front),
+        ]
+    );
 }
 
-/// With no front cover, the first embedded picture of any type is used —
-/// a back-cover-only file still yields a cover to seed.
+/// A back-cover-only file still carries its picture, typed as a back cover.
 #[test]
-fn tag_read_cover_falls_back_to_non_front_picture() {
+fn tag_read_types_a_back_picture_as_back() {
     let temp = TestFolder::new();
     let f = copy_with_picture(
         &temp,
@@ -512,13 +519,14 @@ fn tag_read_cover_falls_back_to_non_front_picture() {
         lofty::picture::MimeType::Jpeg,
         JPEG_BYTES,
     );
-    let (bytes, content_type) = embedded_cover(&f).unwrap().expect("cover present");
-    assert_eq!(bytes, JPEG_BYTES, "back cover used when no front cover");
-    assert_eq!(content_type, ContentType::Jpeg);
+    assert_eq!(
+        embedded_pictures(&f).unwrap(),
+        [(JPEG_BYTES.to_vec(), ContentType::Jpeg, CoverImageType::Back)]
+    );
 }
 
-/// A picture in an unsupported MIME (lofty `Tiff`) maps to None rather
-/// than being stored as a cover the library can't render.
+/// A picture in an unsupported MIME (lofty `Tiff`) is left out rather than
+/// stored as a cover the library can't render.
 #[test]
 fn tag_read_cover_none_for_unsupported_mime() {
     let temp = TestFolder::new();
@@ -529,11 +537,11 @@ fn tag_read_cover_none_for_unsupported_mime() {
         lofty::picture::MimeType::Tiff,
         &[0x49, 0x49, 0x2A, 0x00],
     );
-    assert!(embedded_cover(&f).unwrap().is_none());
+    assert!(embedded_pictures(&f).unwrap().is_empty());
 }
 
 #[test]
-fn unsupported_front_picture_does_not_hide_supported_embedded_cover() {
+fn unsupported_front_picture_does_not_hide_supported_embedded_picture() {
     use lofty::picture::{MimeType, Picture, PictureType};
 
     for (mime, bytes, expected_type) in [
@@ -557,7 +565,10 @@ fn unsupported_front_picture_does_not_hide_supported_embedded_cover() {
         );
         crate::test_fixtures::save_tagged(&temp, &dest, &tagged);
 
-        assert_eq!(embedded_cover(&dest).unwrap(), Some((bytes.to_vec(), expected_type)));
+        assert_eq!(
+            embedded_pictures(&dest).unwrap(),
+            [(bytes.to_vec(), expected_type, CoverImageType::Back)]
+        );
     }
 }
 

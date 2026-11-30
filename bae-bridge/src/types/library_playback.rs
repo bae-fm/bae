@@ -890,12 +890,13 @@ pub fn bridge_cloud_provider_label_key(provider: Option<BridgeCloudProvider>) ->
 
 /// Which byte source a gallery slot is read from — each variant self-contained.
 /// `Cover` carries the cover's `BridgeImageRef` (id + version); `ReleaseFile`
-/// carries its file id. The UI passes the whole value to
+/// carries its file id and `EmbeddedPicture` its picture id. The UI passes the whole value to
 /// `fetch_release_image` and never inspects it to pick a fetch.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeGallerySource {
     Cover { image: BridgeImageRef },
     ReleaseFile { file_id: String },
+    EmbeddedPicture { picture_id: String },
 }
 
 mirror_enum! {
@@ -905,6 +906,7 @@ mirror_enum! {
     variants: {
         Cover(image: (BridgeImageRef)),
         ReleaseFile { file_id },
+        EmbeddedPicture { picture_id },
     },
 }
 

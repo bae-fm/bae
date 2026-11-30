@@ -73,7 +73,8 @@ coven::fragment!(
     ListedCover { cover_copies: String },
     r#"
     SELECT cover.content_hash AS cover_hash, cover.kind AS cover_kind,
-        cover.file_id AS cover_file_id, cover.url AS cover_url, cover.source AS cover_source,
+        cover.file_id AS cover_file_id, cover.embedded_hash AS cover_embedded_hash,
+        cover.url AS cover_url, cover.source AS cover_source,
         (SELECT json_group_array(json_object('url', copy.url, 'max_edge', copy.max_edge)
                     ORDER BY copy.max_edge)
          FROM import_candidate_cover_copy AS copy

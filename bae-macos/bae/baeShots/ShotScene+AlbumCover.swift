@@ -146,6 +146,7 @@ extension ShotScene {
                 items: files,
                 count: UInt32(files.count)
             ),
+            embedded: nil,
             total: UInt32(1 + remotes.count + files.count),
             focus: nil
         )

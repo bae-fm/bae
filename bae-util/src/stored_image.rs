@@ -47,6 +47,16 @@ pub fn inspect_image(data: &[u8]) -> Result<ContentType, String> {
     Ok(content_type)
 }
 
+/// The longer side of the image in `data`, in pixels, from its header alone.
+pub fn longer_side(data: &[u8]) -> Result<u32, String> {
+    let reader = ImageReader::new(Cursor::new(data))
+        .with_guessed_format()
+        .map_err(|e| format!("Failed to read image: {}", e))?;
+    let (width, height) =
+        reader.into_dimensions().map_err(|e| format!("Failed to read image size: {}", e))?;
+    Ok(width.max(height))
+}
+
 /// How far from the end of a file the end marker of its format may be:
 /// encoders and servers add padding after it.
 const END_SEARCH_LEN: usize = 1024;

@@ -16,6 +16,9 @@ pub const COVER_ORIGINALS_NAMESPACE: &str = "cover_originals";
 /// A small copy of each image file of a release, which every device shows the
 /// release's pictures from.
 pub const RELEASE_PREVIEWS_NAMESPACE: &str = "release_previews";
+/// A release's embedded pictures as the tags of its audio files hold them,
+/// which only the viewer reads.
+pub const EMBEDDED_PICTURES_NAMESPACE: &str = "embedded_pictures";
 /// The picture bae keeps for an artist.
 pub const ARTIST_IMAGES_NAMESPACE: &str = "artist_images";
 
@@ -38,7 +41,9 @@ const COVER_LARGE_LIMIT: u64 = 16 * 1024 * 1024;
 /// cover's original is read only by the viewer, so `cover_originals` keeps
 /// 512 MiB, about 250 originals of 2 MB. A release image's preview is about
 /// 30 KB, so the 1 GiB of `release_previews` holds about 35,000 of them, the
-/// previews of 2,300 releases with 15 scans each.
+/// previews of 2,300 releases with 15 scans each. An embedded picture's
+/// original is read only by the viewer, so `embedded_pictures` keeps 512 MiB,
+/// like `cover_originals`.
 pub fn namespaces() -> Vec<Namespace> {
     vec![
         Namespace::new(
@@ -50,6 +55,7 @@ pub fn namespaces() -> Vec<Namespace> {
         Namespace::new(COVER_LARGE_NAMESPACE, Provenance::AppProvided, 1024 * 1024 * 1024),
         Namespace::new(COVER_ORIGINALS_NAMESPACE, Provenance::AppProvided, 512 * 1024 * 1024),
         Namespace::new(RELEASE_PREVIEWS_NAMESPACE, Provenance::AppProvided, 1024 * 1024 * 1024),
+        Namespace::new(EMBEDDED_PICTURES_NAMESPACE, Provenance::AppProvided, 512 * 1024 * 1024),
         Namespace::new(ARTIST_IMAGES_NAMESPACE, Provenance::AppProvided, 256 * 1024 * 1024),
     ]
 }
@@ -102,6 +108,13 @@ pub fn synced_tables() -> Vec<SyncedTable> {
             .file_column(FileColumn::new("original_file")),
         SyncedTable::new("release_file_previews", RowIdentity::SharedKey)
             .file_column(FileColumn::new("file").bound()),
+        // An original can pass a bound file's limit, so its reference trails
+        // the row.
+        SyncedTable::new("release_embedded_pictures", RowIdentity::IndependentUuid)
+            .file_column(FileColumn::new("preview_file").bound())
+            .file_column(FileColumn::new("original_file")),
+        SyncedTable::new("release_embedded_picture_files", RowIdentity::IndependentUuid)
+            .key_columns(["picture_id", "release_file_id"]),
         SyncedTable::new("artist_images", RowIdentity::SharedKey)
             .file_column(FileColumn::new("file").bound()),
     ]

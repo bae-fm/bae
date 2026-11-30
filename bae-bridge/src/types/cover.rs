@@ -44,6 +44,14 @@ pub enum BridgeCoverItemLabel {
     Current,
     /// An image file of the release or the folder, by its name there.
     File { name: String, selection: super::BridgeCoverSelection },
+    /// A picture embedded in the tags of the release's or the folder's audio:
+    /// what the tag that first holds it says it shows, and the number of audio
+    /// files that hold it.
+    Embedded {
+        picture_type: super::BridgeCoverImageType,
+        file_count: u32,
+        selection: super::BridgeCoverSelection,
+    },
     /// A cover a catalog offers: the service that serves it, and what it shows.
     Remote {
         source_name: String,
@@ -53,19 +61,20 @@ pub enum BridgeCoverItemLabel {
 }
 
 /// What names one cover of a picker: the saved cover, a catalog's image by
-/// its address, or an image file by its id.
+/// its address, an image file by its id, or an embedded picture by its hash.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum BridgeCoverKey {
     Saved,
     Remote { url: String },
     File { file_id: String },
+    Embedded { hash: String },
 }
 
 mirror_enum! {
     BridgeCoverKey = bae_import::CoverKey,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
-    variants: { Saved, Remote(url), File(file_id) },
+    variants: { Saved, Remote(url), File(file_id), Embedded(hash) },
 }
 
 /// One cover the picker shows: its key, where its image comes from, and its
@@ -115,15 +124,17 @@ pub struct BridgeGalleryFocus {
 }
 
 /// A cover picker under one filter: a library release's saved cover, the
-/// catalogs' covers and the image files, each section only while the filter
-/// shows it, the number of covers in all of them, and the cover it focuses,
-/// none while it shows no cover.
+/// catalogs' covers, the image files and the embedded pictures, each section
+/// only while the filter shows it (the embedded pictures only while there are
+/// any), the number of covers in all of them, and the cover it focuses, none
+/// while it shows no cover.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeCoverGallery {
     pub current: Option<BridgeGalleryCover>,
     pub fetch: BridgeCoverFetch,
     pub remote: Option<BridgeCoverSection>,
     pub files: Option<BridgeCoverSection>,
+    pub embedded: Option<BridgeCoverSection>,
     pub total: u32,
     pub focus: Option<BridgeGalleryFocus>,
 }
@@ -135,6 +146,7 @@ impl BridgeCoverGallery {
             fetch: BridgeCoverFetch::from_core(gallery.fetch),
             remote: gallery.remote.map(BridgeCoverSection::from_core),
             files: gallery.files.map(BridgeCoverSection::from_core),
+            embedded: gallery.embedded.map(BridgeCoverSection::from_core),
             total: gallery.total,
             focus: gallery.focus.map(|focus| BridgeGalleryFocus {
                 cover: BridgeGalleryCover::from_core(focus.cover),
@@ -156,6 +168,13 @@ impl BridgeGalleryCover {
                     name,
                     selection: super::BridgeCoverSelection::from_core(selection),
                 },
+                bae_import::GalleryLabel::Embedded { picture_type, file_count, selection } => {
+                    BridgeCoverItemLabel::Embedded {
+                        picture_type: super::BridgeCoverImageType::from_core(picture_type),
+                        file_count,
+                        selection: super::BridgeCoverSelection::from_core(selection),
+                    }
+                }
                 bae_import::GalleryLabel::Remote { label, source, selection } => {
                     BridgeCoverItemLabel::Remote {
                         source_name: source.cover_source_name().to_string(),

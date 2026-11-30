@@ -290,6 +290,9 @@ class ImageStore(
                     // a fresh id per file and a re-import mints new ones, so an id
                     // never comes to name different bytes.
                     is BridgeGallerySource.ReleaseFile -> "file:${source.fileId}"
+
+                    // Likewise for an embedded picture: its bytes are immutable per id.
+                    is BridgeGallerySource.EmbeddedPicture -> "embedded-picture:${source.pictureId}"
                 }
             }
 

@@ -24,7 +24,7 @@ impl FileTagReader for CountingReader {
                 ..FileTags::untagged()
             },
             delivery: DeliveryTags::default(),
-            embedded_cover: None,
+            pictures: Vec::new(),
         })
     }
 }

@@ -2,7 +2,9 @@
 //! only where a file changed.
 
 use super::*;
+use crate::file_tag_snapshot::TagPictureRead;
 use crate::folder_scanner::tests::*;
+use bae_catalogs::remote_image::CoverImageType;
 use bae_util::test_files::TestFolder;
 use std::sync::Arc;
 
@@ -65,16 +67,30 @@ fn stored_rows_that_disagree_about_a_file_fail_the_pass() {
     .is_ok());
 }
 
-/// Reads tags as a scan does, says each track embeds a picture of `size`
-/// bytes, and counts each read of each file.
+/// Reads tags as a scan does, says each track embeds the pictures `pictures`
+/// names for its file name, and counts each read of each file.
 struct PictureReader {
-    size: usize,
+    pictures: HashMap<String, HeldPictures>,
     reads: std::sync::Mutex<HashMap<PathBuf, u64>>,
 }
 
+/// The pictures one file embeds, each with its bytes and type.
+type HeldPictures = Vec<(Vec<u8>, CoverImageType)>;
+
 impl PictureReader {
-    fn new(size: usize) -> Arc<Self> {
-        Arc::new(Self { size, reads: Default::default() })
+    fn new(pictures: Vec<(&str, HeldPictures)>) -> Arc<Self> {
+        let pictures = pictures.into_iter().map(|(name, held)| (name.to_string(), held)).collect();
+        Arc::new(Self { pictures, reads: Default::default() })
+    }
+
+    /// Every track embeds one front picture of `size` zero bytes.
+    fn of_size(size: usize) -> Arc<Self> {
+        Self::new(
+            ["01.flac", "02.flac"]
+                .into_iter()
+                .map(|name| (name, vec![(vec![0; size], CoverImageType::Front)]))
+                .collect(),
+        )
     }
 
     fn reads_of(&self, path: &Path) -> u64 {
@@ -90,7 +106,14 @@ impl crate::file_tag_reader::FileTagReader for PictureReader {
     ) -> Result<crate::file_tag_reader::FileTagRead, crate::file_tag_reader::TagReadFailure> {
         *self.reads.lock().unwrap().entry(path.to_path_buf()).or_default() += 1;
         let mut read = crate::file_tag_reader::LoftyFileTagReader.read(path, place)?;
-        read.embedded_cover = Some((vec![0; self.size], bae_util::content_type::ContentType::Jpeg));
+        let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
+        read.pictures = self
+            .pictures
+            .get(name)
+            .into_iter()
+            .flatten()
+            .map(|(data, picture_type)| TagPictureRead::test_jpeg(data.clone(), *picture_type))
+            .collect();
         Ok(read)
     }
 }
@@ -125,30 +148,92 @@ fn audio_of(release: &FolderCandidate) -> Vec<ScannedFile> {
     release.files.audio().cloned().collect()
 }
 
-/// A pass holds, of the pictures a release's tracks embed, only the one its
-/// draft takes — its first track's — so a reading led by another of its
-/// tracks reads that one's tags again, while the release's own reads none.
+/// Three tracks, the first two embedding one front picture and the third a
+/// different back picture, give two distinct pictures, each track naming its
+/// own by hash; the pass reads no track's tags again to say so.
 #[test]
-fn a_pass_holds_only_the_picture_a_release_takes() {
+fn a_release_keeps_every_distinct_picture_its_tracks_embed() {
     let tmp = TestFolder::new();
     let album = tmp.path().join("Album");
     tmp.create_folder(&album);
-    tmp.write(album.join("01.flac"), fake_flac());
-    tmp.write(album.join("02.flac"), fake_flac());
-    let reader = PictureReader::new(16);
+    for name in ["01.flac", "02.flac", "03.flac"] {
+        tmp.write(album.join(name), fake_flac());
+    }
+    let front = (vec![1; 16], CoverImageType::Front);
+    let back = (vec![2; 16], CoverImageType::Back);
+    let reader = PictureReader::new(vec![
+        ("01.flac", vec![front.clone()]),
+        ("02.flac", vec![front.clone()]),
+        ("03.flac", vec![back.clone()]),
+    ]);
     let reads = FileReads::new(reader.clone(), coven::FileBudget::for_test());
     let [release] = scan_reading(tmp.path(), &reads).try_into().unwrap();
     let audio = audio_of(&release);
 
     let reading = reads.tag_snapshot(&audio, 0, 0, None).unwrap();
-    assert_eq!(reading.embedded_cover.unwrap().source_relative_path, "01.flac");
+
+    let front_hash = bae_util::fs::hash_bytes(&front.0);
+    let back_hash = bae_util::fs::hash_bytes(&back.0);
+    assert_eq!(
+        reading.pictures.iter().map(|picture| picture.hash.as_str()).collect::<Vec<_>>(),
+        [front_hash.as_str(), back_hash.as_str()]
+    );
+    let held = |fact: &FileTagFact| {
+        fact.pictures
+            .iter()
+            .map(|picture| (picture.hash.clone(), picture.picture_type))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(held(&reading.files[0]), [(front_hash.clone(), CoverImageType::Front)]);
+    assert_eq!(held(&reading.files[1]), [(front_hash, CoverImageType::Front)]);
+    assert_eq!(held(&reading.files[2]), [(back_hash, CoverImageType::Back)]);
     for file in &audio {
         assert_eq!(reader.reads_of(&file.version.path), 1, "{}", file.relative_path);
     }
+}
 
-    let second = reads.tag_snapshot(&audio[1..], 0, 0, None).unwrap();
-    assert_eq!(second.embedded_cover.unwrap().source_relative_path, "02.flac");
-    assert_eq!(reader.reads_of(&audio[1].version.path), 2);
+/// A rescan takes an unchanged file's pictures from the stored reading, and
+/// reads a changed file again.
+#[test]
+fn a_rescan_reads_only_the_changed_tracks_pictures_again() {
+    let tmp = TestFolder::new();
+    let album = tmp.path().join("Album");
+    tmp.create_folder(&album);
+    for name in ["01.flac", "02.flac", "03.flac"] {
+        tmp.write(album.join(name), fake_flac());
+    }
+    let front = (vec![1; 16], CoverImageType::Front);
+    let back = (vec![2; 16], CoverImageType::Back);
+    let reader = PictureReader::new(vec![
+        ("01.flac", vec![front.clone()]),
+        ("02.flac", vec![front]),
+        ("03.flac", vec![back]),
+    ]);
+    let first = FileReads::new(reader.clone(), coven::FileBudget::for_test());
+    let [release] = scan_reading(tmp.path(), &first).try_into().unwrap();
+    let mut audio = audio_of(&release);
+    let reading = first.tag_snapshot(&audio, 0, 0, None).unwrap();
+    let stored = StoredTagReading { files: reading.files.clone(), pictures: reading.pictures };
+
+    let changed = album.join("03.flac");
+    tmp.write(&changed, [fake_flac(), vec![0]].concat());
+    let metadata = tmp.metadata(&changed);
+    audio[2] = ScannedFile::new(
+        changed.clone(),
+        "03.flac".to_string(),
+        metadata.len(),
+        crate::folder_scanner::file_modified_at_ns(&changed, &metadata).unwrap(),
+    );
+    let rescan = FileReads::new(reader.clone(), coven::FileBudget::for_test());
+
+    let again = rescan.tag_snapshot(&audio, 0, 0, Some(&stored)).unwrap();
+
+    assert_eq!(reader.reads_of(&audio[0].version.path), 1);
+    assert_eq!(reader.reads_of(&audio[1].version.path), 1);
+    assert_eq!(reader.reads_of(&audio[2].version.path), 2);
+    assert_eq!(again.files[0].pictures, stored.files[0].pictures);
+    assert_eq!(again.files[2].pictures, stored.files[2].pictures);
+    assert_eq!(again.pictures, stored.pictures);
 }
 
 /// A pass holds no more than [`file_reads::HELD_COVER_BYTES`] of pictures:
@@ -163,14 +248,14 @@ fn a_pass_lets_the_oldest_picture_go_past_what_it_holds() {
         tmp.create_folder(folder);
         tmp.write(tmp.path().join(folder).join("01.flac"), fake_flac());
     }
-    let reader = PictureReader::new(file_reads::HELD_COVER_BYTES / 2 + 1);
+    let reader = PictureReader::of_size(file_reads::HELD_COVER_BYTES / 2 + 1);
     let reads = FileReads::new(reader.clone(), coven::FileBudget::for_test());
     let [first, second] = scan_reading(tmp.path(), &reads).try_into().unwrap();
 
     for release in [&second, &first] {
         let audio = audio_of(release);
         let reading = reads.tag_snapshot(&audio, 0, 0, None).unwrap();
-        assert!(reading.embedded_cover.is_some());
+        assert!(!reading.pictures.is_empty());
     }
     assert_eq!(reader.reads_of(&audio_of(&second)[0].version.path), 1);
     assert_eq!(reader.reads_of(&audio_of(&first)[0].version.path), 2);

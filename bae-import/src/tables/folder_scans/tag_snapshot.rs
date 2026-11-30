@@ -1,19 +1,20 @@
 //! A candidate's file-tag snapshot: the tags read from its audio files and the
-//! cover embedded in them, stored against the scan generation and file edit
+//! pictures embedded in them, stored against the scan generation and file edit
 //! revision it was read at, replaced only while both still stand, and read
 //! back with the stamp it was read under: a candidate's whole reading, every
 //! reading under a root by the file version it was read from, and the
-//! embedded cover a candidate selects with the file it came from.
+//! embedded picture a candidate selects by its hash.
 
 use super::fragments::TagSnapshot;
 use super::*;
 use crate::file_tag_snapshot::{
-    EmbeddedCoverFact, FileObservation, FileTagFact, FileTagSnapshot, FileTags, StoredCover,
+    EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot, FileTags,
     StoredTagReading, TagReading,
 };
 use crate::folder_scanner::FileVersion;
 use crate::tables::release_groupings::fragments::EnteredCandidate;
 use crate::tables::release_groupings::CandidateEntry;
+use bae_catalogs::remote_image::CoverImageType;
 use bae_store::statement_optional;
 use bae_util::content_type::ContentType;
 
@@ -59,17 +60,43 @@ coven::write!(
         candidate_path: &'p crate::CandidateKey,
         scan_generation: i64,
         file_edit_revision: i64,
-        embedded_cover_source_relative_path: Option<&'p str>,
-        embedded_cover_content_type: Option<&'p str>,
-        embedded_cover_data: Option<&'p [u8]>,
     ),
     r#"
     INSERT INTO scan_candidate_tag_snapshot
-        (watched_folder_path, candidate_path, scan_generation, file_edit_revision,
-         embedded_cover_source_relative_path, embedded_cover_content_type, embedded_cover_data)
-    VALUES (:watched_folder_path, :candidate_path, :scan_generation, :file_edit_revision,
-        :embedded_cover_source_relative_path, :embedded_cover_content_type,
-        :embedded_cover_data)
+        (watched_folder_path, candidate_path, scan_generation, file_edit_revision)
+    VALUES (:watched_folder_path, :candidate_path, :scan_generation, :file_edit_revision)
+"#
+);
+
+coven::write!(
+    InsertEmbeddedPicture(
+        watched_folder_path: &'p [u8],
+        candidate_path: &'p crate::CandidateKey,
+        hash: &'p str,
+        position: i64,
+        content_type: &'p str,
+        data: &'p [u8],
+    ),
+    r#"
+    INSERT INTO scan_candidate_embedded_picture
+        (watched_folder_path, candidate_path, hash, position, content_type, data)
+    VALUES (:watched_folder_path, :candidate_path, :hash, :position, :content_type, :data)
+"#
+);
+
+coven::write!(
+    InsertFilePicture(
+        watched_folder_path: &'p [u8],
+        candidate_path: &'p crate::CandidateKey,
+        relative_path: &'p str,
+        place: i64,
+        hash: &'p str,
+        picture_type: &'p str,
+    ),
+    r#"
+    INSERT INTO scan_candidate_file_picture
+        (watched_folder_path, candidate_path, relative_path, place, hash, picture_type)
+    VALUES (:watched_folder_path, :candidate_path, :relative_path, :place, :hash, :picture_type)
 "#
 );
 
@@ -157,13 +184,12 @@ pub(crate) fn replace_candidate_file_tag_snapshot_on(
         "file-tag snapshot for {candidate_path} does not cover its current audio files"
     );
     assert!(
-        snapshot.embedded_cover.as_ref().is_none_or(|cover| {
-            snapshot
-                .files
+        snapshot.files.iter().all(|fact| {
+            fact.pictures
                 .iter()
-                .any(|fact| fact.observation.relative_path == cover.source_relative_path)
+                .all(|file| snapshot.pictures.iter().any(|picture| picture.hash == file.hash))
         }),
-        "file-tag snapshot for {candidate_path} names an embedded cover outside its audio files"
+        "file-tag snapshot for {candidate_path} names a picture it does not hold"
     );
 
     replace_candidate_file_tag_snapshot(sql, watched_folder_path, candidate_path, snapshot)?;
@@ -183,14 +209,6 @@ pub(crate) fn replace_candidate_file_tag_snapshot(
         watched_folder_path: &root,
         key: candidate_path,
     })?;
-    let (cover_source, cover_content_type, cover_data) = match &snapshot.embedded_cover {
-        Some(cover) => (
-            Some(cover.source_relative_path.as_str()),
-            Some(cover.content_type.as_str()),
-            Some(cover.data.as_slice()),
-        ),
-        None => (None, None, None),
-    };
     sql.run(&InsertTagSnapshotParams {
         watched_folder_path: &root,
         candidate_path,
@@ -199,10 +217,17 @@ pub(crate) fn replace_candidate_file_tag_snapshot(
             snapshot.file_edit_revision,
             "a file-tag snapshot's file edit revision",
         )?,
-        embedded_cover_source_relative_path: cover_source,
-        embedded_cover_content_type: cover_content_type,
-        embedded_cover_data: cover_data,
     })?;
+    for (position, picture) in snapshot.pictures.iter().enumerate() {
+        sql.run(&InsertEmbeddedPictureParams {
+            watched_folder_path: &root,
+            candidate_path,
+            hash: &picture.hash,
+            position: to_i64(position as u64, "an embedded picture's position")?,
+            content_type: picture.content_type.as_str(),
+            data: &picture.data,
+        })?;
+    }
     for fact in &snapshot.files {
         let (unparseable_reason, stated) = match &fact.tags {
             TagReading::Stated(tags) => (None, Some(StatedTagColumns::of(tags)?)),
@@ -225,6 +250,16 @@ pub(crate) fn replace_candidate_file_tag_snapshot(
             track_number: stated.and_then(|tags| tags.track_number),
             disc_number: stated.and_then(|tags| tags.disc_number),
         })?;
+        for (place, picture) in fact.pictures.iter().enumerate() {
+            sql.run(&InsertFilePictureParams {
+                watched_folder_path: &root,
+                candidate_path,
+                relative_path: &fact.observation.relative_path,
+                place: to_i64(place as u64, "a file picture's place in its tag")?,
+                hash: &picture.hash,
+                picture_type: picture.picture_type.key(),
+            })?;
+        }
     }
     Ok(())
 }
@@ -262,18 +297,16 @@ fn tag_values_json<T: serde::Serialize>(values: &[T]) -> Result<String, DbError>
 }
 
 impl ImportTables {
-    /// The bytes of the embedded cover the candidate's snapshot stored from
-    /// `source_file_id`, when it stored one from that file.
-    pub(crate) async fn load_embedded_cover_bytes(
+    /// The embedded picture the candidate's snapshot stored under `hash`, when
+    /// it stored one.
+    pub(crate) async fn load_embedded_picture(
         &self,
         candidate_path: &CandidateKey,
-        source_file_id: &str,
-    ) -> Result<Option<Vec<u8>>, DbError> {
+        hash: &str,
+    ) -> Result<Option<EmbeddedPictureFact>, DbError> {
         let candidate_path = candidate_path.clone();
-        let source_file_id = source_file_id.to_string();
-        self.store
-            .read(move |sql| stored_embedded_cover_bytes(&sql, &candidate_path, &source_file_id))
-            .await
+        let hash = hash.to_string();
+        self.store.read(move |sql| stored_embedded_picture(&sql, &candidate_path, &hash)).await
     }
 
     /// The candidate's entry and whatever file-tag snapshot is stored for
@@ -330,7 +363,7 @@ pub(crate) fn load_candidate_file_tag_snapshot(
         return Ok(None);
     };
     let snapshot = tags
-        .map(|tags| StoredSnapshot::of(candidate_path, tags)?.snapshot(candidate_path))
+        .map(|tags| Ok::<_, DbError>(StoredSnapshot::of(candidate_path, tags)?.snapshot()))
         .transpose()?;
     Ok(Some(DbCandidateFileTagSnapshot { entry, snapshot }))
 }
@@ -343,7 +376,7 @@ pub(crate) fn load_file_tag_snapshot(
 ) -> Result<Option<FileTagSnapshot>, DbError> {
     let request = TagSnapshotAtParams { key: candidate_path.clone() };
     statement_optional(sql, &request)?
-        .map(|row| StoredSnapshot::of(candidate_path, row.tags)?.snapshot(candidate_path))
+        .map(|row| Ok(StoredSnapshot::of(candidate_path, row.tags)?.snapshot()))
         .transpose()
 }
 
@@ -384,44 +417,48 @@ pub(super) fn track_readings(
         .collect())
 }
 
-/// A stored file-tag reading, with its picture's bytes where the read took
-/// them.
+/// A stored file-tag reading, with the bytes of the pictures the read took.
 pub(super) struct StoredSnapshot {
     scan_generation: u64,
     file_edit_revision: u64,
     files: Vec<FileTagFact>,
-    cover: Option<StoredCoverSource>,
+    pictures: Vec<EmbeddedPictureFact>,
 }
 
-/// The file a stored picture came from, what type it is, and its bytes where
-/// the read took them.
-struct StoredCoverSource {
-    relative_path: String,
-    content_type: ContentType,
-    data: Option<Vec<u8>>,
+/// One picture of [`TagSnapshot`]'s `tag_pictures` array.
+#[derive(serde::Deserialize)]
+struct StoredPictureJson {
+    hash: String,
+    content_type: String,
+    data: String,
 }
 
 impl StoredSnapshot {
     pub(super) fn of(candidate_path: &CandidateKey, row: TagSnapshot) -> Result<Self, DbError> {
-        let cover =
-            match (row.cover_source_relative_path, row.cover_content_type, row.has_cover_data) {
-                (None, None, false) => None,
-                (Some(relative_path), Some(content_type), true) => Some(StoredCoverSource {
-                    relative_path,
-                    content_type: ContentType::from_mime(&content_type),
-                    data: row.cover_data,
-                }),
-                columns => {
-                    return Err(DbError::unreadable(
-                        format!("the embedded cover of {candidate_path}'s tag snapshot"),
-                        (columns.0, columns.1, columns.2),
-                    ))
-                }
-            };
         let files = file_tags_of(candidate_path, &row.file_tags.tag_files)?
             .into_iter()
             .map(|(_, fact)| fact)
             .collect();
+        let pictures: Vec<StoredPictureJson> =
+            serde_json::from_str(&row.tag_pictures).map_err(|error| {
+                DbError::unreadable_json(
+                    format!("the embedded pictures of {candidate_path}'s tag snapshot"),
+                    &row.tag_pictures,
+                    error,
+                )
+            })?;
+        let pictures = pictures
+            .into_iter()
+            .map(|picture| {
+                Ok(EmbeddedPictureFact {
+                    data: hex::decode(&picture.data).map_err(|_error| {
+                        DbError::unreadable("a stored picture's bytes", &picture.hash)
+                    })?,
+                    content_type: ContentType::from_mime(&picture.content_type),
+                    hash: picture.hash,
+                })
+            })
+            .collect::<Result<Vec<_>, DbError>>()?;
         Ok(Self {
             scan_generation: to_u64(row.scan_generation, "a file-tag snapshot's scan generation")?,
             file_edit_revision: to_u64(
@@ -429,79 +466,80 @@ impl StoredSnapshot {
                 "a file-tag snapshot's file edit revision",
             )?,
             files,
-            cover,
+            pictures,
         })
     }
 
-    /// The reading as it seeds a pass, from a read that took the picture's
-    /// bytes only where the file it came from is unchanged: a picture with no
-    /// bytes is of a file the pass reads from disk.
+    /// The reading as it seeds a pass: from a read that took the bytes of the
+    /// pictures only the unchanged files embed, since the pass reads a
+    /// changed file from disk.
     pub(super) fn reading(self) -> StoredTagReading {
-        let cover = match self.cover {
-            None => StoredCover::Absent,
-            Some(StoredCoverSource { relative_path, content_type, data: Some(data) }) => {
-                StoredCover::Picture(EmbeddedCoverFact {
-                    source_relative_path: relative_path,
-                    content_type,
-                    data,
-                })
-            }
-            Some(StoredCoverSource { relative_path, data: None, .. }) => {
-                StoredCover::Replaced { source_relative_path: relative_path }
-            }
-        };
-        StoredTagReading { files: self.files, cover }
+        StoredTagReading { files: self.files, pictures: self.pictures }
     }
 
-    /// The reading, from a read that took its picture's bytes.
-    fn snapshot(self, candidate_path: &CandidateKey) -> Result<FileTagSnapshot, DbError> {
-        let embedded_cover = self
-            .cover
-            .map(|source| {
-                let data = source.data.ok_or_else(|| {
-                    DbError::unreadable(
-                        format!("the embedded cover of {candidate_path}'s tag snapshot"),
-                        source.relative_path.clone(),
-                    )
-                })?;
-                Ok::<_, DbError>(EmbeddedCoverFact {
-                    source_relative_path: source.relative_path,
-                    content_type: source.content_type,
-                    data,
-                })
-            })
-            .transpose()?;
-        Ok(FileTagSnapshot {
+    /// The reading, from a read that took all its pictures.
+    fn snapshot(self) -> FileTagSnapshot {
+        FileTagSnapshot {
             scan_generation: self.scan_generation,
             file_edit_revision: self.file_edit_revision,
             files: self.files,
-            embedded_cover,
-        })
+            pictures: self.pictures,
+        }
     }
 }
 
 coven::read!(
-    writer StoredEmbeddedCover(candidate_path: CandidateKey, source_file_id: String),
+    writer StoredEmbeddedPicture(candidate_path: CandidateKey, hash: String),
     r#"
-    SELECT snapshot.embedded_cover_data
-    FROM scan_candidate_tag_snapshot AS snapshot
-    WHERE snapshot.candidate_path = :candidate_path
-      AND snapshot.embedded_cover_source_relative_path = :source_file_id
+    SELECT picture.content_type, picture.data
+    FROM scan_candidate_embedded_picture AS picture
+    WHERE picture.candidate_path = :candidate_path AND picture.hash = :hash
 "#
 );
 
-/// The bytes of the embedded cover the candidate's tag snapshot stored from
-/// `source_file_id`, or `None` when it stored none from that file.
-pub(crate) fn stored_embedded_cover_bytes(
+/// The picture the candidate's tag snapshot stored under `hash`, or `None`
+/// when it stored none.
+pub(crate) fn stored_embedded_picture(
     sql: &impl bae_store::WriterRead,
     candidate_path: &CandidateKey,
-    source_file_id: &str,
-) -> Result<Option<Vec<u8>>, DbError> {
-    let stored = StoredEmbeddedCoverParams {
+    hash: &str,
+) -> Result<Option<EmbeddedPictureFact>, DbError> {
+    let request = StoredEmbeddedPictureParams {
         candidate_path: candidate_path.clone(),
-        source_file_id: source_file_id.to_owned(),
+        hash: hash.to_owned(),
     };
-    Ok(bae_store::statement_optional(sql, &stored)?.and_then(|cover| cover.embedded_cover_data))
+    Ok(bae_store::statement_optional(sql, &request)?.map(|row| EmbeddedPictureFact {
+        hash: hash.to_owned(),
+        content_type: ContentType::from_mime(&row.content_type),
+        data: row.data,
+    }))
+}
+
+coven::read!(
+    writer StoredPictureHeld(content_hash: String, hash: String) { held: bool },
+    r#"
+    SELECT EXISTS (
+        SELECT 1
+        FROM scan_candidate AS candidate
+        JOIN scan_candidate_embedded_picture AS picture
+          ON picture.watched_folder_path = candidate.watched_folder_path
+         AND picture.candidate_path = candidate.path
+        WHERE candidate.content_hash = :content_hash AND picture.hash = :hash) AS held
+"#
+);
+
+/// Whether a scan of the files that hash to `content_hash` stored an embedded
+/// picture under `hash`.
+pub(super) fn embedded_picture_held(
+    sql: &impl bae_store::WriterRead,
+    content_hash: &str,
+    hash: &str,
+) -> Result<bool, DbError> {
+    Ok(bae_store::statement_row(
+        sql,
+        &StoredPictureHeldParams { content_hash: content_hash.to_owned(), hash: hash.to_owned() },
+    )?
+    .held)
 }
 
 /// One `scan_candidate_file_tag` row, with the path of its file, as
@@ -526,6 +564,16 @@ struct StoredFileTags {
     years: Option<String>,
     track_number: Option<i64>,
     disc_number: Option<i64>,
+    pictures: Vec<StoredFilePicture>,
+}
+
+/// One picture of a file's tag, as [`SnapshotFileTags`] holds it.
+///
+/// [`SnapshotFileTags`]: super::fragments::SnapshotFileTags
+#[derive(serde::Deserialize)]
+struct StoredFilePicture {
+    hash: String,
+    picture_type: String,
 }
 
 /// A flag a JSON document holds as the integer its column stores.
@@ -542,6 +590,23 @@ fn flag_of_integer<'de, D: serde::Deserializer<'de>>(
 
 impl StoredFileTags {
     fn fact(self) -> Result<FileTagFact, DbError> {
+        let pictures = self
+            .pictures
+            .into_iter()
+            .map(|picture| {
+                Ok(FilePictureFact {
+                    picture_type: CoverImageType::from_key(&picture.picture_type).ok_or_else(
+                        || {
+                            DbError::unreadable(
+                                format!("the picture type stored for {}", self.relative_path),
+                                &picture.picture_type,
+                            )
+                        },
+                    )?,
+                    hash: picture.hash,
+                })
+            })
+            .collect::<Result<Vec<_>, DbError>>()?;
         let tags = match (
             self.unparseable_reason,
             self.track_artists,
@@ -584,6 +649,7 @@ impl StoredFileTags {
                 modified_at_ns: self.modified_at_ns,
             },
             tags,
+            pictures,
         })
     }
 }

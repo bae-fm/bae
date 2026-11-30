@@ -1,4 +1,5 @@
 use super::*;
+use lofty::picture::{MimeType, Picture};
 
 #[test]
 fn image_content_type_maps_known_and_rejects_non_images() {
@@ -21,36 +22,30 @@ fn image_content_type_maps_known_and_rejects_non_images() {
     assert_eq!(image_content_type(&MimeType::Tiff), None);
 }
 
-/// A read that fails while the parser reads the tags is the read's own error,
-/// not a failure to parse, though lofty puts it behind its own.
+fn picture(picture_type: PictureType, mime: MimeType, data: &[u8]) -> Picture {
+    Picture::unchecked(data.to_vec()).pic_type(picture_type).mime_type(mime).build()
+}
+
 #[test]
-fn a_failed_read_is_a_read_error_though_the_parser_met_it() {
-    /// A FLAC file that answers the read that finds its format and fails every
-    /// read after it.
-    struct FailsAfterTheFirstRead {
-        file: std::io::Cursor<Vec<u8>>,
-        reads: usize,
-    }
-    impl Read for FailsAfterTheFirstRead {
-        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-            self.reads += 1;
-            if self.reads > 1 {
-                return Err(std::io::Error::other("the share went away"));
-            }
-            self.file.read(buffer)
-        }
-    }
-    impl Seek for FailsAfterTheFirstRead {
-        fn seek(&mut self, position: std::io::SeekFrom) -> std::io::Result<u64> {
-            self.file.seek(position)
-        }
-    }
-    // The magic, then a STREAMINFO block header of 34 bytes.
-    let mut file = b"fLaC\x00\x00\x00\x22".to_vec();
-    file.resize(64, 0);
+fn tag_pictures_returns_the_supported_pictures_in_tag_order_with_their_types() {
+    let mut tag = Tag::new(lofty::tag::TagType::Id3v2);
+    tag.push_picture(picture(PictureType::CoverBack, MimeType::Png, b"back"));
+    tag.push_picture(picture(PictureType::CoverFront, MimeType::Jpeg, b"front"));
+    tag.push_picture(picture(PictureType::Other, MimeType::Bmp, b"bmp"));
 
-    let error = read_tag_art(FailsAfterTheFirstRead { file: std::io::Cursor::new(file), reads: 0 })
-        .unwrap_err();
-
-    assert!(matches!(error, TagArtError::Read(_)), "{error:?}");
+    assert_eq!(
+        tag_pictures(&tag),
+        vec![
+            TagPicture {
+                data: b"back".to_vec(),
+                content_type: ContentType::Png,
+                picture_type: PictureType::CoverBack,
+            },
+            TagPicture {
+                data: b"front".to_vec(),
+                content_type: ContentType::Jpeg,
+                picture_type: PictureType::CoverFront,
+            },
+        ]
+    );
 }
