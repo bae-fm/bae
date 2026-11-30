@@ -267,7 +267,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             // The list sizes its window from the slots the grid fits before
             // any card arrives: every column of each row that fits.
             .onChange(
-                of: GridScreen(
+                of: AlbumGridScreen(
                     height: geometry.size.height,
                     rowHeight: metrics.rowHeight,
                     columns: metrics.columnCount
@@ -323,7 +323,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     source: source,
                     open: openAlbumCard,
                     viewport: viewport
-                ) { GridScreen(geometry, metrics).fit($0) }
+                ) { AlbumGridScreen(geometry, metrics).fit($0) }
             )
             // Rows coming or going above the album on top move it to
             // another position: core says where, and the grid keeps it
@@ -419,33 +419,6 @@ private struct RowsChange: Equatable {
     let columnCount: Int
     let rows: [AlbumGridRows.Row]?
     let revision: UInt64
-}
-
-/// The grid's height, its row height and its columns, which size the list's
-/// window.
-private struct GridScreen: Equatable {
-    let height: CGFloat
-    let rowHeight: CGFloat
-    let columns: Int
-
-    init(height: CGFloat, rowHeight: CGFloat, columns: Int) {
-        self.height = height
-        self.rowHeight = rowHeight
-        self.columns = columns
-    }
-
-    init(_ geometry: GeometryProxy, _ metrics: AlbumGridMetrics) {
-        self.init(
-            height: geometry.size.height,
-            rowHeight: metrics.rowHeight,
-            columns: metrics.columnCount
-        )
-    }
-
-    @MainActor
-    func fit(_ list: AlbumList) {
-        list.fit(height: height, rowHeight: rowHeight, columns: columns)
-    }
 }
 
 /// A reveal, with what core answered for where its album's card is.
