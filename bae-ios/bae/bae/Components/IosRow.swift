@@ -240,7 +240,7 @@ private struct LeadView: View {
 
 /// A row's press: the pressed fill under the whole row while a finger is
 /// on it.
-private struct IosRowPressStyle: ButtonStyle {
+struct IosRowPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(configuration.isPressed ? Theme.pressed : .clear)
