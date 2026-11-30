@@ -66,12 +66,13 @@ struct StorageReconnectionTests {
     @Test("a cancelled sign-in shows nothing")
     func cancelShowsNothing() async throws {
         let reconnection = StorageReconnection()
+        // The sign-in waits on a stream that never yields, which a cancel
+        // ends.
+        let (never, _) = AsyncStream.makeStream(of: Void.self)
         reconnection.run(sync: Self.sync()) { _ in
-            try await Task.sleep(for: .seconds(3600))
-            throw BridgeError.Diagnostic(
-                category: .network,
-                detail: "unreached"
-            )
+            for await _ in never {}
+            try Task.checkCancellation()
+            preconditionFailure("the sign-in ends only by its cancel")
         }
         reconnection.cancel()
         try await Wait.until { !reconnection.isRunning }

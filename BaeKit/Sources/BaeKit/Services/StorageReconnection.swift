@@ -10,30 +10,54 @@ private let logger = Logger.bae("StorageReconnection")
 @MainActor
 @Observable
 public final class StorageReconnection {
-    public private(set) var steps: StorageSetupFollowing?
-    public private(set) var error: DisplayError?
-    private var task: Task<Void, Never>?
+    /// Where the reconnect stands.
+    public enum State {
+        /// No reconnect runs, and the last one ended with nothing to say: it
+        /// signed in, or the person cancelled it.
+        case idle
+        /// A reconnect runs, and `steps` follows its setup.
+        case running(Task<Void, Never>, steps: StorageSetupFollowing)
+        /// The last reconnect failed, for this reason.
+        case failed(DisplayError)
+    }
+
+    public private(set) var state = State.idle
 
     public init() {}
 
-    public var isRunning: Bool { task != nil }
+    public var isRunning: Bool {
+        if case .running = state { return true }
+        return false
+    }
+
+    /// The steps of the reconnect that runs.
+    public var steps: StorageSetupFollowing? {
+        if case .running(_, let steps) = state { return steps }
+        return nil
+    }
+
+    /// Why the last reconnect failed.
+    public var error: DisplayError? {
+        if case .failed(let error) = state { return error }
+        return nil
+    }
 
     /// Run `operation`, once `notification` has been posted when one is
-    /// given.
+    /// given. A reconnect that already runs is left to finish.
     public func run(
         sync: Sync,
         after notification: Notification.Name? = nil,
         _ operation:
             @escaping (BridgeLibrarySetup) async throws -> BridgeStorageSetup
     ) {
-        error = nil
-        let running = sync.followStorageSetup()
-        steps = running
-        task = Task {
-            defer {
-                self.task = nil
-                steps = nil
-            }
+        guard !isRunning else {
+            logger.debug("A reconnect already runs")
+            return
+        }
+        let following = sync.followStorageSetup()
+        // The task starts on the main actor once this call returns, so its
+        // end always follows the running state.
+        let task = Task {
             do {
                 if let notification {
                     for await _ in NotificationCenter.default.notifications(
@@ -42,21 +66,24 @@ public final class StorageReconnection {
                         break
                     }
                 }
-                _ = try await operation(running.setup)
+                _ = try await operation(following.setup)
+                state = .idle
             }
             catch is CancellationError {
                 logger.debug("Signing in to storage again cancelled")
+                state = .idle
             }
             catch {
                 logger.error(
                     "Signing in to storage again failed: \(String(reflecting: error))"
                 )
-                self.error = DisplayError(error)
+                state = DisplayError(error).map { .failed($0) } ?? .idle
             }
         }
+        state = .running(task, steps: following)
     }
 
     public func cancel() {
-        task?.cancel()
+        if case .running(let task, _) = state { task.cancel() }
     }
 }
