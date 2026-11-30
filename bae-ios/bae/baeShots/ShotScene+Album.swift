@@ -186,7 +186,7 @@ extension ShotScene {
         ShotScene(id: "ios.album.gallery.zoom-failed") {
             galleryStage(releaseImage: { _, _, _ in
                 throw BridgeError.Diagnostic(
-                    category: .database,
+                    category: .databaseBusy,
                     detail: "the picture's tiles could not be read"
                 )
             })
