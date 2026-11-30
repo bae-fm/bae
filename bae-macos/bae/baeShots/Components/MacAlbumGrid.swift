@@ -17,13 +17,19 @@ extension ShotScene {
                 images: images
             ) {
                 MacAlbumGrid(
-                    list: AlbumList.preview(albums: [
-                        gridAlbum("Low Tide Hours", "Mara Quill", 1992),
-                        gridAlbum("Paper Lanterns", "The Slow Orchards", 1971),
-                        gridAlbum("Glass Harbor", "Ines Varga Trio", 1959),
-                        gridAlbum("Copper Sky", "Odile Fen", nil),
-                    ]),
-                    sortCriteria: [],
+                    source: AlbumGridSource(
+                        list: AlbumList.preview(albums: [
+                            gridAlbum("Low Tide Hours", "Mara Quill", 1992),
+                            gridAlbum(
+                                "Paper Lanterns",
+                                "The Slow Orchards",
+                                1971
+                            ),
+                            gridAlbum("Glass Harbor", "Ines Varga Trio", 1959),
+                            gridAlbum("Copper Sky", "Odile Fen", nil),
+                        ]),
+                        sortCriteria: []
+                    ),
                     fullWidth: false,
                     selection: AlbumGridSelection(),
                     onPlay: { _ in },

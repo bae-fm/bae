@@ -124,8 +124,10 @@ struct AlbumGridResizeTests {
         var body: some View {
             HStack(spacing: 0) {
                 MacAlbumGrid(
-                    list: list,
-                    sortCriteria: [],
+                    source: AlbumGridSource(
+                        list: list,
+                        sortCriteria: []
+                    ),
                     fullWidth: false,
                     selection: AlbumGridSelection(),
                     onPlay: { _ in },

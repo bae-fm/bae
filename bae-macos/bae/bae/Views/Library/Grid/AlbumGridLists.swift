@@ -1,0 +1,157 @@
+import BaeKit
+import OSLog
+import Observation
+import SwiftUI
+
+private let albumGridListsLogger = Logger.bae("AlbumGridLists")
+
+/// A list the album grid can draw, with the order it reads its albums in:
+/// by artist when it reads the artists' headings.
+struct AlbumGridSource {
+    let list: AlbumList
+    let sortCriteria: [BridgeSortCriterion]
+
+    var groupByArtist: Bool { list.readsHeadings }
+
+    /// What the grid asks core to place: `card`'s album under this list's
+    /// order, in the card's artist's group when the list groups by artist,
+    /// else the album's first card.
+    func placeRequest(of card: AlbumGridCard) -> AlbumPlaceRequest {
+        AlbumPlaceRequest(
+            albumId: card.albumId,
+            sectionId: groupByArtist ? card.sectionId : nil,
+            sortCriteria: sortCriteria,
+            groupByArtist: groupByArtist
+        )
+    }
+}
+
+/// An album's card: its album, and the artist's group it is in when the
+/// grid groups by artist.
+struct AlbumGridCard: Equatable {
+    let albumId: String
+    let sectionId: String?
+}
+
+/// Where a list that replaces the drawn one opens: at the position of the
+/// card the grid keeps on top, or else of the open album's card, or at its
+/// top when core places neither.
+struct AlbumGridOpening: Equatable {
+    let epoch: LoadEpoch
+    let position: Int?
+}
+
+/// The list the album grid draws, and where core places the card it keeps
+/// on top and the open album's card, in that list and in the list that
+/// replaces it.
+///
+/// The grid keeps drawing a list until it can draw the library's next one
+/// with the kept card where it stands on screen: core has placed the kept
+/// and open cards in the new list, and the new list's reads have answered
+/// at the kept card. Then it draws the new list in one step.
+@MainActor
+@Observable
+final class AlbumGridLists {
+    /// The list the grid draws; nil until the grid first shows one.
+    private(set) var drawn: AlbumGridSource?
+    /// The card the grid keeps on top, while it keeps one.
+    private(set) var kept: AlbumGridCard?
+    /// Where core places the open album's card, under the drawn list's
+    /// order and the next list's.
+    let openPlaces = AlbumGridPlaces(
+        firstAnimation: .spring(response: 0.3, dampingFraction: 0.85)
+    )
+    /// Where core places the kept card, under the drawn list's order and
+    /// the next list's.
+    let keptPlaces = AlbumGridPlaces()
+
+    /// Draws `source` when the grid draws no list yet.
+    func start(_ source: AlbumGridSource) {
+        if drawn == nil {
+            drawn = source
+        }
+    }
+
+    /// `source`, while the grid draws another list in its place.
+    func incoming(_ source: AlbumGridSource) -> AlbumGridSource? {
+        guard let drawn, drawn.list !== source.list else { return nil }
+        return source
+    }
+
+    /// Keeps the card that `shows` names on top, or none.
+    func keep(_ shows: AlbumGridAnchorSlot?) {
+        var card: AlbumGridCard?
+        if case .album(let albumId, _, let sectionId) = shows {
+            card = AlbumGridCard(albumId: albumId, sectionId: sectionId)
+        }
+        if card != kept {
+            kept = card
+        }
+    }
+
+    /// Where `incoming` opens, once core has placed the kept card and
+    /// `open` in it; nil before then.
+    func opening(
+        of incoming: AlbumGridSource,
+        open: AlbumGridCard?
+    ) -> AlbumGridOpening? {
+        var position: UInt64?
+        if let kept {
+            guard let place = keptPlaces.answer(incoming.placeRequest(of: kept))
+            else { return nil }
+            position = place?.position
+        }
+        if let open {
+            guard let place = openPlaces.answer(incoming.placeRequest(of: open))
+            else { return nil }
+            position = position ?? place?.position
+        }
+        return AlbumGridOpening(
+            epoch: incoming.list.loadEpoch,
+            position: position.map(Int.init)
+        )
+    }
+
+    /// Opens `incoming`'s list at `opening`, and returns once every read of
+    /// the list has answered there.
+    func open(_ incoming: AlbumGridSource, at opening: AlbumGridOpening) async {
+        if let position = opening.position {
+            await incoming.list.reopen(at: position)
+        }
+        await incoming.list.waitForAnswers()
+    }
+
+    /// Draws `incoming` in place of the drawn list, with `viewport`'s anchor
+    /// on the kept card's place in it, so that the card stays where it is on
+    /// screen. An anchor on the open album's detail stays, and the detail
+    /// stands under the open card's place in `incoming`.
+    func draw(_ incoming: AlbumGridSource, in viewport: AlbumGridViewport) {
+        guard incoming.list !== drawn?.list else { return }
+        drawn = incoming
+        switch viewport.anchor?.shows {
+        case .album(let albumId, _, _):
+            if let kept,
+                case .some(let place?) = keptPlaces.answer(
+                    incoming.placeRequest(of: kept)
+                )
+            {
+                viewport.moveAnchoredAlbum(
+                    albumId,
+                    to: Int(place.position),
+                    sectionId: place.sectionId
+                )
+            }
+            else {
+                albumGridListsLogger.info(
+                    "The new list holds no card of the album on top, \(albumId); the grid keeps no slot on top"
+                )
+                viewport.release()
+            }
+        case .placeholder:
+            viewport.release()
+        case .detail, nil:
+            break
+        }
+        keep(viewport.anchor?.shows)
+    }
+}

@@ -55,6 +55,10 @@ where Row.ID: Sendable {
     /// read.
     public private(set) var sections: [BridgeLibraryBrowseSection] = []
 
+    /// Whether the list reads artist headings: the album grid grouped by
+    /// artist.
+    public var readsHeadings: Bool { queries.sections != nil }
+
     /// Advances when a delivery changes what the list holds: the rows at its
     /// positions, or the total. A value that repeats what the list already
     /// holds leaves it alone. When this value changes, the viewport scrolls

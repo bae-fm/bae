@@ -188,9 +188,10 @@ extension LibraryView {
                 }
                 else {
                     MacAlbumGrid(
-                        list: albumList,
-                        sortCriteria: session.albums.sortCriteria,
-                        groupByArtist: session.albumGrouping.byArtist,
+                        source: AlbumGridSource(
+                            list: albumList,
+                            sortCriteria: session.albums.listSortCriteria
+                        ),
                         fullWidth: fullWidth,
                         selection: session.albumSelection,
                         onPlay: { albumIds in playAlbums(albumIds) },

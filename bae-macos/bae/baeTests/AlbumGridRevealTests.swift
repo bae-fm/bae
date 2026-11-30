@@ -103,13 +103,13 @@ struct AlbumGridRevealTests {
     struct Harness: View {
         let stage: Stage
         let list: AlbumList
-        var groupByArtist = false
 
         var body: some View {
             MacAlbumGrid(
-                list: list,
-                sortCriteria: [],
-                groupByArtist: groupByArtist,
+                source: AlbumGridSource(
+                    list: list,
+                    sortCriteria: []
+                ),
                 fullWidth: false,
                 selection: AlbumGridSelection(),
                 onPlay: { _ in },
@@ -191,7 +191,7 @@ struct AlbumGridRevealTests {
             sections: sections,
             onPlaceRead: recordSection
         ) { list in
-            Harness(stage: stage, list: list, groupByArtist: true)
+            Harness(stage: stage, list: list)
         }
         defer { hosted.window.close() }
         hosted.uiStore.navigateToAlbum("grid-404", trackId: "grid-404-t28")

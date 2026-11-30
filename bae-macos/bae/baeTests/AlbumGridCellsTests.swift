@@ -27,9 +27,10 @@ struct AlbumGridCellsTests {
             rows: delivery.rows
         ) { list in
             MacAlbumGrid(
-                list: list,
-                sortCriteria: [],
-                groupByArtist: true,
+                source: AlbumGridSource(
+                    list: list,
+                    sortCriteria: []
+                ),
                 fullWidth: true,
                 selection: AlbumGridSelection(),
                 onPlay: { _ in },

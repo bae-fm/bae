@@ -6305,6 +6305,15 @@ until the new rows arrive, so the screen never empties. A list that replaces
 another opens with the screen size of the one it replaces, so the swap happens
 once the new rows fill the screen and no frame shows placeholder rows.
 
+When the person picks another order for the album grid, or turns grouping by
+artist on or off, the grid keeps the album on top where it stands on screen.
+Grouped by artist, the grid keeps that album's card in the same artist's
+group, or else its first card. When the open album's detail is on top, the
+grid keeps the detail where it stands. The grid keeps drawing the old order
+until it can draw the new one this way, and then draws the new order in one
+frame. When the new order doesn't hold the album on top, the grid stays at the
+same scroll offset.
+
 The album grid keeps an open album's detail associated with the entry the
 person opened. When the grid groups by artist, the association uses that
 artist's group. The grid uses the album's first entry if there is no grouping

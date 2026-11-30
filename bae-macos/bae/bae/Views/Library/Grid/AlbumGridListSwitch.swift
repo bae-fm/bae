@@ -1,0 +1,65 @@
+import BaeKit
+import SwiftUI
+
+/// Draws the library's next list in the album grid once the grid can place
+/// it: core has placed the kept card and the open album's card in it, and
+/// the list's reads have answered at the kept card. Until then the grid
+/// draws the list before it.
+struct AlbumGridListSwitch: ViewModifier {
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(Library.self)
+    private var library
+
+    let lists: AlbumGridLists
+    /// The list the library shows.
+    let source: AlbumGridSource
+    /// The open album's card, while an album is open.
+    let open: AlbumGridCard?
+    let viewport: AlbumGridViewport
+    /// Sizes a list's window to the grid's screen.
+    let fit: (AlbumList) -> Void
+
+    private var incoming: AlbumGridSource? { lists.incoming(source) }
+
+    private var opening: AlbumGridOpening? {
+        incoming.flatMap { lists.opening(of: $0, open: open) }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { lists.start(source) }
+            .task(id: opening) {
+                guard let incoming, let opening else { return }
+                fit(incoming.list)
+                await lists.open(incoming, at: opening)
+                guard !Task.isCancelled else { return }
+                lists.draw(incoming, in: viewport)
+            }
+            .task(id: placeRequest(of: lists.kept)) {
+                await follow(lists.kept, in: lists.keptPlaces)
+            }
+            .task(id: placeRequest(of: open)) {
+                await follow(open, in: lists.openPlaces)
+            }
+    }
+
+    private func placeRequest(of card: AlbumGridCard?) -> AlbumPlaceRequest? {
+        guard let incoming, let card else { return nil }
+        return incoming.placeRequest(of: card)
+    }
+
+    /// Follows where core places `card` in the next list. When core cannot
+    /// say, the grid draws the next list without keeping the card.
+    private func follow(_ card: AlbumGridCard?, in places: AlbumGridPlaces)
+        async
+    {
+        guard let incoming, let request = placeRequest(of: card) else {
+            return
+        }
+        await places.follow(request, in: library) { error in
+            uiStore.showError(error)
+            lists.draw(incoming, in: viewport)
+        }
+    }
+}

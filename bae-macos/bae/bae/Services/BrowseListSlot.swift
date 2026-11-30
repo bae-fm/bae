@@ -30,7 +30,11 @@ final class BrowseListSlot<
     Criterion: SortCriterionRepresentable & Codable
 > {
     private(set) var list: List?
+    /// The sort criteria the person chose, which the next list reads.
     private(set) var sortCriteria: [Criterion]
+    /// The sort criteria `list` reads, which differ from `sortCriteria`
+    /// until the list the new criteria make replaces it.
+    private(set) var listSortCriteria: [Criterion]
 
     private var reloadTask: Task<Void, Never>?
 
@@ -52,6 +56,7 @@ final class BrowseListSlot<
             key: defaultsKey,
             defaultCriteria: defaultCriteria
         )
+        listSortCriteria = sortCriteria
     }
 
     /// Replace the sort criteria, persist them, and rebuild the list.
@@ -82,7 +87,8 @@ final class BrowseListSlot<
     }
 
     private func reload() async {
-        let newList = makeList(sortCriteria)
+        let criteria = sortCriteria
+        let newList = makeList(criteria)
         newList.replace(list)
         await newList.loadInitial()
         guard !Task.isCancelled else {
@@ -91,6 +97,7 @@ final class BrowseListSlot<
         }
         let old = list
         list = newList
+        listSortCriteria = criteria
         old?.cancel()
     }
 

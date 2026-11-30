@@ -144,11 +144,18 @@ struct HostedMainWindow {
     /// waits until the grid stands on the grouped rows.
     func groupByArtist() async throws {
         session.setGroupAlbumsByArtist(true)
-        try await Wait.until {
-            session.albums.list?.delivered != nil
-                && session.albums.list?.sections.isEmpty == false
-        }
+        try await Wait.until { regrouped(true) }
         try await settle()
+    }
+
+    /// Whether the library's list has its first rows, grouped by artist
+    /// with its headings when `grouped`.
+    func regrouped(_ grouped: Bool) -> Bool {
+        guard let list = session.albums.list, list.delivered != nil else {
+            return false
+        }
+        return list.readsHeadings == grouped
+            && (!grouped || !list.sections.isEmpty)
     }
 
     /// The grid's scroll view: the widest one, with the tallest content.

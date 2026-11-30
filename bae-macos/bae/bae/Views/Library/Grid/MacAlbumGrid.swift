@@ -14,10 +14,8 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// The main window's content as it is once the side pane comes to rest.
     @Environment(\.mainContentRest)
     private var contentRest
-    let list: AlbumList
-    /// The active sort, under which core places the open album's card.
-    let sortCriteria: [BridgeSortCriterion]
-    var groupByArtist = false
+    /// The list the library shows, with the order it reads.
+    let source: AlbumGridSource
     /// Span the window instead of the capped column; it feeds the column
     /// count, so the cap sits inside the ScrollView.
     let fullWidth: Bool
@@ -56,7 +54,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// opens under the one opened; an album selected elsewhere opens under
     /// its first card.
     @State
-    private var openedCard: OpenedCard?
+    private var openedCard: AlbumGridCard?
     /// The width the columns are laid out for: the main window's content's
     /// width once the side pane comes to rest, so that the cards move to
     /// their final columns on the pane's spring. Nil outside the main
@@ -66,13 +64,10 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// The cards' move with the side pane, while it lasts.
     @State
     private var paneMotion: AlbumGridPaneMotion?
-    /// Where core places the open album's card, read live.
+    /// The list the grid draws, which is `source` once the grid can place
+    /// it, and where core places the kept and open cards.
     @State
-    private var openPlace = AlbumGridOpenPlace()
-    /// What the grid asks core to place: the album whose card the grid
-    /// keeps on top, while it keeps a card on top.
-    @State
-    private var anchorPlaceRequest: AlbumPlaceRequest?
+    private var lists = AlbumGridLists()
     /// The reveal the grid took from `UiStore.albumReveals` and has not
     /// shown yet. It follows where core places the album's card, and ends
     /// once the grid has shown the card or flashed the row, or sooner when
@@ -81,30 +76,37 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     @State
     private var reveal: AlbumReveal?
 
-    /// What the grid asks core to place: the open album, in the group the
-    /// person opened it under.
-    private var placeRequest: AlbumPlaceRequest? {
+    private var drawn: AlbumGridSource { lists.drawn ?? source }
+    private var list: AlbumList { drawn.list }
+    private var sortCriteria: [BridgeSortCriterion] { drawn.sortCriteria }
+    private var groupByArtist: Bool { drawn.groupByArtist }
+    /// The list the library shows, while the grid draws another.
+    private var incoming: AlbumGridSource? { lists.incoming(source) }
+
+    /// The open album's card: the one the person opened, else its first.
+    private var openAlbumCard: AlbumGridCard? {
         guard let albumId = uiStore.selectedAlbumId else { return nil }
-        let sectionId =
-            groupByArtist && openedCard?.albumId == albumId
-            ? openedCard?.sectionId : nil
-        return AlbumPlaceRequest(
+        return AlbumGridCard(
             albumId: albumId,
-            sectionId: sectionId,
-            sortCriteria: sortCriteria,
-            groupByArtist: groupByArtist
+            sectionId: openedCard?.albumId == albumId
+                ? openedCard?.sectionId : nil
         )
+    }
+
+    /// What the grid asks core to place: the open album under the drawn
+    /// list's order, in the group the person opened it under.
+    private var placeRequest: AlbumPlaceRequest? {
+        openAlbumCard.map(drawn.placeRequest(of:))
     }
 
     /// Where core places the open album's card, while that album is open.
     private var openAnswer:
         (request: AlbumPlaceRequest, place: BridgeAlbumPlace)?
     {
-        guard let answer = openPlace.answer,
-            answer.request.albumId == uiStore.selectedAlbumId,
-            let place = answer.place
+        guard let request = placeRequest,
+            case .some(let place?) = lists.openPlaces.place(request)
         else { return nil }
-        return (answer.request, place)
+        return (request, place)
     }
 
     /// The reveal and what core answered for where its album's card is: a
@@ -113,12 +115,12 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// card elsewhere before the grid has shown it.
     private var revealTarget: RevealTarget? {
         guard let reveal else { return nil }
-        guard let answer = openPlace.answer,
-            answer.request.albumId == reveal.albumId
+        guard let request = placeRequest, request.albumId == reveal.albumId,
+            let place = lists.openPlaces.place(request)
         else { return RevealTarget(reveal: reveal, place: .waiting) }
         return RevealTarget(
             reveal: reveal,
-            place: answer.place.map(RevealPlace.card) ?? .noCard
+            place: place.map(RevealPlace.card) ?? .noCard
         )
     }
 
@@ -275,11 +277,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 ),
                 initial: true
             ) { _, screen in
-                list.fit(
-                    height: screen.height,
-                    rowHeight: screen.rowHeight,
-                    columns: screen.columns
-                )
+                screen.fit(list)
             }
             // A change of the rows keeps the slot on top where it is on
             // screen, and a new column count puts it on top.
@@ -322,16 +320,21 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     break
                 }
             }
-            .onChange(of: list.loadEpoch) {
-                viewport.release()
-                followAnchor()
-            }
+            .modifier(
+                AlbumGridListSwitch(
+                    lists: lists,
+                    source: source,
+                    open: openAlbumCard,
+                    viewport: viewport
+                ) { GridScreen(geometry, metrics).fit($0) }
+            )
             // Rows coming or going above the album on top move it to
             // another position: core says where, and the grid keeps it
             // where it is on screen.
-            .task(id: anchorPlaceRequest) {
-                guard let request = anchorPlaceRequest else { return }
-                await AlbumGridOpenPlace.follow(request, in: library) {
+            .task(id: lists.kept.map(drawn.placeRequest(of:))) {
+                guard let request = lists.kept.map(drawn.placeRequest(of:))
+                else { return }
+                await lists.keptPlaces.follow(request, in: library) {
                     place in
                     guard let place else {
                         // The album left the list; the anchor keeps its
@@ -353,10 +356,10 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             }
             .task(id: placeRequest) {
                 guard let request = placeRequest else {
-                    openPlace.clear()
+                    lists.openPlaces.clear()
                     return
                 }
-                await openPlace.follow(request, in: library) { error in
+                await lists.openPlaces.follow(request, in: library) { error in
                     // The grid cannot show the album without its place.
                     endReveal(of: request.albumId)
                     uiStore.showError(error)
@@ -427,6 +430,24 @@ private struct GridScreen: Equatable {
     let height: CGFloat
     let rowHeight: CGFloat
     let columns: Int
+
+    init(height: CGFloat, rowHeight: CGFloat, columns: Int) {
+        self.height = height
+        self.rowHeight = rowHeight
+        self.columns = columns
+    }
+
+    init(_ geometry: GeometryProxy, _ metrics: AlbumGridMetrics) {
+        self.init(
+            height: geometry.size.height,
+            rowHeight: metrics.rowHeight,
+            columns: metrics.columnCount
+        )
+    }
+
+    func fit(_ list: AlbumList) {
+        list.fit(height: height, rowHeight: rowHeight, columns: columns)
+    }
 }
 
 /// A reveal, with what core answered for where its album's card is.
@@ -442,13 +463,6 @@ private enum RevealPlace: Equatable {
     /// The grid shows no card of the album.
     case noCard
     case card(BridgeAlbumPlace)
-}
-
-/// The card the grid opened: its album, and the artist's group it is in when
-/// the grid groups by artist.
-private struct OpenedCard: Equatable {
-    let albumId: String
-    let sectionId: String?
 }
 
 extension MacAlbumGrid {
@@ -765,18 +779,7 @@ extension MacAlbumGrid {
     /// Follows the place of the album the grid keeps on top, once the
     /// anchor names another album or none.
     private func followAnchor() {
-        var request: AlbumPlaceRequest?
-        if case .album(let albumId, _, let sectionId) = viewport.anchor?.shows {
-            request = AlbumPlaceRequest(
-                albumId: albumId,
-                sectionId: sectionId,
-                sortCriteria: sortCriteria,
-                groupByArtist: groupByArtist
-            )
-        }
-        if request != anchorPlaceRequest {
-            anchorPlaceRequest = request
-        }
+        lists.keep(viewport.anchor?.shows)
     }
 
     /// Keeps the slot on top where it is on screen as the rows change, and
@@ -913,7 +916,10 @@ extension MacAlbumGrid {
                 let isOpen =
                     uiStore.selectedAlbumId == albumId
                     && (!groupByArtist || expandedSectionId == sectionId)
-                openedCard = OpenedCard(albumId: albumId, sectionId: sectionId)
+                openedCard = AlbumGridCard(
+                    albumId: albumId,
+                    sectionId: sectionId
+                )
                 uiStore.selectAlbum(
                     isOpen ? nil : albumId
                 )
