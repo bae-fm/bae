@@ -17,6 +17,13 @@
     return { content: content, over: over, modal: iosModal(over) };
   }
 
+  // A screen with the keyboard up passes `aboveKeyboard` to its overlays: a sheet then ends at the keyboard's top, with no gap under it.
+  function iosAboveKeyboard(over) {
+    return over.map(function (c) {
+      var p = inner(c);
+      return p && p.type && p.type.iosOverlay ? rewrap(c, React.cloneElement(p, { aboveKeyboard: true })) : c;
+    });
+  }
   // Whether a screen's overlays hold a dialog, sheet or open menu (`iosOverlay`, `IosMenu`), which iOS presents modally: VoiceOver then reaches only the overlay, so the screen hides its bars and content from readers (`aria-hidden`). `true` or null, as an attribute takes it.
   function iosModal(over) {
     return over.some(function (c) { var t = inner(c) && inner(c).type; return !!(t && (t.iosOverlay || t === IosMenu)); }) || null;
@@ -51,7 +58,7 @@
     return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       props.keyboard
-        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, nav, main, split.over.length ? split.over : null), h(IosKeyboard))
+        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, nav, main, split.over.length ? iosAboveKeyboard(split.over) : null), h(IosKeyboard))
         : h(React.Fragment, null, nav, main, h('div', { className: 'bae-i-home bae-i-home-over', 'aria-hidden': true })),
       !props.keyboard && split.over.length ? split.over : null);
   }
@@ -163,7 +170,7 @@
 
   // A sheet from the foot of the screen over a dimmed screen, with its grabber, its `title` between Cancel and its action (`action`), and its content. A sheet that only shows something has `done`: Done at the end and no Cancel.
   function IosSheet(props) {
-    return h('div', { className: 'bae-i-scrim bae-i-scrim-sheet' },
+    return h('div', { className: cx('bae-i-scrim bae-i-scrim-sheet', props.aboveKeyboard && 'bae-i-scrim-sheet-above') },
       h('div', { role: 'dialog', 'aria-label': props.title, className: 'bae-i-sheet', style: props.height ? { height: Number(props.height) } : null },
         h('div', { className: 'bae-i-sheet-grabber', 'aria-hidden': true }),
         h('div', { className: 'bae-i-sheet-bar' },

@@ -64,10 +64,11 @@
         collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'searchbox', 'aria-label': 'Search albums, tracks, composers, and works' }, iosGlyph('search', 'icon-medium'), h('span', { 'aria-hidden': true }, 'Search albums, tracks, composers, and works')));
     var main = h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content);
     var over = split.over.length ? split.over : null;
+    var overKeyboard = split.over.length ? iosAboveKeyboard(split.over) : null;
     return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       props.searching || props.keyboard
-        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, header, main, over), h(IosKeyboard, { digits: props.keyboard === 'digits' }))
+        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, header, main, overKeyboard), h(IosKeyboard, { digits: props.keyboard === 'digits' }))
         : h(React.Fragment, null, header, main,
           h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, casting: props.casting, error: props.barError, behind: split.modal }),
           h('div', { className: 'bae-i-home', 'aria-hidden': true }),

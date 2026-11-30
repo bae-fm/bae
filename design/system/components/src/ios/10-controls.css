@@ -12,7 +12,7 @@
 .bae-i-statusbar-signal i:nth-child(4) { height: 12px; }
 .bae-i-statusbar-battery { width: 25px; height: 12px; box-sizing: border-box; border: 1px solid currentColor; border-radius: var(--radius-chip); padding: var(--space-hairline); }
 .bae-i-statusbar-battery i { display: block; width: 80%; height: 100%; border-radius: var(--radius-bar); background: currentColor; }
-.bae-i-screen-above { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.bae-i-screen-above { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
 .bae-i-main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 /* A screen's content runs under the home indicator, as a scroll view does: content that fits stays above the indicator's 34 points, content that overflows draws on into them, and the screen clips it at its bottom edge. */
 .bae-i-main-home { overflow: visible; }
@@ -93,7 +93,7 @@
 .bae-i-scrim { position: absolute; inset: 0; z-index: 10; display: flex; background: var(--scrim); }
 .bae-i-scrim-alert { align-items: center; justify-content: center; }
 .bae-i-scrim-sheet { align-items: flex-end; padding: 0 var(--space-related) var(--space-related); }
-.bae-i-screen-above .bae-i-scrim-sheet { padding-bottom: 0; }
+.bae-i-scrim-sheet-above { padding-bottom: 0; }
 .bae-i-alert { width: 270px; display: flex; flex-direction: column; background: var(--elevated); border-radius: var(--radius-panel); overflow: hidden; text-align: center; }
 .bae-i-alert-words { display: flex; flex-direction: column; gap: var(--space-line); padding: var(--space-section) var(--space-edge) var(--space-edge); }
 .bae-i-alert-title { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
