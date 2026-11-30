@@ -16,7 +16,7 @@ final class PlaylistTests: XCTestCase {
     /// Open Playlists from the person's menu.
     @MainActor
     private func openPlaylists(_ app: XCUIApplication) {
-        let picture = app.buttons["UI Test"]
+        let picture = app.buttons["Your menu"]
         XCTAssertTrue(picture.waitForExistence(timeout: 30))
         picture.tap()
         app.buttons["Playlists"].tap()

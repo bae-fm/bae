@@ -8,7 +8,7 @@ final class HistoryScreenTests: XCTestCase {
     @MainActor
     func testThePersonsMenuOpensAnEmptyHistory() throws {
         let app = try launchApp()
-        let picture = app.buttons["UI Test"]
+        let picture = app.buttons["Your menu"]
         XCTAssertTrue(picture.waitForExistence(timeout: 30))
         picture.tap()
         app.buttons["History"].tap()
