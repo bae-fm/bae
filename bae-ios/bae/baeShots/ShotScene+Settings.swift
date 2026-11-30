@@ -37,6 +37,9 @@ extension ShotScene {
         ShotScene(id: "ios.settings.library.sync-problem") {
             libraryPage(sync: BoardSettings.cloudFull)
         },
+        ShotScene(id: "ios.settings.library.rename", taps: "Name, Home music") {
+            libraryPage(renaming: true)
+        },
         ShotScene(id: "ios.settings.library.rename-waiting") {
             libraryPage(changes: BoardSettings.rename(.waiting))
         },
@@ -53,6 +56,15 @@ extension ShotScene {
             playbackPage(castEnabled: true)
         },
         ShotScene(id: "ios.settings.playback.receivers-found") {
+            playbackPage(castEnabled: true, receivers: BoardSettings.receivers)
+        },
+        ShotScene(id: "ios.settings.playback.receiver-menu", taps: "More") {
+            playbackPage(castEnabled: true, receivers: BoardSettings.receivers)
+        },
+        ShotScene(
+            id: "ios.settings.playback.receiver-details",
+            taps: ["More", "Details…"]
+        ) {
             playbackPage(castEnabled: true, receivers: BoardSettings.receivers)
         },
         ShotScene(id: "ios.settings.playback.receivers-owner-deciding") {
@@ -103,8 +115,10 @@ extension ShotScene {
     }
 
     /// The Library page of a library named `name`, for an admin or a
-    /// member, synced at `sync`, with this iPhone's `changes`.
+    /// member, synced at `sync`, with this iPhone's `changes`, ready once
+    /// the Rename sheet has its caret when `renaming`.
     private static func libraryPage(
+        renaming: Bool = false,
         name: String = "Home music",
         admin: Bool = true,
         sync: BridgeSyncStatusSnapshot = BoardSettings.synced,
@@ -121,7 +135,10 @@ extension ShotScene {
             libraryName: shot.awaited(name),
             ratingSystems: shot.awaited(BoardSettings.ratings(canChange: admin))
         )
-        return shot.stage(LibrarySettingsScreen(back: Text("Settings")))
+        return shot.stage(
+            LibrarySettingsScreen(back: Text("Settings")),
+            isDrawn: { renaming ? $0.windowHoldsFocus : true }
+        )
     }
 
     /// The Playback page, with Play on other devices on when `castEnabled`,
