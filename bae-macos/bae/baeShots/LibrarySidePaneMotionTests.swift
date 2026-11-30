@@ -134,6 +134,10 @@ struct MotionFrame: Sendable {
     /// the grid's visible top; nil when no track row of the detail is in
     /// view.
     var detailTop: CGFloat?
+    /// How many elements the reading could not read: elements of views that
+    /// went away while the watch read the tree, so that the reading may
+    /// miss what the frame showed.
+    var failedReads = 0
 
     /// The album on top: the first of the first row less than half of
     /// which is scrolled past the top.
@@ -460,7 +464,8 @@ final class MotionWatch: NSObject {
             visibleHeight: clip.bounds.height,
             visibleWidth: clip.bounds.width,
             cards: cards,
-            detailTop: found.detailTop
+            detailTop: found.detailTop,
+            failedReads: found.failedReads
         )
     }
 
@@ -470,6 +475,17 @@ final class MotionWatch: NSObject {
         var cards: [MotionFrame.Card] = []
         var reached: Set<String> = []
         var detailTop: CGFloat?
+        var failedReads = 0
+
+        /// `read`'s value, or nil after counting its failure: an element
+        /// whose view went away while the watch read the tree.
+        mutating func value<T>(_ read: () throws -> T?) -> T? {
+            do { return try read() }
+            catch {
+                failedReads += 1
+                return nil
+            }
+        }
     }
 
     /// The album cards under `element` in view, and the top of the first
@@ -483,11 +499,12 @@ final class MotionWatch: NSObject {
         view: CGRect
     ) {
         let reader = AccessibilityTree.Reader.self
-        let frame = try? reader.frame(of: element)
+        let frame = found.value { try reader.frame(of: element) }
+        let role = found.value { try reader.string(element, kAXRoleAttribute) }
         let text =
-            (try? reader.string(element, kAXRoleAttribute))
-                == kAXStaticTextRole
-            ? try? reader.string(element, kAXValueAttribute) : nil
+            role == kAXStaticTextRole
+            ? found.value { try reader.string(element, kAXValueAttribute) }
+            : nil
         if let words = text, words.hasPrefix("Track "), let frame {
             let top = frame.minY - origin.y - view.minY
             if top >= 0, top < view.height {
@@ -512,8 +529,9 @@ final class MotionWatch: NSObject {
             return
         }
         let children =
-            (try? reader.children(of: element, subject: "the main window"))
-            ?? []
+            found.value {
+                try reader.children(of: element, subject: "the main window")
+            } ?? []
         for child in children {
             collect(child, parentFrame: frame, into: &found, view: view)
         }

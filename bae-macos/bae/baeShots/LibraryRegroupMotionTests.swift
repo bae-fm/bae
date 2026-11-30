@@ -68,7 +68,14 @@ struct LibraryRegroupMotionTests {
                 hosted.regrouped(grouped),
                 "\(change): the list did not change"
             )
-            let frames = [start] + watch.frames
+            // A reading that failed to read an element read the tree while
+            // views went away, and may miss what its frame showed.
+            let read = [start] + watch.frames
+            let frames = read.filter { $0.failedReads == 0 }
+            let partial = read.filter { $0.failedReads > 0 }
+                .map {
+                    "#\($0.number) (\($0.failedReads), \($0.cards.count) cards)"
+                }
             let end = try #require(frames.last)
             let found =
                 MotionCheck.scroll(frames)
@@ -76,7 +83,7 @@ struct LibraryRegroupMotionTests {
                 + Self.beforeOrAfter(frames, start: start, end: end)
             #expect(
                 found.isEmpty,
-                "\(change): \(found.count) problems over \(frames.count) frames: \(found.prefix(8).joined(separator: " / "))"
+                "\(change): \(found.count) problems over \(frames.count) frames, with partial readings \(partial) left out: \(found.prefix(8).joined(separator: " / "))"
             )
         }
     }
