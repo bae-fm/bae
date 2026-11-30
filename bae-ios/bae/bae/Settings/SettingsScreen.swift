@@ -25,6 +25,10 @@ struct SettingsScreen: View {
     @State
     private var libraryName = SettingsRead<String>("library name")
 
+    init(back: Text) {
+        self.back = back
+    }
+
     var body: some View {
         IosScreen(Text("Settings"), back: back) {
             ScrollView {
