@@ -138,6 +138,12 @@ extension ShotScene {
         ShotScene(id: "ios.album.delete", taps: ["Album options", "Delete album…"]) {
             albumPage(BoardAlbum.lowTideHours.pinned)
         },
+        ShotScene(
+            id: "ios.album.delete.failed",
+            taps: ["Album options", "Delete album…", "Delete"]
+        ) {
+            albumPage(BoardAlbum.lowTideHours.pinned, deleteFailure: deleteFailure)
+        },
         ShotScene(id: "ios.album.unpin", taps: ["Album options", "Unpin"]) {
             albumPage(BoardAlbum.lowTideHours.pinned)
         },
@@ -167,13 +173,112 @@ extension ShotScene {
                 )
             )
         },
+        ShotScene(id: "ios.album.gallery.loading") {
+            // The picture never arrives, so the gallery keeps its wait.
+            galleryStage(
+                waitsForPicture: false,
+                releaseImage: { _, _, _ in
+                    try await Task.sleep(for: .seconds(3600))
+                    throw CancellationError()
+                }
+            )
+        },
+        ShotScene(id: "ios.album.gallery.zoom-failed") {
+            galleryStage(releaseImage: { _, _, _ in
+                throw BridgeError.Diagnostic(
+                    category: .database,
+                    detail: "the picture's tiles could not be read"
+                )
+            })
+        },
+        component("ios.album.page.every-storage-state") {
+            everyStorageState
+        },
     ]
+
+    /// The gallery of the album's cover, whose pictures `releaseImage`
+    /// answers; a scene that shows the wait does not wait for the picture.
+    private static func galleryStage(
+        waitsForPicture: Bool = true,
+        releaseImage: @escaping @Sendable (String, BridgeGallerySource, UInt32) async throws -> Data
+    ) -> ShotStage {
+        let images = ImageStore(
+            fetchLibraryImageBytes: { image, _ in try BoardArtwork.data(named: image.id) },
+            fetchReleaseImageBytes: releaseImage
+        )
+        let release = BoardAlbum.lowTideHours.shownRelease
+        return ShotLibrary()
+            .stage(
+                GalleryContainer(
+                    releaseId: release.id,
+                    title: "Low Tide Hours",
+                    items: [
+                        BridgeGalleryItem(
+                            id: BoardLibrary.id("Low Tide Hours cover.jpg"),
+                            label: .file(name: "cover.jpg"),
+                            source: .cover(image: BoardArtwork.ref("Low Tide Hours"))
+                        )
+                    ],
+                    count: 4
+                )
+                .environment(images),
+                isReady: { !waitsForPicture || images.unansweredImages == 0 }
+            )
+    }
+
+    /// Every pin and upload state the board lists under its headings, each
+    /// under the words that name it.
+    @ViewBuilder
+    private static var everyStorageState: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            IosListHeading(Text("Pin"))
+            stateCaption("Queued to pin")
+            IosPinControl(.queued) {}
+            stateCaption("Pinning")
+            IosPinControl(.downloading(progress: pinProgress.source(for: "rel-pin"))) {}
+            stateCaption("Could not pin")
+            IosPinControl(.failed(details: {}, retry: {})) {}
+            IosListHeading(Text("Upload"))
+            stateCaption("Queued to upload")
+            IosUploadLine(phase: "Queued to upload", missing: nil)
+            stateCaption("Held by a missing original")
+            IosUploadLine(phase: "Queued to upload", missing: "01 Harbor Lights.flac")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static var pinProgress: LatestStream<BridgeDownloadTransferProgress> {
+        .downloads(
+            holding: [
+                "rel-pin": BridgeDownloadTransferProgress(
+                    bytesDone: 120_000_000,
+                    bytesTotal: 300_000_000,
+                    fraction: 0.4,
+                    throughputBps: 0
+                )
+            ]
+        )
+    }
+
+    private static func stateCaption(_ words: String) -> some View {
+        Text(verbatim: words)
+            .themeText(.detail)
+            .foregroundStyle(Theme.textSecondary)
+            .padding(.horizontal, ThemeSpace.edge)
+            .padding(.bottom, ThemeSpace.compact)
+    }
+
+    /// Why the board's delete fails, behind its notice's Details.
+    private static var deleteFailure: BridgeError {
+        BridgeError.Diagnostic(category: .database, detail: "the album's rows are locked")
+    }
 
     /// `detail`'s page, opened from Albums, its fourth track playing, with
     /// the boards' playlists for a track's Add to playlist….
     static func albumPage(
         _ detail: BridgeAlbumDetail,
-        in shot: ShotLibrary = ShotLibrary()
+        in shot: ShotLibrary = ShotLibrary(),
+        deleteFailure: BridgeError? = nil
     ) -> ShotStage {
         let album = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
@@ -182,7 +287,13 @@ extension ShotScene {
             }
         )
         let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
-        shot.library = Library(albumDetail: { album }, playlists: { playlists })
+        shot.library = Library(
+            albumDetail: { album },
+            playlists: { playlists },
+            deleteAlbum: { _ in
+                if let deleteFailure { throw deleteFailure }
+            }
+        )
         shot.playing()
         return shot.stage(AlbumPageContainer(albumId: detail.album.id, back: Text("Albums")))
     }
