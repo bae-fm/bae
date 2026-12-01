@@ -107,5 +107,5 @@ private fun receivers() =
     )
 
 /** Where the board opens the menu: under the ⋮ of the receiver playing. */
-private val RECEIVER_MENU_TOP = 478.dp
+private val RECEIVER_MENU_TOP = 734.dp
 private val RECEIVER_MENU_END = 32.dp

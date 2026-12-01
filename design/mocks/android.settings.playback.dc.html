@@ -37,6 +37,13 @@ a{color:var(--accent)}a:hover{color:#F6BFD9}
       <x-import component-from-global-scope="Bae.AndroidSwitch" on="{{yes}}" label="Restore on launch"></x-import>
     </x-import>
   </x-import>
+  <x-import component-from-global-scope="Bae.AndroidSection" title="Loudness"></x-import>
+  <x-import component-from-global-scope="Bae.AndroidCard">
+    <x-import component-from-global-scope="Bae.AndroidRadio" label="Off"></x-import>
+    <x-import component-from-global-scope="Bae.AndroidRadio" label="Per track"></x-import>
+    <x-import component-from-global-scope="Bae.AndroidRadio" label="Per album" checked="{{yes}}"></x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.AndroidNote">Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another. Per track evens out every track; use it for shuffle and playlists.</x-import>
   <x-import component-from-global-scope="Bae.AndroidCard">
     <x-import component-from-global-scope="Bae.AndroidRow" title="Play on other devices"><x-import component-from-global-scope="Bae.AndroidSwitch" label="Play on other devices"></x-import></x-import>
   </x-import>
