@@ -963,23 +963,27 @@ extension MacAlbumGrid {
             // The production grid is backdropped by LibraryView's page
             // gradient; previews stand in with the flat base color.
             .background(Theme.background)
-            // A preview has no main window, which is what nil says.
-            .environment(\.mainContentRest, nil)
         }
     }
 
     #Preview("Grid \u{2014} Wide") {
         GridPreview(width: 1100, height: 700)
             .albumDetailPreviewEnvironment()
+            // A preview has no main window, which is what nil says.
+            .environment(\.mainContentRest, nil)
     }
 
     #Preview("Grid \u{2014} Medium") {
         GridPreview(width: 700, height: 600)
             .albumDetailPreviewEnvironment()
+            // A preview has no main window, which is what nil says.
+            .environment(\.mainContentRest, nil)
     }
 
     #Preview("Grid \u{2014} Narrow") {
         GridPreview(width: 400, height: 600)
             .albumDetailPreviewEnvironment()
+            // A preview has no main window, which is what nil says.
+            .environment(\.mainContentRest, nil)
     }
 #endif
