@@ -133,12 +133,13 @@ jobs:
     - name: Check the app loads only bundled or system libraries
       if: ${{ !cancelled() && steps.build_ios.conclusion == 'success' }}
       # A Debug build also carries Xcode's own runpath to the build products'
-      # PackageFrameworks.
+      # PackageFrameworks. The UI tests' runner app sits in the same folder and
+      # is not shipped, so only bae.app is checked.
       run: |
         source scripts/xcode-trees.sh
         PRODUCTS="$XCODE_IOS_TREE/Build/Products/Debug-iphonesimulator"
         python3 scripts/check-bundled-libraries.py \
-          --allow-rpath "$PRODUCTS/PackageFrameworks" "$PRODUCTS"/*.app
+          --allow-rpath "$PRODUCTS/PackageFrameworks" "$PRODUCTS/bae.app"
 
     - name: Check Swift formatting
       if: ${{ inputs.edition == 'full' && !cancelled() }}
