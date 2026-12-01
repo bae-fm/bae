@@ -32,7 +32,7 @@ struct GalleryContainer: View {
             id: GalleryRequest(releaseId, focus: chosen),
             // A phone downloads no catalog pictures, so core sends it no catalog
             // group.
-            open: { library.releaseGallery(downloadsCatalogs: false) }
+            open: { library.releaseGallery(false) }
         ) { state, retry in
             switch state {
             case .reading:
