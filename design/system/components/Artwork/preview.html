@@ -9,19 +9,7 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  var covers = ['Glass Weather', 'Low Tide Hours', 'Field Recordings', 'Northbound', 'Driftwood', 'Paper Lanterns', 'Long Weekend', 'Late Arrivals', 'Copper Sky', 'Winter Kitchen', 'Harbor Bells', 'Glass Harbor', 'Blue Room Sessions', 'Small Hours', 'Midnight Circuit', 'Unnerving', 'Neon Teeth', 'Good Behavior', 'Thunder on the Highway', 'Basement Fever', 'Coke and Carbon', 'The Third Set'];
-  var scans = ['Low Tide Hours back', 'Low Tide Hours disc', 'Low Tide Hours booklet', 'Glass Weather back', 'Glass Weather inlay', 'Glass Weather LP front', 'Glass Weather booklet 1', 'Glass Weather booklet 2', 'Glass Weather booklet 3', 'Glass Weather booklet 4'];
-  var photos = ['Ada Lindqvist', 'Ada Morrow', 'Ash Cathedral', 'Dust', 'Gutter', 'Ines Hart', 'Ines Varga', 'Ines Varga Trio', 'Juno Vale', 'Kira Vex', 'Leo Brandt', 'Mara Quill', 'Mara Quill Quartet', 'Northlight String Quartet', 'Odile Fen', 'Oren Lusk', 'Pell Marsh', 'Riot Hymnal', 'Rita King', 'The Cold Assassins', 'Tomas Brell', 'Tomas Reye', 'Voltage Saints'];
-  // Every picture of one group, each with its name under it; a booklet spread is twice as wide as tall.
-  function set(names, size, round) {
-    return h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 'var(--space-section)' } }, names.map(function (n) {
-      var spread = /booklet \d/.test(n);
-      return h('div', { key: n, style: { width: spread ? size * 2 : size, display: 'flex', flexDirection: 'column', gap: 'var(--space-related)' } },
-        h('div', { style: { width: spread ? size * 2 : size, height: size } }, h(B.Artwork, { title: n, round: round, className: 'bae-gs-fill', radius: spread ? 'radius-artwork' : null })),
-        h('div', { className: 'bae-muted', style: { font: 'var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans)' } }, n));
-    }));
-  }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, N('Cover', h(B.Artwork, { title: 'Low Tide Hours', size: 120 })), N('Ring', h(B.Artwork, { title: 'Low Tide Hours', size: 120, ring: true })), N('Shadow tile', h(B.Artwork, { title: 'Low Tide Hours', size: 120, shadow: 'tile' })), N('Shadow bar', h(B.Artwork, { title: 'Low Tide Hours', size: 120, shadow: 'bar' })), N('Missing', h(B.Artwork, { title: 'x', missing: true, size: 120 })), N('Round', h(B.Artwork, { title: 'Mara Quill', size: 48, round: true })), W('Album covers', set(covers, 80, false)), W('Release scans', set(scans, 80, false)), W('Artist photos', set(photos, 80, true))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, N('Cover', h(B.Artwork, { title: 'Low Tide Hours', size: 120 })), N('Ring', h(B.Artwork, { title: 'Low Tide Hours', size: 120, ring: true })), N('Shadow tile', h(B.Artwork, { title: 'Low Tide Hours', size: 120, shadow: 'tile' })), N('Shadow bar', h(B.Artwork, { title: 'Low Tide Hours', size: 120, shadow: 'bar' })), N('Missing', h(B.Artwork, { title: 'x', missing: true, size: 120 })), N('Round', h(B.Artwork, { title: 'Mara Quill', size: 48, round: true }))));
 </script>
 </body>
 </html>
