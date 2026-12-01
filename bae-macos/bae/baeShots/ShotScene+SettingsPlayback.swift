@@ -27,14 +27,14 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.settings.playback.receivers-found",
-            size: CGSize(width: 690, height: 600),
+            size: CGSize(width: 690, height: 830),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             playbackStage(receivers: foundReceivers) { $0 }
         },
         ShotScene(
             id: "mac.settings.playback.receivers-looking",
-            size: CGSize(width: 690, height: 600),
+            size: CGSize(width: 690, height: 830),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             playbackStage(
@@ -47,7 +47,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.settings.playback.receivers-owner-deciding",
-            size: CGSize(width: 690, height: 600),
+            size: CGSize(width: 690, height: 830),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             playbackStage(
@@ -62,7 +62,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.settings.playback.receiver-menu",
-            size: CGSize(width: 690, height: 600),
+            size: CGSize(width: 690, height: 830),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             playbackStage(receivers: foundReceivers) { window in
@@ -72,20 +72,20 @@ extension ShotScene {
                         MacMenuItem("Details…") {}
                         MacMenuItem("Disconnect") {}
                     }
-                    .padding(.top, 346)
+                    .padding(.top, 576)
                     .padding(.trailing, 30)
                 }
             }
         },
         ShotScene(
             id: "mac.settings.playback.receiver-details",
-            size: CGSize(width: 690, height: 600),
+            size: CGSize(width: 690, height: 830),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             playbackStage(receivers: foundReceivers) { window in
                 OverWindow.popover(
                     CastReceiverDetails(receiver: livingRoom),
-                    top: 330,
+                    top: 560,
                     trailing: 12,
                     over: window
                 )
