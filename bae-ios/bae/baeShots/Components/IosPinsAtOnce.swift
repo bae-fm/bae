@@ -3,11 +3,11 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// `IosPinsAtOnce` across 402 points with three chosen: up to six, and
+    /// `IosPinsAtOnce` across 402 points with three chosen: up to eight, the most core allows, and
     /// up to a limit of four.
     static let iosPinsAtOnceScenes: [ShotScene] = [
         component("ios.component.pins-at-once.three-at-once") {
-            pinsAtOnce(limit: 6)
+            pinsAtOnce(limit: 8)
         },
         component("ios.component.pins-at-once.limit") {
             pinsAtOnce(limit: 4)

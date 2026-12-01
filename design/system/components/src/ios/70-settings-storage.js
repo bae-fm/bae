@@ -14,9 +14,9 @@
     return h(IosScreen, { title: 'Pinning', back: props.back || 'Albums', trailing: trailing }, props.children);
   }
 
-  // The Pinning screen's choice of how many releases pin at once: Pins at once over a wide IosSegmentedControl of each number up to `limit` (6 unless given), `selected` raised.
+  // The Pinning screen's choice of how many releases pin at once: Pins at once over a wide IosSegmentedControl of each number up to `limit` (8 unless given), `selected` raised.
   function IosPinsAtOnce(props) {
-    var n = Number(props.limit || 6), options = [];
+    var n = Number(props.limit || 8), options = [];
     for (var i = 1; i <= n; i++) options.push(i);
     return h('div', { className: 'bae-i-pinsum' }, h('span', null, 'Pins at once'), h(IosSegmentedControl, { label: 'Pins at once', wide: true, options: options.join(','), selected: props.selected || '3' }));
   }
