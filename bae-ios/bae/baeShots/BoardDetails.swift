@@ -36,6 +36,7 @@ enum BoardDetails {
         return BridgeTrackCredits(
             trackId: BoardAlbum.playingTrackId,
             title: "Low Tide Hours",
+            positionText: "4",
             sections: (works ? [performed] : []) + [
                 .musicians(
                     credits: [

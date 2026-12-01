@@ -284,6 +284,7 @@ async fn a_tracks_credits_list_its_works_then_the_credits_that_cover_it() {
     let credits = next(&mut live).await.expect("the track's credits");
 
     assert_eq!(credits.title, "Two");
+    assert_eq!(credits.position_text, "2");
     assert_eq!(
         credit_section_names(&credits.sections),
         vec![
@@ -321,6 +322,47 @@ async fn a_tracks_works_are_headed_by_their_count() {
     assert_eq!((*heading, works.len()), (WorksHeading::Works, 2));
     let none = next(&mut views.subscribe_track_credits(Some(track(2)))).await.unwrap();
     assert!(none.sections.is_empty());
+}
+
+/// A track's Credits name the track's position as its release's tracks do:
+/// a track on a record's side is lettered among the sides of all its
+/// release's records, and a track on a CD is only numbered.
+#[tokio::test]
+async fn a_tracks_credits_name_its_position_on_its_release() {
+    use bae_types::mediums::ReleaseMedium;
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let medium = |position: u16, carrier, sides: u8| {
+        let mut row = bae_records::DbReleaseMedium::new_test(&release());
+        row.id = format!("{}-medium-{position}", release());
+        row.position = std::num::NonZeroU16::new(position).unwrap();
+        row.medium = ReleaseMedium {
+            carrier: Some(carrier),
+            sides: std::num::NonZeroU8::new(sides).unwrap(),
+        };
+        row
+    };
+    fixture()
+        .edit(|rows| {
+            rows.mediums = vec![medium(1, Medium::Cd, 1), medium(2, Medium::Vinyl, 2)];
+            // (medium position, side, number on the side)
+            let places = [(1, 1, 1), (1, 1, 2), (2, 1, 1), (2, 2, 1)];
+            for (track, (position, side, number)) in rows.tracks.iter_mut().zip(places) {
+                track.medium_id = format!("{}-medium-{position}", release());
+                track.side = std::num::NonZeroU8::new(side).unwrap();
+                track.track_number = std::num::NonZeroU32::new(number).unwrap();
+            }
+            rows.tracks.truncate(4);
+        })
+        .write(&bae_records::test_fixtures::test_records(&db))
+        .await;
+
+    let views = crate::LibraryViews::new(db.clone());
+    let mut labels = Vec::new();
+    for number in 1..=4 {
+        let credits = next(&mut views.subscribe_track_credits(Some(track(number)))).await;
+        labels.push(credits.expect("the track's credits").position_text);
+    }
+    assert_eq!(labels, ["1", "2", "A1", "B1"]);
 }
 
 /// The title, the artist and the facts come from the Details read: the album's

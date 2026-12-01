@@ -332,6 +332,8 @@ impl ReleaseDetails {
 pub struct TrackCredits {
     pub track_id: String,
     pub title: String,
+    /// The track's position label on its release: "A1", or its number.
+    pub position_text: String,
     pub sections: Vec<CreditsSection>,
 }
 
@@ -339,6 +341,7 @@ impl TrackCredits {
     pub(crate) fn of(
         track_id: String,
         title: String,
+        position_text: String,
         works: Vec<DbTrackWork>,
         credits: Vec<DbDetailsCredit>,
     ) -> Self {
@@ -346,6 +349,7 @@ impl TrackCredits {
         TrackCredits {
             track_id,
             title,
+            position_text,
             sections: credit_sections(
                 credits,
                 works.into_iter().map(DetailsWork::of_track).collect(),

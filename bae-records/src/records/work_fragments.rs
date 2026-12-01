@@ -142,8 +142,41 @@ coven::fragment!(
 "#
 );
 
-// The sections of a track's Credits that hold lists, a row for each track: the
-// works it performs ([`TrackWorkRows`]) and the credits that cover it
+// Where a track sits on its release, as one JSON object of the columns
+// [`track_position_of`](super::release_tracks::track_position_of) reads. Each
+// side is lettered among all of its release's mediums, so the places are those
+// of every track of the track's release.
+coven::fragment!(
+    TrackPlaceOf on tracks {
+        struct TrackPlaceDocument {
+            side_kind: String,
+            side_ordinal: i64,
+            number: i64
+        }
+        track_place: json<TrackPlaceDocument>
+    },
+    r#"
+    WITH own_mediums AS (
+        SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count
+        FROM release_mediums AS medium
+        WHERE medium.release_id = @parent.release_id),
+    own_places AS (
+        SELECT held.id, held.release_id, held.medium_id, held.side, held.track_number,
+               held.stated_length_ms, held.position
+        FROM tracks AS held
+        WHERE held.release_id = @parent.release_id)
+    SELECT json_object('side_kind', place.side_kind, 'side_ordinal', place.side_ordinal,
+                       'number', place.number) AS track_place
+    FROM @crate::records::place_fragments::TrackPlaces(
+        mediums: (SELECT * FROM own_mediums),
+        places: (SELECT * FROM own_places)) AS place
+    WHERE place.track_id = @parent.id
+"#
+);
+
+// The sections of a track's Credits that hold lists, a row for each track, and
+// where the track sits on its release: the works it performs
+// ([`TrackWorkRows`]) and the credits that cover it
 // ([`TrackCreditsCovering`](super::credit_fragments::TrackCreditsCovering)).
 coven::fragment!(
     TrackSections with pages(artist_id TEXT, page TEXT) {
@@ -154,6 +187,7 @@ coven::fragment!(
     },
     r#"
     SELECT track.id AS sections_track_id, track.title AS track_title,
+           @crate::records::work_fragments::TrackPlaceOf(parent: track) AS shown_place,
            @crate::records::credit_fragments::TrackCreditsCovering(
                parent: track, pages: (SELECT * FROM pages)) AS credit_rows,
            @crate::records::work_fragments::TrackWorkRows(
@@ -182,6 +216,8 @@ impl ReleaseSections {
 pub struct DbTrackSections {
     pub track_id: String,
     pub title: String,
+    /// The track's position label on its release: "A1", or its number.
+    pub position_text: String,
     pub works: Vec<super::details_rows::DbTrackWork>,
     pub credits: Vec<super::details_rows::DbDetailsCredit>,
 }
@@ -189,9 +225,29 @@ pub struct DbTrackSections {
 impl TrackSections {
     /// The track's title, works and credit rows, read from their documents.
     pub fn decoded(&self) -> Result<DbTrackSections, bae_store::DbError> {
+        let track = &self.sections_track_id;
+        let unreadable = |reason: String| {
+            bae_store::DbError::unreadable(format!("the place of track {track}"), reason)
+        };
+        let place = self
+            .shown_place
+            .as_ref()
+            .ok_or_else(|| unreadable("the track has no place on its release".to_string()))?
+            .track_place
+            .clone();
+        let narrowed = |value: i64| {
+            u32::try_from(value).map_err(|_error| unreadable(format!("place value {value}")))
+        };
+        let position = super::release_tracks::track_position_of(
+            &place.side_kind,
+            narrowed(place.side_ordinal)?,
+            narrowed(place.number)?,
+        )
+        .map_err(unreadable)?;
         Ok(DbTrackSections {
             track_id: self.sections_track_id.clone(),
             title: self.track_title.clone(),
+            position_text: position.text(),
             works: super::details_rows::track_works_of_json(&self.work_rows.work_rows)?,
             credits: super::details_rows::details_credits_of_json(&self.credit_rows.credit_rows)?,
         })

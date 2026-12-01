@@ -962,7 +962,10 @@ pointer.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
 a sheet on Android and iOS, titled with the track's title and its number
-(*Track 4*). It lists the works the track performs, in the track's order, each with its
+(*Track 4*). The read of a track's credits gives that number, as the
+album's track list shows it ("A1" on a record's side, else the track's
+number), so any list that shows the track opens its Credits from the track
+alone. It lists the works the track performs, in the track's order, each with its
 composers (the section is headed *Work* for one work and *Works* for
 several), then the Musicians and Production credits that cover the track:
 the release's, the track's own and those of the works it performs, grouped as

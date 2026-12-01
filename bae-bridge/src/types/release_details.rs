@@ -344,6 +344,8 @@ impl BridgeReleaseDetails {
 pub struct BridgeTrackCredits {
     pub track_id: String,
     pub title: String,
+    /// The track's position label on its release: "A1", or its number.
+    pub position_text: String,
     pub sections: Vec<BridgeCreditsSection>,
 }
 
@@ -352,6 +354,7 @@ impl BridgeTrackCredits {
         Self {
             track_id: credits.track_id,
             title: credits.title,
+            position_text: credits.position_text,
             sections: credits.sections.into_iter().map(BridgeCreditsSection::from_core).collect(),
         }
     }

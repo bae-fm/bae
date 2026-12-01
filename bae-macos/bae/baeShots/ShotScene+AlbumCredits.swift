@@ -337,6 +337,7 @@ extension ShotScene {
         BridgeTrackCredits(
             trackId: "track-4",
             title: "Low Tide Hours",
+            positionText: "4",
             sections: [
                 .works(
                     heading: .work,

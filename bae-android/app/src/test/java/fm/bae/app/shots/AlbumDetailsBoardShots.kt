@@ -58,6 +58,7 @@ class AlbumDetailsBoardShots : BaeBoardShot() {
                 BridgeTrackCredits(
                     trackId = track.id,
                     title = track.title,
+                    positionText = track.positionText,
                     sections =
                         listOf(
                             BridgeCreditsSection.Works(

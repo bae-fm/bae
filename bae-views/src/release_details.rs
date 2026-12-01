@@ -112,6 +112,7 @@ impl LibraryViews {
                         Ok::<_, DbError>(TrackCredits::of(
                             rows.track_id,
                             rows.title,
+                            rows.position_text,
                             rows.works,
                             rows.credits,
                         ))
