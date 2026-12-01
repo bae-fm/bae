@@ -116,6 +116,17 @@
     <string name="person_open_link">Open link?</string>
     <string name="person_link_goes_to">The link goes to %1$s</string>
     <string name="person_open">Open</string>
+    <string name="site_wikipedia">Wikipedia</string>
+    <string name="site_wikidata">Wikidata</string>
+    <string name="site_discogs">Discogs</string>
+    <string name="site_musicbrainz">MusicBrainz</string>
+    <string name="site_allmusic">AllMusic</string>
+    <string name="site_bandcamp">Bandcamp</string>
+    <string name="site_youtube">YouTube</string>
+    <string name="site_instagram">Instagram</string>
+    <string name="site_soundcloud">SoundCloud</string>
+    <string name="site_facebook">Facebook</string>
+    <string name="site_website">Website</string>
     <string name="back_to_artists">Back to artists</string>
     <string name="back_to_composers">Back to composers</string>
     <string name="search_section_recordings">Recordings</string>
