@@ -32,7 +32,9 @@ struct AlbumGridContainer: View {
     }
 
     private struct Key: Hashable {
+        // periphery:ignore - a list's identity: compared, never read.
         let criteria: [BridgeSortCriterion]
+        // periphery:ignore - a list's identity: compared, never read.
         let grouped: Bool
     }
 }

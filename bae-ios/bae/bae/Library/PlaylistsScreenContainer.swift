@@ -12,8 +12,6 @@ struct PlaylistsScreenContainer: View {
 
     @Environment(Library.self)
     private var library
-    @Environment(SessionMessages.self)
-    private var messages
     @Environment(\.openLibraryRoute)
     private var open
     @State
