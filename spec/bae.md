@@ -828,7 +828,7 @@ sections follow one another in this order. On macOS they are two columns, with
 - *Catalogs*: one link for each catalog that describes the release, such as
   *Open on Discogs* and *Open on MusicBrainz*. A link opens the catalog's page.
 - *Files*: each file no track plays from, with its kind and size. A file opens
-  in the document viewer on macOS and iOS; Android has no document viewer, so
+  in the document viewer on macOS; Android and iOS have no document viewer, so
   a file there opens nothing.
 - *Musicians*: performer credits, whether of an instrument, a voice or
   neither.
