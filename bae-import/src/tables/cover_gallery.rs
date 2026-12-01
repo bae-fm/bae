@@ -1,12 +1,10 @@
-//! The covers a cover picker offers, as one query reads them from the
-//! library's tables, filtered by source, each section with its count and the
-//! whole with its total, and the cover the picker focuses with where it sits
-//! among them. A library release's picker offers its saved cover,
-//! the covers its catalogs offered when this device last fetched them, and its
-//! image files; its tables are in bae-records (`release_cover_lists.sql`). A candidate's picker
-//! offers the covers its link's catalogs offered, and the folder's images a
-//! cover can be (`cover_gallery/candidate.rs`). Fetching writes the tables,
-//! and a refetch replaces what they hold.
+//! The covers a candidate's cover picker offers, as one query reads them from
+//! the library's tables: the covers its link's catalogs offered when this
+//! device last fetched them, the images of its folder and the pictures its
+//! audio embeds, each source's covers in order, and the cover its draft
+//! chose. A library release's gallery is bae-views' `ReleaseGallery`; its
+//! catalog lists are in bae-records (`release_cover_lists.sql`). Fetching
+//! writes the tables, and a refetch replaces what they hold.
 
 use super::*;
 use crate::{CoverImageSource, CoverSelection};
@@ -16,37 +14,16 @@ use bae_catalogs::remote_image::{CoverLabel, RemoteCover};
 mod candidate;
 mod walk;
 
-/// Which of the picker's sources a read shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CoverFilter {
-    All,
-    ReleaseFiles,
-    /// The covers one catalog offered.
-    Catalog(Catalog),
-}
-
-impl CoverFilter {
-    /// The text the read's SQL compares the sources with.
-    fn column(self) -> &'static str {
-        match self {
-            Self::All => "all",
-            Self::ReleaseFiles => "release_files",
-            Self::Catalog(catalog) => catalog.as_str(),
-        }
-    }
-}
-
-/// What this device knows of the catalog covers of the release or
-/// candidate a picker shows.
+/// What this device knows of the catalog covers of the candidate a picker
+/// shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CoverFetch {
     /// No fetch has stored an answer yet.
     NotFetched,
-    /// The release or candidate names no catalog release, so there is
-    /// nothing to offer.
+    /// The candidate names no catalog release, so there is nothing to offer.
     Unlinked,
-    /// The release or candidate names a catalog release, and the last fetch
-    /// stored the covers its catalogs offered, which can be none.
+    /// The candidate names a catalog release, and the last fetch stored the
+    /// covers its catalogs offered, which can be none.
     Linked,
 }
 
@@ -63,16 +40,13 @@ impl CoverFetch {
 }
 
 /// What names a gallery cover to the person, and what saving it selects.
-/// Saving the cover the release has now selects nothing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GalleryLabel {
-    /// The cover the release has now.
-    Current,
-    /// An image file of the release or the folder, by its name there.
+    /// An image file of the folder, by its name there.
     File { name: String, selection: CoverSelection },
-    /// A picture embedded in the tags of the release's or the folder's audio:
-    /// what the tag that first holds it says it shows, and the number of audio
-    /// files that hold it.
+    /// A picture embedded in the tags of the folder's audio: what the tag that
+    /// first holds it says it shows, and the number of audio files that hold
+    /// it.
     Embedded {
         picture_type: bae_catalogs::remote_image::CoverImageType,
         file_count: u32,
@@ -82,11 +56,10 @@ pub enum GalleryLabel {
     Remote { label: CoverLabel, source: Catalog, selection: CoverSelection },
 }
 
-/// What names one cover of a picker: the saved cover, a catalog's image by
-/// its address, an image file by its id, or an embedded picture by its hash.
+/// What names one cover of a picker: a catalog's image by its address, an
+/// image file by its id, or an embedded picture by its hash.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CoverKey {
-    Saved,
     Remote(String),
     File(String),
     Embedded(String),
@@ -101,206 +74,58 @@ pub struct GalleryCover {
     pub label: GalleryLabel,
 }
 
-/// The covers of one source, and how many the filter leaves in it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CoverSection {
-    pub items: Vec<GalleryCover>,
-    pub count: u32,
-}
-
-/// The items before and after the one a reader focuses, wrapping around the
-/// ends.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Neighbors<K> {
-    pub previous: K,
-    pub next: K,
-}
-
-/// The cover a picker focuses: the cover, where it sits among the covers in
-/// the order the picker walks them (the saved cover, then each section's), and
-/// the covers before and after it, which a picker of one cover lacks.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GalleryFocus {
-    pub cover: GalleryCover,
-    pub position: u32,
-    pub neighbors: Option<Neighbors<CoverKey>>,
-}
-
-/// A cover picker: a library release's saved cover, the catalogs' covers,
-/// the image files and the embedded pictures, each section only while the
-/// filter shows it (the embedded pictures only while there are any), the
-/// number of covers in all of them, and the cover it focuses, or none while
-/// it shows no cover.
+/// A candidate's cover picker: the catalogs' covers, the folder's image files
+/// and the embedded pictures, each in the order the picker lists them, and the
+/// key of the candidate's own cover while the picker shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoverGallery {
-    pub current: Option<GalleryCover>,
     pub fetch: CoverFetch,
-    pub remote: Option<CoverSection>,
-    pub files: Option<CoverSection>,
-    pub embedded: Option<CoverSection>,
-    pub total: u32,
-    pub focus: Option<GalleryFocus>,
+    pub remote: Vec<GalleryCover>,
+    pub files: Vec<GalleryCover>,
+    pub embedded: Vec<GalleryCover>,
+    pub chosen: Option<CoverKey>,
 }
 
-// The gallery of the library release `:release` under one filter: its saved
-// cover only under all and only when the cover is made from no image file, no
-// embedded picture of the release and no catalog image the last fetch stored
-// (one made from any of them is that entry), catalog covers under all or their
-// catalog, image files under all or the release's files, each file in name
-// order, and the release's embedded pictures in their order under the same
-// two. The release focuses its saved cover, or the file, picture or catalog
-// cover the cover is made from, unless the request names another.
-coven::read!(
-    writer ReleaseGallery(
-        release: String,
-        filter: &'static str,
-        focus_kind: Option<&'static str>,
-        focus_key: Option<String>
-    ) { fetched: Option<bool> },
-    r#"
-    SELECT (SELECT fetch.linked
-            FROM @bae_records::release_cover_lists::ReleaseCoverFetch AS fetch
-            WHERE fetch.release_id = :release) AS fetched,
-           walk.*
-    FROM @crate::tables::cover_gallery::walk::PickerWalk(
-        filter: :filter, focus_kind: :focus_kind, focus_key: :focus_key,
-        items: (
-            SELECT 0, 0, 'saved', NULL, 1,
-                   json_object('kind', 'saved', 'version', saved.version)
-            FROM @bae_records::records::files::CoverVersion AS saved
-            WHERE saved.id = :release AND :filter = 'all'
-              AND saved.version IS NOT NULL AND saved.source_file IS NULL
-              AND saved.embedded_picture IS NULL
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM @bae_records::release_cover_lists::ReleaseCoverEntry AS offered
-                  WHERE offered.release_id = :release
-                    AND offered.source = saved.original_catalog
-                    AND json_extract(offered.cover, '$.image.url') = saved.original_url)
-            UNION ALL
-            SELECT 1, entry.position, 'remote', json_extract(entry.cover, '$.image.url'),
-                   COALESCE((
-                       SELECT made.original_catalog = entry.source
-                          AND made.original_url = json_extract(entry.cover, '$.image.url')
-                       FROM @bae_records::records::files::CoverVersion AS made
-                       WHERE made.id = :release), 0),
-                   json_object('kind', 'remote', 'cover', json(entry.cover))
-            FROM @bae_records::release_cover_lists::ReleaseCoverEntry AS entry
-            WHERE entry.release_id = :release AND :filter IN ('all', entry.source)
-            UNION ALL
-            SELECT 2,
-                   ROW_NUMBER() OVER (
-                       ORDER BY file.original_filename COLLATE natural_order, file.file_id),
-                   'file', file.file_id,
-                   COALESCE(file.file_id = (
-                       SELECT made.source_file
-                       FROM @bae_records::records::files::CoverVersion AS made
-                       WHERE made.id = :release), 0),
-                   json_object('kind', 'release_file', 'id', file.file_id,
-                               'name', file.original_filename)
-            FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
-            WHERE file.release_id = :release AND :filter IN ('all', 'release_files')
-              AND file.content_type IN (
-                  SELECT shown.content_type
-                  FROM @bae_records::records::file_fragments::ShowableImageTypes AS shown)
-            UNION ALL
-            SELECT 3, picture.picture_position, 'embedded', picture.picture_hash,
-                   COALESCE(picture.picture_id = (
-                       SELECT made.embedded_picture
-                       FROM @bae_records::records::files::CoverVersion AS made
-                       WHERE made.id = :release), 0),
-                   json_object('kind', 'release_embedded', 'id', picture.picture_id,
-                               'hash', picture.picture_hash,
-                               'picture_type', picture.picture_type,
-                               'file_count', picture.picture_file_count)
-            FROM @bae_records::records::files::EmbeddedPictureEntry AS picture
-            WHERE picture.picture_release = :release
-              AND :filter IN ('all', 'release_files')
-        )) AS walk
-"#
-);
-
-/// Whose covers a picker shows.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CoverGalleryOwner {
-    /// A library release, by its id.
-    Release(String),
-    /// The release the scan stores at this key, before bae imports it.
-    Candidate(crate::CandidateKey),
-}
-
-/// Whose covers a picker shows, the source it shows them from, and the cover
-/// it focuses: the one `focus` names when it shows it, else its own (a
-/// release's saved cover, a candidate's chosen cover), else its first.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CoverGalleryRequest {
-    pub owner: CoverGalleryOwner,
-    pub filter: CoverFilter,
-    pub focus: Option<CoverKey>,
-}
-
-/// What a read of a picker delivered: the request it answered, and its
-/// covers.
+/// What a read of a candidate's picker delivered: the candidate it answered,
+/// and its covers. A read for no candidate delivers neither.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoverGallerySnapshot {
-    pub request: CoverGalleryRequest,
-    pub gallery: CoverGallery,
+    pub candidate: Option<crate::CandidateKey>,
+    pub gallery: Option<CoverGallery>,
 }
 
-/// What a gallery read returns: the picker's walk of its covers, and the
-/// `linked` column of the owner's last fetch.
+/// What a gallery read returns: the picker's covers by section, and the
+/// `linked` column of the candidate's last fetch.
 type GalleryRow = (walk::PickerWalk, Option<bool>);
 
-/// The read of the covers `request`'s picker offers, one statement of the
-/// library's tables for a release's picker and one for a candidate's.
-fn cover_gallery_read(request: &CoverGalleryRequest) -> coven::ReadAs<GalleryRow> {
-    let (focus_kind, focus_key) = request.focus.as_ref().map(CoverKey::columns).unzip();
-    let focus_key = focus_key.flatten().map(str::to_string);
-    let filter = request.filter.column();
-    match &request.owner {
-        CoverGalleryOwner::Release(release_id) => {
-            let statement =
-                ReleaseGalleryParams { release: release_id.clone(), filter, focus_kind, focus_key };
-            coven::ReadAs::new(statement, |row| (row.walk, row.fetched))
-        }
-        CoverGalleryOwner::Candidate(key) => {
-            let statement = candidate::CandidateGalleryParams {
-                key: key.clone(),
-                filter,
-                focus_kind,
-                focus_key,
-            };
-            coven::ReadAs::new(statement, |row| (row.walk, row.fetched))
-        }
-    }
+/// The read of the covers the picker of the candidate at `key` offers.
+fn cover_gallery_read(key: &crate::CandidateKey) -> coven::ReadAs<GalleryRow> {
+    coven::ReadAs::new(candidate::CandidateGalleryParams { key: key.clone() }, |row| {
+        (row.walk, row.fetched)
+    })
 }
 
 impl ImportTables {
-    /// Follow the covers that the picker shows for the release or candidate
-    /// and the source `initial` names, each with the request it answers, or
-    /// nothing. A new request changes them on the same query, and coven
-    /// reruns the query when a write changes the fetched covers, a release's
-    /// files or saved cover, or a candidate's link, draft or folder.
+    /// Follow the covers that the picker shows for the candidate `initial`
+    /// names, or nothing. Another candidate is a new request on the same
+    /// query, and coven reruns the query when a write changes the fetched
+    /// covers, or the candidate's link, draft or folder.
     pub fn subscribe_cover_gallery(
         &self,
-        initial: Option<CoverGalleryRequest>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<CoverGalleryRequest>,
-        Option<CoverGallerySnapshot>,
-        DbError,
-    > {
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<Option<crate::CandidateKey>, Option<CoverGallery>, DbError>
+    {
         self.store
-            .subscribe_reconfigurable(initial, |request| {
-                Ok(coven::Maybe::new(request.clone(), cover_gallery_read))
+            .subscribe_reconfigurable(initial, |key| {
+                Ok(coven::Maybe::new(key.clone(), cover_gallery_read))
             })
             .process(|_, galleries| {
-                let Some((request, galleries)) = galleries else {
+                let Some((key, galleries)) = galleries else {
                     return Ok(None);
                 };
                 let (walk, fetched) =
                     bae_store::exactly_one::<coven::ReadAs<GalleryRow>, _>(galleries)?;
-                let gallery = walk.gallery(fetched, &request.owner)?;
-                Ok(Some(CoverGallerySnapshot { request, gallery }))
+                Ok(Some(walk.gallery(fetched, &key)?))
             })
     }
 }

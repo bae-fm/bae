@@ -1,7 +1,8 @@
 //! The covers the picker offers: those the catalogs show for the candidate's
 //! picked releases or album as stored, none for a draft read from the tags or
 //! an unlinked candidate, what a fetch stored for the candidate's link, the
-//! folder's images, and a library release's from its records.
+//! folder's images, and the lists a library release's gallery follows, from its
+//! records.
 
 use super::*;
 use crate::handle::tests::*;
@@ -25,65 +26,37 @@ async fn picked_with_front(
     (handle, tmp, key, hash)
 }
 
-/// The gallery the picker of the candidate at `key` shows under `filter` now.
+/// The gallery the picker of the candidate at `key` shows now.
 async fn candidate_gallery(
     handle: &ImportServiceHandle,
     key: &crate::CandidateKey,
-    filter: crate::CoverFilter,
 ) -> crate::CoverGallery {
-    focused_gallery(handle, key, filter, None).await
-}
-
-/// The gallery the picker of the candidate at `key` shows under `filter`
-/// now, asked to focus the cover `focus` names.
-async fn focused_gallery(
-    handle: &ImportServiceHandle,
-    key: &crate::CandidateKey,
-    filter: crate::CoverFilter,
-    focus: Option<crate::CoverKey>,
-) -> crate::CoverGallery {
-    let asked = crate::CoverGalleryRequest {
-        owner: crate::CoverGalleryOwner::Candidate(key.clone()),
-        filter,
-        focus,
-    };
-    let mut live = handle.subscribe_cover_gallery(Some(asked.clone()));
+    let mut live = handle.subscribe_cover_gallery(Some(key.clone()));
     loop {
         let event = live.next_inline().await.expect("the read runs");
-        if event.request.as_ref() == Some(&asked) {
-            break event.result.unwrap().expect("the live query answers the request").gallery;
+        if event.request.as_ref() == Some(key) {
+            break event.result.unwrap().expect("the live query answers the request");
         }
     }
 }
 
-/// A section the gallery shows: its count and its covers' names, a
-/// catalog's cover by its address; `None` while the filter hides it.
-fn section(section: &Option<crate::CoverSection>) -> Option<(u32, Vec<String>)> {
-    section.as_ref().map(|section| {
-        let names = section
-            .items
-            .iter()
-            .map(|item| match (&item.label, &item.image) {
-                (crate::GalleryLabel::File { name, .. }, _) => name.clone(),
-                (_, crate::CoverImageSource::Remote { image }) => image.url.clone(),
-                other => panic!("a candidate's gallery holds {other:?}"),
-            })
-            .collect();
-        (section.count, names)
-    })
+/// What names each cover of a section: a folder image by its name, a
+/// catalog's cover by its address.
+fn names(covers: &[crate::GalleryCover]) -> Vec<String> {
+    covers
+        .iter()
+        .map(|item| match (&item.label, &item.image) {
+            (crate::GalleryLabel::File { name, .. }, _) => name.clone(),
+            (_, crate::CoverImageSource::Remote { image }) => image.url.clone(),
+            other => panic!("a candidate's gallery holds {other:?}"),
+        })
+        .collect()
 }
 
 /// The addresses of the catalogs' covers the candidate's picker offers, in
 /// order.
 async fn offered(handle: &ImportServiceHandle, key: &crate::CandidateKey) -> Vec<String> {
-    let gallery = candidate_gallery(
-        handle,
-        key,
-        crate::CoverFilter::Catalog(bae_catalogs::catalog::Catalog::MusicBrainz),
-    )
-    .await;
-    assert_eq!(gallery.files, None, "a catalog's filter shows the remote section alone");
-    section(&gallery.remote).expect("a catalog's filter shows the remote section").1
+    names(&candidate_gallery(handle, key).await.remote)
 }
 
 fn front_of(release_id: &str) -> String {
@@ -162,7 +135,7 @@ async fn a_release_stored_again_offers_what_it_holds_now() {
         serde_json::json!([{ "url": { "resource": "https://www.discogs.com/release/5555" } }]);
     fakes.seed_musicbrainz_release(release_id, release.to_string());
     pick(&handle, &key, release_id).await;
-    assert_eq!(remote_offered(&handle, &key).await, [front_of(release_id)]);
+    assert_eq!(offered(&handle, &key).await, [front_of(release_id)]);
 
     // Discogs now answers with the linked release's image, and the person
     // picks the release again, which reads it again.
@@ -178,24 +151,17 @@ async fn a_release_stored_again_offers_what_it_holds_now() {
     pick(&handle, &key, release_id).await;
 
     assert_eq!(
-        remote_offered(&handle, &key).await,
+        offered(&handle, &key).await,
         [front_of(release_id), "https://images.example/back.jpg".to_string()]
     );
     shut_down(handle).await;
-}
-
-/// The addresses of every catalog's covers the candidate's picker offers, in
-/// order.
-async fn remote_offered(handle: &ImportServiceHandle, key: &crate::CandidateKey) -> Vec<String> {
-    let gallery = candidate_gallery(handle, key, crate::CoverFilter::All).await;
-    section(&gallery.remote).expect("the picker shows the catalogs' covers under all").1
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn unlinked_cover_gallery_for_candidate_without_metadata() {
     let StoredCandidate { handle, key, tmp: _tmp, .. } = stored_candidate().await;
     handle.refresh_candidate_covers(&key).await.unwrap();
-    let gallery = candidate_gallery(&handle, &key, crate::CoverFilter::All).await;
+    let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(gallery.fetch, crate::CoverFetch::Unlinked);
 }
@@ -204,40 +170,22 @@ async fn unlinked_cover_gallery_for_candidate_without_metadata() {
 async fn unlinked_cover_gallery_for_file_tags() {
     let (handle, _tmp, key, _) = pane_fixture().await;
     handle.refresh_candidate_covers(&key).await.unwrap();
-    let gallery = candidate_gallery(&handle, &key, crate::CoverFilter::All).await;
+    let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(gallery.fetch, crate::CoverFetch::Unlinked);
 }
 
-/// The candidate's picker counts what each source shows: the folder's image
-/// under all and the release's files, and no catalog cover for a candidate
-/// linked to nothing.
+/// The candidate's picker lists what each source shows: the folder's image,
+/// and no catalog cover for a candidate linked to nothing.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_candidates_picker_counts_what_each_source_shows() {
+async fn a_candidates_picker_lists_what_each_source_shows() {
     let (handle, _tmp, key, _) = pane_fixture().await;
-    let all = candidate_gallery(&handle, &key, crate::CoverFilter::All).await;
-    let files = candidate_gallery(&handle, &key, crate::CoverFilter::ReleaseFiles).await;
-    let discogs = candidate_gallery(
-        &handle,
-        &key,
-        crate::CoverFilter::Catalog(bae_catalogs::catalog::Catalog::Discogs),
-    )
-    .await;
+    let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
-    assert_eq!(all.fetch, crate::CoverFetch::NotFetched);
-    assert_eq!(all.current, None);
-    assert_eq!(
-        (section(&all.remote), section(&all.files), all.total),
-        (Some((0, vec![])), Some((1, vec!["cover.jpg".to_string()])), 1)
-    );
-    assert_eq!(
-        (section(&files.remote), section(&files.files), files.total),
-        (None, Some((1, vec!["cover.jpg".to_string()])), 1)
-    );
-    assert_eq!(
-        (section(&discogs.remote), section(&discogs.files), discogs.total),
-        (Some((0, vec![])), None, 0)
-    );
+    assert_eq!(gallery.fetch, crate::CoverFetch::NotFetched);
+    assert_eq!(names(&gallery.remote), Vec::<String>::new());
+    assert_eq!(names(&gallery.files), ["cover.jpg"]);
+    assert_eq!(gallery.embedded, vec![]);
 }
 
 /// While the candidate keeps the link bae fetched the covers for, the picker
@@ -259,25 +207,21 @@ async fn a_fetch_shows_while_the_link_it_was_fetched_for_stands() {
     };
     tables.replace_candidate_covers(&hash, link, Some(vec![fetched])).await.unwrap();
     assert_eq!(offered(&handle, &key).await, ["https://images.example/fetched.jpg".to_string()]);
-    assert_eq!(
-        candidate_gallery(&handle, &key, crate::CoverFilter::All).await.fetch,
-        crate::CoverFetch::Linked
-    );
+    assert_eq!(candidate_gallery(&handle, &key).await.fetch, crate::CoverFetch::Linked);
 
     handle.unlink_candidate_release(key.clone()).await.unwrap();
 
-    let gallery = candidate_gallery(&handle, &key, crate::CoverFilter::All).await;
+    let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(gallery.fetch, crate::CoverFetch::NotFetched);
-    assert_eq!(section(&gallery.remote), Some((0, vec![])));
+    assert_eq!(gallery.remote, vec![]);
 }
 
-/// A candidate's picker focuses the cover its draft chose, after the
-/// catalogs' covers, unless the request names another cover it shows.
+/// A candidate's picker names the cover its draft chose, after the catalogs'
+/// covers it lists.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_candidates_picker_focuses_its_chosen_cover_unless_asked() {
-    use crate::CoverKey::{File, Remote};
-    let (handle, _tmp, key, hash) = picked_with_front("focused-release").await;
+async fn a_candidates_picker_names_its_chosen_cover() {
+    let (handle, _tmp, key, hash) = picked_with_front("chosen-release").await;
     let tables = handle.services.tables.clone();
     let link = tables.candidate_cover_link(&hash).await.unwrap();
     let cover = |url: &str| bae_catalogs::remote_image::RemoteCover {
@@ -292,26 +236,11 @@ async fn a_candidates_picker_focuses_its_chosen_cover_unless_asked() {
         .await
         .unwrap();
 
-    let own = focused_gallery(&handle, &key, crate::CoverFilter::All, None).await;
-    let asked =
-        focused_gallery(&handle, &key, crate::CoverFilter::All, Some(Remote(back.to_string())))
-            .await;
+    let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
 
-    let own = own.focus.expect("the picker shows covers");
-    assert_eq!(
-        (own.cover.key, own.position, own.neighbors),
-        (
-            File("cover.jpg".to_string()),
-            2,
-            Some(crate::Neighbors {
-                previous: Remote(back.to_string()),
-                next: Remote(front.to_string())
-            })
-        )
-    );
-    let asked = asked.focus.expect("the picker shows covers");
-    assert_eq!((asked.cover.key, asked.position), (Remote(back.to_string()), 1));
+    assert_eq!(names(&gallery.remote), [front, back]);
+    assert_eq!(gallery.chosen, Some(crate::CoverKey::File("cover.jpg".to_string())));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -322,21 +251,12 @@ async fn unlinked_cover_gallery_for_library_release() {
     let (_album, release) = insert_library_release(&records, &artist.id, "Album Title").await;
     let handle = parts.start().await.unwrap();
     handle.refresh_release_covers(&release.id).await.unwrap();
-    let asked = crate::CoverGalleryRequest {
-        owner: crate::CoverGalleryOwner::Release(release.id.clone()),
-        filter: crate::CoverFilter::All,
-        focus: None,
-    };
-    let mut live = handle.subscribe_cover_gallery(Some(asked.clone()));
-    let gallery = loop {
-        let event = live.next_inline().await.expect("the read runs");
-        if event.request.as_ref() == Some(&asked) {
-            break event.result.unwrap().expect("the live query answers the request").gallery;
-        }
-    };
+    let fetched = bae_records::test_fixtures::test_records(&records)
+        .release_covers_fetched(&release.id)
+        .await
+        .unwrap();
     shut_down(handle).await;
-    assert_eq!(gallery.fetch, crate::CoverFetch::Unlinked);
-    assert_eq!(gallery.total, 0);
+    assert_eq!(fetched, Some(false), "the fetch stored that no catalog links the release");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -361,25 +281,17 @@ async fn cover_gallery_reports_unconfigured_discogs_as_failure() {
         .unwrap();
     let handle = parts.start().await.unwrap();
     let result = handle.refresh_release_covers(&release.id).await;
-    let asked = crate::CoverGalleryRequest {
-        owner: crate::CoverGalleryOwner::Release(release.id.clone()),
-        filter: crate::CoverFilter::All,
-        focus: None,
-    };
-    let mut live = handle.subscribe_cover_gallery(Some(asked.clone()));
-    let gallery = loop {
-        let event = live.next_inline().await.expect("the read runs");
-        if event.request.as_ref() == Some(&asked) {
-            break event.result.unwrap().expect("the live query answers the request").gallery;
-        }
-    };
+    let fetched = bae_records::test_fixtures::test_records(&records)
+        .release_covers_fetched(&release.id)
+        .await
+        .unwrap();
     shut_down(handle).await;
     assert!(matches!(
         result,
         Err(crate::ImportError::Catalog(bae_catalogs::CatalogError::DiscogsNotConfigured))
     ));
     // The failed fetch stored no answer.
-    assert_eq!(gallery.fetch, crate::CoverFetch::NotFetched);
+    assert_eq!(fetched, None);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -410,8 +322,8 @@ async fn linked_cover_gallery_can_be_empty() {
         .await
         .unwrap();
     handle.refresh_candidate_covers(&key).await.unwrap();
-    let gallery = candidate_gallery(&handle, &key, crate::CoverFilter::All).await;
+    let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(gallery.fetch, crate::CoverFetch::Linked);
-    assert_eq!(section(&gallery.remote), Some((0, vec![])));
+    assert_eq!(gallery.remote, vec![]);
 }

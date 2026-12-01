@@ -36,19 +36,13 @@ coven::read!(
 "#
 );
 
-// The gallery of the candidate `:key` under the filter `:filter`. The fetched
-// covers show only while the candidate's link is the link this device fetched
-// them for; before such a fetch, the covers its draft's pressing offered show,
-// while its state is the one its scanned files hold. Folder images show under
-// all or the release's files, and so do its embedded pictures. The candidate's
-// own cover is the one its draft chose.
+// The gallery of the candidate `:key`. The fetched covers show only while the
+// candidate's link is the link this device fetched them for; before such a
+// fetch, the covers its draft's pressing offered show, while its state is the
+// one its scanned files hold. The candidate's own cover is the one its draft
+// chose.
 coven::read!(
-    writer CandidateGallery(
-        key: crate::CandidateKey,
-        filter: &'static str,
-        focus_kind: Option<&'static str>,
-        focus_key: Option<String>
-    ) { fetched: Option<bool> },
+    writer CandidateGallery(key: crate::CandidateKey) { fetched: Option<bool> },
     r#"
     WITH scanned AS (
         SELECT scan.*
@@ -85,7 +79,6 @@ coven::read!(
                json_object('kind', 'remote', 'cover', json(entry.cover))
         FROM candidate_cover_entry AS entry
         JOIN fetched_covers ON fetched_covers.content_hash = entry.content_hash
-        WHERE :filter IN ('all', entry.source)
         UNION ALL
         SELECT 1, offers.position, 'remote', json_extract(offers.cover, '$.image.url'),
                json_object('kind', 'remote', 'cover', json(offers.cover))
@@ -95,14 +88,12 @@ coven::read!(
           AND EXISTS (SELECT 1
                       FROM @crate::tables::import_state::current_owner::CurrentOwner(
                           keys: (SELECT :key AS candidate_key)) AS owner)
-          AND :filter IN ('all', offers.source)
         UNION ALL
         SELECT 2, file.position, 'file', file.relative_path,
                json_object('kind', 'folder_file', 'id', file.relative_path,
                            'path', hex(file.absolute_path), 'size', file.size,
                            'modified_at_ns', file.modified_at_ns)
         FROM @crate::tables::folder_scans::row_fragments::ShowableArtwork AS file WHERE file.candidate_key = :key
-        AND :filter IN ('all', 'release_files')
         UNION ALL
         SELECT 3, picture.entry_position, 'embedded', picture.entry_hash,
                json_object('kind', 'candidate_embedded', 'hash', picture.entry_hash,
@@ -110,11 +101,10 @@ coven::read!(
                            'file_count', picture.entry_file_count)
         FROM @crate::tables::folder_scans::row_fragments::CandidateEmbeddedPictureEntries
             AS picture
-        WHERE picture.candidate_key = :key AND :filter IN ('all', 'release_files')
+        WHERE picture.candidate_key = :key
     )
     SELECT (SELECT fetched_covers.linked FROM fetched_covers) AS fetched, walk.*
     FROM @crate::tables::cover_gallery::walk::PickerWalk(
-        filter: :filter, focus_kind: :focus_kind, focus_key: :focus_key,
         items: (
             SELECT shown.rank, shown.pos, shown.kind, shown.key,
                    EXISTS (SELECT 1 FROM chosen

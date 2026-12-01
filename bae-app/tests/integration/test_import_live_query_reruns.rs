@@ -327,19 +327,15 @@ async fn a_scan_leaves_the_open_cover_gallery_alone() {
     let key = CandidateKey::folder(&seed_candidate.path);
     tables.save_folder_scan_item(&root, generation, &seed).await.unwrap();
 
-    // The picker's query on the seed under all its sources, read as the
+    // The picker's query on the seed, read as the
     // picker reads it, each count of the folder's images beside how often
     // the query had run when it returned it.
-    let mut gallery = tables.subscribe_cover_gallery(Some(bae_import::CoverGalleryRequest {
-        owner: bae_import::CoverGalleryOwner::Candidate(key),
-        filter: bae_import::CoverFilter::All,
-        focus: None,
-    }));
+    let mut gallery = tables.subscribe_cover_gallery(Some(key));
     let (gallery_tx, mut gallery_seen) = tokio::sync::watch::channel(None::<(u32, Counted)>);
     let gallery_reader = bae_util::test_spawn::task(async move {
         while let Some(event) = gallery.next_inline().await {
-            if let Some(snapshot) = event.result.expect("the picker reads") {
-                let images = snapshot.gallery.files.expect("all shows the folder's images").count;
+            if let Some(shown) = event.result.expect("the picker reads") {
+                let images = shown.files.len() as u32;
                 gallery_tx.send_replace(Some((images, Counted::of(&gallery.runs()))));
             }
         }

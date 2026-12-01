@@ -57,13 +57,12 @@ pub type LiveImportSelection = LiveRead<
     bae_import::selection::SelectionSummary,
 >;
 
-/// A live read of the covers a library release's or a candidate's picker
-/// shows, each with the request it answers. The release or candidate and the
-/// source change in place through [`LiveRead::set`]; `None` reads nothing and
-/// delivers nothing.
+/// A live read of the covers an import candidate's picker shows, each with
+/// the candidate it answers. The candidate changes in place through
+/// [`LiveRead::set`]; `None` reads nothing and delivers nothing.
 #[cfg(desktop)]
 pub type LiveCoverGallery =
-    LiveRead<Option<bae_import::CoverGalleryRequest>, bae_import::CoverGallerySnapshot>;
+    LiveRead<Option<bae_import::CandidateKey>, bae_import::CoverGallerySnapshot>;
 
 /// A live read of where each watched folder's scan stands, with an alert for
 /// each problem not among the alerts the app raised. The raised alerts change

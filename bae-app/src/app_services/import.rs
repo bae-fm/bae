@@ -222,14 +222,18 @@ impl AppServices {
 #[cfg(desktop)]
 impl AppServices {
     /// Return a live read of the covers that the cover picker shows for the
-    /// library release or candidate this subscription names, updated as
-    /// they change. To show another release, candidate or source, set a new
-    /// request on the same read. The read delivers nothing while it names
-    /// no release or candidate.
+    /// import candidate this subscription names, updated as they change. To
+    /// show another candidate, set it on the same read. The read delivers
+    /// nothing while it names no candidate.
     pub fn subscribe_cover_gallery(&self) -> crate::live_reads::LiveCoverGallery {
         bae_store::live_query::LiveRead::new(
             self.inner.manager.until_closed(self.inner.import.subscribe_cover_gallery(None)),
-            |_read, snapshot| snapshot,
+            |read, gallery| {
+                gallery.map(|gallery| bae_import::CoverGallerySnapshot {
+                    candidate: read.request.clone(),
+                    gallery: Some(gallery),
+                })
+            },
         )
     }
 

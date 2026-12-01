@@ -1,29 +1,21 @@
-//! A library release's or a candidate's cover picker as the Mac pulls it.
+//! An import candidate's cover picker as the Mac pulls it.
 
-use crate::types::{
-    BridgeCoverFilter, BridgeCoverGallery, BridgeCoverGalleryOwner, BridgeCoverKey, BridgeError,
-};
+use crate::types::{BridgeCoverGallery, BridgeError};
 
 impl crate::types::BridgeCoverGallerySnapshot {
     fn from_core(snapshot: bae_import::CoverGallerySnapshot) -> Self {
-        let bae_import::CoverGallerySnapshot { request, gallery } = snapshot;
         Self {
-            request: crate::types::BridgeCoverGalleryRequest {
-                owner: BridgeCoverGalleryOwner::from_core(request.owner),
-                filter: BridgeCoverFilter::from_core(request.filter),
-                focus: request.focus.map(BridgeCoverKey::from_core),
-            },
-            gallery: BridgeCoverGallery::from_core(gallery),
+            candidate_key: snapshot.candidate.map(Into::into),
+            gallery: snapshot.gallery.map(BridgeCoverGallery::from_core),
         }
     }
 }
 
 pulled_read! {
-    /// The covers a library release's or a candidate's picker shows under
-    /// one source, and the cover it focuses. The subscription keeps one live
-    /// query while the picker is open, and changes the query's request when
-    /// the person picks another source or focuses another cover. The subscription delivers nothing until `set_request` names a
-    /// release or a candidate.
+    /// The covers an import candidate's picker shows. The subscription keeps
+    /// one live query while the picker is open, and `set_candidate` points it
+    /// at another candidate. The subscription delivers nothing until
+    /// `set_candidate` names a candidate.
     CoverGallerySubscription:
         bae_app::live_reads::LiveCoverGallery => crate::types::BridgeCoverGallerySnapshot,
     converted by crate::types::BridgeCoverGallerySnapshot::from_core,
@@ -32,21 +24,9 @@ pulled_read! {
 
 #[uniffi::export]
 impl CoverGallerySubscription {
-    /// Read the picker of `owner` under `filter` from now on, focused on the
-    /// cover `focus` names while the picker shows that cover.
-    pub fn set_request(
-        &self,
-        owner: BridgeCoverGalleryOwner,
-        filter: BridgeCoverFilter,
-        focus: Option<BridgeCoverKey>,
-    ) -> Result<(), BridgeError> {
-        self.inner
-            .set(Some(bae_import::CoverGalleryRequest {
-                owner: owner.into_core(),
-                filter: filter.into_core(),
-                focus: focus.map(BridgeCoverKey::into_core),
-            }))
-            .map(|_revision| ())
-            .map_err(BridgeError::from)
+    /// Read the picker of the candidate at `candidate_key` from now on; `None`
+    /// reads nothing.
+    pub fn set_candidate(&self, candidate_key: Option<Vec<u8>>) -> Result<(), BridgeError> {
+        self.inner.set(candidate_key.map(Into::into)).map(|_revision| ()).map_err(BridgeError::from)
     }
 }

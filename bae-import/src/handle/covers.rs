@@ -1,7 +1,8 @@
 //! The covers the picker offers a candidate or a library release, and the
 //! provider images it draws them from. The handle fetches what the catalogs
 //! offer a candidate or a library release and stores it in the cover
-//! tables, which `ImportTables::subscribe_cover_gallery` follows.
+//! tables, which `ImportTables::subscribe_cover_gallery` follows for a
+//! candidate and a release's gallery follows for a release.
 
 use super::*;
 use bae_catalogs::catalog::LookupCatalog;
@@ -59,14 +60,14 @@ impl ImportServiceHandle {
         Ok(())
     }
 
-    /// The live read of the covers a candidate's or a library release's
-    /// picker shows; see `ImportTables::subscribe_cover_gallery`.
+    /// The live read of the covers a candidate's picker shows; see
+    /// `ImportTables::subscribe_cover_gallery`.
     pub fn subscribe_cover_gallery(
         &self,
-        initial: Option<crate::CoverGalleryRequest>,
+        initial: Option<crate::CandidateKey>,
     ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CoverGalleryRequest>,
-        Option<crate::CoverGallerySnapshot>,
+        Option<crate::CandidateKey>,
+        Option<crate::CoverGallery>,
         bae_store::DbError,
     > {
         self.services.tables.subscribe_cover_gallery(initial)

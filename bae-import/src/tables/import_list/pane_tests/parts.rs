@@ -569,17 +569,13 @@ async fn a_verdict_with_no_failed_fetch_of_its_pick_has_no_pick_failures() {
 async fn the_picker_offers_the_covers_the_linked_release_states() {
     let (db, _tmp, root) = watched_root().await;
     let candidate = linked(&db, &root).await;
-    let asked = crate::CoverGalleryRequest {
-        owner: crate::CoverGalleryOwner::Candidate(candidate.key()),
-        filter: crate::CoverFilter::Catalog(Catalog::MusicBrainz),
-        focus: None,
-    };
+    let asked = candidate.key();
     let mut live =
         crate::tables::ImportTables::new(db.clone()).subscribe_cover_gallery(Some(asked.clone()));
     let gallery = loop {
         let event = live.next_inline().await.expect("the read runs");
         if event.request.as_ref() == Some(&asked) {
-            break event.result.unwrap().expect("the live query answers the request").gallery;
+            break event.result.unwrap().expect("the live query answers the request");
         }
     };
 
@@ -597,24 +593,16 @@ async fn the_picker_offers_the_covers_the_linked_release_states() {
     assert_eq!(
         (gallery.remote, gallery.files),
         (
-            Some(crate::CoverSection {
-                items: vec![crate::GalleryCover {
-                    key: crate::CoverKey::Remote(front.to_string()),
-                    label: crate::GalleryLabel::Remote {
-                        label: bae_catalogs::remote_image::CoverLabel::Lead {
-                            release_group: false
-                        },
-                        source: Catalog::MusicBrainz,
-                        selection: crate::CoverSelection::Remote(
-                            image.clone(),
-                            Catalog::MusicBrainz
-                        ),
-                    },
-                    image: crate::CoverImageSource::Remote { image },
-                }],
-                count: 1,
-            }),
-            None
+            vec![crate::GalleryCover {
+                key: crate::CoverKey::Remote(front.to_string()),
+                label: crate::GalleryLabel::Remote {
+                    label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
+                    source: Catalog::MusicBrainz,
+                    selection: crate::CoverSelection::Remote(image.clone(), Catalog::MusicBrainz),
+                },
+                image: crate::CoverImageSource::Remote { image },
+            }],
+            vec![]
         )
     );
 }
@@ -629,11 +617,7 @@ async fn another_folder_s_scan_and_link_leave_the_picker_s_read_unmarked() {
     let tables = crate::tables::ImportTables::new(db.clone());
     let shown = linked(&db, &root).await;
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    let mut live = tables.subscribe_cover_gallery(Some(crate::CoverGalleryRequest {
-        owner: crate::CoverGalleryOwner::Candidate(shown.key()),
-        filter: crate::CoverFilter::All,
-        focus: None,
-    }));
+    let mut live = tables.subscribe_cover_gallery(Some(shown.key()));
     live.next_inline().await.expect("the read runs").result.unwrap().expect("the picker reads");
 
     let other = crate::CandidateKey::folder(&folder_below(&root, "Other"));

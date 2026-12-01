@@ -48,6 +48,14 @@ impl Records {
             .await
     }
 
+    /// What the last fetch of the catalogs' covers stored for a release:
+    /// whether a catalog links it, or `None` before any fetch.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn release_covers_fetched(&self, release_id: &str) -> Result<Option<bool>, DbError> {
+        let release_id = release_id.to_string();
+        self.store.read(move |sql| crate::release_cover_lists::answer_on(&sql, &release_id)).await
+    }
+
     /// Every record for a release. Empty if no catalog describes it.
     pub async fn get_release_records(
         &self,

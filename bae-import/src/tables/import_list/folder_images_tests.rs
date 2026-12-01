@@ -2,10 +2,10 @@
 //! for, the first when the folder holds no image by that id, and the images
 //! before and after it.
 
+use super::FolderImageNeighbors;
 use super::*;
 use crate::folder_scanner::{CandidateFile, CategorizedFiles, FileRole, ScanItem, ScannedFile};
 use crate::tables::tests::*;
-use crate::Neighbors;
 
 /// A scanned candidate whose folder holds `images` beside one audio file.
 async fn folder_with(
@@ -62,7 +62,10 @@ async fn read(
 /// The shown image's file id and the file ids before and after it.
 fn shown(images: &FolderImages) -> (String, Option<(String, String)>) {
     let focus = images.focus.clone().expect("a folder with images shows one");
-    (focus.image.file_id, focus.neighbors.map(|Neighbors { previous, next }| (previous, next)))
+    (
+        focus.image.file_id,
+        focus.neighbors.map(|FolderImageNeighbors { previous, next }| (previous, next)),
+    )
 }
 
 /// The lightbox shows the image asked for, between the images before and

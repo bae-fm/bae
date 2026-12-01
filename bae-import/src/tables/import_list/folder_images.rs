@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::folder_scanner::FileVersion;
-use crate::{MappingImage, Neighbors};
+use crate::MappingImage;
 
 /// Which candidate's folder images a lightbox shows, and the file id of the
 /// image the person moved to last.
@@ -19,7 +19,15 @@ pub struct FolderImagesRequest {
 #[derive(Debug, Clone, PartialEq)]
 pub struct FolderImageFocus {
     pub image: MappingImage,
-    pub neighbors: Option<Neighbors<String>>,
+    pub neighbors: Option<FolderImageNeighbors>,
+}
+
+/// The file ids of the images before and after the one a lightbox shows,
+/// wrapping around the ends.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FolderImageNeighbors {
+    pub previous: String,
+    pub next: String,
 }
 
 /// A candidate's folder images as its lightbox shows them, and the image it
@@ -103,9 +111,10 @@ fn folder_images_of(row: LightboxImagesRow) -> Result<FolderImages, DbError> {
             .map(|focus| {
                 Ok::<_, DbError>(FolderImageFocus {
                     image: focus.image.image()?,
-                    neighbors: focus
-                        .neighbors
-                        .map(|around| Neighbors { previous: around.previous, next: around.next }),
+                    neighbors: focus.neighbors.map(|around| FolderImageNeighbors {
+                        previous: around.previous,
+                        next: around.next,
+                    }),
                 })
             })
             .transpose()?,

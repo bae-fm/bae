@@ -29,9 +29,7 @@ pub(crate) mod trim;
 mod watched_folders;
 
 pub use cover_gallery::{
-    CoverFetch, CoverFilter, CoverGallery, CoverGalleryOwner, CoverGalleryRequest,
-    CoverGallerySnapshot, CoverKey, CoverSection, GalleryCover, GalleryFocus, GalleryLabel,
-    Neighbors,
+    CoverFetch, CoverGallery, CoverGallerySnapshot, CoverKey, GalleryCover, GalleryLabel,
 };
 pub(crate) use folder_scans::DbCandidateFileTagSnapshot;
 pub use folder_scans::{FinishedScan, FolderRereadRefusal, ScanEntryMoved, ScanItemWrite};

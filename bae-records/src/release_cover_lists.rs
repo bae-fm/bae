@@ -38,6 +38,32 @@ coven::fragment!(
 "#
 );
 
+// The answer the last fetch stored for the release `:release`: whether a
+// catalog links it; no row before any fetch.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    writer ReleaseCoverAnswer(release: String) { linked: bool },
+    r#"
+    SELECT fetched.linked
+    FROM @crate::release_cover_lists::ReleaseCoverFetch AS fetched
+    WHERE fetched.release_id = :release
+"#
+);
+
+/// What the last fetch stored for `release_id`: whether a catalog links it,
+/// or `None` before any fetch.
+#[cfg(any(test, feature = "test-utils"))]
+pub(crate) fn answer_on(
+    sql: &impl bae_store::WriterRead,
+    release_id: &str,
+) -> Result<Option<bool>, DbError> {
+    let row = bae_store::statement_optional(
+        sql,
+        &ReleaseCoverAnswerParams { release: release_id.to_string() },
+    )?;
+    Ok(row.map(|row| row.linked))
+}
+
 coven::write!(
     DeleteReleaseCoverFetch(release: &'p str),
     r#"DELETE FROM release_cover_fetch WHERE release_id = :release"#
