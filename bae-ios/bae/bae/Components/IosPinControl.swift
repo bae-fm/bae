@@ -77,7 +77,11 @@ struct IosPinControl: View {
         HStack(spacing: ThemeSpace.related) {
             words()
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // The words are read before the button, whose hit target
+                // reaches above them.
+                .accessibilitySortPriority(1)
             button()
         }
+        .accessibilityElement(children: .contain)
     }
 }
