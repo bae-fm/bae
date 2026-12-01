@@ -2395,7 +2395,7 @@ apps name each image in the viewer's language, from its parts: the service
 that serves it (the Cover Art Archive, Discogs), the album's front image as the
 album's, a gallery entry's number and what it shows (front, back, booklet and
 the archive's other types) and the archive's comment, joined by the language's
-separator. The import's picker names an image this way. The Mac's *Change cover* sheet, the lightbox and the Android and iOS galleries name only what a picture shows, because their section or group names the source: no service, no number and no separator (below). A release's gallery, which is the lightbox on the Mac, holds every picture of the release, in the *Change cover* sheet's groups and order: *Release files*; *Embedded*, only when the release has embedded pictures; then one group for each catalog that offered pictures. It names each picture as that sheet's tiles do, and each group has its source's name above it, in secondary text. The album's cover opens it on the cover's own entry, shown at once from bae's own copy of the cover: a cover made from a release file opens on that file under *Release files*, a cover made from embedded art on that picture under *Embedded*, and a catalog cover on that picture in its catalog's group. On the Mac, clicking the cover in the expanded album panel opens the lightbox, never the *Change cover* sheet; only the cover in *Edit release* opens that sheet, where the saved cover's own tile carries a *Cover* chip after its name (below). On Android and iOS the album page's cover opens the gallery only when the release has a picture to show. Saving the cover picked, in the import's picker or a library
+separator. The import's picker names an image this way. The Mac's *Change cover* sheet, the lightbox and the Android and iOS galleries name only what a picture shows, because their section or group names the source: no service, no number and no separator (below). One read of the library gives the Mac's *Change cover* sheet and lightbox and the Android and iOS galleries the same groups, in the same order, with the saved cover marked and each catalog's picture list marked as stored or not yet stored on this device. A release's gallery, which is the lightbox on the Mac, holds every picture of the release, in the *Change cover* sheet's groups and order: *Release files*; *Embedded*, only when the release has embedded pictures; then one group for each catalog that offered pictures. It names each picture as that sheet's tiles do, and each group has its source's name above it, in secondary text. The album's cover opens it on the cover's own entry, shown at once from bae's own copy of the cover: a cover made from a release file opens on that file under *Release files*, a cover made from embedded art on that picture under *Embedded*, and a catalog cover on that picture in its catalog's group. On the Mac, clicking the cover in the expanded album panel opens the lightbox, never the *Change cover* sheet; only the cover in *Edit release* opens that sheet, where the saved cover's own tile carries a *Cover* chip after its name (below). On Android and iOS the album page's cover opens the gallery only when the release has a picture to show. Saving the cover picked, in the import's picker or a library
 release's, can download it from its catalog or read it from the release's
 storage, so the picker says it is saving the cover while it does. On the Mac,
 the release editor's cover opens the *Change cover*
@@ -3314,9 +3314,10 @@ The Mac lightbox and the Android and iOS galleries name the image while it
 loads.
 
 **Zooming a picture.** The Mac lightbox and the Android and iOS galleries zoom
-any picture they show, however large, from tiles that core cuts: a library
-release's cover or image file, and on the Mac a catalog's image and a picture
-of the import list. The viewer first shows the picture fitted to the screen,
+any picture of a library release they show, however large, from tiles that core
+cuts: its cover, an image file or an embedded picture. The Mac also zooms a
+catalog's image and a picture of the import list, because only a desktop
+downloads catalog images. The viewer first shows the picture fitted to the screen,
 as a copy, and asks core for its tiles once the person zooms past it, so
 opening a picture cuts nothing. Core cuts the picture once into tiles
 of 512 pixels at each zoom level, from the picture's own size halving down to
@@ -7072,8 +7073,8 @@ write commits, so the release and the row naming it land in either order.
 | `source_release_link`, `source_release_album_link`, `source_release_record`, `release_group_album_link` | what it says it is on other catalogs |
 | `source_release_cover`, `source_release_cover_copy`, `source_release_archive_group` | the images it offers a picker |
 | `source_release_unfetched` | linked documents the fetch didn't get, and why: the source failed, its catalog was not asked (switched off, or Discogs had no key), or a run's read stopped short of it (the release's own page, where the run read it from a Disc ID answer) |
-| `release_cover_fetch` | the library release a picker fetched covers for, whether it names a catalog release, and the number of its latest opening (the greatest is the release opened last), for at most the 100 releases opened last: a fetch that stores a list deletes the rows of the others, and their entries; deleting a release deletes its rows |
-| `release_cover_entry` | the covers a fetch found for a release, in the order offered, each as a stored cover with its catalog beside it, for the picker's section of that catalog; deleting the release's fetch row deletes them |
+| `release_cover_fetch` | the library release a gallery fetched covers for, whether it names a catalog release, and the number of its latest opening (the greatest is the release opened last), for at most the 100 releases opened last: a fetch that stores a list deletes the rows of the others, and their entries; deleting a release deletes its rows |
+| `release_cover_entry` | the covers a fetch found for a release, in the order offered, each as a stored cover with its catalog beside it, for the gallery's group of that catalog; deleting the release's fetch row deletes them |
 | `candidate_cover_fetch` | the candidate a picker fetched covers for, the link it fetched them for, and whether it was linked then; deleting the candidate's state deletes its rows |
 | `candidate_cover_entry` | the covers a fetch found for a candidate, in the order offered, each as a stored cover with its catalog beside it, for the picker's section of that catalog |
 
