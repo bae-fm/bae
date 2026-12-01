@@ -129,9 +129,10 @@ async fn the_linked_records_name_their_catalog_pages() {
     assert!(linked_records(&artist).is_empty());
 }
 
-/// The artist that survives a link's merge takes the sort name it lacks.
+/// The artist that survives a link's merge keeps its own name and sort name:
+/// a sort name sorts the name it was made for.
 #[tokio::test]
-async fn the_survivor_of_a_linked_merge_takes_the_sort_name_it_lacks() {
+async fn the_survivor_of_a_linked_merge_keeps_its_own_sort_name() {
     let (records, _temp) = library(
         RecordsFixture::new()
             .artist(FIRST, "First")
@@ -143,5 +144,5 @@ async fn the_survivor_of_a_linked_merge_takes_the_sort_name_it_lacks() {
     records.link_artist_catalog_record(FIRST, LookupCatalog::Discogs, "d2").await.unwrap();
 
     let survivor = records.find_artist_by_id(FIRST).await.unwrap().unwrap();
-    assert_eq!(survivor.sort_name.as_deref(), Some("Second, Sorted"));
+    assert_eq!((survivor.name.as_str(), survivor.sort_name), ("First", None));
 }

@@ -119,27 +119,28 @@ pub(super) fn name_artist_on(
 }
 
 /// Merge the artists `this` and `other` into the one with the smaller id,
-/// which takes the catalog ids and sort name it lacks, and give its id. Every
-/// merge points at the smaller id, so every chain ends.
+/// which takes the catalog ids it lacks, and give its id. The survivor keeps
+/// its own name and sort name. Every merge points at the smaller id, so every
+/// chain ends.
 pub(super) fn merge_pair_on(
     conn: &WriteContext<'_>,
-    this: &ArtistToEditRow,
-    other: &ArtistToEditRow,
+    this: &str,
+    other: &str,
 ) -> Result<String, DbError> {
-    let (survivor, absorbed) = if this.id < other.id { (this, other) } else { (other, this) };
+    let (survivor, absorbed) = if this < other { (this, other) } else { (other, this) };
     let ids =
-        bae_store::statement_row(conn, &CatalogIdsOfArtistParams { artist: absorbed.id.clone() })?;
+        bae_store::statement_row(conn, &CatalogIdsOfArtistParams { artist: absorbed.to_owned() })?;
     super::identity_merges::merge_artist_on(
         conn,
         &super::identity_merges::ArtistMerge {
-            survivor: &survivor.id,
-            absorbed: &absorbed.id,
+            survivor,
+            absorbed,
             discogs_artist_id: ids.discogs_artist_id.as_deref(),
             musicbrainz_artist_id: ids.musicbrainz_artist_id.as_deref(),
-            sort_name: absorbed.sort_name.as_deref(),
+            sort_name: None,
         },
     )?;
-    Ok(survivor.id.clone())
+    Ok(survivor.to_owned())
 }
 
 impl Records {
@@ -224,7 +225,7 @@ impl Records {
                 };
                 let name = CreditName { key: named.name_key.clone(), name: named.name.clone() };
                 let sort_name = named.sort_name.clone();
-                let survivor = merge_pair_on(&sql, &this, &other)?;
+                let survivor = merge_pair_on(&sql, &this.id, &other.id)?;
                 name_artist_on(&sql, &survivor, &name, sort_name.as_deref())?;
                 Ok(())
             })

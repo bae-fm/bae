@@ -131,9 +131,7 @@ impl Records {
                     if holder == current {
                         continue;
                     }
-                    let this = artist_to_edit_on(&sql, &current)?;
-                    let other = artist_to_edit_on(&sql, &holder)?;
-                    current = merge_pair_on(&sql, &this, &other)?;
+                    current = merge_pair_on(&sql, &current, &holder)?;
                 }
                 Ok(())
             })
