@@ -242,5 +242,5 @@ async fn a_page_reads_each_link_with_its_site() {
 
     assert_eq!(read.bio.unwrap().source, PersonSource::Discogs);
     let sites: Vec<_> = read.links.into_iter().map(|link| link.site).collect();
-    assert_eq!(sites, [LinkSite::Other("example.com".to_string()), LinkSite::Wikipedia]);
+    assert_eq!(sites, [LinkSite::Website, LinkSite::Wikipedia]);
 }

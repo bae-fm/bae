@@ -1,39 +1,51 @@
 //! A link on a person's page: the web address and the site it goes to, which
 //! decides whether the page opens it at once or asks first.
 
-/// The site a link goes to.
+/// The site a link goes to, told by its host.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LinkSite {
     Wikipedia,
     Wikidata,
     Discogs,
     MusicBrainz,
-    /// Any other site, by its lowercase host.
-    Other(String),
+    AllMusic,
+    Bandcamp,
+    YouTube,
+    Instagram,
+    SoundCloud,
+    Facebook,
+    /// Any other address.
+    Website,
 }
 
 impl LinkSite {
     /// Whether the page opens a link to this site without asking. A link to
     /// any other site asks first.
     pub fn opens_at_once(&self) -> bool {
-        !matches!(self, Self::Other(_))
+        matches!(self, Self::Wikipedia | Self::Wikidata | Self::Discogs | Self::MusicBrainz)
     }
 
     fn of_host(host: &str) -> Self {
         let is = |domain: &str| {
             host == domain || host.strip_suffix(domain).is_some_and(|rest| rest.ends_with('.'))
         };
-        if is("wikipedia.org") {
-            Self::Wikipedia
-        } else if is("wikidata.org") {
-            Self::Wikidata
-        } else if is("discogs.com") {
-            Self::Discogs
-        } else if is("musicbrainz.org") {
-            Self::MusicBrainz
-        } else {
-            Self::Other(host.to_string())
-        }
+        let sites = [
+            ("wikipedia.org", Self::Wikipedia),
+            ("wikidata.org", Self::Wikidata),
+            ("discogs.com", Self::Discogs),
+            ("musicbrainz.org", Self::MusicBrainz),
+            ("allmusic.com", Self::AllMusic),
+            ("bandcamp.com", Self::Bandcamp),
+            ("youtube.com", Self::YouTube),
+            ("youtu.be", Self::YouTube),
+            ("instagram.com", Self::Instagram),
+            ("soundcloud.com", Self::SoundCloud),
+            ("facebook.com", Self::Facebook),
+        ];
+        sites
+            .into_iter()
+            .find_map(|(domain, site)| is(domain).then_some(site))
+            .unwrap_or(Self::Website)
     }
 }
 

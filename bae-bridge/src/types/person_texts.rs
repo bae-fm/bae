@@ -29,10 +29,14 @@ pub enum BridgeLinkSite {
     Wikidata,
     Discogs,
     MusicBrainz,
-    /// Any other site, by its lowercase host.
-    Other {
-        host: String,
-    },
+    AllMusic,
+    Bandcamp,
+    YouTube,
+    Instagram,
+    SoundCloud,
+    Facebook,
+    /// Any other address.
+    Website,
 }
 
 impl BridgeLinkSite {
@@ -43,7 +47,13 @@ impl BridgeLinkSite {
             S::Wikidata => Self::Wikidata,
             S::Discogs => Self::Discogs,
             S::MusicBrainz => Self::MusicBrainz,
-            S::Other(host) => Self::Other { host },
+            S::AllMusic => Self::AllMusic,
+            S::Bandcamp => Self::Bandcamp,
+            S::YouTube => Self::YouTube,
+            S::Instagram => Self::Instagram,
+            S::SoundCloud => Self::SoundCloud,
+            S::Facebook => Self::Facebook,
+            S::Website => Self::Website,
         }
     }
 }

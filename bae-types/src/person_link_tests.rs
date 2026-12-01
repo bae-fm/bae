@@ -18,23 +18,38 @@ fn four_sites_open_at_once() {
     }
 }
 
+/// The other sites the boards name are told by host, and a link to one asks
+/// first.
 #[test]
-fn any_other_site_asks_first_and_names_its_host() {
+fn the_named_sites_ask_first() {
+    for (url, expected) in [
+        ("https://www.allmusic.com/artist/x-mn0000", LinkSite::AllMusic),
+        ("https://someband.bandcamp.com/", LinkSite::Bandcamp),
+        ("https://bandcamp.com/someone", LinkSite::Bandcamp),
+        ("https://www.youtube.com/@someone", LinkSite::YouTube),
+        ("https://music.youtube.com/channel/x", LinkSite::YouTube),
+        ("https://youtu.be/x", LinkSite::YouTube),
+        ("https://www.instagram.com/someone/", LinkSite::Instagram),
+        ("https://soundcloud.com/someone", LinkSite::SoundCloud),
+        ("https://www.facebook.com/someone", LinkSite::Facebook),
+    ] {
+        assert_eq!(site(url), expected, "{url}");
+        assert!(!expected.opens_at_once());
+    }
+}
+
+#[test]
+fn any_other_address_is_a_website_that_asks_first() {
     let other = site("https://Example.COM:8080/band?x=1#top");
-    assert_eq!(other, LinkSite::Other("example.com".to_string()));
+    assert_eq!(other, LinkSite::Website);
     assert!(!other.opens_at_once());
 }
 
 #[test]
-fn a_host_that_only_ends_like_a_site_is_another_site() {
-    assert_eq!(
-        site("https://notwikipedia.org/wiki/x"),
-        LinkSite::Other("notwikipedia.org".to_string())
-    );
-    assert_eq!(
-        site("https://wikipedia.org.example.net/"),
-        LinkSite::Other("wikipedia.org.example.net".to_string())
-    );
+fn a_host_that_only_ends_like_a_site_is_a_website() {
+    assert_eq!(site("https://notwikipedia.org/wiki/x"), LinkSite::Website);
+    assert_eq!(site("https://wikipedia.org.example.net/"), LinkSite::Website);
+    assert_eq!(site("https://notyoutube.com/"), LinkSite::Website);
 }
 
 #[test]
