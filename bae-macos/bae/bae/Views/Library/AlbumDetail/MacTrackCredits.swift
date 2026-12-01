@@ -53,39 +53,15 @@ struct MacTrackCredits: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             VStack(alignment: .leading, spacing: ThemeSpace.edge) {
-                worksSection(credits)
-                MacCreditsSection(
-                    title: "Musicians",
-                    credits: credits.musicians,
+                MacCreditSections(
+                    sections: credits.sections,
                     narrow: true,
-                    onOpen: onOpen
-                )
-                MacCreditsSection(
-                    title: "Production",
-                    credits: credits.production,
-                    narrow: true,
-                    onOpen: onOpen
+                    onOpen: onOpen,
+                    onOpenWork: onOpenWork
                 )
             }
         }
         .padding(ThemeSpace.group)
-    }
-
-    @ViewBuilder
-    private func worksSection(_ credits: BridgeTrackCredits) -> some View {
-        if !credits.works.isEmpty {
-            MacCreditSection(title: "Work") {
-                ForEach(credits.works, id: \.workId) { work in
-                    MacCreditRow(narrow: true) {
-                        MacLinkText(text: work.title) {
-                            onOpenWork(work.workId)
-                        }
-                    } role: {
-                        MacPeopleText(people: work.composers, onOpen: onOpen)
-                    }
-                }
-            }
-        }
     }
 
     private func show() {

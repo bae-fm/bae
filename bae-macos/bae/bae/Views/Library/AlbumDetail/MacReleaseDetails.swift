@@ -15,11 +15,6 @@ struct MacReleaseDetails: View {
     private var openURL
 
     let releaseId: String
-    let albumTitle: String
-    let artist: String
-    /// The album's year, which the release shares unless its read says
-    /// another.
-    let albumYear: Int32?
     let onDone: () -> Void
 
     @State
@@ -31,8 +26,11 @@ struct MacReleaseDetails: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            MacModalHeader(verbatim: albumTitle, subtitle: artist, large: true)
-            {
+            MacModalHeader(
+                verbatim: details?.title ?? "",
+                subtitle: details?.artistLine.text,
+                large: true
+            ) {
                 MacButton("Done") { onDone() }
                     .keyboardShortcut(.cancelAction)
             }
@@ -52,29 +50,22 @@ struct MacReleaseDetails: View {
 
     private func content(_ details: BridgeReleaseDetails) -> some View {
         ScrollView {
-            // The facts take 1 part of the width and the credits 1.4.
+            // The release's sections take 1 part of the width and the
+            // credits 1.4.
             WeightedColumns(weights: [1, 1.4], spacing: ThemeSpace.page) {
                 VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                    factsSection(details)
-                    catalogsSection(details)
-                    filesSection(details)
+                    ForEach(
+                        Array(details.releaseSections.enumerated()),
+                        id: \.offset
+                    ) { _, section in
+                        releaseSection(section)
+                    }
                 }
                 VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                    MacCreditsSection(
-                        title: "Musicians",
-                        credits: details.musicians,
-                        onOpen: open
-                    )
-                    worksSection(details)
-                    MacCreditsSection(
-                        title: "Production",
-                        credits: details.production,
-                        onOpen: open
-                    )
-                    MacCreditsSection(
-                        title: "Other",
-                        credits: details.other,
-                        onOpen: open
+                    MacCreditSections(
+                        sections: details.creditSections,
+                        onOpen: open,
+                        onOpenWork: openWork
                     )
                 }
             }
@@ -83,28 +74,23 @@ struct MacReleaseDetails: View {
     }
 
     @ViewBuilder
-    private func factsSection(_ details: BridgeReleaseDetails) -> some View {
-        let facts = details.facts(albumYear: albumYear)
-        if !facts.isEmpty {
+    private func releaseSection(_ section: BridgeReleaseSection)
+        -> some View
+    {
+        switch section {
+        case .release(let facts):
             MacCreditSection(title: "Release") {
                 ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
                     MacCreditRow(secondary: .name) {
                         Text(fact.label)
                     } role: {
-                        Text(verbatim: fact.value)
+                        Text(verbatim: fact.text)
                     }
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private func catalogsSection(_ details: BridgeReleaseDetails)
-        -> some View
-    {
-        if !details.records.isEmpty {
+        case .catalogs(let records):
             MacCreditSection(title: "Catalogs") {
-                ForEach(details.records, id: \.catalog) { record in
+                ForEach(records, id: \.catalog) { record in
                     MacCreditRow {
                         MacLinkText(
                             text: String(
@@ -117,36 +103,13 @@ struct MacReleaseDetails: View {
                     }
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private func filesSection(_ details: BridgeReleaseDetails) -> some View {
-        if !details.otherFiles.isEmpty {
+        case .files(let files):
             MacCreditSection(title: "Files") {
-                ForEach(details.otherFiles, id: \.id) { file in
+                ForEach(files, id: \.id) { file in
                     MacCreditRow(tracks: file.fileSizeText) {
                         MacLinkText(text: file.name) { openDocument(file) }
                     } role: {
                         Text(verbatim: file.kind.text)
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func worksSection(_ details: BridgeReleaseDetails) -> some View {
-        if !details.works.isEmpty {
-            MacCreditSection(title: "Works") {
-                ForEach(details.works, id: \.workId) { work in
-                    MacCreditRow(
-                        depth: Int(work.depth),
-                        tracks: work.tracks.text
-                    ) {
-                        MacLinkText(text: work.title) { openWork(work.workId) }
-                    } role: {
-                        MacPeopleText(people: work.composers, onOpen: open)
                     }
                 }
             }

@@ -26,7 +26,7 @@ struct MacDetailsCreditRow: View {
     let onOpen: (BridgePersonLink) -> Void
 
     var body: some View {
-        MacCreditRow(narrow: narrow, tracks: credit.tracks.text) {
+        MacCreditRow(narrow: narrow, tracks: credit.tracks?.text) {
             MacPeopleText(people: credit.people, onOpen: onOpen)
         } role: {
             Text(verbatim: credit.role.text)
@@ -34,26 +34,59 @@ struct MacDetailsCreditRow: View {
     }
 }
 
-/// The Musicians or Production credits of Details or of a track's Credits,
-/// left out when there are none.
-struct MacCreditsSection: View {
-    let title: LocalizedStringKey
-    let credits: [BridgeDetailsCredit]
+/// The credit and work sections core gave, each under its heading.
+struct MacCreditSections: View {
+    let sections: [BridgeCreditsSection]
     var narrow = false
     let onOpen: (BridgePersonLink) -> Void
+    let onOpenWork: (String) -> Void
 
     var body: some View {
-        if !credits.isEmpty {
-            MacCreditSection(title: title) {
-                ForEach(Array(credits.enumerated()), id: \.offset) {
-                    _,
-                    credit in
-                    MacDetailsCreditRow(
-                        credit: credit,
-                        narrow: narrow,
-                        onOpen: onOpen
-                    )
+        ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
+            switch section {
+            case .musicians(let credits):
+                creditRows("Musicians", credits)
+            case .production(let credits):
+                creditRows("Production", credits)
+            case .other(let credits):
+                creditRows("Other", credits)
+            case .works(let heading, let works):
+                MacCreditSection(
+                    title: heading == .work ? "Work" : "Works"
+                ) {
+                    ForEach(works, id: \.workId) { work in
+                        workRow(work)
+                    }
                 }
+            }
+        }
+    }
+
+    private func creditRows(
+        _ title: LocalizedStringKey,
+        _ credits: [BridgeDetailsCredit]
+    ) -> some View {
+        MacCreditSection(title: title) {
+            ForEach(Array(credits.enumerated()), id: \.offset) { _, credit in
+                MacDetailsCreditRow(
+                    credit: credit,
+                    narrow: narrow,
+                    onOpen: onOpen
+                )
+            }
+        }
+    }
+
+    private func workRow(_ work: BridgeDetailsWork) -> some View {
+        MacCreditRow(
+            narrow: narrow,
+            depth: Int(work.depth),
+            tracks: work.tracks?.text
+        ) {
+            MacLinkText(text: work.title) { onOpenWork(work.workId) }
+        } role: {
+            if let composers = work.composers {
+                MacPeopleText(people: composers.people, onOpen: onOpen)
             }
         }
     }

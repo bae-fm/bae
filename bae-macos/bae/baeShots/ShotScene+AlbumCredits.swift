@@ -52,13 +52,9 @@ extension ShotScene {
                 return details
             }
         })
-        let album = boardAlbumDetail().album
         uiStore.presentModal {
             MacReleaseDetails(
-                releaseId: details.id,
-                albumTitle: album.title,
-                artist: album.artistLine.text,
-                albumYear: album.year,
+                releaseId: details.releaseId,
                 onDone: {}
             )
             .frame(width: 1_100, height: 820)
@@ -141,20 +137,20 @@ extension ShotScene {
         )
     }
 
-    private static func person(
-        _ name: String,
-        linked: Bool = true
-    ) -> BridgeNameLink {
-        BridgeNameLink(
-            name: name,
-            link: linked ? .artist(id: "artist-\(name)") : nil
-        )
+    private static func covering(_ runs: BridgeTrackRun...)
+        -> BridgeCoveredTracks
+    {
+        BridgeCoveredTracks(runs: runs)
+    }
+
+    private static func person(_ name: String) -> BridgeNameLink {
+        BridgeNameLink(name: name, link: .artist(id: "artist-\(name)"))
     }
 
     private static func credit(
         _ role: String,
         _ names: [String],
-        _ tracks: [BridgeTrackRun] = []
+        _ tracks: BridgeCoveredTracks? = nil
     ) -> BridgeDetailsCredit {
         BridgeDetailsCredit(
             role: .word(role),
@@ -181,6 +177,13 @@ extension ShotScene {
         )
     }
 
+    private static func names(_ names: String...) -> BridgeFactLine {
+        BridgeFactLine(
+            separator: .localized(key: "core.label.list_separator"),
+            terms: names.map { .worded(label: .verbatim(text: $0)) }
+        )
+    }
+
     /// A release's Details with its facts, catalogs and files, and no
     /// credits or works.
     private static func boardDetails() -> BridgeReleaseDetails {
@@ -193,111 +196,135 @@ extension ShotScene {
             discogsDetails: []
         )
         return BridgeReleaseDetails(
-            id: detail.shownRelease.id,
+            releaseId: detail.shownRelease.id,
             albumId: detail.album.id,
-            distinctYear: nil,
-            labels: [
-                BridgeLabelLine(
-                    names: ["Harbor Records"],
-                    catalogNumbers: ["HR-1042"]
-                )
+            title: detail.album.title,
+            artistLine: detail.album.artistLine,
+            releaseSections: [
+                .release(facts: [
+                    .label(line: names("Harbor Records")),
+                    .catalogNumber(line: names("HR-1042")),
+                    .country(
+                        line: BridgeFactLine(
+                            separator: .localized(
+                                key: "core.audio.list_separator"
+                            ),
+                            terms: bridgeAreaTerms(facts: facts)
+                        )
+                    ),
+                    .released(year: 1992),
+                    .medium(
+                        line: BridgeFactLine(
+                            separator: .localized(
+                                key: "core.audio.list_separator"
+                            ),
+                            terms: bridgeMediaTerms(media: facts.media)
+                        )
+                    ),
+                    .length(duration: .minutesOnly(minutes: 52)),
+                    .audio(
+                        audio: .uniform(
+                            descriptor: BridgeSourceAudioDescriptor(
+                                layout: .file,
+                                format: PreviewData.previewReleaseAudioFormat
+                            )
+                        )
+                    ),
+                ]),
+                .catalogs(records: [
+                    PreviewData.record(.discogs, "discogs-1"),
+                    PreviewData.record(.musicBrainz, "musicbrainz-1"),
+                ]),
+                .files(files: [
+                    boardFile("Low Tide Hours.log", .ripLog, size: 4_096),
+                    boardFile("Low Tide Hours.cue", .cueSheet, size: 2_048),
+                    boardFile("booklet.pdf", .pdf, size: 3_400_000),
+                ]),
             ],
-            facts: facts,
-            areaTerms: bridgeAreaTerms(facts: facts),
-            mediaTerms: bridgeMediaTerms(media: facts.media),
-            pressingDetails: [],
-            totalDuration: .minutesOnly(minutes: 52),
-            sourceAudio: .uniform(
-                descriptor: BridgeSourceAudioDescriptor(
-                    layout: .file,
-                    format: PreviewData.previewReleaseAudioFormat
-                )
-            ),
-            records: [
-                PreviewData.record(.discogs, "discogs-1"),
-                PreviewData.record(.musicBrainz, "musicbrainz-1"),
-            ],
-            otherFiles: [
-                boardFile("Low Tide Hours.log", .ripLog, size: 4_096),
-                boardFile("Low Tide Hours.cue", .cueSheet, size: 2_048),
-                boardFile("booklet.pdf", .pdf, size: 3_400_000),
-            ],
-            musicians: [],
-            works: [],
-            production: [],
-            other: []
+            creditSections: []
         )
     }
 
     /// The board's Details with the credits and works its board draws.
     private static func creditedBoardDetails() -> BridgeReleaseDetails {
         var details = boardDetails()
-        details.musicians = [
-            credit("Piano", ["Juno Vale"]),
-            credit(
-                "Double bass",
-                ["Tomas Reye"],
-                [run(1), run(3, 4), run(7), run(9)]
-            ),
-            credit("Drums", ["Oren Lusk"], [run(1), run(3), run(7)]),
-            credit(
-                "Strings",
-                ["Northlight String Quartet"],
-                [run(4), run(9, 10)]
-            ),
-        ]
-        details.works = [
-            BridgeDetailsWork(
-                workId: "work-suite",
-                title: "Low Tide Suite",
-                depth: 0,
-                composers: [person("Ada Lindqvist")],
-                tracks: []
-            ),
-            suitePart("work-ebb", "I. Ebb", run(4)),
-            suitePart("work-slack", "II. Slack Water", run(5)),
-            suitePart("work-flood", "III. Flood", run(6)),
-            BridgeDetailsWork(
-                workId: "work-waltz",
-                title: "Harbor Waltz",
-                depth: 0,
-                composers: [person("Ada Lindqvist")],
-                tracks: [run(9)]
-            ),
-            BridgeDetailsWork(
-                workId: "work-morning",
-                title: "Slow Morning",
-                depth: 0,
-                composers: [person("Juno Vale"), person("Leo Brandt")],
-                tracks: [run(10)]
-            ),
-        ]
-        details.production = [
-            credit("Producer", ["Ines Varga"]),
-            credit("Engineer", ["Pell Marsh"]),
-            credit("Mixer", ["Pell Marsh"], [run(1, 6)]),
-            credit("Arranger", ["Ada Lindqvist"], [run(2), run(5)]),
-            credit("Mastering", ["Leo Brandt"]),
-        ]
-        details.other = [
-            credit("Liner notes", ["Ines Hart"]),
-            credit("Photography", ["Mara Quill"]),
-            credit("Design", ["Ada Morrow"]),
+        details.creditSections = [
+            .musicians(credits: boardMusicians()),
+            .works(heading: .works, works: boardWorks()),
+            .production(credits: boardProduction()),
+            .other(credits: [
+                credit("Liner notes", ["Ines Hart"]),
+                credit("Photography", ["Mara Quill"]),
+                credit("Design", ["Ada Morrow"]),
+            ]),
         ]
         return details
     }
 
-    private static func suitePart(
+    private static func boardMusicians() -> [BridgeDetailsCredit] {
+        [
+            credit("Piano", ["Juno Vale"]),
+            credit(
+                "Double bass",
+                ["Tomas Reye"],
+                covering(run(1), run(3, 4), run(7), run(9))
+            ),
+            credit("Drums", ["Oren Lusk"], covering(run(1), run(3), run(7))),
+            credit(
+                "Strings",
+                ["Northlight String Quartet"],
+                covering(run(4), run(9, 10))
+            ),
+        ]
+    }
+
+    private static func boardWorks() -> [BridgeDetailsWork] {
+        [
+            work("work-suite", "Low Tide Suite", 0, ["Ada Lindqvist"]),
+            work("work-ebb", "I. Ebb", 1, [], covering(run(4))),
+            work("work-slack", "II. Slack Water", 1, [], covering(run(5))),
+            work("work-flood", "III. Flood", 1, [], covering(run(6))),
+            work(
+                "work-waltz",
+                "Harbor Waltz",
+                0,
+                ["Ada Lindqvist"],
+                covering(run(9))
+            ),
+            work(
+                "work-morning",
+                "Slow Morning",
+                0,
+                ["Juno Vale", "Leo Brandt"],
+                covering(run(10))
+            ),
+        ]
+    }
+
+    private static func boardProduction() -> [BridgeDetailsCredit] {
+        [
+            credit("Producer", ["Ines Varga"]),
+            credit("Engineer", ["Pell Marsh"]),
+            credit("Mixer", ["Pell Marsh"], covering(run(1, 6))),
+            credit("Arranger", ["Ada Lindqvist"], covering(run(2), run(5))),
+            credit("Mastering", ["Leo Brandt"]),
+        ]
+    }
+
+    private static func work(
         _ id: String,
         _ title: String,
-        _ track: BridgeTrackRun
+        _ depth: UInt32,
+        _ composers: [String],
+        _ tracks: BridgeCoveredTracks? = nil
     ) -> BridgeDetailsWork {
         BridgeDetailsWork(
             workId: id,
             title: title,
-            depth: 1,
-            composers: [],
-            tracks: [track]
+            depth: depth,
+            composers: composers.isEmpty
+                ? nil : BridgePeopleLine(people: composers.map { person($0) }),
+            tracks: tracks
         )
     }
 
@@ -306,23 +333,29 @@ extension ShotScene {
         BridgeTrackCredits(
             trackId: "track-4",
             title: "Low Tide Hours",
-            works: [
-                BridgeTrackCreditsWork(
-                    workId: "work-ebb",
-                    title: "Low Tide Suite: I. Ebb",
-                    composers: [person("Ada Lindqvist")]
-                )
-            ],
-            musicians: [
-                credit("Piano", ["Juno Vale"]),
-                credit("Double bass", ["Tomas Reye"]),
-                credit("Strings", ["Northlight String Quartet"]),
-            ],
-            production: [
-                credit("Producer", ["Ines Varga"]),
-                credit("Engineer", ["Pell Marsh"]),
-                credit("Mixer", ["Pell Marsh"]),
-                credit("Mastering", ["Leo Brandt"]),
+            sections: [
+                .works(
+                    heading: .work,
+                    works: [
+                        work(
+                            "work-ebb",
+                            "Low Tide Suite: I. Ebb",
+                            0,
+                            ["Ada Lindqvist"]
+                        )
+                    ]
+                ),
+                .musicians(credits: [
+                    credit("Piano", ["Juno Vale"]),
+                    credit("Double bass", ["Tomas Reye"]),
+                    credit("Strings", ["Northlight String Quartet"]),
+                ]),
+                .production(credits: [
+                    credit("Producer", ["Ines Varga"]),
+                    credit("Engineer", ["Pell Marsh"]),
+                    credit("Mixer", ["Pell Marsh"]),
+                    credit("Mastering", ["Leo Brandt"]),
+                ]),
             ]
         )
     }

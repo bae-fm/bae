@@ -361,15 +361,9 @@ extension AlbumDetailView {
     /// The shown release's Details, in a sheet that follows its own read.
     private func presentDetails(_ detail: AlbumDetail) {
         let releaseId = detail.shownRelease.id
-        let title = detail.album.title
-        let artist = detail.album.artistLine.text
-        let year = detail.album.year
         uiStore.presentModal {
             MacReleaseDetails(
                 releaseId: releaseId,
-                albumTitle: title,
-                artist: artist,
-                albumYear: year,
                 onDone: { uiStore.dismissModal() }
             )
             .frame(width: 1100, height: 820)
