@@ -21,6 +21,7 @@ import fm.bae.app.ui.library.ArtistOptionsMenu
 import fm.bae.app.ui.library.MergeCandidateRows
 import fm.bae.app.ui.library.PersonBarTitle
 import fm.bae.app.ui.library.PersonMergePage
+import fm.bae.app.ui.library.PersonOpens
 import fm.bae.app.ui.library.PersonPageContent
 import fm.bae.app.ui.library.PersonSectionShown
 import fm.bae.app.ui.library.openLinkParts
@@ -35,7 +36,10 @@ import uniffi.bae_bridge.BridgeExistingArtist
 import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeMergeCandidate
+import uniffi.bae_bridge.BridgeMergePerson
 import uniffi.bae_bridge.BridgeMergePreview
+import uniffi.bae_bridge.BridgeMergeSection
+import uniffi.bae_bridge.BridgeMergedPage
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
@@ -79,8 +83,7 @@ class PersonBoardShots : BaeBoardShot() {
                     text = person.text,
                     sections = person.sections,
                     state = state,
-                    onSelectAlbum = {},
-                    onSelectWork = {},
+                    opens = PersonOpens(onAlbum = {}, onWork = {}, onPerson = {}),
                     onSeeAll = {},
                     onOpenLink = {},
                 )
@@ -458,9 +461,31 @@ private fun mergeCandidate(
 
 private fun mergePreview() =
     BridgeMergePreview(
-        first = head("Mara Quill"),
-        second = head("Mara Quil").copy(picture = null),
-        sections = listOf(BridgePersonSectionKind.Albums, BridgePersonSectionKind.Works, roleGuitar, roleProducer),
+        first =
+            BridgeMergePerson(
+                head("Mara Quill"),
+                listOf(
+                    BridgeMergeSection(BridgePersonSectionKind.Albums, 24UL),
+                    BridgeMergeSection(BridgePersonSectionKind.Works, 31UL),
+                    BridgeMergeSection(roleGuitar, 14UL),
+                ),
+            ),
+        second =
+            BridgeMergePerson(
+                head("Mara Quil").copy(picture = null),
+                listOf(BridgeMergeSection(roleGuitar, 1UL), BridgeMergeSection(roleProducer, 1UL)),
+            ),
+        merged =
+            BridgeMergedPage(
+                picture = PreviewData.imageRef("Mara Quill"),
+                sections =
+                    listOf(
+                        BridgeMergeSection(BridgePersonSectionKind.Albums, 24UL),
+                        BridgeMergeSection(BridgePersonSectionKind.Works, 31UL),
+                        BridgeMergeSection(roleGuitar, 15UL),
+                        BridgeMergeSection(roleProducer, 1UL),
+                    ),
+            ),
     )
 
 /** Mara Quill after the merge: the sections of both people. */

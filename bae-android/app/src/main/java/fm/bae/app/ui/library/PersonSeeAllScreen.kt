@@ -26,8 +26,7 @@ internal fun PersonSeeAllScreen(
     seeAll: PersonSeeAll,
     onBack: () -> Unit,
     backLabel: String,
-    onSelectAlbum: (String) -> Unit,
-    onSelectWork: (String) -> Unit,
+    opens: PersonOpens,
 ) {
     val rows = remember(session) { session.browserPages.personSection() }
     val screenRows = rememberScreenRows()
@@ -53,7 +52,7 @@ internal fun PersonSeeAllScreen(
                     count = rows.totalCount,
                     key = { index -> rows.rowAt(index)?.key ?: "see-all-slot-$index" },
                 ) { index ->
-                    rows.rowAt(index)?.let { PersonRowContent(it, onSelectAlbum, onSelectWork) }
+                    rows.rowAt(index)?.let { PersonRowContent(it, opens) }
                 }
             }
         }

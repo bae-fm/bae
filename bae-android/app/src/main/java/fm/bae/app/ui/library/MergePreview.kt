@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,11 +28,17 @@ import uniffi.bae_bridge.BridgeImageRef
 /** The side of the picture on a person's card in the merge preview. */
 private val CARD_PICTURE = 28.dp
 
-/** One person of the merge preview: their picture, their name and the names of the sections their page has. */
+/** One person of the merge preview: their picture, their name and the sections their page has, each with its count. */
 internal class MergeCardShown(
     val name: String,
     val picture: BridgeImageRef?,
-    val sections: List<String>,
+    val sections: List<MergeLine>,
+)
+
+/** One section line of a card: the section's name and how many it lists. */
+internal class MergeLine(
+    val name: String,
+    val count: Int,
 )
 
 /**
@@ -65,6 +73,7 @@ internal fun MergePreview(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MergeCard(
     card: MergeCardShown,
@@ -92,10 +101,24 @@ private fun MergeCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.hairline)) {
-            for (section in card.sections) {
-                Text(text = section, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (accent) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+                verticalArrangement = Arrangement.spacedBy(ThemeSpace.hairline),
+            ) { card.sections.forEach { MergeLineText(it) } }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.hairline)) {
+                card.sections.forEach { MergeLineText(it) }
             }
         }
+    }
+}
+
+/** A section's name, then its count in tertiary text. */
+@Composable
+private fun MergeLineText(line: MergeLine) {
+    Row(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact)) {
+        Text(text = line.name, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = line.count.toString(), style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
     }
 }

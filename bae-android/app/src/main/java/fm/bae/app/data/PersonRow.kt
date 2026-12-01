@@ -2,8 +2,9 @@ package fm.bae.app.data
 
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeComposerDetailItem
+import uniffi.bae_bridge.BridgePersonMember
 
-/** One row of a section of a person's page: an album, or a work of the Works section. */
+/** One row of a section of a person's page: an album, a work of the Works section, or a member of a band. */
 internal sealed interface PersonRow {
     /** A stable key for the row across deliveries. */
     val key: String
@@ -20,5 +21,12 @@ internal sealed interface PersonRow {
         val rowId: Long,
     ) : PersonRow {
         override val key: String get() = "work-$rowId"
+    }
+
+    /** A person or band of the Members or Member of section, with what the person plays there. */
+    data class Member(
+        val member: BridgePersonMember,
+    ) : PersonRow {
+        override val key: String get() = "member-${member.artistId}"
     }
 }

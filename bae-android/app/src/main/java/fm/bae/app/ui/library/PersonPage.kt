@@ -55,6 +55,13 @@ import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSource
 import uniffi.bae_bridge.BridgeWebLink
 
+/** What a tap on a row of a person's page opens: an album, a work or another person's page. */
+internal class PersonOpens(
+    val onAlbum: (String) -> Unit,
+    val onWork: (String) -> Unit,
+    val onPerson: (String) -> Unit,
+)
+
 /** The side of the round picture that heads the page. */
 private val PERSON_HEAD_PICTURE = 96.dp
 
@@ -80,8 +87,7 @@ internal fun PersonPageContent(
     text: BridgePersonShownText?,
     sections: List<PersonSectionShown>,
     state: LazyListState,
-    onSelectAlbum: (String) -> Unit,
-    onSelectWork: (String) -> Unit,
+    opens: PersonOpens,
     onSeeAll: (PersonSectionShown) -> Unit,
     onOpenLink: (BridgeWebLink) -> Unit,
     modifier: Modifier = Modifier,
@@ -106,7 +112,7 @@ internal fun PersonPageContent(
                 count = section.section.shown.toInt(),
                 key = { index -> section.rowAt(index)?.key ?: "${section.title}-slot-$index" },
             ) { index ->
-                section.rowAt(index)?.let { PersonRowContent(it, onSelectAlbum, onSelectWork) }
+                section.rowAt(index)?.let { PersonRowContent(it, opens) }
             }
         }
         text?.links?.let { links ->
@@ -206,8 +212,7 @@ private fun BridgePersonSource.siteName(): String =
 @Composable
 internal fun PersonRowContent(
     row: PersonRow,
-    onSelectAlbum: (String) -> Unit,
-    onSelectWork: (String) -> Unit,
+    opens: PersonOpens,
 ) {
     val context = LocalContext.current
     when (row) {
@@ -224,7 +229,18 @@ internal fun PersonRowContent(
                     ),
                 art = album.cover,
                 inset = true,
-                onClick = { onSelectAlbum(album.id) },
+                onClick = { opens.onAlbum(album.id) },
+            )
+        }
+
+        is PersonRow.Member -> {
+            AndroidLibraryRow(
+                title = row.member.name,
+                subtitle = context.namesLine(row.member.instruments),
+                art = row.member.picture,
+                missing = row.member.picture == null,
+                inset = true,
+                onClick = { opens.onPerson(row.member.artistId) },
             )
         }
 
@@ -235,7 +251,7 @@ internal fun PersonRowContent(
                 art = row.item.work.representativeCover,
                 part = row.item.part,
                 inset = true,
-                onClick = { onSelectWork(row.item.work.workId) },
+                onClick = { opens.onWork(row.item.work.workId) },
             )
         }
     }

@@ -179,6 +179,7 @@ private fun CatalogDestinationScreen(
     val pushAlbum: (String, String) -> Unit = { albumId, releaseId ->
         onPush(LibraryDestination.Album(AlbumTarget(albumId, releaseId)))
     }
+    val personOpens = personOpensOf(onPush)
     when (destination) {
         is LibraryDestination.Album -> {
             val target = destination.target
@@ -215,8 +216,7 @@ private fun CatalogDestinationScreen(
                 artistId = destination.artistId,
                 onBack = onBack,
                 backLabel = backLabel,
-                onSelectAlbum = { onPush(LibraryDestination.Album(AlbumTarget(it))) },
-                onSelectWork = pushWork,
+                opens = personOpens,
                 onSeeAll = { onPush(LibraryDestination.PersonSection(it)) },
             )
         }
@@ -227,12 +227,19 @@ private fun CatalogDestinationScreen(
                 seeAll = destination.seeAll,
                 onBack = onBack,
                 backLabel = backLabel,
-                onSelectAlbum = { onPush(LibraryDestination.Album(AlbumTarget(it))) },
-                onSelectWork = pushWork,
+                opens = personOpens,
             )
         }
     }
 }
+
+/** What a tap on a row of a person's page opens, pushed on the library's stack. */
+private fun personOpensOf(onPush: (LibraryDestination) -> Unit) =
+    PersonOpens(
+        onAlbum = { onPush(LibraryDestination.Album(AlbumTarget(it))) },
+        onWork = { onPush(LibraryDestination.Work(it)) },
+        onPerson = { onPush(LibraryDestination.Person(it)) },
+    )
 
 /** The page a name opens. */
 private fun BridgePersonLink.destination(): LibraryDestination =

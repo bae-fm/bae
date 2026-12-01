@@ -173,7 +173,7 @@ class Library(
 
     /**
      * The rows of one section of [artistId]'s page: albums for the Albums and role sections, a composer page's
-     * rows for Works.
+     * rows for Works, people for Members and Member of.
      */
     internal fun personSectionList(
         artistId: String,
@@ -181,8 +181,17 @@ class Library(
     ): ListReads<PersonRow> =
         listReads(BridgeList.PersonSection(artistId, section)) { rows ->
             when (section) {
-                BridgePersonSectionKind.Works -> composerPageRows(rows).map(::workRow)
-                else -> albumRows(rows).map(PersonRow::Album)
+                BridgePersonSectionKind.Works -> {
+                    composerPageRows(rows).map(::workRow)
+                }
+
+                BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
+                    personMemberRows(rows).map(PersonRow::Member)
+                }
+
+                else -> {
+                    albumRows(rows).map(PersonRow::Album)
+                }
             }
         }
 

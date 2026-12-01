@@ -48,6 +48,7 @@ import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePreview
+import uniffi.bae_bridge.BridgeMergeSection
 import uniffi.bae_bridge.BridgePersonHead
 
 /** The width the board gives the merge dialog, which holds the preview. */
@@ -250,24 +251,26 @@ internal fun personMergeParts(
                 failure?.let { error ->
                     LocalContext.current.displayError(error)?.let { AndroidNotice(it, look = NoticeLook.QUIET) }
                 }
-                preview?.let { MergePreviewOf(it, if (kept == BridgeKeptName.THIS) it.first else it.second) }
+                preview?.let { MergePreviewOf(it, if (kept == BridgeKeptName.THIS) personName else otherName) }
                 AndroidRadio(personName, kept == BridgeKeptName.THIS, onClick = { onKeep(BridgeKeptName.THIS) })
                 AndroidRadio(otherName, kept == BridgeKeptName.OTHER, onClick = { onKeep(BridgeKeptName.OTHER) })
             }
         },
     )
 
-/** The preview card trio for [preview], the merged page named as [keeps] names it. */
+/** The preview card trio for [preview]: the merged page has the sections and picture core gives it. */
 @Composable
 private fun MergePreviewOf(
     preview: BridgeMergePreview,
-    keeps: BridgePersonHead,
+    keptName: String,
 ) {
     val context = LocalContext.current
-    val merged = preview.sections.map { context.sectionTitle(it) }
+    val lines = { sections: List<BridgeMergeSection> ->
+        sections.map { MergeLine(context.sectionTitle(it.kind), it.count.toInt()) }
+    }
     MergePreview(
-        first = MergeCardShown(preview.first.name, preview.first.picture, emptyList()),
-        second = MergeCardShown(preview.second.name, preview.second.picture, emptyList()),
-        merged = MergeCardShown(keeps.name, keeps.picture, merged),
+        first = MergeCardShown(preview.first.head.name, preview.first.head.picture, lines(preview.first.sections)),
+        second = MergeCardShown(preview.second.head.name, preview.second.head.picture, lines(preview.second.sections)),
+        merged = MergeCardShown(keptName, preview.merged.picture, lines(preview.merged.sections)),
     )
 }

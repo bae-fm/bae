@@ -5,6 +5,7 @@ import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeMergeCandidate
+import uniffi.bae_bridge.BridgePersonMember
 
 /** The album grid's rows, as its view or a page of it delivers them. */
 internal fun albumRows(rows: BridgeListRows): List<BridgeAlbumAppearance> =
@@ -21,3 +22,7 @@ internal fun composerPageRows(rows: BridgeListRows): List<BridgeComposerDetailRo
 /** The rows of a merge's finder: each person found, with the sections their page has. */
 internal fun personMergeRows(rows: BridgeListRows): List<BridgeMergeCandidate> =
     (rows as? BridgeListRows.PersonMerge)?.rows ?: error("a merge's finder delivered rows of another list")
+
+/** The rows of a person's Members or Member of section. */
+internal fun personMemberRows(rows: BridgeListRows): List<BridgePersonMember> =
+    (rows as? BridgeListRows.PersonMembers)?.rows ?: error("a person's members delivered rows of another list")

@@ -68,8 +68,7 @@ internal fun PersonScreen(
     artistId: String,
     onBack: () -> Unit,
     backLabel: String,
-    onSelectAlbum: (String) -> Unit,
-    onSelectWork: (String) -> Unit,
+    opens: PersonOpens,
     onSeeAll: (PersonSeeAll) -> Unit,
 ) {
     val query by session.libraryQueries.person.state
@@ -112,7 +111,7 @@ internal fun PersonScreen(
             notFound = R.string.person_not_found,
             onRetry = session.libraryQueries.person::retry,
         ) { shown ->
-            PersonPageOf(session, shown, listState, onSelectAlbum, onSelectWork, onSeeAll)
+            PersonPageOf(session, shown, listState, opens, onSeeAll)
         }
     }
 }
@@ -164,8 +163,7 @@ private fun PersonPageOf(
     session: OpenLibrary,
     head: BridgePersonHead,
     listState: LazyListState,
-    onSelectAlbum: (String) -> Unit,
-    onSelectWork: (String) -> Unit,
+    opens: PersonOpens,
     onSeeAll: (PersonSeeAll) -> Unit,
 ) {
     val context = LocalContext.current
@@ -186,8 +184,7 @@ private fun PersonPageOf(
         text = text.value,
         sections = shown,
         state = listState,
-        onSelectAlbum = onSelectAlbum,
-        onSelectWork = onSelectWork,
+        opens = opens,
         onSeeAll = { section ->
             val title = context.getString(R.string.person_see_all_title, section.title, head.name)
             onSeeAll(PersonSeeAll(PersonSectionRequest(head.artistId, section.kind), title))
