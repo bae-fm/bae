@@ -47,9 +47,13 @@ impl ImportServiceHandle {
     }
 
     /// Fetch what the catalogs offer the library release's picker and store
-    /// it in place of the last fetch's. A fetch that fails stores nothing, so
-    /// the picker keeps showing the covers it had.
+    /// it in place of the last fetch's, keeping the lists of the 100 releases
+    /// opened last. A fetch that fails stores nothing, so the picker keeps
+    /// showing the covers it had.
     pub async fn refresh_release_covers(&self, release_id: &str) -> Result<(), crate::ImportError> {
+        // Every opening of a picker or lightbox refreshes, so the opening is
+        // recorded first: a fetch that fails still opened the release.
+        self.services.tables.mark_release_covers_opened(release_id).await?;
         let covers = self.release_covers(release_id).await?;
         self.services.tables.replace_release_covers(release_id, covers).await?;
         Ok(())

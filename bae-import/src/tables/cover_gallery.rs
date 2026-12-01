@@ -226,8 +226,39 @@ coven::write!(
 
 coven::write!(
     InsertReleaseCoverFetch(release: &'p str, linked: bool),
-    r#"INSERT INTO release_cover_fetch (release_id, linked) VALUES (:release, :linked)"#
+    r#"
+    INSERT INTO release_cover_fetch (release_id, linked, opened)
+    VALUES (:release, :linked,
+            (SELECT COALESCE(MAX(opened.opened), 0) + 1 FROM release_cover_fetch AS opened))
+"#
 );
+
+// A picker or lightbox of the release opened: its list, when it has one, is
+// the one opened last.
+coven::write!(
+    MarkReleaseCoversOpened(release: &'p str),
+    r#"
+    UPDATE release_cover_fetch
+    SET opened = (SELECT COALESCE(MAX(opened.opened), 0) + 1 FROM release_cover_fetch AS opened)
+    WHERE release_id = :release
+"#
+);
+
+// Delete the lists of every release but the `kept` opened last; their entries
+// go with them.
+coven::write!(
+    DeleteLeastRecentlyOpenedReleaseCovers(kept: i64),
+    r#"
+    DELETE FROM release_cover_fetch
+    WHERE release_id IN (
+        SELECT fetched.release_id FROM release_cover_fetch AS fetched
+        ORDER BY fetched.opened DESC
+        LIMIT -1 OFFSET :kept)
+"#
+);
+
+/// How many releases keep the covers their catalogs offered.
+const KEPT_COVER_LISTS: i64 = 100;
 
 coven::write!(
     InsertReleaseCoverEntry(release: &'p str, position: i64, source: &'static str, cover: &'p str),
@@ -321,9 +352,23 @@ impl ImportTables {
             })
     }
 
+    /// Record that a picker or lightbox of the release opened, which makes
+    /// the list it keeps, if any, the one opened last.
+    pub async fn mark_release_covers_opened(&self, release_id: &str) -> Result<(), DbError> {
+        let release_id = release_id.to_string();
+        self.store
+            .write(move |sql| {
+                sql.run(&MarkReleaseCoversOpenedParams { release: &release_id })?;
+                Ok(())
+            })
+            .await
+    }
+
     /// Store what the catalogs offered `release_id`'s picker, in the order
     /// offered, in place of what the last fetch stored; `None` when the
-    /// release names no catalog release.
+    /// release names no catalog release. The release is then the one opened
+    /// last, and the lists of all but the 100 releases opened last go in the
+    /// same write.
     pub async fn replace_release_covers(
         &self,
         release_id: &str,
@@ -346,6 +391,7 @@ impl ImportTables {
                             .map_err(|error| DbError::encode("a gallery cover", error))?,
                     })?;
                 }
+                sql.run(&DeleteLeastRecentlyOpenedReleaseCoversParams { kept: KEPT_COVER_LISTS })?;
                 Ok(())
             })
             .await

@@ -6,10 +6,14 @@
 -- offered, each the stored `RemoteCover` as JSON with its catalog beside it
 -- for the picker's source filter. Device-local: any device can
 -- fetch. A later fetch replaces the release's rows whole; deleting the
--- release deletes its rows.
+-- release deletes its rows. `opened` numbers the openings of releases'
+-- pickers and lightboxes: the greatest number is the release opened last. A
+-- fetch that stores a list keeps the lists of the 100 releases opened last
+-- and deletes the others.
 CREATE TABLE IF NOT EXISTS release_cover_fetch (
     release_id TEXT NOT NULL PRIMARY KEY REFERENCES releases(id) ON DELETE CASCADE,
-    linked     INTEGER NOT NULL CHECK (linked IN (0, 1))
+    linked     INTEGER NOT NULL CHECK (linked IN (0, 1)),
+    opened     INTEGER NOT NULL CHECK (opened > 0)
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS release_cover_entry (

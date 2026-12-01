@@ -2494,7 +2494,13 @@ fetch with the link it fetched for, and its picker shows the fetch only while th
 keeps that link; otherwise it offers what the pressing that bae read the
 draft from offers (above). A fetch that fails stores nothing, so the covers stored
 stay on screen, and for a release or candidate that names no catalog release,
-the fetch stores that it has no catalog covers.
+the fetch stores that it has no catalog covers. A device keeps the stored
+list of at most the 100 library releases whose picker or lightbox opened most
+recently: each opening counts as the release's latest, whether or not its fetch
+succeeds, and a fetch that stores a list deletes the lists of the releases
+opened longest ago when more than 100 releases have one, in the same write. A
+release whose list was deleted opens as one this device never fetched: each
+catalog shows its name with the platform's spinner until its answer arrives.
 
 **Where it goes.** Each import lands on this device or goes to storage, as
 the person last chose (§4.2): This Mac or Cloud, one choice. Either import
@@ -7053,8 +7059,8 @@ write commits, so the release and the row naming it land in either order.
 | `source_release_link`, `source_release_album_link`, `source_release_record`, `release_group_album_link` | what it says it is on other catalogs |
 | `source_release_cover`, `source_release_cover_copy`, `source_release_archive_group` | the images it offers a picker |
 | `source_release_unfetched` | linked documents the fetch didn't get, and why: the source failed, its catalog was not asked (switched off, or Discogs had no key), or a run's read stopped short of it (the release's own page, where the run read it from a Disc ID answer) |
-| `release_cover_fetch` | the library release a picker fetched covers for, and whether it names a catalog release; deleting a release deletes its rows |
-| `release_cover_entry` | the covers a fetch found for a release, in the order offered, each as a stored cover with its catalog beside it, for the picker's section of that catalog |
+| `release_cover_fetch` | the library release a picker fetched covers for, whether it names a catalog release, and the number of its latest opening (the greatest is the release opened last), for at most the 100 releases opened last: a fetch that stores a list deletes the rows of the others, and their entries; deleting a release deletes its rows |
+| `release_cover_entry` | the covers a fetch found for a release, in the order offered, each as a stored cover with its catalog beside it, for the picker's section of that catalog; deleting the release's fetch row deletes them |
 | `candidate_cover_fetch` | the candidate a picker fetched covers for, the link it fetched them for, and whether it was linked then; deleting the candidate's state deletes its rows |
 | `candidate_cover_entry` | the covers a fetch found for a candidate, in the order offered, each as a stored cover with its catalog beside it, for the picker's section of that catalog |
 
