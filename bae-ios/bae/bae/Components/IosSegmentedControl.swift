@@ -18,9 +18,10 @@ struct IosSegmentedControl<Option: Hashable>: View {
     private let isWide: Bool
     private let words: (Option) -> Text
 
-    /// The control's height and a segment's least width, as UIKit draws them.
+    /// The control's height, and the least width of a segment's label: the
+    /// preview's segment is 72 points of label with its padding outside.
     private static var height: CGFloat { 32 }
-    private static var segmentMinWidth: CGFloat { 72 }
+    private static var labelMinWidth: CGFloat { 72 }
     /// The board's raised segment shadow is 0 2px 4px.
     private static var shadowBlur: CGFloat { 4 }
     private static var shadowOffset: CGFloat { 2 }
@@ -76,12 +77,12 @@ struct IosSegmentedControl<Option: Hashable>: View {
             .foregroundStyle(Theme.textPrimary)
             .lineLimit(1)
             .truncationMode(.tail)
+            .frame(minWidth: isWide ? 0 : Self.labelMinWidth)
             .padding(
                 .horizontal,
                 isWide ? ThemeSpace.compact : ThemeSpace.group
             )
             .frame(
-                minWidth: isWide ? 0 : Self.segmentMinWidth,
                 maxWidth: isWide ? .infinity : nil,
                 maxHeight: .infinity
             )
