@@ -592,6 +592,8 @@
     <string name="person_load_failed">Deze persoon kan niet worden geladen</string>
     <string name="person_not_found">Persoon niet gevonden</string>
     <string name="person_also_credited_as">Ook vermeld als %1$s</string>
+    <string name="person_section_members">Leden</string>
+    <string name="person_section_member_of">Lid van</string>
     <string name="person_see_all">Alles tonen</string>
     <string name="person_links">Links</string>
     <string name="person_bio_more">Meer</string>

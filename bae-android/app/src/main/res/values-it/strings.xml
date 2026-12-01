@@ -599,6 +599,8 @@
     <string name="person_load_failed">Impossibile caricare questa persona</string>
     <string name="person_not_found">Persona non trovata</string>
     <string name="person_also_credited_as">Accreditato anche come %1$s</string>
+    <string name="person_section_members">Membri</string>
+    <string name="person_section_member_of">Membro di</string>
     <string name="person_see_all">Mostra tutto</string>
     <string name="person_links">Link</string>
     <string name="person_bio_more">Altro</string>

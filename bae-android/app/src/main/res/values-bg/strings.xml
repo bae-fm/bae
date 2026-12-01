@@ -592,6 +592,8 @@
     <string name="person_load_failed">Човекът не можа да се зареди</string>
     <string name="person_not_found">Човекът не е намерен</string>
     <string name="person_also_credited_as">Записван още като %1$s</string>
+    <string name="person_section_members">Членове</string>
+    <string name="person_section_member_of">Член на</string>
     <string name="person_see_all">Вижте всички</string>
     <string name="person_links">Връзки</string>
     <string name="person_bio_more">Още</string>

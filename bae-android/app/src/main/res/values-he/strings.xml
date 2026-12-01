@@ -601,6 +601,8 @@
     <string name="person_load_failed">לא ניתן לטעון את האדם הזה</string>
     <string name="person_not_found">האדם לא נמצא</string>
     <string name="person_also_credited_as">מופיע גם בשם %1$s</string>
+    <string name="person_section_members">חברים</string>
+    <string name="person_section_member_of">חבר ב</string>
     <string name="person_see_all">הצג הכול</string>
     <string name="person_links">קישורים</string>
     <string name="person_bio_more">עוד</string>

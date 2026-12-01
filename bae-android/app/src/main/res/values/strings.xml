@@ -108,6 +108,8 @@
     <string name="person_load_failed">Could not load this person</string>
     <string name="person_not_found">Person not found</string>
     <string name="person_also_credited_as">Also credited as %1$s</string>
+    <string name="person_section_members">Members</string>
+    <string name="person_section_member_of">Member of</string>
     <string name="person_see_all">See all</string>
     <string name="person_see_all_title">%1$s · %2$s</string>
     <string name="person_links">Links</string>

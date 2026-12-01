@@ -628,6 +628,8 @@
     <string name="person_load_failed">تعذّر تحميل هذا الشخص</string>
     <string name="person_not_found">لم يُعثر على الشخص</string>
     <string name="person_also_credited_as">يُذكر أيضًا باسم %1$s</string>
+    <string name="person_section_members">الأعضاء</string>
+    <string name="person_section_member_of">عضو في</string>
     <string name="person_see_all">عرض الكل</string>
     <string name="person_links">الروابط</string>
     <string name="person_bio_more">المزيد</string>

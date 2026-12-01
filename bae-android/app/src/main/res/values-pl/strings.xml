@@ -610,6 +610,8 @@
     <string name="person_load_failed">Nie udało się wczytać tej osoby</string>
     <string name="person_not_found">Nie znaleziono osoby</string>
     <string name="person_also_credited_as">Podawany także jako %1$s</string>
+    <string name="person_section_members">Członkowie</string>
+    <string name="person_section_member_of">Członek zespołów</string>
     <string name="person_see_all">Pokaż wszystko</string>
     <string name="person_links">Linki</string>
     <string name="person_bio_more">Więcej</string>

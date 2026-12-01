@@ -590,6 +590,8 @@
     <string name="person_load_failed">Kunne ikke laste inn personen</string>
     <string name="person_not_found">Fant ikke personen</string>
     <string name="person_also_credited_as">Krediteres også som %1$s</string>
+    <string name="person_section_members">Medlemmer</string>
+    <string name="person_section_member_of">Medlem av</string>
     <string name="person_see_all">Se alle</string>
     <string name="person_links">Lenker</string>
     <string name="person_bio_more">Mer</string>

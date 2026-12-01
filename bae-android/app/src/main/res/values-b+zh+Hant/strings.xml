@@ -583,6 +583,8 @@
     <string name="person_load_failed">無法載入此人</string>
     <string name="person_not_found">找不到此人</string>
     <string name="person_also_credited_as">也署名為 %1$s</string>
+    <string name="person_section_members">成員</string>
+    <string name="person_section_member_of">所屬樂團</string>
     <string name="person_see_all">查看全部</string>
     <string name="person_links">連結</string>
     <string name="person_bio_more">更多</string>

@@ -610,6 +610,8 @@
     <string name="person_load_failed">Tuto osobu se nepodařilo načíst</string>
     <string name="person_not_found">Osoba nebyla nalezena</string>
     <string name="person_also_credited_as">Uváděn také jako %1$s</string>
+    <string name="person_section_members">Členové</string>
+    <string name="person_section_member_of">Člen</string>
     <string name="person_see_all">Zobrazit vše</string>
     <string name="person_links">Odkazy</string>
     <string name="person_bio_more">Více</string>

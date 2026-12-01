@@ -590,6 +590,8 @@
     <string name="person_load_failed">Ezt a személyt nem sikerült betölteni</string>
     <string name="person_not_found">A személy nem található</string>
     <string name="person_also_credited_as">Más néven is szerepel: %1$s</string>
+    <string name="person_section_members">Tagok</string>
+    <string name="person_section_member_of">Tagja</string>
     <string name="person_see_all">Összes megtekintése</string>
     <string name="person_links">Hivatkozások</string>
     <string name="person_bio_more">Több</string>

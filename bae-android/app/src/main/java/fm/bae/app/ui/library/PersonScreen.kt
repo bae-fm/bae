@@ -249,6 +249,8 @@ internal fun Context.sectionTitle(kind: BridgePersonSectionKind): String =
     when (kind) {
         BridgePersonSectionKind.Albums -> getString(R.string.search_section_albums)
         BridgePersonSectionKind.Works -> getString(R.string.search_section_works)
+        BridgePersonSectionKind.Members -> getString(R.string.person_section_members)
+        BridgePersonSectionKind.MemberOf -> getString(R.string.person_section_member_of)
         is BridgePersonSectionKind.Role -> creditRoleText(kind.heading)
     }
 

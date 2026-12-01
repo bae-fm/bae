@@ -599,6 +599,8 @@
     <string name="person_load_failed">Persoana nu a putut fi încărcată</string>
     <string name="person_not_found">Persoana nu a fost găsită</string>
     <string name="person_also_credited_as">Creditat și ca %1$s</string>
+    <string name="person_section_members">Membri</string>
+    <string name="person_section_member_of">Membru al</string>
     <string name="person_see_all">Vezi tot</string>
     <string name="person_links">Linkuri</string>
     <string name="person_bio_more">Mai mult</string>
