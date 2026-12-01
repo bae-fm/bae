@@ -162,7 +162,7 @@ enum BoardPlaylists {
         tracks: 9,
         minutes: 38,
         sharing: .private,
-        covers: ["Glass Harbor", "Blue Knife"]
+        covers: ["Glass Harbor", "Long Weekend"]
     )
 
     /// Ana's playlist `name`, with `covers` in its picture: one cover alone,

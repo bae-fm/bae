@@ -15,7 +15,7 @@ extension PreviewData {
     enum BoardFolder {
         case fieldRecordings, fieldRecordingsDisc2, lowTideHours, copperSky
         case untitled07, smallHours, winterKitchen, northbound
-        case blueKnife, paperLanterns
+        case longWeekend, paperLanterns
         case driftwood, glassHarbor, lateArrivals
         case emptyFolder, harborWaltz
 
@@ -31,7 +31,7 @@ extension PreviewData {
             case .smallHours: "Tomas Brell - Small Hours"
             case .winterKitchen: "Odile Fen - Winter Kitchen"
             case .northbound: "Mara Quill - Northbound (1974)"
-            case .blueKnife: "The Cold Assassins - Blue Knife"
+            case .longWeekend: "The Cold Assassins - Long Weekend"
             case .paperLanterns: "The Cold Assassins - Paper Lanterns"
             case .driftwood: "Mara Quill - Driftwood"
             case .glassHarbor: "Ines Varga Trio - Glass Harbor"
@@ -180,14 +180,14 @@ extension PreviewData {
         let fieldRecordings: BridgeCoverChoice
         let lookup: LookupBoardImages
         let northbound: BridgeMappingImage
-        let blueKnife: BridgeFileVersion
+        let longWeekend: BridgeFileVersion
         let paperLanterns: BridgeFileVersion
 
         init() throws {
             fieldRecordings = try fieldRecordingsCatalogCover()
             lookup = try LookupBoardImages()
             northbound = try northboundCover()
-            blueKnife = try BoardArtwork.scannedFile(named: "Blue Knife")
+            longWeekend = try BoardArtwork.scannedFile(named: "Long Weekend")
             paperLanterns = try BoardArtwork.scannedFile(
                 named: "Paper Lanterns"
             )

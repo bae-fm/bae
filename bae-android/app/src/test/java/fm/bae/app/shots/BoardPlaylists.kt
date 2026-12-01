@@ -24,7 +24,7 @@ internal val boardPlaylists: List<BridgePlaylistSummary> =
             listOf("Copper Sky", "Winter Kitchen", "Glass Harbor", "Field Recordings"),
         ),
         boardPlaylist("running", "Running", BridgeSharing.PRIVATE, 18uL, listOf("Small Hours", "Northbound")),
-        boardPlaylist("for-ana", "For Ana", BridgeSharing.PRIVATE, 9uL, listOf("Glass Harbor", "Blue Knife")),
+        boardPlaylist("for-ana", "For Ana", BridgeSharing.PRIVATE, 9uL, listOf("Glass Harbor", "Long Weekend")),
     )
 
 private fun boardPlaylist(

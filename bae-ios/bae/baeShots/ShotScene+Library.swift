@@ -55,7 +55,7 @@ extension ShotScene {
                 albumsLibrary(
                     [
                         BoardLibrary.groupedAlbum("Paper Lanterns", "The Cold Assassins", 1971),
-                        BoardLibrary.groupedAlbum("Blue Knife", "The Cold Assassins", 1976),
+                        BoardLibrary.groupedAlbum("Long Weekend", "The Cold Assassins", 1976),
                         BoardLibrary.groupedAlbum("Late Arrivals", "The Cold Assassins", 1974),
                         BoardLibrary.groupedAlbum("Small Hours", "Tomas Brell", 1965),
                     ],

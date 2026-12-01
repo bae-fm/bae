@@ -237,7 +237,7 @@ extension PreviewData {
             Set(
                 [
                     BoardFolder.lowTideHours, .copperSky, .smallHours,
-                    .winterKitchen, .blueKnife,
+                    .winterKitchen, .longWeekend,
                 ]
                 .map(\.key)
             )

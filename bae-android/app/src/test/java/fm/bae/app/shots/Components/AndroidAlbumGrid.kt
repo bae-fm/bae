@@ -49,7 +49,7 @@ internal val boardAlbumFacts =
         BoardAlbum("Paper Lanterns", "The Cold Assassins"),
         BoardAlbum("Glass Harbor", "Ines Varga Trio"),
         BoardAlbum("Copper Sky", "Odile Fen"),
-        BoardAlbum("Blue Knife", "The Cold Assassins"),
+        BoardAlbum("Long Weekend", "The Cold Assassins"),
         BoardAlbum("Field Recordings", "Mara Quill"),
         BoardAlbum("Winter Kitchen", "Odile Fen"),
         BoardAlbum("Small Hours", "Tomas Brell"),

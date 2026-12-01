@@ -38,7 +38,7 @@ extension ShotScene {
     ) {
         let rows = [
             gridAlbum("Paper Lanterns", "The Cold Assassins", 1971),
-            gridAlbum("Blue Knife", "The Cold Assassins", 1976),
+            gridAlbum("Long Weekend", "The Cold Assassins", 1976),
             gridAlbum("Late Arrivals", "The Cold Assassins", 1974),
             gridAlbum("Small Hours", "Tomas Brell", 1965),
         ]
@@ -120,7 +120,7 @@ extension ShotScene {
             ("Paper Lanterns", "The Cold Assassins", 1971),
             ("Glass Harbor", "Ines Varga Trio", 1959),
             ("Copper Sky", "Odile Fen", 1972),
-            ("Blue Knife", "The Cold Assassins", 1976),
+            ("Long Weekend", "The Cold Assassins", 1976),
             ("Field Recordings", "Mara Quill", 1979),
             ("Winter Kitchen", "Odile Fen", 1971),
             ("Small Hours", "Tomas Brell", 1965),

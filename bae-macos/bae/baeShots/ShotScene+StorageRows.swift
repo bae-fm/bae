@@ -108,7 +108,7 @@ extension ShotScene {
             added: "2026-06-03"
         ),
         BoardRow(
-            title: "Blue Knife",
+            title: "Long Weekend",
             artist: "The Cold Assassins",
             media: PreviewData.media(.cd),
             state: .inStorage(pinned: true),

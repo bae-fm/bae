@@ -171,7 +171,7 @@ private val coldAssassins =
     artistPage(
         artist("The Cold Assassins", 3),
         otherNames = listOf("Cold Assassins", "The Cold Assassins Band"),
-        albums = listOf("Paper Lanterns" to 1971, "Late Arrivals" to 1974, "Blue Knife" to 1976),
+        albums = listOf("Paper Lanterns" to 1971, "Late Arrivals" to 1974, "Long Weekend" to 1976),
     )
 
 /** The artists the merge board's field finds for "Mara". */

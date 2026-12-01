@@ -243,13 +243,13 @@ extension PreviewData {
             candidateItem(northboundRow),
             candidateItem(
                 boardRow(
-                    .blueKnife,
+                    .longWeekend,
                     summary: BridgeAlbumLine.titleAndArtists(
-                        title: "Blue Knife",
+                        title: "Long Weekend",
                         artistLine: .named("The Cold Assassins")
                     ),
-                    record: "board-blue-knife",
-                    cover: .local(file: images.blueKnife),
+                    record: "board-long-weekend",
+                    cover: .local(file: images.longWeekend),
                     live: triageLive([], status: .queuedToImport)
                 )
             ),

@@ -14,7 +14,7 @@ enum BoardLibrary {
         album("Paper Lanterns", "The Cold Assassins", 1971),
         album("Glass Harbor", "Ines Varga Trio", 1959),
         album("Copper Sky", "Odile Fen", 1972),
-        album("Blue Knife", "The Cold Assassins", 1976),
+        album("Long Weekend", "The Cold Assassins", 1976),
         album("Field Recordings", "Mara Quill", 1979),
         album("Winter Kitchen", "Odile Fen", 1971),
         album("Small Hours", "Tomas Brell", 1965),
@@ -104,7 +104,7 @@ enum BoardLibrary {
         albums: [
             album("Paper Lanterns", "The Cold Assassins", 1971),
             album("Late Arrivals", "The Cold Assassins", 1974),
-            album("Blue Knife", "The Cold Assassins", 1976),
+            album("Long Weekend", "The Cold Assassins", 1976),
         ],
         creditNameCount: 2,
         albumCount: 3
