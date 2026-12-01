@@ -72,7 +72,14 @@ extension ShotScene {
             let items = lightboxItems()
             let view = MacLightbox(
                 place: LightboxPlace(
-                    items: single ? [items[0]] : items,
+                    groups: single
+                        ? [
+                            LightboxGroup(
+                                title: "Release files",
+                                items: [items[0]]
+                            )
+                        ]
+                        : lightboxGroups(),
                     current: items[0],
                     neighbors: single
                         ? nil

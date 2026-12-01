@@ -228,7 +228,10 @@ extension MacImportWindow {
         uiStore.presentSizedModal { host in
             CoverGalleryFrame(host: host) {
                 CoverSheetView(
-                    owner: .candidate(candidateKey: key),
+                    owner: .candidate(
+                        key: key,
+                        open: { importer.coverGallery() }
+                    ),
                     selectedCover: candidate.cover?.selection,
                     lightboxLoad: lightboxLoad,
                     onFindRelease: {

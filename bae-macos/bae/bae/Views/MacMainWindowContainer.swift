@@ -66,14 +66,14 @@ struct MacMainWindowContainer: View {
     }
 
     /// What the window shows over its content, each over the one before: the
-    /// folder lightbox, the audio preview, each modal, and the document
+    /// lightbox, the audio preview, each modal, and the document
     /// viewer, over the modal it may have been opened from.
     private var layers: [MacLayer] {
         var layers: [MacLayer] = []
         if let lightbox = uiStore.lightbox {
             layers.append(
                 MacLayer(id: "lightbox", fades: true) {
-                    FolderLightboxLayer(
+                    LightboxLayer(
                         lightbox: lightbox,
                         load: lightboxLoad,
                         onDismiss: { uiStore.closeLightbox() }
@@ -262,21 +262,33 @@ struct MacMainWindowContainer: View {
     }
 }
 
-/// The folder lightbox once core's read says where it stands. It reads that
+/// The window's lightbox once core's read says where it stands. It reads that
 /// itself, so a step through the images redraws only the lightbox's layer.
-private struct FolderLightboxLayer: View {
-    let lightbox: FolderImagesLightbox
+private struct LightboxLayer: View {
+    let lightbox: PresentedLightbox
     let load: LightboxImageLoad
     let onDismiss: () -> Void
 
     var body: some View {
-        if let place = lightbox.place {
-            MacLightbox(
-                place: place,
-                load: load,
-                onSelect: { lightbox.focus($0) },
-                onDismiss: onDismiss
-            )
+        switch lightbox {
+        case .folder(let lightbox):
+            if let place = lightbox.place {
+                MacLightbox(
+                    place: place,
+                    load: load,
+                    onSelect: { lightbox.focus($0) },
+                    onDismiss: onDismiss
+                )
+            }
+        case .release(let lightbox):
+            if let place = lightbox.place {
+                MacLightbox(
+                    place: place,
+                    load: load,
+                    onSelect: { lightbox.focus($0) },
+                    onDismiss: onDismiss
+                )
+            }
         }
     }
 }

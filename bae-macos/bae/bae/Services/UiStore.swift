@@ -174,8 +174,9 @@ class UiStore: @unchecked Sendable {
 
     // ── Overlays ────────────────────────────────────────────────────────
 
-    /// The lightbox over a candidate's folder images, while it is open.
-    private(set) var lightbox: FolderImagesLightbox?
+    /// The lightbox over a candidate's folder images or a release's pictures,
+    /// while it is open.
+    private(set) var lightbox: PresentedLightbox?
     /// The open modals, the first presented at the bottom. The window draws
     /// each modal over the one before it, which stays open beneath: the
     /// release editor's Change cover opens over the editor.
@@ -472,7 +473,7 @@ class UiStore: @unchecked Sendable {
     }
 
     @MainActor
-    func presentLightbox(_ lightbox: FolderImagesLightbox) {
+    func presentLightbox(_ lightbox: PresentedLightbox) {
         self.lightbox?.close()
         self.lightbox = lightbox
     }

@@ -12,6 +12,11 @@ extension ShotScene {
             selected: true
         ),
         coverTileScene(
+            "mac.component.cover-tile.cover-chip",
+            name: "cover.jpg",
+            isCover: true
+        ),
+        coverTileScene(
             "mac.component.cover-tile.long-name",
             name: "cover-front-scan-600dpi.jpg"
         ),
@@ -20,7 +25,8 @@ extension ShotScene {
     private static func coverTileScene(
         _ id: String,
         name: String,
-        selected: Bool = false
+        selected: Bool = false,
+        isCover: Bool = false
     ) -> ShotScene {
         component(
             id,
@@ -29,7 +35,7 @@ extension ShotScene {
             images: coverImages()
         ) {
             MacCoverTile(
-                item: CoverItem(gallery: coverEntry(name)),
+                picture: coverPicture(name, isCover: isCover),
                 selected: selected,
                 onFocus: {},
                 onOpenLightbox: {}

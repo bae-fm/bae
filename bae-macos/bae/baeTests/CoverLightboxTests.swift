@@ -28,7 +28,7 @@ struct CoverLightboxTests {
         let bytes = try Data(contentsOf: URL(fileURLWithPath: path))
         let recorder = Reads()
         let images = imageStore(serving: bytes, recording: recorder)
-        var selected: CoverItem?
+        var selected: BridgeCoverSelection?
         var dismissed = false
         let lightbox = LightboxImageLoad()
         // The lightbox opens on the cover selected, or on the booklet's
@@ -37,13 +37,9 @@ struct CoverLightboxTests {
         let moved = opening == .thumbnail ? file : booklet
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
-            FocusingCoverGallery(
-                gallery: gallery(remote: [front, booklet], files: [file])
-            ) { content, focusedCover in
+            FocusedGallery { focusedCover in
                 MacCoverGallery(
-                    content: content,
-                    remoteItems: .linked([front, booklet]),
-                    filter: .constant(.all),
+                    content: gallery(remote: [front, booklet], files: [file]),
                     focusedCover: focusedCover,
                     selectedCover: front.selection,
                     lightboxLoad: lightbox,
@@ -84,7 +80,9 @@ struct CoverLightboxTests {
             try HostedInput.keyEquivalent(.return, in: host)
             try await SnapshotTestSupport.settle(host)
             #expect(
-                selected?.id == (opening == .thumbnail ? file.id : booklet.id)
+                selected
+                    == (opening == .thumbnail
+                        ? file.selection : booklet.selection)
             )
         }
     }
@@ -102,7 +100,7 @@ struct CoverLightboxTests {
     /// again only when its button turns on, which in the app the window
     /// becoming key when the lightbox closes also does.
     func rereadShortcuts(window: NSWindow, host: NSView) async throws {
-        let covers = ["Discogs · 1 · Front", "Discogs · 1 · Booklet"]
+        let covers = ["Front", "Booklet"]
         let title = try focusedTitle(in: window)
         while try focusedTitle(in: window) != covers[0] {
             try HostedInput.keyDown(.rightArrow, in: window)
@@ -128,16 +126,12 @@ struct CoverLightboxTests {
             recorder.read(Read(url: image.url))
             return bytes
         })
-        var selected: CoverItem?
+        var selected: BridgeCoverSelection?
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
-            FocusingCoverGallery(
-                gallery: gallery(remote: [front, booklet], files: [])
-            ) { content, focusedCover in
+            FocusedGallery { focusedCover in
                 MacCoverGallery(
-                    content: content,
-                    remoteItems: .linked([front, booklet]),
-                    filter: .constant(.all),
+                    content: gallery(remote: [front, booklet], files: []),
                     focusedCover: focusedCover,
                     selectedCover: front.selection,
                     lightboxLoad: LightboxImageLoad(),
@@ -159,11 +153,12 @@ struct CoverLightboxTests {
             try await SnapshotTestSupport.settle(host)
             try HostedInput.keyEquivalent(.return, in: host)
             try await SnapshotTestSupport.settle(host)
-            #expect(selected?.id == booklet.id)
+            #expect(selected == booklet.selection)
         }
     }
 
-    /// Open the lightbox the way `opening` names.
+    /// Open the lightbox the way `opening` names: a click on the preview's
+    /// picture, a double click on the Booklet tile, or the space bar.
     @MainActor
     func open(
         _ opening: Opening,
@@ -172,25 +167,28 @@ struct CoverLightboxTests {
     ) throws {
         switch opening {
         case .preview:
-            try HostedInput.click(
-                at: NSPoint(x: 720, y: 420),
-                in: window,
-                count: 1
-            )
+            try click(named: "View in lightbox", in: window, count: 1)
         case .thumbnail:
-            try HostedInput.click(
-                at: NSPoint(x: 240, y: 480),
-                in: window,
-                count: 1
-            )
-            try HostedInput.click(
-                at: NSPoint(x: 240, y: 480),
-                in: window,
-                count: 2
-            )
+            try click(named: "Booklet", in: window, count: 1)
+            try click(named: "Booklet", in: window, count: 2)
         case .space:
             try HostedInput.keyEquivalent(.space, in: host)
         }
+    }
+
+    /// Click the centre of the element the accessibility tree names `name`.
+    @MainActor
+    func click(named name: String, in window: NSWindow, count: Int) throws {
+        let node = try #require(
+            try AccessibilityTree.read(of: window, subject: "the gallery")
+                .nodes.first { $0.controlName == name },
+            "no element named \(name)"
+        )
+        try HostedInput.click(
+            at: node.center(in: window),
+            in: window,
+            count: count
+        )
     }
 
     @Test(
@@ -282,43 +280,36 @@ extension CoverLightboxTests {
         )
     }
 
-    /// Build the cover gallery that core returns, with a remote section
-    /// holding `remote` and a release files section holding `files`.
+    /// The gallery that core returns: a Discogs section holding `remote` and
+    /// a release files section holding `files`.
     func gallery(
-        remote: [CoverItem],
-        files: [CoverItem]
-    ) -> BridgeCoverGallery {
-        BridgeCoverGallery(
-            current: nil,
-            fetch: .linked,
-            remote: BridgeCoverSection(
-                items: remote.map(\.cover),
-                count: UInt32(remote.count)
-            ),
-            files: BridgeCoverSection(
-                items: files.map(\.cover),
-                count: UInt32(files.count)
-            ),
-            embedded: nil,
-            total: UInt32(remote.count + files.count),
-            focus: nil
+        remote: [GalleryPicture],
+        files: [GalleryPicture]
+    ) -> GalleryContent {
+        GalleryContent(
+            groups: [
+                LightboxGroup(title: "Discogs", items: remote),
+                LightboxGroup(title: "Release files", items: files),
+            ]
+            .filter { !$0.items.isEmpty },
+            catalogLinked: true,
+            cover: nil
         )
     }
 
-    func releaseFile(_ file: BridgeFileVersion) -> CoverItem {
-        CoverItem(
-            gallery: BridgeGalleryCover(
-                key: .file(fileId: "scan-file"),
-                image: .local(file: file),
-                label: .file(
-                    name: "scans/booklet.png",
-                    selection: .releaseImage(fileId: "scan-file")
-                )
-            )
+    func releaseFile(_ file: BridgeFileVersion) -> GalleryPicture {
+        GalleryPicture(
+            id: .file(fileId: "scan-file"),
+            image: .local(file: file),
+            label: "scans/booklet.png",
+            countLine: nil,
+            selection: .releaseImage(fileId: "scan-file"),
+            isCover: false,
+            sourceLabel: "Release files"
         )
     }
 
-    func remote(_ name: String) -> CoverItem {
+    func remote(_ name: String) -> GalleryPicture {
         let image = BridgeRemoteImageSet(
             url: "https://images.example/\(name)-original.png",
             downscaled: [
@@ -329,21 +320,27 @@ extension CoverLightboxTests {
             ]
         )
         let choice = PreviewData.catalogCoverChoice(image, source: .discogs)
-        return CoverItem(
-            gallery: BridgeGalleryCover(
-                key: .remote(url: image.url),
-                image: choice.image,
-                label: .remote(
-                    sourceName: "Discogs",
-                    label: .gallery(
-                        reference: nil,
-                        position: 1,
-                        types: [],
-                        comment: name
-                    ),
-                    selection: choice.selection
-                )
-            )
+        return GalleryPicture(
+            id: .remote(url: image.url),
+            image: choice.image,
+            label: name,
+            countLine: nil,
+            selection: choice.selection,
+            isCover: false,
+            sourceLabel: "Discogs"
         )
+    }
+}
+
+/// A gallery view that keeps the picture the person focuses, as the sheet
+/// does, for the view `gallery` builds over that binding.
+struct FocusedGallery: View {
+    let gallery: (Binding<BridgeCoverKey?>) -> MacCoverGallery
+
+    @State
+    private var focusedCover: BridgeCoverKey?
+
+    var body: some View {
+        gallery($focusedCover)
     }
 }

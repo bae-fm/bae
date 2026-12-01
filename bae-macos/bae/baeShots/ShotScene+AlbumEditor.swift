@@ -390,25 +390,19 @@ extension ShotScene {
         on uiStore: UiStore,
         images: ImageStore
     ) {
-        let content = CoverGalleryContent(
-            boardCoverGallery(
-                remotes: [
-                    BoardRemoteCover(position: 1, type: .front)
-                ],
-                files: ["cover.jpg", "back.jpg"],
-                releaseId: editedReleaseId
-            )
+        let gallery = boardReleaseGallery(
+            remotes: [BoardRemoteCover(position: 1, type: .front)],
+            files: ["cover.jpg", "back.jpg"],
+            releaseId: editedReleaseId
         )
         uiStore.presentSizedModal { host in
             CoverGalleryFrame(host: host) {
                 MacCoverGallery(
-                    content: content,
-                    remoteItems: .linked(content.remote?.items ?? []),
-                    filter: .constant(.all),
+                    content: GalleryContent(gallery),
                     focusedCover: .constant(nil),
                     selectedCover: nil,
                     lightboxLoad: LightboxImageLoad(),
-                    onRefresh: {},
+                    onRetry: {},
                     onFindRelease: {},
                     onSelect: { _ in },
                     onDone: {}

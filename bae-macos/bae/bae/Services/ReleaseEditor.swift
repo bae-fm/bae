@@ -45,6 +45,10 @@ final class ReleaseEditor: Observable {
     /// stores for the open picker's live read.
     let refreshReleaseCovers:
         @Sendable (_ releaseId: String) async throws -> Void
+    /// Opens the live read of a release's gallery, which shows nothing until a
+    /// request names the release.
+    let releaseGallery:
+        @Sendable () -> KeyedDetailQuery<BridgeReleaseGallery, String>
     /// A new apply of a catalog release and its steps, for the editor to
     /// name what it waits on; `nil` where no bridge is behind the editor.
     let catalogApply: @Sendable () -> (any CatalogApplySource)?
@@ -80,6 +84,12 @@ final class ReleaseEditor: Observable {
             @escaping @Sendable (Data) async throws -> Void = { _ in },
         refreshReleaseCovers:
             @escaping @Sendable (String) async throws -> Void = { _ in },
+        releaseGallery:
+            @escaping @Sendable () -> KeyedDetailQuery<
+                BridgeReleaseGallery, String
+            > = {
+                fatalError("The release editor's gallery is not installed")
+            },
         catalogApply: @escaping @Sendable () -> (any CatalogApplySource)? = {
             nil
         },
@@ -95,6 +105,7 @@ final class ReleaseEditor: Observable {
         self.readReleaseDocument = readReleaseDocument
         self.refreshCandidateCovers = refreshCandidateCovers
         self.refreshReleaseCovers = refreshReleaseCovers
+        self.releaseGallery = releaseGallery
         self.catalogApply = catalogApply
         self.albumSearch = albumSearch
     }
@@ -135,6 +146,9 @@ final class ReleaseEditor: Observable {
             },
             refreshReleaseCovers: {
                 try await handle.refreshReleaseCovers(releaseId: $0)
+            },
+            releaseGallery: {
+                KeyedDetailQuery(handle.subscribeReleaseGallery())
             },
             catalogApply: { handle.catalogApply() },
             albumSearch: Self.albumSearch(handle)

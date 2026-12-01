@@ -2,142 +2,134 @@ import BaeKit
 import SwiftUI
 
 /// Shared cover browser. Preview focus is separate from the saved selection.
-/// The view draws the content, filter and focused cover that its caller
-/// passes in, and counts or finds nothing. Their owner reads the content for
-/// that filter and focus, and the content says which cover is focused and
-/// where it sits.
+/// The view draws the content and focused picture that its caller passes in,
+/// and counts or finds nothing: the content says which picture is shown, and
+/// where it sits among the pictures.
 struct MacCoverGallery: View {
-    let content: CoverGalleryContent
-    /// The state of the catalog lookup. The view draws remote covers from
-    /// `content`, not from this value.
-    let remoteItems: RemoteCoverItems
-    @Binding
-    var filter: ArtworkBrowserState.Filter
-    /// The cover the person focused last, which the content focuses while it
-    /// shows it.
+    let content: GalleryContent
+    /// The picture the person focused last, which the gallery shows while the
+    /// content has it.
     @Binding
     var focusedCover: BridgeCoverKey?
+    /// The cover the owner has now, which the sheet can't pick again; `nil`
+    /// where the gallery shows the saved cover itself.
     let selectedCover: BridgeCoverSelection?
     /// The lightbox's image as it loads, owned by whoever shows the gallery.
     let lightboxLoad: LightboxImageLoad
-    /// Whether the gallery opens on the lightbox at the focused cover, not
-    /// on its grid.
+    /// Whether the gallery opens on the lightbox at the focused picture, not
+    /// on its sections.
     var opensOnLightbox = false
+    /// Whether the lookup of the catalogs' pictures runs.
+    var isLookingUp = false
+    /// Why the lookup of the catalogs' pictures failed.
+    var lookupFailure: DisplayError?
     var isSaving = false
     var error: DisplayError?
-    var onRefresh: (() -> Void)?
+    var onRetry: (() -> Void)?
     var onFindRelease: (() -> Void)?
-    let onSelect: (CoverItem) -> Void
+    let onSelect: (BridgeCoverSelection) -> Void
     let onDone: () -> Void
 
     @State
-    private var browser = ArtworkBrowserState(layout: .grid)
+    private var showsLightbox = false
 
     @FocusState
     private var previewFocused: Bool
 
+    private var shown: GalleryPicture? { content.shown(focusedCover) }
+
     private var gallery: some View {
         VStack(spacing: 0) {
             MacModalHeader(title: "Change cover", large: true) {
-                if let onRefresh, remoteItems.canRefresh {
-                    MacButton("Refresh", action: onRefresh)
-                        .disabled(remoteItems.isLoading || isSaving)
-                }
                 MacButton("Done", action: onDone)
                     .keyboardShortcut(.cancelAction)
                     .disabled(isSaving)
             }
             HStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                        HStack(spacing: ThemeSpace.related) {
-                            Text("Source")
-                            MacPopUpButton(
-                                "Source",
-                                selection: $filter
-                            ) {
-                                for filter in ArtworkBrowserState.Filter
-                                    .allCases
-                                {
-                                    MacPopUpOption(
-                                        verbatim: filter.label,
-                                        value: filter
-                                    )
-                                }
-                            }
-                        }
-                        if let cover = content.current {
-                            section(
-                                "Current cover",
-                                items: [cover],
-                                count: 1
-                            )
-                        }
-                        if let remote = content.remote {
-                            // Unlinked, there is nothing to count or list:
-                            // the block that says so stands in the section.
-                            if remoteItems != .unlinked {
-                                section(
-                                    "Remote sources",
-                                    items: remote.items,
-                                    count: remote.count
-                                )
-                            }
-                            remoteStatus
-                        }
-                        if let files = content.files {
-                            section(
-                                "Release files",
-                                items: files.items,
-                                count: files.count
-                            )
-                        }
-                        if let embedded = content.embedded {
-                            section(
-                                "Embedded",
-                                items: embedded.items,
-                                count: embedded.count
-                            )
-                        }
-                    }
-                    .padding(ThemeSpace.section)
-                }
-                .frame(maxWidth: .infinity)
+                sections
                 MacHairline(axis: .vertical)
-                MacCoverPreview(
-                    content: content,
-                    isSaving: isSaving,
-                    previewFocused: $previewFocused,
-                    onOpenLightbox: { browser.layout = .lightbox },
-                    onFocus: { self.focus($0) }
-                )
-                .frame(width: 360)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .padding(ThemeSpace.section)
-                .background(Theme.well)
+                preview
+                    .frame(width: 400)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(ThemeSpace.section)
+                    .background(Theme.well)
             }
-            MacHairline()
-            HStack(spacing: ThemeSpace.edge) {
-                if let failure = error ?? remoteItems.failure {
-                    MacNotice(error: failure)
-                }
-                Spacer(minLength: ThemeSpace.group)
-                savingSpinner
-                MacButton("Use this cover", kind: .primary) {
-                    if let focus = content.focus {
-                        onSelect(CoverItem(gallery: focus.cover))
+        }
+    }
+
+    private var sections: some View {
+        ScrollView {
+            LazyVStack(
+                alignment: .leading,
+                spacing: ThemeSpace.section,
+                pinnedViews: [.sectionHeaders]
+            ) {
+                if !content.catalogLinked { unlinked }
+                ForEach(content.groups) { group in
+                    Section {
+                        CoverSectionFlow(
+                            spacing: ThemeSpace.edge,
+                            rowSpacing: ThemeSpace.section
+                        ) {
+                            ForEach(group.items) { picture in
+                                tile(for: picture)
+                            }
+                            if group.waiting {
+                                MacSpinner("Fetching covers…")
+                                    .frame(
+                                        width: MacCoverTileLayout.pictureHeight,
+                                        height: MacCoverTileLayout.pictureHeight
+                                    )
+                            }
+                        }
+                        .padding(.horizontal, ThemeSpace.section)
+                    } header: {
+                        MacCoverSectionHeading(
+                            title: group.title,
+                            count: group.items.count
+                        )
                     }
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled(
-                    content.focus?.cover.selection == nil
-                        || content.focus?.cover.selection == selectedCover
-                        || isSaving
-                )
+                lookupStatus
+                    .padding(.horizontal, ThemeSpace.section)
             }
-            .padding(.vertical, ThemeSpace.edge)
-            .padding(.horizontal, ThemeSpace.section)
+            .padding(.bottom, ThemeSpace.section)
         }
+        .coordinateSpace(name: MacCoverSectionHeading.space)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var preview: some View {
+        VStack(spacing: ThemeSpace.related) {
+            MacCoverPreview(
+                picture: shown,
+                position: shown.flatMap { content.position(of: $0) } ?? 0,
+                count: content.pictures.count,
+                neighbors: shown.flatMap { content.neighbors(of: $0) },
+                canUse: canUse,
+                isSaving: isSaving,
+                previewFocused: $previewFocused,
+                onOpenLightbox: { showsLightbox = true },
+                onFocus: { focus($0) },
+                onUse: use
+            )
+            savingSpinner
+            if let failure = error {
+                MacNotice(error: failure)
+            }
+        }
+    }
+
+    /// Whether Use as cover can save the picture shown: it has a selection,
+    /// and the owner's cover is not that selection already.
+    private var canUse: Bool {
+        guard let selection = shown?.selection else { return false }
+        return selection != selectedCover && shown?.isCover != true
+    }
+
+    private func use() {
+        if let selection = shown?.selection { onSelect(selection) }
     }
 
     /// Saving can download a remote cover, or read a release's image from
@@ -168,31 +160,30 @@ struct MacCoverGallery: View {
             // open.
             .macLayers(lightboxLayers)
             .onAppear {
-                if opensOnLightbox { browser.layout = .lightbox }
+                if opensOnLightbox { showsLightbox = true }
             }
-            // The grid's preview gets keyboard focus whenever it appears: when
-            // the sheet opens on the grid, its covers arrive, or the lightbox
-            // closes back to it. The lightbox is a window of its own with
-            // its own focus, so this window's focus stays where it was while
-            // the lightbox is open, such as on the tile that a double click
-            // opened it from.
-            .onChange(of: gridPreviewShown, initial: true) { _, shown in
+            // The preview gets keyboard focus whenever it appears: when the
+            // sheet opens, its pictures arrive, or the lightbox closes back
+            // to it. The lightbox is a window of its own with its own focus,
+            // so this window's focus stays where it was while the lightbox is
+            // open, such as on the tile that a double click opened it from.
+            .onChange(of: previewShown, initial: true) { _, shown in
                 if shown { previewFocused = true }
             }
             .onKeyPress(.leftArrow) {
-                guard browser.layout == .grid else { return .ignored }
-                focus(content.focus?.neighbors?.previous)
+                guard !showsLightbox else { return .ignored }
+                focus(shown.flatMap { content.neighbors(of: $0) }?.previous)
                 return .handled
             }
             .onKeyPress(.rightArrow) {
-                guard browser.layout == .grid else { return .ignored }
-                focus(content.focus?.neighbors?.next)
+                guard !showsLightbox else { return .ignored }
+                focus(shown.flatMap { content.neighbors(of: $0) }?.next)
                 return .handled
             }
     }
 
     private var lightboxLayers: [MacLayer] {
-        guard browser.layout == .lightbox else { return [] }
+        guard showsLightbox else { return [] }
         return [
             MacLayer(id: "lightbox", cover: .presentingView) { lightbox }
         ]
@@ -200,152 +191,124 @@ struct MacCoverGallery: View {
 
     @ViewBuilder
     private var lightbox: some View {
-        VStack(spacing: 0) {
-            if let focus = content.focus {
-                MacLightbox(
-                    place: LightboxPlace(
-                        items: content.items,
-                        current: CoverItem(gallery: focus.cover),
-                        neighbors: focus.neighbors.map {
-                            LightboxNeighbors(
-                                previous: $0.previous,
-                                next: $0.next
-                            )
-                        }
-                    ),
-                    load: lightboxLoad,
-                    onSelect: { focusedCover = $0 },
-                    onDismiss: showGrid,
-                    onBrowseAll: showGrid
-                )
-            }
-            else {
-                if remoteItems.isLoading {
-                    MacSpinner("Fetching covers…")
-                        .frame(
-                            maxWidth: .infinity,
-                            maxHeight: .infinity
-                        )
-                }
-                else {
-                    MacContentUnavailable(title: "No cover art available")
-                }
-                Button("Browse all images", action: showGrid)
-                Button("Done", action: onDone)
+        if let place = content.place(shown: focusedCover) {
+            MacLightbox(
+                place: place,
+                load: lightboxLoad,
+                onSelect: { focusedCover = $0 },
+                onDismiss: { showsLightbox = false }
+            )
+        }
+        else {
+            VStack(spacing: ThemeSpace.group) {
+                MacContentUnavailable(title: "No cover art available")
+                MacButton("Done") { showsLightbox = false }
                     .keyboardShortcut(.cancelAction)
             }
-            if remoteItems.hasStatus || error != nil {
-                lightboxStatus
-            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var gridPreviewShown: Bool {
-        browser.layout == .grid && content.focus != nil
+    private var previewShown: Bool {
+        !showsLightbox && shown != nil
     }
 
-    /// Focus the cover `key` names, if any.
+    /// Focus the picture `key` names, if any.
     private func focus(_ key: BridgeCoverKey?) {
         if let key { focusedCover = key }
     }
 
-    private func showGrid() {
-        browser.layout = .grid
-    }
-
-    @ViewBuilder
-    private var lightboxStatus: some View {
-        VStack(spacing: ThemeSpace.related) {
-            if content.focus != nil || !remoteItems.isLoading { remoteStatus }
-            if let error {
-                MacNotice(error: error)
-            }
-            if let failure = remoteItems.failure {
-                MacNotice(
-                    error: failure,
-                    action: onRefresh.flatMap {
-                        failure.retryAction(perform: $0)
-                    }
-                )
-            }
-        }
-        .themeText(.body)
-        .padding(ThemeSpace.group)
-    }
-}
-
-extension MacCoverGallery {
-    private func section(
-        _ title: LocalizedStringKey,
-        items: [CoverItem],
-        count: Int
-    ) -> some View {
-        VStack(
-            alignment: .leading,
-            spacing: ThemeSpace.related + ThemeSpace.line
-        ) {
-            HStack(spacing: ThemeSpace.compact) {
-                Text(title)
-                    .themeText(.heading)
-                Text(count, format: .number)
-                    .themeText(.heading)
-                    .fontWeight(.regular)
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            LazyVGrid(
-                columns: [
-                    GridItem(
-                        .adaptive(minimum: 130),
-                        spacing: ThemeSpace.edge
-                    )
-                ],
-                spacing: ThemeSpace.section
-            ) {
-                ForEach(items) { item in
-                    tile(for: item)
-                }
-            }
-        }
-    }
-
-    private func tile(for item: CoverItem) -> some View {
+    private func tile(for picture: GalleryPicture) -> some View {
         MacCoverTile(
-            item: item,
-            selected: content.focus?.cover.key == item.id,
-            onFocus: { focusedCover = item.id },
-            onOpenLightbox: { browser.layout = .lightbox }
+            picture: picture,
+            selected: shown?.id == picture.id,
+            onFocus: { focusedCover = picture.id },
+            onOpenLightbox: { showsLightbox = true }
         )
         .disabled(isSaving)
     }
 }
 
 extension MacCoverGallery {
-    @ViewBuilder
-    private var remoteStatus: some View {
-        switch remoteItems {
-        case .loading:
-            MacSpinner("Fetching covers…")
-        case .unlinked:
-            VStack(alignment: .leading, spacing: ThemeSpace.related) {
-                Text("No linked release")
-                    .themeText(.heading)
-                Text(
-                    "Link a Discogs or MusicBrainz release to browse its artwork."
-                )
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                if let onFindRelease {
-                    MacButton("Find release…", action: onFindRelease)
-                        .disabled(isSaving)
-                }
+    /// The block that takes the place of the catalogs' sections for a release
+    /// no catalog links.
+    private var unlinked: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+            Text("No linked release")
+                .themeText(.heading)
+            Text(
+                "Link a Discogs or MusicBrainz release to browse its artwork."
+            )
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            if let onFindRelease {
+                MacButton("Find release…", action: onFindRelease)
+                    .disabled(isSaving)
             }
-        case .linked(let items) where items.isEmpty:
-            Text("No remote covers found")
-                .foregroundStyle(Theme.textSecondary)
-        case .linked, .failed:
-            EmptyView()
+        }
+        .padding(.horizontal, ThemeSpace.section)
+        .padding(.top, ThemeSpace.section)
+    }
+
+    /// The lookup's spinner while it runs and no section shows one, and its
+    /// failure with the retry.
+    @ViewBuilder
+    private var lookupStatus: some View {
+        if let lookupFailure {
+            MacNotice(
+                error: lookupFailure,
+                action: onRetry.flatMap {
+                    lookupFailure.retryAction(perform: $0)
+                }
+            )
+        }
+        else if isLookingUp, content.catalogLinked,
+            !content.groups.contains(where: \.waiting)
+        {
+            HStack(spacing: ThemeSpace.related) {
+                MacSpinner("Fetching pictures…")
+                Text("Fetching pictures…")
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+}
+
+/// A section's heading: its name and its count, which stays at the top of the
+/// list on the sheet's background, with a hairline rule under it, while the
+/// section's pictures scroll under it.
+private struct MacCoverSectionHeading: View {
+    /// The name of the scroll view's coordinate space.
+    static let space = "cover-sections"
+
+    let title: String
+    let count: Int
+
+    /// Whether the heading is at the top of the list, over the pictures.
+    @State
+    private var stuck = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: ThemeSpace.compact) {
+                Text(verbatim: title)
+                    .themeText(.heading)
+                Text(count, format: .number)
+                    .themeText(.heading)
+                    .fontWeight(.regular)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, ThemeSpace.section)
+            .padding(.vertical, ThemeSpace.related)
+            MacHairline()
+                .opacity(stuck ? 1 : 0)
+        }
+        .background(Theme.surfaceElevated)
+        .onGeometryChange(for: Bool.self) {
+            $0.frame(in: .named(Self.space)).minY <= 0.5
+        } action: {
+            stuck = $0
         }
     }
 }

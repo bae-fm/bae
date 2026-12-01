@@ -4,18 +4,23 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    /// The album page's cover gallery opened on the lightbox
-    /// (`mac.album.lightbox`), over the library window with the album open.
-    /// The sheet is the one the album page presents: `CoverSheetView` in its
-    /// `CoverGalleryFrame`, raised over the window as a modal, with the
-    /// covers `mac.album.change-cover` shows.
+    /// The album page's lightbox over every picture of the release, which the
+    /// cover in the expanded album panel opens, over the library window with
+    /// the album open: at rest on the cover (`mac.album.lightbox`), when the
+    /// picture does not load (`.failed`) or its zoom does not (`.zoom-failed`),
+    /// while the catalogs' pictures download (`.catalogs-loading`), and while
+    /// this device has no stored list of them (`.no-stored-list`).
     static let albumLightboxScenes: [ShotScene] = [
         ShotScene(
             id: "mac.album.lightbox",
             size: albumLightboxSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            albumLightboxStage(opensOn: .saved, picture: .shown)
+            albumLightboxStage(
+                boardReleaseGallery(),
+                opensOn: nil,
+                picture: .shown
+            )
         },
         ShotScene(
             id: "mac.album.lightbox.failed",
@@ -23,9 +28,8 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             albumLightboxStage(
-                opensOn: .remote(
-                    url: BoardRemoteCover(position: 1, type: .front).imageUrl
-                ),
+                boardReleaseGallery(),
+                opensOn: BoardRemoteCover(position: 1, type: .front).key,
                 picture: .noBytes
             )
         },
@@ -34,13 +38,41 @@ extension ShotScene {
             size: albumLightboxSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            albumLightboxStage(opensOn: .saved, picture: .unreadable)
+            albumLightboxStage(
+                boardReleaseGallery(),
+                opensOn: nil,
+                picture: .unreadable
+            )
+        },
+        ShotScene(
+            id: "mac.album.lightbox.catalogs-loading",
+            size: albumLightboxSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumLightboxStage(
+                boardReleaseGallery(
+                    cover: BoardRemoteCover(position: 1, type: .front).key
+                ),
+                opensOn: BoardRemoteCover(position: 1, type: .front).key,
+                picture: .catalogsDownloading
+            )
+        },
+        ShotScene(
+            id: "mac.album.lightbox.no-stored-list",
+            size: albumLightboxSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumLightboxStage(
+                noStoredListGallery,
+                opensOn: nil,
+                picture: .shown
+            )
         },
     ]
 
     private static let albumLightboxSize = CGSize(width: 1_200, height: 1_020)
 
-    /// How core's read of the picture at the lightbox's size ends.
+    /// How the lightbox's pictures read.
     private enum LightboxPicture {
         /// Core reads every picture.
         case shown
@@ -49,65 +81,95 @@ extension ShotScene {
         /// Core's read of the release's cover fails, with its error behind
         /// Details.
         case unreadable
+        /// The catalogs' pictures other than the shown one never arrive, so
+        /// their thumbnails stay grey.
+        case catalogsDownloading
     }
 
-    /// The widest the cover gallery asks for a picture, in pixels; the
-    /// lightbox asks for more.
+    /// The widest the strip asks for a picture, in pixels; the lightbox asks
+    /// for more.
     nonisolated private static let galleryPixels: UInt32 = 1_600
 
+    /// A release with no stored list of its catalogs' pictures: its cover is
+    /// a Discogs picture, which the gallery shows first in its catalog's
+    /// group, and no catalog has listed its pictures.
+    private static var noStoredListGallery: BridgeReleaseGallery {
+        let cover = BoardRemoteCover(position: 1, type: .front)
+        var gallery = boardReleaseGallery(
+            files: ["cover.jpg", "back.jpg", "disc.jpg"],
+            cover: cover.key,
+            listed: false
+        )
+        gallery.catalogs = [
+            BridgeCatalogPictures(
+                catalog: .discogs,
+                sourceName: "Discogs",
+                listed: false,
+                pictures: [boardPicture(cover, cover: cover.key)]
+            )
+        ]
+        return gallery
+    }
+
+    @MainActor
     private static func albumLightboxStage(
-        opensOn cover: BridgeCoverKey,
-        picture: LightboxPicture
+        _ gallery: BridgeReleaseGallery,
+        opensOn picture: BridgeCoverKey?,
+        picture state: LightboxPicture
     ) -> ShotStage {
-        let size = albumLightboxSize
         let uiStore = UiStore()
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             albumCount: 4,
             openAlbum: true
         )
-        let gallery = boardCoverGallery()
-        let images = lightboxCoverImages(picture)
-        let lightboxLoad = LightboxImageLoad()
-        uiStore.presentSizedModal { host in
-            CoverGalleryFrame(host: host) {
-                CoverSheetView(
-                    owner: .release(releaseId: "rel-board-0"),
-                    opensOn: cover,
-                    lightboxLoad: lightboxLoad,
-                    onFindRelease: {},
+        let images = lightboxCoverImages(state)
+        let load = LightboxImageLoad()
+        uiStore.presentLightbox(
+            .release(
+                ReleaseLightbox(
+                    releaseId: "rel-board-0",
+                    focusedImage: picture,
+                    open: {
+                        .fixed(answers: UnansweredCount()) { _ in gallery }
+                    },
                     refreshCovers: {},
-                    onSelect: { _ in },
-                    onDone: {}
+                    onError: { uiStore.showError($0) }
                 )
-            }
-            .environment(images)
-            .environment(Importer(coverGallery: { .fixed(gallery) }))
-        }
+            )
+        )
         return ShotStage(
             ShotScenes.libraryWindow(
                 uiStore: uiStore,
                 backing: backing,
                 playbackStore: boardPlayback(),
                 images: images,
-                size: size
+                size: albumLightboxSize,
+                window: AnyView(MacMainWindowContainer(lightboxLoad: load))
             ),
-            images: images
-        ) {
-            guard (backing.session.albums.list?.positionCount ?? 0) > 0
-            else { return false }
-            switch picture {
-            case .shown:
-                return lightboxLoad.phase.image != nil
-            case .noBytes, .unreadable:
-                if case .failed = lightboxLoad.phase { return true }
-                return false
+            isReady: {
+                guard (backing.session.albums.list?.positionCount ?? 0) > 0
+                else { return false }
+                switch state {
+                case .shown:
+                    return load.phase.image != nil
+                        && images.unansweredImages == 0
+                case .noBytes, .unreadable:
+                    if case .failed = load.phase {
+                        return images.unansweredImages == 0
+                    }
+                    return false
+                case .catalogsDownloading:
+                    // Every thumbnail but the shown picture's.
+                    return load.phase.image != nil
+                        && images.unansweredImages == 1
+                }
             }
-        }
+        )
     }
 
-    /// The pictures of the cover gallery, which has the art of each cover, and
-    /// of the lightbox, whose picture reads as `picture` says.
+    /// The pictures of the lightbox and its strip, which read as `picture`
+    /// says.
     private static func lightboxCoverImages(_ picture: LightboxPicture)
         -> ImageStore
     {
@@ -126,6 +188,14 @@ extension ShotScene {
                     }
                     return try BoardArtwork.data(named: "Low Tide Hours")
                 case .releaseFile(let id), .embeddedPicture(let id):
+                    if case .unreadable = picture, id == "cover.jpg",
+                        pixels > galleryPixels
+                    {
+                        throw BridgeError.Diagnostic(
+                            category: .network,
+                            detail: "dns error"
+                        )
+                    }
                     return try BoardArtwork.scanData(
                         named: id,
                         of: "Low Tide Hours"
@@ -135,6 +205,12 @@ extension ShotScene {
             fetchRemoteImage: { image, pixels in
                 if case .noBytes = picture, pixels > galleryPixels {
                     return nil
+                }
+                if case .catalogsDownloading = picture,
+                    image.url
+                        != BoardRemoteCover(position: 1, type: .front).imageUrl
+                {
+                    try await Task.neverAnswers()
                 }
                 return try BoardArtwork.scanData(
                     named: BoardRemoteCover.artName(forUrl: image.url),

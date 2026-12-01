@@ -288,38 +288,23 @@ struct AlbumDetailView: View {
 // MARK: - Modal presenters
 
 extension AlbumDetailView {
-    /// The release's images, larger, with the cover picker's choices: a
-    /// pick there writes the cover at once.
+    /// The release's pictures in the lightbox, on its cover's own entry.
     private func presentImages(release: ReleaseDetail) {
-        let selectedReleaseId = release.id
+        let releaseId = release.id
         let releaseEditor = releaseEditor
-        // One for as long as the sheet is up: the modal's view is built
-        // again with each update of the window.
-        let lightboxLoad = LightboxImageLoad()
-        uiStore.presentSizedModal { host in
-            CoverGalleryFrame(host: host) {
-                CoverSheetView(
-                    owner: .release(releaseId: selectedReleaseId),
-                    lightboxLoad: lightboxLoad,
-                    onFindRelease: {
-                        uiStore.dismissModal()
-                        presentReleaseEditor(release: release)
-                    },
+        let uiStore = uiStore
+        uiStore.presentLightbox(
+            .release(
+                ReleaseLightbox(
+                    releaseId: releaseId,
+                    open: releaseEditor.releaseGallery,
                     refreshCovers: {
-                        try await releaseEditor.refreshReleaseCovers(
-                            selectedReleaseId
-                        )
+                        try await releaseEditor.refreshReleaseCovers(releaseId)
                     },
-                    onSelect: { selection in
-                        try await releaseEditor.changeCover(
-                            selectedReleaseId,
-                            selection
-                        )
-                    },
-                    onDone: { uiStore.dismissModal() }
+                    onError: { uiStore.showError($0) }
                 )
-            }
-        }
+            )
+        )
     }
 
     /// Open the one release editor on `release`, as the library holds it.

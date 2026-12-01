@@ -1,11 +1,19 @@
 import BaeKit
 import SwiftUI
 
-/// One image in the cover gallery: the image over its name, ringed while the
-/// preview shows it. A click shows it in the preview and a double click opens
-/// it in the lightbox.
+/// What the sheet's tiles and the preview size their pictures by.
+enum MacCoverTileLayout {
+    /// A tile's picture height; its width follows the picture's shape.
+    static let pictureHeight: CGFloat = 112
+}
+
+/// One picture in the cover gallery: the picture in its own shape at a fixed
+/// height over its name, ringed while the preview shows it. The saved cover's
+/// tile has a Cover chip after its name, and an embedded picture's has the
+/// number of audio files that hold it under the name. A click shows it in the
+/// preview and a double click opens it in the lightbox.
 struct MacCoverTile: View {
-    let item: CoverItem
+    let picture: GalleryPicture
     let selected: Bool
     let onFocus: () -> Void
     let onOpenLightbox: () -> Void
@@ -14,21 +22,17 @@ struct MacCoverTile: View {
         Button(action: onFocus) {
             VStack(alignment: .leading, spacing: ThemeSpace.inline) {
                 Artwork(
-                    content: item.image,
+                    content: picture.image,
                     contentMode: .fit,
-                    pointSize: 180,
+                    pointSize: 2 * MacCoverTileLayout.pictureHeight,
                     cornerRadius: nil,
                     // The ringed tile's picture is the one the preview
                     // shows large.
                     turn: selected ? .focused : .visible
                 )
+                .frame(height: MacCoverTileLayout.pictureHeight)
                 // The picture's own corners, which Artwork leaves to the
                 // view around it when it fits its picture.
-                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
-                .padding(ThemeSpace.related + ThemeSpace.line)
-                .frame(height: 138)
-                .frame(maxWidth: .infinity)
-                .background(Theme.hover)
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
                 .overlay {
                     RoundedRectangle(cornerRadius: ThemeRadius.artwork)
@@ -37,10 +41,15 @@ struct MacCoverTile: View {
                             lineWidth: 2
                         )
                 }
-                Text(verbatim: item.label)
-                    .themeText(.rowTitle)
-                    .lineLimit(1)
-                if let countLine = item.countLine {
+                HStack(spacing: ThemeSpace.compact) {
+                    Text(verbatim: picture.label)
+                        .themeText(.rowTitle)
+                        .lineLimit(1)
+                    if picture.isCover {
+                        StatusChip("Cover")
+                    }
+                }
+                if let countLine = picture.countLine {
                     Text(verbatim: countLine)
                         .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)
@@ -50,8 +59,12 @@ struct MacCoverTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.accentPlain)
-        .help(item.label)
-        .accessibilityLabel(item.label)
+        .help(picture.label)
+        .accessibilityLabel(
+            picture.isCover
+                ? "\(picture.label), \(String(localized: "Cover"))"
+                : picture.label
+        )
         .accessibilityAddTraits(selected ? .isSelected : [])
         .simultaneousGesture(
             TapGesture(count: 2)

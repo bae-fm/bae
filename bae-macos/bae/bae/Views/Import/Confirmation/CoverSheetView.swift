@@ -1,9 +1,9 @@
 import BaeKit
 import SwiftUI
 
-/// Shows the covers that core reads for a library release's or a
-/// candidate's picker under the source the person picks, and the catalog
-/// lookup whose covers core stores.
+/// Shows the pictures that core reads for a library release or a candidate,
+/// each source in a section of its own, and the catalog lookup whose pictures
+/// core stores.
 struct CoverSheetView: View {
     /// The cover the owner has now, which the sheet can't pick again; `nil`
     /// where the gallery shows the saved cover itself.
@@ -13,18 +13,16 @@ struct CoverSheetView: View {
     let onFindRelease: (() -> Void)?
     let onSelect: (BridgeCoverSelection) async throws -> Void
     let onDone: () -> Void
-    /// Whether the sheet opens on the lightbox at its focused cover.
+    /// Whether the sheet opens on the lightbox at its focused picture.
     private let opensOnLightbox: Bool
 
     @State
     private var state = CoverPickerState()
     @State
     private var covers: CoverGalleryState
-    @Environment(Importer.self)
-    private var importer
 
     init(
-        owner: BridgeCoverGalleryOwner,
+        owner: CoverGalleryOwner,
         opensOn focus: BridgeCoverKey? = nil,
         selectedCover: BridgeCoverSelection? = nil,
         lightboxLoad: LightboxImageLoad,
@@ -49,22 +47,17 @@ struct CoverSheetView: View {
         var covers = covers
         MacCoverGallery(
             content: covers.content,
-            remoteItems: covers.lookup,
-            filter: $covers.filter,
             focusedCover: $covers.focusedCover,
             selectedCover: selectedCover,
             lightboxLoad: lightboxLoad,
             opensOnLightbox: opensOnLightbox,
+            isLookingUp: covers.isRefreshing,
+            lookupFailure: covers.failure,
             isSaving: state.isSaving,
             error: state.error ?? covers.readFailure,
-            onRefresh: { covers.startRefresh() },
+            onRetry: { covers.retry() },
             onFindRelease: onFindRelease,
-            onSelect: { item in
-                guard let selection = item.selection else {
-                    preconditionFailure(
-                        "The current cover cannot be applied as a new selection"
-                    )
-                }
+            onSelect: { selection in
                 state.save(
                     { try await onSelect(selection) },
                     onSaved: onDone
@@ -73,7 +66,7 @@ struct CoverSheetView: View {
             onDone: onDone
         )
         .task {
-            await covers.open(query: importer.coverGallery())
+            await covers.open()
         }
         .onDisappear {
             state.cancel()

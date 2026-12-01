@@ -38,7 +38,7 @@ private struct ImportOperations: Sendable {
         @Sendable (Data) -> CandidateRuntimeSubscription?
     /// `nil` where no bridge is behind the importer: a shot or a test.
     let folderImages: @Sendable () -> FolderImagesQuery?
-    let coverGallery: @Sendable () -> CoverGalleryQuery
+    let coverGallery: @Sendable () -> KeyedDetailQuery<BridgeCoverGallery, Data>
     let editCandidateLookupChoices:
         @Sendable (Data, BridgeLookupChoiceEdit) async throws ->
             BridgePaneOutcome
@@ -166,7 +166,7 @@ extension ImportOperations {
                 FolderImagesQuery(handle.subscribeFolderImages())
             },
             coverGallery: {
-                CoverGalleryQuery(handle.subscribeCoverGallery())
+                KeyedDetailQuery(handle.subscribeCoverGallery())
             },
             editCandidateLookupChoices: {
                 try await handle.editCandidateLookupChoices(
@@ -339,9 +339,11 @@ final class Importer: Sendable, Observable {
                 _ in nil
             },
         folderImages: @escaping @Sendable () -> FolderImagesQuery? = { nil },
-        coverGallery: @escaping @Sendable () -> CoverGalleryQuery = {
-            fatalError("The importer's cover gallery is not installed")
-        },
+        coverGallery:
+            @escaping @Sendable () -> KeyedDetailQuery<BridgeCoverGallery, Data> =
+            {
+                fatalError("The importer's cover gallery is not installed")
+            },
         editCandidateLookupChoices:
             @escaping @Sendable (Data, BridgeLookupChoiceEdit) async throws ->
             BridgePaneOutcome = { _, _ in .done },
@@ -605,9 +607,9 @@ extension Importer {
         operations.folderImages()
     }
 
-    /// Open the live read of a library release's or a candidate's cover
-    /// picker, which shows nothing until a request names whose covers.
-    func coverGallery() -> CoverGalleryQuery {
+    /// Open the live read of a candidate's cover picker, which shows nothing
+    /// until a request names the candidate.
+    func coverGallery() -> KeyedDetailQuery<BridgeCoverGallery, Data> {
         operations.coverGallery()
     }
 

@@ -213,7 +213,10 @@ struct ReleaseEditorView: View {
         uiStore.presentSizedModal { host in
             CoverGalleryFrame(host: host) {
                 CoverSheetView(
-                    owner: .release(releaseId: session.releaseId),
+                    owner: .release(
+                        id: session.releaseId,
+                        open: releaseEditor.releaseGallery
+                    ),
                     opensOn: focus,
                     lightboxLoad: lightboxLoad,
                     onFindRelease: {

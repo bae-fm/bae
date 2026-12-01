@@ -5,10 +5,9 @@ import Testing
 
 @testable import bae
 
-/// What the remote section says of its lookup. The words for a lookup
-/// nothing is linked to, one that found nothing, and one that failed are the
-/// `cover-picker-unlinked`, `cover-picker-none-found` and
-/// `cover-picker-lookup-failed` shots'; a lookup still out spins.
+/// What the gallery says of the lookup of the catalogs' pictures. A lookup
+/// still out spins; one that failed shows its notice, and a release no catalog
+/// links shows the block that says so.
 @MainActor
 struct CoverPickerEmptyStateTests {
     /// The stack the test's window presents its layers on.
@@ -18,41 +17,54 @@ struct CoverPickerEmptyStateTests {
     /// nothing saves, so a lookup still out is the one more.
     @Test("Only a lookup still out spins")
     func lookupSpinsWhileOut() async throws {
-        let settled = [
-            RemoteCoverItems.unlinked, .linked([]),
-            .failed([], failure: DisplayError(line: "Artwork lookup failed")),
-        ]
-        let resting = try await spinners(.linked([]))
-        for remoteItems in settled {
-            #expect(
-                try await spinners(remoteItems) == resting,
-                "\(remoteItems)"
-            )
-        }
-        #expect(try await spinners(.loading([])) == resting + 1)
+        let resting = try await spinners()
+        let unlinked = GalleryContent(
+            groups: [],
+            catalogLinked: false,
+            cover: nil
+        )
+        #expect(try await spinners(content: unlinked) == resting)
+        #expect(
+            try await spinners(
+                lookupFailure: DisplayError(line: "Artwork lookup failed")
+            ) == resting
+        )
+        #expect(try await spinners(isLookingUp: true) == resting + 1)
     }
 
-    private func spinners(_ remoteItems: RemoteCoverItems) async throws -> Int {
+    /// A catalog whose list this device has not stored spins in its own
+    /// section, so the lookup adds no spinner of its own beside it.
+    @Test("A waiting catalog's section spins in place of its pictures")
+    func waitingSectionSpins() async throws {
+        let resting = try await spinners()
+        let waiting = GalleryContent(
+            groups: [
+                LightboxGroup(title: "Discogs", items: [], waiting: true)
+            ],
+            catalogLinked: true,
+            cover: nil
+        )
+        #expect(
+            try await spinners(content: waiting, isLookingUp: true)
+                == resting + 1
+        )
+    }
+
+    private func spinners(
+        content: GalleryContent = .empty,
+        isLookingUp: Bool = false,
+        lookupFailure: DisplayError? = nil
+    ) async throws -> Int {
         let size = NSSize(width: 960, height: 700)
         return try await SnapshotTestSupport.withHostedWindow(
             MacCoverGallery(
-                content: CoverGalleryContent(
-                    BridgeCoverGallery(
-                        current: nil,
-                        fetch: .notFetched,
-                        remote: BridgeCoverSection(items: [], count: 0),
-                        files: nil,
-                        embedded: nil,
-                        total: 0,
-                        focus: nil
-                    )
-                ),
-                remoteItems: remoteItems,
-                filter: .constant(.all),
+                content: content,
                 focusedCover: .constant(nil),
                 selectedCover: nil,
                 lightboxLoad: LightboxImageLoad(),
-                onRefresh: {},
+                isLookingUp: isLookingUp,
+                lookupFailure: lookupFailure,
+                onRetry: {},
                 onFindRelease: {},
                 onSelect: { _ in },
                 onDone: {}
@@ -67,19 +79,5 @@ struct CoverPickerEmptyStateTests {
                 .filter { $0 is NSProgressIndicator }
                 .count
         }
-    }
-
-    /// A lookup nothing is linked to has nothing to refresh; the person can
-    /// refresh a lookup that found nothing or failed. Which files show beside the
-    /// offer to find the release is core's read
-    /// (`a_candidates_picker_counts_what_each_source_shows`).
-    @Test("The person can refresh only a linked lookup")
-    func refreshOnlyALinkedLookup() {
-        #expect(!RemoteCoverItems.unlinked.canRefresh)
-        #expect(RemoteCoverItems.linked([]).canRefresh)
-        #expect(
-            RemoteCoverItems.failed([], failure: DisplayError(line: "failed"))
-                .canRefresh
-        )
     }
 }

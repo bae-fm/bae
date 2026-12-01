@@ -11,14 +11,7 @@ extension ShotScene {
             height: 528,
             images: coverGalleryImages()
         ) {
-            importStores(
-                coverGallery(
-                    boardCoverGallery(),
-                    focus: .file(fileId: "cover.jpg")
-                ) {
-                    .linked($0.remote?.items ?? [])
-                }
-            )
+            coverGallery(boardReleaseGallery())
         },
         component(
             "mac.component.cover-gallery.no-linked-release",
@@ -26,11 +19,28 @@ extension ShotScene {
             height: 528,
             images: coverGalleryImages()
         ) {
-            importStores(
-                coverGallery(
-                    boardCoverGallery(remotes: [], linked: false),
-                    focus: .file(fileId: "cover.jpg")
-                ) { _ in .unlinked }
+            coverGallery(boardReleaseGallery(remotes: [], linked: false))
+        },
+        component(
+            "mac.component.cover-gallery.fetching",
+            width: 842,
+            height: 528,
+            images: coverGalleryImages()
+        ) {
+            coverGallery(
+                boardReleaseGallery(remotes: [], listed: false),
+                isLookingUp: true
+            )
+        },
+        component(
+            "mac.component.cover-gallery.fetch-failed",
+            width: 842,
+            height: 528,
+            images: coverGalleryImages()
+        ) {
+            coverGallery(
+                boardReleaseGallery(remotes: []),
+                lookupFailure: DisplayError(line: "Fetch failed")
             )
         },
     ]
@@ -61,21 +71,18 @@ extension ShotScene {
     }
 
     private static func coverGallery(
-        _ gallery: BridgeCoverGallery,
-        focus: BridgeCoverKey?,
-        remoteItems: (CoverGalleryContent) -> RemoteCoverItems
+        _ gallery: BridgeReleaseGallery,
+        isLookingUp: Bool = false,
+        lookupFailure: DisplayError? = nil
     ) -> some View {
-        let content = CoverGalleryContent(
-            gallery.focused(on: focus)
-        )
-        return MacCoverGallery(
-            content: content,
-            remoteItems: remoteItems(content),
-            filter: .constant(.all),
+        MacCoverGallery(
+            content: GalleryContent(gallery),
             focusedCover: .constant(nil),
             selectedCover: nil,
             lightboxLoad: LightboxImageLoad(),
-            onRefresh: {},
+            isLookingUp: isLookingUp,
+            lookupFailure: lookupFailure,
+            onRetry: {},
             onFindRelease: {},
             onSelect: { _ in },
             onDone: {}

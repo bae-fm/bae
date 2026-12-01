@@ -5,34 +5,44 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    /// `MacThumbnailStrip` of the lightbox's four images, on the first.
+    /// `MacThumbnailStrip` of the lightbox's four images, on the first, and of
+    /// two sources, one of which waits for its list.
     static let macThumbnailStripScenes: [ShotScene] = [
-        thumbnailStrip("mac.component.thumbnail-strip.first", current: 0)
+        thumbnailStrip(
+            "mac.component.thumbnail-strip.first",
+            groups: lightboxGroups()
+        ),
+        thumbnailStrip(
+            "mac.component.thumbnail-strip.no-stored-list",
+            groups: lightboxGroups()
+                + [
+                    LightboxGroup(
+                        title: "Discogs",
+                        items: [],
+                        waiting: true
+                    )
+                ]
+        ),
     ]
 
     private static func thumbnailStrip(
         _ id: String,
-        current: Int
+        groups: [LightboxGroup<GalleryPicture>]
     ) -> ShotScene {
         component(id, width: 560, height: 90, images: coverStore()) {
-            let items = lightboxItems()
             MacThumbnailStrip(
-                items: items,
-                current: items[current].id,
-                centered: true,
+                groups: groups,
+                current: groups[0].items[0].id,
                 onSelect: { _ in },
-                name: \.label,
-                stroke: { _, isActive in
-                    (
-                        isActive ? Theme.onFill : Theme.onFillSecondary,
-                        isActive ? 2 : 1
-                    )
-                }
+                onClickBeside: {}
             ) { item in
                 Artwork(
                     content: item.image,
-                    pointSize: MacThumbnailStripLayout.thumbnailSize,
-                    cornerRadius: nil
+                    contentMode: .fit,
+                    pointSize: 2 * MacThumbnailStripLayout.thumbnailHeight,
+                    cornerRadius: nil,
+                    turn: item.id == groups[0].items[0].id
+                        ? .focused : .visible
                 )
             }
             // The board's strip sits at the top of its cell.

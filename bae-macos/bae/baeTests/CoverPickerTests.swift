@@ -42,7 +42,14 @@ struct CoverPickerTests {
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
             CoverSheetView(
-                owner: .release(releaseId: release.id),
+                owner: .release(
+                    id: release.id,
+                    open: {
+                        .fixed(answers: UnansweredCount()) { _ in
+                            gallery(of: release)
+                        }
+                    }
+                ),
                 lightboxLoad: LightboxImageLoad(),
                 refreshCovers: {},
                 onSelect: { recorder.select($0) },
@@ -50,9 +57,6 @@ struct CoverPickerTests {
             )
             .lightboxLayerEnvironment(images)
             .modalWindows(modals)
-            .environment(
-                Importer(coverGallery: { .fixed(gallery(of: release)) })
-            )
             .frame(width: size.width, height: size.height),
             size: size
         ) { _, host in
@@ -69,33 +73,27 @@ struct CoverPickerTests {
         }
     }
 
-    /// The covers core reads for `release`: its image files, which are the
+    /// The pictures core reads for `release`: its image files, which are the
     /// images bae can show. Saving one selects it by its library file id.
-    private func gallery(of release: BridgeRelease) -> BridgeCoverGallery {
+    private func gallery(of release: BridgeRelease) -> BridgeReleaseGallery {
         let files = release.imageFiles.map {
-            BridgeGalleryCover(
+            BridgeReleasePicture(
                 key: .file(fileId: $0.id),
                 image: .releaseImage(
                     releaseId: release.id,
                     source: .releaseFile(fileId: $0.id)
                 ),
-                label: .file(
-                    name: $0.originalFilename,
-                    selection: .releaseImage(fileId: $0.id)
-                )
+                name: .file(name: $0.originalFilename),
+                selection: .releaseImage(fileId: $0.id),
+                isCover: false
             )
         }
-        return BridgeCoverGallery(
-            current: nil,
-            fetch: .unlinked,
-            remote: BridgeCoverSection(items: [], count: 0),
-            files: BridgeCoverSection(
-                items: files,
-                count: UInt32(files.count)
-            ),
-            embedded: nil,
-            total: UInt32(files.count),
-            focus: nil
+        return BridgeReleaseGallery(
+            cover: nil,
+            files: files,
+            embedded: [],
+            catalogs: [],
+            catalogLinked: true
         )
     }
 
@@ -182,36 +180,51 @@ struct CoverPickerTests {
         )
     }
 
-    /// Each tile names its source. The `cover-picker-wide` shot checks how
-    /// the sections look.
+    /// Each picture names its source: the group it is in. The
+    /// `cover-picker-wide` shot checks how the sections look.
     @MainActor
-    @Test("Import cover picker labels external sources and release files")
+    @Test("Import cover picker groups external sources and release files")
     func sourceSections() throws {
         let remote = try #require(PreviewData.remoteCovers.first)
-        let remoteItem = CoverItem(
-            gallery: BridgeGalleryCover(
-                key: .remote(url: "front"),
-                image: remote.coverChoice.image,
-                label: .remote(
-                    sourceName: remote.sourceName,
-                    label: remote.label,
-                    selection: remote.coverChoice.selection
-                )
+        let remoteCover = BridgeGalleryCover(
+            key: .remote(url: "front"),
+            image: remote.coverChoice.image,
+            label: .remote(
+                sourceName: remote.sourceName,
+                name: remote.label,
+                chosen: remote.coverChoice.selection
+            )
+        )
+        let fileCover = BridgeGalleryCover(
+            key: .file(fileId: "front.png"),
+            image: .local(file: PreviewData.previewArtFile("front.png")),
+            label: .file(
+                name: "front.png",
+                chosen: .releaseImage(fileId: "front.png")
+            )
+        )
+        let content = GalleryContent(
+            BridgeCoverGallery(
+                fetch: .linked,
+                remote: [remoteCover],
+                files: [fileCover],
+                embedded: [],
+                chosen: nil
             )
         )
         #expect(
-            remoteItem.sourceLabel == bridgeCatalogName(catalog: .musicBrainz)
+            content.groups.map(\.title)
+                == [
+                    String(localized: "Remote sources"),
+                    String(localized: "Release files"),
+                ]
         )
-        let fileItem = CoverItem(
-            gallery: BridgeGalleryCover(
-                key: .file(fileId: "front.png"),
-                image: .local(file: PreviewData.previewArtFile("front.png")),
-                label: .file(
-                    name: "front.png",
-                    selection: .releaseImage(fileId: "front.png")
-                )
-            )
+        #expect(
+            content.pictures.map(\.sourceLabel)
+                == [
+                    String(localized: "Remote sources"),
+                    String(localized: "Release files"),
+                ]
         )
-        #expect(fileItem.sourceLabel == String(localized: "Release files"))
     }
 }

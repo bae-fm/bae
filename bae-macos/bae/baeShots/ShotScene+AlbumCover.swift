@@ -27,7 +27,7 @@ extension ShotScene {
     private static let albumCoverSize = CGSize(width: 1_200, height: 1_020)
 
     /// `mac.album.change-cover.no-linked-release` draws the release with no
-    /// catalog release linked: no remote section and no Refresh. The sheet
+    /// catalog release linked: no catalog section and no Refresh. The sheet
     /// is the one the album page presents: `CoverSheetView` in its
     /// `CoverGalleryFrame`, raised over the window as a modal.
     @MainActor
@@ -41,14 +41,19 @@ extension ShotScene {
         )
         let gallery =
             linked
-            ? boardCoverGallery()
-            : boardCoverGallery(remotes: [], linked: false)
+            ? boardReleaseGallery()
+            : boardReleaseGallery(remotes: [], linked: false)
         let images = coverGalleryImages(of: "Low Tide Hours")
         let lightboxLoad = LightboxImageLoad()
         uiStore.presentSizedModal { host in
             CoverGalleryFrame(host: host) {
                 CoverSheetView(
-                    owner: .release(releaseId: "rel-board-0"),
+                    owner: .release(
+                        id: "rel-board-0",
+                        open: {
+                            .fixed(answers: UnansweredCount()) { _ in gallery }
+                        }
+                    ),
                     lightboxLoad: lightboxLoad,
                     onFindRelease: {},
                     refreshCovers: {},
@@ -57,7 +62,6 @@ extension ShotScene {
                 )
             }
             .environment(images)
-            .environment(Importer(coverGallery: { .fixed(gallery) }))
         }
         return ShotStage(
             ShotScenes.libraryWindow(
@@ -88,6 +92,9 @@ extension ShotScene {
             "Discogs · \(position) · \(String(describing: type).capitalized)"
         }
 
+        /// The key core gives the cover's picture.
+        var key: BridgeCoverKey { .remote(url: imageUrl) }
+
         /// The address of the cover's image, which holds the tile's name so
         /// the shot's image store serves the art the board draws.
         var imageUrl: String {
@@ -105,95 +112,90 @@ extension ShotScene {
         }
     }
 
-    /// What core reads for the board's release: its cover, two Discogs
-    /// covers and the image files in its folder, focused on its cover. With
-    /// `linked` false, core reads it as a release that names no catalog
-    /// release.
-    static func boardCoverGallery(
+    /// What core reads for the board's release: its image files, two Discogs
+    /// pictures and a saved cover that is the file `cover.jpg`. With `linked`
+    /// false, core reads it as a release that names no catalog release; with
+    /// `listed` false, as a release whose catalog lists this device has yet to
+    /// store.
+    static func boardReleaseGallery(
         remotes remoteCovers: [BoardRemoteCover] = [
             BoardRemoteCover(position: 1, type: .front),
             BoardRemoteCover(position: 2, type: .back),
         ],
         files fileNames: [String] = ["cover.jpg", "back.jpg", "disc.jpg"],
         releaseId: String = "rel-board-0",
-        linked: Bool = true
-    ) -> BridgeCoverGallery {
-        let remotes = remoteCovers.map(boardGalleryCover)
-        let files = fileNames.map {
-            boardGalleryCover(file: $0, releaseId: releaseId)
-        }
-        return BridgeCoverGallery(
-            current: BridgeGalleryCover(
-                key: .saved,
-                image: .releaseImage(
+        cover: BridgeCoverKey = .file(fileId: "cover.jpg"),
+        linked: Bool = true,
+        listed: Bool = true
+    ) -> BridgeReleaseGallery {
+        BridgeReleaseGallery(
+            cover: nil,
+            files: fileNames.map {
+                boardPicture(
+                    file: $0,
                     releaseId: releaseId,
-                    source: .cover(
-                        image: BridgeImageRef(
-                            id: releaseId,
-                            version: "1",
-                            imageType: .cover
-                        )
+                    isCover: cover == .file(fileId: $0)
+                )
+            },
+            embedded: [],
+            catalogs: remoteCovers.isEmpty && listed
+                ? []
+                : [
+                    BridgeCatalogPictures(
+                        catalog: .discogs,
+                        sourceName: "Discogs",
+                        listed: listed,
+                        pictures: remoteCovers.map {
+                            boardPicture($0, cover: cover)
+                        }
                     )
-                ),
-                label: .current
-            ),
-            fetch: linked ? .linked : .unlinked,
-            remote: BridgeCoverSection(
-                items: remotes,
-                count: UInt32(remotes.count)
-            ),
-            files: BridgeCoverSection(
-                items: files,
-                count: UInt32(files.count)
-            ),
-            embedded: nil,
-            total: UInt32(1 + remotes.count + files.count),
-            focus: nil
+                ],
+            catalogLinked: linked
         )
-        .focused(on: nil)
     }
 
-    /// The gallery entry core reads for `cover`, a Discogs cover.
-    private static func boardGalleryCover(
-        _ cover: BoardRemoteCover
-    ) -> BridgeGalleryCover {
+    /// The picture core reads for `cover`, a Discogs picture.
+    static func boardPicture(
+        _ cover: BoardRemoteCover,
+        cover savedCover: BridgeCoverKey?
+    ) -> BridgeReleasePicture {
         let image = BridgeRemoteImageSet(
             url: cover.imageUrl,
             downscaled: []
         )
         let choice = PreviewData.catalogCoverChoice(image, source: .discogs)
-        return BridgeGalleryCover(
+        return BridgeReleasePicture(
             key: .remote(url: image.url),
             image: choice.image,
-            label: .remote(
-                sourceName: "Discogs",
+            name: .catalog(
                 label: .gallery(
                     reference: nil,
                     position: cover.position,
                     types: [cover.type],
                     comment: ""
-                ),
-                selection: choice.selection
-            )
+                )
+            ),
+            selection: choice.selection,
+            isCover: savedCover == .remote(url: image.url)
         )
     }
 
-    /// The gallery entry core reads for the image file `name` in the folder
-    /// of the release `releaseId`.
-    private static func boardGalleryCover(
+    /// The picture core reads for the image file `name` in the folder of the
+    /// release `releaseId`; `isCover` says the release's cover is the file.
+    static func boardPicture(
         file name: String,
-        releaseId: String
-    ) -> BridgeGalleryCover {
-        BridgeGalleryCover(
+        releaseId: String,
+        isCover: Bool
+    ) -> BridgeReleasePicture {
+        BridgeReleasePicture(
             key: .file(fileId: name),
             image: .releaseImage(
                 releaseId: releaseId,
                 source: .releaseFile(fileId: name)
             ),
-            label: .file(
-                name: name,
-                selection: .releaseImage(fileId: name)
-            )
+            name: .file(name: name),
+            selection: .releaseImage(fileId: name),
+            isCover: isCover
         )
     }
 }

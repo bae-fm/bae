@@ -162,15 +162,24 @@ extension ShotScene {
         "cover.jpg", "back.jpg", "disc.jpg", "booklet.jpg",
     ]
 
-    static func lightboxItems() -> [LightboxItem] {
+    static func lightboxItems() -> [GalleryPicture] {
         zip(lightboxImages, lightboxNames)
             .map { image, name in
-                LightboxItem(
-                    id: image,
+                GalleryPicture(
+                    id: .file(fileId: name),
+                    image: .libraryImage(cover(image)),
                     label: name,
-                    image: .libraryImage(cover(image))
+                    countLine: nil,
+                    selection: .releaseImage(fileId: name),
+                    isCover: false,
+                    sourceLabel: "Release files"
                 )
             }
+    }
+
+    /// The lightbox's four images as one group, *Release files*.
+    static func lightboxGroups() -> [LightboxGroup<GalleryPicture>] {
+        [LightboxGroup(title: "Release files", items: lightboxItems())]
     }
 
     static func playlistSummary(
@@ -335,18 +344,23 @@ extension ShotScene {
         )
     }
 
-    /// The gallery's entry for the image file `name` of the release.
-    static func coverEntry(_ name: String) -> BridgeGalleryCover {
-        BridgeGalleryCover(
-            key: .file(fileId: name),
+    /// The gallery's picture for the image file `name` of the release; the
+    /// release's cover when `isCover`.
+    static func coverPicture(
+        _ name: String,
+        isCover: Bool = false
+    ) -> GalleryPicture {
+        GalleryPicture(
+            id: .file(fileId: name),
             image: .releaseImage(
                 releaseId: "rel-board-0",
                 source: .releaseFile(fileId: name)
             ),
-            label: .file(
-                name: name,
-                selection: .releaseImage(fileId: name)
-            )
+            label: name,
+            countLine: nil,
+            selection: .releaseImage(fileId: name),
+            isCover: isCover,
+            sourceLabel: "Release files"
         )
     }
 

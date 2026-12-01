@@ -5,59 +5,61 @@ import SwiftUI
 
 extension ShotScene {
     static let macCoverPreviewScenes: [ShotScene] = [
-        coverPreviewScene("mac.component.cover-preview.first", position: 1)
+        coverPreviewScene("mac.component.cover-preview.first", position: 1),
+        coverPreviewScene(
+            "mac.component.cover-preview.saved-cover",
+            position: 1,
+            isCover: true
+        ),
     ]
 
     /// The preview of `cover.jpg`, the `position`th of six images, between
-    /// the arrows that step to its neighbors.
+    /// the arrows that step to its neighbors; with Use as cover off while it
+    /// is the saved cover.
     private static func coverPreviewScene(
         _ id: String,
-        position: UInt32
+        position: Int,
+        isCover: Bool = false
     ) -> ShotScene {
         component(
             id,
-            width: 360,
-            height: 440,
+            width: 440,
+            height: 560,
             images: coverImages()
         ) {
-            CoverPreviewStage(content: coverPreviewContent(position: position))
-                .frame(width: 300)
-        }
-    }
-
-    /// Six images with `cover.jpg` focused at `position`, between its
-    /// neighbors.
-    private static func coverPreviewContent(position: UInt32)
-        -> CoverGalleryContent
-    {
-        var content = CoverGalleryContent.empty
-        content.total = 6
-        content.focus = BridgeGalleryFocus(
-            cover: coverEntry("cover.jpg"),
-            position: position - 1,
-            neighbors: BridgeCoverNeighbors(
-                previous: .file(fileId: "disc.jpg"),
-                next: .file(fileId: "back.jpg")
+            CoverPreviewStage(
+                picture: coverPicture("cover.jpg", isCover: isCover),
+                position: position - 1
             )
-        )
-        return content
+            .frame(width: 400)
+        }
     }
 }
 
-/// `MacCoverPreview` with the keyboard focus binding the gallery owns.
+/// `MacCoverPreview` with the keyboard focus binding the gallery owns, among
+/// six images.
 private struct CoverPreviewStage: View {
-    let content: CoverGalleryContent
+    let picture: GalleryPicture
+    let position: Int
 
     @FocusState
     private var focused: Bool
 
     var body: some View {
         MacCoverPreview(
-            content: content,
+            picture: picture,
+            position: position,
+            count: 6,
+            neighbors: LightboxNeighbors(
+                previous: .file(fileId: "disc.jpg"),
+                next: .file(fileId: "back.jpg")
+            ),
+            canUse: !picture.isCover,
             isSaving: false,
             previewFocused: $focused,
             onOpenLightbox: {},
-            onFocus: { _ in }
+            onFocus: { _ in },
+            onUse: {}
         )
     }
 }

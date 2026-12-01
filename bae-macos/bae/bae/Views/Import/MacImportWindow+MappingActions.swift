@@ -61,11 +61,13 @@ extension MacImportWindow {
         guard let query = importer.folderImages() else { return }
         let uiStore = uiStore
         uiStore.presentLightbox(
-            FolderImagesLightbox(
-                candidateKey: key,
-                focusedImage: fileId,
-                query: query,
-                onError: { uiStore.showError($0) }
+            .folder(
+                FolderImagesLightbox(
+                    candidateKey: key,
+                    focusedImage: fileId,
+                    query: query,
+                    onError: { uiStore.showError($0) }
+                )
             )
         )
     }

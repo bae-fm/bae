@@ -17,13 +17,11 @@ struct LibraryArtworkBrowserTests {
     @Test("Library artwork saves the image picked in the grid")
     func gridSavesThePick() async throws {
         let art = remote("Booklet", source: .discogs)
-        let delivered = DeliveredFocuses()
         let lookups = Counter()
         var saved: BridgeCoverSelection?
         let dismissed = Recorded(false)
         try await withLibraryBrowser(
             gallery: gallery(remote: [art]),
-            delivered: delivered,
             calls: SheetCalls(
                 lookup: { lookups.increment() },
                 onSelect: { saved = $0 },
@@ -33,7 +31,13 @@ struct LibraryArtworkBrowserTests {
                 // Space needs the preview, which shows once the first read
                 // arrives; the lookup can end before that read.
                 try await Wait.until {
-                    lookups.count > 0 && delivered.count > 0
+                    lookups.count > 0
+                        && (try? AccessibilityTree.read(
+                            of: window,
+                            subject: "the gallery"
+                        )
+                        .nodes.contains { $0.controlName == "View in lightbox" })
+                            == true
                 }
                 try await SnapshotTestSupport.settle(host)
                 try HostedInput.keyEquivalent(.space, in: host)
@@ -48,13 +52,6 @@ struct LibraryArtworkBrowserTests {
                 try await SnapshotTestSupport.settle(host)
                 #expect(!dismissed.value)
                 try HostedInput.keyDown(.rightArrow, in: window)
-                // The arrow asks core to focus the next cover; Return waits
-                // for the read that answers.
-                try await Wait.until {
-                    delivered.delivered(
-                        .remote(url: "https://images.example/Booklet.png")
-                    )
-                }
                 try await SnapshotTestSupport.settle(host)
                 try HostedInput.keyEquivalent(.return, in: host)
                 try await Wait.until { dismissed.value }
@@ -109,8 +106,7 @@ struct LibraryArtworkBrowserTests {
 
 extension LibraryArtworkBrowserTests {
     private func withLibraryBrowser<Value>(
-        gallery: BridgeCoverGallery,
-        delivered: DeliveredFocuses? = nil,
+        gallery: BridgeReleaseGallery,
         calls: SheetCalls,
         body:
             (NSWindow, NSHostingView<AnyView>, LightboxImageLoad) async throws
@@ -131,7 +127,12 @@ extension LibraryArtworkBrowserTests {
         return try await SnapshotTestSupport.withHostedWindow(
             AnyView(
                 CoverSheetView(
-                    owner: .release(releaseId: releaseId),
+                    owner: .release(
+                        id: releaseId,
+                        open: {
+                            .fixed(answers: UnansweredCount()) { _ in gallery }
+                        }
+                    ),
                     lightboxLoad: lightbox,
                     refreshCovers: calls.lookup,
                     onSelect: calls.onSelect,
@@ -139,11 +140,6 @@ extension LibraryArtworkBrowserTests {
                 )
                 .lightboxLayerEnvironment(images)
                 .modalWindows(modals)
-                .environment(
-                    Importer(coverGallery: {
-                        .fixed(gallery, delivered: delivered)
-                    })
-                )
                 .frame(width: size.width, height: size.height)
             ),
             size: size
@@ -177,14 +173,21 @@ extension LibraryArtworkBrowserTests {
 
 extension LibraryArtworkBrowserTests {
     /// The release's saved cover, at `version`.
-    private func savedCover(version: String = "v1") -> CoverItem {
-        CoverItem(gallery: savedGalleryCover(version: version))
+    private func savedCover(version: String = "v1") -> GalleryPicture {
+        GalleryContent(
+            BridgeReleaseGallery(
+                cover: savedPicture(version: version),
+                files: [],
+                embedded: [],
+                catalogs: [],
+                catalogLinked: true
+            )
+        )
+        .pictures[0]
     }
 
-    private func savedGalleryCover(version: String = "v1")
-        -> BridgeGalleryCover
-    {
-        BridgeGalleryCover(
+    private func savedPicture(version: String = "v1") -> BridgeReleasePicture {
+        BridgeReleasePicture(
             key: .saved,
             image: .releaseImage(
                 releaseId: "release",
@@ -196,47 +199,45 @@ extension LibraryArtworkBrowserTests {
                     )
                 )
             ),
-            label: .current
+            name: .cover,
+            selection: nil,
+            isCover: true
         )
     }
 
-    private func galleryCover(_ cover: BridgeRemoteCover) -> BridgeGalleryCover
-    {
+    private func picture(_ cover: BridgeRemoteCover) -> BridgeReleasePicture {
         let url =
             switch cover.coverChoice.image {
             case .remote(let image): image.url
             default: preconditionFailure("a catalog's cover has a remote image")
             }
-        return BridgeGalleryCover(
+        return BridgeReleasePicture(
             key: .remote(url: url),
             image: cover.coverChoice.image,
-            label: .remote(
-                sourceName: cover.sourceName,
-                label: cover.label,
-                selection: cover.coverChoice.selection
-            )
+            name: .catalog(label: cover.label),
+            selection: cover.coverChoice.selection,
+            isCover: false
         )
     }
 
-    /// What core reads for the release under `filter`: its saved cover (under
-    /// all sources only) and the remote covers given.
-    private func gallery(
-        remote covers: [BridgeRemoteCover],
-        current: BridgeGalleryCover? = nil,
-        filter: ArtworkBrowserState.Filter = .all
-    ) -> BridgeCoverGallery {
-        let saved = current ?? (filter == .all ? savedGalleryCover() : nil)
-        return BridgeCoverGallery(
-            current: saved,
-            fetch: .linked,
-            remote: BridgeCoverSection(
-                items: covers.map(galleryCover),
-                count: UInt32(covers.count)
-            ),
-            files: nil,
-            embedded: nil,
-            total: UInt32(covers.count + (saved == nil ? 0 : 1)),
-            focus: nil
+    /// What core reads for the release: its saved cover and the Discogs
+    /// pictures given.
+    private func gallery(remote covers: [BridgeRemoteCover])
+        -> BridgeReleaseGallery
+    {
+        BridgeReleaseGallery(
+            cover: savedPicture(),
+            files: [],
+            embedded: [],
+            catalogs: [
+                BridgeCatalogPictures(
+                    catalog: .discogs,
+                    sourceName: "Discogs",
+                    listed: true,
+                    pictures: covers.map(picture)
+                )
+            ],
+            catalogLinked: true
         )
     }
 }

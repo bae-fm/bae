@@ -8,7 +8,7 @@ import Testing
 extension CoverLightboxTests {
     /// The controls only the gallery has: the lightbox has none of them.
     static let galleryOnly: Set<String> = [
-        "Use this cover", "Done", "View in lightbox",
+        "Use as cover", "Done", "View in lightbox",
         "Previous image", "Next image",
     ]
 
@@ -37,7 +37,8 @@ extension CoverLightboxTests {
     /// Hosts the gallery with two remote covers, its images read, and runs
     /// `body` on its window.
     func withGallery(
-        _ body: (NSWindow, NSView, CoverItem, LightboxImageLoad) async throws
+        _ body: (NSWindow, NSView, GalleryPicture, LightboxImageLoad)
+            async throws
             -> Void
     ) async throws {
         let front = remote("Front")
@@ -52,13 +53,9 @@ extension CoverLightboxTests {
         let lightbox = LightboxImageLoad()
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
-            FocusingCoverGallery(
-                gallery: gallery(remote: [front, booklet], files: [])
-            ) { content, focusedCover in
+            FocusedGallery { focusedCover in
                 MacCoverGallery(
-                    content: content,
-                    remoteItems: .linked([front, booklet]),
-                    filter: .constant(.all),
+                    content: gallery(remote: [front, booklet], files: []),
                     focusedCover: focusedCover,
                     selectedCover: front.selection,
                     lightboxLoad: lightbox,
@@ -125,7 +122,7 @@ extension CoverLightboxTests {
             // Closed, the gallery's controls are in the tree.
             #expect(
                 try galleryControls(in: window)
-                    .isSuperset(of: ["Use this cover", "Done"])
+                    .isSuperset(of: ["Use as cover", "Done"])
             )
             try open(.space, window: window, host: host)
             try await Wait.until { lightbox.ended(loading: front.image) }

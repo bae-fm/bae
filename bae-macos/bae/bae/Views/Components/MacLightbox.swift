@@ -34,13 +34,49 @@ struct LightboxNeighbors<ID: Hashable>: Equatable {
     let next: ID
 }
 
-/// Where a lightbox stands among its images: the images its strip shows, the
-/// one it shows, and the ones before and after it, which a lone image lacks.
-/// Core works out the place, and whoever shows the lightbox passes it in.
-struct LightboxPlace<Item: LightboxImage>: Equatable {
+/// The images of one source, which the strip lists under the source's name.
+/// A source is `waiting` while the device has not stored its list: the strip
+/// shows its name with a spinner after the images it has.
+struct LightboxGroup<Item: LightboxImage>: Equatable, Identifiable {
+    let title: String
     let items: [Item]
+    var waiting = false
+
+    var id: String { title }
+}
+
+/// Where a lightbox stands among its images: the sources its strip lists, the
+/// one image it shows, and the ones before and after it, which a lone image
+/// lacks. Whoever shows the lightbox works out the place and passes it in.
+struct LightboxPlace<Item: LightboxImage>: Equatable {
+    let groups: [LightboxGroup<Item>]
     let current: Item
     let neighbors: LightboxNeighbors<Item.ID>?
+
+    /// A place whose images are all of one source, which the strip names
+    /// *Images*.
+    init(items: [Item], current: Item, neighbors: LightboxNeighbors<Item.ID>?) {
+        self.init(
+            groups: [
+                LightboxGroup(title: String(localized: "Images"), items: items)
+            ],
+            current: current,
+            neighbors: neighbors
+        )
+    }
+
+    init(
+        groups: [LightboxGroup<Item>],
+        current: Item,
+        neighbors: LightboxNeighbors<Item.ID>?
+    ) {
+        self.groups = groups
+        self.current = current
+        self.neighbors = neighbors
+    }
+
+    /// Every image, in the order the groups list them.
+    var items: [Item] { groups.flatMap(\.items) }
 
     /// Whether the lightbox moves between images.
     var canCycle: Bool { neighbors != nil }
@@ -60,7 +96,6 @@ struct MacLightbox<Item: LightboxImage>: View {
     /// Show the image `id` names.
     let onSelect: (Item.ID) -> Void
     let onDismiss: () -> Void
-    var onBrowseAll: (() -> Void)?
 
     @Environment(ImageStore.self)
     private var imageStore
@@ -130,22 +165,16 @@ struct MacLightbox<Item: LightboxImage>: View {
 
                 if place.canCycle {
                     MacThumbnailStrip(
-                        items: place.items,
+                        groups: place.groups,
                         current: place.current.id,
-                        centered: true,
                         onSelect: onSelect,
-                        name: \.label,
-                        stroke: { _, isActive in
-                            (
-                                isActive
-                                    ? Theme.onFill : Theme.onFillSecondary,
-                                isActive ? 2 : 1
-                            )
-                        }
+                        onClickBeside: onDismiss
                     ) { item in
                         Artwork(
                             content: item.image,
-                            pointSize: MacThumbnailStripLayout.thumbnailSize,
+                            contentMode: .fit,
+                            pointSize: 2
+                                * MacThumbnailStripLayout.thumbnailHeight,
                             cornerRadius: nil,
                             turn: item.id == place.current.id
                                 ? .focused : .visible
@@ -250,19 +279,18 @@ extension MacLightbox {
         if let next = place.neighbors?.next { onSelect(next) }
     }
 
+    /// The shown picture's name on one line; the strip's source names say
+    /// where it came from.
     fileprivate var labelView: some View {
-        VStack(spacing: 0) {
-            Text(verbatim: place.current.label)
-                .themeText(.body)
-                .foregroundStyle(Theme.onFill)
-                .lineLimit(2)
-            Text(verbatim: place.current.sourceLabel)
-                .themeText(.detail)
-                .foregroundStyle(Theme.onFillSecondary)
-        }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, ThemeSpace.section)
-        .padding(.vertical, ThemeSpace.related)
+        Text(verbatim: place.current.label)
+            .themeText(.body)
+            .foregroundStyle(Theme.onFill)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, ThemeSpace.section)
+            .padding(.vertical, ThemeSpace.related)
+            .contentShape(Rectangle())
+            .onTapGesture { onDismiss() }
     }
 
     /// An arrow at one side of the stage.
@@ -287,30 +315,35 @@ extension MacLightbox {
     fileprivate var closeButtonOverlay: some View {
         VStack {
             HStack {
-                if let onBrowseAll {
-                    Button(action: onBrowseAll) {
-                        Text("Browse all images")
-                            .padding(.horizontal, ThemeSpace.group)
-                            // As tall as the close button beside it.
-                            .frame(height: lightboxCloseButtonDiameter)
-                            .background(Theme.scrim, in: Capsule())
-                    }
-                    .buttonStyle(.accentPlain)
-                    .foregroundStyle(Theme.onFill)
-                    .padding(ThemeSpace.group)
-                }
                 Spacer()
-                circleIconButton(
-                    systemName: "xmark",
-                    diameter: lightboxCloseButtonDiameter,
-                    icon: .stageClose
-                ) {
-                    onDismiss()
-                }
-                .padding(ThemeSpace.group)
+                closeButton
+                    .padding(ThemeSpace.group)
             }
             Spacer()
         }
+    }
+
+    /// Close, in the scrim's circle: a thin X, thinner than the symbol the
+    /// arrows' siblings use, so that it reads on a white scan.
+    fileprivate var closeButton: some View {
+        Button(action: onDismiss) {
+            ZStack {
+                Circle()
+                    .fill(Theme.scrim)
+                    .frame(
+                        width: lightboxCloseButtonDiameter,
+                        height: lightboxCloseButtonDiameter
+                    )
+                ThinCross()
+                    .stroke(
+                        Theme.onFillSecondary,
+                        style: StrokeStyle(lineWidth: 1.1, lineCap: .round)
+                    )
+                    .frame(width: 10, height: 10)
+            }
+        }
+        .buttonStyle(.accentPlain)
+        .accessibilityLabel(Text("Close"))
     }
 
     fileprivate func circleIconButton(
@@ -359,4 +392,16 @@ private struct FailedZoom {
 private struct LightboxLoadRequest: Equatable {
     let image: ImageContent
     let attempt: Int
+}
+
+/// An X of two diagonal lines.
+private struct ThinCross: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        return path
+    }
 }

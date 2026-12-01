@@ -56,7 +56,9 @@ extension ShotScene {
         let uiStore = UiStore()
         let images = folderImages(picture)
         let load = LightboxImageLoad()
-        uiStore.presentLightbox(try northboundLightbox(uiStore: uiStore))
+        uiStore.presentLightbox(
+            .folder(try northboundLightbox(uiStore: uiStore))
+        )
         return ShotStage(
             try importWindow(
                 .found(northbound: .identified, opening: .northbound),
