@@ -37,24 +37,34 @@ struct IosActivityButton: View {
     var body: some View {
         if state.isShown {
             Button(action: action) {
+                Color.clear
+                    .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: localizedCoreString("core.activity.title")))
+            // What the button shows is drawn over it, so a spinner is its
+            // own element beside the button, as the board lists it.
+            .overlay {
                 HStack(spacing: ThemeSpace.inline) {
                     switch state.queue {
                     case .moving:
                         IosSpinner()
                     case .paused:
-                        Image(systemName: "pause.fill").themeIcon(.large)
+                        Image(systemName: "pause.fill")
+                            .themeIcon(.large)
+                            .accessibilityHidden(true)
                     case nil:
                         EmptyView()
                     }
                     if state.needsAttention {
-                        StatusGlyph(.warning).themeIcon(.large)
+                        StatusGlyph(.warning)
+                            .themeIcon(.large)
+                            .accessibilityHidden(true)
                     }
                 }
-                .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
-                .contentShape(.rect)
+                .allowsHitTesting(false)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: localizedCoreString("core.activity.title")))
         }
     }
 }
