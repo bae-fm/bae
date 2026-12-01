@@ -109,6 +109,7 @@ final class IosSeekLineView: UIView {
         slider.onIncrement = { [weak self] in self?.adjust(by: Self.adjustStep) }
         slider.onDecrement = { [weak self] in self?.adjust(by: -Self.adjustStep) }
         line.isAccessibilityElement = false
+        line.accessibilityElementsHidden = true
         addSubview(slider)
         addGestureRecognizer(
             UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
