@@ -34,15 +34,13 @@ extension ShotScene {
         let shot = ShotLibrary()
         let release = BoardAlbum.lowTideHours.shownRelease
         let gallery = BoardGallery.gallery(groups, cover: cover, unlisted: unlisted)
-        shot.library = Library(
-            releaseGallery: {
-                shot.awaited(
-                    .fixed(answers: shot.answers) { id in
-                        id == release.id ? gallery : nil
-                    }
-                )
-            }
+        let read = shot.awaited(
+            KeyedDetailQuery<BridgeReleaseGallery, String>
+                .fixed(answers: shot.answers) { id in
+                    id == release.id ? gallery : nil
+                }
         )
+        shot.library = Library(releaseGallery: { read })
         let stalled = BoardGallery.stalled(groups, sources: stalling, shown: cover)
         let images = BoardGallery.store(stalling: Set(stalled), fullSize: fullSize)
         let unanswered = stalled.count + (fullSize == .stalls ? 1 : 0)
