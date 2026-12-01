@@ -140,7 +140,7 @@ class WelcomeShots : BaeBoardShot() {
             InPlaceDialogScene(behind = { WelcomeLibrariesScene() }) {
                 removalFailedParts(
                     sceneLibrary,
-                    DisplayError("Could not reach the cloud. Check your connection and try again."),
+                    DisplayError("Could not reach the cloud. Check your connection."),
                     onRetry = {},
                     onCancel = {},
                 )

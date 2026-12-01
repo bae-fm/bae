@@ -32,6 +32,6 @@ fn a_detail_shows_only_when_it_says_more_than_the_line() {
     assert!(!UiErrorClass::FilesAlreadyImported.detail_adds_to_line());
     assert!(!UiErrorClass::AlbumGone.detail_adds_to_line());
     // "dns error: no such host" under "Couldn't reach storage. Check your
-    // connection and try again."
+    // connection."
     assert!(UiErrorClass::Network.detail_adds_to_line());
 }

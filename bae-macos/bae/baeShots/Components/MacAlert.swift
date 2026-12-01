@@ -35,7 +35,7 @@ extension ShotScene {
                         Text(verbatim: "Could not remove Home music"),
                         message: Text(
                             verbatim:
-                                "Could not reach the cloud. Check your connection and try again."
+                                "Could not reach the cloud. Check your connection."
                         )
                     ),
                     [

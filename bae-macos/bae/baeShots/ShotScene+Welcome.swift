@@ -130,7 +130,7 @@ extension ShotScene {
                             library: PreviewData.homeMusic,
                             error: DisplayError(
                                 line:
-                                    "Could not reach the cloud. Check your connection and try again."
+                                    "Could not reach the cloud. Check your connection."
                             ),
                             retry: .ask
                         )
@@ -284,7 +284,7 @@ extension ShotScene {
                             .deviceReset(offersSignIn: false),
                             DisplayError(
                                 line:
-                                    "Could not reach the cloud. Check your connection and try again.",
+                                    "Could not reach the cloud. Check your connection.",
                                 detail:
                                     "timed out connecting to the library's storage"
                             )

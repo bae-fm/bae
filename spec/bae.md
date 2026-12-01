@@ -6937,6 +6937,8 @@ open in another process, coven's own work the call waits on, or what it read
 changed under it), damaged (a page SQLite can't read, a file that isn't a
 database, a stored value nothing writes), or refused (anything else).
 Appendix G lists which categories offer it.
+The network category's line, "Could not reach the cloud. Check your
+connection.", leaves out "try again", since *Retry* says it.
 
 A failure while bringing a library up has a step as well as a category: bae
 starting, opening secure storage, reading sign-in settings, listing this

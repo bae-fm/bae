@@ -91,7 +91,7 @@ struct ShotElementListTests {
         let title = try element("text", "Could not remove Home music")
         let message = try element(
             "text",
-            "Could not reach the cloud. Check your connection and try again."
+            "Could not reach the cloud. Check your connection."
         )
         #expect(title.text?.weight == 600, "\(json)")
         let cancel = try element("button", "Cancel")
