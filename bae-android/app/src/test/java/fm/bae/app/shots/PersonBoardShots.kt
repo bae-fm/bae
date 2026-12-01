@@ -43,6 +43,7 @@ import uniffi.bae_bridge.BridgeMergedPage
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
+import uniffi.bae_bridge.BridgePersonMember
 import uniffi.bae_bridge.BridgePersonRoleKey
 import uniffi.bae_bridge.BridgePersonSection
 import uniffi.bae_bridge.BridgePersonSectionKind
@@ -129,6 +130,10 @@ class PersonBoardShots : BaeBoardShot() {
                 openLinkParts(url = "https://junovale.example/", onOpen = {}, onDismiss = {})
             }
         }
+
+    /** A band's page: its members first, each with what they play, then its albums and role. */
+    @Test
+    fun androidLibraryPersonBand() = shot("android.library.person.band", PERSON_BOARD) { ScreenScene { Page(northlight) } }
 
     /** The merge screen with "Mara" typed: the people it finds, each with the sections its page has. */
     @Test
@@ -506,4 +511,43 @@ private val maraMerged =
                     ),
                     section(roleProducer, "Producer", albums(listOf("Harbor Bells" to 1988), line = "Ines Varga Trio")),
                 ),
+    )
+
+private fun member(
+    name: String,
+    plays: String,
+    withPicture: Boolean,
+) = PersonRow.Member(
+    BridgePersonMember(
+        artistId = name,
+        name = name,
+        picture = if (withPicture) PreviewData.imageRef(name) else null,
+        instruments = listOf(plays),
+    ),
+)
+
+private val northlight =
+    PersonFixture(
+        head = head("Northlight String Quartet"),
+        text =
+            text(
+                "Northlight String Quartet is a string quartet that plays new music and records with singers. " +
+                    "Its members met as students and have kept the same line-up since their first concert.",
+                linkCount = 3,
+            ),
+        sections =
+            listOf(
+                section(
+                    BridgePersonSectionKind.Members,
+                    "Members",
+                    listOf(
+                        member("Mara Quill", "First violin", withPicture = true),
+                        member("Elin Sand", "Second violin", withPicture = false),
+                        member("Petter Holm", "Viola", withPicture = false),
+                        member("Saga Lind", "Cello", withPicture = false),
+                    ),
+                ),
+                section(BridgePersonSectionKind.Albums, "Albums", albums(listOf("Bowed Light" to 2001))),
+                section(roleGuitar, "Strings", albums(listOf("Glass Weather" to 2003), line = "Juno Vale")),
+            ),
     )
