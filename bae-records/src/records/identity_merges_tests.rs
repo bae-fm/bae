@@ -56,7 +56,7 @@ async fn label_merges(store: &Store) -> Vec<(String, String)> {
 }
 
 async fn store_artist_image(db: &Records, artist_id: &str, bytes: &[u8]) {
-    let image = DbArtistImage { artist_id: artist_id.to_string(), content_type: ContentType::Jpeg };
+    let image = DbArtistImage::stored_jpeg(artist_id);
     db.write_artist_image(&image, bytes).await.unwrap();
 }
 

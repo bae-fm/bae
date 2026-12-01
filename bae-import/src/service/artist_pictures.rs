@@ -13,6 +13,8 @@ use std::collections::HashMap;
 pub(super) enum DiscogsArtistImage {
     Image {
         discogs_artist_id: String,
+        /// The address Discogs served the picture from.
+        source_url: String,
         /// The picture as bae stores it: the JPEG
         /// [`bae_util::stored_image::stored_jpeg`] made of what Discogs
         /// served.
@@ -100,7 +102,7 @@ impl ImportService {
                 })
                 .await?
                 .map_err(|detail| crate::ImportError::CoverArt { detail })?;
-            answers.push(DiscogsArtistImage::Image { discogs_artist_id, jpeg });
+            answers.push(DiscogsArtistImage::Image { discogs_artist_id, source_url, jpeg });
         }
         Ok(answers)
     }
@@ -132,10 +134,10 @@ fn artist_image_rows(
         let Some(answer) = by_discogs_id.get(discogs_artist_id) else {
             return Err(crate::ImportError::LibraryChanged);
         };
-        let DiscogsArtistImage::Image { jpeg, .. } = answer else {
+        let DiscogsArtistImage::Image { jpeg, source_url, .. } = answer else {
             continue;
         };
-        let row = bae_records::DbArtistImage::stored_jpeg(&artist.id);
+        let row = bae_records::DbArtistImage::copied_from(&artist.id, source_url);
         images.push((row, jpeg.clone()));
     }
     Ok(images)

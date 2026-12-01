@@ -648,7 +648,7 @@ and show offline, and one of them is the main picture their page shows.
 linked source's pictures (Wikimedia Commons, Discogs), which bae fetches as the
 sheet opens and never stores. Offline, only the kept pictures show. **Keep**
 copies a source's picture into the library, and shows *Kept*, off, once the
-library holds a copy. A kept picture offers **Use as main** and **Remove**.
+library holds a copy. A person's first kept picture is their main picture. A kept picture offers **Use as main** and **Remove**; removing the main picture makes the earliest picture left the main one.
 **Add picture…** opens the system's file or photo picker, and the picked file
 joins the kept pictures; a file that can't be read as an image shows "Could not
 read that picture." A release's pictures never change.
@@ -658,7 +658,8 @@ two artists, since one id is one artist (below), and by a person who says two
 artists are one. The person picks the other artist and the name the merged
 artist keeps. Their merge is the one a write makes: the artist with the
 smaller id survives and takes the other's catalog ids, and the
-kept pictures of both. The survivor then goes by the kept name, with the sort name of
+kept pictures of both. The survivor's main picture stays its main picture, and a
+survivor with none takes the other's. The survivor then goes by the kept name, with the sort name of
 the artist that had that name. A merge of an artist with itself, or of an
 artist deleted or merged away meanwhile, is refused.
 

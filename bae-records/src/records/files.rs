@@ -68,7 +68,7 @@ impl Records {
         &self,
         image: &DbArtistImage,
         bytes: &[u8],
-    ) -> Result<(), super::artist_pictures::ArtistPictureError> {
+    ) -> Result<(), super::artist_edits::ArtistEditError> {
         self.keep_artist_picture(&image.artist_id, bytes.to_vec(), None).await?;
         Ok(())
     }

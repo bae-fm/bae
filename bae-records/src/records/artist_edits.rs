@@ -15,6 +15,10 @@ pub enum ArtistEditRefusal {
     /// A merge named one artist twice.
     #[error("artist {0} cannot merge with itself")]
     SameArtist(String),
+    /// The artist keeps no such picture: it was removed after the person
+    /// opened the page.
+    #[error("artist {artist} keeps no picture {picture}")]
+    PictureMissing { artist: String, picture: String },
 }
 
 /// Why a person's change to an artist did not commit.
@@ -69,7 +73,7 @@ coven::read!(
 
 /// The artist `artist_id` as a change reads it, refused when the library
 /// doesn't hold it as an artist of its own.
-fn artist_to_edit_on(
+pub(super) fn artist_to_edit_on(
     conn: &WriteContext<'_>,
     artist_id: &str,
 ) -> Result<ArtistToEditRow, ArtistEditError> {
@@ -114,6 +118,7 @@ impl Records {
         picture: ArtistPictureEdit,
     ) -> Result<(), ArtistEditError> {
         let artist = artist_id.to_owned();
+        let picture_id = self.ids.new_id().to_string();
         let name = CreditName::of(name.as_str());
         self.store
             .write_staged(
@@ -137,13 +142,13 @@ impl Records {
                     match picture {
                         StagedPicture::Keep => {}
                         StagedPicture::Replace(file) => {
-                            let picture = super::image_writes::keep_artist_picture_row(
+                            super::image_writes::keep_artist_picture_row(
                                 &sql,
+                                &picture_id,
                                 &DbArtistImage::stored_jpeg(&artist),
                                 &file,
-                                None,
                             )?;
-                            super::image_writes::set_main_picture_row(&sql, &artist, &picture)?;
+                            super::image_writes::set_main_picture_row(&sql, &artist, &picture_id)?;
                         }
                         StagedPicture::Remove => {
                             super::image_writes::remove_main_picture_row(&sql, &artist)?;

@@ -25,7 +25,11 @@ fn artist(id: &str, discogs_artist_id: Option<&str>) -> bae_records::DbArtist {
 }
 
 fn picture_answer(discogs_artist_id: &str) -> DiscogsArtistImage {
-    DiscogsArtistImage::Image { discogs_artist_id: discogs_artist_id.into(), jpeg: vec![1, 2, 3] }
+    DiscogsArtistImage::Image {
+        discogs_artist_id: discogs_artist_id.into(),
+        source_url: format!("https://images.example.test/{discogs_artist_id}"),
+        jpeg: vec![1, 2, 3],
+    }
 }
 
 #[test]

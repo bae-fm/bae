@@ -4,7 +4,6 @@
 use super::library::RecordsFixture;
 use crate::{DbArtistImage, Records};
 use bae_store::Store;
-use bae_util::content_type::ContentType;
 
 pub const ARTIST_ID: &str = "96f0ef68-c284-4f74-b3f6-d9a4b48ee6d1";
 pub const ALBUM_ID: &str = "975b724f-fce7-4fdb-85be-9f57fd9ba496";
@@ -34,12 +33,6 @@ pub async fn live_db(schema: bae_store::Schema) -> (Store, bae_util::test_files:
 /// report for it.
 pub async fn write_artist_image(records: &Records, artist: &str, content: &str) -> String {
     let bytes = content.as_bytes();
-    records
-        .write_artist_image(
-            &DbArtistImage { artist_id: artist.into(), content_type: ContentType::Jpeg },
-            bytes,
-        )
-        .await
-        .unwrap();
+    records.write_artist_image(&DbArtistImage::stored_jpeg(artist), bytes).await.unwrap();
     super::stored_image_version(records, crate::synced::ARTIST_IMAGES_NAMESPACE, artist).await
 }

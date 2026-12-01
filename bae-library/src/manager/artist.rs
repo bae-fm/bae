@@ -139,25 +139,6 @@ impl LibraryManager {
     }
 }
 
-/// The class a surface words a refusal to change an artist's pictures in: the
-/// artist or the picture went away after the person opened the page.
-pub(super) fn artist_picture_refusal_category(
-    _refusal: &bae_records::ArtistPictureRefusal,
-) -> bae_diagnostics::UiErrorCategory {
-    bae_diagnostics::UiErrorCategory::ChangedMeanwhile
-}
-
-/// A change of an artist's pictures that failed in the store is the library's
-/// store failure.
-impl From<bae_records::ArtistPictureError> for LibraryError {
-    fn from(error: bae_records::ArtistPictureError) -> Self {
-        match error {
-            bae_store::WriteError::Database(error) => Self::Database(error),
-            error => Self::ArtistPicture(error),
-        }
-    }
-}
-
 /// What an artist's edit does to its picture.
 #[derive(Debug, Clone)]
 pub enum ArtistPictureChange {

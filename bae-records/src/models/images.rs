@@ -100,6 +100,9 @@ pub fn artist_picture_ref(picture_id: &str, version: Option<String>) -> Option<I
 pub struct DbArtistImage {
     pub artist_id: String,
     pub content_type: ContentType,
+    /// The address of the source picture it copies; `None` for a picture
+    /// added from a file.
+    pub origin_url: Option<String>,
 }
 
 impl DbArtistImage {
@@ -107,7 +110,17 @@ impl DbArtistImage {
     /// [`bae_util::stored_image::stored_jpeg`] made, whose bytes the write
     /// stages with coven.
     pub fn stored_jpeg(artist_id: &str) -> Self {
-        DbArtistImage { artist_id: artist_id.to_string(), content_type: ContentType::Jpeg }
+        DbArtistImage {
+            artist_id: artist_id.to_string(),
+            content_type: ContentType::Jpeg,
+            origin_url: None,
+        }
+    }
+
+    /// [`Self::stored_jpeg`] for a picture copied from the source picture at
+    /// `origin_url`.
+    pub fn copied_from(artist_id: &str, origin_url: &str) -> Self {
+        DbArtistImage { origin_url: Some(origin_url.to_string()), ..Self::stored_jpeg(artist_id) }
     }
 }
 

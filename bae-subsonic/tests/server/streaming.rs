@@ -303,6 +303,7 @@ async fn an_artist_cover_art_is_the_artist_image() {
             &bae_records::DbArtistImage {
                 artist_id,
                 content_type: bae_util::content_type::ContentType::Png,
+                origin_url: None,
             },
             &image,
         )

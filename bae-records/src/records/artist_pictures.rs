@@ -2,33 +2,8 @@
 //! picture its page shows. A picture's bytes are a coven file the write
 //! stages, and its row names that file.
 
+use super::artist_edits::{artist_to_edit_on, ArtistEditError, ArtistEditRefusal};
 use super::*;
-
-/// Why a change to an artist's pictures was refused. Nothing of it landed.
-#[derive(Debug, thiserror::Error)]
-pub enum ArtistPictureRefusal {
-    /// The artist is not in the library: it was deleted after the person
-    /// opened it.
-    #[error("artist {0} is not in the library")]
-    ArtistMissing(String),
-    /// The artist keeps no such picture: it was removed after the person
-    /// opened the page.
-    #[error("artist {artist} keeps no picture {picture}")]
-    PictureMissing { artist: String, picture: String },
-}
-
-/// Why a change to an artist's pictures did not commit.
-pub type ArtistPictureError = WriteError<ArtistPictureRefusal>;
-
-// The artist `artist`; no row when the library holds no such artist.
-coven::read!(
-    writer HeldArtist(artist: String) { id: String },
-    r#"
-    SELECT artist.id
-    FROM artists AS artist
-    WHERE artist.id = :artist
-"#
-);
 
 // The picture `picture` when the artist `artist` keeps it; no row otherwise.
 coven::read!(
@@ -40,25 +15,17 @@ coven::read!(
 "#
 );
 
-/// Refuse the write unless the library holds `artist_id`.
-fn held_artist_on(conn: &WriteContext<'_>, artist_id: &str) -> Result<(), ArtistPictureError> {
-    match bae_store::statement_optional(conn, &HeldArtistParams { artist: artist_id.to_owned() })? {
-        Some(_) => Ok(()),
-        None => Err(WriteError::Refused(ArtistPictureRefusal::ArtistMissing(artist_id.to_owned()))),
-    }
-}
-
 /// Refuse the write unless `artist_id` keeps `picture_id`.
 fn kept_picture_on(
     conn: &WriteContext<'_>,
     artist_id: &str,
     picture_id: &str,
-) -> Result<(), ArtistPictureError> {
+) -> Result<(), ArtistEditError> {
     let statement =
         KeptPictureOfArtistParams { artist: artist_id.to_owned(), picture: picture_id.to_owned() };
     match bae_store::statement_optional(conn, &statement)? {
         Some(_) => Ok(()),
-        None => Err(WriteError::Refused(ArtistPictureRefusal::PictureMissing {
+        None => Err(WriteError::Refused(ArtistEditRefusal::PictureMissing {
             artist: artist_id.to_owned(),
             picture: picture_id.to_owned(),
         })),
@@ -116,8 +83,9 @@ impl Records {
         artist_id: &str,
         jpeg: Vec<u8>,
         origin_url: Option<String>,
-    ) -> Result<String, ArtistPictureError> {
+    ) -> Result<String, ArtistEditError> {
         let artist = artist_id.to_owned();
+        let picture_id = self.ids.new_id().to_string();
         self.store
             .write_staged(
                 move |batch| {
@@ -128,13 +96,13 @@ impl Records {
                     ))
                 },
                 move |sql, file| {
-                    held_artist_on(&sql, &artist)?;
-                    Ok(super::image_writes::keep_artist_picture_row(
-                        &sql,
-                        &DbArtistImage::stored_jpeg(&artist),
-                        &file,
-                        origin_url.as_deref(),
-                    )?)
+                    artist_to_edit_on(&sql, &artist)?;
+                    let image = match &origin_url {
+                        Some(url) => DbArtistImage::copied_from(&artist, url),
+                        None => DbArtistImage::stored_jpeg(&artist),
+                    };
+                    super::image_writes::keep_artist_picture_row(&sql, &picture_id, &image, &file)?;
+                    Ok(picture_id)
                 },
             )
             .await
@@ -145,7 +113,7 @@ impl Records {
         &self,
         artist_id: &str,
         picture_id: &str,
-    ) -> Result<(), ArtistPictureError> {
+    ) -> Result<(), ArtistEditError> {
         let (artist, picture) = (artist_id.to_owned(), picture_id.to_owned());
         self.store
             .write(move |sql| {
@@ -161,7 +129,7 @@ impl Records {
         &self,
         artist_id: &str,
         picture_id: &str,
-    ) -> Result<(), ArtistPictureError> {
+    ) -> Result<(), ArtistEditError> {
         let (artist, picture) = (artist_id.to_owned(), picture_id.to_owned());
         self.store
             .write(move |sql| {

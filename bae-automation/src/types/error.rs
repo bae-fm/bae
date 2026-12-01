@@ -95,7 +95,6 @@ impl From<LibraryError> for AutomationError {
             | LibraryError::PrimaryRelease(_)
             | LibraryError::CreditName(_)
             | LibraryError::ArtistEdit(_)
-            | LibraryError::ArtistPicture(_)
             | LibraryError::PictureImage { .. }
             | LibraryError::Deletion(_)
             | LibraryError::Identity(_)

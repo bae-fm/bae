@@ -72,17 +72,11 @@ async fn a_change_to_a_missing_artist_or_a_picture_of_another_is_refused() {
     let (records, _temp) = two_artists().await;
     let theirs = keep(&records, SECOND, "one").await;
     let refused = records.keep_artist_picture(ABSENT, b"x".to_vec(), None).await;
-    assert!(matches!(refused, Err(WriteError::Refused(ArtistPictureRefusal::ArtistMissing(_)))));
+    assert!(matches!(refused, Err(WriteError::Refused(ArtistEditRefusal::ArtistMissing(_)))));
     let refused = records.set_main_artist_picture(FIRST, &theirs).await;
-    assert!(matches!(
-        refused,
-        Err(WriteError::Refused(ArtistPictureRefusal::PictureMissing { .. }))
-    ));
+    assert!(matches!(refused, Err(WriteError::Refused(ArtistEditRefusal::PictureMissing { .. }))));
     let refused = records.remove_artist_picture(FIRST, &theirs).await;
-    assert!(matches!(
-        refused,
-        Err(WriteError::Refused(ArtistPictureRefusal::PictureMissing { .. }))
-    ));
+    assert!(matches!(refused, Err(WriteError::Refused(ArtistEditRefusal::PictureMissing { .. }))));
     assert_eq!(kept(&records, SECOND).await, [(theirs, true)]);
 }
 

@@ -448,6 +448,8 @@ impl ImportTables {
             .iter()
             .map(|(image, bytes)| ((*image).clone(), (*bytes).to_vec()))
             .collect();
+        let artist_picture_ids: Vec<String> =
+            artist_images.iter().map(|_| ids.new_id().to_string()).collect();
         // The cover's copies and each artist image's bytes are staged as coven
         // files, which the rows then reference.
         let cover_to_stage = cover.clone();
@@ -663,8 +665,10 @@ impl ImportTables {
                     if let (Some(cover), Some(staged)) = (&cover, &staged_cover) {
                         upsert_cover_row(tx, cover, staged)?;
                     }
-                    for ((image, _), file) in artist_images.iter().zip(&artist_file_ids) {
-                        keep_artist_picture_row(tx, image, file, None)?;
+                    for (((image, _), file), picture_id) in
+                        artist_images.iter().zip(&artist_file_ids).zip(&artist_picture_ids)
+                    {
+                        keep_artist_picture_row(tx, picture_id, image, file)?;
                     }
 
                     Ok(release.album_id)

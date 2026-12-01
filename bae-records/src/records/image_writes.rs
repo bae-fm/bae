@@ -55,25 +55,23 @@ coven::read!(
 );
 
 /// Keep a picture for the artist `image.artist_id`, in the coven file its
-/// write staged, with the address of the source picture it copies when it
-/// copies one. The artist's first picture is its main picture. Returns the
+/// write staged, naming the source picture it copies when it copies one. The artist's first picture is its main picture. Returns the
 /// picture's id.
 pub fn keep_artist_picture_row(
     conn: &WriteContext<'_>,
+    id: &str,
     image: &DbArtistImage,
     file: &coven::FileId,
-    origin_url: Option<&str>,
-) -> Result<String, DbError> {
-    let id = coven::IdSource::new_id(&coven::UuidIds).to_string();
+) -> Result<(), DbError> {
     conn.run(&InsertArtistImageParams {
-        id: &id,
+        id,
         artist_id: &image.artist_id,
         file,
         content_type: image.content_type.as_str(),
-        origin_url,
+        origin_url: image.origin_url.as_deref(),
     })?;
-    conn.run(&KeepMainPictureParams { artist_id: &image.artist_id, picture_id: &id })?;
-    Ok(id)
+    conn.run(&KeepMainPictureParams { artist_id: &image.artist_id, picture_id: id })?;
+    Ok(())
 }
 
 /// Make the kept picture `picture_id` the main picture of `artist_id`.
