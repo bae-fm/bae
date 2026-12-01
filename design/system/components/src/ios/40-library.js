@@ -42,11 +42,12 @@
     var prompt = 'Search albums, tracks, composers, and works';
     // As the app's field: a textbox named Search, whose value is what's typed; the prompt is drawing only, named as aria-placeholder.
     return h('header', { className: 'bae-i-navbar', 'aria-hidden': behind }, h('div', { className: 'bae-i-search-active' },
+      // Cancel comes first in reading order, as the app's does, and draws last.
+      h(IosButton, { kind: 'plain' }, 'Cancel'),
       h('div', { className: 'bae-i-searchfield bae-i-searchfield-active' }, iosGlyph('search', 'icon-medium'),
         h('span', { className: cx('bae-i-searchfield-text', search && 'bae-i-searchfield-value'), role: 'textbox', 'aria-label': 'Search', 'aria-placeholder': prompt },
           search ? h(React.Fragment, null, search, caret) : h(React.Fragment, null, caret, h('span', { 'aria-hidden': true }, prompt))),
-        search ? h('button', { type: 'button', className: 'bae-i-searchfield-clear', 'aria-label': 'Clear' }, iosGlyph('xcircle', 'icon-medium')) : null),
-      h(IosButton, { kind: 'plain' }, 'Cancel')));
+        search ? h('button', { type: 'button', className: 'bae-i-searchfield-clear', 'aria-label': 'Clear' }, iosGlyph('xcircle', 'icon-medium')) : null)));
   }
 
   // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search button under it, which opens Search; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The open search field has the caret, so Search draws the keyboard up, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player; Search's content runs on under the keyboard, as the app's does.

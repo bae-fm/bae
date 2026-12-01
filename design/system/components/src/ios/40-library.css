@@ -24,6 +24,7 @@
 .bae-i-searchfield { display: flex; align-items: center; gap: var(--space-compact); height: 36px; margin: 0 var(--space-edge) var(--space-related); padding: 0 var(--space-related); border-radius: var(--radius-control); background: var(--tile); color: var(--text-tertiary); white-space: nowrap; overflow: hidden; }
 .bae-i-searchfield > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Search open: the field fills the row beside Cancel, what the person typed in the primary text, the clear button at the field's end. */
+.bae-i-search-active > .bae-i-btn { order: 1; }
 .bae-i-search-active { display: flex; align-items: center; gap: var(--space-related); padding: var(--space-compact) var(--space-edge) var(--space-related); }
 .bae-i-searchfield-active { flex: 1; min-width: 0; margin: 0; }
 .bae-i-searchfield-text { flex: 1; display: flex; align-items: center; }
