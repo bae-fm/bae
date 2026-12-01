@@ -670,8 +670,9 @@ menu beside it that names the source the value came from. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
 now, and each source shows a spinner until it answers. Picking a source fills
 the field with its value, and a source with nothing for the field shows dimmed.
-Offline, the menu only says bae can't reach the sources, and the field stays as
-it is. The editor has no *Edited* choice and no note that a source has changed.
+A linked Discogs record asks nothing without a stored Discogs key, and the
+menu shows Discogs as needing the key. Offline, the menu only says bae can't
+reach the sources, and the field stays as it is. The editor has no *Edited* choice and no note that a source has changed.
 The fields are the name, and for each library language the bio and the links
 (§5.3); a control that lists the library's languages switches the per-language
 fields. After the fields the editor shows the person's kept pictures with
