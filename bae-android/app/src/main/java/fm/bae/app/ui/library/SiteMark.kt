@@ -39,35 +39,22 @@ internal enum class SiteMarkKind {
     FACEBOOK,
 }
 
-/** The mark a link to [this] site shows. A site core names only by its host gets the mark of the host's site. */
+/** The mark a link to [this] site shows. */
 internal val BridgeLinkSite.markKind: SiteMarkKind
     get() =
         when (this) {
-            BridgeLinkSite.Wikipedia -> SiteMarkKind.WIKIPEDIA
-            BridgeLinkSite.Wikidata -> SiteMarkKind.WIKIDATA
-            BridgeLinkSite.Discogs -> SiteMarkKind.DISCOGS
-            BridgeLinkSite.MusicBrainz -> SiteMarkKind.MUSICBRAINZ
-            is BridgeLinkSite.Other -> otherSiteMark(host)
+            BridgeLinkSite.WIKIPEDIA -> SiteMarkKind.WIKIPEDIA
+            BridgeLinkSite.WIKIDATA -> SiteMarkKind.WIKIDATA
+            BridgeLinkSite.DISCOGS -> SiteMarkKind.DISCOGS
+            BridgeLinkSite.MUSIC_BRAINZ -> SiteMarkKind.MUSICBRAINZ
+            BridgeLinkSite.ALL_MUSIC -> SiteMarkKind.ALLMUSIC
+            BridgeLinkSite.BANDCAMP -> SiteMarkKind.BANDCAMP
+            BridgeLinkSite.YOU_TUBE -> SiteMarkKind.YOUTUBE
+            BridgeLinkSite.INSTAGRAM -> SiteMarkKind.INSTAGRAM
+            BridgeLinkSite.SOUND_CLOUD -> SiteMarkKind.SOUNDCLOUD
+            BridgeLinkSite.FACEBOOK -> SiteMarkKind.FACEBOOK
+            BridgeLinkSite.WEBSITE -> SiteMarkKind.WEBSITE
         }
-
-private val HOST_MARKS =
-    listOf(
-        "bandcamp.com" to SiteMarkKind.BANDCAMP,
-        "youtube.com" to SiteMarkKind.YOUTUBE,
-        "youtu.be" to SiteMarkKind.YOUTUBE,
-        "instagram.com" to SiteMarkKind.INSTAGRAM,
-        "soundcloud.com" to SiteMarkKind.SOUNDCLOUD,
-        "allmusic.com" to SiteMarkKind.ALLMUSIC,
-        "facebook.com" to SiteMarkKind.FACEBOOK,
-        "discogs.com" to SiteMarkKind.DISCOGS,
-        "musicbrainz.org" to SiteMarkKind.MUSICBRAINZ,
-        "wikipedia.org" to SiteMarkKind.WIKIPEDIA,
-        "wikidata.org" to SiteMarkKind.WIKIDATA,
-    )
-
-/** The mark of the site whose lowercase [host] a link goes to: the mark of a site that host is or is under. */
-internal fun otherSiteMark(host: String): SiteMarkKind =
-    HOST_MARKS.firstOrNull { (site, _) -> host == site || host.endsWith(".$site") }?.second ?: SiteMarkKind.WEBSITE
 
 /** How one shape of a mark is painted: filled, or stroked at [width] in the design's 16-point grid. */
 private class MarkShape(

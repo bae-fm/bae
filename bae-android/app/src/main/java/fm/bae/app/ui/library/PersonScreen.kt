@@ -33,9 +33,8 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.data.answer
-import fm.bae.app.data.libraryLanguages
 import fm.bae.app.data.personSections
-import fm.bae.app.data.personTexts
+import fm.bae.app.data.personShownText
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDialog
@@ -174,22 +173,17 @@ private fun PersonPageOf(
     var asking by remember(head.artistId) { mutableStateOf<BridgeWebLink?>(null) }
     val id = head.artistId
     val sections = rememberPersonRead(session, id, "a person's sections") { it.personSections(id) }
-    val texts = rememberPersonRead(session, id, "a person's texts") { it.personTexts(id) }
-    val languages = rememberPersonRead(session, id, "the library's languages") { it.libraryLanguages() }
-    val failure = listOf(sections, texts, languages).firstNotNullOfOrNull { it.state as? LiveValue.Failed }
+    val deviceLanguage = Locale.getDefault().toLanguageTag()
+    val text = rememberPersonRead(session, id, "a person's text") { it.personShownText(id, deviceLanguage) }
+    val failure = listOf(sections, text).firstNotNullOfOrNull { it.state as? LiveValue.Failed }
     if (failure != null) {
-        ReadFailure(error = failure.error, onRetry = { listOf(sections, texts, languages).forEach { it.watch() } })
+        ReadFailure(error = failure.error, onRetry = { listOf(sections, text).forEach { it.watch() } })
         return
     }
     val shown = rememberSectionsShown(session, id, sections.value?.sections.orEmpty())
     PersonPageContent(
         head = head,
-        text =
-            pickPersonText(
-                texts = texts.value?.texts.orEmpty(),
-                libraryLanguages = languages.value?.languages.orEmpty(),
-                deviceLanguage = Locale.getDefault(),
-            ),
+        text = text.value,
         sections = shown,
         state = listState,
         onSelectAlbum = onSelectAlbum,
@@ -270,13 +264,13 @@ private fun rememberSectionShown(
 ): PersonSectionShown {
     val store = remember(session) { session.browserPages.personSection() }
     DisposableEffect(store, artistId, section.kind) {
-        store.screenRows = PERSON_SECTION_ROWS
+        store.screenRows = maxOf(section.shown.toInt(), 1)
         store.activate(PersonSectionRequest(artistId, section.kind))
-        store.reportVisibleRange(0, PERSON_SECTION_ROWS - 1)
+        store.reportVisibleRange(0, maxOf(section.shown.toInt(), 1) - 1)
         onDispose { store.deactivate() }
     }
     val failure = (store.state as? ListPageState.Failed)?.error
-    return PersonSectionShown(section.kind, title, section.count.toInt(), failure, store::rowAt)
+    return PersonSectionShown(section, title, failure, store::rowAt)
 }
 
 /**

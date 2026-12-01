@@ -24,15 +24,13 @@ import fm.bae.app.ui.library.PersonSectionShown
 import fm.bae.app.ui.library.openLinkParts
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumAppearance
-import uniffi.bae_bridge.BridgeArtistCreditName
-import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSectionKind
+import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSource
-import uniffi.bae_bridge.BridgePersonText
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge.BridgeWebLink
@@ -169,48 +167,47 @@ private val playingGlassWeather =
 /** What a person's page draws: its header, the text of its language and its sections. */
 private class PersonFixture(
     val head: BridgePersonHead,
-    val text: BridgePersonText,
+    val text: BridgePersonShownText,
     val sections: List<PersonSectionShown>,
 )
 
 private val allSites =
     listOf(
-        BridgeLinkSite.Wikipedia to "wikipedia.org",
-        BridgeLinkSite.Other("junovale.example") to "junovale.example",
-        BridgeLinkSite.Other("junovale.bandcamp.com") to "junovale.bandcamp.com",
-        BridgeLinkSite.Discogs to "discogs.com",
-        BridgeLinkSite.MusicBrainz to "musicbrainz.org",
-        BridgeLinkSite.Other("youtube.com") to "youtube.com",
-        BridgeLinkSite.Other("instagram.com") to "instagram.com",
-        BridgeLinkSite.Other("soundcloud.com") to "soundcloud.com",
-        BridgeLinkSite.Other("allmusic.com") to "allmusic.com",
-        BridgeLinkSite.Wikidata to "wikidata.org",
-        BridgeLinkSite.Other("facebook.com") to "facebook.com",
+        BridgeLinkSite.WIKIPEDIA,
+        BridgeLinkSite.WEBSITE,
+        BridgeLinkSite.BANDCAMP,
+        BridgeLinkSite.DISCOGS,
+        BridgeLinkSite.MUSIC_BRAINZ,
+        BridgeLinkSite.YOU_TUBE,
+        BridgeLinkSite.INSTAGRAM,
+        BridgeLinkSite.SOUND_CLOUD,
+        BridgeLinkSite.ALL_MUSIC,
+        BridgeLinkSite.WIKIDATA,
+        BridgeLinkSite.FACEBOOK,
     )
 
 private fun links(count: Int): List<BridgeWebLink> =
-    allSites.take(count).map { (site, host) ->
-        BridgeWebLink(url = "https://$host/", site = site, opensAtOnce = site !is BridgeLinkSite.Other)
+    allSites.take(count).mapIndexed { index, site ->
+        BridgeWebLink(url = "https://example.test/$index", site = site, opensAtOnce = site != BridgeLinkSite.WEBSITE)
     }
 
 private fun head(
     name: String,
-    otherNames: List<String> = emptyList(),
+    otherNames: List<String>? = null,
 ): BridgePersonHead =
     BridgePersonHead(
         artistId = name,
         name = name,
         picture = PreviewData.imageRef(name),
-        otherNames = otherNames.map { BridgeArtistCreditName(artistId = name, credit = BridgeCreditName(key = it, name = it)) },
+        alsoCreditedAs = otherNames,
         linked = emptyList(),
     )
 
 private fun text(
     bio: String,
     linkCount: Int,
-): BridgePersonText =
-    BridgePersonText(
-        language = "en",
+): BridgePersonShownText =
+    BridgePersonShownText(
         bio = BridgePersonBio(text = bio, source = BridgePersonSource.WIKIPEDIA),
         links = links(linkCount),
     )
@@ -245,7 +242,18 @@ private fun section(
     title: String,
     rows: List<PersonRow?>,
     count: Int = rows.size,
-) = PersonSectionShown(kind, title, count, failure = null) { rows.getOrNull(it) }
+) = PersonSectionShown(
+    kind = kind,
+    title = title,
+    count = count,
+    listed = minOf(rows.size, SHOWN_ROWS),
+    showsSeeAll = count > SHOWN_ROWS,
+    failure = null,
+    rowAt = { rows.getOrNull(it) },
+)
+
+/** How many rows a section lists on the page before See all. */
+private const val SHOWN_ROWS = 5
 
 private val roleAlbums = BridgePersonSectionKind.Albums
 

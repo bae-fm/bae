@@ -51,32 +51,25 @@ import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
+import uniffi.bae_bridge.BridgePersonSection
 import uniffi.bae_bridge.BridgePersonSectionKind
+import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSource
-import uniffi.bae_bridge.BridgePersonText
 import uniffi.bae_bridge.BridgeWebLink
-
-/** How many rows a section lists on the page before See all opens the rest. */
-internal const val PERSON_SECTION_ROWS = 5
 
 /** The side of the round picture that heads the page. */
 private val PERSON_HEAD_PICTURE = 96.dp
 
-/** One section of a person's page: its heading, its count, and the rows it lists on the page. */
+/** One section of a person's page: what core says it has, its heading's words, and the rows it lists on the page. */
 internal class PersonSectionShown(
-    val kind: BridgePersonSectionKind,
+    val section: BridgePersonSection,
     val title: String,
-    val count: Int,
     /** Why the section's rows could not be read, while a read of them stands failed. */
     val failure: PageError?,
     /** The row at a place, or null while the section's read has not delivered it. */
     val rowAt: (Int) -> PersonRow?,
 ) {
-    /** How many rows the page lists: all of them up to [PERSON_SECTION_ROWS]. */
-    val listed: Int get() = minOf(count, PERSON_SECTION_ROWS)
-
-    /** Whether the section has rows the page does not list. */
-    val hasMore: Boolean get() = count > PERSON_SECTION_ROWS
+    val kind: BridgePersonSectionKind get() = section.kind
 }
 
 /**
@@ -86,7 +79,7 @@ internal class PersonSectionShown(
 @Composable
 internal fun PersonPageContent(
     head: BridgePersonHead,
-    text: BridgePersonText?,
+    text: BridgePersonShownText?,
     sections: List<PersonSectionShown>,
     state: LazyListState,
     onSelectAlbum: (String) -> Unit,
@@ -103,8 +96,8 @@ internal fun PersonPageContent(
                 Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
                     AndroidSearchSection(
                         title = section.title,
-                        count = section.count,
-                        onSeeAll = if (section.hasMore) ({ onSeeAll(section) }) else null,
+                        count = section.section.count.toInt(),
+                        onSeeAll = if (section.section.showsSeeAll) ({ onSeeAll(section) }) else null,
                     )
                 }
             }
@@ -119,14 +112,13 @@ internal fun PersonPageContent(
                 }
             }
             items(
-                count = section.listed,
+                count = section.section.shown.toInt(),
                 key = { index -> section.rowAt(index)?.key ?: "${section.title}-slot-$index" },
             ) { index ->
                 section.rowAt(index)?.let { PersonRowContent(it, onSelectAlbum, onSelectWork) }
             }
         }
-        val links = text?.links.orEmpty()
-        if (links.isNotEmpty()) {
+        text?.links?.let { links ->
             item(key = "links-heading") { AndroidSearchSection(stringResource(R.string.person_links)) }
             items(links, key = { it.url }) { link -> PersonLinkRow(link, onClick = { onOpenLink(link) }) }
         }
@@ -144,12 +136,12 @@ private fun PersonHeader(head: BridgePersonHead) {
         PersonPicture(picture = head.picture, size = PERSON_HEAD_PICTURE)
         Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline)) {
             Text(text = head.name, style = ThemeText.androidTitle.style)
-            if (head.otherNames.isNotEmpty()) {
+            head.alsoCreditedAs?.let { names ->
                 Text(
                     text =
                         stringResource(
                             R.string.person_also_credited_as,
-                            LocalContext.current.namesLine(head.otherNames.map { it.credit.name }),
+                            LocalContext.current.namesLine(names),
                         ),
                     style = ThemeText.detail.style,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -209,12 +201,15 @@ private fun PersonBio(bio: BridgePersonBio) {
 /** How many lines of the bio show before More. */
 private const val BIO_LINES = 4
 
+@Composable
 private fun BridgePersonSource.siteName(): String =
-    when (this) {
-        BridgePersonSource.WIKIPEDIA -> "Wikipedia"
-        BridgePersonSource.DISCOGS -> "Discogs"
-        BridgePersonSource.MUSIC_BRAINZ -> "MusicBrainz"
-    }
+    stringResource(
+        when (this) {
+            BridgePersonSource.WIKIPEDIA -> R.string.site_wikipedia
+            BridgePersonSource.DISCOGS -> R.string.site_discogs
+            BridgePersonSource.MUSIC_BRAINZ -> R.string.site_musicbrainz
+        },
+    )
 
 /** One row of a section: an album, or a work. */
 @Composable
@@ -276,12 +271,21 @@ private fun PersonLinkRow(
     }
 }
 
-/** The name a link shows for its site: the site's own name, or the host of any other site. */
+/** The name a link shows for its site, with no web address. */
+@Composable
 internal fun BridgeLinkSite.name(): String =
-    when (this) {
-        BridgeLinkSite.Wikipedia -> "Wikipedia"
-        BridgeLinkSite.Wikidata -> "Wikidata"
-        BridgeLinkSite.Discogs -> "Discogs"
-        BridgeLinkSite.MusicBrainz -> "MusicBrainz"
-        is BridgeLinkSite.Other -> host
-    }
+    stringResource(
+        when (this) {
+            BridgeLinkSite.WIKIPEDIA -> R.string.site_wikipedia
+            BridgeLinkSite.WIKIDATA -> R.string.site_wikidata
+            BridgeLinkSite.DISCOGS -> R.string.site_discogs
+            BridgeLinkSite.MUSIC_BRAINZ -> R.string.site_musicbrainz
+            BridgeLinkSite.ALL_MUSIC -> R.string.site_allmusic
+            BridgeLinkSite.BANDCAMP -> R.string.site_bandcamp
+            BridgeLinkSite.YOU_TUBE -> R.string.site_youtube
+            BridgeLinkSite.INSTAGRAM -> R.string.site_instagram
+            BridgeLinkSite.SOUND_CLOUD -> R.string.site_soundcloud
+            BridgeLinkSite.FACEBOOK -> R.string.site_facebook
+            BridgeLinkSite.WEBSITE -> R.string.site_website
+        },
+    )
