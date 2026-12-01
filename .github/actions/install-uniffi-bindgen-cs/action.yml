@@ -17,7 +17,7 @@ runs:
       uses: actions/cache/restore@v5
       with:
         path: ${{ runner.tool_cache }}/uniffi-bindgen-cs
-        key: uniffi-bindgen-cs-${{ runner.os }}-${{ runner.arch }}-${{ steps.rev.outputs.rev }}
+        key: uniffi-bindgen-cs-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.rev.outputs.rev }}
 
     - name: Build the generator (on cache miss)
       if: steps.cache.outputs.cache-hit != 'true'
