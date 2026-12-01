@@ -11,7 +11,7 @@
 .bae-m-person-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-line); }
 .bae-m-person-name { margin: 0 0 var(--space-inline); font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans); color: var(--text-primary); }
 .bae-m-person-bio { margin: var(--space-edge) 0 0; max-width: 620px; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
-.bae-m-person-bio a { color: var(--accent); }
+.bae-m-person-bio-more { margin: var(--space-inline) 0 0; max-width: 620px; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--accent); }
 .bae-m-person-src { margin-top: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
 .bae-m-person-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .bae-m-person-pin { position: absolute; top: 0; left: 0; right: 0; z-index: 1; background: var(--surface); padding-bottom: var(--space-related); }

@@ -639,8 +639,7 @@ spelled it differently prints the artist's own name.
 **A person's page.** One page shows an artist, a composer or any other
 credited person, whatever they did. Its header shows the person's main picture
 and name and, under the name, the other names their credits print when they
-have some ("Also credited as"). Under it come the bio, in secondary text with
-its source ("From Wikipedia"), in the device's language when that is a library language and else
+have some ("Also credited as"). Under it come the bio, in secondary text, cut at four lines with *More* under it only when the text is cut, and its source ("From Wikipedia"), in the device's language when that is a library language and else
 in the library's first language, with the links of that language, then the sections that apply, in this order:
 *Albums* when they made albums, *Works* when they wrote any, *Members* for a
 band or *Member of* for a person in bands, then one section for each other role

@@ -12,7 +12,10 @@
 .bae-pp-bio { margin: var(--space-edge) var(--space-edge) 0; color: var(--text-secondary); }
 .bae-pp-ios .bae-pp-bio { font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-bio { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
-.bae-pp-bio a { color: var(--accent); }
+.bae-pp-bio-more { margin: var(--space-inline) var(--space-edge) 0; color: var(--accent); }
+.bae-pp-ios .bae-pp-bio-more { font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-pp-android .bae-pp-bio-more { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
+.bae-bio-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .bae-pp-src { margin: var(--space-inline) var(--space-edge) var(--space-related); color: var(--text-tertiary); }
 .bae-pp-ios .bae-pp-src { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-src { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }

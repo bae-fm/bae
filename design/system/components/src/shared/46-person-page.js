@@ -27,6 +27,19 @@
     return h('svg', { className: 'bae-sitemark', viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': true, dangerouslySetInnerHTML: { __html: SITE_MARKS[props.site] || SITE_MARKS.Website } });
   }
 
+  // A person's bio in `className`'s type: the text cut at four lines, and More on a line under it only when the text is cut, as the apps show it.
+  function PersonBio(props) {
+    var ref = React.useRef(null), cut = React.useState(false), setCut = cut[1];
+    React.useLayoutEffect(function () {
+      var el = ref.current;
+      setCut(!!el && el.scrollHeight > el.clientHeight + 1);
+    }, [props.text]);
+    return [
+      h('p', { key: 'text', ref: ref, className: props.className + ' bae-bio-cut' }, props.text),
+      cut[0] ? h('p', { key: 'more', className: props.className + '-more' }, h('a', null, 'More')) : null
+    ];
+  }
+
   // A phone's person page: the centred header (round picture, name, the other names under it when there are some), the bio in secondary text with its source, the page's sections as children, then Links last as rows, each with its site's mark and no web address.
   function personPagePhone(p, props) {
     var links = list(props.links);
@@ -36,7 +49,7 @@
         h(Artwork, { title: props.name, size: 96, round: true, missing: props.noImage }),
         h('div', { className: 'bae-pp-text' }, h('h1', { className: 'bae-pp-name' }, props.name),
           props.aka ? h('div', { className: 'bae-pp-aka' }, 'Also credited as ' + props.aka) : null)),
-      props.bio ? h('p', { className: 'bae-pp-bio' }, props.bio, ' ', h('a', null, 'More')) : null,
+      props.bio ? h(PersonBio, { className: 'bae-pp-bio', text: props.bio }) : null,
       props.source ? h('div', { className: 'bae-pp-src' }, 'From ' + props.source) : null,
       props.children,
       links.length ? h(p.Heading, { title: 'Links' }) : null,

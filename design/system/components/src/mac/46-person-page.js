@@ -19,7 +19,7 @@
       h('div', { className: 'bae-m-person-head' },
         h(Artwork, { title: props.name, size: 120, round: true, missing: props.noImage }),
         h('div', { className: 'bae-m-person-text' }, h('h1', { className: 'bae-m-person-name' }, props.name), props.aka ? h('div', { className: 'bae-muted bae-m-detail' }, 'Also credited as ' + props.aka) : null)),
-      props.bio ? h('p', { className: 'bae-m-person-bio' }, props.bio, ' ', h('a', null, 'More')) : null,
+      props.bio ? h(PersonBio, { className: 'bae-m-person-bio', text: props.bio }) : null,
       props.source ? h('div', { className: 'bae-m-person-src' }, 'From ' + props.source) : null,
       props.children);
     var page = h('div', { className: 'bae-m-person' }, side, main);
