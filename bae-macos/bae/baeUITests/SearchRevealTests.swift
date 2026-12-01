@@ -8,6 +8,8 @@ final class SearchRevealTests: XCTestCase {
     /// grid's newest-first order: several pages of the grid's list.
     private static let nearCount = 240
     private static let farAlbum = "Distant Album"
+    /// How many points one scroll of the grid is given.
+    private static let scrollStep: CGFloat = 20_000
     private static let farTracks = (1...12)
         .map {
             String(format: "Distant Song %02d", $0)
@@ -52,8 +54,7 @@ final class SearchRevealTests: XCTestCase {
         )
 
         // Back to the top, with the album's detail left open down there.
-        scrollToTop(grid)
-        XCTAssertTrue(waitUntil { grid.shows(newest) })
+        XCTAssertTrue(scrollToTop(grid, showing: newest))
         let farTrack = Self.farTracks[10]
         XCTAssertFalse(grid.shows(farTrack))
 
@@ -64,13 +65,18 @@ final class SearchRevealTests: XCTestCase {
         )
     }
 
-    /// Scroll the grid all the way up, by twice the height of everything it
-    /// lays out, open detail included: the scroll wheel moves the grid less
-    /// than the points it is given, and the height grows with the rows a
-    /// narrower window wraps the albums into.
+    /// Scroll the grid up until the album at its top shows: the scroll wheel
+    /// moves the grid less than the points it is given, and how far down the
+    /// grid stands depends on the rows a narrower window wraps the albums
+    /// into, so each check scrolls a step further.
     @MainActor
-    private func scrollToTop(_ grid: AlbumGrid) {
-        let content = grid.scrollView.children(matching: .other).firstMatch
-        grid.scroll(by: 2 * content.frame.height)
+    private func scrollToTop(_ grid: AlbumGrid, showing topAlbum: String)
+        -> Bool
+    {
+        waitUntil {
+            if grid.shows(topAlbum) { return true }
+            grid.scroll(by: Self.scrollStep)
+            return false
+        }
     }
 }
