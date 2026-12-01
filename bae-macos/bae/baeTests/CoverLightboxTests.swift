@@ -311,7 +311,7 @@ extension CoverLightboxTests {
                 catalogLinked: true,
                 isWaiting: false,
                 shown:
-                    Shown.of(
+                    FocusedPicture.of(
                         pictures,
                         key: \.id,
                         focus: focus,

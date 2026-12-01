@@ -11,7 +11,7 @@ extension BridgeReleaseGallery {
         let pictures = groups.flatMap(\.pictures)
         var gallery = self
         gallery.shown =
-            Shown.of(
+            FocusedPicture.of(
                 pictures,
                 key: \.key,
                 focus: focus,
@@ -34,7 +34,7 @@ extension BridgeCoverGallery {
     func shown(focus: BridgeCoverKey?) -> BridgeCoverGallery {
         var gallery = self
         gallery.shown =
-            Shown.of(
+            FocusedPicture.of(
                 groups.flatMap(\.pictures),
                 key: \.key,
                 focus: focus,
@@ -53,7 +53,7 @@ extension BridgeCoverGallery {
 }
 
 /// The picture shown among pictures, as core works it out.
-struct Shown<Picture> {
+struct FocusedPicture<Picture> {
     let picture: Picture
     let position: UInt32
     let total: UInt32
@@ -64,7 +64,7 @@ struct Shown<Picture> {
         key: (Picture) -> BridgeCoverKey,
         focus: BridgeCoverKey?,
         initial: BridgeCoverKey?
-    ) -> Shown? {
+    ) -> FocusedPicture? {
         let keys = pictures.map(key)
         func place(_ wanted: BridgeCoverKey?) -> Int? {
             wanted.flatMap { keys.firstIndex(of: $0) }
@@ -73,7 +73,7 @@ struct Shown<Picture> {
             let index = place(focus) ?? place(initial)
                 ?? (keys.isEmpty ? nil : 0)
         else { return nil }
-        return Shown(
+        return FocusedPicture(
             picture: pictures[index],
             position: UInt32(index),
             total: UInt32(keys.count),
