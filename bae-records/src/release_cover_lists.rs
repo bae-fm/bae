@@ -14,12 +14,6 @@ pub struct ReleaseCoverLists {
     store: Store,
 }
 
-impl std::fmt::Debug for ReleaseCoverLists {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ReleaseCoverLists").finish_non_exhaustive()
-    }
-}
-
 impl ReleaseCoverLists {
     pub fn new(store: Store) -> Self {
         Self { store }
