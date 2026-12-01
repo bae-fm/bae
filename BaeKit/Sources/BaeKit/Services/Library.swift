@@ -60,8 +60,10 @@ public final class Library: Sendable, Observable {
         >
     public let releaseDetail: @Sendable () -> DetailQuery<BridgeRelease>
     /// A release's pictures grouped by source, which the gallery reads.
+    /// `downloadsCatalogs` is whether the device downloads catalog pictures,
+    /// which core then shows.
     public let releaseGallery:
-        @Sendable () -> KeyedDetailQuery<
+        @Sendable (_ downloadsCatalogs: Bool) -> KeyedDetailQuery<
             BridgeReleaseGallery, GalleryRequest<String>
         >
     public let artistDetail: @Sendable () -> DetailQuery<BridgeArtistDetail>
@@ -182,9 +184,9 @@ public final class Library: Sendable, Observable {
             fatalError("Library release detail is not installed")
         },
         releaseGallery:
-            @escaping @Sendable () -> KeyedDetailQuery<
+            @escaping @Sendable (_ downloadsCatalogs: Bool) -> KeyedDetailQuery<
                 BridgeReleaseGallery, GalleryRequest<String>
-            > = {
+            > = { _ in
                 fatalError("Library release gallery is not installed")
             },
         artistDetail:
@@ -309,8 +311,7 @@ extension Library {
     // The desktop import surfaces reach the import service through `Importer`,
     // not here; this `handle`-wiring convenience initializer covers the reads
     // every app's library makes. The desktop's reads of a release's files are
-    // `StorageReads`. `downloadsCatalogs` is whether the app's device downloads
-    // catalog pictures, which its gallery then shows.
+    // `StorageReads`.
     public convenience init(
         handle: any AppHandleProtocol,
         downloadsCatalogs: Bool
@@ -327,7 +328,7 @@ extension Library {
             },
             albumDetail: Self.albumDetail(handle),
             releaseDetail: { DetailQuery(handle.subscribeReleaseDetail()) },
-            releaseGallery: {
+            releaseGallery: { downloadsCatalogs in
                 KeyedDetailQuery(
                     handle.subscribeReleaseGallery(),
                     downloadsCatalogs: downloadsCatalogs

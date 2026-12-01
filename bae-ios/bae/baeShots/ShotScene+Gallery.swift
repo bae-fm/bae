@@ -40,7 +40,7 @@ extension ShotScene {
                     request.subject == release.id ? gallery.shown(focus: request.focus) : nil
                 }
         )
-        shot.library = Library(releaseGallery: { read })
+        shot.library = Library(releaseGallery: { _ in read })
         let stalled = BoardGallery.stalled(groups, sources: stalling, shown: cover)
         let images = BoardGallery.store(stalling: Set(stalled), fullSize: fullSize)
         let unanswered = stalled.count + (fullSize == .stalls ? 1 : 0)
