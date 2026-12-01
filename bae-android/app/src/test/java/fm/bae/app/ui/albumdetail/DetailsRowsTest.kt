@@ -55,7 +55,7 @@ class DetailsRowsTest {
     @Test
     fun theDetailsButtonOpensDetails() {
         var opened = 0
-        val detail = BridgeFixtures.albumDetail(BridgeFixtures.album(id = "alb-1"), listOf(BridgeFixtures.release()))
+        val detail = BridgeFixtures.albumDetail(BridgeFixtures.album(id = "alb-1"), listOf(BridgeFixtures.release("rel-1", "alb-1")))
         compose.setContent {
             TestTheme {
                 Covers {

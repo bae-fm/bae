@@ -132,8 +132,8 @@ private fun releaseDetails(): BridgeReleaseDetails {
         sourceAudio = BridgeSourceAudioSummary.Uniform(BridgeSourceAudioDescriptor(BridgeSourceAudioLayout.FILE, flac)),
         records =
             listOf(
-                BridgeReleaseRecord(BridgeCatalog.Discogs, Uri.parse("https://example.com/discogs")),
-                BridgeReleaseRecord(BridgeCatalog.MusicBrainz, Uri.parse("https://example.com/musicbrainz")),
+                BridgeReleaseRecord(BridgeCatalog.DISCOGS, Uri.parse("https://example.com/discogs")),
+                BridgeReleaseRecord(BridgeCatalog.MUSIC_BRAINZ, Uri.parse("https://example.com/musicbrainz")),
             ),
         otherFiles =
             listOf(
