@@ -49,6 +49,7 @@ import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeLocalTimeZone
 import uniffi.bae_bridge.BridgeLookupCatalog
+import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeMemberRole
 import uniffi.bae_bridge.BridgeMoveToThisDeviceFeeds
 import uniffi.bae_bridge.BridgeOutboxFeeds
@@ -709,6 +710,10 @@ internal open class FakeAppHandle(
         enabled: Boolean,
     ) {
         unfaked("setMetadataSourceEnabled")
+    }
+
+    override suspend fun setLoudness(loudness: BridgeLoudness) {
+        unfaked("setLoudness")
     }
 
     override suspend fun setPauseBetweenSides(enabled: Boolean) {
