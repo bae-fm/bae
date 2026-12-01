@@ -185,48 +185,9 @@ impl CreditSection {
     pub fn from_key(key: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|section| section.key() == key)
     }
-
-    /// The stored role keys of the credits the section lists, which
-    /// [`CreditedAs::columns`] writes: a role bae names by its key, a
-    /// performer by [`PERFORMER_ROLE_KEY`], [`INSTRUMENT_ROLE_KEY`] or
-    /// [`VOICE_ROLE_KEY`], and the catalog's words by [`STATED_ROLE_KEY`].
-    pub fn stored_role_keys(self) -> Vec<&'static str> {
-        match self {
-            Self::Musicians => vec![PERFORMER_ROLE_KEY, INSTRUMENT_ROLE_KEY, VOICE_ROLE_KEY],
-            Self::Production => [
-                CreditRoleKind::Arranger,
-                CreditRoleKind::Producer,
-                CreditRoleKind::Engineer,
-                CreditRoleKind::Mixer,
-                CreditRoleKind::Mastering,
-            ]
-            .into_iter()
-            .map(CreditRoleKind::key)
-            .collect(),
-            Self::Other => CreditRoleKind::writing()
-                .map(CreditRoleKind::key)
-                .chain([STATED_ROLE_KEY])
-                .collect(),
-        }
-    }
 }
 
 impl CreditedAs {
-    /// The part of Details this credit is listed under.
-    pub fn section(&self) -> CreditSection {
-        match &self.role {
-            CreditRole::Performer(_) => CreditSection::Musicians,
-            CreditRole::Kind(
-                CreditRoleKind::Arranger
-                | CreditRoleKind::Producer
-                | CreditRoleKind::Engineer
-                | CreditRoleKind::Mixer
-                | CreditRoleKind::Mastering,
-            ) => CreditSection::Production,
-            CreditRole::Kind(_) | CreditRole::Stated(_) => CreditSection::Other,
-        }
-    }
-
     /// A credit in role `kind` with no qualifiers.
     pub fn of(kind: CreditRoleKind) -> Self {
         Self { role: CreditRole::Kind(kind), qualifiers: Vec::new() }
