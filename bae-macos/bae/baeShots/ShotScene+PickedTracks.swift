@@ -100,6 +100,7 @@ private struct PickedTrackMenu: View {
                     onAddNext: { _ in },
                     onAddToQueue: { _ in },
                     onExportTrack: { _ in },
+                    onShowCredits: {},
                     rating: .stars(mine: nil),
                     onRate: { _ in },
                     onSetHearted: { _ in },

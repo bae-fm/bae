@@ -152,6 +152,7 @@ extension ShotScene {
                         onAddNext: { _ in },
                         onAddToQueue: { _ in },
                         onExportTrack: { _ in },
+                        onShowCredits: {},
                         rating: album.shownRelease.tracks[0].rating,
                         onRate: { _ in },
                         onSetHearted: { _ in },

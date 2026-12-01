@@ -41,6 +41,7 @@ extension ShotScene {
         )
         .frame(width: 580, alignment: .leading)
         .environment(UiStore())
+        .environment(AlbumDetailsReads())
     }
 
     /// The release `MacTrackColumns` lists: two tracks on `side`, one in

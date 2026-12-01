@@ -9,6 +9,8 @@ import SwiftUI
 struct TrackRowView: View {
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(AlbumDetailsReads.self)
+    private var detailsReads
     let track: Track
     let artist: String?
     let positionWidth: CGFloat
@@ -31,6 +33,8 @@ struct TrackRowView: View {
     /// picked tracks.
     var picking: TrackPicking?
 
+    @State
+    private var isShowingCredits = false
     @State
     private var isHovered = false
     @State
@@ -91,6 +95,9 @@ struct TrackRowView: View {
         .macContextMenu {
             menu
         }
+        .macPopover(isPresented: $isShowingCredits, arrowEdge: .bottom) {
+            credits
+        }
         .draggable(track.id)
     }
 
@@ -126,6 +133,26 @@ struct TrackRowView: View {
         }
     }
 
+    /// The track's Credits. The popover is hosted in a window of its own, so
+    /// the view gets what it reads and opens as values.
+    private var credits: some View {
+        let uiStore = uiStore
+        return MacTrackCredits(
+            reads: detailsReads,
+            trackId: track.id,
+            positionText: track.positionText,
+            onOpen: { link in
+                isShowingCredits = false
+                uiStore.navigate(to: link)
+            },
+            onOpenWork: { workId in
+                isShowingCredits = false
+                uiStore.navigateToWork(workId)
+            },
+            onClose: { isShowingCredits = false }
+        )
+    }
+
     /// The row's menu, acting on every picked track when the row is among
     /// several, else on the row alone.
     private var menu: TrackMenu {
@@ -138,6 +165,7 @@ struct TrackRowView: View {
             onAddNext: onAddNext,
             onAddToQueue: onAddToQueue,
             onExportTrack: onExportTrack,
+            onShowCredits: { isShowingCredits = true },
             rating: shownRating,
             onRate: onRate,
             onSetHearted: { pendingHeart.choose($0, write: onSetHearted) },

@@ -15,6 +15,8 @@ struct TrackMenu: MacMenuPart {
     let onAddNext: (String) -> Void
     let onAddToQueue: (String) -> Void
     let onExportTrack: (String) -> Void
+    /// Open the track's Credits.
+    let onShowCredits: () -> Void
     /// The track's rating under the library's rating system, which the
     /// row's pending heart can replace: the menu offers Rate under stars,
     /// Add heart or Remove heart under heart, and neither under none.
@@ -54,6 +56,7 @@ struct TrackMenu: MacMenuPart {
                 HeartMenuItem(hearted: hearted, onSetHearted: onSetHearted)
             }
             playlistMenu
+            MacMenuItem("Credits") { onShowCredits() }
             MacMenuItem("Save as…") { onExportTrack(track.id) }
         }
     }
