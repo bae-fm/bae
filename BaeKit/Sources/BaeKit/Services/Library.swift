@@ -1,5 +1,7 @@
 import Foundation
 
+// swiftlint:disable type_body_length
+
 /// Library reads — album/release lookups, pagination, search,
 /// storage-summary listing, prefetching release detail, resolving
 /// queue-input ids to flat track-id lists. The read side of bae-library's
@@ -59,6 +61,8 @@ public final class Library: Sendable, Observable {
             BridgeAlbumDetail, BridgeAlbumDetailRequest
         >
     public let releaseDetail: @Sendable () -> DetailQuery<BridgeRelease>
+    /// A release's pictures grouped by source, which the gallery reads.
+    public let releaseGallery: @Sendable () -> DetailQuery<BridgeReleaseGallery>
     public let artistDetail: @Sendable () -> DetailQuery<BridgeArtistDetail>
     public let composerDetail: @Sendable () -> DetailQuery<BridgeComposerDetail>
     /// The rows of one composer's page.
@@ -176,6 +180,10 @@ public final class Library: Sendable, Observable {
         releaseDetail: @escaping @Sendable () -> DetailQuery<BridgeRelease> = {
             fatalError("Library release detail is not installed")
         },
+        releaseGallery:
+            @escaping @Sendable () -> DetailQuery<BridgeReleaseGallery> = {
+                fatalError("Library release gallery is not installed")
+            },
         artistDetail:
             @escaping @Sendable () -> DetailQuery<BridgeArtistDetail> = {
                 fatalError("Library artist detail is not installed")
@@ -264,6 +272,7 @@ public final class Library: Sendable, Observable {
         self.librarySearch = librarySearch
         self.albumDetail = albumDetail
         self.releaseDetail = releaseDetail
+        self.releaseGallery = releaseGallery
         self.artistDetail = artistDetail
         self.composerDetail = composerDetail
         self.composerPageList = composerPageList
@@ -293,6 +302,8 @@ public final class Library: Sendable, Observable {
     #endif
 }
 
+// swiftlint:enable type_body_length
+
 extension Library {
     // The desktop import surfaces reach the import service through `Importer`,
     // not here; this `handle`-wiring convenience initializer covers the reads
@@ -311,6 +322,7 @@ extension Library {
             },
             albumDetail: Self.albumDetail(handle),
             releaseDetail: { DetailQuery(handle.subscribeReleaseDetail()) },
+            releaseGallery: { DetailQuery(handle.subscribeReleaseGallery()) },
             artistDetail: { DetailQuery(handle.subscribeArtistDetail()) },
             composerDetail: {
                 DetailQuery(handle.subscribeComposerDetail())
@@ -724,6 +736,17 @@ extension KeyedDetailQuery where Id == String, Value == BridgeRelease {
             setId: { try subscription.setId(id: $0) },
             values: PulledValues(subscription) {
                 DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+extension KeyedDetailQuery where Id == String, Value == BridgeReleaseGallery {
+    init(_ subscription: ReleaseGallerySubscription) {
+        self.init(
+            setId: { try subscription.setRelease(releaseId: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.releaseId, value: $0.gallery)
             }
         )
     }
