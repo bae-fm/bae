@@ -4,4 +4,4 @@ A release's pictures full screen on black: Close at the top end, the shown pictu
 
 `state`: loading, a spinner over Loading the image… in the picture's place; failed, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
 
-**In the code:** iOS: none yet.
+**In the code:** iOS: `IosLightbox` (`bae-ios/bae/bae/Components/IosLightbox.swift`).

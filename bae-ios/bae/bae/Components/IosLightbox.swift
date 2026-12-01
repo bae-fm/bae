@@ -1,34 +1,35 @@
 import BaeKit
 import SwiftUI
 
-/// A release's images, full screen on the backdrop: Close at the top end,
-/// the images (`content`, which pages between them) in the middle, and at
-/// the foot the shown image's name (`label`) over its place among them
-/// (`page` of `count`), which shows only when there is more than one.
-struct IosLightbox<Content: View>: View {
+/// A release's pictures, full screen on the image viewer's black: Close at
+/// the top end, the pictures (`content`, which pages between them) in the
+/// middle, and at the foot the shown picture's name (`label`) over the strip
+/// of every picture (`strip`), which a lone picture goes without. A tap
+/// anywhere that is not a picture, a thumbnail or Close closes it.
+struct IosLightbox<Content: View, Strip: View>: View {
     private let label: String
-    private let page: Int
-    private let count: Int
     private let onClose: () -> Void
     private let content: Content
+    private let strip: Strip?
 
     init(
         label: String,
-        page: Int,
-        count: Int,
         onClose: @escaping () -> Void,
-        @ViewBuilder content: () -> Content
+        @ViewBuilder content: () -> Content,
+        strip: () -> Strip?
     ) {
         self.label = label
-        self.page = page
-        self.count = count
         self.onClose = onClose
         self.content = content()
+        self.strip = strip()
     }
 
     var body: some View {
         ZStack {
-            Theme.backdrop.ignoresSafeArea()
+            Theme.imageViewer
+                .ignoresSafeArea()
+                .onTapGesture(perform: onClose)
+                .accessibilityHidden(true)
             content
                 .accessibilityLabel(Text(verbatim: label))
                 .accessibilitySortPriority(1)
@@ -49,28 +50,41 @@ struct IosLightbox<Content: View>: View {
             .padding(.horizontal, ThemeSpace.edge)
         }
         .overlay(alignment: .bottom) {
-            caption
+            foot
         }
         .accessibilityAddTraits(.isModal)
     }
 
-    /// The shown image's name over its place among them.
-    private var caption: some View {
+    /// The shown picture's name over the strip.
+    private var foot: some View {
         VStack(spacing: 0) {
             Text(verbatim: label)
+                .themeText(.detail)
                 .foregroundStyle(Theme.onFill)
-            if count > 1 {
-                Text("\(page) of \(count)")
-                    .foregroundStyle(Theme.onFillSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.top, ThemeSpace.group)
+                .padding(.horizontal, ThemeSpace.edge)
+                .padding(.bottom, ThemeSpace.compact)
+            if let strip {
+                strip
             }
         }
-        .themeText(.detail)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.top, ThemeSpace.group)
-        .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.section + ThemeSpace.fieldInset)
-        .accessibilityElement(children: .combine)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onClose)
+    }
+}
+
+extension IosLightbox where Strip == EmptyView {
+    /// A lightbox with no strip: a lone picture, or a gallery that has not
+    /// read its pictures.
+    init(
+        label: String,
+        onClose: @escaping () -> Void,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(label: label, onClose: onClose, content: content, strip: { nil })
     }
 }
 

@@ -6,7 +6,7 @@ import SwiftUI
 extension ShotScene {
     /// The album page (`ios.album.`) as each board draws it: opened from
     /// Albums, with the boards' track in the bar, its menu, dialogs and
-    /// sheets opened by the taps that open them; and its gallery.
+    /// sheets opened by the taps that open them.
     static let albumScenes: [ShotScene] = [
         ShotScene(id: "ios.album.page") {
             albumPage(BoardAlbum.lowTideHours)
@@ -113,73 +113,7 @@ extension ShotScene {
                 }
             )
         },
-        ShotScene(id: "ios.album.gallery") {
-            let shot = ShotLibrary()
-            let release = BoardAlbum.lowTideHours.shownRelease
-            return shot.stage(
-                GalleryContainer(
-                    releaseId: release.id,
-                    title: "Low Tide Hours",
-                    items: [
-                        BridgeGalleryItem(
-                            id: BoardLibrary.id("Low Tide Hours cover.jpg"),
-                            label: .file(name: "cover.jpg"),
-                            source: .cover(image: BoardArtwork.ref("Low Tide Hours"))
-                        )
-                    ],
-                    count: 4
-                )
-            )
-        },
-        ShotScene(id: "ios.album.gallery.loading") {
-            // The picture never arrives, so the gallery keeps its wait.
-            galleryStage(
-                waitsForPicture: false,
-                releaseImage: { _, _, _ in
-                    try await Task.sleep(for: .seconds(3600))
-                    throw CancellationError()
-                }
-            )
-        },
-        ShotScene(id: "ios.album.gallery.zoom-failed") {
-            galleryStage(releaseImage: { _, _, _ in
-                throw BridgeError.Diagnostic(
-                    category: .databaseBusy,
-                    detail: "the picture's tiles could not be read"
-                )
-            })
-        },
     ]
-
-    /// The gallery of the album's cover, whose pictures `releaseImage`
-    /// answers; a scene that shows the wait does not wait for the picture.
-    private static func galleryStage(
-        waitsForPicture: Bool = true,
-        releaseImage: @escaping @Sendable (String, BridgeGallerySource, UInt32) async throws -> Data
-    ) -> ShotStage {
-        let images = ImageStore(
-            fetchLibraryImageBytes: { image, _ in try BoardArtwork.data(named: image.id) },
-            fetchReleaseImageBytes: releaseImage
-        )
-        let release = BoardAlbum.lowTideHours.shownRelease
-        return ShotLibrary()
-            .stage(
-                GalleryContainer(
-                    releaseId: release.id,
-                    title: "Low Tide Hours",
-                    items: [
-                        BridgeGalleryItem(
-                            id: BoardLibrary.id("Low Tide Hours cover.jpg"),
-                            label: .file(name: "cover.jpg"),
-                            source: .cover(image: BoardArtwork.ref("Low Tide Hours"))
-                        )
-                    ],
-                    count: 4
-                )
-                .environment(images),
-                isReady: { !waitsForPicture || images.unansweredImages == 0 }
-            )
-    }
 
     /// Why the board's delete fails, behind its notice's Details.
     private static var deleteFailure: BridgeError {

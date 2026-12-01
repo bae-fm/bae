@@ -40,7 +40,7 @@ struct AlbumPage: View {
                 rating: rating,
                 cover: shown.cover.map(ImageContent.libraryImage),
                 onDetails: onDetails,
-                onCover: shown.galleryItems.isEmpty ? nil : { showsGallery = true },
+                onCover: shown.cover == nil ? nil : { showsGallery = true },
                 unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
             ) {
                 IosButton(Text("Play")) {
@@ -87,16 +87,11 @@ struct AlbumPage: View {
         }
         .fullScreenCover(
             isPresented: Binding(
-                get: { showsGallery && !shown.galleryItems.isEmpty },
+                get: { showsGallery && shown.cover != nil },
                 set: { showsGallery = $0 }
             )
         ) {
-            GalleryContainer(
-                releaseId: shown.id,
-                title: detail.album.title,
-                items: shown.galleryItems,
-                count: Int(shown.galleryItemCount)
-            )
+            GalleryContainer(releaseId: shown.id, title: detail.album.title)
         }
     }
 }

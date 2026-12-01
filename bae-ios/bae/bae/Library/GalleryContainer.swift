@@ -4,51 +4,52 @@ import os.log
 
 private let logger = Logger.bae("GalleryContainer")
 
-/// A release's gallery, full screen over the album page: the person swipes
-/// between its items, pinches one to zoom, and closes it with Close or a
-/// drag down. `count` is the number of items the release's read counts,
-/// which the caption's place among them shows. The caller presents it only
-/// while the release has items.
+/// A release's gallery, full screen over the album page: the pictures core
+/// gives the release, grouped by source, open on the release's cover. The
+/// person swipes between them or taps a thumbnail in the strip, pinches or
+/// double-taps one to zoom, and closes it with Close, a tap off the pictures
+/// or a drag down.
 struct GalleryContainer: View {
     let releaseId: String
     /// The release whose art the pictures show, which VoiceOver names them
     /// by.
     let title: String
-    let items: [BridgeGalleryItem]
-    let count: Int
 
+    @Environment(Library.self)
+    private var library
     @Environment(\.dismiss)
     private var dismiss
-    @State
-    private var page = 0
-    /// The error behind a failed picture, while its Details show.
+    /// The error behind a failed picture or read, while its Details show.
     @State
     private var details: DisplayError?
 
     var body: some View {
-        // A read that drops items while the gallery shows moves it to the
-        // last that is left.
-        let shown = min(page, items.count - 1)
-        IosLightbox(
-            label: items[shown].label.text,
-            page: shown + 1,
-            count: count,
-            onClose: { dismiss() }
-        ) {
-            TabView(selection: $page) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    GalleryPage(
-                        content: .releaseImage(releaseId: releaseId, source: item.source),
+        DetailReadContainer(id: releaseId, open: library.releaseGallery) { state, retry in
+            switch state {
+            case .reading:
+                IosLightbox(label: title, onClose: { dismiss() }) {
+                    IosLightboxWait()
+                }
+            case .read(let gallery):
+                // A release with no picture has no gallery to open.
+                if let pictures = ReleaseGalleryPictures(gallery) {
+                    GalleryPager(
                         title: title,
-                        shown: index == shown,
+                        gallery: pictures,
                         onDetails: { details = $0 },
-                        onDismiss: { dismiss() }
+                        onClose: { dismiss() }
                     )
-                    .tag(index)
+                }
+                else {
+                    Color.clear.onAppear { dismiss() }
+                }
+            case .missing:
+                Color.clear.onAppear { dismiss() }
+            case .failed(let error):
+                IosLightbox(label: title, onClose: { dismiss() }) {
+                    IosLightboxFailure(retry: retry, details: { details = error })
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .ignoresSafeArea()
         }
         .overlay {
             if let details {
@@ -61,6 +62,57 @@ struct GalleryContainer: View {
                 )
             }
         }
+    }
+}
+
+/// A gallery that has read its pictures: the pager over them and the strip
+/// under it. The shown picture is named by its id, so a read that changes
+/// the pictures keeps the person on the one they look at.
+private struct GalleryPager: View {
+    let title: String
+    let gallery: ReleaseGalleryPictures
+    let onDetails: (DisplayError) -> Void
+    let onClose: () -> Void
+
+    /// The picture the person moved to; nil until they move, which shows
+    /// the cover.
+    @State
+    private var chosen: String?
+
+    var body: some View {
+        let shown = shownId
+        IosLightbox(
+            label: gallery.picture(shown)?.name ?? title,
+            onClose: onClose,
+            content: {
+                TabView(selection: Binding(get: { shown }, set: { chosen = $0 })) {
+                    ForEach(gallery.pictures) { picture in
+                        GalleryPage(
+                            content: picture.content,
+                            title: title,
+                            shown: picture.id == shown,
+                            onDetails: onDetails,
+                            onDismiss: onClose
+                        )
+                        .tag(picture.id)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .ignoresSafeArea()
+            },
+            strip: {
+                gallery.showsStrip
+                    ? IosGalleryStrip(groups: gallery.groups, shown: shown) { chosen = $0 }
+                    : nil
+            }
+        )
+    }
+
+    /// The picture shown: the one the person moved to while the read still
+    /// has it, else the cover, else the first.
+    private var shownId: String {
+        if let chosen, gallery.picture(chosen) != nil { return chosen }
+        return gallery.cover?.id ?? gallery.pictures[0].id
     }
 }
 
@@ -122,6 +174,8 @@ private struct GalleryPage: View {
                 failed(failure)
             }
         }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onDismiss)
         .onGeometryChange(for: CGFloat.self) {
             max($0.size.width, $0.size.height)
         } action: {
