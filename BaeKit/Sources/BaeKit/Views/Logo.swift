@@ -130,6 +130,7 @@ public struct Logo: View {
             .resizable()
             .scaledToFit()
             .foregroundStyle(color)
+            .accessibilityHidden(true)
     }
 
     /// The disc of light centred 65% down the sheep and the pool under it,
