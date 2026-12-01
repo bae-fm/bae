@@ -19,7 +19,6 @@ pub enum BridgeCoverLabel {
 }
 
 mirror_enum! {
-    #[cfg(desktop)]
     BridgeCoverLabel = bae_catalogs::remote_image::CoverLabel,
     from_core: pub(crate) fn,
     variants: {
@@ -51,7 +50,6 @@ pub enum BridgeCoverImageType {
 }
 
 mirror_enum! {
-    #[cfg(desktop)]
     BridgeCoverImageType = bae_catalogs::remote_image::CoverImageType,
     from_core: pub(crate) fn,
     variants: {

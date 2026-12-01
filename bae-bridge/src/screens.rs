@@ -152,6 +152,7 @@ mod folder_images;
 #[cfg(desktop)]
 mod import_list;
 mod lists;
+mod release_gallery;
 mod search;
 mod setup;
 mod storage;
@@ -171,6 +172,7 @@ pub use folder_images::*;
 #[cfg(desktop)]
 pub use import_list::*;
 pub use lists::*;
+pub use release_gallery::*;
 pub use search::*;
 pub use setup::*;
 pub use storage::*;

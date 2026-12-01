@@ -58,3 +58,13 @@ pub struct BridgeCoverChoice {
     pub selection: BridgeCoverSelection,
     pub image: BridgeCoverImageSource,
 }
+
+/// What names one cover of a picker: the saved cover, a catalog's image by
+/// its address, an image file by its id, or an embedded picture by its hash.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
+pub enum BridgeCoverKey {
+    Saved,
+    Remote { url: String },
+    File { file_id: String },
+    Embedded { hash: String },
+}

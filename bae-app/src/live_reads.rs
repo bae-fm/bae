@@ -8,6 +8,7 @@ mod detail;
 mod import_candidate;
 #[cfg(desktop)]
 mod release_files;
+mod release_gallery;
 #[cfg(desktop)]
 mod storage_inspector;
 
@@ -16,6 +17,7 @@ pub use detail::*;
 pub use import_candidate::LiveImportCandidate;
 #[cfg(desktop)]
 pub use release_files::*;
+pub use release_gallery::*;
 #[cfg(desktop)]
 pub use storage_inspector::*;
 
@@ -83,3 +85,8 @@ pub type LiveFolderImages =
 #[cfg(desktop)]
 pub type LiveReleaseFiles =
     LiveRead<Option<bae_views::ReleaseFilesRequest>, bae_views::ReleaseFilesSnapshot>;
+
+/// A live read of a release's gallery: the pictures of its files, its embedded
+/// pictures and its catalogs, each with the release it answers. The release
+/// changes in place through [`LiveRead::set`]; `None` reads nothing.
+pub type LiveReleaseGallery = LiveRead<Option<String>, bae_views::ReleaseGallerySnapshot>;

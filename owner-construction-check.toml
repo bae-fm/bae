@@ -341,6 +341,7 @@ task_types = [
     "bae_bridge::screens::detail::ReleaseDetailsSubscription",
     "bae_bridge::screens::ReleaseEditDraftSubscription",
     "bae_bridge::screens::files::ReleaseFilesSubscription",
+    "bae_bridge::screens::release_gallery::ReleaseGallerySubscription",
     "bae_bridge::screens::SaveChoiceSubscription",
     "bae_bridge::screens::SavePresetSubscription",
     "bae_bridge::screens::ScanningFoldersSubscription",

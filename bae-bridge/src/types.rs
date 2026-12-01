@@ -32,6 +32,7 @@ mod playback_values;
 mod pressing;
 mod release_details;
 mod release_files;
+mod release_gallery;
 mod release_playability;
 mod storage;
 mod storage_failure;
@@ -71,6 +72,7 @@ pub use playback_values::*;
 pub use pressing::*;
 pub use release_details::*;
 pub use release_files::*;
+pub use release_gallery::*;
 pub use release_playability::*;
 pub use storage::*;
 pub use storage_failure::*;
@@ -87,6 +89,10 @@ mod tests;
 #[cfg(test)]
 #[path = "types/record_tests.rs"]
 mod record_tests;
+
+#[cfg(test)]
+#[path = "types/release_gallery_tests.rs"]
+mod release_gallery_tests;
 
 mod personal;
 pub use personal::*;

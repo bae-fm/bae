@@ -1,3 +1,5 @@
+use super::BridgeCoverKey;
+
 /// Which of the cover picker's sources a read shows.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeCoverFilter {
@@ -58,16 +60,6 @@ pub enum BridgeCoverItemLabel {
         label: super::BridgeCoverLabel,
         selection: super::BridgeCoverSelection,
     },
-}
-
-/// What names one cover of a picker: the saved cover, a catalog's image by
-/// its address, an image file by its id, or an embedded picture by its hash.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
-pub enum BridgeCoverKey {
-    Saved,
-    Remote { url: String },
-    File { file_id: String },
-    Embedded { hash: String },
 }
 
 mirror_enum! {

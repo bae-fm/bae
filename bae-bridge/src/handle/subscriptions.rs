@@ -269,6 +269,15 @@ impl AppHandle {
             self.runtime.clone(),
         )
     }
+
+    /// A release's pictures grouped by source, showing nothing until
+    /// `set_release` names a release.
+    pub fn subscribe_release_gallery(&self) -> Arc<crate::ReleaseGallerySubscription> {
+        crate::screens::release_gallery(
+            self.services.subscribe_release_gallery(),
+            self.runtime.clone(),
+        )
+    }
 }
 
 #[cfg(desktop)]
