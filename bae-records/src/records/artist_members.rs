@@ -183,6 +183,7 @@ impl Records {
                 let mut stored: BTreeMap<String, Vec<String>> = BTreeMap::new();
                 for (other, id) in others.iter().zip(&resolved.ids) {
                     if *id == artist {
+                        tracing::warn!(artist_id = %artist, "catalog names an artist as its own member or band");
                         continue;
                     }
                     let held = stored.entry(id.clone()).or_default();

@@ -213,8 +213,8 @@ pub fn resolve_person_member_window(read: WindowRead<PersonMember>) -> crate::Li
 
 /// The two values a membership section's order `key` holds.
 fn member_key_values(key: &OrderKey) -> Result<[SortValue; 2], DbError> {
-    <[SortValue; 2]>::try_from(key.values().to_vec())
-        .map_err(|values| DbError::unreadable("a person page's membership key", values))
+    key.values_array()
+        .ok_or_else(|| DbError::unreadable("a person page's membership key", key.values().len()))
 }
 
 /// The read of the `window` of a membership section, each person with their

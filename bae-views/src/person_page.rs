@@ -437,8 +437,8 @@ pub fn resolve_person_album_window(read: WindowRead<DbAlbumAppearance>) -> crate
 
 /// The three values an album section's order `key` holds.
 fn album_key_values(key: &OrderKey) -> Result<[SortValue; 3], DbError> {
-    <[SortValue; 3]>::try_from(key.values().to_vec())
-        .map_err(|values| DbError::unreadable("a person page's album key", values))
+    key.values_array()
+        .ok_or_else(|| DbError::unreadable("a person page's album key", key.values().len()))
 }
 
 /// The read of the `window` of an album section, each card with its key.

@@ -428,8 +428,7 @@ coven::read!(
 /// The nine values of the page's order `key` holds. Only the page's reads make
 /// its keys.
 fn page_key_values(key: &OrderKey) -> Result<[SortValue; 9], DbError> {
-    <[SortValue; 9]>::try_from(key.values().to_vec())
-        .map_err(|values| DbError::unreadable("a composer page key", values))
+    key.values_array().ok_or_else(|| DbError::unreadable("a composer page key", key.values().len()))
 }
 
 /// The read of the `window` of `artist_id`'s page, each row with its key: from

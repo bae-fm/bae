@@ -27,6 +27,11 @@ impl OrderKey {
     pub fn values(&self) -> &[SortValue] {
         &self.0
     }
+
+    /// The key's `N` values, or `None` when it holds another number.
+    pub fn values_array<const N: usize>(&self) -> Option<[SortValue; N]> {
+        <[SortValue; N]>::try_from(self.0.clone()).ok()
+    }
 }
 
 /// Two keys are equal when they hold the same values: a window's request
