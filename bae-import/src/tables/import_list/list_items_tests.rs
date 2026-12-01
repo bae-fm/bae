@@ -450,10 +450,18 @@ async fn positions_in_done_are_read_in_one_statement() {
     let list = ImportListRequest::of(view(TriageTab::Done));
     let log = lib.db.record_statements_for_test().await.unwrap();
     let key = tables.import_key_at(list.clone(), 2).await.unwrap().expect("the list has items");
-    assert_eq!(log.take().len(), 1, "the key at the position");
+    assert_eq!(
+        bae_store::Store::take_library_statements_for_test(&log).len(),
+        1,
+        "the key at the position"
+    );
     let rows_before = tables.import_rows_before_for_test(list.clone(), key).await.unwrap();
     assert_eq!(rows_before, 2);
-    assert_eq!(log.take().len(), 1, "the count before the key");
+    assert_eq!(
+        bae_store::Store::take_library_statements_for_test(&log).len(),
+        1,
+        "the count before the key"
+    );
 }
 
 /// read_import_window reads a window in one statement, whatever the window's
@@ -471,7 +479,7 @@ async fn a_window_is_read_in_one_statement() {
         .read_import_window(list.clone(), bae_store::ListWindow { from: Some(inside), limit: 1 })
         .await
         .unwrap();
-    assert_eq!(log.take().len(), 1, "the window");
+    assert_eq!(bae_store::Store::take_library_statements_for_test(&log).len(), 1, "the window");
     assert_eq!(items_sequence(&unkeyed(&window.rows)), ["candidate Group/One"]);
     assert!(headers(&unkeyed(&window.rows))[0].is_some(), "the member carries its header");
 }

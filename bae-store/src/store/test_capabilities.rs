@@ -25,6 +25,13 @@ impl Store {
         Ok(log)
     }
 
+    /// What `log` recorded, less coven's own reads: coven reads its `_coven_`
+    /// tables on the same connections as it starts up and in the background,
+    /// and the log records those beside the statements that read the library.
+    pub fn take_library_statements_for_test(log: &coven::StatementLog) -> Vec<String> {
+        log.take().into_iter().filter(|statement| !statement.contains("_coven_")).collect()
+    }
+
     pub fn store_id_for_test(&self) -> coven::StoreId {
         self.store_id()
     }
