@@ -650,9 +650,8 @@ parts: musicians (performers, instruments, voices), then production roles, then
 any other role, each part by its roles' keys, and an album holding a role on
 several credits is listed once.
 Each section heading shows how many tiles or rows the section lists (*Works*
-counts works, not the parts beneath them), and nothing else shows a count. A section shows two rows of tiles or five rows, and
-Each section heading shows how many tiles or rows the section lists (*Works*
-counts works, not the parts beneath them), and nothing else shows a count. A section shows two rows of tiles or five rows, and
+counts works, not the parts beneath them), and nothing else shows a count but
+the merge preview (below). A section shows two rows of tiles or five rows, and
 when it lists more, **See all** in its heading opens the whole list: on a phone a screen
 pushed over the page, on a Mac the card, in the page's place, titled with the section's name and
 the person's name and listing the section's rows. Its Back returns to the person's page. On Android and
@@ -752,8 +751,10 @@ field finds the other person among everyone bae knows, not only the artists on
 the list, but not the page's own person. Each found person shows the sections
 their page has in place of a count. While the field finds anew, the screen
 keeps showing the people it found last until the new ones arrive. Picking one
-shows, before anything merges, both people, the one page they become with the
-sections of both, and asks which of the two names the page keeps: on a Mac a
+shows, before anything merges, both people, each with the sections their page
+has and how many tiles or rows each lists, the one page they become with its
+main picture (the survivor's, else the other's) and the sections of both, each
+counted once for what both list, and asks which of the two names the page keeps: on a Mac a
 sheet, on iOS a sheet (not an alert) and on Android a dialog, each with the
 page's own name chosen first and **Merge**. The page then shows the merged
 person, and lists every credit of both. When an edit or a merge gives an artist a

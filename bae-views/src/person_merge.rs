@@ -31,33 +31,80 @@ pub fn resolve_person_merge_window(
     })
 }
 
-/// What a merge shows before anything merges: both people, and the sections
-/// of the page they become.
-#[derive(Debug, Clone, PartialEq)]
-pub struct MergePreview {
-    pub first: PersonHead,
-    pub second: PersonHead,
-    /// Every section either person's page has, each once, in page order.
-    pub sections: Vec<PersonSectionKind>,
+/// A section of a page as the merge preview shows it: its kind and how many
+/// albums or rows it lists.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeSection {
+    pub kind: PersonSectionKind,
+    pub count: u64,
 }
 
-// The sections of the page two people become: each section either has, once,
-// in the page's order.
+/// One of the two people a merge shows, with the sections their page has.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MergePerson {
+    pub head: PersonHead,
+    /// The sections of their page, in page order.
+    pub sections: Vec<MergeSection>,
+}
+
+/// The one page two people become.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MergedPage {
+    /// The main picture the page shows: the survivor's, else the other's.
+    pub picture: Option<bae_records::ImageRef>,
+    /// Every section either person's page has, each once, in page order, with
+    /// the albums or rows of both counted once.
+    pub sections: Vec<MergeSection>,
+}
+
+/// What a merge shows before anything merges: both people with their
+/// sections, and the page they become.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MergePreview {
+    pub first: MergePerson,
+    pub second: MergePerson,
+    pub merged: MergedPage,
+}
+
+// The sections of each of two people's pages, and of the page they become
+// (no holder): each section either has, once, with what the two list counted
+// once, in the page's order.
 coven::read!(
     writer MergeSections(first: String, second: String) {
+        holder: Option<String>,
         kind: String,
         role: Option<String>,
-        role_words: Option<String>
+        role_words: Option<String>,
+        entries: i64,
+        rank: i64
     },
     r#"
-    SELECT section.section_kind AS kind, section.section_role AS role,
-           section.section_role_words AS role_words
+    SELECT section.section_holder AS holder, section.section_kind AS kind,
+           section.section_role AS role, section.section_role_words AS role_words,
+           section.section_entries AS entries, section.section_rank AS rank
     FROM @crate::person_page::PersonSectionRow AS section
     WHERE section.section_holder IN (:first, :second)
-    GROUP BY section.section_kind, section.section_role, section.section_role_words
-    ORDER BY MIN(section.section_rank), section.section_role, section.section_role_words
+    UNION ALL
+    SELECT NULL, item.item_kind, item.item_role, item.item_role_words,
+           COUNT(DISTINCT item.item_id), MIN(item.item_rank)
+    FROM @crate::person_page::PersonSectionItem AS item
+    WHERE item.item_holder IN (:first, :second)
+    GROUP BY item.item_kind, item.item_role, item.item_role_words
+    ORDER BY rank, role, role_words
 "#
 );
+
+fn merge_section(
+    kind: &str,
+    role: Option<&str>,
+    role_words: Option<&str>,
+    entries: i64,
+) -> Result<MergeSection, DbError> {
+    Ok(MergeSection {
+        kind: section_kind_from(kind, role, role_words)?,
+        count: crate::list_count(entries)?,
+    })
+}
 
 impl LibraryViews {
     /// Follow the preview of merging the people `first` and `second`; `None`
@@ -85,13 +132,34 @@ impl LibraryViews {
             let (Some(first), Some(second)) = (take(&first_id), take(&second_id)) else {
                 return Ok(None);
             };
-            let sections = sections
-                .into_iter()
-                .map(|row| {
-                    section_kind_from(&row.kind, row.role.as_deref(), row.role_words.as_deref())
-                })
-                .collect::<Result<_, _>>()?;
-            Ok(Some(MergePreview { sections, first, second }))
+            let sections_of = |holder: Option<&str>| {
+                sections
+                    .iter()
+                    .filter(|row| row.holder.as_deref() == holder)
+                    .map(|row| {
+                        merge_section(
+                            &row.kind,
+                            row.role.as_deref(),
+                            row.role_words.as_deref(),
+                            row.entries,
+                        )
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            };
+            let first_sections = sections_of(Some(&first.artist.id))?;
+            let second_sections = sections_of(Some(&second.artist.id))?;
+            let merged_sections = sections_of(None)?;
+            // The smaller id survives, and keeps its main picture.
+            let survivor_first = first.artist.id < second.artist.id;
+            let picture = match survivor_first {
+                true => first.picture.clone().or_else(|| second.picture.clone()),
+                false => second.picture.clone().or_else(|| first.picture.clone()),
+            };
+            Ok(Some(MergePreview {
+                first: MergePerson { head: first, sections: first_sections },
+                second: MergePerson { head: second, sections: second_sections },
+                merged: MergedPage { picture, sections: merged_sections },
+            }))
         })
     }
 }

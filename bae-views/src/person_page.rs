@@ -150,6 +150,43 @@ coven::read!(
 "#
 );
 
+// Each album or work that a section of a person's page lists, one row for
+// each: its holder, the section's kind ('albums', 'works', 'members', 'member_of' or 'role'), the
+// role of a role section, where the section comes in the page's order
+// (albums, works, members, member of, then each role, musicians before
+// production before the rest) and the item. An album a person holds a role on through several
+// credits is one item.
+coven::fragment!(
+    PersonSectionItem {
+        item_holder: String,
+        item_kind: String,
+        item_role: Option<String>,
+        item_role_words: Option<String>,
+        item_rank: i64,
+        item_id: String
+    },
+    r#"
+    SELECT link.artist_id AS item_holder, 'albums' AS item_kind, NULL AS item_role,
+           NULL AS item_role_words, 0 AS item_rank, link.album_id AS item_id
+    FROM album_artist_link AS link
+    UNION ALL
+    SELECT listing.artist_id, 'works', NULL, NULL, 1, listing.item_id
+    FROM composer_detail_row AS listing
+    WHERE listing.section = 0 AND listing.place = 0
+    UNION ALL
+    SELECT edge.shown_band, 'members', NULL, NULL, 2, edge.shown_member
+    FROM @bae_records::records::artist_members::ShownMembership AS edge
+    UNION ALL
+    SELECT edge.shown_member, 'member_of', NULL, NULL, 3, edge.shown_band
+    FROM @bae_records::records::artist_members::ShownMembership AS edge
+    UNION ALL
+    SELECT held.holder_id, 'role', held.held_role, held.held_role_words, 4 + held.held_rank,
+           held.held_album
+    FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
+    JOIN album_listing AS listing ON listing.album_id = held.held_album
+"#
+);
+
 // Each section of each person's page, one row for each: its holder, its kind
 // ('albums', 'works', 'members', 'member_of' or 'role'), the role of a role
 // section, how many albums, rows or people it lists and where it comes in the
@@ -165,29 +202,11 @@ coven::fragment!(
         section_rank: i64
     },
     r#"
-    SELECT link.artist_id AS section_holder, 'albums' AS section_kind, NULL AS section_role,
-           NULL AS section_role_words, COUNT(*) AS section_entries, 0 AS section_rank
-    FROM album_artist_link AS link
-    GROUP BY link.artist_id
-    UNION ALL
-    SELECT listing.artist_id, 'works', NULL, NULL, COUNT(*), 1
-    FROM composer_detail_row AS listing
-    WHERE listing.section = 0 AND listing.place = 0
-    GROUP BY listing.artist_id
-    UNION ALL
-    SELECT edge.shown_band, 'members', NULL, NULL, COUNT(DISTINCT edge.shown_member), 2
-    FROM @bae_records::records::artist_members::ShownMembership AS edge
-    GROUP BY edge.shown_band
-    UNION ALL
-    SELECT edge.shown_member, 'member_of', NULL, NULL, COUNT(DISTINCT edge.shown_band), 3
-    FROM @bae_records::records::artist_members::ShownMembership AS edge
-    GROUP BY edge.shown_member
-    UNION ALL
-    SELECT held.holder_id, 'role', held.held_role, held.held_role_words,
-           COUNT(DISTINCT held.held_album), 4 + held.held_rank
-    FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
-    JOIN album_listing AS listing ON listing.album_id = held.held_album
-    GROUP BY held.holder_id, held.held_role, held.held_role_words
+    SELECT item.item_holder AS section_holder, item.item_kind AS section_kind,
+           item.item_role AS section_role, item.item_role_words AS section_role_words,
+           COUNT(DISTINCT item.item_id) AS section_entries, MIN(item.item_rank) AS section_rank
+    FROM @crate::person_page::PersonSectionItem AS item
+    GROUP BY item.item_holder, item.item_kind, item.item_role, item.item_role_words
 "#
 );
 
