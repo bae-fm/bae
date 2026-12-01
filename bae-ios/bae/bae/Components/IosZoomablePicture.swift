@@ -8,7 +8,9 @@ import UIKit
 /// those on screen at the level the zoom needs. The zoom stays until the
 /// person zooms out or the picture leaves (`shown` false). At the fitted
 /// size, a drag down moves the picture and, past a distance, runs
-/// `onDismiss`; a sideways drag is left to the pager.
+/// `onDismiss`, and a sideways drag is left to the pager. A double-tap
+/// zooms to the picture's own pixels about the point tapped, or back to the
+/// fitted size while zoomed, and a tap off the picture runs `onDismiss`.
 struct IosZoomablePicture: UIViewRepresentable {
     /// The picture as core names it for its tiles; nil for one that no
     /// viewer zooms.
@@ -52,6 +54,7 @@ struct IosZoomablePicture: UIViewRepresentable {
     private func update(_ view: IosZoomScrollView, coordinator: Coordinator) {
         coordinator.onFailure = onFailure
         view.onDismiss = onDismiss
+        view.requestLevels = { [weak coordinator] in coordinator?.readLevels() }
         view.picture.accessibilityLabel = label
         if !shown {
             view.zoomOut()
@@ -99,6 +102,10 @@ struct IosZoomablePicture: UIViewRepresentable {
             source?.close()
         }
 
+        func readLevels() {
+            source?.readLevels()
+        }
+
         func viewForZooming(in scrollView: UIScrollView) -> UIView? {
             view?.picture
         }
@@ -134,11 +141,26 @@ struct IosZoomablePicture: UIViewRepresentable {
 final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate {
     let picture: IosZoomedPictureView
     var onDismiss: () -> Void = {}
+    /// Ask core for the picture's levels, which say how far its own pixels
+    /// reach.
+    var requestLevels: () -> Void = {}
     private let aspect: CGSize
     private lazy var dismissDrag = UIPanGestureRecognizer(
         target: self,
         action: #selector(dragged(_:))
     )
+    private lazy var doubleTap: UITapGestureRecognizer = {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
+        tap.numberOfTapsRequired = 2
+        return tap
+    }()
+    private lazy var tapOff = UITapGestureRecognizer(
+        target: self,
+        action: #selector(tappedOff)
+    )
+    /// Where a double-tap zoomed in before the levels arrived, in the
+    /// picture's points; the zoom then moves to the picture's own pixels.
+    private var zoomedAt: CGPoint?
 
     /// How far a drag down moves the picture before letting go closes the
     /// gallery, as the Android gallery's.
@@ -158,6 +180,10 @@ final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate {
         addSubview(picture)
         dismissDrag.delegate = self
         addGestureRecognizer(dismissDrag)
+        doubleTap.delegate = self
+        addGestureRecognizer(doubleTap)
+        tapOff.delegate = self
+        addGestureRecognizer(tapOff)
     }
 
     @available(*, unavailable)
@@ -215,6 +241,69 @@ final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate {
     func levelsArrived(_ tiles: BridgePictureTiles) {
         picture.levelsArrived(tiles)
         maximumZoomScale = picture.maxZoom
+        if let point = zoomedAt {
+            zoomedAt = nil
+            if isZoomed { zoom(about: point) }
+        }
+    }
+
+    // MARK: The double-tap and the tap off the picture
+
+    /// The zoom a double-tap goes to: one picture pixel for each screen
+    /// pixel, or twice the fitted size when that is less than twice, and
+    /// twice the fitted size until the levels say how far the pixels reach.
+    private var doubleTapZoom: CGFloat {
+        guard let grid = picture.grid, let backing = picture.backingScale,
+            picture.bounds.width > 0
+        else { return 2 }
+        let own = CGFloat(grid.tiles.levels[0].width) / (picture.bounds.width * backing)
+        return min(max(2, own), maximumZoomScale)
+    }
+
+    /// Zoom to `doubleTapZoom`, keeping `point` (in the picture's points)
+    /// under the finger.
+    private func zoom(about point: CGPoint) {
+        let scale = doubleTapZoom
+        let size = CGSize(width: bounds.width / scale, height: bounds.height / scale)
+        zoom(
+            to: CGRect(
+                x: point.x - size.width / 2,
+                y: point.y - size.height / 2,
+                width: size.width,
+                height: size.height
+            ),
+            animated: true
+        )
+    }
+
+    @objc
+    private func doubleTapped(_ tap: UITapGestureRecognizer) {
+        guard tap.state == .ended else { return }
+        guard !isZoomed else {
+            setZoomScale(minimumZoomScale, animated: true)
+            return
+        }
+        let point = tap.location(in: picture)
+        if picture.grid == nil {
+            zoomedAt = point
+            requestLevels()
+        }
+        zoom(about: point)
+    }
+
+    @objc
+    private func tappedOff() {
+        onDismiss()
+    }
+
+    func gestureRecognizer(
+        _ recognizer: UIGestureRecognizer,
+        shouldReceive touch: UITouch
+    ) -> Bool {
+        let onPicture = picture.bounds.contains(touch.location(in: picture))
+        if recognizer === tapOff { return !onPicture }
+        if recognizer === doubleTap { return onPicture }
+        return true
     }
 
     /// The tiles on screen at the level the zoom draws, and those a tile
