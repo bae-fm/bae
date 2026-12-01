@@ -91,15 +91,20 @@ pub fn decode_image(data: &[u8]) -> Result<(image::DynamicImage, ContentType), S
     decode(data).map(|decoded| (decoded.image, decoded.content_type))
 }
 
-/// A decoded image, and whether it came from a JPEG whose encoding some
-/// device's decoder may not read.
+/// A decoded image.
 struct Decoded {
     image: image::DynamicImage,
     content_type: ContentType,
-    /// Whether the source is a JPEG in greyscale or RGB, which every device's
-    /// decoder reads, so it can be stored as it is.
+    /// What only a JPEG source has.
+    jpeg: Option<JpegSource>,
+}
+
+/// What a JPEG source has besides its pixels.
+struct JpegSource {
+    /// Whether the JPEG is in greyscale or RGB, which every device's decoder
+    /// reads, so it can be stored as it is.
     storable_as_written: bool,
-    /// The colour profile of a JPEG source that has one.
+    /// Its colour profile, when it has one.
     icc_profile: Option<Vec<u8>>,
 }
 
@@ -114,11 +119,10 @@ fn decode(data: &[u8]) -> Result<Decoded, String> {
     }
 
     if format == image::ImageFormat::Jpeg {
-        return decode_jpeg_scaled(data).map(|(image, storable_as_written, icc_profile)| Decoded {
+        return decode_jpeg_scaled(data).map(|(image, jpeg)| Decoded {
             image,
             content_type,
-            storable_as_written,
-            icc_profile,
+            jpeg: Some(jpeg),
         });
     }
 
@@ -129,13 +133,13 @@ fn decode(data: &[u8]) -> Result<Decoded, String> {
     reader.limits(limits);
 
     let image = reader.decode().map_err(|e| format!("Failed to decode image: {}", e))?;
-    Ok(Decoded { image, content_type, storable_as_written: false, icc_profile: None })
+    Ok(Decoded { image, content_type, jpeg: None })
 }
 
 /// Decode a JPEG with the decoder's scaled decode, which skips the inverse
 /// transform's detail for the scale instead of decoding every pixel and
 /// shrinking afterward. The dimension limit applies to the photo's own size.
-fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, bool, Option<Vec<u8>>), String> {
+fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, JpegSource), String> {
     let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(data));
     decoder.read_info().map_err(|e| format!("Failed to decode image: {}", e))?;
     let info =
@@ -186,7 +190,7 @@ fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, bool, Option<
                 .ok_or_else(bad_buffer)
         }
     }?;
-    Ok((image, storable_as_written, decoder.icc_profile()))
+    Ok((image, JpegSource { storable_as_written, icc_profile: decoder.icc_profile() }))
 }
 
 /// The JPEG bae stores for `data`. A JPEG within 600 pixels on each side that
@@ -195,20 +199,21 @@ fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, bool, Option<
 /// quality. Any other image is decoded, turned upright by its JPEG's
 /// orientation, downscaled to fit within 600 pixels on each side, never
 /// upscaled, and encoded once as a JPEG that keeps the source's colour profile.
-/// A CMYK JPEG is encoded again as RGB, which every device's decoder reads.
+/// A CMYK JPEG is always encoded again, as RGB, which every device's decoder reads.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
-    let Decoded { mut image, content_type, storable_as_written, icc_profile } = decode(data)?;
-    let is_jpeg = content_type == ContentType::Jpeg;
-    if is_jpeg && storable_as_written && longer_side(data)? <= STORED_MAX_EDGE {
-        return crate::jpeg_metadata::without_metadata(data);
-    }
-    if is_jpeg {
+    let Decoded { mut image, jpeg, .. } = decode(data)?;
+    let mut icc_profile = None;
+    if let Some(jpeg) = jpeg {
+        if jpeg.storable_as_written && longer_side(data)? <= STORED_MAX_EDGE {
+            return crate::jpeg_metadata::without_metadata(data);
+        }
         let orientation = crate::jpeg_metadata::orientation(data)?
             .and_then(|value| u8::try_from(value).ok())
             .and_then(image::metadata::Orientation::from_exif);
         if let Some(orientation) = orientation {
             image.apply_orientation(orientation);
         }
+        icc_profile = jpeg.icc_profile;
     }
     let (w, h) = (image.width(), image.height());
 

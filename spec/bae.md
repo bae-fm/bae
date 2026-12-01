@@ -2903,13 +2903,14 @@ Two kinds of file, matching coven's
 - **Covers, artist images and avatars: bae's own.** bae makes them and hands
   the bytes to coven, which keeps them. An artist image and an avatar are each
   a JPEG of at most 600 pixels. A JPEG that fits, in greyscale or RGB, is
-  stored as the source wrote it. Any other picture, a CMYK JPEG included, is
-  decoded, downscaled and encoded once as RGB. A stored JPEG has no EXIF, XMP
-  or comment segments, so a phone photo's GPS position and camera details never
-  reach another device, and it keeps its colour profile. A JPEG stored as it was
-  written keeps the orientation, the one EXIF field it keeps, so it shows the
-  right way up without a re-encode; a re-encoded one is turned upright first. A
-  file that does not decode is refused. A cover is a choice of one picture
+  stored as the source wrote it. Any other picture is decoded, downscaled and
+  encoded once as a JPEG, and a CMYK JPEG becomes RGB. A stored JPEG has no
+  EXIF, XMP or comment segments, so a phone photo's GPS position and camera
+  details never reach another device. A JPEG source keeps its colour profile.
+  A JPEG stored as it was written keeps the orientation, the one EXIF field it
+  keeps, so it shows the right way up without a re-encode; a re-encoded JPEG
+  is turned upright first. A file that does not decode, or whose JPEG headers
+  do not parse, is refused. A cover is a choice of one picture
   and keeps two copies of it, below. bae makes them from an image up to 8,192
   pixels on its longer side, a 48-megapixel camera photo included; a 16-bit
   PNG, which takes twice the memory to decode, up to about 5,800 pixels square.
