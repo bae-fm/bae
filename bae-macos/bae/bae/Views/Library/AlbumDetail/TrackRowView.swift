@@ -140,7 +140,6 @@ struct TrackRowView: View {
         return MacTrackCredits(
             reads: detailsReads,
             trackId: track.id,
-            positionText: track.positionText,
             onOpen: { link in
                 isShowingCredits = false
                 uiStore.navigate(to: link)

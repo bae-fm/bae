@@ -70,7 +70,7 @@ struct AlbumPage: View {
                         first: index == 0,
                         onAddToPlaylist: onAddToPlaylist,
                         onCredits: {
-                            credits = CreditsTrack(id: track.id, position: track.positionText)
+                            credits = CreditsTrack(id: track.id)
                         }
                     )
                 }
@@ -83,7 +83,7 @@ struct AlbumPage: View {
             )
         ) { $0 }
         .sheet(item: $credits) { track in
-            TrackCreditsContainer(trackId: track.id, position: track.position)
+            TrackCreditsContainer(trackId: track.id)
         }
         .fullScreenCover(
             isPresented: Binding(
@@ -96,10 +96,9 @@ struct AlbumPage: View {
     }
 }
 
-/// A track whose Credits sheet shows: its id and its number on the page.
+/// A track whose Credits sheet shows: its id.
 private struct CreditsTrack: Identifiable {
     let id: String
-    let position: String
 }
 
 /// Where a release only another device holds is: a sheet titled "Not on

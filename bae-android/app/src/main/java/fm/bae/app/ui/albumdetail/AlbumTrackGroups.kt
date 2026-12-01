@@ -60,7 +60,7 @@ internal fun LazyListScope.albumTrackGroups(
                         onAddToQueue = { callbacks.onAddTrackToQueue(track.id) },
                         onAddToPlaylist = callbacks.onAddTrackToPlaylist?.let { add -> { add(track.id) } },
                         onShowCredits = {
-                            callbacks.onShowTrackCredits(TrackCreditsTarget(track.id, track.title, track.positionText))
+                            callbacks.onShowTrackCredits(TrackCreditsTarget(track.id, track.title))
                         },
                     ),
                 positionColumnWidth = positionColumnWidth,

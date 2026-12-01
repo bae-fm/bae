@@ -26,11 +26,10 @@ import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.retryAction
 import uniffi.bae_bridge.BridgeTrackCredits
 
-/** The track whose Credits sheet is open: its id, its title and its number, which head the sheet. */
+/** The track whose Credits sheet is open: its id and its title, which head the sheet. */
 internal data class TrackCreditsTarget(
     val trackId: String,
     val title: String,
-    val position: String,
 )
 
 /**
@@ -52,9 +51,10 @@ internal fun TrackCreditsSheet(
     val context = LocalContext.current
     val failure = (query as? LiveQueryState.Failed)?.error?.let(context::displayError)
     val credits = (query as? LiveQueryState.Answered)?.value
+    val number = credits?.let { stringResource(R.string.track_one, it.positionText) }
     AndroidSheet(
         onDismiss = onDismiss,
-        heading = AndroidSheetHeading(target.title, stringResource(R.string.track_one, target.position)),
+        heading = AndroidSheetHeading(target.title, number),
     ) {
         when {
             credits != null -> {

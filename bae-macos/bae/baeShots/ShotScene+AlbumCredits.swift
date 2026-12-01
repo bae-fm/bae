@@ -107,7 +107,6 @@ extension ShotScene {
                 MacTrackCredits(
                     reads: reads,
                     trackId: credits.trackId,
-                    positionText: "4",
                     onOpen: { _ in },
                     onOpenWork: { _ in },
                     onClose: {}

@@ -13,7 +13,6 @@ struct MacTrackCredits: View {
 
     let reads: AlbumDetailsReads
     let trackId: String
-    let positionText: String
     /// Open the page of a name, a work or the like, which also closes the
     /// popover.
     let onOpen: (BridgePersonLink) -> Void
@@ -48,7 +47,7 @@ struct MacTrackCredits: View {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
                 Text(verbatim: credits.title)
                     .themeText(.heading)
-                Text("Track \(positionText)")
+                Text("Track \(credits.positionText)")
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)
             }
