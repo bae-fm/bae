@@ -138,6 +138,12 @@ pub(super) fn rename_artist_on(
     name_artist_on(conn, &held.id, name, sort_name)
 }
 
+/// The one of two artists that survives their merge: the one with the smaller
+/// id.
+pub fn merge_survivor<'a>(this: &'a str, other: &'a str) -> &'a str {
+    this.min(other)
+}
+
 /// Merge the artists `this` and `other` into the one with the smaller id,
 /// which takes the catalog ids it lacks, and give its id. The survivor keeps
 /// its own name and sort name. Every merge points at the smaller id, so every
@@ -147,7 +153,8 @@ pub(super) fn merge_pair_on(
     this: &str,
     other: &str,
 ) -> Result<String, DbError> {
-    let (survivor, absorbed) = if this < other { (this, other) } else { (other, this) };
+    let survivor = merge_survivor(this, other);
+    let absorbed = if survivor == this { other } else { this };
     let ids =
         bae_store::statement_row(conn, &CatalogIdsOfArtistParams { artist: absorbed.to_owned() })?;
     super::identity_merges::merge_artist_on(

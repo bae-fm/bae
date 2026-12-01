@@ -150,7 +150,8 @@ impl LibraryViews {
             let second_sections = sections_of(Some(&second.artist.id))?;
             let merged_sections = sections_of(None)?;
             // The smaller id survives, and keeps its main picture.
-            let survivor_first = first.artist.id < second.artist.id;
+            let survivor_first =
+                bae_records::merge_survivor(&first.artist.id, &second.artist.id) == first.artist.id;
             let picture = match survivor_first {
                 true => first.picture.clone().or_else(|| second.picture.clone()),
                 false => second.picture.clone().or_else(|| first.picture.clone()),

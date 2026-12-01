@@ -117,7 +117,7 @@ pub struct BridgePersonEditText {
 }
 
 impl BridgePersonEditText {
-    pub(crate) fn from_core(text: bae_views::person_editor::PersonEditText) -> Self {
+    pub(crate) fn from_core(text: bae_records::PersonText) -> Self {
         Self {
             language: text.language,
             bio: text.bio.map(BridgePersonBio::from_core),

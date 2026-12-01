@@ -1,11 +1,15 @@
 //! The text a person's editor shows: one library language at a time.
 
-use crate::person_editor::{PersonEditText, PersonEditTextRequest};
+use crate::person_editor::PersonEditTextRequest;
 use crate::person_page_tests::{seeded, OTHER, PERSON};
 use crate::*;
 use bae_records::test_fixtures::test_records;
 
-async fn text_for(db: &Store, artist: &str, language: Option<&str>) -> Option<PersonEditText> {
+async fn text_for(
+    db: &Store,
+    artist: &str,
+    language: Option<&str>,
+) -> Option<bae_records::PersonText> {
     let request = PersonEditTextRequest {
         artist_id: artist.to_string(),
         language: language.map(str::to_string),

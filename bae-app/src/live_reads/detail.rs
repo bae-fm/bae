@@ -108,10 +108,8 @@ pub fn subscribe_person_head(
 pub fn subscribe_person_edit_text(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<
-    bae_views::person_editor::PersonEditText,
-    bae_views::person_editor::PersonEditTextRequest,
-> {
+) -> bae_library::LiveDetail<bae_records::PersonText, bae_views::person_editor::PersonEditTextRequest>
+{
     detail_read(library, library_views.subscribe_person_edit_text(None), |text| text)
 }
 

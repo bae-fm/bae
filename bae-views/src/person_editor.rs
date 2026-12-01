@@ -11,17 +11,6 @@ pub struct PersonEditTextRequest {
     pub language: Option<String>,
 }
 
-/// The bio and links the editor's fields show, in one library language.
-#[derive(Debug, Clone, PartialEq)]
-pub struct PersonEditText {
-    /// The library language the fields show: the one asked for while the
-    /// library keeps it, else the library's first.
-    pub language: String,
-    pub bio: Option<bae_records::PersonBio>,
-    /// The links in the order the person gave them, each with its site.
-    pub links: Vec<bae_types::person_link::PersonLink>,
-}
-
 // The text the artist `artist` shows as keeps in the library language
 // `selected`, else in the library's first language; the language is a row
 // even when the person keeps nothing in it, and no row for an artist the
@@ -56,7 +45,7 @@ impl LibraryViews {
         initial: Option<PersonEditTextRequest>,
     ) -> coven::ReconfigurableLiveQuery<
         Option<PersonEditTextRequest>,
-        Option<PersonEditText>,
+        Option<bae_records::PersonText>,
         bae_store::DbError,
     > {
         self.store
@@ -73,10 +62,9 @@ impl LibraryViews {
                     .flatten();
                 row.map(|row| {
                     let language = row.language.into_tag();
-                    let text = row.shown.map(|shown| shown.into_text()).transpose()?;
-                    Ok(match text {
-                        Some(text) => PersonEditText { language, bio: text.bio, links: text.links },
-                        None => PersonEditText { language, bio: None, links: Vec::new() },
+                    Ok(match row.shown {
+                        Some(shown) => shown.into_text()?,
+                        None => bae_records::PersonText { language, bio: None, links: Vec::new() },
                     })
                 })
                 .transpose()
