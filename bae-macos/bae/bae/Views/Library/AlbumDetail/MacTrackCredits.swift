@@ -50,19 +50,21 @@ struct MacTrackCredits: View {
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)
             }
-            worksSection(credits)
-            MacCreditsSection(
-                title: "Musicians",
-                credits: credits.musicians,
-                narrow: true,
-                onOpen: onOpen
-            )
-            MacCreditsSection(
-                title: "Production",
-                credits: credits.production,
-                narrow: true,
-                onOpen: onOpen
-            )
+            VStack(alignment: .leading, spacing: ThemeSpace.edge) {
+                worksSection(credits)
+                MacCreditsSection(
+                    title: "Musicians",
+                    credits: credits.musicians,
+                    narrow: true,
+                    onOpen: onOpen
+                )
+                MacCreditsSection(
+                    title: "Production",
+                    credits: credits.production,
+                    narrow: true,
+                    onOpen: onOpen
+                )
+            }
         }
         .padding(ThemeSpace.group)
     }

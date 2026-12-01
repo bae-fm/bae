@@ -53,13 +53,12 @@ struct MacReleaseDetails: View {
     private func content(_ details: BridgeReleaseDetails) -> some View {
         ScrollView {
             // The facts take 1 part of the width and the credits 1.4.
-            HStack(alignment: .top, spacing: ThemeSpace.page) {
+            WeightedColumns(weights: [1, 1.4], spacing: ThemeSpace.page) {
                 VStack(alignment: .leading, spacing: ThemeSpace.section) {
                     factsSection(details)
                     catalogsSection(details)
                     filesSection(details)
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: ThemeSpace.section) {
                     MacCreditsSection(
                         title: "Musicians",
@@ -78,8 +77,6 @@ struct MacReleaseDetails: View {
                         onOpen: open
                     )
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .layoutPriority(1.4)
             }
             .padding(ThemeSpace.section)
         }
@@ -91,7 +88,9 @@ struct MacReleaseDetails: View {
         if !facts.isEmpty {
             MacCreditSection(title: "Release") {
                 ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                    MacFactRow(label: fact.label) {
+                    MacCreditRow(secondary: .name) {
+                        Text(fact.label)
+                    } role: {
                         Text(verbatim: fact.value)
                     }
                 }
