@@ -43,12 +43,11 @@ final class BoardArtwork {
         return try requireURL(name, extension: "jpg")
     }
 
-    /// The picture of the set that the boards draw for a person, as the set has no pictures named for people.
+    /// The picture of the set that the boards draw for a person.
     static func personData(named name: String) throws -> Data {
-        let pictures = [
-            "Ana": "Ines Hart", "Ben": "Oren Lusk", "Mara": "Mara Quill",
-        ]
-        return try data(named: pictures[name] ?? name)
+        try data(
+            named: BoardScan.personPicture(named: name, in: titles.get())
+        )
     }
 
     /// The picture of the set that a scan or a catalog image named `name` of

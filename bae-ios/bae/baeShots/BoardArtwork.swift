@@ -34,14 +34,11 @@ enum BoardArtwork {
                 }
             },
             fetchAvatarBytes: { person in
-                try data(named: personPicture(named: person))
+                try data(
+                    named: BoardScan.personPicture(named: person, in: titles())
+                )
             }
         )
-    }
-
-    /// The picture of the set that the boards draw for a person, as the set has no pictures named for people.
-    static func personPicture(named name: String) -> String {
-        ["Ana": "Ines Hart", "Ben": "Oren Lusk", "Mara": "Mara Quill"][name] ?? name
     }
 
     /// The picture of the set that a scan or a catalog image named `name` of
