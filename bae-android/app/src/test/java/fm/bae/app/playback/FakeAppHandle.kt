@@ -104,6 +104,7 @@ import uniffi.bae_bridge.QueueSubscription
 import uniffi.bae_bridge.RatingSystemsSubscription
 import uniffi.bae_bridge.ReleaseDetailSubscription
 import uniffi.bae_bridge.ReleaseDetailsSubscription
+import uniffi.bae_bridge.ReleaseGallerySubscription
 import uniffi.bae_bridge.SaveChoiceSubscription
 import uniffi.bae_bridge.SavePresetSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
@@ -314,6 +315,8 @@ internal open class FakeAppHandle(
     ): List<String> = unfaked("storageIds")
 
     override fun subscribeStorageQueues(): StorageQueuesSubscription = unfaked("subscribeStorageQueues")
+
+    override fun subscribeReleaseGallery(): ReleaseGallerySubscription = unfaked("subscribeReleaseGallery")
 
     override fun subscribeAlbumDetail(): AlbumDetailSubscription =
         FakeAlbumDetailSubscription(FakeDetailRead { albumDetails[it.albumId] }).also(albumDetailSubscriptions::add)
