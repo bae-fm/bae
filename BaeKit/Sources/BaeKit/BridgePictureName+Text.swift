@@ -1,4 +1,7 @@
 import Foundation
+import os.log
+
+private let logger = Logger.bae("BridgePictureName")
 
 extension BridgePictureName {
     /// What the gallery calls the picture: the cover in the app's language, a
@@ -16,12 +19,18 @@ extension BridgePictureName {
                 bridgeCoverImageTypeKey(imageType: pictureType)
             )
         case .catalog(let label):
-            guard let sourceName = kind.catalogName else {
-                preconditionFailure(
-                    "a catalog's picture is in a group of another source"
+            // Core puts a catalog's picture in its catalog's group. A group
+            // of another source is a core bug that costs only the name's
+            // source, so the log says it and the group's title stands in.
+            if kind.catalogName == nil {
+                logger.fault(
+                    "A catalog's picture is in the group \(kind.title)"
                 )
             }
-            return catalogPictureText(sourceName: sourceName, label: label)
+            return catalogPictureText(
+                sourceName: kind.catalogName ?? kind.title,
+                label: label
+            )
         }
     }
 }
