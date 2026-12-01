@@ -28,6 +28,7 @@ import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
+import uniffi.bae_bridge.BridgePersonSection
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSource
@@ -243,11 +244,14 @@ private fun section(
     rows: List<PersonRow?>,
     count: Int = rows.size,
 ) = PersonSectionShown(
-    kind = kind,
+    section =
+        BridgePersonSection(
+            kind = kind,
+            count = count.toULong(),
+            shown = minOf(rows.size, SHOWN_ROWS).toULong(),
+            showsSeeAll = count > SHOWN_ROWS,
+        ),
     title = title,
-    count = count,
-    listed = minOf(rows.size, SHOWN_ROWS),
-    showsSeeAll = count > SHOWN_ROWS,
     failure = null,
     rowAt = { rows.getOrNull(it) },
 )
