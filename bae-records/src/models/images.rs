@@ -148,6 +148,15 @@ impl CoverCopy {
         }
     }
 
+    /// The most bytes the copy may take: coven refuses a write naming a larger
+    /// file.
+    pub fn limit(self) -> u64 {
+        match self {
+            Self::Browse => crate::synced::COVER_BROWSE_LIMIT,
+            Self::Large => crate::synced::COVER_LARGE_LIMIT,
+        }
+    }
+
     /// The smaller copy that holds a slot `pixels` wide on its longer side,
     /// or the large copy for a slot above the browse copy.
     pub fn covering(pixels: u32) -> Self {

@@ -405,3 +405,50 @@ async fn import_gif_and_webp_covers_stores_first_image_as_jpeg() {
         assert_cover_row_describes_stored_bytes(&f, &release_id).await;
     }
 }
+
+#[tokio::test]
+async fn import_a_folder_jpeg_cover_that_fits_stores_it_as_written() {
+    let release = discogs_release("Fitting Cover Album", &["Track"]);
+    let f = ImportFixture::new().await;
+    let release_id_key = f.fakes.seed_discogs_test_release(release);
+
+    let album_dir = f.temp.path().join("album");
+    f.temp.create_folder(&album_dir);
+    generate_album_files(&f.temp, &album_dir, &["01 Track.flac"]);
+    let picture = image::RgbImage::from_fn(500, 300, |x, y| {
+        image::Rgb([(x % 251) as u8, (y % 241) as u8, 90])
+    });
+    let mut source = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgb8(picture)
+        .write_to(&mut source, image::ImageFormat::Jpeg)
+        .unwrap();
+    let source = source.into_inner();
+    f.temp.write(album_dir.join("cover.jpg"), &source);
+    let import_id = f.ids.new_id().to_string();
+    f.handle
+        .send_command(ImportCommand {
+            selected_cover: Some(CoverSelection::Local("cover.jpg".to_string())),
+            ..bae_import::test_imports::folder_import(
+                &import_id,
+                album_dir,
+                bae_import::test_imports::discogs_release(release_id_key),
+            )
+        })
+        .await
+        .unwrap();
+    let mut progress_rx = f.handle.subscribe_import(import_id);
+    let (release_id, _) =
+        bae_import::test_imports::wait_for_import_complete(&mut progress_rx).await;
+
+    for copy in [bae_records::CoverCopy::Browse, bae_records::CoverCopy::Large] {
+        let stored = f
+            .library
+            .manager()
+            .read_cover_copy(&release_id, copy)
+            .await
+            .unwrap()
+            .expect("cover file should be readable");
+        assert_eq!(stored, source, "{copy:?}");
+    }
+    assert_cover_row_describes_stored_bytes(&f, &release_id).await;
+}
