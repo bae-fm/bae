@@ -354,21 +354,16 @@ async fn two_imports_of_the_same_files_asked_before_either_runs_make_one_release
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn import_worker_refuses_a_prepared_but_invalid_metadata_draft() {
-    // The scan could not read the folder's tags, so its draft is blank.
+async fn an_import_of_a_candidate_whose_file_tags_were_not_read_is_refused() {
+    // The scan could not read the folder's tags, so it stored no reading.
     let StoredCandidate { handle, key, tmp: _tmp, .. } = unread_stored_candidate().await;
 
-    let mut events = handle.every_event();
-    let import_id = handle
-        .start_import(&key)
-        .await
-        .expect("the complete candidate enters source validation")
-        .expect_queued();
-    let error = await_import_outcome(&mut events, &import_id)
-        .await
-        .expect_err("the invalid draft cannot import");
+    let refused = handle.start_import(&key).await.expect_err("an unread candidate cannot import");
 
-    assert!(error.contains("Album title is required"), "unexpected worker error: {error}");
+    assert!(
+        matches!(&refused, crate::ImportError::FileTags { detail } if detail.contains("have not been read")),
+        "unexpected refusal: {refused:?}"
+    );
     shut_down(handle).await;
 }
 
