@@ -64,12 +64,17 @@ private struct ComposerPageRows: View {
     private var rowHeight: CGFloat?
 
     var body: some View {
-        ForEach(0..<rows.positionCount, id: \.self) { position in
-            row(rows.row(at: position))
-                .measuresRow(into: $rowHeight)
-                .task(id: RowLoadID(epoch: rows.loadEpoch, index: position)) {
-                    await rows.holdPage(containing: position)
-                }
+        // The stack lays the rows out one under another. A modifier on the
+        // bare ForEach wraps all its rows in one view, which draws them on
+        // top of each other and lets VoiceOver order them by one frame.
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<rows.positionCount, id: \.self) { position in
+                row(rows.row(at: position))
+                    .measuresRow(into: $rowHeight)
+                    .task(id: RowLoadID(epoch: rows.loadEpoch, index: position)) {
+                        await rows.holdPage(containing: position)
+                    }
+            }
         }
         .fitsWindow(of: rows, rowHeight: rowHeight)
     }
