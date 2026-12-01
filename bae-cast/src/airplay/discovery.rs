@@ -180,6 +180,10 @@ impl Browse for AirPlayBrowse {
         Some(Self { browser, readers })
     }
 
+    fn has_ended(&self) -> bool {
+        self.browser.has_ended()
+    }
+
     fn stop(self) {
         self.browser.stop("airplay discovery");
         for reader in self.readers {

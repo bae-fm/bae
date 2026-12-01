@@ -56,6 +56,13 @@ pub(crate) trait Browse: Sized {
     /// what it read reports it through `diagnostics`, skips it, and reads on.
     fn start(devices: &PublishedDevices, diagnostics: &Diagnostics) -> Option<Self>;
 
+    /// Whether the browse has ended by itself, such as when the system's
+    /// Bonjour service dropped its connection. It still holds what it took
+    /// until it is stopped, and reads nothing more.
+    fn has_ended(&self) -> bool {
+        false
+    }
+
     /// Stop reading and release everything the browse holds. The published list
     /// is left alone, so the last devices found stay on screen.
     fn stop(self);
@@ -88,10 +95,15 @@ impl<B: Browse> ProtocolDiscovery<B> {
     }
 
     /// Begin browsing. Idempotent: a second call while already browsing is a
-    /// no-op, and a transport that cannot start stays stopped. A test build
+    /// no-op, unless the browse has ended by itself, and a transport that cannot start stays stopped. A test build
     /// panics here, the one place every protocol's browse of the real network
     /// starts from: tests list receivers through `RendererDiscovery::reported`.
     pub(crate) fn start(&mut self, diagnostics: &Diagnostics) {
+        // A browse that ended by itself reads nothing, so starting again
+        // replaces it.
+        if self.running.as_ref().is_some_and(B::has_ended) {
+            self.stop();
+        }
         if self.running.is_some() {
             return;
         }

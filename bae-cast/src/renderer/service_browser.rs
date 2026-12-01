@@ -69,6 +69,11 @@ mod mdns {
             Some((Self { daemon }, sources))
         }
 
+        /// bae's own browse ends only when it is stopped.
+        pub(crate) fn has_ended(&self) -> bool {
+            false
+        }
+
         /// Shutting the daemon down closes each event channel, so each source
         /// ends.
         pub(crate) fn stop(self, label: &str) {

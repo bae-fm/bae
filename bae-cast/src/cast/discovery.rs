@@ -63,6 +63,10 @@ impl Browse for CastBrowse {
         Some(Self { browser, reader })
     }
 
+    fn has_ended(&self) -> bool {
+        self.browser.has_ended()
+    }
+
     fn stop(self) {
         // Stopping the browse ends the changes, so the reader thread's loop
         // ends and it can be joined.

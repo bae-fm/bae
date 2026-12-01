@@ -12,7 +12,8 @@ use std::collections::HashMap;
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::os::fd::RawFd;
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc};
 
 use bae_diagnostics::{Diagnostics, ReportedThread};
 use tracing::{debug, warn};
@@ -155,6 +156,8 @@ struct Driver {
     senders: HashMap<RendererServiceType, mpsc::Sender<ServiceChange>>,
     pending: Vec<Work>,
     lookups: HashMap<ServiceKey, Lookups>,
+    /// Set when the driver is dropped, which ends the browse thread's work.
+    ended: Arc<AtomicBool>,
 }
 
 impl Driver {
@@ -170,12 +173,18 @@ impl Driver {
 
 impl Drop for Driver {
     fn drop(&mut self) {
+        // A thread that panicked leaves nothing to confirm the services it
+        // reported, so each is told to go away.
+        if std::thread::panicking() {
+            end_browse(self);
+        }
         // The lookups and browses are sub-refs of the connection, so they go
         // first. Closing the connection ends everything it ran.
         self.lookups.clear();
         self.browses.clear();
         // SAFETY: `connection` is open and nothing uses it after this.
         unsafe { DNSServiceRefDeallocate(self.connection) };
+        self.ended.store(true, Ordering::Release);
     }
 }
 
@@ -196,6 +205,10 @@ impl Drop for DriverHandle {
 /// A live browse over the system's Bonjour service: the connection's thread,
 /// and the pipe that wakes it to stop.
 pub(crate) struct BonjourBrowse {
+    ended: Arc<AtomicBool>,
+    /// Both ends of the pipe stay open until the browse is stopped, so waking a
+    /// thread that has already ended writes to an open pipe.
+    stop_read: RawFd,
     stop_write: RawFd,
     thread: Option<ReportedThread>,
 }
@@ -232,6 +245,7 @@ impl BonjourBrowse {
         let [stop_read, stop_write] = pipe_fds;
 
         // From here the driver closes the connection when it drops.
+        let ended = Arc::new(AtomicBool::new(false));
         let driver = Box::into_raw(Box::new(Driver {
             connection,
             browses: Vec::new(),
@@ -239,6 +253,7 @@ impl BonjourBrowse {
             senders: HashMap::new(),
             pending: Vec::new(),
             lookups: HashMap::new(),
+            ended: ended.clone(),
         }));
         let handle = DriverHandle(driver);
         let mut sources: Vec<(RendererServiceType, ChangeSource)> = Vec::new();
@@ -288,7 +303,9 @@ impl BonjourBrowse {
             |_| {},
         );
         match spawned {
-            Ok(thread) => Some((Self { stop_write, thread: Some(thread) }, sources)),
+            Ok(thread) => {
+                Some((Self { ended, stop_read, stop_write, thread: Some(thread) }, sources))
+            }
             Err(e) => {
                 warn!("{label}: failed to start the Bonjour browse thread: {e}");
                 // The closure, and the driver handle in it, dropped unrun.
@@ -296,6 +313,12 @@ impl BonjourBrowse {
                 None
             }
         }
+    }
+
+    /// Whether the browse thread has ended by itself, because the connection to
+    /// Bonjour failed or the thread panicked.
+    pub(crate) fn has_ended(&self) -> bool {
+        self.ended.load(Ordering::Acquire)
     }
 
     /// Wake the thread to stop, and wait for it. Its connection closes, and
@@ -320,13 +343,12 @@ impl BonjourBrowse {
         if let Some(thread) = self.thread.take() {
             thread.join();
         }
-        // SAFETY: the thread, which closed the read end, has ended.
-        unsafe { libc::close(self.stop_write) };
+        close_pipe(self.stop_read, self.stop_write);
     }
 }
 
-/// Read answers until woken to stop. The driver, and with it the connection,
-/// closes when the handle drops.
+/// Read answers until woken to stop through `stop_read`. The driver, and with
+/// it the connection, closes when the handle drops.
 fn run(handle: DriverHandle, stop_read: RawFd) {
     // SAFETY: the driver is open until `handle` drops.
     let (connection, connection_fd) = unsafe {
@@ -367,8 +389,6 @@ fn run(handle: DriverHandle, stop_read: RawFd) {
             carry_out_pending(unsafe { &mut *handle.0 });
         }
     }
-    // SAFETY: this thread is the pipe's only reader.
-    unsafe { libc::close(stop_read) };
 }
 
 /// The browse ends because Bonjour failed, with nothing left to confirm the
