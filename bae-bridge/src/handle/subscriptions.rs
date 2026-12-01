@@ -27,7 +27,9 @@ impl AppHandle {
             BridgeList::Composers { sort } => {
                 services.composer_list(BridgeList::composer_sort(sort))
             }
-            BridgeList::ComposerPage { artist_id } => services.composer_page_list(artist_id),
+            BridgeList::ComposerPage { artist_id } => {
+                services.composer_page_list(artist_id, bae_views::composer_detail::PageParts::Whole)
+            }
             BridgeList::PersonSection { artist_id, section } => {
                 services.person_section_list(artist_id, section.into_core()?)
             }
@@ -113,9 +115,10 @@ impl AppHandle {
         let live = match list {
             BridgePagedList::AlbumGrid { .. } => services.subscribe_album_count(false),
             BridgePagedList::Composers { .. } => services.subscribe_composer_count(),
-            BridgePagedList::ComposerPage { artist_id } => {
-                services.subscribe_composer_page_count(&artist_id)
-            }
+            BridgePagedList::ComposerPage { artist_id } => services.subscribe_composer_page_count(
+                &artist_id,
+                bae_views::composer_detail::PageParts::Whole,
+            ),
             BridgePagedList::AlbumTracks { album_id } => {
                 services.subscribe_album_track_count(&album_id)
             }
@@ -142,9 +145,10 @@ impl AppHandle {
             }
             BridgeList::Artists { .. } => self.services.subscribe_artist_count(),
             BridgeList::Composers { .. } => self.services.subscribe_composer_count(),
-            BridgeList::ComposerPage { artist_id } => {
-                self.services.subscribe_composer_page_count(&artist_id)
-            }
+            BridgeList::ComposerPage { artist_id } => self.services.subscribe_composer_page_count(
+                &artist_id,
+                bae_views::composer_detail::PageParts::Whole,
+            ),
             BridgeList::PersonSection { artist_id, section } => {
                 self.services.subscribe_person_section_count(&artist_id, &section.into_core()?)
             }

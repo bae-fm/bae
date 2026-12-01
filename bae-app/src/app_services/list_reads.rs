@@ -63,15 +63,25 @@ impl AppServices {
     }
 
     /// The reads of `artist_id`'s composer page.
-    pub fn composer_page_list(&self, artist_id: String) -> ListReads {
+    pub fn composer_page_list(
+        &self,
+        artist_id: String,
+        parts: bae_views::composer_detail::PageParts,
+    ) -> ListReads {
         let (window_id, position_id) = (artist_id.clone(), artist_id.clone());
         list_reads(
             self,
-            move |services, window| services.subscribe_composer_page_window(&window_id, window),
-            move |services, key| services.subscribe_composer_page_position(&position_id, key),
+            move |services, window| {
+                services.subscribe_composer_page_window(&window_id, parts, window)
+            },
+            move |services, key| {
+                services.subscribe_composer_page_position(&position_id, parts, key)
+            },
             move |services, position| {
                 let artist_id = artist_id.clone();
-                async move { services.inner.views.composer_detail_key_at(&artist_id, position).await }
+                async move {
+                    services.inner.views.composer_detail_key_at(&artist_id, parts, position).await
+                }
             },
         )
     }
@@ -85,15 +95,9 @@ impl AppServices {
         let (window_id, position_id) = (artist_id.clone(), artist_id.clone());
         let (window_kind, position_kind) = (kind.clone(), kind.clone());
         match kind {
-            bae_views::person_page::PersonSectionKind::Works => list_reads(
-                self,
-                move |services, window| services.subscribe_person_work_window(&window_id, window),
-                move |services, key| services.subscribe_person_work_position(&position_id, key),
-                move |services, position| {
-                    let artist_id = artist_id.clone();
-                    async move { services.inner.views.person_work_key_at(&artist_id, position).await }
-                },
-            ),
+            bae_views::person_page::PersonSectionKind::Works => {
+                self.composer_page_list(artist_id, bae_views::composer_detail::PageParts::WorksOnly)
+            }
             _ => list_reads(
                 self,
                 move |services, window| {
@@ -405,11 +409,12 @@ impl AppServices {
     pub fn subscribe_composer_page_window(
         &self,
         artist_id: &str,
+        parts: bae_views::composer_detail::PageParts,
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
             &self.inner.manager,
-            self.inner.views.subscribe_composer_detail_window(artist_id, window),
+            self.inner.views.subscribe_composer_detail_window(artist_id, parts, window),
             bae_views::composer_detail::resolve_composer_detail_window,
         )
     }
@@ -418,8 +423,12 @@ impl AppServices {
     pub fn subscribe_composer_page_count(
         &self,
         artist_id: &str,
+        parts: bae_views::composer_detail::PageParts,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        list_rows(&self.inner.manager, self.inner.views.subscribe_composer_detail_count(artist_id))
+        list_rows(
+            &self.inner.manager,
+            self.inner.views.subscribe_composer_detail_count(artist_id, parts),
+        )
     }
 
     /// How many rows of `artist_id`'s composer page come before the row at
@@ -427,11 +436,12 @@ impl AppServices {
     pub fn subscribe_composer_page_position(
         &self,
         artist_id: &str,
+        parts: bae_views::composer_detail::PageParts,
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(
             &self.inner.manager,
-            self.inner.views.subscribe_composer_detail_position(artist_id, key),
+            self.inner.views.subscribe_composer_detail_position(artist_id, parts, key),
         )
     }
 
@@ -449,19 +459,6 @@ impl AppServices {
         )
     }
 
-    /// One window of the *Works* section of the person `artist_id`'s page.
-    pub fn subscribe_person_work_window(
-        &self,
-        artist_id: &str,
-        window: bae_store::ListWindow,
-    ) -> bae_views::LiveListWindow {
-        list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_person_work_window(artist_id, window),
-            bae_views::person_page::resolve_person_work_window,
-        )
-    }
-
     /// How many albums come before the row at `key` in a section of the
     /// person `artist_id`'s page.
     pub fn subscribe_person_album_position(
@@ -476,19 +473,6 @@ impl AppServices {
         )
     }
 
-    /// How many rows come before the row at `key` in the *Works* section of
-    /// the person `artist_id`'s page.
-    pub fn subscribe_person_work_position(
-        &self,
-        artist_id: &str,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_views::LiveListPosition {
-        list_position(
-            &self.inner.manager,
-            self.inner.views.subscribe_person_work_position(artist_id, key),
-        )
-    }
-
     /// How many rows a section of the person `artist_id`'s page lists.
     pub fn subscribe_person_section_count(
         &self,
@@ -496,9 +480,9 @@ impl AppServices {
         kind: &bae_views::person_page::PersonSectionKind,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         match kind {
-            bae_views::person_page::PersonSectionKind::Works => list_rows(
-                &self.inner.manager,
-                self.inner.views.subscribe_person_work_count(artist_id),
+            bae_views::person_page::PersonSectionKind::Works => self.subscribe_composer_page_count(
+                artist_id,
+                bae_views::composer_detail::PageParts::WorksOnly,
             ),
             _ => list_rows(
                 &self.inner.manager,

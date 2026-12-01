@@ -38,29 +38,32 @@ pub struct BridgePersonRoleKey {
     pub role_words: Option<String>,
 }
 
-/// Which section of a person's page a screen opens the rows of.
+/// Which section of a person's page, as a screen names it to read the
+/// section's rows: the section as `BridgePersonSection` gave it.
 #[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgePersonSectionRequest {
+pub enum BridgePersonSectionKind {
     /// The albums the person made.
     Albums,
     /// The works the person wrote, each with its parts beneath.
     Works,
-    /// The albums the person holds a role on.
-    Role { role: BridgePersonRoleKey },
+    /// The albums the person holds a role on, headed by the role.
+    Role { heading: crate::types::BridgeCreditRole, role: BridgePersonRoleKey },
 }
 
-impl BridgePersonSectionRequest {
+impl BridgePersonSectionKind {
     pub(crate) fn from_core(kind: bae_views::person_page::PersonSectionKind) -> Self {
         match kind {
             bae_views::person_page::PersonSectionKind::Albums => Self::Albums,
             bae_views::person_page::PersonSectionKind::Works => Self::Works,
             bae_views::person_page::PersonSectionKind::Role(role) => {
-                let columns = CreditedAs { role, qualifiers: Vec::new() }.columns();
+                let credited = CreditedAs { role, qualifiers: Vec::new() };
+                let columns = credited.columns();
                 Self::Role {
                     role: BridgePersonRoleKey {
                         role: columns.role.to_string(),
                         role_words: columns.role_words,
                     },
+                    heading: crate::types::BridgeCreditRole::from_core(credited),
                 }
             }
         }
@@ -73,7 +76,7 @@ impl BridgePersonSectionRequest {
         Ok(match self {
             Self::Albums => bae_views::person_page::PersonSectionKind::Albums,
             Self::Works => bae_views::person_page::PersonSectionKind::Works,
-            Self::Role { role } => bae_views::person_page::PersonSectionKind::Role(
+            Self::Role { role, heading: _ } => bae_views::person_page::PersonSectionKind::Role(
                 CreditedAs::from_columns(&role.role, role.role_words, "[]")
                     .map_err(crate::types::BridgeError::config)?
                     .role,
@@ -82,23 +85,10 @@ impl BridgePersonSectionRequest {
     }
 }
 
-/// What a section's heading says.
-#[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgePersonSectionKind {
-    Albums,
-    Works,
-    /// The albums the person holds a role on, headed by the role.
-    Role {
-        heading: crate::types::BridgeCreditRole,
-    },
-}
-
 /// A section a page has, with how many tiles or rows it lists.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonSection {
     pub kind: BridgePersonSectionKind,
-    /// What the screen hands back to read the section's rows.
-    pub request: BridgePersonSectionRequest,
     pub count: u64,
 }
 
@@ -114,23 +104,7 @@ impl BridgePersonSections {
             sections: sections
                 .into_iter()
                 .map(|section| BridgePersonSection {
-                    kind: match &section.kind {
-                        bae_views::person_page::PersonSectionKind::Albums => {
-                            BridgePersonSectionKind::Albums
-                        }
-                        bae_views::person_page::PersonSectionKind::Works => {
-                            BridgePersonSectionKind::Works
-                        }
-                        bae_views::person_page::PersonSectionKind::Role(role) => {
-                            BridgePersonSectionKind::Role {
-                                heading: crate::types::BridgeCreditRole::from_core(CreditedAs {
-                                    role: role.clone(),
-                                    qualifiers: Vec::new(),
-                                }),
-                            }
-                        }
-                    },
-                    request: BridgePersonSectionRequest::from_core(section.kind),
+                    kind: BridgePersonSectionKind::from_core(section.kind),
                     count: section.count,
                 })
                 .collect(),

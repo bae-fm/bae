@@ -1,6 +1,7 @@
 //! A person's page's reads: the header, the sections the page has with their
 //! counts, and each section's window of rows.
 
+use crate::composer_detail::PageParts;
 use crate::person_page::{PersonSection, PersonSectionKind};
 use crate::*;
 use bae_catalogs::catalog::Catalog;
@@ -179,7 +180,11 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
     let (db, _tmp) = seeded().await;
     let views = LibraryViews::new(db.clone());
     let read = views
-        .subscribe_person_work_window(PERSON, ListWindow { from: None, limit: 5 })
+        .subscribe_composer_detail_window(
+            PERSON,
+            PageParts::WorksOnly,
+            ListWindow { from: None, limit: 5 },
+        )
         .next_inline()
         .await
         .unwrap()
@@ -194,6 +199,11 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
         })
         .collect();
     assert_eq!(works, [(WORK.to_string(), false), (PART.to_string(), true)]);
-    let count = views.subscribe_person_work_count(PERSON).next_inline().await.unwrap().unwrap();
+    let count = views
+        .subscribe_composer_detail_count(PERSON, PageParts::WorksOnly)
+        .next_inline()
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(count, 2);
 }

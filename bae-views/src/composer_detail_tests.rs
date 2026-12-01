@@ -4,6 +4,7 @@
 //! change.
 
 use crate::album_detail::{ComposerDetailItem, ComposerHeading};
+use crate::composer_detail::PageParts;
 use crate::*;
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -166,7 +167,7 @@ async fn each_part_of_the_page_opens_its_heading() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     write_page(&db).await;
     let views = LibraryViews::new(db.clone());
-    let mut live = views.subscribe_composer_detail_window(COMPOSER, top_window());
+    let mut live = views.subscribe_composer_detail_window(COMPOSER, PageParts::Whole, top_window());
     let window = crate::composer_detail::resolve_composer_detail_window(
         live.next_inline().await.expect("the query stays open").result.unwrap(),
     );
@@ -174,7 +175,7 @@ async fn each_part_of_the_page_opens_its_heading() {
         panic!("a composer's page window holds its page's rows");
     };
     let count = views
-        .subscribe_composer_detail_count(COMPOSER)
+        .subscribe_composer_detail_count(COMPOSER, PageParts::Whole)
         .next_inline()
         .await
         .expect("the query stays open")
@@ -264,10 +265,17 @@ async fn the_page_rows_follow_writes_in_their_windows() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     write_page(&db).await;
     let views = LibraryViews::new(db.clone());
-    let from = views.composer_detail_key_at(COMPOSER, 8).await.unwrap().expect("a row at 8");
-    let mut live = views
-        .subscribe_composer_detail_window(COMPOSER, ListWindow { from: Some(from), limit: 50 });
-    let mut count = views.subscribe_composer_detail_count(COMPOSER);
+    let from = views
+        .composer_detail_key_at(COMPOSER, PageParts::Whole, 8)
+        .await
+        .unwrap()
+        .expect("a row at 8");
+    let mut live = views.subscribe_composer_detail_window(
+        COMPOSER,
+        PageParts::Whole,
+        ListWindow { from: Some(from), limit: 50 },
+    );
+    let mut count = views.subscribe_composer_detail_count(COMPOSER, PageParts::Whole);
     let first = live.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 12);
     assert_eq!(first.rows.len(), 4);
@@ -288,7 +296,7 @@ async fn the_page_rows_follow_writes_in_their_windows() {
     assert!(after.rows[0].0.opens_heading);
 
     let other = views
-        .subscribe_composer_detail_count(OTHER_COMPOSER)
+        .subscribe_composer_detail_count(OTHER_COMPOSER, PageParts::Whole)
         .next_inline()
         .await
         .expect("the query stays open")
