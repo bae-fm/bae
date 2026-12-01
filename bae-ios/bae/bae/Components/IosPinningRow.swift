@@ -42,6 +42,9 @@ struct IosPinningRow: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // The name is read before Cancel, whose hit target
+                    // reaches above it.
+                    .accessibilitySortPriority(1)
                 Button(action: onCancel) {
                     Image(systemName: "xmark.circle.fill")
                         .themeIcon(.medium)
@@ -63,6 +66,8 @@ struct IosPinningRow: View {
         .padding(.vertical, ThemeSpace.group)
         .padding(.horizontal, ThemeSpace.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // The sort priority orders the row's own elements only.
+        .accessibilityElement(children: .contain)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(Theme.hairline)
@@ -94,7 +99,6 @@ struct IosPinningRow: View {
                 .foregroundStyle(Theme.textSecondary)
         case .active(let progress):
             PinningProgress(source: progress)
-                .accessibilityLabel(Text("Pinning"))
         case .failed(let onDetails, let onRetry):
             IosNotice(
                 Text("Could not pin"),
@@ -162,12 +166,16 @@ final class PinningProgressView: UIView {
         bytes.font = ThemeText.detail.uiFont
         bytes.textColor = UIColor(Theme.textSecondary)
         bytes.adjustsFontForContentSizeCategory = true
-        bytes.isAccessibilityElement = false
         track.share = nil
         addSubview(track)
         addSubview(bytes)
-        isAccessibilityElement = true
-        accessibilityTraits = .updatesFrequently
+        // The track is the progress bar named Pinning, and the bytes under it
+        // are text of their own, as the board lists them.
+        isAccessibilityElement = false
+        track.isAccessibilityElement = true
+        track.accessibilityLabel = String(localized: "Pinning")
+        bytes.isAccessibilityElement = true
+        accessibilityElements = [track, bytes]
     }
 
     @available(*, unavailable)
@@ -194,14 +202,12 @@ final class PinningProgressView: UIView {
         guard let progress else {
             track.share = nil
             bytes.text = nil
-            accessibilityValue = nil
             return
         }
         track.share = progress.fraction
         let words = progress.bytesText
         if bytes.text != words {
             bytes.text = words
-            accessibilityValue = words
         }
     }
 }
