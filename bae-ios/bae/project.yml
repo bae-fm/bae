@@ -189,6 +189,11 @@ targets:
       - path: "../../design/system/assets/Artwork"
         type: folder
         buildPhase: resources
+      # The app's strings. baeViews is a static library, which carries no
+      # resources, so without the catalog the host shows each key as written,
+      # such as "1 devices" for the count key's one form.
+      - path: bae/Localizable.xcstrings
+        buildPhase: resources
     dependencies:
       - target: baeViews
       - package: BaeKit
