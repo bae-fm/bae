@@ -47,10 +47,7 @@ pub use catalog_number::catalog_key;
 pub use fold::{is_stop_word, normalize, squash, words, written_words};
 pub use label::{label_name_key, same_label_name, LabelName};
 
-#[cfg(desktop)]
 mod title;
 
-#[cfg(desktop)]
 pub use catalog_number::{catalog_words, printed_catalog_numbers};
-#[cfg(desktop)]
 pub use title::{album_title_words, bare_album_title, strip_trailing_brackets, track_title_key};

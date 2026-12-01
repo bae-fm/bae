@@ -75,6 +75,15 @@ impl Providers {
         self.musicbrainz.lookup_artist(artist_id, class).await
     }
 
+    /// The artists MusicBrainz lists under `name`, best match first.
+    pub(crate) async fn search_musicbrainz_artists(
+        &self,
+        name: &str,
+        class: CallClass,
+    ) -> Result<Vec<crate::musicbrainz::MbArtistMatch>, crate::musicbrainz::MusicBrainzError> {
+        self.musicbrainz.search_artists(name, class).await
+    }
+
     /// The person whose Wikidata item is `item`.
     pub(crate) async fn fetch_wikidata_person(
         &self,
@@ -204,6 +213,35 @@ impl CatalogSession {
     /// The catalogs switched on that this session can ask.
     pub fn asked(&self) -> &[LookupCatalog] {
         &self.asked
+    }
+
+    /// The ask of the sources the records of `request` lead to, Discogs
+    /// among them only when this session holds a key.
+    pub fn person_sources(
+        &self,
+        request: crate::person_sources::PersonSourcesRequest,
+    ) -> crate::person_sources::PersonSourcesRead {
+        crate::person_sources::PersonSourcesRead::start(
+            self.providers.clone(),
+            self.client.clone(),
+            request,
+        )
+    }
+
+    /// The artists `catalog` lists under `name`; Discogs is refused without a
+    /// key.
+    pub async fn search_artists(
+        &self,
+        catalog: LookupCatalog,
+        name: &str,
+    ) -> Result<Vec<crate::artist_search::CatalogArtistMatch>, CatalogError> {
+        crate::artist_search::search_catalog_artists(
+            &self.providers,
+            self.client.as_deref(),
+            catalog,
+            name,
+        )
+        .await
     }
 
     /// Ask one provider for releases matching `params`.

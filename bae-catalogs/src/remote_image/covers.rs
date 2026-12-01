@@ -136,7 +136,6 @@ pub enum CoverStanding {
 
 /// How a standing is stored. Only the desktop's candidate and source-release
 /// tables store covers.
-#[cfg(desktop)]
 impl CoverStanding {
     /// The stored column value.
     pub fn as_str(self) -> &'static str {
@@ -288,7 +287,6 @@ const ARCHIVE_COPY_EDGES: [u32; 3] = [250, 500, 1200];
 /// This pressing's own front image, offered only when the release document
 /// says the archive serves one — that block is the release's own statement,
 /// so nothing has to be asked.
-#[cfg(desktop)]
 pub fn musicbrainz_release_cover(
     response: &crate::musicbrainz::MbReleaseResponse,
 ) -> Option<RemoteCover> {
@@ -305,7 +303,6 @@ pub fn musicbrainz_release_cover(
 /// block — so the address is offered and the fetch is what answers. That is
 /// why it is an album option and never a pressing's: it may be some other
 /// release's cover, and it may be nothing at all.
-#[cfg(desktop)]
 pub fn musicbrainz_album_cover(
     response: &crate::musicbrainz::MbReleaseResponse,
 ) -> Option<RemoteCover> {
@@ -315,7 +312,6 @@ pub fn musicbrainz_album_cover(
 /// Append `cover` unless the list already offers the same image. Two identity
 /// rows on one release can name the same archive entity, and the picker should
 /// show that image once — stated, when either of the two stated it.
-#[cfg(desktop)]
 pub fn push_unique_cover(covers: &mut Vec<RemoteCover>, cover: RemoteCover) {
     match covers.iter_mut().find(|existing| existing.image.url == cover.image.url) {
         Some(existing) if cover.standing == CoverStanding::Stated => {

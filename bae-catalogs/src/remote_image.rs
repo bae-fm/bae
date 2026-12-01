@@ -4,17 +4,14 @@
 
 use bae_util::task_failure::TaskFailed;
 
-#[cfg(desktop)]
 mod archive;
 mod cache;
 pub mod cached_rows;
 mod covers;
 mod fetch;
 
-#[cfg(desktop)]
 pub use archive::{musicbrainz_gallery, musicbrainz_group_gallery};
 pub use cache::{RemoteImage, RemoteImageCache};
-#[cfg(desktop)]
 pub use covers::{musicbrainz_album_cover, musicbrainz_release_cover, push_unique_cover};
 pub use covers::{
     offered_covers, preferred_cover, CoverImageType, CoverLabel, CoverStanding, DownscaledCopy,

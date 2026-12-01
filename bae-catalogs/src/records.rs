@@ -233,7 +233,6 @@ impl ReleaseRecord {
 /// Wider than [`Catalog`]: fetching one release fetches supporting documents
 /// that belong to other entities — its release group, a Discogs master — and
 /// each is keyed by the entity it describes.
-#[cfg(desktop)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PayloadSource {
     /// A MusicBrainz release, by release id.
@@ -259,7 +258,6 @@ pub enum PayloadSource {
     Wikidata,
 }
 
-#[cfg(desktop)]
 impl PayloadSource {
     /// The stored `document` column value of a document a fetch missed.
     pub fn as_str(self) -> &'static str {
@@ -297,7 +295,6 @@ impl PayloadSource {
     }
 }
 
-#[cfg(desktop)]
 impl std::str::FromStr for PayloadSource {
     type Err = String;
 
@@ -317,7 +314,6 @@ impl std::str::FromStr for PayloadSource {
 
 /// One document a metadata lookup returned, carrying the entity it describes so
 /// the walk can key it without re-reading it.
-#[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcePayload {
     pub source: PayloadSource,
@@ -325,7 +321,6 @@ pub struct SourcePayload {
     pub json: String,
 }
 
-#[cfg(desktop)]
 impl SourcePayload {
     pub fn new(source: PayloadSource, source_release_id: impl Into<String>, json: String) -> Self {
         Self { source, source_release_id: source_release_id.into(), json }

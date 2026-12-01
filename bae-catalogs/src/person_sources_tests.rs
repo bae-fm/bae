@@ -1,38 +1,9 @@
 use super::*;
 use crate::discogs::client::Discogs;
 use crate::fake_catalogs::FakeCatalogs;
+use crate::test_fixtures::routed_server;
 use bae_util::http::Http;
 use std::sync::Arc;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-
-/// A server answering each request with the response of the first route whose
-/// text its path contains, and 404 for a path no route names.
-async fn routed_server(routes: Vec<(&'static str, u16, String)>) -> String {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let origin = format!("http://{}", listener.local_addr().unwrap());
-    bae_util::test_spawn::task(async move {
-        loop {
-            let Ok((mut stream, _)) = listener.accept().await else {
-                return;
-            };
-            let mut buffer = [0; 4096];
-            let count = stream.read(&mut buffer).await.unwrap();
-            let request = std::str::from_utf8(&buffer[..count]).unwrap();
-            let path = request.split_whitespace().nth(1).unwrap_or_default();
-            let (status, body) = routes
-                .iter()
-                .find(|(part, _, _)| path.contains(part))
-                .map_or((404, String::new()), |(_, status, body)| (*status, body.clone()));
-            let response = format!(
-                "HTTP/1.1 {status} Response\r\nContent-Type: application/json\r\n\
-                 Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                body.len()
-            );
-            stream.write_all(response.as_bytes()).await.unwrap();
-        }
-    });
-    origin
-}
 
 fn http_over(origin: &str) -> Http {
     Http::for_test()

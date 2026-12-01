@@ -47,7 +47,6 @@ pub fn told_wait(headers: &reqwest::header::HeaderMap, now: SystemTime) -> Optio
 /// past the instant, never short of it. `None` when the response has no such
 /// header or one that says nothing readable; an instant already past asks for
 /// no wait.
-#[cfg(desktop)]
 pub fn wait_until_epoch(
     headers: &reqwest::header::HeaderMap,
     header: &str,
@@ -58,7 +57,6 @@ pub fn wait_until_epoch(
     wait_until_epoch_at(epoch, date, now.into())
 }
 
-#[cfg(desktop)]
 fn wait_until_epoch_at(epoch: i64, date: Option<&str>, now: time::UtcDateTime) -> Option<Duration> {
     let until = time::UtcDateTime::from_unix_timestamp(epoch).ok()?;
     let from = date.and_then(http_date).unwrap_or(now);
@@ -87,14 +85,12 @@ fn http_date(value: &str) -> Option<time::UtcDateTime> {
 /// whole body. The MusicBrainz and Discogs clients hold these keyed by request
 /// URL, so asking a provider the same question twice in one session costs one
 /// round trip.
-#[cfg(desktop)]
 #[derive(Clone)]
 pub struct CachedResponse {
     pub status: u16,
     pub body: String,
 }
 
-#[cfg(desktop)]
 impl CachedResponse {
     pub fn is_success(&self) -> bool {
         is_success(self.status)
@@ -110,7 +106,6 @@ impl CachedResponse {
     }
 }
 
-#[cfg(desktop)]
 fn is_success(status: u16) -> bool {
     (200..300).contains(&status)
 }
@@ -121,7 +116,6 @@ fn is_success(status: u16) -> bool {
 /// next caller asks again. A 401 answers a question about the key in the
 /// request's own headers, which no URL names, so it is not this URL's answer
 /// either.
-#[cfg(desktop)]
 pub fn is_cacheable(status: u16) -> bool {
     is_success(status) || status == 404
 }
@@ -129,7 +123,7 @@ pub fn is_cacheable(status: u16) -> bool {
 /// A response's cache key: the request URL as reqwest renders it. A test puts a
 /// canned answer at this key and the request that looks for it computes the
 /// same one, so the two cannot drift apart over URL normalization.
-#[cfg(all(any(test, feature = "test-utils"), desktop))]
+#[cfg(any(test, feature = "test-utils"))]
 pub fn response_key(url: &str) -> String {
     reqwest::Url::parse(url).expect("a provider request URL parses").to_string()
 }

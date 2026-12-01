@@ -36,7 +36,6 @@ impl ReleaseStatus {
     }
 }
 
-#[cfg(desktop)]
 impl ReleaseStatus {
     /// The status a MusicBrainz release's `status` names. `None` for a name
     /// outside the list, which the caller logs: the list is what needs the
@@ -53,7 +52,6 @@ impl ReleaseStatus {
 /// server's attribute translations (`po/attributes.pot`, generated from the
 /// `release_status` table), captured 2026-09-25. The web service answers
 /// with these names.
-#[cfg(desktop)]
 const MUSICBRAINZ_RELEASE_STATUSES: &[(&str, ReleaseStatus)] = &[
     ("Official", ReleaseStatus::Official),
     ("Promotion", ReleaseStatus::Promotion),

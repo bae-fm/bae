@@ -37,7 +37,6 @@ super::vocabulary! {
     }
 }
 
-#[cfg(desktop)]
 impl Packaging {
     /// The packaging a MusicBrainz release's `packaging` names. `None` for a
     /// name outside the list, which the caller logs.
@@ -53,7 +52,6 @@ impl Packaging {
 /// server's attribute translations (`po/attributes.pot`, generated from the
 /// `release_packaging` table), captured 2026-09-25. The web service answers
 /// with these names.
-#[cfg(desktop)]
 const MUSICBRAINZ_RELEASE_PACKAGING: &[(&str, Packaging)] = &[
     ("Jewel Case", Packaging::JewelCase),
     ("Slim Jewel Case", Packaging::SlimJewelCase),

@@ -6,7 +6,6 @@
 //! done.
 
 pub mod audio_format;
-#[cfg(desktop)]
 pub mod barcode;
 pub mod count_label;
 pub mod credit_role;

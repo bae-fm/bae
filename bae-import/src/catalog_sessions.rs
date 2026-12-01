@@ -118,7 +118,7 @@ impl CatalogSessions {
     /// client for the stored key, built the first time it is needed — reading
     /// the key off the keyring once rather than on every call — and reused
     /// until the key is set or cleared.
-    pub(crate) async fn session(&self) -> Result<CatalogSession, CatalogSessionError> {
+    pub async fn session(&self) -> Result<CatalogSession, CatalogSessionError> {
         // Held while the stored key is read, so a key being set or cleared is
         // seen whole or not at all.
         let mut key = self.discogs.lock().await;

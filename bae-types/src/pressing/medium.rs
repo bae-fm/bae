@@ -144,7 +144,6 @@ pub enum CdAudio {
 }
 
 /// What a catalog's word for a medium turns out to be.
-#[cfg(desktop)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lookup {
     /// A format name of the catalog's list, and the carrier it names.
@@ -158,7 +157,6 @@ pub enum Lookup {
 }
 
 /// What the name of a Discogs format entry is.
-#[cfg(desktop)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiscogsFormatName {
     /// A medium, and the carrier it names.
@@ -172,7 +170,6 @@ pub enum DiscogsFormatName {
     BoxSet,
 }
 
-#[cfg(desktop)]
 impl Medium {
     /// What a MusicBrainz medium's format name names. A MusicBrainz medium
     /// states one format name and nothing else, so anything outside the list
@@ -194,7 +191,6 @@ impl Medium {
 /// The entry of `table` whose name is `value`, whatever the case either is
 /// written in — the catalogs are consistent about their own spelling but
 /// nothing enforces it, and a lowercased "vinyl" names the same carrier.
-#[cfg(desktop)]
 fn found(table: &[(&str, Option<Medium>)], value: &str) -> Lookup {
     table.iter().find(|(name, _)| super::same_name(name, value)).map_or(
         Lookup::Unrecognized,
@@ -210,7 +206,6 @@ fn found(table: &[(&str, Option<Medium>)], value: &str) -> Lookup {
 /// the medium_format table), captured 2026-09-21. "Unknown format" — a NULL
 /// format — is a medium with no name, which is an unstated entry rather than
 /// a name to look up, so the list omits it.
-#[cfg(desktop)]
 const MUSICBRAINZ_FORMAT_NAMES: &[(&str, Option<Medium>)] = &[
     ("Digital Media", Some(Medium::Digital)),
     ("CD", Some(Medium::Cd)),
@@ -333,7 +328,6 @@ const MUSICBRAINZ_FORMAT_NAMES: &[(&str, Option<Medium>)] = &[
 /// https://www.discogs.com/help/formatslist, "The Format Field" table, read
 /// through https://web.archive.org/web/20260103075003/https://www.discogs.com/help/formatslist,
 /// captured 2026-01-03.
-#[cfg(desktop)]
 const DISCOGS_FORMAT_NAMES: &[(&str, DiscogsFormatName)] = &[
     ("Vinyl", DiscogsFormatName::Carrier(Medium::Vinyl)),
     ("Cassette", DiscogsFormatName::Carrier(Medium::Cassette)),

@@ -93,7 +93,6 @@ fn a_told_wait_reads_seconds_and_dates() {
 }
 
 #[test]
-#[cfg(desktop)]
 fn a_wait_until_an_epoch_instant_is_measured_from_the_responses_clock() {
     let now = http_date("Sat, 26 Sep 2026 06:51:45 GMT").unwrap();
     let epoch = |date: &str| http_date(date).unwrap().unix_timestamp();

@@ -24,7 +24,6 @@ pub fn catalog_key(stated: &str) -> Option<String> {
 ///
 /// Run together the pieces are [`squash`] of the text, as
 /// [`super::words`] are: each piece is one or more of its words.
-#[cfg(desktop)]
 pub fn catalog_words(text: &str) -> Vec<String> {
     printed_pieces(text).into_iter().map(|(_, piece)| super::squash(piece)).collect()
 }
@@ -53,7 +52,6 @@ pub fn catalog_words(text: &str) -> Vec<String> {
 /// one number with it — `SD 19244-2`, `Z1 12345` — as long as the two
 /// hold three digits or more. Separators are kept as written, since
 /// MusicBrainz indexes `WPCR-80001` and `WPCR 80001` apart.
-#[cfg(desktop)]
 pub fn printed_catalog_numbers(text: &str) -> Vec<String> {
     let pieces = printed_pieces(text);
     let mut numbers: Vec<String> = Vec::new();
@@ -98,7 +96,6 @@ pub fn printed_catalog_numbers(text: &str) -> Vec<String> {
 /// Whether `piece` and `next` are a copyright line's mark and year: the
 /// letter P (phonographic) or C, then four digits that are a year, as in
 /// `P 2007`.
-#[cfg(desktop)]
 fn is_copyright_year(piece: &str, next: &str) -> bool {
     matches!(piece, "P" | "C")
         && next.len() == 4
@@ -108,7 +105,6 @@ fn is_copyright_year(piece: &str, next: &str) -> bool {
 
 /// Whether `piece` is a program's version: one or two digits, a dot, one or
 /// two digits, as `0.11`.
-#[cfg(desktop)]
 fn is_version(piece: &str) -> bool {
     piece.split_once('.').is_some_and(|(major, minor)| {
         [major, minor]
@@ -118,7 +114,6 @@ fn is_version(piece: &str) -> bool {
 }
 
 /// Whether `number` is an ISRC.
-#[cfg(desktop)]
 fn is_recording_code(number: &str) -> bool {
     let bytes = number.as_bytes();
     bytes.len() == 12
@@ -129,7 +124,6 @@ fn is_recording_code(number: &str) -> bool {
 
 /// Whether `number` is a hex digest of 8, 32, 40 or 64 digits holding a
 /// letter and a digit.
-#[cfg(desktop)]
 fn is_digest(number: &str) -> bool {
     matches!(number.len(), 8 | 32 | 40 | 64)
         && number.chars().all(|c| c.is_ascii_hexdigit())
@@ -138,7 +132,6 @@ fn is_digest(number: &str) -> bool {
 }
 
 /// Whether `number` is a composer's work number: `BWV` and its digits.
-#[cfg(desktop)]
 fn is_work_number(number: &str) -> bool {
     number
         .strip_prefix("BWV")
@@ -147,7 +140,6 @@ fn is_work_number(number: &str) -> bool {
 
 /// Whether `number`, which begins at `start` in `text`, is a store's image
 /// size, `SS500`, `SX300`, `SY450` or `SL1500` between underscores.
-#[cfg(desktop)]
 fn is_image_size(text: &str, start: usize, number: &str) -> bool {
     number.len() >= 4
         && number.starts_with('S')
@@ -159,7 +151,6 @@ fn is_image_size(text: &str, start: usize, number: &str) -> bool {
 
 /// The text cut as [`catalog_words`] cuts it, each piece as written with
 /// the byte it begins at.
-#[cfg(desktop)]
 fn printed_pieces(text: &str) -> Vec<(usize, &str)> {
     let chars: Vec<(usize, char)> = text.char_indices().collect();
     let plain: Vec<char> = chars.iter().map(|(_, c)| *c).collect();
@@ -182,19 +173,16 @@ fn printed_pieces(text: &str) -> Vec<(usize, &str)> {
 
 /// Whether `piece` begins with a capital letter and writes no letter in
 /// lower case.
-#[cfg(desktop)]
 fn is_capitals(piece: &str) -> bool {
     piece.starts_with(|c: char| c.is_ascii_uppercase()) && !piece.chars().any(char::is_lowercase)
 }
 
 /// Whether `piece` can begin a number printed with a space inside it:
 /// capitals and at most two digits, joined by nothing.
-#[cfg(desktop)]
 fn is_prefix(piece: &str) -> bool {
     is_capitals(piece) && digits(piece) <= 2 && piece.chars().all(|c| c.is_ascii_alphanumeric())
 }
 
-#[cfg(desktop)]
 fn digits(piece: &str) -> usize {
     piece.chars().filter(char::is_ascii_digit).count()
 }
@@ -202,13 +190,11 @@ fn digits(piece: &str) -> usize {
 /// A mark that keeps a number whole when letters or digits stand on both
 /// sides of it: `WPCR-80001`, `CDP7.46437`, `AB12/2`, and the Unicode
 /// hyphens a sleeve's typesetting may print for `-`.
-#[cfg(desktop)]
 fn joins(c: char) -> bool {
     matches!(c, '-' | '.' | '/' | '\u{2010}' | '\u{2011}')
 }
 
 /// Whether the characters on both sides of `at` are letters or digits.
-#[cfg(desktop)]
 fn joined(chars: &[char], at: usize) -> bool {
     at.checked_sub(1).and_then(|before| chars.get(before)).is_some_and(|c| c.is_alphanumeric())
         && chars.get(at + 1).is_some_and(|c| c.is_alphanumeric())

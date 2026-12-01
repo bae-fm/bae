@@ -102,7 +102,6 @@ super::vocabulary! {
     }
 }
 
-#[cfg(desktop)]
 impl ReleaseArea {
     /// The area a MusicBrainz release's `country` code names. `None` for a
     /// code outside MusicBrainz's list, which the caller logs.
@@ -125,7 +124,6 @@ impl ReleaseArea {
     }
 }
 
-#[cfg(desktop)]
 impl ReleaseArea {
     /// The names the area is written out as. A folder's text states the
     /// area when it writes one of these as whole words in any case, or one
@@ -150,7 +148,6 @@ impl ReleaseArea {
     }
 }
 
-#[cfg(desktop)]
 impl Region {
     /// The region's names and abbreviations.
     fn writings(self) -> (&'static [&'static str], &'static [&'static str]) {
@@ -164,7 +161,6 @@ impl Region {
 
 /// Each region's written names and abbreviations. Not the catalog tables
 /// below: a catalog's own code (`XE`) is not something a folder writes.
-#[cfg(desktop)]
 const REGION_WRITINGS: &[(Region, &[&str], &[&str])] = &[
     (Region::Europe, &["Europe"], &["EU", "EEC", "EC"]),
     (Region::Worldwide, &["Worldwide"], &[]),
@@ -236,7 +232,6 @@ const REGION_WRITINGS: &[(Region, &[&str], &[&str])] = &[
 
 /// MusicBrainz's codes for areas ISO 3166-1 does not assign, from
 /// <https://musicbrainz.org/statistics/countries>.
-#[cfg(desktop)]
 const MUSICBRAINZ_REGION_CODES: &[(&str, Region)] = &[
     ("AN", Region::NetherlandsAntilles),
     ("CS", Region::SerbiaAndMontenegro),
@@ -251,14 +246,12 @@ const MUSICBRAINZ_REGION_CODES: &[(&str, Region)] = &[
 
 /// What one Discogs country name names: a country, by its code, or a
 /// region.
-#[cfg(desktop)]
 #[derive(Debug, Clone, Copy)]
 enum Place {
     Code(&'static str),
     Region(Region),
 }
 
-#[cfg(desktop)]
 impl Place {
     fn area(self) -> ReleaseArea {
         match self {
@@ -274,7 +267,6 @@ impl Place {
 /// from the `<country>` values of its `discogs_20260901_releases.xml.gz`
 /// dump, ordered case-insensitively. A former country ("Zaire") stays its
 /// own region, since the record states the name the sleeve prints.
-#[cfg(desktop)]
 const DISCOGS_COUNTRIES: &[(&str, Place)] = &[
     ("Abkhazia", Place::Region(Region::Abkhazia)),
     ("Afghanistan", Place::Code("AF")),
