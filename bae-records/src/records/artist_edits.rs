@@ -118,6 +118,30 @@ pub(super) fn name_artist_on(
     super::artist_credit_names::drop_credit_names_of_own_name(conn, artist, &name.key)
 }
 
+/// Merge the artists `this` and `other` into the one with the smaller id,
+/// which takes the catalog ids and sort name it lacks, and give its id. Every
+/// merge points at the smaller id, so every chain ends.
+pub(super) fn merge_pair_on(
+    conn: &WriteContext<'_>,
+    this: &ArtistToEditRow,
+    other: &ArtistToEditRow,
+) -> Result<String, DbError> {
+    let (survivor, absorbed) = if this.id < other.id { (this, other) } else { (other, this) };
+    let ids =
+        bae_store::statement_row(conn, &CatalogIdsOfArtistParams { artist: absorbed.id.clone() })?;
+    super::identity_merges::merge_artist_on(
+        conn,
+        &super::identity_merges::ArtistMerge {
+            survivor: &survivor.id,
+            absorbed: &absorbed.id,
+            discogs_artist_id: ids.discogs_artist_id.as_deref(),
+            musicbrainz_artist_id: ids.musicbrainz_artist_id.as_deref(),
+            sort_name: absorbed.sort_name.as_deref(),
+        },
+    )?;
+    Ok(survivor.id.clone())
+}
+
 impl Records {
     /// Rename the artist `artist_id` to `name` and change its picture as
     /// `picture` says, in one write. A new name keeps the artist's sort name
@@ -200,24 +224,8 @@ impl Records {
                 };
                 let name = CreditName { key: named.name_key.clone(), name: named.name.clone() };
                 let sort_name = named.sort_name.clone();
-                // Every merge points at the smaller id, so every chain ends.
-                let (survivor, absorbed) =
-                    if this.id < other.id { (&this, &other) } else { (&other, &this) };
-                let ids = bae_store::statement_row(
-                    &sql,
-                    &CatalogIdsOfArtistParams { artist: absorbed.id.clone() },
-                )?;
-                super::identity_merges::merge_artist_on(
-                    &sql,
-                    &super::identity_merges::ArtistMerge {
-                        survivor: &survivor.id,
-                        absorbed: &absorbed.id,
-                        discogs_artist_id: ids.discogs_artist_id.as_deref(),
-                        musicbrainz_artist_id: ids.musicbrainz_artist_id.as_deref(),
-                        sort_name: None,
-                    },
-                )?;
-                name_artist_on(&sql, &survivor.id, &name, sort_name.as_deref())?;
+                let survivor = merge_pair_on(&sql, &this, &other)?;
+                name_artist_on(&sql, &survivor, &name, sort_name.as_deref())?;
                 Ok(())
             })
             .await

@@ -15,17 +15,6 @@ mirror_enum! { BridgePersonSource = bae_records::PersonSource,
     variants: { Wikipedia, Discogs, MusicBrainz },
 }
 
-/// A catalog a person links one record in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeArtistCatalog {
-    MusicBrainz,
-    Discogs,
-}
-mirror_enum! { BridgeArtistCatalog = bae_records::ArtistCatalog,
-    from_core: pub(crate) fn, into_core: pub(crate) fn,
-    variants: { MusicBrainz, Discogs },
-}
-
 /// A bio and the source it came from.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonBio {

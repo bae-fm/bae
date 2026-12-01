@@ -746,10 +746,10 @@ impl From<bae_records::CreditNameError> for LibraryError {
 
 /// The class a surface words a refused artist change in: an artist deleted
 /// or merged after the person opened it is theirs to find again as the
-/// library now holds it, as is a catalog another device linked first. No
-/// screen offers an artist a merge with itself, a blank catalog record, or
-/// a link that is no web address or a language that is no tag, so each is a
-/// bug.
+/// library now holds it, as is a catalog that has a record linked since the
+/// person opened the editor. No screen offers an artist a merge with itself,
+/// a blank catalog record, a link that is no web address or a language that
+/// is no tag, so each is a bug.
 fn artist_edit_refusal_category(
     refusal: &bae_records::ArtistEditRefusal,
 ) -> bae_diagnostics::UiErrorCategory {

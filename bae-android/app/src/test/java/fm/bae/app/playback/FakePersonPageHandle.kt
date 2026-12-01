@@ -1,6 +1,6 @@
 package fm.bae.app.playback
 
-import uniffi.bae_bridge.BridgeArtistCatalog
+import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonEdit
 import uniffi.bae_bridge.LibraryLanguagesSubscription
 import uniffi.bae_bridge.MergePreviewSubscription
@@ -32,7 +32,7 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
 
     override suspend fun linkPersonCatalogRecord(
         artistId: String,
-        catalog: BridgeArtistCatalog,
+        catalog: BridgeLookupCatalog,
         recordId: String,
     ) = unfaked("linkPersonCatalogRecord")
 

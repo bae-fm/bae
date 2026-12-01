@@ -21,7 +21,7 @@ pub struct BridgePersonHead {
 /// A record a person links in a catalog.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeLinkedRecord {
-    pub catalog: crate::types::BridgeArtistCatalog,
+    pub catalog: crate::types::BridgeLookupCatalog,
     pub record_id: String,
     /// The address of the record's catalog page.
     pub url: String,
@@ -41,7 +41,7 @@ impl BridgePersonHead {
             linked: linked
                 .into_iter()
                 .map(|record| BridgeLinkedRecord {
-                    catalog: crate::types::BridgeArtistCatalog::from_core(record.catalog),
+                    catalog: crate::types::BridgeLookupCatalog::from_core(record.catalog),
                     record_id: record.record_id,
                     url: record.url,
                 })

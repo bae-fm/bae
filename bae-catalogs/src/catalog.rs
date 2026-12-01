@@ -202,6 +202,15 @@ impl LookupCatalog {
         }
     }
 
+    /// The address of the page this catalog publishes for one artist.
+    pub fn artist_address(self, id: &str) -> String {
+        let prefix = match self {
+            Self::MusicBrainz => "https://musicbrainz.org/artist/",
+            Self::Discogs => "https://www.discogs.com/artist/",
+        };
+        format!("{prefix}{id}")
+    }
+
     /// The stored `catalog` column value.
     pub fn as_str(self) -> &'static str {
         self.catalog().as_str()

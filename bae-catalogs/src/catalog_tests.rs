@@ -155,3 +155,12 @@ fn an_address_no_catalog_publishes_names_nothing() {
         assert_eq!(parse_catalog_url(url), None, "{url}");
     }
 }
+
+#[test]
+fn a_catalog_that_answers_questions_names_its_artist_page() {
+    assert_eq!(
+        LookupCatalog::MusicBrainz.artist_address("abc"),
+        "https://musicbrainz.org/artist/abc"
+    );
+    assert_eq!(LookupCatalog::Discogs.artist_address("12"), "https://www.discogs.com/artist/12");
+}

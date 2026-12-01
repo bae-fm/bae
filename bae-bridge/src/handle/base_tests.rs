@@ -257,13 +257,13 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     runtime
         .block_on(Arc::clone(handle.handle()).link_person_catalog_record(
             survivor.clone(),
-            crate::types::BridgeArtistCatalog::MusicBrainz,
+            crate::types::BridgeLookupCatalog::MusicBrainz,
             "mb-record".to_string(),
         ))
         .expect("link the person's record");
     let again = runtime.block_on(Arc::clone(handle.handle()).link_person_catalog_record(
         survivor.clone(),
-        crate::types::BridgeArtistCatalog::MusicBrainz,
+        crate::types::BridgeLookupCatalog::MusicBrainz,
         "another-record".to_string(),
     ));
     assert!(again.is_err(), "a second record in a catalog is refused");

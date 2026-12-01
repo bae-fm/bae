@@ -90,7 +90,7 @@ impl LibraryManager {
     pub async fn link_artist_catalog_record(
         &self,
         artist_id: &str,
-        catalog: bae_records::ArtistCatalog,
+        catalog: bae_catalogs::catalog::LookupCatalog,
         record_id: &str,
     ) -> Result<(), LibraryError> {
         Ok(self.records.link_artist_catalog_record(artist_id, catalog, record_id).await?)

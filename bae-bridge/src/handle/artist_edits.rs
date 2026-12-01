@@ -21,7 +21,7 @@ forward! { async this => {
     /// one; another person already linking the record is merged with them.
     fn link_person_catalog_record(
         artist_id: String,
-        catalog: crate::types::BridgeArtistCatalog,
+        catalog: crate::types::BridgeLookupCatalog,
         record_id: String,
     ) -> () {
         Ok(this.services.link_artist_catalog_record(&artist_id, catalog.into_core(), &record_id).await?)
