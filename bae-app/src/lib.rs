@@ -16,10 +16,12 @@ pub mod live_reads;
 pub mod test_services;
 
 pub use app_services::*;
+mod watched_values;
 pub use assembly::{start_library_services, PlaybackOutput, ServicesStartError};
 use bae_diagnostics::{AnomalyKind, Diagnostics, TelemetryEvent};
 use coven::ClockRef;
 use coven::IdSourceRef;
+pub use watched_values::{WatchEnded, WatchedValues};
 
 struct BootstrapTiming {
     started: Instant,

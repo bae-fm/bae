@@ -11,13 +11,14 @@ use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
 
+use bae_app::WatchedValues;
 use bae_library::CancellationToken;
 use tokio::sync::watch;
 
 use crate::keyed_values::{KeyedValueStream, ProgressStream, ProgressWriter};
 use crate::operation_runtime::OperationRuntime;
 use crate::types::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeFastValue, BridgeOpenProgress,
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeFastValue, BridgeOpenProgress,
     BridgeSetupProgress, BridgeSetupStep,
 };
 
@@ -131,10 +132,11 @@ impl<S> SetupStateWatch<S> {
 
     /// A read answering with the latest state once the call has said one,
     /// then each change.
-    fn read(&self) -> SetupStates<S> {
-        let mut states = self.states.subscribe();
-        states.mark_changed();
-        SetupStates { states: tokio::sync::Mutex::new(states), cancelled: CancellationToken::new() }
+    fn read(&self) -> SetupStates<S>
+    where
+        S: Clone,
+    {
+        WatchedValues::new(self.states.subscribe(), CancellationToken::new(), Option::clone)
     }
 
     /// Where one call says where it stands.
@@ -162,40 +164,8 @@ impl<S: PartialEq> SetupStateWriter<S> {
     }
 }
 
-/// The states one subscription pulls: each that it has not answered with.
-pub(crate) struct SetupStates<S> {
-    states: tokio::sync::Mutex<watch::Receiver<Option<S>>>,
-    cancelled: CancellationToken,
-}
-
-impl<S: Clone + Send + Sync + 'static> crate::screens::PulledRead for SetupStates<S> {
-    type Value = S;
-
-    async fn next(&self) -> Result<S, BridgeError> {
-        tokio::select! {
-            biased;
-            () = self.cancelled.cancelled() => Err(BridgeError::Cancelled),
-            state = async {
-                let mut states = self.states.lock().await;
-                loop {
-                    // The setup is gone once every sender is: nothing more
-                    // will be said.
-                    if states.changed().await.is_err() {
-                        return Err(BridgeError::Cancelled);
-                    }
-                    if let Some(state) = states.borrow_and_update().clone() {
-                        return Ok(state);
-                    }
-                }
-            } => state,
-        }
-    }
-
-    async fn cancel(&self) -> Result<(), BridgeError> {
-        self.cancelled.cancel();
-        Ok(())
-    }
-}
+/// The states one subscription pulls: none until the call says one.
+pub(crate) type SetupStates<S> = WatchedValues<Option<S>, S>;
 
 pulled_read! {
     /// Where a restore, a join or a reset stands, as its screen shows it.
