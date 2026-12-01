@@ -3851,7 +3851,9 @@ back. *None* hides ratings and keeps them. Sorting by rating under *Heart*
 puts the hearted first and orders nothing by the stars it hides.
 
 **Library languages.** A library has several languages, set by an admin and
-visible to everyone, as the rating systems are. bae keeps every text field of a
+visible to everyone, as the rating systems are. A new library has English. An
+admin's change replaces the whole list in the order they give, never leaves
+it empty, and names no language twice. bae keeps every text field of a
 person, their bio and links, in each of them, so a page reads offline in each
 language. A device set to another language fetches the text in its own language
 from the sources when the page opens, and keeps nothing.
@@ -4103,8 +4105,8 @@ history setting.
   storage. Each later device of theirs runs the same write at its own
   registration and finds the row, so a device restored before this one ever
   uploaded still gets the profile. Then, before the library is visible, bae's
-  first write in it inserts the library's `rating_systems` row (§5.3), with
-  the creator as its author: an admin, as coven's admin-only table needs.
+  first write in it inserts the library's `rating_systems` row and its first
+  `library_languages` row, English (§5.3), with the creator as its author: an admin, as coven's admin-only table needs.
 - **A removed person invited again is a new member.** coven gives them a fresh
   `MemberId`, and they start with an empty new profile. Their old `people`
   row, ratings and household playlists stay under the old identity, read-only:
@@ -7055,6 +7057,7 @@ All sync (§5), except `admin_operations`.
 | `people` | person, keyed by their `MemberId`: name, private circle, history setting (private or household), and the coven file of their avatar (`avatar_id`), with an index by it |
 | `ratings` | rating by a person of an album or of a track, one to five stars; deleting the album or the track deletes it |
 | `rating_systems` | the library's one row: the rating system for albums and for tracks, each Stars, Heart or None; admin-only |
+| `library_languages` | one row per library language: `code`, a canonical language tag, and `position`, its place in the admin's order; the library always has at least one; admin-only |
 | `history` | play: person, track, when it started, the day it was played on, how much was played, audience; deleting the track deletes it |
 | `playlists` | playlist: whose it is, its name and its audience |
 | `playlist_entries` | place in a playlist, keyed by the playlist and a position id: the track there and its position; deleting the track deletes it |
@@ -7289,6 +7292,7 @@ transfer queues (A.9), so they never sync.
 | `people` | shared key: the person's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
 | `ratings` | shared key: the person, and the album or track | store | yes | |
 | `rating_systems` | shared key: the library's one row | store | admins only | |
+| `library_languages` | shared key: the language's `code` | store | admins only | |
 | `history` | independent, one per play | per row: the person's circle or the store, by their setting | yes | |
 | `playlists` | independent | per row: the person's circle or the store | yes | |
 | `playlist_entries` | shared key: the playlist and a position id | its playlist's | yes | |

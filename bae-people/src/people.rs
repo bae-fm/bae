@@ -17,6 +17,8 @@ pub use joining::private_circle_name;
 pub mod playlist_fragments;
 mod profiles;
 pub(crate) use profiles::name_this_person_goes_by;
+pub mod library_languages;
+pub use library_languages::{LibraryLanguageError, LibraryLanguagesSettings};
 pub mod rating_systems;
 pub use rating_systems::{
     is_heart, RatedItems, RatingSystem, RatingSystemError, RatingSystems, RatingSystemsSettings,
@@ -216,4 +218,10 @@ impl ProfileError {
             Self::Database(error) => bae_diagnostics::database_category(error),
         }
     }
+}
+
+/// The library's first write: its rating systems and its language.
+pub(crate) fn write_first_settings(sql: &bae_store::MemberContext<'_>) -> rusqlite::Result<()> {
+    rating_systems::write_first_rating_systems(sql)?;
+    library_languages::write_first_library_languages(sql)
 }

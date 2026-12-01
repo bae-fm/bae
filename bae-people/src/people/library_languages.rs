@@ -1,0 +1,138 @@
+//! The library's languages: the `library_languages` rows, which the library's
+//! first write sets to English and which only an admin changes. coven refuses
+//! anyone else's write on every device (an admin-only table).
+
+use super::*;
+use bae_store::WriteStatements;
+use std::collections::HashSet;
+
+/// The language the library's first write sets.
+const FIRST_LANGUAGE: &str = "en";
+
+/// The library's languages in order, as Library settings shows them to this
+/// member.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LibraryLanguagesSettings {
+    /// Language tags in their canonical form, in the admin's order.
+    pub languages: Vec<String>,
+    pub can_change: bool,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum LibraryLanguageError {
+    /// The person using this device is not an admin of the library, so coven
+    /// refused the write.
+    #[error("only an admin can change the library's languages")]
+    NotAdmin,
+    #[error("the library needs at least one language")]
+    Empty,
+    #[error("the list names {0} twice")]
+    Repeated(String),
+    #[error(transparent)]
+    Invalid(#[from] bae_util::name_key::InvalidLanguage),
+    #[error(transparent)]
+    Database(bae_store::DbError),
+}
+
+impl From<DbError> for LibraryLanguageError {
+    fn from(error: DbError) -> Self {
+        match &error {
+            DbError::Coven(coven)
+                if matches!(
+                    **coven,
+                    coven::CovenError::Database(coven::DbError::NotAdmin { .. })
+                ) =>
+            {
+                Self::NotAdmin
+            }
+            _ => Self::Database(error),
+        }
+    }
+}
+
+impl LibraryLanguageError {
+    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+        use bae_diagnostics::UiErrorCategory as C;
+        match self {
+            Self::NotAdmin => C::Membership,
+            Self::Empty | Self::Repeated(_) | Self::Invalid(_) => C::Config,
+            Self::Database(error) => bae_diagnostics::database_category(error),
+        }
+    }
+}
+
+/// The library's languages as its first write sets them: English.
+pub(crate) fn write_first_library_languages(
+    sql: &bae_store::MemberContext<'_>,
+) -> rusqlite::Result<()> {
+    sql.run(&InsertLibraryLanguageParams { code: FIRST_LANGUAGE, position: 0 })?;
+    Ok(())
+}
+
+coven::write!(
+    InsertLibraryLanguage(code: &'p str, position: i64),
+    r#"INSERT INTO library_languages (code, position) VALUES (:code, :position)"#
+);
+
+coven::write!(DeleteLibraryLanguages(), r#"DELETE FROM library_languages"#);
+
+// The library's languages in order, with whether the member using this device
+// may change them.
+coven::read!(
+    writer LibraryLanguagesToChange,
+    r#"
+    SELECT language.code, viewer.*
+    FROM library_languages AS language
+    JOIN @crate::membership::fragments::SelfIsAdmin AS viewer ON 1
+    ORDER BY language.position
+"#
+);
+
+impl People {
+    /// The library's languages, live: the first value at once, then one after
+    /// each change, with the permission to change them.
+    pub fn subscribe_library_languages(
+        &self,
+    ) -> coven::LiveQuery<LibraryLanguagesSettings, DbError> {
+        self.inner.store.subscribe(LibraryLanguagesToChangeParams {}).process(|rows| {
+            let can_change = rows.first().is_some_and(|row| row.viewer.self_is_admin);
+            let languages = rows.into_iter().map(|row| row.code).collect();
+            Ok(LibraryLanguagesSettings { languages, can_change })
+        })
+    }
+
+    /// Make `tags` the library's languages, in that order, for everyone. A tag
+    /// is stored in its canonical form. The write replaces the whole list.
+    pub async fn set_library_languages(
+        &self,
+        tags: Vec<String>,
+    ) -> Result<(), LibraryLanguageError> {
+        if tags.is_empty() {
+            return Err(LibraryLanguageError::Empty);
+        }
+        let mut seen = HashSet::new();
+        let mut codes = Vec::with_capacity(tags.len());
+        for tag in &tags {
+            let code = bae_util::name_key::NameKeys::for_language(tag)?.tag().to_string();
+            if !seen.insert(code.clone()) {
+                return Err(LibraryLanguageError::Repeated(code));
+            }
+            codes.push(code);
+        }
+        self.inner
+            .store
+            .call(move |sql| {
+                sql.run(&DeleteLibraryLanguagesParams {})?;
+                for (position, code) in codes.iter().enumerate() {
+                    sql.run(&InsertLibraryLanguageParams { code, position: position as i64 })?;
+                }
+                Ok(())
+            })
+            .await?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[path = "library_languages_tests.rs"]
+mod tests;

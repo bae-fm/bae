@@ -39,6 +39,14 @@ CREATE TABLE rating_systems (
     tracks TEXT NOT NULL CHECK (tracks IN ('stars', 'heart', 'hidden'))
 ) STRICT;
 
+-- The library's languages, in the order an admin set them (§5.3). Every text
+-- field of a person is kept in each of them. The library's first write inserts
+-- English, and only an admin changes the rows.
+CREATE TABLE library_languages (
+    code TEXT PRIMARY KEY NOT NULL CHECK (length(trim(code)) > 0),
+    position INTEGER NOT NULL CHECK (position >= 0)
+) STRICT;
+
 CREATE TABLE playlists (
     id TEXT PRIMARY KEY NOT NULL,
     person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,

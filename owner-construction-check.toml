@@ -1353,6 +1353,7 @@ tables = [
     "people",
     "ratings",
     "rating_systems",
+    "library_languages",
     "playlists",
     "playlist_entries",
     "history",
