@@ -394,7 +394,8 @@
               "MacKeptPictures",
               "MacOtherNames",
               "MacLinkedRecords",
-              "MacCatalogMatches"
+              "MacCatalogMatches",
+              "MacPictureGallery"
             ]
           },
           {
@@ -1042,6 +1043,8 @@
               "AndroidKeptPictures",
               "AndroidOtherNames",
               "AndroidLinkedRecords",
+              "AndroidPictureSections",
+              "AndroidPictureViewer",
               "AndroidEditSection",
               "AndroidEditBody"
             ]
@@ -1302,6 +1305,8 @@
           "IosKeptPictures",
           "IosOtherNames",
           "IosLinkedRecords",
+          "IosPictureSections",
+          "IosPictureViewer",
           "IosEditSection",
           "IosEditBody"
         ]

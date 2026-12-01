@@ -635,6 +635,17 @@ header scrolls under it, at a strength in step with how much of the header is
 gone, full once the picture and the name are wholly gone. On Android the bar
 does the same, with the tint Material gives a bar once content is under it.
 
+**A person's pictures.** Each person has their own kept pictures, which sync
+and show offline, and one of them is the main picture their page shows.
+**Browse sources…** in Edit opens *Pictures*: the kept pictures first, then each
+linked source's pictures (Wikimedia Commons, Discogs), which bae fetches as the
+sheet opens and never stores. Offline, only the kept pictures show. **Keep**
+copies a source's picture into the library, and shows *Kept*, off, once the
+library holds a copy. A kept picture offers **Use as main** and **Remove**.
+**Add picture…** opens the system's file or photo picker, and the picked file
+joins the kept pictures; a file that can't be read as an image shows "Could not
+read that picture." A release's pictures never change.
+
 Two artists are merged into one by any write that finds one catalog id on
 two artists, since one id is one artist (below), and by a person who says two
 artists are one. The person picks the other artist and the name the merged
@@ -3014,7 +3025,7 @@ image file at a larger size is the viewer's, and reads the file. A preview is
 about 30 KB. No other write adds an image file to a release, so none has no preview,
 and no later pass makes one.
 
-A cover belongs to one release, an artist image to one artist, an avatar to one
+A cover belongs to one release, a person's kept picture to one person, an avatar to one
 person. A row references its image by the id of a coven file, the record coven
 keeps of the bytes
 ([coven §17.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#172-files-and-references)):
@@ -3024,8 +3035,9 @@ bytes, so changing a cover stages new files and points the release's cover row
 at them in one write; the old files go with their last reference, and coven
 deletes their stored bytes once nothing refers to them
 ([coven §17.10](https://github.com/bae-fm/coven/blob/main/spec/coven.md#1710-deleting-stored-files)).
-When two artists merge (§2.3) and only the absorbed one has an image, the
-survivor's row references the same file: nothing is uploaded again.
+When two artists merge (§2.3), the survivor keeps the pictures of both, and a
+picture of the absorbed artist references the same file: nothing is uploaded
+again.
 
 The image references are bound
 ([coven §17.4](https://github.com/bae-fm/coven/blob/main/spec/coven.md#174-bound-and-trailing-references)),

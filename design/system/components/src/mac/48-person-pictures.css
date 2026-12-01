@@ -1,0 +1,2 @@
+.bae-m-pgal-note { display: flex; flex-direction: row; align-items: center; gap: var(--space-related); padding: var(--space-edge) 0; }
+.bae-m-pgal-acts { display: flex; gap: var(--space-related); margin-top: var(--space-group); }

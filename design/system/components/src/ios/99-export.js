@@ -46,5 +46,5 @@
     IosLightbox: IosLightbox,
     IosGalleryStrip: IosGalleryStrip,
     IosPlaylistHeader: IosPlaylistHeader,
-    IosPersonPage: IosPersonPage, IosSourceField: IosSourceField, IosKeptPictures: IosKeptPictures, IosOtherNames: IosOtherNames, IosLinkedRecords: IosLinkedRecords, IosEditSection: IosEditSection, IosEditBody: IosEditBody
+    IosPersonPage: IosPersonPage, IosSourceField: IosSourceField, IosKeptPictures: IosKeptPictures, IosOtherNames: IosOtherNames, IosLinkedRecords: IosLinkedRecords, IosPictureSections: IosPictureSections, IosPictureViewer: IosPictureViewer, IosEditSection: IosEditSection, IosEditBody: IosEditBody
   });

@@ -1,0 +1,34 @@
+  // The pictures of a phone's pictures screen: a section of three pictures to a row for the kept pictures and one for each linked source (`sources`, `Wikimedia Commons:3,Discogs:4`), which bae fetches as the screen opens and never stores; `kept`, `main`, `copied`, `added`, `remote` as `MacPictureGallery`'s. A tap opens a picture (`PersonPictureViewer`).
+  function pictureSectionsPhone(p, props) {
+    var title = props.title || 'Juno Vale';
+    var kept = Number(props.kept || 2), main = Number(props.main || 1);
+    var sources = String(props.sources || 'Wikimedia Commons:3,Discogs:4').split(',').map(function (s) { var q = s.split(':'); return { name: q[0], count: Number(q[1]) }; });
+    var copied = props.copied ? String(props.copied).split(':') : null;
+    var VARIANTS = [null, '2', '9', '4', '5', '6', '7', '3', '8'];
+    var sections = [{ name: 'Kept', n: kept }].concat(!props.remote ? sources.map(function (s) { return { name: s.name, n: s.count }; }) : []);
+    var names = sources.map(function (s) { return s.name; });
+    return h('div', { className: cx('bae-pp-pics', 'bae-pp-' + p.platform) },
+      sections.map(function (s, si) {
+        var tiles = [];
+        for (var i = 1; i <= s.n; i++) {
+          var isKept = s.name === 'Kept', v = VARIANTS[(si * 3 + i - 1) % VARIANTS.length];
+          tiles.push(h(PictureTile, { key: i, title: title, variant: isKept && i === 1 ? null : (v || '2'), size: 116, main: isKept && i === main, chip: !isKept && copied && copied[0] === s.name && Number(copied[1]) === i ? 'Kept' : (isKept && i === kept && props.added ? 'From this Mac' : null) }));
+        }
+        return h(React.Fragment, { key: s.name }, h(p.Heading, { title: s.name, count: s.n }), h('div', { className: 'bae-pp-pics-grid' }, tiles));
+      }),
+      props.remote === 'fetching' ? h('div', { className: 'bae-pp-pics-note' }, h(p.Spinner), 'Fetching pictures from ' + names.join(' and ') + '…') : null,
+      props.remote === 'offline' ? h('div', { className: 'bae-pp-pics-note' }, 'bae can’t reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null);
+  }
+
+  // A picture opened from the pictures screen, over black, filling the screen's width, with where it is from under it (Kept in your library, or From Discogs, not kept) and its actions at the foot: a kept picture offers Remove and Use as main (off on the main picture), a source's picture offers Keep (Kept, off, once the library holds a copy).
+  function pictureViewerPhone(p, props) {
+    var sel = String(props.selected || 'Discogs:1').split(':');
+    var kept = sel[0] === 'Kept', copied = props.copied ? String(props.copied).split(':') : null;
+    var already = !kept && copied && copied[0] === sel[0] && copied[1] === sel[1];
+    var isMain = kept && Number(sel[1]) === Number(props.main || 1);
+    return h('div', { className: cx('bae-pp-viewer', 'bae-pp-' + p.platform) },
+      h('div', { className: 'bae-pp-viewer-top' }, h(p.Close)),
+      h(PictureTile, { title: props.title || 'Juno Vale', variant: kept && sel[1] === '1' ? null : '2', size: Number(p.width) }),
+      h('div', { className: 'bae-pp-viewer-where' }, kept ? 'Kept in your library' : 'From ' + sel[0] + ', not kept'),
+      h('div', { className: 'bae-pp-viewer-acts' }, kept ? [h(p.Action, { key: 'r' }, 'Remove'), h(p.Action, { key: 'm', off: isMain }, 'Use as main')] : h(p.Action, { off: !!already }, already ? 'Kept' : 'Keep')));
+  }

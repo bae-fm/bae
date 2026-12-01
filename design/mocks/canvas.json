@@ -6266,13 +6266,53 @@
    "x": 2560,
    "y": 54250
   },
+  "mac.library.person.pictures.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: pictures",
+   "w": 1200,
+   "x": 3840,
+   "y": 58110
+  },
+  "mac.library.person.pictures.kept.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: pictures, a kept one",
+   "w": 1200,
+   "x": 0,
+   "y": 63230
+  },
+  "mac.library.person.pictures.fetching.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: pictures, fetching",
+   "w": 1200,
+   "x": 1280,
+   "y": 68350
+  },
+  "mac.library.person.pictures.offline.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: pictures, offline",
+   "w": 1200,
+   "x": 2560,
+   "y": 73470
+  },
+  "mac.library.person.pictures.added.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: pictures, one added",
+   "w": 1200,
+   "x": 3840,
+   "y": 78590
+  },
   "mac.library.person.link.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: link a catalog record",
    "w": 1200,
-   "x": 3840,
-   "y": 58110
+   "x": 0,
+   "y": 84970
   },
   "ios.library.person.dc.html": {
    "h": 1640,
@@ -6280,7 +6320,7 @@
    "title": "Person",
    "w": 402,
    "x": 0,
-   "y": 65450
+   "y": 92310
   },
   "ios.library.person.band.dc.html": {
    "h": 1640,
@@ -6288,7 +6328,7 @@
    "title": "Person, a band",
    "w": 402,
    "x": 482,
-   "y": 73290
+   "y": 100150
   },
   "ios.library.person.long.dc.html": {
    "h": 1500,
@@ -6296,7 +6336,7 @@
    "title": "Person, a long career",
    "w": 402,
    "x": 964,
-   "y": 81130
+   "y": 107990
   },
   "ios.library.person.scrolled-half.dc.html": {
    "h": 874,
@@ -6304,7 +6344,7 @@
    "title": "Person, scrolled halfway through the header",
    "w": 402,
    "x": 1446,
-   "y": 88830
+   "y": 115690
   },
   "ios.library.person.scrolled.dc.html": {
    "h": 874,
@@ -6312,7 +6352,7 @@
    "title": "Person, the header under the bar",
    "w": 402,
    "x": 0,
-   "y": 96898
+   "y": 123758
   },
   "ios.library.person.scrolled-long-name.dc.html": {
    "h": 874,
@@ -6320,7 +6360,7 @@
    "title": "Person, a long name",
    "w": 402,
    "x": 482,
-   "y": 104966
+   "y": 131826
   },
   "ios.library.person.scrolled-pinned.dc.html": {
    "h": 874,
@@ -6328,7 +6368,7 @@
    "title": "Person, a section heading held under the bar",
    "w": 402,
    "x": 964,
-   "y": 113034
+   "y": 139894
   },
   "ios.library.person.menu.dc.html": {
    "h": 874,
@@ -6336,7 +6376,7 @@
    "title": "Person: menu",
    "w": 402,
    "x": 1446,
-   "y": 121102
+   "y": 147962
   },
   "ios.library.person.composer.dc.html": {
    "h": 1640,
@@ -6344,7 +6384,7 @@
    "title": "Person, a composer",
    "w": 402,
    "x": 0,
-   "y": 131696
+   "y": 158556
   },
   "ios.library.person.failed.dc.html": {
    "h": 874,
@@ -6352,7 +6392,7 @@
    "title": "Person, could not load",
    "w": 402,
    "x": 482,
-   "y": 141524
+   "y": 168384
   },
   "ios.library.person.edit.dc.html": {
    "h": 874,
@@ -6360,7 +6400,7 @@
    "title": "Person: edit",
    "w": 402,
    "x": 964,
-   "y": 150586
+   "y": 177446
   },
   "ios.library.person.edit.loading.dc.html": {
    "h": 874,
@@ -6368,7 +6408,7 @@
    "title": "Person: edit, asking each source",
    "w": 402,
    "x": 1446,
-   "y": 159648
+   "y": 186508
   },
   "ios.library.person.edit.sources.dc.html": {
    "h": 874,
@@ -6376,7 +6416,7 @@
    "title": "Person: edit, each source\u2019s value",
    "w": 402,
    "x": 0,
-   "y": 169704
+   "y": 196564
   },
   "ios.library.person.edit.offline.dc.html": {
    "h": 874,
@@ -6384,7 +6424,7 @@
    "title": "Person: edit, offline",
    "w": 402,
    "x": 482,
-   "y": 179760
+   "y": 206620
   },
   "ios.library.person.edit.svenska.dc.html": {
    "h": 874,
@@ -6392,7 +6432,7 @@
    "title": "Person: edit, Svenska",
    "w": 402,
    "x": 964,
-   "y": 189816
+   "y": 216676
   },
   "ios.library.person.edit.other-names.dc.html": {
    "h": 874,
@@ -6400,7 +6440,39 @@
    "title": "Person: edit, other names",
    "w": 402,
    "x": 1446,
-   "y": 199872
+   "y": 226732
+  },
+  "ios.library.person.pictures.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: pictures",
+   "w": 402,
+   "x": 0,
+   "y": 237782
+  },
+  "ios.library.person.pictures.source-open.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: pictures, a source\u2019s picture opened",
+   "w": 402,
+   "x": 482,
+   "y": 248832
+  },
+  "ios.library.person.pictures.kept-open.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: pictures, a kept picture opened",
+   "w": 402,
+   "x": 964,
+   "y": 259882
+  },
+  "ios.library.person.pictures.offline.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: pictures, offline",
+   "w": 402,
+   "x": 1446,
+   "y": 270932
   },
   "ios.library.person.link.dc.html": {
    "h": 874,
@@ -6408,7 +6480,7 @@
    "title": "Person: link a catalog record",
    "w": 402,
    "x": 0,
-   "y": 210922
+   "y": 282976
   },
   "android.library.person.dc.html": {
    "h": 1640,
@@ -6416,7 +6488,7 @@
    "title": "Person",
    "w": 412,
    "x": 0,
-   "y": 223996
+   "y": 296050
   },
   "android.library.person.band.dc.html": {
    "h": 1640,
@@ -6424,7 +6496,7 @@
    "title": "Person, a band",
    "w": 412,
    "x": 492,
-   "y": 237836
+   "y": 309890
   },
   "android.library.person.long.dc.html": {
    "h": 1500,
@@ -6432,7 +6504,7 @@
    "title": "Person, a long career",
    "w": 412,
    "x": 984,
-   "y": 251676
+   "y": 323730
   },
   "android.library.person.scrolled-half.dc.html": {
    "h": 916,
@@ -6440,7 +6512,7 @@
    "title": "Person, scrolled halfway through the header",
    "w": 412,
    "x": 1476,
-   "y": 265376
+   "y": 337430
   },
   "android.library.person.scrolled.dc.html": {
    "h": 916,
@@ -6448,7 +6520,7 @@
    "title": "Person, the header under the bar",
    "w": 412,
    "x": 0,
-   "y": 279528
+   "y": 351582
   },
   "android.library.person.scrolled-long-name.dc.html": {
    "h": 916,
@@ -6456,7 +6528,7 @@
    "title": "Person, a long name",
    "w": 412,
    "x": 492,
-   "y": 293680
+   "y": 365734
   },
   "android.library.person.scrolled-pinned.dc.html": {
    "h": 916,
@@ -6464,7 +6536,7 @@
    "title": "Person, a section heading held under the bar",
    "w": 412,
    "x": 984,
-   "y": 307832
+   "y": 379886
   },
   "android.library.person.menu.dc.html": {
    "h": 916,
@@ -6472,7 +6544,7 @@
    "title": "Person: menu",
    "w": 412,
    "x": 1476,
-   "y": 321984
+   "y": 394038
   },
   "android.library.person.composer.dc.html": {
    "h": 1640,
@@ -6480,7 +6552,7 @@
    "title": "Person, a composer",
    "w": 412,
    "x": 0,
-   "y": 338620
+   "y": 410674
   },
   "android.library.person.failed.dc.html": {
    "h": 916,
@@ -6488,7 +6560,7 @@
    "title": "Person, could not load",
    "w": 412,
    "x": 492,
-   "y": 354532
+   "y": 426586
   },
   "android.library.person.edit.dc.html": {
    "h": 916,
@@ -6496,7 +6568,7 @@
    "title": "Person: edit",
    "w": 412,
    "x": 984,
-   "y": 369720
+   "y": 441774
   },
   "android.library.person.edit.loading.dc.html": {
    "h": 916,
@@ -6504,7 +6576,7 @@
    "title": "Person: edit, asking each source",
    "w": 412,
    "x": 1476,
-   "y": 384908
+   "y": 456962
   },
   "android.library.person.edit.sources.dc.html": {
    "h": 916,
@@ -6512,7 +6584,7 @@
    "title": "Person: edit, each source\u2019s value",
    "w": 412,
    "x": 0,
-   "y": 401132
+   "y": 473186
   },
   "android.library.person.edit.offline.dc.html": {
    "h": 916,
@@ -6520,7 +6592,7 @@
    "title": "Person: edit, offline",
    "w": 412,
    "x": 492,
-   "y": 417356
+   "y": 489410
   },
   "android.library.person.edit.svenska.dc.html": {
    "h": 916,
@@ -6528,7 +6600,7 @@
    "title": "Person: edit, Svenska",
    "w": 412,
    "x": 984,
-   "y": 433580
+   "y": 505634
   },
   "android.library.person.edit.other-names.dc.html": {
    "h": 916,
@@ -6536,7 +6608,39 @@
    "title": "Person: edit, other names",
    "w": 412,
    "x": 1476,
-   "y": 449804
+   "y": 521858
+  },
+  "android.library.person.pictures.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: pictures",
+   "w": 412,
+   "x": 0,
+   "y": 539118
+  },
+  "android.library.person.pictures.source-open.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: pictures, a source\u2019s picture opened",
+   "w": 412,
+   "x": 492,
+   "y": 556378
+  },
+  "android.library.person.pictures.kept-open.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: pictures, a kept picture opened",
+   "w": 412,
+   "x": 984,
+   "y": 573638
+  },
+  "android.library.person.pictures.offline.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: pictures, offline",
+   "w": 412,
+   "x": 1476,
+   "y": 590898
   },
   "android.library.person.link.dc.html": {
    "h": 916,
@@ -6544,7 +6648,7 @@
    "title": "Person: link a catalog record",
    "w": 412,
    "x": 0,
-   "y": 467064
+   "y": 609194
   }
  },
  "createdOnFiles": {
@@ -9433,6 +9537,11 @@
   "mac.library.person.edit.offline.dc.html",
   "mac.library.person.edit.svenska.dc.html",
   "mac.library.person.edit.other-names.dc.html",
+  "mac.library.person.pictures.dc.html",
+  "mac.library.person.pictures.kept.dc.html",
+  "mac.library.person.pictures.fetching.dc.html",
+  "mac.library.person.pictures.offline.dc.html",
+  "mac.library.person.pictures.added.dc.html",
   "mac.library.person.link.dc.html",
   "ios.library.person.dc.html",
   "ios.library.person.band.dc.html",
@@ -9450,6 +9559,10 @@
   "ios.library.person.edit.offline.dc.html",
   "ios.library.person.edit.svenska.dc.html",
   "ios.library.person.edit.other-names.dc.html",
+  "ios.library.person.pictures.dc.html",
+  "ios.library.person.pictures.source-open.dc.html",
+  "ios.library.person.pictures.kept-open.dc.html",
+  "ios.library.person.pictures.offline.dc.html",
   "ios.library.person.link.dc.html",
   "android.library.person.dc.html",
   "android.library.person.band.dc.html",
@@ -9467,6 +9580,10 @@
   "android.library.person.edit.offline.dc.html",
   "android.library.person.edit.svenska.dc.html",
   "android.library.person.edit.other-names.dc.html",
+  "android.library.person.pictures.dc.html",
+  "android.library.person.pictures.source-open.dc.html",
+  "android.library.person.pictures.kept-open.dc.html",
+  "android.library.person.pictures.offline.dc.html",
   "android.library.person.link.dc.html"
  ],
  "pages": [
