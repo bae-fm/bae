@@ -232,11 +232,7 @@ impl PictureJson {
     fn picture(self, release_id: &str) -> Result<ReleasePicture, DbError> {
         let (kind, is_cover) = match self {
             Self::Saved { version, is_cover } => {
-                let image = ImageRef {
-                    id: release_id.to_string(),
-                    version,
-                    image_type: bae_records::LibraryImageType::Cover,
-                };
+                let image = bae_records::cover_ref_at(release_id, version);
                 (ReleasePictureKind::Saved { image }, is_cover)
             }
             Self::File { file_id, name, is_cover } => {

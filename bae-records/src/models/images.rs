@@ -59,11 +59,12 @@ pub enum GallerySource {
 /// The cover of the release `release_id` at `version`, as its row read it;
 /// `None` when the release has no cover.
 pub fn cover_ref(release_id: &str, version: Option<String>) -> Option<ImageRef> {
-    version.map(|version| ImageRef {
-        id: release_id.to_string(),
-        version,
-        image_type: LibraryImageType::Cover,
-    })
+    version.map(|version| cover_ref_at(release_id, version))
+}
+
+/// The cover of the release `release_id` at `version`.
+pub fn cover_ref_at(release_id: &str, version: String) -> ImageRef {
+    ImageRef { id: release_id.to_string(), version, image_type: LibraryImageType::Cover }
 }
 
 /// The image of the artist `artist_id` at `version`, as its row read it;
