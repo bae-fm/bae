@@ -86,7 +86,8 @@ extension ShotScene {
                         : LightboxNeighbors(
                             previous: items[3].id,
                             next: items[1].id
-                        )
+                        ),
+                    showsStrip: !single
                 ),
                 load: load,
                 onSelect: { _ in },
