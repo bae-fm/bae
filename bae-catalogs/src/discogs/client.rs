@@ -676,6 +676,9 @@ impl DiscogsClient {
     }
 }
 
+mod artist;
+pub use artist::{DiscogsArtistDocument, DiscogsArtistMatch};
+
 #[cfg(test)]
 #[path = "client_tests.rs"]
 mod tests;

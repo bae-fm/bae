@@ -1123,6 +1123,13 @@ count = 1
 reason = "adds the URL's query parameters with the request builder's `query`"
 
 [[capabilities.allowed]]
+path = "bae-catalogs/src/discogs/client/artist.rs"
+item = "DiscogsClient::search_artists_inner"
+gate = "SQL text call"
+count = 1
+reason = "adds the URL's query parameters with the request builder's `query`"
+
+[[capabilities.allowed]]
 path = "bae-catalogs/src/discogs/client.rs"
 item = "DiscogsClient::search_with_params_inner"
 gate = "SQL text call"

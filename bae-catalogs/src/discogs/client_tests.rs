@@ -21,7 +21,7 @@ const NOT_FOUND: &str = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n";
 const BAD_REQUEST: &str = "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n";
 
 /// A Discogs transport whose requests go to the local server at `origin`.
-fn served_by(origin: &str) -> Arc<Discogs> {
+pub(super) fn served_by(origin: &str) -> Arc<Discogs> {
     Arc::new(Discogs::for_test(Http::for_test().serve("api.discogs.com", origin)))
 }
 
@@ -609,7 +609,7 @@ async fn search_observer_records_one_signal_after_internal_retry() {
 /// One connection per response: the stream is dropped once the body is written,
 /// and the response says `Connection: close`, so the client opens a fresh
 /// connection for its next request and the accept count is the request count.
-async fn scripted_server(responses: Vec<(u16, String)>) -> (String, Arc<AtomicUsize>) {
+pub(super) async fn scripted_server(responses: Vec<(u16, String)>) -> (String, Arc<AtomicUsize>) {
     let listener =
         tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("test listener should bind");
     let url =
