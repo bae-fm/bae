@@ -16,10 +16,8 @@ pub enum BridgePictureName {
     /// that first holds it says it shows, and the number of audio files that
     /// hold it.
     Embedded { picture_type: BridgeCoverImageType, file_count: u32 },
-    /// A picture a catalog offered, by what it shows; `source_name` is the
-    /// catalog's proper name (*Discogs*, *Cover Art Archive*), which names its
-    /// lead picture.
-    Catalog { source_name: String, label: BridgeCoverLabel },
+    /// A picture a catalog offered, by what it shows.
+    Catalog { label: BridgeCoverLabel },
 }
 
 /// One picture of a release's gallery. `key` identifies it among the gallery's
@@ -162,10 +160,7 @@ impl BridgeReleasePicture {
                 BridgeCoverImageSource::Remote {
                     image: BridgeRemoteImageSet::from_core(cover.image.clone()),
                 },
-                BridgePictureName::Catalog {
-                    source_name: cover.source.cover_source_name().to_string(),
-                    label: BridgeCoverLabel::from_core(cover.label),
-                },
+                BridgePictureName::Catalog { label: BridgeCoverLabel::from_core(cover.label) },
                 Some(BridgeCoverSelection::RemoteCover {
                     selection: BridgeRemoteCoverSelection {
                         image: BridgeRemoteImageSet::from_core(cover.image),

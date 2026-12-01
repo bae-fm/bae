@@ -163,7 +163,7 @@ fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
     assert!(matches!(&remote.image, BridgeCoverImageSource::Remote { .. }));
     assert!(matches!(
         &remote.name,
-        BridgePictureName::Catalog { source_name, .. } if source_name == "Cover Art Archive"
+        BridgePictureName::Catalog { label: BridgeCoverLabel::Lead { .. } }
     ));
     assert!(matches!(&remote.selection, Some(BridgeCoverSelection::RemoteCover { .. })));
     let shown = gallery.shown.expect("the gallery shows a picture");

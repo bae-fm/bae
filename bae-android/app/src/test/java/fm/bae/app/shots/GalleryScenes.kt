@@ -106,7 +106,7 @@ internal fun boardGallery(
                     BridgeGalleryGroupKind.Catalog(source) to
                         names.mapIndexed { index, name ->
                             val label = BridgeCoverLabel.Gallery(null, index.toUInt() + 1u, listOf(type(name)), "")
-                            picture(source, name, BridgePictureName.Catalog(source, label), BridgeCoverKey.Remote("$source:$index:$name"))
+                            picture(source, name, BridgePictureName.Catalog(label), BridgeCoverKey.Remote("$source:$index:$name"))
                         }
                 }
             }

@@ -14,30 +14,8 @@ extension BridgePictureName {
             return localizedCoreString(
                 bridgeCoverImageTypeKey(imageType: pictureType)
             )
-        case .catalog(let sourceName, let label):
-            return catalogPictureText(sourceName: sourceName, label: label)
+        case .catalog(let label):
+            return coverPictureName(label: label)
         }
     }
-}
-
-/// What a catalog's picture shows, in the picker's words for its types: the
-/// types, else the catalog's comment, else the picture's number among the
-/// catalog's. A catalog's lead picture is called by the catalog.
-private func catalogPictureText(sourceName: String, label: BridgeCoverLabel)
-    -> String
-{
-    guard case .gallery(_, let position, let types, let comment) = label else {
-        return coverLabelText(sourceName: sourceName, label: label)
-    }
-    if !types.isEmpty {
-        return ListFormatter.localizedString(
-            byJoining: types.map {
-                localizedCoreString(bridgeCoverImageTypeKey(imageType: $0))
-            }
-        )
-    }
-    if !comment.isEmpty {
-        return comment
-    }
-    return Int(position).formatted(.number.grouping(.never))
 }

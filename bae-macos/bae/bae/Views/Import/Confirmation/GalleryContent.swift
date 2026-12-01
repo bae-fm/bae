@@ -171,7 +171,7 @@ extension GalleryContent {
                 pictureType,
                 fileCount: fileCount
             )
-        case .catalog(_, let name): label = coverPictureName(label: name)
+        case .catalog(let name): label = coverPictureName(label: name)
         }
         return GalleryPicture(
             id: picture.key,

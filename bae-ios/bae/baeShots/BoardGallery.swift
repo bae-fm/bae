@@ -135,7 +135,6 @@ enum BoardGallery {
                 key: .remote(url: id),
                 image: image(.releaseFile(fileId: id)),
                 name: .catalog(
-                    sourceName: source,
                     label: .gallery(
                         reference: nil,
                         position: UInt32(position),
