@@ -45,6 +45,7 @@ fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
             listed: true,
             pictures: vec![catalog_picture("https://caa.example/front", false)],
         }],
+        catalog_linked: true,
     };
 
     let snapshot = BridgeReleaseGallerySnapshot::from_core(bae_views::ReleaseGallerySnapshot {
@@ -73,6 +74,7 @@ fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
         &embedded.name,
         BridgePictureName::Embedded { picture_type: BridgeCoverImageType::Front, file_count: 2 }
     ));
+    assert!(gallery.catalog_linked);
     let group = &gallery.catalogs[0];
     assert_eq!(group.source_name, "Cover Art Archive");
     assert!(group.listed);

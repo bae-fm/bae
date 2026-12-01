@@ -225,7 +225,13 @@ async fn a_release_with_nothing_has_empty_groups_and_a_missing_release_none() {
     let gallery = read(&db).await;
     assert_eq!(
         gallery,
-        ReleaseGallery { cover: None, files: vec![], embedded: vec![], catalogs: vec![] }
+        ReleaseGallery {
+            cover: None,
+            files: vec![],
+            embedded: vec![],
+            catalogs: vec![],
+            catalog_linked: false,
+        }
     );
 
     let missing = bae_util::test_ids::test_uuid("no such release");
@@ -407,4 +413,26 @@ async fn a_fetch_reaches_an_open_gallery() {
     .await
     .unwrap();
     assert_eq!(names(&after.catalogs[0].pictures), ["https://discogs.example/9"]);
+}
+
+/// A release is linked to a catalog while its records name one that offers
+/// pictures and no fetch says otherwise, and once a fetch stored that a
+/// catalog links it; one no catalog links is not, whatever a fetch stored
+/// before.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_is_linked_when_a_fetch_or_its_records_say_a_catalog_links_it() {
+    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    assert!(!read(&db).await.catalog_linked, "no records and no fetch name no catalog");
+
+    records(&db)
+        .insert_release_records(RELEASE_ID, &[pressing(Catalog::Discogs, "d-1")])
+        .await
+        .unwrap();
+    assert!(read(&db).await.catalog_linked, "the records name a catalog");
+
+    fetched(&db, None).await;
+    assert!(!read(&db).await.catalog_linked, "the fetch found no linked catalog release");
+
+    fetched(&db, Some(vec![])).await;
+    assert!(read(&db).await.catalog_linked, "the fetch found a linked release with no pictures");
 }

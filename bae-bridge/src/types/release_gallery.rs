@@ -54,6 +54,9 @@ pub struct BridgeReleaseGallery {
     pub files: Vec<BridgeReleasePicture>,
     pub embedded: Vec<BridgeReleasePicture>,
     pub catalogs: Vec<BridgeCatalogPictures>,
+    /// Whether a catalog links the release, which the Mac's sheet words as
+    /// *No linked release* when it does not.
+    pub catalog_linked: bool,
 }
 
 /// One value the read delivered: the release it answered, and its gallery, or
@@ -141,6 +144,7 @@ impl BridgeReleaseGallerySnapshot {
                         pictures: pictures(group.pictures),
                     })
                     .collect(),
+                catalog_linked: gallery.catalog_linked,
             }
         });
         Self { release_id, gallery }

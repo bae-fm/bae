@@ -62,6 +62,11 @@ pub struct ReleaseGallery {
     /// while this device has no stored list, every catalog the release's
     /// records name, in the order surfaces list catalogs.
     pub catalogs: Vec<CatalogPictures>,
+    /// Whether a catalog links the release: what the last fetch found, or
+    /// while this device has no stored list, whether the release's records
+    /// name a catalog that offers pictures. A release no catalog links has
+    /// no catalog pictures to wait for.
+    pub catalog_linked: bool,
 }
 
 /// What a read of a release's gallery delivered: the release it answered,
@@ -87,6 +92,7 @@ pub struct ReleaseGallerySnapshot {
 //   offered, those offered first first. While no fetch stored a list, each
 //   catalog the release's records name, and the cover's own catalog, with the
 //   cover as its only picture when it is that catalog's image.
+// - `catalog_linked`: whether a catalog links the release.
 //
 // Each entry names whether it is the release's saved cover.
 coven::read!(
@@ -95,6 +101,7 @@ coven::read!(
         files: String,
         embedded: String,
         catalogs: String,
+        catalog_linked: bool,
     },
     r#"
     WITH
@@ -184,7 +191,9 @@ coven::read!(
                                       WHERE picture.catalog = shown.catalog)))
                     ORDER BY shown.first)
          FROM (SELECT grouping.catalog, MAX(grouping.listed) AS listed, MIN(grouping.first) AS first
-               FROM groups AS grouping GROUP BY grouping.catalog) AS shown) AS catalogs
+               FROM groups AS grouping GROUP BY grouping.catalog) AS shown) AS catalogs,
+        COALESCE((SELECT stored.linked FROM stored),
+                 EXISTS (SELECT 1 FROM groups WHERE NOT groups.listed)) AS catalog_linked
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
     WHERE held.release_id = :release
 "#
@@ -192,7 +201,7 @@ coven::read!(
 
 /// What a gallery statement's row holds: the saved cover, the image files,
 /// the embedded pictures and the catalogs, each as JSON.
-type GalleryRow = (Option<String>, String, String, String);
+type GalleryRow = (Option<String>, String, String, String, bool);
 
 /// One picture of a gallery's statement.
 #[derive(serde::Deserialize)]
@@ -263,7 +272,7 @@ fn pictures(json: &str, release_id: &str) -> Result<Vec<ReleasePicture>, DbError
 /// What a gallery statement's row says, for the release `release_id`.
 fn release_gallery(
     release_id: &str,
-    (cover, files, embedded, catalogs): GalleryRow,
+    (cover, files, embedded, catalogs, catalog_linked): GalleryRow,
 ) -> Result<ReleaseGallery, DbError> {
     let cover = cover
         .map(|json| {
@@ -294,13 +303,14 @@ fn release_gallery(
         files: pictures(&files, release_id)?,
         embedded: pictures(&embedded, release_id)?,
         catalogs,
+        catalog_linked,
     })
 }
 
 /// The read of the gallery of the release `release_id` names.
 fn release_gallery_read(release_id: &str) -> coven::ReadAs<GalleryRow> {
     coven::ReadAs::new(ReleaseGalleryReadParams { release: release_id.to_owned() }, |row| {
-        (row.cover, row.files, row.embedded, row.catalogs)
+        (row.cover, row.files, row.embedded, row.catalogs, row.catalog_linked)
     })
 }
 
