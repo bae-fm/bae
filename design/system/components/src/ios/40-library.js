@@ -114,23 +114,50 @@
       h('div', null, h('div', { className: 'bae-i-artisthead-name' }, props.name), h('div', { className: 'bae-i-artisthead-count' }, props.count)));
   }
 
-  // A track row's lead: the track's number, or on the current track the speaker while it plays and play while it is paused.
+  // A track row's lead on the album page: the track's number, or on the current track the speaker while it plays and play while it is paused.
   function IosTrackLead(props) {
     return h('span', { className: 'bae-i-track-lead' }, props.current
       ? iosGlyph(props.playing ? 'speaker' : 'play', 'icon-medium', { className: 'bae-accent' })
       : h('span', { className: 'bae-i-track-pos' }, props.position));
   }
 
-  // One track of an album: one button that plays from the track, as VoiceOver reads it: the lead, the title (in the accent on the current track) over the artist when it differs from the album's, and the length, joined; and beside it More, which VoiceOver names Options for the track's title.
+  // The one track menu, as a track's More opens it under the button, 9 points in from the button's end, as the boards' other menus sit in from the screen's edge: Play, Play next, Add to queue, Add to playlist…, Credits, then Go to album everywhere but the album page (`goToAlbum`), then the list's own removal (`remove`, such as Remove from playlist) in red under a divider. `playing` leaves Play out, for the track the full player plays. `above` opens it upward over the button, as iOS does for a button near the screen's foot.
+  function iosTrackMenu(o) {
+    var place = o.above ? { bottom: tokenPoints('size-hit-target-ios'), right: 9 } : { top: tokenPoints('size-hit-target-ios'), right: 9 };
+    return h(IosMenu, place,
+      o.playing ? null : h(IosMenuItem, { key: 'p' }, 'Play'),
+      h(IosMenuItem, { key: 'n' }, 'Play next'),
+      h(IosMenuItem, { key: 'q' }, 'Add to queue'),
+      h(IosMenuItem, { key: 'l' }, 'Add to playlist\u2026'),
+      h(IosMenuItem, { key: 'c' }, 'Credits'),
+      o.goToAlbum ? h(IosMenuItem, { key: 'a' }, 'Go to album') : null,
+      o.remove ? h(IosMenuItem, { key: 'd', divider: true }) : null,
+      o.remove ? h(IosMenuItem, { key: 'r', destructive: true }, o.remove) : null);
+  }
+
+  // A track's More: the ellipsis at `size` in the button's class, which VoiceOver names `label`, and the track menu (`iosTrackMenu`, given `menu`) under it while `open`.
+  function iosTrackMore(label, className, size, open, menu) {
+    var btn = h('button', { type: 'button', className: className, 'aria-label': label, 'aria-haspopup': 'menu' }, iosGlyph('ellipsis', size));
+    return open ? h('span', { className: 'bae-i-moremenu' }, btn, iosTrackMenu(menu)) : btn;
+  }
+
+  // The row every iOS track list draws, configured by place: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings. One button plays or opens the track, as VoiceOver reads it, its words joined; beside it is More, which VoiceOver names Options for the track's title and which opens the track menu (`menu` draws it open under More, and `menu: 'above'` over it, as iOS opens a menu near the screen's foot; `remove` adds the list's removal).
+  // The album page gives `position`: the lead is the track's number, or on the current track the speaker while it plays and play while it is paused, and the line under the title is the artist when it differs from the album's. Every other list gives no `position`: the album's cover (`album`) leads the row, set after the time it played in History (`time`), and the line under the title is the artist and the album joined by a comma. `current` draws the playing track's title in the accent. `who` adds the picture of the person who played it, before the length. `dragging` lifts the row off the list while a long press moves it.
   function IosTrackRow(props) {
-    return h('div', { className: 'bae-i-track' },
-      h('div', { className: 'bae-i-track-tap', role: 'button', 'aria-label': [props.current ? (props.playing ? 'Now playing' : 'Paused') : props.position, props.title, props.artist, props.duration].filter(Boolean).join(', ') },
-        h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing }),
+    var albumPage = props.position != null;
+    var line = [props.artist, albumPage ? null : props.album].filter(Boolean).join(', ');
+    var lead = albumPage ? (props.current ? (props.playing ? 'Now playing' : 'Paused') : props.position) : props.time;
+    return h('div', { className: cx('bae-i-track', !albumPage && 'bae-i-track-listed', props.time && 'bae-i-track-timed', props.dragging && 'bae-i-track-dragging') },
+      h('div', { className: 'bae-i-track-tap', role: 'button', 'aria-label': [lead, props.title, line, props.who, props.duration].filter(Boolean).join(', ') },
+        albumPage ? h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing })
+          : props.time ? h('span', { className: 'bae-i-track-timecol' }, props.time) : null,
+        albumPage ? null : h(Artwork, { title: props.album || props.title, size: 'size-row-artwork-ios', radius: 'radius-artwork' }),
         h('div', { className: 'bae-i-track-text' },
           h('div', { className: cx('bae-i-track-title', props.current && 'bae-accent') }, props.title),
-          props.artist ? h('div', { className: 'bae-i-track-sub' }, props.artist) : null),
-        h('span', { className: 'bae-i-track-time' }, props.duration)),
-      h('button', { type: 'button', className: 'bae-i-barbtn bae-muted', 'aria-label': 'Options for ' + props.title }, iosGlyph('ellipsis', 'icon-medium')));
+          line ? h('div', { className: 'bae-i-track-sub' }, line) : null),
+        props.who ? h(Avatar, { name: props.who, size: 24 }) : null,
+        props.duration ? h('span', { className: 'bae-i-track-time' }, props.duration) : null),
+      iosTrackMore('Options for ' + props.title, 'bae-i-barbtn bae-muted', 'icon-medium', !!props.menu, { goToAlbum: !albumPage, remove: props.remove, above: props.menu === 'above' }));
   }
 
   // The album page's head: the cover beside a column as tall as it, of the title, the artist, the year and rating (`rating`, "1992  4 ★"), and the page's actions: Play (the children) and Details, which opens the Details page, at the column's foot. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.

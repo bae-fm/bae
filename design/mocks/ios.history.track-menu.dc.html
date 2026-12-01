@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>History: a track’s menu</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.IosScreen" title="History" back="Albums" menu="Everyone">
+  <div><x-import component-from-global-scope="Bae.IosListHeading" title="Today" lead="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Harbor Lights" artist="Mara Quill" album="Low Tide Hours" time="9:41 PM" who="Ana" duration="4:32"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Copper Sky" artist="Odile Fen" album="Copper Sky" time="9:37 PM" who="Ben" duration="3:58" menu="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Night Ferry" artist="Mara Quill" album="Low Tide Hours" time="9:32 PM" who="Ana" duration="4:36"></x-import><x-import component-from-global-scope="Bae.IosListHeading" title="Yesterday" lead="{{yes}}"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Small Hours" artist="Tomas Brell" album="Small Hours" time="10:14 PM" who="Ben" duration="6:10"></x-import><x-import component-from-global-scope="Bae.IosTrackRow" title="Paper Lanterns" artist="The Cold Assassins" album="Paper Lanterns" time="10:08 PM" who="Ana" duration="5:01"></x-import></div>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":402,"height":874}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

@@ -1318,11 +1318,17 @@
         ]
       },
       {
+        "name": "Track rows",
+        "about": "The row every track list draws: an album's tracks, a playlist, the queue, History, search, a work's recordings.",
+        "components": [
+          "IosTrackRow"
+        ]
+      },
+      {
         "name": "Album page",
-        "about": "The album page: its head and track rows, the release picker, pin control and upload line under the head, the Details page, a track's credits, and the gallery.",
+        "about": "The album page: its head, the release picker, pin control and upload line under the head, the Details page, a track's credits, and the gallery.",
         "components": [
           "IosAlbumHeader",
-          "IosTrackRow",
           "IosReleasePicker",
           "IosPinControl",
           "IosUploadLine",
@@ -1334,11 +1340,10 @@
       },
       {
         "name": "Playing and the queue",
-        "about": "The mini player over a library screen's foot, the full player, the side pause, the receivers of Play on, and the queue's headings and rows.",
+        "about": "The mini player over a library screen's foot, the full player, the side pause, the receivers of Play on, and the queue's headings.",
         "components": [
           "IosNowPlayingBar",
           "IosQueueSection",
-          "IosQueueRow",
           "IosCastRow",
           "IosFullPlayer",
           "IosSidePause"

@@ -195,9 +195,9 @@
     return h('div', { className: 'bae-i-note' }, props.children);
   }
 
-  // A pull-down menu, as iOS 26 opens one over the button that opens it: rounded, on the elevated fill, 250 points wide at least, an `IosMenuItem` per line, `behind` dims it as the menu under an open submenu. `top` and `right` (or `left`) place it in the screen.
+  // A pull-down menu, as iOS 26 opens one over the button that opens it: rounded, on the elevated fill, 250 points wide at least, an `IosMenuItem` per line, `behind` dims it as the menu under an open submenu. `top` (or `bottom`, for a menu that opens upward from a button near the screen's foot) and `right` (or `left`) place it in the screen.
   function IosMenu(props) {
-    var style = { position: 'absolute', top: props.top != null ? Number(props.top) : 44 };
+    var style = props.bottom != null ? { position: 'absolute', bottom: Number(props.bottom) } : { position: 'absolute', top: props.top != null ? Number(props.top) : 44 };
     if (props.left != null) style.left = Number(props.left); else style.right = Number(props.right != null ? props.right : 16);
     return h('div', { className: cx('bae-i-menu', props.behind && 'bae-i-menu-behind'), role: 'menu', 'aria-hidden': props.behind ? true : null, style: style }, props.children);
   }

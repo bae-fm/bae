@@ -1,7 +1,8 @@
 /* The full player: a card over the whole screen on the screen's colour, the cover across its width a page's margin in from the edges, the words under it aligned to the cover's edge, the position line and the volume line across the same width, the transport spread between them, and Play on, the queue and repeat at its foot. */
 .bae-i-fullplayer { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--background); }
 .bae-i-fp-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-section) var(--space-page) 0; }
-.bae-i-fp-words { margin-top: var(--space-page); min-width: 0; }
+.bae-i-fp-words { margin-top: var(--space-page); min-width: 0; display: flex; align-items: center; gap: var(--space-related); }
+.bae-i-fp-names { flex: 1; min-width: 0; }
 .bae-i-fp-title, .bae-i-fp-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-i-fp-title { font: var(--type-content-title-ios-weight) var(--type-content-title-ios-size)/var(--type-content-title-ios-line-height) var(--font-sans); }
 .bae-i-fp-artist { color: var(--text-secondary); }

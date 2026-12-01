@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Album page" height=520 -->
+<!-- @dsCard section="iOS" group="Track rows" height=2340 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosTrackRow</title></head>
@@ -11,11 +11,22 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   var track = { trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' };
   function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
+  var album = { position: '4', title: 'Low Tide Hours', duration: '5:03' };
+  var listed = { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', duration: '5:03' };
+  function rows(height) { return h('div', { style: { width: 402, height: height } }, [].slice.call(arguments, 1)); }
+  function row(props, extra) { return h(B.IosTrackRow, Object.assign({}, props, extra)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Default', h('div', { style: { width: 402 } }, h(B.IosTrackRow, { position: '4', title: 'Low Tide Hours', duration: '5:03' }), h(B.IosTrackRow, { position: '4', title: 'Low Tide Hours', duration: '5:03' }))),
-    W('Playing', h('div', { style: { width: 402 } }, h(B.IosTrackRow, Object.assign({ current: true, playing: true }, { position: '4', title: 'Low Tide Hours', duration: '5:03' })))),
-    W('Paused', h('div', { style: { width: 402 } }, h(B.IosTrackRow, Object.assign({ current: true }, { position: '4', title: 'Low Tide Hours', duration: '5:03' })))),
-    W('Artist', h('div', { style: { width: 402 } }, h(B.IosTrackRow, Object.assign({ artist: 'Mara Quill' }, { position: '4', title: 'Low Tide Hours', duration: '5:03' }))))));
+    W('Default', rows(null, row(album, { key: 1 }), row(album, { key: 2 }))),
+    W('Playing', rows(null, row(album, { current: true, playing: true }))),
+    W('Paused', rows(null, row(album, { current: true }))),
+    W('Artist', rows(null, row(album, { artist: 'Mara Quill' }))),
+    W('Listed', rows(null, row(listed, { key: 1 }), row(listed, { key: 2 }))),
+    W('Listed, playing', rows(null, row(listed, { current: true }))),
+    W('History', rows(null, row(listed, { key: 1, time: '9:41 PM', who: 'Ana' }), row(listed, { key: 2, time: '9:37 PM', who: 'Ana' }))),
+    W('Dragging', rows(null, row(listed, { key: 1 }), row(listed, { key: 2, dragging: true }), row(listed, { key: 3 }))),
+    W('Menu', rows(320, row(album, { menu: true }))),
+    W('Menu, listed', rows(440, row(listed, { menu: true, remove: 'Remove from playlist' }))),
+    W('Menu above', h('div', { style: { width: 402, height: 420, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } }, row(listed, { menu: 'above' })))));
 </script>
 </body>
 </html>

@@ -6825,6 +6825,54 @@
    "w": 1200,
    "x": 19200,
    "y": 7064
+  },
+  "ios.album.track-menu.dc.html": {
+   "h": 874,
+   "page": "album",
+   "title": "The album page\u2019s track menu",
+   "w": 402,
+   "x": 2460,
+   "y": 18300
+  },
+  "ios.history.track-menu.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "History: a track\u2019s menu",
+   "w": 402,
+   "x": 1476,
+   "y": 19112
+  },
+  "ios.search.track-menu.dc.html": {
+   "h": 874,
+   "page": "search",
+   "title": "Search: a track\u2019s menu",
+   "w": 402,
+   "x": 2460,
+   "y": 1636
+  },
+  "ios.library.work.track-menu.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "A work\u2019s recordings: a track\u2019s menu",
+   "w": 402,
+   "x": 1968,
+   "y": 16580
+  },
+  "ios.playback.queue.track-menu.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "Queue: a track\u2019s menu",
+   "w": 402,
+   "x": 3444,
+   "y": 5668
+  },
+  "ios.playback.full-player.more.dc.html": {
+   "h": 874,
+   "page": "loading",
+   "title": "The full player, the More menu",
+   "w": 402,
+   "x": 3936,
+   "y": 5668
   }
  },
  "createdOnFiles": {
@@ -9574,6 +9622,7 @@
   "ios.library.more-menu.dc.html",
   "ios.library.view-menu.dc.html",
   "ios.library.work.dc.html",
+  "ios.library.work.track-menu.dc.html",
   "ios.playback.bar.values-failed.dc.html",
   "ios.playback.queue.failed.dc.html",
   "ios.settings.devices.dc.html",
@@ -9604,6 +9653,7 @@
   "ios.settings.your-name.save-failed.dc.html",
   "ios.settings.your-name.saved.dc.html",
   "ios.history.page.dc.html",
+  "ios.history.track-menu.dc.html",
   "ios.history.page.empty.dc.html",
   "ios.history.page.none-from-person.dc.html",
   "ios.playback.bar.nothing-played.dc.html",
@@ -9622,9 +9672,11 @@
   "ios.playback.cast-pin.wrong-code.dc.html",
   "ios.playback.casting.dc.html",
   "ios.playback.full-player.dc.html",
+  "ios.playback.full-player.more.dc.html",
   "ios.playback.full-player.no-volume.dc.html",
   "ios.playback.full-player.track-removed.dc.html",
   "ios.playback.queue.dc.html",
+  "ios.playback.queue.track-menu.dc.html",
   "ios.playback.queue.dragging.dc.html",
   "ios.settings.about.dc.html",
   "ios.settings.appearance.dc.html",
@@ -9684,6 +9736,7 @@
   "ios.album.credits.dc.html",
   "ios.album.credits.none.dc.html",
   "ios.album.track-credits.dc.html",
+  "ios.album.track-menu.dc.html",
   "ios.album.delete.dc.html",
   "ios.album.delete.failed.dc.html",
   "ios.album.gallery.dc.html",
@@ -9714,6 +9767,7 @@
   "ios.playlists.track-menu.dc.html",
   "ios.search.open.dc.html",
   "ios.search.results.dc.html",
+  "ios.search.track-menu.dc.html",
   "ios.search.results.failed.dc.html",
   "ios.search.results.none.dc.html",
   "ios.search.typing.dc.html",

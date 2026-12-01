@@ -4005,8 +4005,8 @@ that also holds Queue and Playlists; on Android and iOS it is a screen of its
 own, with Back. Every app shows the selected filter,
 *Everyone* or the person's name. The menu lists *Everyone* first, then this
 device's person and the other people by name. Each play shows its time,
-cover, track title, artist and listener, and on Android and macOS its album and
-length. With no plays to show, History
+cover, track title, artist and listener, and on Android, iOS and macOS its
+album and length. With no plays to show, History
 says *No plays yet*, or *No plays from* and the person's name if the filter
 names one person. The filter remains available when there are no plays.
 
@@ -4059,19 +4059,27 @@ releases its entries are on. A playlist on fewer than four releases uses
 its first entry's cover. A playlist with no entries has no cover. A
 playlist's page shows its owner, count, length and who sees it (on a Mac,
 only on the person's own playlist), then its tracks in order, each with
-its credit line (§2.3) and release cover, and on Android and macOS its album too.
-On Android one track row draws every track list: an album's tracks, a
-playlist's, the queue's, History's, search's and a work's recordings. Each row
-but the album page's shows the release cover, the title, the credit line and
-the album joined by a middle dot, the length and a ⋮ menu. The album page
-shows the track number in place of the cover and the album. History's row
-leads with the time it played and ends with who played it. The menu offers
+its credit line (§2.3) and release cover, and on Android, iOS and macOS its
+album too. On Android and iOS one track row draws every track list: an album's
+tracks, a playlist's, the queue's, History's, search's and a work's recordings.
+Each row but the album page's shows the release cover, the title, the credit
+line and the album, the length and a More menu (⋮ on Android, ⋯ on iOS). Android joins
+the credit line and the album with a middle dot, and iOS with a comma. The
+album page shows the track number in place of the cover and the album. History's
+row leads with the time it played and shows who played it before the length,
+and marks no playing track; every other list draws the playing track's title in
+the accent. A tap plays from the track on the album page, a playlist and the
+queue, and opens the track's album at the track in search, History and a work's
+recordings. The menu offers
 *Play*, *Play next*, *Add to queue*, *Add to playlist…* and *Credits*, then
 *Go to album* on every list but the album page. A playlist the person owns adds
 *Remove from playlist* and the queue adds *Remove from queue* (not on the
-playing track), each under a line. The queue's row ends in the length, the ⋮
-and the drag handle. The full player's More offers the same menu without *Play*
-and *Remove*, and is absent while the playing track is removed from the library.
+playing track), each under a line, which iOS draws in red. On Android the
+queue's row ends in the length, the ⋮ and the drag handle; on iOS a swipe
+removes a queued track and a long press moves it. The full player's More offers
+the same menu without *Play* and *Remove*, and is absent while the playing track
+is removed from the library. On iOS the full player shows More beside its title
+and artist.
 On macOS one track row draws every track list too: an album's tracks, a
 playlist's, the queue's, History's, search's and a work's recordings. Each row
 but the album page's shows the release cover, the title, the credit line and the

@@ -1,5 +1,5 @@
   // ---- iOS playback ----
-  // The full player, as an iPhone opens it from the mini player: a card over the whole screen with its grabber, the cover, the title over the artist, the line of how far the track has played with the time played and the time left, previous, play or pause and next, the volume, and at its foot Play on…, the queue and repeat. `waiting` turns a spinner in play's place while the track waits on storage. `noCover` draws the cover's tile with no picture, as for a track removed from the library. `casting` draws Play on in the accent while a receiver plays. `noVolume`, playing on a receiver that takes no volume from bae, names where the volume is set in place of the slider.
+  // The full player, as an iPhone opens it from the mini player: a card over the whole screen with its grabber, the cover, the title over the artist with More beside them, which opens the track menu without Play (`menu` draws it open; a track `removed` from the library has no More), the line of how far the track has played with the time played and the time left, previous, play or pause and next, the volume, and at its foot Play on…, the queue and repeat. `waiting` turns a spinner in play's place while the track waits on storage. `noCover` draws the cover's tile with no picture, as for a track removed from the library. `casting` draws Play on in the accent while a receiver plays. `noVolume`, playing on a receiver that takes no volume from bae, names where the volume is set in place of the slider.
   function IosFullPlayer(props) {
     var total = seconds(props.duration), done = seconds(props.elapsed);
     var played = total ? Math.min(1, done / total) : 0;
@@ -14,8 +14,10 @@
       h('div', { className: 'bae-i-fp-body' },
         h(Artwork, { title: props.album || props.title, radius: 'radius-cover', missing: props.noCover }),
         h('div', { className: 'bae-i-fp-words' },
-          h('div', { className: 'bae-i-fp-title' }, props.title),
-          props.artist ? h('div', { className: 'bae-i-fp-artist' }, props.artist) : null),
+          h('div', { className: 'bae-i-fp-names' },
+            h('div', { className: 'bae-i-fp-title' }, props.title),
+            props.artist ? h('div', { className: 'bae-i-fp-artist' }, props.artist) : null),
+          props.removed ? null : iosTrackMore('More', 'bae-i-fp-btn bae-muted', 'icon-large', !!props.menu, { playing: true, goToAlbum: true })),
         h('div', { className: 'bae-i-fp-seek' },
           h('div', { className: 'bae-i-fp-line', role: 'slider', 'aria-label': 'Position', 'aria-valuenow': Math.round(played * 100) }, h('div', { className: 'bae-i-fp-played', style: { width: (played * 100) + '%' } })),
           h('div', { className: 'bae-i-fp-times' }, h('span', null, props.elapsed || '0:00'), h('span', null, leftText))),
