@@ -21,11 +21,11 @@
 //!    Artists entries are one artist: a credit naming one by its id alone,
 //!    which no artist holds, goes by both, so it is the artist holding the
 //!    other's id as this rule decides for a credit carrying both.
-//! 2. **Otherwise the name.** A credit is the one library artist whose
-//!    `name_key`, or one of whose other printed names (`artist_credits`),
-//!    equals the credit's folded name and whose catalog ids do not contradict
-//!    the credit's. Several such artists leave it ambiguous, which
-//!    commits as a new artist; none commits as a new artist.
+//! 2. **Otherwise a new artist, one for each printed name in the write.** A
+//!    credit no catalog id places never names a library artist by its name,
+//!    even where library artists go by it. Credits of one write that print
+//!    the same name, whose catalog ids do not contradict each other, are one
+//!    new artist.
 //!
 //! A credit linked to an existing artist fills in that artist's missing catalog
 //! ids and sort name. The artist keeps its own id: row ids are never rewritten,
@@ -35,7 +35,7 @@
 //! derives from that catalog entry, from the ids it holds once the write has
 //! decided every credit (`catalog_match`).
 //!
-//! A read that asks which artists a credit names against the committed
+//! A read that asks which artist a credit names against the committed
 //! library, with no write around it, applies the rule as SQL
 //! ([`super::credit_rule::CreditAnswers`]); the tests check that a write of the
 //! credit alone decides as that SQL says.
@@ -249,9 +249,9 @@ pub enum GonePicked {
 /// once, and a credit meeting an artist another credit of this write just
 /// filled in sees the filled-in ids.
 ///
-/// Within one write a credit first meets the new artists this write already
-/// decided on, then the library, so two credits that are each ambiguous
-/// against the library still become one new artist.
+/// Within one write a credit that no id places meets the new artists this
+/// write already decided on, so two credits printing one name become one new
+/// artist.
 pub(crate) fn resolve_artists_on<Q: bae_store::WriterRead>(
     sql: &Q,
     credits: &[DbArtist],
@@ -328,13 +328,7 @@ pub(crate) fn resolve_artists_on<Q: bae_store::WriterRead>(
                 }
                 id
             }
-            None => resolve_by_name(
-                &candidates.named,
-                &credit,
-                &mut inserts,
-                &mut external_id_updates,
-                &merges,
-            ),
+            None => resolve_as_new(&credit, &mut inserts),
         };
         ids.push(resolved_id);
     }
@@ -370,10 +364,10 @@ coven::read!(
 "#
 );
 
-/// The library artists [`super::credit_rule::CreditAnswers`] names for `credit`,
-/// in order, after checking that a write committing the credit alone decides
-/// as they say: it links the one artist they name, and makes a new artist
-/// when they name none or several. Tests read the rule's answers through it.
+/// The library artists [`super::credit_rule::CreditAnswers`] names for `credit`
+/// (none or one), after checking that a write committing the credit alone
+/// decides as they say: it links the one artist they name, and makes a new
+/// artist when they name none. Tests read the rule's answers through it.
 #[cfg(any(test, feature = "test-utils"))]
 pub fn credit_artists_checked_on(
     sql: &impl bae_store::WriterRead,
@@ -407,22 +401,16 @@ pub fn credit_artists_checked_on(
         _ => assert_eq!(
             resolved.inserts.iter().map(|new| &new.id).collect::<Vec<_>>(),
             resolved.ids.iter().collect::<Vec<_>>(),
-            "the write makes a new artist where the rule's SQL names {} for {credit:?}",
-            named.len()
+            "the write makes a new artist where the rule's SQL names none for {credit:?}"
         ),
     }
     Ok(named)
 }
 
-/// The name step for a credit no catalog id placed: the one new artist of
-/// this write it names, else the one library artist, else a new artist.
-fn resolve_by_name(
-    library_named: &[DbArtist],
-    credit: &DbArtist,
-    inserts: &mut Vec<DbArtist>,
-    external_id_updates: &mut Vec<DbArtist>,
-    merges: &[ArtistIdMerge],
-) -> String {
+/// A credit no catalog id placed is the one new artist of this write that
+/// prints its name and whose catalog ids agree with the credit's, else a new
+/// artist.
+fn resolve_as_new(credit: &DbArtist, inserts: &mut Vec<DbArtist>) -> String {
     #[expect(
         clippy::read_filter,
         reason = "kept finding: keeps the new artists of this write whose name and catalog ids match the credit"
@@ -439,26 +427,6 @@ fn resolve_by_name(
     if let [only] = pending.as_slice() {
         inserts[*only].fill_missing(credit);
         return inserts[*only].id.clone();
-    }
-    if pending.is_empty() {
-        // An artist this write merges into another is that one.
-        let mut named = name_matches(library_named, credit, external_id_updates);
-        #[expect(
-            clippy::read_filter,
-            reason = "kept finding: drops the matched artists this write merges into another"
-        )]
-        named.retain(|artist| !merges.iter().any(|merge| merge.absorbed.id == artist.id));
-        #[expect(
-            clippy::read_length_branch,
-            reason = "kept finding: links the credit to the library artist its name matches only when exactly one matches"
-        )]
-        if let [only] = named.as_slice() {
-            let mut linked = only.clone();
-            linked.fill_missing(credit);
-            let id = linked.id.clone();
-            stage_artist_update(external_id_updates, linked);
-            return id;
-        }
     }
     inserts.push(credit.clone());
     credit.id.clone()
@@ -548,23 +516,6 @@ fn settled_catalog_match(
     };
     let Ok(decided) = settled(&holders, credit, matched, so_far);
     decided
-}
-
-/// Of `named`, the shown library artists that go by the credit's folded
-/// name, those whose catalog ids — as this write's own fills leave them —
-/// agree with the credit's.
-#[expect(
-    clippy::read_filter,
-    clippy::read_pick,
-    reason = "kept finding: puts this write's staged fills over the artists the name matched, and keeps those whose catalog ids agree with the credit's"
-)]
-fn name_matches(named: &[DbArtist], credit: &DbArtist, staged: &[DbArtist]) -> Vec<DbArtist> {
-    named
-        .iter()
-        .map(|artist| staged.iter().find(|staged| staged.id == artist.id).unwrap_or(artist))
-        .filter(|artist| ids_agree(*artist, credit))
-        .cloned()
-        .collect()
 }
 
 impl CatalogIds for DbArtist {

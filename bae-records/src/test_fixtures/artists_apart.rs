@@ -32,17 +32,37 @@ pub async fn meet_musicbrainz_artist(
     assert_eq!(met, [musicbrainz_artist(musicbrainz)]);
 }
 
+coven::read!(
+    writer ArtistIdByName(name: String),
+    r#"SELECT artist.id FROM artists AS artist WHERE artist.name = :name"#
+);
+
+async fn artist_named(db: &bae_store::Store, name: &str) -> String {
+    db.read_row(ArtistIdByNameParams { name: name.to_string() })
+        .await
+        .unwrap_or_else(|error| {
+            panic!("the library holds exactly one artist named {name}: {error}")
+        })
+        .id
+}
+
 /// Give the artist named `first` on device A and the one named `second` on
-/// device B the Discogs id `discogs`, each by a credit printing its name
-/// with that id, while the devices are apart; once both hold both, the next
-/// write naming the id on A merges them into the smaller id. Returns once
-/// both devices hold the merge.
+/// device B the Discogs id `discogs`, each by linking it to that catalog
+/// record while the devices are apart; once both hold both, the next write
+/// naming the id on A merges them into the smaller id. Returns once both
+/// devices hold the merge.
 pub async fn merge_apart(devices: &TwoStores, (first, second): (&str, &str), discogs: &str) {
     let crediting =
         |name: &str| DbArtist { discogs_artist_id: Some(discogs.to_string()), ..credit(name) };
+    let (first_id, second_id) =
+        (artist_named(devices.a(), first).await, artist_named(devices.b(), second).await);
     devices.pause().await;
-    test_records(devices.a()).find_or_create_artists(&[crediting(first)]).await.unwrap();
-    test_records(devices.b()).find_or_create_artists(&[crediting(second)]).await.unwrap();
+    for (device, id) in [(devices.a(), &first_id), (devices.b(), &second_id)] {
+        test_records(device)
+            .link_artist_catalog_record(id, bae_catalogs::catalog::LookupCatalog::Discogs, discogs)
+            .await
+            .unwrap();
+    }
     devices.resume().await;
     devices
         .settle("both artists holding the id", async |_, db| {

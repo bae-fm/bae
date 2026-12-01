@@ -1,8 +1,10 @@
 //! The rule every write of an artist credit decides by (`artist_resolution`),
 //! as a fragment for the reads that apply it in SQL: a draft's stored answers
-//! and a release editor's form, which no table holds. The lookups the rule
-//! decides between, `ArtistsHoldingIds` and `ArtistsNamed`, are fragments the
-//! write that decides spreads too (`credit_candidates`).
+//! and a release editor's form, which no table holds. The lookup the rule
+//! decides by, `ArtistsHoldingIds`, is a fragment the write that decides
+//! spreads too (`credit_candidates`). A credit with no library artist holding
+//! its ids names none: `ArtistsNamed` finds the library artists of its name,
+//! which the artist field suggests and the rule never names.
 
 coven::fragment!(
     CreditAnswers with credits(name_key TEXT, musicbrainz_artist_id TEXT, discogs_artist_id TEXT)
@@ -110,43 +112,21 @@ coven::fragment!(
              AS step
         LEFT JOIN rule_match AS alone
             ON step.kind = 'disagrees' AND alone.mb IS step.step_mb AND alone.dg IS NULL
-    ),
-    credit_artist (name_key, musicbrainz_artist_id, discogs_artist_id, position, artist_id,
-                   name, sort_name, artist_musicbrainz_id, artist_discogs_id) AS MATERIALIZED (
-        SELECT r.name_key, r.mb, r.dg,
-               CASE WHEN r.id IS NOT NULL THEN 0
-                    ELSE ROW_NUMBER() OVER (PARTITION BY r.name_key, r.mb, r.dg ORDER BY a.id) - 1
-               END,
-               COALESCE(r.id, a.id), COALESCE(r.name, a.name),
-               CASE WHEN r.id IS NOT NULL THEN r.sort_name ELSE a.sort_name END,
-               CASE WHEN r.id IS NOT NULL THEN r.artist_mb ELSE a.musicbrainz_artist_id END,
-               CASE WHEN r.id IS NOT NULL THEN r.artist_dg ELSE a.discogs_artist_id END
-        FROM rule_settled AS r
-        LEFT JOIN @crate::records::credit_rule::ArtistsNamed(names: (
-            SELECT name_key FROM rule_credit WHERE name_key <> '')) AS named
-            ON r.id IS NULL AND named.name_key = r.name_key
-        LEFT JOIN artists AS a
-            ON a.id = named.artist_id
-           AND (a.musicbrainz_artist_id IS NULL OR r.name_mb IS NULL
-                OR a.musicbrainz_artist_id = r.name_mb)
-           AND (a.discogs_artist_id IS NULL OR r.name_dg IS NULL OR a.discogs_artist_id = r.name_dg)
-        WHERE r.id IS NOT NULL OR a.id IS NOT NULL
     )
     SELECT c.name_key, c.musicbrainz_artist_id, c.discogs_artist_id,
-           COALESCE((SELECT json_group_array(json_object(
-                       'artist_id', a.artist_id, 'name', a.name, 'sort_name', a.sort_name,
-                       'musicbrainz_artist_id', a.artist_musicbrainz_id,
-                       'discogs_artist_id', a.artist_discogs_id) ORDER BY a.position)
-            FROM credit_artist AS a
-            WHERE a.name_key = c.name_key
-              AND a.musicbrainz_artist_id IS c.musicbrainz_artist_id
-              AND a.discogs_artist_id IS c.discogs_artist_id), '[]') AS artists
+           CASE WHEN r.id IS NULL THEN '[]' ELSE json_array(json_object(
+               'artist_id', r.id, 'name', r.name, 'sort_name', r.sort_name,
+               'musicbrainz_artist_id', r.artist_mb, 'discogs_artist_id', r.artist_dg))
+           END AS artists
     FROM (SELECT DISTINCT name_key, musicbrainz_artist_id, discogs_artist_id FROM credits) AS c
+    LEFT JOIN rule_settled AS r
+        ON r.name_key = c.name_key AND r.mb IS c.musicbrainz_artist_id AND r.dg IS c.discogs_artist_id
 "#);
 
 impl CreditAnswers {
     /// The credit's folded name and catalog ids, and the JSON array of the
-    /// artists the rule names for it, in the rule's order.
+    /// artist the rule names for it: empty for a credit no library artist
+    /// holds an id of, else one artist.
     pub fn into_columns(self) -> (Option<String>, Option<String>, Option<String>, String) {
         (self.name_key, self.musicbrainz_artist_id, self.discogs_artist_id, self.artists)
     }

@@ -189,10 +189,20 @@ async fn album_grid_sorts_by_credits_as_their_artists_change() {
         ids(&[ALBUM_TWO, ALBUM_ONE, ALBUM_THREE])
     );
 
-    // A credit naming Alpha with a sort name gives Alpha the one it lacks.
+    // A credit naming Alpha by its catalog id, with a sort name, gives Alpha
+    // the one it lacks.
+    test_records(&db)
+        .link_artist_catalog_record(
+            ALPHA,
+            bae_catalogs::catalog::LookupCatalog::Discogs,
+            "discogs-alpha",
+        )
+        .await
+        .unwrap();
     test_records(&db)
         .find_or_create_artists(&[DbArtist {
             sort_name: Some("Zulu Sort Name".to_string()),
+            discogs_artist_id: Some("discogs-alpha".to_string()),
             ..credit("Artist Name Alpha")
         }])
         .await

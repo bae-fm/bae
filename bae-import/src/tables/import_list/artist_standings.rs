@@ -1,7 +1,8 @@
 //! The JSON of an artist field's standing, which the reads that spread
 //! `bae_records::records::artist_standing::ArtistFieldStanding` return, as the
 //! artist field it decodes to: the field's own standing, and each credit with
-//! how it stands to the library.
+//! how it stands to the library and, for a new one, the library artists that
+//! go by its name.
 
 use super::*;
 use crate::tables::draft_rows::StoredAssignment;
@@ -13,7 +14,7 @@ use bae_records::ExistingArtist;
 struct StandingCreditJson {
     credit: StoredAssignment,
     kind: String,
-    choices: Option<Vec<ExistingArtist>>,
+    suggested: Option<Vec<ExistingArtist>>,
 }
 
 /// One field as the standing fragment writes it.
@@ -32,8 +33,6 @@ impl ArtistFieldJson {
             ("library", None) => ArtistsStanding::Library,
             ("new", None) => ArtistsStanding::New,
             ("some_new", Some(count)) => ArtistsStanding::SomeNew { count },
-            ("choose", Some(choices)) => ArtistsStanding::Choose { choices },
-            ("some_to_choose", Some(count)) => ArtistsStanding::SomeToChoose { count },
             (kind, count) => {
                 return Err(unreadable(format!("a field standing {kind} of count {count:?}")))
             }
@@ -42,14 +41,13 @@ impl ArtistFieldJson {
             .credits
             .into_iter()
             .map(|credit| {
-                let standing = match (credit.kind.as_str(), credit.choices) {
+                let standing = match (credit.kind.as_str(), credit.suggested) {
                     ("library", None) => ArtistStanding::Library,
-                    ("new", None) => ArtistStanding::New,
-                    ("ambiguous", Some(choices)) => ArtistStanding::Choose { choices },
-                    (kind, choices) => {
+                    ("new", Some(suggested)) => ArtistStanding::New { suggested },
+                    (kind, suggested) => {
                         return Err(unreadable(format!(
-                            "an artist standing {kind} {} choices",
-                            if choices.is_some() { "with" } else { "without" }
+                            "an artist standing {kind} {} suggestions",
+                            if suggested.is_some() { "with" } else { "without" }
                         )))
                     }
                 };

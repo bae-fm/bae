@@ -50,15 +50,17 @@ fn field_of(standing: ArtistsStanding, credits: Vec<(Credited, ArtistStanding)>)
 }
 
 /// A picked artist stands in the library; each credit stands as it
-/// resolved, beside its credit in the field's order; and the field counts its
-/// artists: all in the library, all new, some new, one with choices, or some
-/// to choose.
+/// resolved, beside its credit in the field's order, and only a catalog id a
+/// library artist holds puts a credit in the library: a credit that prints
+/// the name of library artists is new and suggests them. The field counts its
+/// artists: all in the library, all new, or some new.
 #[tokio::test]
 async fn each_field_counts_how_its_artists_stand() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
     for artist in [
         artist("library-artist", "Library Name", None, None),
+        artist("held-artist", "Held Name", None, Some("held-musicbrainz-id")),
         artist("shared-1", "Shared Name", None, None),
         artist("shared-2", "Shared Name", None, None),
     ] {
@@ -76,27 +78,46 @@ async fn each_field_counts_how_its_artists_stand() {
         }))
     };
     let named = |name: &str| Credited::plain(ArtistAssignment::named(name));
-    let shared = || ArtistStanding::Choose {
-        choices: ["shared-1", "shared-2"]
+    let held_by_id = || {
+        Credited::plain(ArtistAssignment::Credit {
+            credit: bae_catalogs::credits::ArtistCredit {
+                musicbrainz_artist_id: Some("held-musicbrainz-id".to_string()),
+                ..bae_catalogs::credits::ArtistCredit::named("Another Name")
+            },
+        })
+    };
+    let suggest = |ids: &[&str]| ArtistStanding::New {
+        suggested: ids
+            .iter()
             .map(|id| ExistingArtist {
                 artist_id: id.to_string(),
-                name: "Shared Name".to_string(),
-                sort_name: id.len().is_multiple_of(2).then_some("Shared Name, sorted".to_string()),
+                name: if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
+                    .to_string(),
+                sort_name: id.len().is_multiple_of(2).then_some(format!(
+                    "{}, sorted",
+                    if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
+                )),
                 musicbrainz_artist_id: None,
                 discogs_artist_id: None,
             })
-            .to_vec(),
+            .collect(),
     };
+    let new = || suggest(&[]);
 
-    use ArtistStanding::{Library, New};
+    use ArtistStanding::Library;
     for (standing, credits) in [
-        (ArtistsStanding::Library, vec![(picked(), Library), (named("library name"), Library)]),
-        (ArtistsStanding::New, vec![(named("New One"), New), (named("New Two"), New)]),
-        (ArtistsStanding::SomeNew { count: 1 }, vec![(picked(), Library), (named("New One"), New)]),
-        (ArtistsStanding::Choose { choices: 2 }, vec![(named("Shared Name"), shared())]),
+        (ArtistsStanding::Library, vec![(picked(), Library), (held_by_id(), Library)]),
+        (ArtistsStanding::New, vec![(named("New One"), new()), (named("New Two"), new())]),
         (
-            ArtistsStanding::SomeToChoose { count: 1 },
-            vec![(picked(), Library), (named("Shared Name"), shared()), (named("New One"), New)],
+            ArtistsStanding::New,
+            vec![
+                (named("library name"), suggest(&["library-artist"])),
+                (named("Shared Name"), suggest(&["shared-1", "shared-2"])),
+            ],
+        ),
+        (
+            ArtistsStanding::SomeNew { count: 1 },
+            vec![(picked(), Library), (named("New One"), new())],
         ),
     ] {
         let album: Vec<Credited> = credits.iter().map(|(credited, _)| credited.clone()).collect();
@@ -139,15 +160,18 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
     let named = |name: &str| Credited::plain(ArtistAssignment::named(name));
     assert_eq!(
         album,
-        Some(field_of(ArtistsStanding::New, vec![(named("Album Artist"), ArtistStanding::New)]))
+        Some(field_of(
+            ArtistsStanding::New,
+            vec![(named("Album Artist"), ArtistStanding::New { suggested: vec![] })]
+        ))
     );
     assert_eq!(
         track,
         Some(field_of(
             ArtistsStanding::New,
             vec![
-                (named("Guest One"), ArtistStanding::New),
-                (named("Guest Two"), ArtistStanding::New)
+                (named("Guest One"), ArtistStanding::New { suggested: vec![] }),
+                (named("Guest Two"), ArtistStanding::New { suggested: vec![] })
             ]
         ))
     );

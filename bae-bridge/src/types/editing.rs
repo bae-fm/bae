@@ -146,11 +146,10 @@ pub struct BridgeArtistCredit {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeArtistStanding {
     Library,
-    New,
-    /// Several library artists could be this one; `choices` are the ones the
-    /// person may pick.
-    Choose {
-        choices: Vec<BridgeExistingArtist>,
+    /// A new artist; `suggested` are the library artists that go by its name,
+    /// which the person may pick instead.
+    New {
+        suggested: Vec<BridgeExistingArtist>,
     },
 }
 
@@ -161,8 +160,6 @@ pub enum BridgeArtistsStanding {
     Library,
     New,
     SomeNew { count: u32 },
-    Choose { choices: u32 },
-    SomeToChoose { count: u32 },
 }
 
 /// One artist field (an album's artists, or a track's own) as the read that

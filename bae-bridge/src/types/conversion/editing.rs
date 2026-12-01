@@ -29,8 +29,7 @@ mirror_enum! {
     from_core: fn,
     variants: {
         Library,
-        New,
-        Choose { choices: (each BridgeExistingArtist) },
+        New { suggested: (each BridgeExistingArtist) },
     },
 }
 
@@ -41,8 +40,6 @@ mirror_enum! {
         Library,
         New,
         SomeNew { count },
-        Choose { choices },
-        SomeToChoose { count },
     },
 }
 

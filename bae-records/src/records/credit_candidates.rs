@@ -10,12 +10,11 @@ use std::convert::Infallible;
 
 // One row for each credit of `credits`, with the artists it can name, each
 // list in id order. The lists by catalog id hold what `ArtistsHoldingIds`
-// finds, and `named` what `ArtistsNamed` finds. `picked_held` says
-// whether the library holds the artist `picked_id`. No artist goes by an empty
-// `name_key`.
+// finds. `picked_held` says
+// whether the library holds the artist `picked_id`.
 coven::fragment!(
     CreditCandidates with credits(
-        position INTEGER, picked_id TEXT, name_key TEXT,
+        position INTEGER, picked_id TEXT,
         musicbrainz_artist_id TEXT, discogs_artist_id TEXT,
         various_musicbrainz_artist_id TEXT, various_discogs_artist_id TEXT
     ) {
@@ -24,8 +23,7 @@ coven::fragment!(
         by_musicbrainz: json<Vec<crate::records::read::ArtistJson>>,
         by_discogs: json<Vec<crate::records::read::ArtistJson>>,
         by_various_musicbrainz: json<Vec<crate::records::read::ArtistJson>>,
-        by_various_discogs: json<Vec<crate::records::read::ArtistJson>>,
-        named: json<Vec<crate::records::read::ArtistJson>>
+        by_various_discogs: json<Vec<crate::records::read::ArtistJson>>
     },
     r#"
     WITH asked_id(catalog, catalog_id) AS MATERIALIZED (
@@ -43,12 +41,6 @@ coven::fragment!(
         FROM (SELECT held.*
               FROM @crate::records::credit_rule::ArtistsHoldingIds(ids: (
                   SELECT catalog, catalog_id FROM asked_id)) AS held) AS holding
-        UNION ALL
-        SELECT 'name', named.name_key, named.artist_id
-        FROM (SELECT goes_by.*
-              FROM @crate::records::credit_rule::ArtistsNamed(names: (
-                  SELECT DISTINCT name_key FROM credits WHERE name_key <> '')) AS goes_by)
-             AS named
     ),
     answered(found_by, lookup_key, artists) AS MATERIALIZED (
         SELECT found.found_by, found.lookup_key,
@@ -66,8 +58,7 @@ coven::fragment!(
            COALESCE(by_mb.artists, '[]') AS by_musicbrainz,
            COALESCE(by_dg.artists, '[]') AS by_discogs,
            COALESCE(various_mb.artists, '[]') AS by_various_musicbrainz,
-           COALESCE(various_dg.artists, '[]') AS by_various_discogs,
-           COALESCE(by_name.artists, '[]') AS named
+           COALESCE(various_dg.artists, '[]') AS by_various_discogs
     FROM credits AS credit
     LEFT JOIN answered AS by_mb
         ON by_mb.found_by = 'musicbrainz'
@@ -80,8 +71,6 @@ coven::fragment!(
     LEFT JOIN answered AS various_dg
         ON various_dg.found_by = 'discogs'
        AND various_dg.lookup_key = credit.various_discogs_artist_id
-    LEFT JOIN answered AS by_name
-        ON by_name.found_by = 'name' AND by_name.lookup_key = credit.name_key
 "#
 );
 
@@ -92,7 +81,6 @@ coven::read!(
     FROM @crate::records::credit_candidates::CreditCandidates(credits: (
         SELECT j.key AS position,
                j.value ->> 'picked_id' AS picked_id,
-               j.value ->> 'name_key' AS name_key,
                j.value ->> 'musicbrainz_artist_id' AS musicbrainz_artist_id,
                j.value ->> 'discogs_artist_id' AS discogs_artist_id,
                j.value ->> 'various_musicbrainz_artist_id' AS various_musicbrainz_artist_id,
@@ -123,9 +111,6 @@ pub(super) struct Candidates {
     /// The credit going by both catalogs' Various Artists ids, where it
     /// names Various Artists by one of them, and the artists holding those.
     pub(super) various: Option<(DbArtist, IdHolders)>,
-    /// Every shown artist that goes by the credit's folded name, in id
-    /// order.
-    pub(super) named: Vec<DbArtist>,
 }
 
 /// The library artists holding each catalog id one credit carries.
@@ -181,7 +166,6 @@ fn lookup_json(looked_up: &LookedUpCredit<'_>) -> serde_json::Value {
     let various = looked_up.various.as_ref();
     serde_json::json!({
         "picked_id": looked_up.picked.then_some(&credit.id),
-        "name_key": bae_types::text_match::artist_name_key(&credit.name),
         "musicbrainz_artist_id": credit.musicbrainz_artist_id,
         "discogs_artist_id": credit.discogs_artist_id,
         "various_musicbrainz_artist_id":
@@ -203,7 +187,7 @@ fn candidates_of_row(
         }
         None => None,
     };
-    Ok(Candidates { picked_held: row.picked_held, by_ids, various, named: artists_of(row.named)? })
+    Ok(Candidates { picked_held: row.picked_held, by_ids, various })
 }
 
 /// The artists holding each of `credit`'s catalog ids, from the lists the

@@ -129,26 +129,45 @@ async fn release_metadata_edit_preserves_records_and_audio() {
     );
 }
 
-/// Saving an edit whose album artist is named, not picked, links the library
-/// artist of that name when the library already holds one — as saving the
-/// same edit a second time does.
+/// Saving an edit whose album artists are named, not picked, makes a new
+/// artist for each name even when the library holds one of that name; saving
+/// the artists the first save made, picked, links them again.
 #[tokio::test]
-async fn a_named_album_artist_already_in_the_library_is_linked() {
+async fn a_named_album_artist_is_new_and_the_same_artist_picked_is_linked() {
     let (manager, _temp_dir, album, release) = manager_with_release().await;
-    let edit = bae_import::ReleaseMetadataEdit {
+    let edit = |assignments| bae_import::ReleaseMetadataEdit {
         album_title: "Album Title".to_string(),
-        album_artist_assignments: vec![
-            bae_import::Credited::plain(bae_import::ArtistAssignment::named("Album Artist One")),
-            bae_import::Credited::plain(bae_import::ArtistAssignment::named("Album Artist Two")),
-        ],
+        album_artist_assignments: assignments,
         album_year: None,
         pressing: Default::default(),
         tracks: Vec::new(),
     };
-    manager.library.manager().apply_release_metadata_user_edit(&release.id, &edit).await.unwrap();
+    let named = |name: &str| bae_import::Credited::plain(bae_import::ArtistAssignment::named(name));
+    manager
+        .library
+        .manager()
+        .apply_release_metadata_user_edit(
+            &release.id,
+            &edit(vec![named("Album Artist One"), named("Album Artist Two")]),
+        )
+        .await
+        .unwrap();
     let artists = manager.library.manager().get_artists_for_album(&album.id).await.unwrap();
 
-    manager.library.manager().apply_release_metadata_user_edit(&release.id, &edit).await.unwrap();
+    let picked = artists
+        .iter()
+        .map(|credit| {
+            bae_import::Credited::plain(bae_import::ArtistAssignment::picked(
+                bae_records::ExistingArtist::from(credit.artist.clone()),
+            ))
+        })
+        .collect();
+    manager
+        .library
+        .manager()
+        .apply_release_metadata_user_edit(&release.id, &edit(picked))
+        .await
+        .unwrap();
 
     assert_eq!(manager.library.manager().get_artists_for_album(&album.id).await.unwrap(), artists);
     assert_eq!(

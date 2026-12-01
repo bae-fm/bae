@@ -424,10 +424,10 @@ async fn a_printed_name_for_an_artist_gone_meanwhile_is_refused() {
     assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::ChangedMeanwhile);
 }
 
-/// A typed credit that is one of an artist's other names is that artist,
-/// printed by that name.
+/// A typed credit that is one of an artist's other names is a new artist:
+/// only a catalog id names a library artist.
 #[tokio::test]
-async fn a_typed_credit_matching_a_credit_name_is_that_artist() {
+async fn a_typed_credit_matching_a_credit_name_is_a_new_artist() {
     let library = credited_library().await;
     let manager = &library.manager;
     manager.library.manager().add_artist_credit_name(CREDIT_ARTIST_A, "A Pseudonym").await.unwrap();
@@ -463,8 +463,8 @@ async fn a_typed_credit_matching_a_credit_name_is_that_artist() {
 
     let credits = manager.library.manager().get_artists_for_album(&library.album.id).await.unwrap();
     assert_eq!(credits.len(), 1);
-    assert_eq!(credits[0].artist.id, CREDIT_ARTIST_A);
-    assert_eq!(credits[0].printed(), "A Pseudonym");
+    assert_ne!(credits[0].artist.id, CREDIT_ARTIST_A);
+    assert_eq!(credits[0].artist.name, "a pseudonym");
 }
 
 /// An edit whose picked picture bae can't read is refused before it writes

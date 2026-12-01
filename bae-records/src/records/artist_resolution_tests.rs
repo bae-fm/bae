@@ -1,7 +1,8 @@
 //! How the store resolves the artists an import credits: a credit whose
-//! catalog ids or name match a library artist is that artist, credits of
-//! one write that name the same artist are one new artist, artists holding
-//! one id are merged, and where the credit's ids disagree the MusicBrainz id
+//! catalog id a library artist holds is that artist, a credit no id places is
+//! a new artist even where library artists go by its name, credits of one
+//! write that print the same name are one new artist, artists holding one id
+//! are merged, and where the credit's ids disagree the MusicBrainz id
 //! decides.
 
 use super::*;
@@ -55,7 +56,7 @@ async fn resolve(db: &bae_store::Store, credits: &[DbArtist]) -> ResolvedArtists
 
 /// Resolving a write's credits reads every library artist they can name in
 /// one statement, however many credits there are and whichever of their picked
-/// artist, catalog ids and name places each.
+/// artist and catalog ids places each.
 #[tokio::test]
 async fn resolving_credits_reads_their_candidates_in_one_statement() {
     let (db, _tmp) = library().await;
@@ -83,25 +84,25 @@ async fn resolving_credits_reads_their_candidates_in_one_statement() {
 
     assert_eq!(counter.take().app_read_statements, 1);
     let new = crate::identity::artist_id(Some("mb-new"), None).unwrap();
-    assert_eq!(resolved.ids, ["picked", "first", "named", "various", new.as_str()]);
+    assert_eq!(resolved.ids, ["picked", "first", "by-name", "various", new.as_str()]);
     let merged: Vec<&str> =
         resolved.merges.iter().map(|merge| merge.absorbed.id.as_str()).collect();
     assert_eq!(merged, ["second"]);
 }
 
 #[tokio::test]
-async fn a_name_only_credit_is_the_one_library_artist_of_that_name() {
+async fn a_name_only_credit_is_a_new_artist_even_where_a_library_artist_has_the_name() {
     let (db, _tmp) = library().await;
     add_artist(&db, "library-artist", "Artist Name", None, None).await;
 
     let resolved = resolve(&db, &[credit("credit", "Artist Name", None, None)]).await;
 
-    assert_eq!(resolved.ids, ["library-artist"]);
-    assert!(resolved.inserts.is_empty());
+    assert_eq!(resolved.ids, ["credit"]);
+    assert_eq!(resolved.inserts.len(), 1);
 }
 
 #[tokio::test]
-async fn a_name_matches_however_it_is_cased_or_accented() {
+async fn credits_printing_one_name_in_any_case_or_accent_are_one_new_artist() {
     let (db, _tmp) = library().await;
     add_artist(&db, "library-artist", "Artist Name", None, None).await;
 
@@ -114,23 +115,23 @@ async fn a_name_matches_however_it_is_cased_or_accented() {
     )
     .await;
 
-    assert_eq!(resolved.ids, ["library-artist", "library-artist"]);
-    assert!(resolved.inserts.is_empty());
+    assert_eq!(resolved.ids, ["lowercase", "lowercase"]);
+    assert_eq!(resolved.inserts.len(), 1);
 }
 
+/// A credit carrying a catalog id nobody holds is a new artist under that id,
+/// and takes nothing over from a library artist that has its name.
 #[tokio::test]
-async fn a_catalog_credit_links_by_name_and_gives_the_artist_its_id() {
+async fn a_catalog_id_nobody_holds_makes_a_new_artist_beside_a_library_artist_of_its_name() {
     let (db, _tmp) = library().await;
     add_artist(&db, "library-artist", "Artist Name", None, None).await;
 
     let resolved = resolve(&db, &[credit("credit", "Artist Name", Some("discogs-1"), None)]).await;
 
-    assert_eq!(resolved.ids, ["library-artist"], "the artist keeps its id");
-    assert!(resolved.inserts.is_empty());
-    assert_eq!(resolved.external_id_updates.len(), 1);
-    let filled = &resolved.external_id_updates[0];
-    assert_eq!(filled.id, "library-artist");
-    assert_eq!(filled.discogs_artist_id.as_deref(), Some("discogs-1"));
+    let identity = crate::identity::artist_id(None, Some("discogs-1")).unwrap();
+    assert_eq!(resolved.ids, [identity.as_str()]);
+    assert_eq!(resolved.inserts.len(), 1);
+    assert!(resolved.external_id_updates.is_empty(), "no library artist takes the id");
 }
 
 #[tokio::test]
@@ -147,7 +148,7 @@ async fn a_library_artist_holding_another_id_of_the_catalog_is_not_the_credit() 
 }
 
 #[tokio::test]
-async fn two_library_artists_of_one_name_leave_the_credit_new() {
+async fn two_library_artists_of_one_name_do_not_name_the_credit() {
     let (db, _tmp) = library().await;
     add_artist(&db, "first", "Artist Name", None, None).await;
     add_artist(&db, "second", "Artist Name", Some("discogs-2"), None).await;
@@ -159,7 +160,7 @@ async fn two_library_artists_of_one_name_leave_the_credit_new() {
 }
 
 #[tokio::test]
-async fn one_write_makes_one_new_artist_of_two_ambiguous_credits() {
+async fn one_write_makes_one_new_artist_of_two_credits_of_one_name() {
     let (db, _tmp) = library().await;
     add_artist(&db, "first", "Artist Name", None, None).await;
     add_artist(&db, "second", "Artist Name", None, None).await;
@@ -206,25 +207,19 @@ async fn an_absorbed_artist_is_not_matched_by_its_name() {
     assert_eq!(resolved.ids, ["credit"]);
 }
 
-/// A credit printing another of an artist's names is that artist, and one an
-/// absorbed artist held names the artist it shows as.
+/// A credit printing another of an artist's names is a new artist: only a
+/// catalog id names a library artist.
 #[tokio::test]
-async fn a_printed_name_names_the_artist_that_holds_it_or_shows_for_its_holder() {
+async fn a_printed_name_of_a_library_artist_does_not_name_it() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "first", "Artist Name", Some("discogs-1"), None).await;
-    add_artist(&db, "second", "Other Name", Some("discogs-1"), None).await;
+    add_artist(&db, "second", "Other Name", None, None).await;
     let records = crate::test_fixtures::test_records(&db);
     let printed = bae_store::EnteredName::parse("Printed Name").unwrap();
     records.add_artist_credit_name("second", &printed).await.unwrap();
-    let credits = [credit("credit", "Printed Name", None, None)];
-    assert_eq!(resolve(&db, &credits).await.ids, ["second"]);
 
-    records
-        .find_or_create_artists(&[credit("merging", "Artist Name", Some("discogs-1"), None)])
-        .await
-        .unwrap();
+    let resolved = resolve(&db, &[credit("credit", "Printed Name", None, None)]).await;
 
-    assert_eq!(resolve(&db, &credits).await.ids, ["first"]);
+    assert_eq!(resolved.ids, ["credit"]);
 }
 
 #[tokio::test]
@@ -524,24 +519,23 @@ fn artist_ids(artists: &[crate::ExistingArtist]) -> Vec<&str> {
 }
 
 #[tokio::test]
-async fn a_read_credit_is_new_until_the_library_holds_its_artist() {
+async fn a_read_credit_is_new_until_the_library_holds_an_artist_with_its_id() {
     let (db, _tmp) = library().await;
-    assert_eq!(read_credit(&db, "Artist Name", None).await, []);
+    assert_eq!(read_credit(&db, "Artist Name", Some("discogs-1")).await, []);
 
-    add_artist(&db, "library-artist", "Ärtist Name", None, None).await;
+    add_artist(&db, "library-artist", "Ärtist Name", Some("discogs-1"), None).await;
 
-    let named = read_credit(&db, "artist name", None).await;
-    assert_eq!(artist_ids(&named), ["library-artist"], "the folded name names the library artist");
+    let named = read_credit(&db, "another name", Some("discogs-1")).await;
+    assert_eq!(artist_ids(&named), ["library-artist"], "the id names the library artist");
 }
 
 #[tokio::test]
-async fn a_read_credit_shared_by_two_library_artists_is_ambiguous() {
+async fn a_read_credit_with_no_id_is_new_beside_library_artists_of_its_name() {
     let (db, _tmp) = library().await;
     add_artist(&db, "first", "Artist Name", None, None).await;
     add_artist(&db, "second", "Artist Name", None, Some("mb-2")).await;
 
-    let artists = read_credit(&db, "Artist Name", None).await;
-    assert_eq!(artist_ids(&artists), ["first", "second"], "two artists share the name");
+    assert_eq!(read_credit(&db, "Artist Name", None).await, []);
 }
 
 #[tokio::test]
@@ -586,10 +580,10 @@ async fn a_read_credit_naming_various_artists_by_one_id_names_the_other_holder()
 }
 
 /// A credit whose Discogs id names an artist holding another MusicBrainz id
-/// goes by its MusicBrainz id alone; when no artist holds that, it goes by
-/// its name with the Discogs id dropped.
+/// goes by its MusicBrainz id alone; when no artist holds that, it is new,
+/// whatever library artist has its name.
 #[tokio::test]
-async fn a_read_credit_whose_ids_disagree_goes_by_its_musicbrainz_id_then_its_name() {
+async fn a_read_credit_whose_ids_disagree_goes_by_its_musicbrainz_id_alone() {
     let (db, _tmp) = library().await;
     add_artist(&db, "by-discogs", "Other Name", Some("discogs-1"), Some("mb-other")).await;
     add_artist(&db, "by-name", "Artist Name", Some("discogs-2"), None).await;
@@ -601,11 +595,7 @@ async fn a_read_credit_whose_ids_disagree_goes_by_its_musicbrainz_id_then_its_na
     };
     let named = db.read(move |sql| credit_artists_checked_on(&sql, &credit)).await.unwrap();
 
-    assert_eq!(
-        artist_ids(&named),
-        ["by-name"],
-        "the name names the artist, its Discogs id dropped"
-    );
+    assert_eq!(artist_ids(&named), [] as [&str; 0], "no artist holds its MusicBrainz id");
 }
 
 /// An artist holding a credit's id takes the ids and sort name it lacks
@@ -823,7 +813,7 @@ async fn exact_source_ids_naming_two_artists_credit_the_musicbrainz_one() {
 }
 
 #[tokio::test]
-async fn a_same_name_credit_without_ids_is_the_library_artist() {
+async fn a_same_name_credit_without_ids_is_a_new_artist() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
     let existing = make_artist("Artist One", None, None);
@@ -832,7 +822,7 @@ async fn a_same_name_credit_without_ids_is_the_library_artist() {
     let incoming = make_artist("artist one", None, None);
     let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
 
-    assert_eq!(resolved[0], existing.id);
+    assert_eq!(resolved[0], incoming.id);
 }
 
 #[tokio::test]
@@ -878,22 +868,19 @@ async fn test_same_name_different_discogs_id_creates_new() {
 }
 
 #[tokio::test]
-async fn ids_of_different_catalogs_do_not_keep_a_name_match_apart() {
+async fn a_credit_with_an_id_nobody_holds_does_not_take_over_a_library_artist_of_its_name() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    // Existing has a Discogs ID only; the credit a MusicBrainz ID only.
-    // Neither contradicts the other, so the name decides.
     let existing = make_artist("Artist One", Some("d456"), None);
     records.insert_artist(&existing).await.unwrap();
 
     let incoming = make_artist("Artist One", None, Some("mb-xyz"));
     let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
 
-    assert_eq!(resolved[0], existing.id, "the artist keeps its own id");
-    let linked = records.find_artist_by_id(&existing.id).await.unwrap().unwrap();
-    assert_eq!(linked.discogs_artist_id.as_deref(), Some("d456"));
-    assert_eq!(linked.musicbrainz_artist_id.as_deref(), Some("mb-xyz"));
-    assert!(records.find_artist_by_id(&catalog_artist_id(&incoming)).await.unwrap().is_none());
+    assert_eq!(resolved[0], catalog_artist_id(&incoming));
+    let unchanged = records.find_artist_by_id(&existing.id).await.unwrap().unwrap();
+    assert_eq!(unchanged.discogs_artist_id.as_deref(), Some("d456"));
+    assert_eq!(unchanged.musicbrainz_artist_id, None);
 }
 
 #[tokio::test]

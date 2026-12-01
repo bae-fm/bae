@@ -608,8 +608,9 @@ or none to print the artist's own name; it is never text. Importing decides
 it once the artist is: a printed name that folds to the artist's own links
 none, any other links that name, added if new. A merged artist's credit
 prints the stored name it links, else the survivor's name. Credits with no
-catalog id match an artist by its own name or any of its other names (the one
-it matches is the name the credit prints). Edit lists the names, and
+catalog id name no library artist: a name never matches an artist, its own or
+another, and the credit makes a new artist (§2.3, *Which artist a credit
+names*). Edit lists the names, and
 renames or removes each in one write with every credit linking it: renamed,
 they print the new name; removed, the artist's own. The page shows the names
 under the person's name ("Also credited as") but does not edit them. Adding or
@@ -772,7 +773,8 @@ artist a merge names stays while the merge does, and any other artist is
 deleted by the write that leaves nothing crediting it (§2.1), with its other
 printed names and its picture.
 
-**Which artist a credit names.** One rule decides, inside the transaction that
+**Which artist a credit names.** A credit names a library artist only by a
+catalog id. One rule decides, inside the transaction that
 writes the credit, so nothing landing in between can make it wrong:
 
 1. A credit carrying a MusicBrainz or Discogs id is the library artist holding
@@ -786,13 +788,15 @@ writes the credit, so nothing landing in between can make it wrong:
    goes by its MusicBrainz id alone. MusicBrainz' and Discogs' Various
    Artists entries are one artist: a credit naming one by its id alone, which
    no artist holds, goes by both.
-2. Otherwise it is the one library artist whose folded name matches and whose
-   ids don't contradict the credit. The folding ignores case, accents and
-   spacing, and takes a word-final sigma (ς) as σ.
-3. Several such artists, or none, make a new artist.
+2. Otherwise it is a new artist, even when library artists go by the
+   credit's name. Credits of one write that print the same folded name and
+   carry no ids that contradict each other are one new artist, so a release's
+   tracks don't make one artist each. The folding ignores case, accents and
+   spacing, and takes a word-final sigma (ς) as σ. Two writes make two new
+   artists: the person merges them later from the artist's page.
 
-A credit that matches an artist fills in that artist's missing ids and sort
-name.
+A credit that names an artist by its id fills in that artist's missing ids and
+sort name.
 
 For each credit of a draft, the import pane and release editor show what
 these rules decide. A closed artist field names its artists as one line and
@@ -802,6 +806,11 @@ the field's one credit adds a person, or the number of credits that add one
 field shows no status when all its artists are in the library. A picked
 artist counts as in the library. The status reflects what importing or
 saving the draft would name.
+A new credit carries the library artists whose own name or other printed name
+folds to its name, which the artist field lists under *Suggested*. The rules
+never name them: picking one credits that artist instead of a new one, and
+leaving them makes the new artist. The list reads the library as it is now, so
+an artist added, renamed or merged meanwhile shows as it is.
 bae stores the answer of these rules for each credit of a candidate's
 draft. The write that adds or changes a credit, or changes an artist the
 rules can name for it, stores the new answer in the same transaction,
@@ -827,8 +836,10 @@ field with one fragment, so a credit shows the same status in both.
   a different MusicBrainz id goes by its MusicBrainz id alone: the artist
   holding that id, or a new one. A credit whose MusicBrainz id names an
   artist holding a different Discogs id is that artist, which keeps its own
-  Discogs id. A credit whose name alone matches an artist holding a
-  different id is not that artist (rule 2).
+  Discogs id.
+- **A name no id places.** A credit whose id no artist holds, or that has no
+  id, is a new artist even when a library artist has its name, and no library
+  artist takes the credit's ids (rule 2).
 - **Credits that disagree with each other.** A write's credits meet the new
   artists its earlier credits make by rule 1, as they meet library artists,
   and no write is refused for its ids. Two credits sharing a MusicBrainz id
@@ -1086,8 +1097,8 @@ so one fact is one row.
 **Edge cases.**
 
 - **An artist or a label known only by name** has no catalog id to take an id
-  from, so it gets a fresh id. If a later write gives it a catalog
-  id, it keeps the id it has; row ids are never rewritten.
+  from, so it gets a fresh id. If the person later links it to a catalog
+  record, it keeps the id it has; row ids are never rewritten.
 - **A new artist or label given another id within its write.** A new artist
   or label takes its id from the catalog ids it holds once the write that
   makes it has decided every credit or label. A label
@@ -7260,7 +7271,7 @@ Beside the drafts, keyed by a credit's folded name and catalog ids:
 
 | Table | Holds |
 |---|---|
-| `import_credit_resolution`, `import_credit_resolution_artist` | for each distinct artist credit a draft holds, the library artists the rules of §2.3 name for it, in their order: none when importing would make a new artist, one, or the several the credit leaves ambiguous, each with the ids and sort name the rules give it. The write that adds or changes a credit, or changes an artist the rules can name for it, stores the answer in the same transaction, whether this device made the write or applied another device's, and the write that removes the last credit holding a key deletes its answer |
+| `import_credit_resolution`, `import_credit_resolution_artist` | for each distinct artist credit a draft holds, the library artist the rules of §2.3 name for it: none when importing would make a new artist, else one, with the ids and sort name the rules give it. The write that adds or changes a credit, or changes an artist the rules can name for it, stores the answer in the same transaction, whether this device made the write or applied another device's, and the write that removes the last credit holding a key deletes its answer |
 | `import_credit_resolution_due` | the credits whose answer a transaction's writes may have changed; bae answers each one and empties the table before the transaction commits |
 
 Beside them, keyed by the release an import made:

@@ -2,10 +2,11 @@ use super::*;
 
 // ── Artist credits resolve against the library when the import commits ─────
 //
-// Two folders credit one artist: "Album One" is picked from a Discogs release
-// that names "Artist Name" with its Discogs id, and "Album Two" carries only
-// file tags naming "Artist Name". Whichever commits first, the library ends
-// with one "Artist Name", holding the Discogs id.
+// Two folders credit an artist named "Artist Name": "Album One" is picked from
+// a Discogs release that names it with its Discogs id, and "Album Two" carries
+// only file tags naming it. Only a catalog id names a library artist for a
+// credit, so whichever commits first, the library ends with two artists of
+// that name, and only the Discogs one holds the id.
 
 /// The Discogs artist every `discogs_test_release` credits.
 const DISCOGS_ARTIST_FIXTURE: &str = "discogs-artist-1";
@@ -103,8 +104,24 @@ fn library_artist(name: &str, discogs_artist_id: Option<&str>) -> bae_records::D
     }
 }
 
+/// The library's artists named "Artist Name" after a catalog album and a
+/// tagged album import: the catalog one holds the Discogs id, the tagged one
+/// has none, and each album credits its own.
+async fn assert_one_artist_each(f: &ImportFixture, catalog_album: &str, tagged_album: &str) {
+    let artists = artists_named(f, "Artist Name").await;
+    assert_eq!(artists.len(), 2, "an artist each, got {artists:?}");
+    let catalog_artist = album_artist_id(f, catalog_album).await;
+    let tagged_artist = album_artist_id(f, tagged_album).await;
+    assert_ne!(catalog_artist, tagged_artist);
+    for artist in &artists {
+        let expected = (artist.id == catalog_artist)
+            .then(|| bae_catalogs::test_releases::discogs_fixture_id(DISCOGS_ARTIST_FIXTURE));
+        assert_eq!(artist.discogs_artist_id, expected, "{artist:?}");
+    }
+}
+
 #[tokio::test]
-async fn a_tagged_album_after_a_catalog_album_joins_its_artist() {
+async fn a_tagged_album_after_a_catalog_album_makes_its_own_artist() {
     bae_util::test_logs::install();
     let f = ImportFixture::new().await;
     let (catalog_dir, catalog) = discogs_album_folder(&f, "album-one", "Album One");
@@ -114,18 +131,11 @@ async fn a_tagged_album_after_a_catalog_album_joins_its_artist() {
     let (_, tagged_album) =
         import_and_wait(&f, tagged_dir, bae_import::test_imports::DraftSource::FileTags).await;
 
-    let artists = artists_named(&f, "Artist Name").await;
-    assert_eq!(artists.len(), 1, "one artist, got {artists:?}");
-    assert_eq!(
-        artists[0].discogs_artist_id,
-        Some(bae_catalogs::test_releases::discogs_fixture_id(DISCOGS_ARTIST_FIXTURE))
-    );
-    assert_eq!(album_artist_id(&f, &catalog_album).await, artists[0].id);
-    assert_eq!(album_artist_id(&f, &tagged_album).await, artists[0].id);
+    assert_one_artist_each(&f, &catalog_album, &tagged_album).await;
 }
 
 #[tokio::test]
-async fn a_catalog_album_after_a_tagged_album_gives_its_artist_the_catalog_id() {
+async fn a_catalog_album_after_a_tagged_album_leaves_the_tagged_artist_as_it_is() {
     bae_util::test_logs::install();
     let f = ImportFixture::new().await;
     let (catalog_dir, catalog) = discogs_album_folder(&f, "album-one", "Album One");
@@ -133,21 +143,13 @@ async fn a_catalog_album_after_a_tagged_album_gives_its_artist_the_catalog_id() 
 
     let (_, tagged_album) =
         import_and_wait(&f, tagged_dir, bae_import::test_imports::DraftSource::FileTags).await;
-    let tagged_artist = album_artist_id(&f, &tagged_album).await;
     let (_, catalog_album) = import_and_wait(&f, catalog_dir, catalog).await;
 
-    let artists = artists_named(&f, "Artist Name").await;
-    assert_eq!(artists.len(), 1, "one artist, got {artists:?}");
-    assert_eq!(artists[0].id, tagged_artist, "the artist keeps its own id");
-    assert_eq!(
-        artists[0].discogs_artist_id,
-        Some(bae_catalogs::test_releases::discogs_fixture_id(DISCOGS_ARTIST_FIXTURE))
-    );
-    assert_eq!(album_artist_id(&f, &catalog_album).await, tagged_artist);
+    assert_one_artist_each(&f, &catalog_album, &tagged_album).await;
 }
 
 #[tokio::test]
-async fn two_albums_queued_together_make_one_artist() {
+async fn two_albums_queued_together_make_an_artist_each() {
     bae_util::test_logs::install();
     let f = ImportFixture::new().await;
     let (catalog_dir, catalog) = discogs_album_folder(&f, "album-one", "Album One");
@@ -178,14 +180,11 @@ async fn two_albums_queued_together_make_one_artist() {
     let (_, tagged_album) =
         bae_import::test_imports::wait_for_import_complete(&mut tagged_rx).await;
 
-    let artists = artists_named(&f, "Artist Name").await;
-    assert_eq!(artists.len(), 1, "one artist, got {artists:?}");
-    assert_eq!(album_artist_id(&f, &catalog_album).await, artists[0].id);
-    assert_eq!(album_artist_id(&f, &tagged_album).await, artists[0].id);
+    assert_one_artist_each(&f, &catalog_album, &tagged_album).await;
 }
 
-/// Two library artists share the name, and nothing in the tags tells which
-/// one the folder means: the import makes a new artist rather than guess.
+/// Two library artists share the name, and a credit with no catalog id never
+/// names a library artist: the import makes a new artist.
 #[tokio::test]
 async fn a_name_two_library_artists_share_imports_as_a_new_artist() {
     bae_util::test_logs::install();
@@ -225,7 +224,7 @@ async fn a_library_artist_with_another_discogs_id_is_not_the_credit() {
 }
 
 #[tokio::test]
-async fn a_credit_meets_its_artist_however_the_name_is_cased_or_accented() {
+async fn a_credit_never_meets_a_library_artist_by_its_name_however_it_is_cased_or_accented() {
     bae_util::test_logs::install();
     let f = ImportFixture::new().await;
     let existing = library_artist("artist name", None);
@@ -238,9 +237,12 @@ async fn a_credit_meets_its_artist_however_the_name_is_cased_or_accented() {
     let (_, cased) =
         import_and_wait(&f, cased_dir, bae_import::test_imports::DraftSource::FileTags).await;
 
-    assert_eq!(album_artist_id(&f, &accented).await, existing.id);
-    assert_eq!(album_artist_id(&f, &cased).await, existing.id);
-    assert_eq!(artists_named(&f, "Artist Name").await.len(), 1);
+    let accented_artist = album_artist_id(&f, &accented).await;
+    let cased_artist = album_artist_id(&f, &cased).await;
+    assert_ne!(accented_artist, existing.id);
+    assert_ne!(cased_artist, existing.id);
+    assert_ne!(accented_artist, cased_artist, "each import is its own write");
+    assert_eq!(artists_named(&f, "Artist Name").await.len(), 3);
 }
 
 // ── The pane reads each credit against the library live ─────────────────────
@@ -296,23 +298,38 @@ async fn next_standing(
     .expect("the pane reads the credit as expected")
 }
 
-/// The pane of a tagged album shows its artist as new; the moment a catalog
-/// album by the same artist commits, the same open subscription reads the
-/// credit as that library artist, and importing the tagged album joins it.
+/// The pane of a tagged album shows its artist as new, with nobody suggested;
+/// the moment a catalog album by an artist of that name commits, the same open
+/// subscription suggests that library artist and still reads the credit as
+/// new, and importing the tagged album makes another artist: a credit with no
+/// catalog id never names a library artist by its name.
 #[tokio::test]
-async fn an_open_pane_reads_its_credit_into_the_library_when_another_import_commits() {
+async fn an_open_pane_suggests_a_library_artist_of_its_name_when_another_import_commits() {
     bae_util::test_logs::install();
     let f = ImportFixture::new().await;
     let (catalog_dir, catalog) = discogs_album_folder(&f, "album-one", "Album One");
     let tagged_dir = tagged_album_folder(&f, "album-two", "Album Two", "Artist Name");
     let (tagged_key, mut pane) = open_tagged_pane(&f, &tagged_dir).await;
 
-    next_standing(&mut pane, |standing| *standing == bae_import::ArtistStanding::New).await;
+    next_standing(&mut pane, |standing| {
+        *standing == bae_import::ArtistStanding::New { suggested: vec![] }
+    })
+    .await;
 
     let (_, catalog_album) = import_and_wait(&f, catalog_dir, catalog).await;
     let catalog_artist = album_artist_id(&f, &catalog_album).await;
 
-    next_standing(&mut pane, |standing| *standing == bae_import::ArtistStanding::Library).await;
+    let standing = next_standing(&mut pane, |standing| {
+        matches!(standing, bae_import::ArtistStanding::New { suggested } if !suggested.is_empty())
+    })
+    .await;
+    let bae_import::ArtistStanding::New { suggested } = standing else {
+        unreachable!("the wait accepts only a new credit")
+    };
+    assert_eq!(
+        suggested.iter().map(|artist| artist.artist_id.as_str()).collect::<Vec<_>>(),
+        [catalog_artist.as_str()]
+    );
 
     let import_id = f.handle.start_import(&tagged_key).await.unwrap().expect_queued();
     let mut progress_rx = f.handle.subscribe_import(import_id);
@@ -320,18 +337,15 @@ async fn an_open_pane_reads_its_credit_into_the_library_when_another_import_comm
         bae_import::test_imports::wait_for_import_complete(&mut progress_rx).await;
 
     let artists = artists_named(&f, "Artist Name").await;
-    assert_eq!(artists.len(), 1, "one artist, got {artists:?}");
-    assert_eq!(album_artist_id(&f, &tagged_album).await, catalog_artist);
-    assert_eq!(
-        artists[0].discogs_artist_id,
-        Some(bae_catalogs::test_releases::discogs_fixture_id(DISCOGS_ARTIST_FIXTURE))
-    );
+    assert_eq!(artists.len(), 2, "the tagged credit made its own artist, got {artists:?}");
+    assert_ne!(album_artist_id(&f, &tagged_album).await, catalog_artist);
 }
 
-/// Two library artists share the credit's name: the pane offers both to pick
-/// from, and leaves the credit to import as a new artist if nobody picks.
+/// Two library artists share the credit's name: the pane reads the credit as
+/// new and suggests both to pick from, and imports it as a new artist if
+/// nobody picks.
 #[tokio::test]
-async fn a_pane_offers_the_library_artists_a_shared_name_could_be() {
+async fn a_pane_suggests_the_library_artists_of_a_credit_s_name() {
     bae_util::test_logs::install();
     let f = ImportFixture::new().await;
     let first = library_artist("Artist Name", None);
@@ -343,10 +357,10 @@ async fn a_pane_offers_the_library_artists_a_shared_name_could_be() {
 
     let standing = next_standing(&mut pane, |_| true).await;
 
-    let bae_import::ArtistStanding::Choose { choices } = standing else {
-        panic!("expected the credit to be ambiguous, got {standing:?}");
+    let bae_import::ArtistStanding::New { suggested } = standing else {
+        panic!("expected the credit to be new, got {standing:?}");
     };
-    let mut offered: Vec<_> = choices.into_iter().map(|artist| artist.artist_id).collect();
+    let mut offered: Vec<_> = suggested.into_iter().map(|artist| artist.artist_id).collect();
     offered.sort();
     let mut expected = vec![first.id, second.id];
     expected.sort();

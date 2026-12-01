@@ -70,6 +70,11 @@ async fn draft_until(
     .unwrap_or_else(|_| panic!("the live draft never showed {what}"));
 }
 
+/// A credit that is new, with the library artists of its name that it suggests.
+fn new_suggesting(suggested: Vec<bae_records::ExistingArtist>) -> bae_import::ArtistStanding {
+    bae_import::ArtistStanding::New { suggested }
+}
+
 /// The live draft of `form`.
 fn draft_of(manager: &LibraryManager, form: &bae_import::ReleaseEditForm) -> LiveReleaseEditDraft {
     let draft = manager.subscribe_release_edit_draft();
@@ -78,7 +83,7 @@ fn draft_of(manager: &LibraryManager, form: &bae_import::ReleaseEditForm) -> Liv
 }
 
 #[tokio::test]
-async fn the_live_draft_shows_a_merged_artist_without_an_edit() {
+async fn the_live_draft_suggests_an_artist_the_library_gains_without_an_edit() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let release_id = release_of_two_tracks(manager).await;
@@ -96,25 +101,22 @@ async fn the_live_draft_shows_a_merged_artist_without_an_edit() {
             })
         }
     };
-    draft_until(&draft, "the credit as new", stands(bae_import::ArtistStanding::New)).await;
+    draft_until(&draft, "the credit as new", stands(new_suggesting(vec![]))).await;
 
-    manager
-        .records
-        .insert_artist(&bae_records::DbArtist {
-            id: bae_util::test_ids::test_uuid("4f0c6d2e-0b8a-4a57-9a0e-6f3c2b1d7e55"),
-            name: "Newcomer".to_string(),
-            sort_name: None,
-            discogs_artist_id: None,
-            musicbrainz_artist_id: None,
-            created_at: time::UtcDateTime::now(),
-        })
-        .await
-        .unwrap();
+    let newcomer = bae_records::DbArtist {
+        id: bae_util::test_ids::test_uuid("4f0c6d2e-0b8a-4a57-9a0e-6f3c2b1d7e55"),
+        name: "Newcomer".to_string(),
+        sort_name: None,
+        discogs_artist_id: None,
+        musicbrainz_artist_id: None,
+        created_at: time::UtcDateTime::now(),
+    };
+    manager.records.insert_artist(&newcomer).await.unwrap();
 
     draft_until(
         &draft,
-        "the credit as the library's artist",
-        stands(bae_import::ArtistStanding::Library),
+        "the credit as new, suggesting the library's artist of its name",
+        stands(new_suggesting(vec![bae_records::ExistingArtist::from(newcomer)])),
     )
     .await;
 }
@@ -194,7 +196,7 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
     manager.delete_release(&other_release).await.unwrap();
     assert_eq!(manager.records.find_artist_by_id(&artist.id).await.unwrap(), None);
 
-    draft_until(&draft, "the credit as new", stands(bae_import::ArtistStanding::New)).await;
+    draft_until(&draft, "the credit as new", stands(new_suggesting(vec![]))).await;
     let draft = draft_now(manager, &form).await;
     let credit = bae_import::Credited::plain(bae_import::ArtistAssignment::Credit {
         credit: bae_catalogs::credits::ArtistCredit {

@@ -105,11 +105,11 @@ impl TrackArtistAssignments {
 pub enum ArtistStanding {
     /// The artist is in the library: picked there, or credited to one there.
     Library,
-    /// Committing creates the artist.
-    New,
-    /// Several library artists carry its name and no catalog id tells them
-    /// apart; `choices` are the ones the person may pick.
-    Choose { choices: Vec<ExistingArtist> },
+    /// Committing creates the artist, even where library artists go by its
+    /// name: only a catalog id names a library artist for a credit.
+    /// `suggested` are the library artists that go by its name, which the
+    /// person may pick instead.
+    New { suggested: Vec<ExistingArtist> },
 }
 
 /// One artist field (an album's artists, or a track's own) as the read that
@@ -139,10 +139,6 @@ pub enum ArtistsStanding {
     New,
     /// `count` of the artists are new; the rest are in the library.
     SomeNew { count: u32 },
-    /// The field's one artist could be any of `choices` library artists.
-    Choose { choices: u32 },
-    /// `count` of the field's artists could each be several library artists.
-    SomeToChoose { count: u32 },
 }
 
 impl ArtistAssignment {
