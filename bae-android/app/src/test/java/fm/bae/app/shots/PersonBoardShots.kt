@@ -11,6 +11,7 @@ import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.data.PersonRow
+import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
@@ -27,11 +28,14 @@ import uniffi.bae_bridge.BridgeComposerDetailItem
 import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeLinkSite
+import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonSource
 import uniffi.bae_bridge.BridgePersonText
+import uniffi.bae_bridge.BridgeTrackDisplay
+import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge.BridgeWebLink
 
 /** The shots of a person's page, drawn as its boards draw it. */
@@ -54,7 +58,7 @@ class PersonBoardShots : BaeBoardShot() {
             AndroidDetailScreen(
                 onBack = {},
                 backLabel = "Back to $back",
-                nowPlayingBar = { Bar(playingLowTideHours) },
+                nowPlayingBar = { Bar(playingGlassWeather) },
                 titleContent = if (scrolled > 0) ({ PersonBarTitle(person.head, shown) }) else null,
                 tinted = scrolled > 0,
             ) {
@@ -74,35 +78,38 @@ class PersonBoardShots : BaeBoardShot() {
 
     /** A person with albums, works and a role, and every site's mark among their links. */
     @Test
-    fun androidLibraryPerson() = shot("android.library.person") { ScreenScene { Page(junoVale) } }
+    fun androidLibraryPerson() = shot("android.library.person", PERSON_BOARD) { ScreenScene { Page(junoVale) } }
 
     /** A person with long sections: five rows, and See all in the heading. */
     @Test
-    fun androidLibraryPersonLong() = shot("android.library.person.long") { ScreenScene { Page(maraQuill) } }
+    fun androidLibraryPersonLong() = shot("android.library.person.long", 1500.dp) { ScreenScene { Page(maraQuill) } }
 
     /** The page scrolled until half of the header is gone, the bar's picture and name half shown. */
     @Test
     fun androidLibraryPersonScrolledHalf() =
-        shot("android.library.person.scrolled-half") { ScreenScene { Page(junoVale, scrolled = 118, strength = 0.5f) } }
+        shot("android.library.person.scrolled-half", SCROLLED_BOARD) { ScreenScene { Page(junoVale, scrolled = 118, strength = 0.5f) } }
 
     /** The page scrolled until the header is gone, the bar's picture and name fully shown. */
     @Test
     fun androidLibraryPersonScrolled() =
-        shot("android.library.person.scrolled") { ScreenScene { Page(junoVale, scrolled = 236, strength = 1f) } }
+        shot("android.library.person.scrolled", SCROLLED_BOARD) { ScreenScene { Page(junoVale, scrolled = 236, strength = 1f) } }
 
     /** The page scrolled to the Works section, whose heading stays under the bar. */
     @Test
     fun androidLibraryPersonScrolledPinned() =
-        shot("android.library.person.scrolled-pinned") { ScreenScene { Page(junoVale, scrolled = 600, strength = 1f) } }
+        shot("android.library.person.scrolled-pinned", SCROLLED_BOARD) { ScreenScene { Page(junoVale, scrolled = 600, strength = 1f) } }
 
     /** A composer's page: the Works section with its parts indented, then the other roles. */
     @Test
-    fun androidLibraryPersonComposer() = shot("android.library.person.composer") { ScreenScene { Page(adaLindqvist, back = "Composers") } }
+    fun androidLibraryPersonComposer() =
+        shot("android.library.person.composer", PERSON_BOARD) {
+            ScreenScene { Page(adaLindqvist, back = "Composers") }
+        }
 
     /** The question a link to another site asks before it opens. */
     @Test
     fun androidLibraryPersonLinkAsk() =
-        shot("android.library.person.link-ask") {
+        shot("android.library.person.link-ask", DIALOG_BOARD) {
             InPlaceDialogScene(behind = { Page(junoVale) }) {
                 openLinkParts(url = "https://junovale.example/", onOpen = {}, onDismiss = {})
             }
@@ -111,12 +118,12 @@ class PersonBoardShots : BaeBoardShot() {
     /** The page when bae cannot read the person: the centred notice with its details and Retry. */
     @Test
     fun androidLibraryPersonFailed() =
-        shot("android.library.person.failed") {
+        shot("android.library.person.failed", DIALOG_BOARD) {
             ScreenScene {
                 AndroidDetailScreen(
                     onBack = {},
                     backLabel = "Back to Artists",
-                    nowPlayingBar = { Bar(playingLowTideHours) },
+                    nowPlayingBar = { Bar(playingGlassWeather) },
                 ) {
                     val error = DisplayError("Could not load this person", "SqliteFailure(DatabaseBusy)")
                     AndroidNotice(
@@ -130,6 +137,34 @@ class PersonBoardShots : BaeBoardShot() {
             }
         }
 }
+
+private val PERSON_BOARD = 1640.dp
+private val SCROLLED_BOARD = 874.dp
+private val DIALOG_BOARD = 916.dp
+
+/** The track the boards play in the bar under a person's page, 1:12 into 4:41. */
+private val playingGlassWeather =
+    PlayerStaging(
+        elapsedSeconds = 72,
+        held = listOf(BridgeTrackSpan(0.0, 0.4)),
+        durationSeconds = 281,
+        track =
+            NowPlaying(
+                trackId = "glass-weather",
+                display =
+                    BridgeNowPlayingDisplay.Library(
+                        BridgeTrackDisplay(
+                            title = "Glass Weather",
+                            artistLine = creditLineNamed("Juno Vale"),
+                            albumId = "glass-weather",
+                            releaseId = "glass-weather-release",
+                            albumTitle = "Glass Weather",
+                            coverImage = PreviewData.imageRef("Glass Weather"),
+                        ),
+                    ),
+                sidePausePrompt = null,
+            ),
+    )
 
 /** What a person's page draws: its header, the text of its language and its sections. */
 private class PersonFixture(

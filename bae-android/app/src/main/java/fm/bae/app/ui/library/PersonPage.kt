@@ -27,8 +27,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
@@ -254,17 +257,18 @@ private fun PersonLinkRow(
     link: BridgeWebLink,
     onClick: () -> Unit,
 ) {
+    val name = link.site.name()
+    val label =
+        buildAnnotatedString {
+            withLink(LinkAnnotation.Clickable(tag = link.url, linkInteractionListener = { onClick() })) { append(name) }
+        }
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SiteMark(kind = link.site.markKind, size = 18.dp)
-        Text(text = link.site.name(), style = ThemeText.body.style)
+        Text(text = label, style = ThemeText.body.style)
     }
 }
 
