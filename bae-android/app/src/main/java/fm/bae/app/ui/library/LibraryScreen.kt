@@ -74,7 +74,10 @@ internal fun LibraryScreen(
                     destination = entry.destination,
                     libraries = libraries,
                     onBack = popEntry,
-                    backLabel = backLabel(entry.destination, isFirst = navigator.entries.size == 1),
+                    backLabel =
+                        stringResource(
+                            if (navigator.entries.size == 1) R.string.back_to_library else R.string.back,
+                        ),
                     onPush = navigator::push,
                     actions = actions,
                 )
@@ -99,23 +102,3 @@ private fun ActivityDismissalsPruned(
     val listed = activityProblems(app, activity, error, emptySet()).listed
     LaunchedEffect(listed) { state.activityDismissed = state.activityDismissed.intersect(listed.toSet()) }
 }
-
-/** The words of a pushed screen's back button: where it goes when the screen knows, else Back. */
-@Composable
-private fun backLabel(
-    destination: LibraryDestination,
-    isFirst: Boolean,
-): String =
-    when {
-        destination is LibraryDestination.ReleaseDetails -> {
-            stringResource(R.string.back_to_album, destination.albumTitle)
-        }
-
-        isFirst -> {
-            stringResource(R.string.back_to_library)
-        }
-
-        else -> {
-            stringResource(R.string.back)
-        }
-    }

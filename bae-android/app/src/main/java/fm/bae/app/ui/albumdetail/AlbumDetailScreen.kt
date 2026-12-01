@@ -109,7 +109,7 @@ fun AlbumDetailScreen(
     backLabel: String,
     onOpenWork: (String) -> Unit,
     onOpenPerson: (BridgePersonLink) -> Unit,
-    onShowDetails: (albumTitle: String, releaseId: String) -> Unit,
+    onShowDetails: (releaseId: String) -> Unit,
 ) {
     val query by session.libraryQueries.album.state
         .collectAsState()
@@ -134,7 +134,7 @@ fun AlbumDetailScreen(
     val pageOpens =
         AlbumPageOpens(
             release = { selectedReleaseId = it },
-            details = { detail?.let { onShowDetails(it.album.title, it.shownRelease.id) } },
+            details = { detail?.let { onShowDetails(it.shownRelease.id) } },
             trackCredits = { creditsFor = it },
         )
     val loaded = detail?.let { loadedAlbum(session, it, heart, adding, pageOpens) }

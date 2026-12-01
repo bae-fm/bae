@@ -29,7 +29,7 @@ import uniffi.bae_bridge.BridgePersonLink
 
 /**
  * An album's Details page for the release [releaseId]: the release's facts, catalogs and files, then its credits. It
- * reads them live while it is open.
+ * reads them live while it is open, and names the back button for the title it reads.
  */
 @Composable
 internal fun ReleaseDetailsScreen(
@@ -46,13 +46,13 @@ internal fun ReleaseDetailsScreen(
 
     val failure = (query as? LiveQueryState.Failed)?.error?.let(LocalContext.current::displayError)
     val answered = query as? LiveQueryState.Answered
+    val details = answered?.value
     AndroidDetailScreen(
         onBack = onBack,
-        backLabel = backLabel,
+        backLabel = details?.let { stringResource(R.string.back_to_album, it.title) } ?: backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
     ) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            val details = answered?.value
             when {
                 details != null -> {
                     AndroidReleaseDetails(details = details, opens = opens)

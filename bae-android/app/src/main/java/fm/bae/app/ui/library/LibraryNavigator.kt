@@ -32,9 +32,8 @@ internal sealed interface LibraryDestination {
         val target: AlbumTarget,
     ) : Catalog
 
-    /** An album's Details for one of its releases; [albumTitle] words the back button's label. */
+    /** An album's Details for one of its releases. */
     data class ReleaseDetails(
-        val albumTitle: String,
         val releaseId: String,
     ) : Catalog
 
@@ -181,7 +180,7 @@ private fun CatalogDestinationScreen(
                 backLabel = backLabel,
                 onOpenWork = pushWork,
                 onOpenPerson = pushPerson,
-                onShowDetails = { title, releaseId -> onPush(LibraryDestination.ReleaseDetails(title, releaseId)) },
+                onShowDetails = { onPush(LibraryDestination.ReleaseDetails(it)) },
             )
         }
 
