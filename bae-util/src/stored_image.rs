@@ -133,14 +133,11 @@ fn decode(data: &[u8]) -> Result<Decoded, String> {
     limits.max_alloc = Some(MAX_DECODE_ALLOC_BYTES);
     let failed = |e: image::ImageError| format!("Failed to decode image: {}", e);
     let mut decoder = reader.into_decoder().map_err(failed)?;
+    // The decoder's limits cover the dimensions; the allocation is reserved
+    // here, before the pixels are read, as the reader's own decode does.
+    let mut allocation = limits.clone();
     image::ImageDecoder::set_limits(&mut decoder, limits).map_err(failed)?;
-    // The decoder's limits cover the dimensions; the allocation is checked here,
-    // before the pixels are read.
-    if image::ImageDecoder::total_bytes(&decoder) > MAX_DECODE_ALLOC_BYTES {
-        return Err(failed(image::ImageError::Limits(image::error::LimitError::from_kind(
-            image::error::LimitErrorKind::InsufficientMemory,
-        ))));
-    }
+    allocation.reserve(image::ImageDecoder::total_bytes(&decoder)).map_err(failed)?;
     let icc_profile = image::ImageDecoder::icc_profile(&mut decoder).map_err(failed)?;
     let image = image::DynamicImage::from_decoder(decoder).map_err(failed)?;
     Ok(Decoded { image, content_type, jpeg: None, icc_profile })
