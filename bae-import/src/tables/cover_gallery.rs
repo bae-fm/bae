@@ -121,17 +121,6 @@ impl CoverGallery {
     }
 }
 
-impl CoverGallery {
-    /// The picker shown with `focus` focused.
-    fn showing(mut self, focus: Option<&CoverKey>) -> Self {
-        let covers: Vec<&GalleryCover> =
-            self.groups.iter().flat_map(|group| &group.pictures).collect();
-        self.shown =
-            GalleryShown::of(&covers, |cover| cover.key.clone(), focus, self.chosen.as_ref());
-        self
-    }
-}
-
 /// A read of a candidate's picker: whose covers, and the cover the person
 /// focused, if any.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -182,7 +171,7 @@ impl ImportTables {
                 };
                 let (walk, fetched) =
                     bae_store::exactly_one::<coven::ReadAs<GalleryRow>, _>(galleries)?;
-                Ok(Some(walk.gallery(fetched, &request.candidate)?.showing(request.focus.as_ref())))
+                Ok(Some(walk.gallery(fetched, &request.candidate, request.focus.as_ref())?))
             })
     }
 }

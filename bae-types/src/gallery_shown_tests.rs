@@ -5,9 +5,12 @@ fn shown(
     focus: Option<&str>,
     initial: Option<&str>,
 ) -> Option<GalleryShown<&'static str, String>> {
-    let pictures: Vec<&&str> = pictures.iter().collect();
+    let kind = GalleryGroupKind::ReleaseFiles;
+    let pictures: Vec<(&GalleryGroupKind, &&str)> =
+        pictures.iter().map(|picture| (&kind, picture)).collect();
     GalleryShown::of(
         &pictures,
+        pictures.len() as u32,
         |picture| picture.to_string(),
         focus.map(String::from).as_ref(),
         initial.map(String::from).as_ref(),
@@ -39,11 +42,14 @@ fn a_lone_picture_has_no_neighbours_and_no_pictures_show_none() {
     assert_eq!(shown(&[], None, None), None);
 }
 
-/// A group is drawn when it holds pictures or waits, and counts them.
+/// The shown picture names the group it is in.
 #[test]
-fn a_group_is_drawn_when_it_holds_pictures_or_waits() {
-    let kind = || GalleryGroupKind::ReleaseFiles;
-    assert_eq!(GalleryGroup::<u8>::drawn(kind(), false, vec![]), None);
-    assert_eq!(GalleryGroup::drawn(kind(), true, Vec::<u8>::new()).unwrap().count, 0);
-    assert_eq!(GalleryGroup::drawn(kind(), false, vec![1, 2]).unwrap().count, 2);
+fn the_shown_picture_names_its_group() {
+    let files = GalleryGroupKind::ReleaseFiles;
+    let embedded = GalleryGroupKind::Embedded;
+    let pictures = [(&files, &"a"), (&embedded, &"b")];
+    let shown =
+        GalleryShown::of(&pictures, 2, |picture| picture.to_string(), Some(&"b".into()), None)
+            .unwrap();
+    assert_eq!(shown.group, GalleryGroupKind::Embedded);
 }

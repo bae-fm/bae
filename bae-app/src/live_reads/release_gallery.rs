@@ -10,7 +10,10 @@ pub fn subscribe_release_gallery(
     library: &LibraryManager,
     library_views: &LibraryViews,
 ) -> LiveReleaseGallery {
-    follow_request(library, library_views.subscribe_release_gallery(None), |request, gallery| {
-        ReleaseGallerySnapshot { request: request.clone(), gallery }
-    })
+    LiveRead::new(
+        library.until_closed(library_views.subscribe_release_gallery(None)),
+        |read, gallery| {
+            read.request.clone().map(|request| ReleaseGallerySnapshot { request, gallery })
+        },
+    )
 }

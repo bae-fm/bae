@@ -2564,9 +2564,11 @@ the release's files or saved cover, or the candidate's folder, draft or link,
 from this or another device, and the person's choice of another cover as each
 happens. A failed fetch shows a notice with *Retry*, in the catalog sections'
 place, and the picker has no *Refresh*. The picker's read hands the app each
-section with its count, whether a catalog's list is still to arrive, and the
-picture shown with its place among all the pictures and the pictures before and
-after it; the focused picture is part of the read's request, so the app counts
+section with its count, the catalogs whose list is still to arrive and that have
+no picture (only the lightbox's strip names them), whether a catalog's list is
+still to arrive, and the picture shown with the section it is in, its place among
+all the pictures and the pictures before and after it, all counted and grouped by
+the read's statement; the focused picture is part of the read's request, so the app counts
 and searches nothing. A picker whose release has left the library shows
 "This release is no longer in the library." A scan of other folders, and the drafts and
 links bae stores for them, write none of the rows a candidate's picker reads,

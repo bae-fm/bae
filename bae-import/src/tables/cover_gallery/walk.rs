@@ -3,32 +3,51 @@
 
 use super::*;
 use crate::folder_scanner::FileVersion;
-use bae_types::gallery_shown::{GalleryGroup, GalleryGroupKind};
+use bae_types::gallery_shown::{GalleryGroup, GalleryGroupKind, GalleryShown};
 
 // The part of a candidate's picker statement that lists its covers, over the
 // caller's `items`: one row for each cover it shows, with its section's rank
 // (1 a catalog's, 2 an image file, 3 an embedded picture), its place in the
 // section, its key's kind and value, whether it is the candidate's own cover,
-// and the cover as an [`ItemJson`]. The one row holds each section's covers in
-// order as a JSON array, and `chosen`, the key of the candidate's own cover,
-// when it shows it.
+// and the cover as an [`ItemJson`]. The one row holds what the picker draws:
+// `remote`, each catalog's `count` and covers in order, the catalogs in the
+// order they first appear; `files` and `embedded`, each section's covers in
+// order, none when it has none, with `file_count` and `embedded_count`;
+// `total`, how many covers there are; and `chosen`, the key of the
+// candidate's own cover, when it shows it.
 coven::fragment!(
     PickerWalk
     with items(
         rank INTEGER, pos INTEGER, kind TEXT, key TEXT, preferred INTEGER, item TEXT
     ) {
         remote: String,
-        files: String,
-        embedded: String,
+        files: Option<String>,
+        file_count: i64,
+        embedded: Option<String>,
+        embedded_count: i64,
+        total: i64,
         chosen: Option<String>
     },
     r#"
-    SELECT json_group_array(json(i.item) ORDER BY i.pos) FILTER (WHERE i.rank = 1) AS remote,
-           json_group_array(json(i.item) ORDER BY i.pos) FILTER (WHERE i.rank = 2) AS files,
-           json_group_array(json(i.item) ORDER BY i.pos) FILTER (WHERE i.rank = 3) AS embedded,
-           MAX(CASE WHEN i.preferred THEN json_object('kind', i.kind, 'key', i.key) END)
-               AS chosen
-    FROM items AS i
+    WITH catalogs AS (
+        SELECT json_extract(i.item, '$.cover.source') AS catalog, MIN(i.pos) AS first,
+               COUNT(*) AS n, json_group_array(json(i.item) ORDER BY i.pos) AS covers
+        FROM items AS i
+        WHERE i.rank = 1
+        GROUP BY json_extract(i.item, '$.cover.source'))
+    SELECT (SELECT json_group_array(json_object('catalog', catalogs.catalog, 'count', catalogs.n,
+                                                'covers', json(catalogs.covers))
+                                    ORDER BY catalogs.first)
+            FROM catalogs) AS remote,
+           (SELECT NULLIF(json_group_array(json(i.item) ORDER BY i.pos), '[]')
+            FROM items AS i WHERE i.rank = 2) AS files,
+           (SELECT COUNT(*) FROM items AS i WHERE i.rank = 2) AS file_count,
+           (SELECT NULLIF(json_group_array(json(i.item) ORDER BY i.pos), '[]')
+            FROM items AS i WHERE i.rank = 3) AS embedded,
+           (SELECT COUNT(*) FROM items AS i WHERE i.rank = 3) AS embedded_count,
+           (SELECT COUNT(*) FROM items) AS total,
+           (SELECT MAX(CASE WHEN i.preferred THEN json_object('kind', i.kind, 'key', i.key) END)
+            FROM items AS i) AS chosen
 "#
 );
 
@@ -124,41 +143,28 @@ fn items(json: &str) -> Result<Vec<ItemJson>, DbError> {
         .map_err(|error| DbError::unreadable_json("a picker's covers", json, error))
 }
 
-/// The catalogs' covers in a JSON array of [`ItemJson`]s, as one group for
-/// each catalog in the order the catalogs first appear.
-fn catalog_groups(
-    json: &str,
-    candidate: &crate::CandidateKey,
-) -> Result<Vec<GalleryGroup<GalleryCover>>, DbError> {
-    let mut catalogs: Vec<(Catalog, Vec<GalleryCover>)> = Vec::new();
-    for item in items(json)? {
-        let ItemJson::Remote { cover } = &item else {
-            return Err(DbError::unreadable("a catalog cover's kind", json));
-        };
-        let source = cover.source;
-        let cover = item.cover(candidate)?;
-        match catalogs.iter_mut().find(|(known, _)| *known == source) {
-            Some((_, covers)) => covers.push(cover),
-            None => catalogs.push((source, vec![cover])),
-        }
-    }
-    Ok(catalogs
-        .into_iter()
-        .filter_map(|(catalog, covers)| {
-            let kind =
-                GalleryGroupKind::Catalog { source_name: catalog.cover_source_name().to_string() };
-            GalleryGroup::drawn(kind, false, covers)
-        })
-        .collect())
+/// One catalog of a picker's statement: its covers, counted.
+#[derive(serde::Deserialize)]
+struct CatalogJson {
+    catalog: Catalog,
+    count: u32,
+    covers: Vec<ItemJson>,
+}
+
+/// A count a statement returned.
+fn count(column: &str, value: i64) -> Result<u32, DbError> {
+    u32::try_from(value).map_err(|error| DbError::unreadable(column, (value, error)))
 }
 
 impl PickerWalk {
     /// The gallery these columns hold, for the picker of the candidate at
-    /// `candidate`, whose last fetch stored `fetched` as its `linked` column.
+    /// `candidate`, whose last fetch stored `fetched` as its `linked` column,
+    /// shown on the cover `focus` names.
     pub(super) fn gallery(
         self,
         fetched: Option<bool>,
         candidate: &crate::CandidateKey,
+        focus: Option<&CoverKey>,
     ) -> Result<CoverGallery, DbError> {
         let chosen = self
             .chosen
@@ -169,17 +175,52 @@ impl PickerWalk {
                 CoverKey::of_json(key)
             })
             .transpose()?;
-        let mut groups = catalog_groups(&self.remote, candidate)?;
-        groups.extend(GalleryGroup::drawn(
-            GalleryGroupKind::ReleaseFiles,
-            false,
-            covers(&self.files, candidate)?,
-        ));
-        groups.extend(GalleryGroup::drawn(
-            GalleryGroupKind::Embedded,
-            false,
-            covers(&self.embedded, candidate)?,
-        ));
-        Ok(CoverGallery { fetch: CoverFetch::of_column(fetched), groups, chosen, shown: None })
+        let catalogs: Vec<CatalogJson> = serde_json::from_str(&self.remote).map_err(|error| {
+            DbError::unreadable_json("a picker's catalogs", &self.remote, error)
+        })?;
+        let mut groups = Vec::new();
+        for group in catalogs {
+            groups.push(GalleryGroup {
+                kind: GalleryGroupKind::Catalog {
+                    source_name: group.catalog.cover_source_name().to_string(),
+                },
+                count: group.count,
+                waiting: false,
+                pictures: group
+                    .covers
+                    .into_iter()
+                    .map(|item| item.cover(candidate))
+                    .collect::<Result<_, _>>()?,
+            });
+        }
+        for (kind, json, counted) in [
+            (
+                GalleryGroupKind::ReleaseFiles,
+                self.files,
+                ("a picker's file count", self.file_count),
+            ),
+            (
+                GalleryGroupKind::Embedded,
+                self.embedded,
+                ("a picker's embedded count", self.embedded_count),
+            ),
+        ] {
+            if let Some(json) = json {
+                groups.push(GalleryGroup {
+                    kind,
+                    count: count(counted.0, counted.1)?,
+                    waiting: false,
+                    pictures: covers(&json, candidate)?,
+                });
+            }
+        }
+        let total = count("a picker's total", self.total)?;
+        let covers: Vec<(&GalleryGroupKind, &GalleryCover)> = groups
+            .iter()
+            .flat_map(|group| group.pictures.iter().map(move |cover| (&group.kind, cover)))
+            .collect();
+        let shown =
+            GalleryShown::of(&covers, total, |cover| cover.key.clone(), focus, chosen.as_ref());
+        Ok(CoverGallery { fetch: CoverFetch::of_column(fetched), groups, chosen, shown })
     }
 }

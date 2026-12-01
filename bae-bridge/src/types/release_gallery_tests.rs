@@ -1,6 +1,7 @@
 use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::{CoverLabel, CoverStanding, RemoteCover, RemoteImageSet};
+use bae_types::gallery_shown::{GalleryGroup, GalleryGroupKind, GalleryShown};
 
 fn catalog_picture(url: &str, is_cover: bool) -> bae_views::ReleasePicture {
     bae_views::ReleasePicture {
@@ -16,39 +17,39 @@ fn catalog_picture(url: &str, is_cover: bool) -> bae_views::ReleasePicture {
     }
 }
 
-/// The groups to draw come in the sheet's order, each with its count and
-/// whether it waits; a catalog with nothing to show and nothing awaited has
-/// none.
-#[test]
-fn the_groups_to_draw_are_the_non_empty_and_waiting_ones_in_the_sheets_order() {
-    let file = |id: &str| bae_views::ReleasePicture {
+fn file(id: &str, is_cover: bool) -> bae_views::ReleasePicture {
+    bae_views::ReleasePicture {
         kind: bae_views::ReleasePictureKind::File {
             file_id: id.to_string(),
             name: format!("{id}.jpg"),
         },
-        is_cover: false,
-    };
+        is_cover,
+    }
+}
+
+fn group(
+    kind: GalleryGroupKind,
+    waiting: bool,
+    pictures: Vec<bae_views::ReleasePicture>,
+) -> GalleryGroup<bae_views::ReleasePicture> {
+    GalleryGroup { kind, count: pictures.len() as u32, waiting, pictures }
+}
+
+/// The bridge passes the groups, their counts, the catalogs awaited and
+/// whether any is through as core's read gave them.
+#[test]
+fn the_bridge_passes_the_reads_groups_counts_and_waiting_through() {
     let gallery = bae_views::ReleaseGallery {
-        cover: None,
-        files: vec![file("a"), file("b")],
-        embedded: vec![],
-        catalogs: vec![
-            bae_views::CatalogPictures {
-                catalog: Catalog::Discogs,
-                listed: false,
-                pictures: vec![],
-            },
-            bae_views::CatalogPictures {
-                catalog: Catalog::MusicBrainz,
-                listed: true,
-                pictures: vec![],
-            },
-            bae_views::CatalogPictures {
-                catalog: Catalog::MusicBrainz,
-                listed: true,
-                pictures: vec![catalog_picture("https://caa.example/front", true)],
-            },
+        groups: vec![
+            group(GalleryGroupKind::ReleaseFiles, false, vec![file("a", false), file("b", false)]),
+            group(
+                GalleryGroupKind::Catalog { source_name: "Cover Art Archive".to_string() },
+                false,
+                vec![catalog_picture("https://caa.example/front", true)],
+            ),
         ],
+        pending: vec!["Discogs".to_string()],
+        waiting: true,
         catalog_linked: true,
         shown: None,
     };
@@ -69,61 +70,56 @@ fn the_groups_to_draw_are_the_non_empty_and_waiting_ones_in_the_sheets_order() {
         .collect();
     assert_eq!(
         shape,
-        [
-            ("files".to_string(), 2, false),
-            ("Discogs".to_string(), 0, true),
-            ("Cover Art Archive".to_string(), 1, false),
-        ]
+        [("files".to_string(), 2, false), ("Cover Art Archive".to_string(), 1, false)]
     );
+    assert_eq!(gallery.pending, ["Discogs"]);
+    assert!(gallery.waiting);
 }
 
 /// Each picture is keyed, sourced and selected by what it is: a file by its
 /// id from the release's own copy, an embedded picture by its hash, a catalog's
 /// picture by its address from the catalog, and the saved cover by neither a
-/// selection nor a file. The shown picture is named by its key, with its place
-/// and neighbours.
+/// selection nor a file. The shown picture is named by its key, with its
+/// group, place and neighbours.
 #[test]
 fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
-    let gallery = bae_views::ReleaseGallery {
-        cover: None,
-        files: vec![bae_views::ReleasePicture {
-            kind: bae_views::ReleasePictureKind::File {
-                file_id: "file-1".to_string(),
-                name: "Back.jpg".to_string(),
-            },
-            is_cover: true,
-        }],
-        embedded: vec![bae_views::ReleasePicture {
-            kind: bae_views::ReleasePictureKind::Embedded {
-                picture_id: "picture-1".to_string(),
-                hash: "hash-1".to_string(),
-                picture_type: bae_catalogs::remote_image::CoverImageType::Front,
-                file_count: 2,
-            },
-            is_cover: false,
-        }],
-        catalogs: vec![bae_views::CatalogPictures {
-            catalog: Catalog::MusicBrainz,
-            listed: true,
-            pictures: vec![catalog_picture("https://caa.example/front", false)],
-        }],
+    let embedded = bae_views::ReleasePicture {
+        kind: bae_views::ReleasePictureKind::Embedded {
+            picture_id: "picture-1".to_string(),
+            hash: "hash-1".to_string(),
+            picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+            file_count: 2,
+        },
+        is_cover: false,
+    };
+    let mut gallery = bae_views::ReleaseGallery {
+        groups: vec![
+            group(GalleryGroupKind::ReleaseFiles, false, vec![file("file-1", true)]),
+            group(GalleryGroupKind::Embedded, false, vec![embedded]),
+            group(
+                GalleryGroupKind::Catalog { source_name: "Cover Art Archive".to_string() },
+                false,
+                vec![catalog_picture("https://caa.example/front", false)],
+            ),
+        ],
+        pending: vec![],
+        waiting: false,
         catalog_linked: true,
         shown: None,
     };
-
-    let mut gallery = gallery;
-    let file_picture = gallery.files[0].clone();
-    gallery.shown = bae_types::gallery_shown::GalleryShown::of(
-        &[&file_picture],
+    let file_picture = gallery.groups[0].pictures[0].clone();
+    gallery.shown = GalleryShown::of(
+        &[(&GalleryGroupKind::ReleaseFiles, &file_picture)],
+        1,
         |picture| picture.kind.key(),
         None,
         None,
     );
     let snapshot = BridgeReleaseGallerySnapshot::from_core(bae_views::ReleaseGallerySnapshot {
-        request: Some(bae_views::ReleaseGalleryRequest {
+        request: bae_views::ReleaseGalleryRequest {
             release_id: "release-1".to_string(),
             focus: None,
-        }),
+        },
         gallery: Some(gallery),
     });
 
@@ -163,25 +159,21 @@ fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
     assert!(matches!(&remote.selection, Some(BridgeCoverSelection::RemoteCover { .. })));
     let shown = gallery.shown.expect("the gallery shows a picture");
     assert!(matches!(&shown.picture.key, BridgeCoverKey::File { file_id } if file_id == "file-1"));
+    assert!(matches!(shown.group, BridgeGalleryGroupKind::ReleaseFiles));
     assert_eq!((shown.position, shown.total), (0, 1));
     assert!(shown.neighbours.is_none());
 }
 
-/// A snapshot for no release, or for one the library lost, has no gallery.
+/// A snapshot for a release the library lost has the request and no gallery.
 #[test]
-fn a_snapshot_without_a_release_or_a_gallery_has_no_gallery() {
-    let none = BridgeReleaseGallerySnapshot::from_core(bae_views::ReleaseGallerySnapshot {
-        request: None,
-        gallery: None,
-    });
-    assert!(none.request.is_none() && none.gallery.is_none());
+fn a_snapshot_for_a_lost_release_has_no_gallery() {
     let lost = BridgeReleaseGallerySnapshot::from_core(bae_views::ReleaseGallerySnapshot {
-        request: Some(bae_views::ReleaseGalleryRequest {
+        request: bae_views::ReleaseGalleryRequest {
             release_id: "release-1".to_string(),
             focus: None,
-        }),
+        },
         gallery: None,
     });
-    assert_eq!(lost.request.map(|request| request.release_id).as_deref(), Some("release-1"));
+    assert_eq!(lost.request.release_id, "release-1");
     assert!(lost.gallery.is_none());
 }

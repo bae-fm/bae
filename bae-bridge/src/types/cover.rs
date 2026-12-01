@@ -71,12 +71,13 @@ pub struct BridgeCoverGroup {
     pub pictures: Vec<BridgeGalleryCover>,
 }
 
-/// The cover a candidate's picker shows, with its place among all its covers
-/// counted from zero, how many there are, and the covers around it. A lone
-/// cover has no neighbours.
+/// The cover a candidate's picker shows, the source it is in, its place among
+/// all its covers counted from zero, how many there are, and the covers around
+/// it. A lone cover has no neighbours.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeCoverShown {
     pub picture: BridgeGalleryCover,
+    pub group: super::BridgeGalleryGroupKind,
     pub position: u32,
     pub total: u32,
     pub neighbours: Option<super::BridgeGalleryNeighbours>,
@@ -126,6 +127,7 @@ impl BridgeCoverGallery {
                 .collect(),
             shown: gallery.shown.map(|shown| BridgeCoverShown {
                 picture: BridgeGalleryCover::from_core(shown.picture),
+                group: super::BridgeGalleryGroupKind::from_core(shown.group),
                 position: shown.position,
                 total: shown.total,
                 neighbours: shown.neighbours.map(|around| {

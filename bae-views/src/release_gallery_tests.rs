@@ -143,14 +143,48 @@ fn names(pictures: &[ReleasePicture]) -> Vec<String> {
         .collect()
 }
 
+/// The pictures of the group of `kind`, none when the gallery has no such
+/// group.
+fn group_of(gallery: &ReleaseGallery, kind: GalleryGroupKind) -> Vec<ReleasePicture> {
+    gallery
+        .groups
+        .iter()
+        .find(|group| group.kind == kind)
+        .map(|group| group.pictures.clone())
+        .unwrap_or_default()
+}
+
+/// The saved cover's own entry, none when a picture is the cover.
+fn cover_entry(gallery: &ReleaseGallery) -> Vec<ReleasePicture> {
+    group_of(gallery, GalleryGroupKind::Cover)
+}
+
+fn files(gallery: &ReleaseGallery) -> Vec<ReleasePicture> {
+    group_of(gallery, GalleryGroupKind::ReleaseFiles)
+}
+
+fn embedded_pictures(gallery: &ReleaseGallery) -> Vec<ReleasePicture> {
+    group_of(gallery, GalleryGroupKind::Embedded)
+}
+
+/// Each catalog group's source name, whether it waits, its count and its
+/// pictures' names.
+fn catalogs(gallery: &ReleaseGallery) -> Vec<(String, bool, u32, Vec<String>)> {
+    gallery
+        .groups
+        .iter()
+        .filter_map(|group| match &group.kind {
+            GalleryGroupKind::Catalog { source_name } => {
+                Some((source_name.clone(), group.waiting, group.count, names(&group.pictures)))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 /// The names of the pictures that are the saved cover.
 fn covers(gallery: &ReleaseGallery) -> Vec<String> {
-    let all = gallery
-        .cover
-        .iter()
-        .chain(&gallery.files)
-        .chain(&gallery.embedded)
-        .chain(gallery.catalogs.iter().flat_map(|group| &group.pictures));
+    let all = gallery.groups.iter().flat_map(|group| &group.pictures);
     names(&all.filter(|picture| picture.is_cover).cloned().collect::<Vec<_>>())
 }
 
@@ -188,32 +222,32 @@ async fn a_gallery_groups_files_embedded_pictures_and_catalogs_in_order() {
 
     let gallery = read(&db).await;
 
-    assert_eq!(names(gallery.cover.as_slice()), ["saved"]);
-    assert_eq!(names(&gallery.files), ["Back 2.png", "Back 10.jpg"]);
-    assert_eq!(names(&gallery.embedded), ["front-hash", "back-hash"]);
-    let catalogs: Vec<_> = gallery
-        .catalogs
-        .iter()
-        .map(|group| (group.catalog, group.listed, names(&group.pictures)))
-        .collect();
+    assert_eq!(names(&cover_entry(&gallery)), ["saved"]);
+    assert_eq!(names(&files(&gallery)), ["Back 2.png", "Back 10.jpg"]);
+    assert_eq!(names(&embedded_pictures(&gallery)), ["front-hash", "back-hash"]);
     assert_eq!(
-        catalogs,
+        catalogs(&gallery),
         [
             (
-                Catalog::Discogs,
-                true,
+                "Discogs".to_string(),
+                false,
+                2,
                 vec![
                     "https://discogs.example/1".to_string(),
                     "https://discogs.example/2".to_string()
                 ]
             ),
-            (Catalog::MusicBrainz, true, vec!["https://caa.example/front".to_string()]),
+            (
+                "Cover Art Archive".to_string(),
+                false,
+                1,
+                vec!["https://caa.example/front".to_string()]
+            ),
         ],
         "the catalog that offered first comes first, each with its pictures in offered order"
     );
     assert_eq!(covers(&gallery), ["saved"]);
-    let embedded_kinds: Vec<_> = gallery
-        .embedded
+    let embedded_kinds: Vec<_> = embedded_pictures(&gallery)
         .iter()
         .map(|picture| match &picture.kind {
             ReleasePictureKind::Embedded { picture_type, file_count, .. } => {
@@ -234,10 +268,9 @@ async fn a_release_with_nothing_has_empty_groups_and_a_missing_release_none() {
     assert_eq!(
         gallery,
         ReleaseGallery {
-            cover: None,
-            files: vec![],
-            embedded: vec![],
-            catalogs: vec![],
+            groups: vec![],
+            pending: vec![],
+            waiting: false,
             catalog_linked: false,
             shown: None,
         }
@@ -257,7 +290,7 @@ async fn a_cover_made_from_an_image_file_is_that_file() {
 
     let gallery = read(&db).await;
 
-    assert_eq!(gallery.cover, None, "no second entry for the picture");
+    assert_eq!(cover_entry(&gallery), vec![], "no second entry for the picture");
     assert_eq!(covers(&gallery), ["Back 2.png"]);
 }
 
@@ -270,7 +303,7 @@ async fn a_cover_made_from_an_embedded_picture_is_that_picture() {
 
     let gallery = read(&db).await;
 
-    assert_eq!(gallery.cover, None);
+    assert_eq!(cover_entry(&gallery), vec![]);
     assert_eq!(covers(&gallery), ["back-hash"]);
 }
 
@@ -283,12 +316,12 @@ async fn a_cover_kept_from_an_offered_catalog_image_is_that_entry() {
 
     let gallery = read(&db).await;
 
-    assert_eq!(gallery.cover, None);
+    assert_eq!(cover_entry(&gallery), vec![]);
     assert_eq!(covers(&gallery), ["https://discogs.example/2"]);
 
     cover_from_catalog_image(&db, Catalog::MusicBrainz, "https://discogs.example/2").await;
     let other = read(&db).await;
-    assert_eq!(names(other.cover.as_slice()), ["saved"]);
+    assert_eq!(names(&cover_entry(&other)), ["saved"]);
 }
 
 /// A cover made from an image the catalog no longer offers is the saved cover,
@@ -300,7 +333,7 @@ async fn a_cover_kept_from_an_image_no_catalog_offers_is_the_saved_cover() {
 
     let gallery = read(&db).await;
 
-    assert_eq!(names(gallery.cover.as_slice()), ["saved"]);
+    assert_eq!(names(&cover_entry(&gallery)), ["saved"]);
     assert_eq!(covers(&gallery), ["saved"]);
 }
 
@@ -328,12 +361,13 @@ async fn with_no_stored_list_each_catalog_the_records_name_is_unlisted() {
 
     let gallery = read(&db).await;
 
-    let unlisted: Vec<_> = gallery
-        .catalogs
-        .iter()
-        .map(|group| (group.catalog, group.listed, group.pictures.len()))
-        .collect();
-    assert_eq!(unlisted, [(Catalog::MusicBrainz, false, 0), (Catalog::Discogs, false, 0)]);
+    assert_eq!(catalogs(&gallery), vec![], "a catalog with no picture is not a group");
+    assert_eq!(
+        gallery.pending,
+        ["Cover Art Archive", "Discogs"],
+        "the sheet draws none of them, and the strip names each, in the order surfaces list catalogs"
+    );
+    assert!(gallery.waiting);
 }
 
 /// While no list is stored, a cover made from a catalog's image is the first
@@ -353,19 +387,9 @@ async fn with_no_stored_list_the_cover_is_first_in_its_own_catalog() {
 
     let gallery = read(&db).await;
 
-    assert_eq!(gallery.cover, None);
-    let groups: Vec<_> = gallery
-        .catalogs
-        .iter()
-        .map(|group| (group.catalog, group.listed, names(&group.pictures)))
-        .collect();
-    assert_eq!(
-        groups,
-        [
-            (Catalog::MusicBrainz, false, vec![]),
-            (Catalog::Discogs, false, vec!["saved".to_string()]),
-        ]
-    );
+    assert_eq!(cover_entry(&gallery), vec![]);
+    assert_eq!(catalogs(&gallery), [("Discogs".to_string(), true, 1, vec!["saved".to_string()])]);
+    assert_eq!(gallery.pending, ["Cover Art Archive"]);
     assert_eq!(covers(&gallery), ["saved"]);
 }
 
@@ -378,10 +402,11 @@ async fn with_no_stored_list_the_covers_catalog_shows_without_a_record() {
 
     let gallery = read(&db).await;
 
-    assert_eq!(gallery.cover, None);
-    assert_eq!(gallery.catalogs.len(), 1);
-    assert_eq!(gallery.catalogs[0].catalog, Catalog::MusicBrainz);
-    assert!(!gallery.catalogs[0].listed);
+    assert_eq!(cover_entry(&gallery), vec![]);
+    assert_eq!(
+        catalogs(&gallery),
+        [("Cover Art Archive".to_string(), true, 1, vec!["saved".to_string()])]
+    );
     assert_eq!(covers(&gallery), ["saved"]);
 }
 
@@ -395,8 +420,8 @@ async fn an_unlinked_release_has_no_catalog_groups() {
 
     let gallery = read(&db).await;
 
-    assert_eq!(gallery.catalogs, vec![]);
-    assert_eq!(names(gallery.cover.as_slice()), ["saved"]);
+    assert_eq!(catalogs(&gallery), vec![]);
+    assert_eq!(names(&cover_entry(&gallery)), ["saved"]);
 }
 
 /// A fetch reaches an open gallery: its catalogs turn from waiting to listed,
@@ -411,17 +436,20 @@ async fn a_fetch_reaches_an_open_gallery() {
     let mut gallery =
         LibraryViews::new(db.clone()).subscribe_release_gallery(Some(request(RELEASE_ID)));
     let before = gallery_until(&mut gallery, RELEASE_ID, |_| true).await.unwrap();
-    assert_eq!(before.catalogs.len(), 1);
-    assert!(!before.catalogs[0].listed);
+    assert_eq!(before.pending, ["Discogs"]);
+    assert!(before.waiting);
 
     fetched(&db, Some(vec![offered("https://discogs.example/9", Catalog::Discogs)])).await;
 
     let after = gallery_until(&mut gallery, RELEASE_ID, |read| {
-        read.as_ref().is_some_and(|gallery| gallery.catalogs.iter().all(|group| group.listed))
+        read.as_ref().is_some_and(|gallery| !gallery.waiting)
     })
     .await
     .unwrap();
-    assert_eq!(names(&after.catalogs[0].pictures), ["https://discogs.example/9"]);
+    assert_eq!(
+        catalogs(&after),
+        [("Discogs".to_string(), false, 1, vec!["https://discogs.example/9".to_string()])]
+    );
 }
 
 /// A release is linked to a catalog while its records name one that offers
@@ -458,7 +486,7 @@ async fn the_gallery_shows_the_focused_picture_else_the_cover_else_the_first() {
     let resting = read(&db).await.shown.expect("the gallery has pictures");
     assert_eq!(resting.picture.kind.key(), PictureKey::File(back));
 
-    let first = read(&db).await.files[0].kind.key();
+    let first = files(&read(&db).await)[0].kind.key();
     let mut gallery =
         LibraryViews::new(db.clone()).subscribe_release_gallery(Some(ReleaseGalleryRequest {
             release_id: RELEASE_ID.to_string(),

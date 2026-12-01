@@ -60,32 +60,20 @@ pub struct ReleasePicture {
     pub is_cover: bool,
 }
 
-/// The pictures of one catalog. `listed` is false while this device has no
-/// stored list of the release's catalog pictures: the group then holds only
-/// the saved cover when the catalog is the cover's own, and the screen shows
-/// the catalog's name with a spinner until a fetch stores the list.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CatalogPictures {
-    pub catalog: Catalog,
-    pub listed: bool,
-    pub pictures: Vec<ReleasePicture>,
-}
-
-/// A release's pictures by group.
+/// A release's pictures by source, as the statement returns them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseGallery {
-    /// The saved cover, when no picture below is it: a catalog image the
-    /// catalog no longer offers, for one.
-    pub cover: Option<ReleasePicture>,
-    /// The release's image files, in natural name order.
-    pub files: Vec<ReleasePicture>,
-    /// The pictures embedded in the release's audio, in the order the import
-    /// stored them.
-    pub embedded: Vec<ReleasePicture>,
-    /// The catalogs that offered pictures, in the order they offered them;
-    /// while this device has no stored list, every catalog the release's
-    /// records name, in the order surfaces list catalogs.
-    pub catalogs: Vec<CatalogPictures>,
+    /// The groups, in the sheet's order: the saved cover when no picture is
+    /// it, the image files, the embedded pictures, then each catalog that
+    /// has pictures to draw. A group `waits` while this device has no stored
+    /// list of the release's catalog pictures: it then holds only the saved
+    /// cover, the catalog's own.
+    pub groups: Vec<GalleryGroup<ReleasePicture>>,
+    /// The source names of the catalogs this device waits for and has no
+    /// picture of: the lightbox's strip names each with a spinner.
+    pub pending: Vec<String>,
+    /// Whether this device still waits for a catalog's list of pictures.
+    pub waiting: bool,
     /// Whether a catalog links the release: what the last fetch found, or
     /// while this device has no stored list, whether the release's records
     /// name a catalog that offers pictures. A release no catalog links has
@@ -97,52 +85,17 @@ pub struct ReleaseGallery {
 }
 
 impl ReleaseGallery {
-    /// The groups a screen draws, in the sheet's order: the saved cover when
-    /// no picture is it, the image files, the embedded pictures, then each
-    /// catalog. A source with no pictures that nothing waits for has no group.
-    pub fn groups(&self) -> Vec<GalleryGroup<ReleasePicture>> {
-        let catalogs = self.catalogs.iter().map(|catalog| {
-            let kind = GalleryGroupKind::Catalog {
-                source_name: catalog.catalog.cover_source_name().to_string(),
-            };
-            GalleryGroup::drawn(kind, !catalog.listed, catalog.pictures.clone())
-        });
-        [
-            GalleryGroup::drawn(
-                GalleryGroupKind::Cover,
-                false,
-                self.cover.iter().cloned().collect(),
-            ),
-            GalleryGroup::drawn(GalleryGroupKind::ReleaseFiles, false, self.files.clone()),
-            GalleryGroup::drawn(GalleryGroupKind::Embedded, false, self.embedded.clone()),
-        ]
-        .into_iter()
-        .chain(catalogs)
-        .flatten()
-        .collect()
-    }
-
-    /// Whether this device still waits for a catalog's list of pictures.
-    pub fn is_waiting(&self) -> bool {
-        self.catalogs.iter().any(|catalog| !catalog.listed)
-    }
-
-    /// Every picture, in the order the groups list them.
-    fn pictures(&self) -> Vec<&ReleasePicture> {
-        self.cover
+    /// The gallery shown with `focus` focused, over `total` pictures.
+    fn showing(mut self, focus: Option<&PictureKey>, total: u32) -> Self {
+        let pictures: Vec<(&GalleryGroupKind, &ReleasePicture)> = self
+            .groups
             .iter()
-            .chain(&self.files)
-            .chain(&self.embedded)
-            .chain(self.catalogs.iter().flat_map(|group| &group.pictures))
-            .collect()
-    }
-
-    /// The gallery shown with `focus` focused.
-    fn showing(mut self, focus: Option<&PictureKey>) -> Self {
-        let pictures = self.pictures();
-        let cover = pictures.iter().find(|picture| picture.is_cover).map(|p| p.kind.key());
+            .flat_map(|group| group.pictures.iter().map(move |picture| (&group.kind, picture)))
+            .collect();
+        let cover =
+            pictures.iter().find(|(_, picture)| picture.is_cover).map(|(_, p)| p.kind.key());
         self.shown =
-            GalleryShown::of(&pictures, |picture| picture.kind.key(), focus, cover.as_ref());
+            GalleryShown::of(&pictures, total, |picture| picture.kind.key(), focus, cover.as_ref());
         self
     }
 }
@@ -156,16 +109,16 @@ pub struct ReleaseGalleryRequest {
 }
 
 /// What a read of a release's gallery delivered: the request it answered,
-/// and its pictures, or `None` once the library holds no such release. A read
-/// for no release delivers neither.
+/// and its pictures, or `None` once the library holds no such release.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseGallerySnapshot {
-    pub request: Option<ReleaseGalleryRequest>,
+    pub request: ReleaseGalleryRequest,
     pub gallery: Option<ReleaseGallery>,
 }
 
-// The gallery of the release `:release` as four JSON documents in one row, or
-// no row for a release the library does not hold:
+// The gallery of the release `:release` in one row, or no row for a release
+// the library does not hold. Each column is what a screen draws, and the
+// statement counts and groups every one:
 //
 // - `cover`: the saved cover, as an entry of its own, only when the cover is
 //   made from no image file, no embedded picture of the release and no
@@ -173,20 +126,31 @@ pub struct ReleaseGallerySnapshot {
 //   entry), and not while no fetch stored a list and the cover is a catalog's
 //   image (it is then the first entry of that catalog's group).
 // - `files` and `embedded`: the release's image files in natural name order
-//   and its embedded pictures in their order.
-// - `catalogs`: each catalog that offered pictures with them in the order
-//   offered, those offered first first. While no fetch stored a list, each
-//   catalog the release's records name, and the cover's own catalog, with the
-//   cover as its only picture when it is that catalog's image.
+//   and its embedded pictures in their order, and none when it has none,
+//   with `file_count` and `embedded_count`.
+// - `catalogs`: each catalog that has pictures to draw, with its `count` and
+//   its pictures in the order offered, those offered first first. While no
+//   fetch stored a list, each such catalog is `listed: false`: the cover's
+//   own catalog, with the cover as its only picture when it is that
+//   catalog's image.
+// - `pending`: each catalog the release's records name that this device
+//   waits for and has no picture of.
+// - `waiting`: whether this device waits for any catalog's list.
+// - `total`: how many pictures the gallery has.
 // - `catalog_linked`: whether a catalog links the release.
 //
 // Each entry names whether it is the release's saved cover.
 coven::read!(
     writer ReleaseGalleryRead(release: String) {
         cover: Option<String>,
-        files: String,
-        embedded: String,
+        files: Option<String>,
+        file_count: i64,
+        embedded: Option<String>,
+        embedded_count: i64,
         catalogs: String,
+        pending: String,
+        waiting: bool,
+        total: i64,
         catalog_linked: bool,
     },
     r#"
@@ -237,47 +201,67 @@ coven::read!(
               SELECT listable.catalog
               FROM @bae_records::release_cover_lists::CoverListCatalogs AS listable)
         UNION ALL
-        SELECT grouped_cover.catalog, 0, 1000000 FROM grouped_cover)
+        SELECT grouped_cover.catalog, 0, 1000000 FROM grouped_cover),
+    catalog_groups AS (
+        SELECT shown.catalog, shown.listed, shown.first,
+               (SELECT COUNT(*) FROM pictures AS picture
+                WHERE picture.catalog = shown.catalog) AS n
+        FROM (SELECT grouping.catalog, MAX(grouping.listed) AS listed,
+                     MIN(grouping.first) AS first
+              FROM groups AS grouping GROUP BY grouping.catalog) AS shown),
+    cover_item AS (
+        SELECT json_object('kind', 'saved', 'version', made.version, 'is_cover', json('true'))
+               AS item
+        FROM made
+        WHERE made.source_file IS NULL AND made.embedded_picture IS NULL
+          AND NOT EXISTS (SELECT 1 FROM offers WHERE offers.is_cover)
+          AND NOT EXISTS (SELECT 1 FROM grouped_cover)),
+    file_items AS (
+        SELECT ROW_NUMBER() OVER (
+                   ORDER BY file.original_filename COLLATE natural_order, file.file_id) AS n,
+               json_object('kind', 'file', 'file_id', file.file_id,
+                           'name', file.original_filename,
+                           'is_cover', json(CASE WHEN file.file_id IS
+                               (SELECT made.source_file FROM made)
+                               THEN 'true' ELSE 'false' END)) AS item
+        FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
+        WHERE file.release_id = :release
+          AND file.content_type IN (
+              SELECT showable.content_type
+              FROM @bae_records::records::file_fragments::ShowableImageTypes AS showable)),
+    embedded_items AS (
+        SELECT picture.picture_position AS n,
+               json_object('kind', 'embedded', 'picture_id', picture.picture_id,
+                           'hash', picture.picture_hash,
+                           'picture_type', picture.picture_type,
+                           'file_count', picture.picture_file_count,
+                           'is_cover', json(CASE WHEN picture.picture_id IS
+                               (SELECT made.embedded_picture FROM made)
+                               THEN 'true' ELSE 'false' END)) AS item
+        FROM @bae_records::records::files::EmbeddedPictureEntry AS picture
+        WHERE picture.picture_release = :release)
     SELECT
-        (SELECT json_object('kind', 'saved', 'version', made.version, 'is_cover', json('true'))
-         FROM made
-         WHERE made.source_file IS NULL AND made.embedded_picture IS NULL
-           AND NOT EXISTS (SELECT 1 FROM offers WHERE offers.is_cover)
-           AND NOT EXISTS (SELECT 1 FROM grouped_cover)) AS cover,
-        (SELECT json_group_array(json(shown.item) ORDER BY shown.n)
-         FROM (SELECT ROW_NUMBER() OVER (
-                          ORDER BY file.original_filename COLLATE natural_order, file.file_id) AS n,
-                      json_object('kind', 'file', 'file_id', file.file_id,
-                                  'name', file.original_filename,
-                                  'is_cover', json(CASE WHEN file.file_id IS
-                                      (SELECT made.source_file FROM made)
-                                      THEN 'true' ELSE 'false' END)) AS item
-               FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
-               WHERE file.release_id = :release
-                 AND file.content_type IN (
-                     SELECT showable.content_type
-                     FROM @bae_records::records::file_fragments::ShowableImageTypes AS showable))
-              AS shown) AS files,
-        (SELECT json_group_array(json(shown.item) ORDER BY shown.n)
-         FROM (SELECT picture.picture_position AS n,
-                      json_object('kind', 'embedded', 'picture_id', picture.picture_id,
-                                  'hash', picture.picture_hash,
-                                  'picture_type', picture.picture_type,
-                                  'file_count', picture.picture_file_count,
-                                  'is_cover', json(CASE WHEN picture.picture_id IS
-                                      (SELECT made.embedded_picture FROM made)
-                                      THEN 'true' ELSE 'false' END)) AS item
-               FROM @bae_records::records::files::EmbeddedPictureEntry AS picture
-               WHERE picture.picture_release = :release) AS shown) AS embedded,
+        (SELECT cover_item.item FROM cover_item) AS cover,
+        (SELECT NULLIF(json_group_array(json(file_items.item) ORDER BY file_items.n), '[]')
+         FROM file_items) AS files,
+        (SELECT COUNT(*) FROM file_items) AS file_count,
+        (SELECT NULLIF(json_group_array(json(embedded_items.item) ORDER BY embedded_items.n), '[]')
+         FROM embedded_items) AS embedded,
+        (SELECT COUNT(*) FROM embedded_items) AS embedded_count,
         (SELECT json_group_array(json_object(
-                    'catalog', shown.catalog, 'listed', json(CASE WHEN shown.listed
-                        THEN 'true' ELSE 'false' END),
+                    'catalog', catalog_groups.catalog,
+                    'listed', json(CASE WHEN catalog_groups.listed THEN 'true' ELSE 'false' END),
+                    'count', catalog_groups.n,
                     'pictures', json((SELECT json_group_array(json(picture.item) ORDER BY picture.pos)
                                       FROM pictures AS picture
-                                      WHERE picture.catalog = shown.catalog)))
-                    ORDER BY shown.first)
-         FROM (SELECT grouping.catalog, MAX(grouping.listed) AS listed, MIN(grouping.first) AS first
-               FROM groups AS grouping GROUP BY grouping.catalog) AS shown) AS catalogs,
+                                      WHERE picture.catalog = catalog_groups.catalog)))
+                    ORDER BY catalog_groups.first)
+         FROM catalog_groups WHERE catalog_groups.n > 0) AS catalogs,
+        (SELECT json_group_array(catalog_groups.catalog ORDER BY catalog_groups.first)
+         FROM catalog_groups WHERE catalog_groups.n = 0) AS pending,
+        EXISTS (SELECT 1 FROM catalog_groups WHERE NOT catalog_groups.listed) AS waiting,
+        (SELECT COUNT(*) FROM cover_item) + (SELECT COUNT(*) FROM file_items)
+            + (SELECT COUNT(*) FROM embedded_items) + (SELECT COUNT(*) FROM pictures) AS total,
         COALESCE((SELECT stored.linked FROM stored),
                  EXISTS (SELECT 1 FROM groups WHERE NOT groups.listed)) AS catalog_linked
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
@@ -285,9 +269,23 @@ coven::read!(
 "#
 );
 
-/// What a gallery statement's row holds: the saved cover, the image files,
-/// the embedded pictures and the catalogs, each as JSON.
-type GalleryRow = (Option<String>, String, String, String, bool);
+/// What a gallery statement's row holds: the saved cover, the image files
+/// with their count, the embedded pictures with theirs, the catalogs, the
+/// catalogs awaited, whether any is, the pictures' total and whether a
+/// catalog links the release.
+#[derive(Debug, Clone, PartialEq)]
+struct GalleryRow {
+    cover: Option<String>,
+    files: Option<String>,
+    file_count: i64,
+    embedded: Option<String>,
+    embedded_count: i64,
+    catalogs: String,
+    pending: String,
+    waiting: bool,
+    total: i64,
+    catalog_linked: bool,
+}
 
 /// One picture of a gallery's statement.
 #[derive(serde::Deserialize)]
@@ -320,6 +318,7 @@ enum PictureJson {
 struct CatalogJson {
     catalog: String,
     listed: bool,
+    count: u32,
     pictures: Vec<PictureJson>,
 }
 
@@ -355,49 +354,93 @@ fn pictures(json: &str, release_id: &str) -> Result<Vec<ReleasePicture>, DbError
     pictures.into_iter().map(|picture| picture.picture(release_id)).collect()
 }
 
-/// What a gallery statement's row says, for the release `release_id`.
-fn release_gallery(
-    release_id: &str,
-    (cover, files, embedded, catalogs, catalog_linked): GalleryRow,
-) -> Result<ReleaseGallery, DbError> {
-    let cover = cover
-        .map(|json| {
-            serde_json::from_str::<PictureJson>(&json)
-                .map_err(|error| DbError::unreadable_json("a gallery's saved cover", &json, error))?
-                .picture(release_id)
-        })
-        .transpose()?;
-    let catalogs: Vec<CatalogJson> = serde_json::from_str(&catalogs)
-        .map_err(|error| DbError::unreadable_json("a gallery's catalogs", &catalogs, error))?;
-    let catalogs = catalogs
-        .into_iter()
-        .map(|group| {
-            let catalog = group
-                .catalog
-                .parse::<Catalog>()
-                .map_err(|reason| DbError::unreadable("a gallery's catalog", reason))?;
-            let pictures = group
+/// The source name of the catalog the stored `catalog` value names.
+fn source_name(catalog: &str) -> Result<String, DbError> {
+    catalog
+        .parse::<Catalog>()
+        .map(|catalog| catalog.cover_source_name().to_string())
+        .map_err(|reason| DbError::unreadable("a gallery's catalog", reason))
+}
+
+/// A count a statement returned.
+fn count(column: &str, value: i64) -> Result<u32, DbError> {
+    u32::try_from(value).map_err(|error| DbError::unreadable(column, (value, error)))
+}
+
+/// What a gallery statement's row says, for the release `release_id`, and
+/// the number of pictures it counted.
+fn release_gallery(release_id: &str, row: GalleryRow) -> Result<(ReleaseGallery, u32), DbError> {
+    let mut groups = Vec::new();
+    if let Some(json) = row.cover {
+        let cover = serde_json::from_str::<PictureJson>(&json)
+            .map_err(|error| DbError::unreadable_json("a gallery's saved cover", &json, error))?
+            .picture(release_id)?;
+        groups.push(GalleryGroup {
+            kind: GalleryGroupKind::Cover,
+            count: 1,
+            waiting: false,
+            pictures: vec![cover],
+        });
+    }
+    for (kind, json, counted) in [
+        (GalleryGroupKind::ReleaseFiles, row.files, ("a gallery's file count", row.file_count)),
+        (
+            GalleryGroupKind::Embedded,
+            row.embedded,
+            ("a gallery's embedded count", row.embedded_count),
+        ),
+    ] {
+        if let Some(json) = json {
+            groups.push(GalleryGroup {
+                kind,
+                count: count(counted.0, counted.1)?,
+                waiting: false,
+                pictures: pictures(&json, release_id)?,
+            });
+        }
+    }
+    let catalogs: Vec<CatalogJson> = serde_json::from_str(&row.catalogs)
+        .map_err(|error| DbError::unreadable_json("a gallery's catalogs", &row.catalogs, error))?;
+    for group in catalogs {
+        groups.push(GalleryGroup {
+            kind: GalleryGroupKind::Catalog { source_name: source_name(&group.catalog)? },
+            count: group.count,
+            waiting: !group.listed,
+            pictures: group
                 .pictures
                 .into_iter()
                 .map(|picture| picture.picture(release_id))
-                .collect::<Result<_, _>>()?;
-            Ok(CatalogPictures { catalog, listed: group.listed, pictures })
-        })
-        .collect::<Result<_, DbError>>()?;
-    Ok(ReleaseGallery {
-        cover,
-        files: pictures(&files, release_id)?,
-        embedded: pictures(&embedded, release_id)?,
-        catalogs,
-        catalog_linked,
+                .collect::<Result<_, _>>()?,
+        });
+    }
+    let pending: Vec<String> = serde_json::from_str(&row.pending).map_err(|error| {
+        DbError::unreadable_json("a gallery's pending catalogs", &row.pending, error)
+    })?;
+    let gallery = ReleaseGallery {
+        groups,
+        pending: pending.iter().map(|catalog| source_name(catalog)).collect::<Result<_, _>>()?,
+        waiting: row.waiting,
+        catalog_linked: row.catalog_linked,
         shown: None,
-    })
+    };
+    Ok((gallery, count("a gallery's total", row.total)?))
 }
 
 /// The read of the gallery of the release `release_id` names.
 fn release_gallery_read(release_id: &str) -> coven::ReadAs<GalleryRow> {
     coven::ReadAs::new(ReleaseGalleryReadParams { release: release_id.to_owned() }, |row| {
-        (row.cover, row.files, row.embedded, row.catalogs, row.catalog_linked)
+        GalleryRow {
+            cover: row.cover,
+            files: row.files,
+            file_count: row.file_count,
+            embedded: row.embedded,
+            embedded_count: row.embedded_count,
+            catalogs: row.catalogs,
+            pending: row.pending,
+            waiting: row.waiting,
+            total: row.total,
+            catalog_linked: row.catalog_linked,
+        }
     })
 }
 
@@ -428,7 +471,7 @@ impl LibraryViews {
                 Ok(bae_store::at_most_one::<coven::ReadAs<GalleryRow>, _>(rows)?
                     .map(|row| release_gallery(&request.release_id, row))
                     .transpose()?
-                    .map(|gallery| gallery.showing(request.focus.as_ref())))
+                    .map(|(gallery, total)| gallery.showing(request.focus.as_ref(), total)))
             })
     }
 }
