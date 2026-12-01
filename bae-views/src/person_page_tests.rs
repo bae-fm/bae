@@ -274,39 +274,6 @@ fn edit_with(texts: Vec<bae_records::LanguageTextEdit>) -> bae_records::PersonEd
     bae_records::PersonEdit { texts, ..bae_records::PersonEdit::default() }
 }
 
-/// The page reads what the person kept in each language, with each link's
-/// site, and a person with nothing kept has no text.
-#[tokio::test]
-async fn the_texts_list_each_language_with_its_links() {
-    let (db, _tmp) = seeded().await;
-    let views = LibraryViews::new(db.clone());
-    let none = views.subscribe_person_texts(PERSON).next_inline().await.unwrap().unwrap();
-    assert!(none.is_empty());
-
-    test_records(&db).edit_person(PERSON, edit_with(vec![english_bio()])).await.unwrap();
-
-    let texts = views.subscribe_person_texts(PERSON).next_inline().await.unwrap().unwrap();
-    let [english] = texts.as_slice() else { panic!("one language, got {texts:?}") };
-    assert_eq!(english.language, "en");
-    assert_eq!(english.bio.as_ref().unwrap().text, "A bio.");
-    assert!(english.links[0].site.opens_at_once());
-}
-
-/// The page of an artist merged away shows the texts of the artist it shows
-/// as.
-#[tokio::test]
-async fn the_texts_of_a_merged_away_artist_are_the_survivors() {
-    let (db, _tmp) = seeded().await;
-    let records = test_records(&db);
-    records.edit_person(PERSON, edit_with(vec![english_bio()])).await.unwrap();
-    records.merge_artists(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
-
-    let views = LibraryViews::new(db.clone());
-    let texts = views.subscribe_person_texts(OTHER).next_inline().await.unwrap().unwrap();
-
-    assert_eq!(texts.len(), 1);
-}
-
 fn german_bio() -> bae_records::LanguageTextEdit {
     bae_records::LanguageTextEdit {
         language: "de".to_string(),

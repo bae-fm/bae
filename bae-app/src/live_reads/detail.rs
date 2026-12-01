@@ -103,6 +103,18 @@ pub fn subscribe_person_head(
     detail_read(library, library_views.subscribe_person_head(None), |head| head)
 }
 
+/// The text the person editor's fields show as it changes, read for the
+/// person and language the subscription is set to.
+pub fn subscribe_person_edit_text(
+    library: &LibraryManager,
+    library_views: &LibraryViews,
+) -> bae_library::LiveDetail<
+    bae_views::person_editor::PersonEditText,
+    bae_views::person_editor::PersonEditTextRequest,
+> {
+    detail_read(library, library_views.subscribe_person_edit_text(None), |text| text)
+}
+
 /// The playlist page's playlist as it changes; another playlist is a new id
 /// on the same read, and the value is none once the playlist is gone.
 pub fn subscribe_playlist_detail(

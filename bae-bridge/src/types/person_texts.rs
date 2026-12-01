@@ -85,33 +85,43 @@ impl BridgePersonBio {
     }
 }
 
-/// What a person keeps in one language.
+/// What the person editor's text read is asked: the person, and the library
+/// language its fields show, or none for the library's first.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
+pub struct BridgePersonEditTextRequest {
+    pub artist_id: String,
+    pub language: Option<String>,
+}
+
+impl From<BridgePersonEditTextRequest> for bae_views::person_editor::PersonEditTextRequest {
+    fn from(request: BridgePersonEditTextRequest) -> Self {
+        Self { artist_id: request.artist_id, language: request.language }
+    }
+}
+
+impl From<bae_views::person_editor::PersonEditTextRequest> for BridgePersonEditTextRequest {
+    fn from(request: bae_views::person_editor::PersonEditTextRequest) -> Self {
+        Self { artist_id: request.artist_id, language: request.language }
+    }
+}
+
+/// The bio and links the editor's fields show, in one library language.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonText {
-    /// A language tag in its canonical form.
+pub struct BridgePersonEditText {
+    /// The library language the fields show: the one asked for while the
+    /// library keeps it, else the library's first.
     pub language: String,
     pub bio: Option<BridgePersonBio>,
     /// In the order the person gave them.
     pub links: Vec<BridgeWebLink>,
 }
 
-/// What a person keeps, one entry for each language they keep text in.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonTexts {
-    pub texts: Vec<BridgePersonText>,
-}
-
-impl BridgePersonTexts {
-    pub(crate) fn from_core(texts: Vec<bae_records::PersonText>) -> Self {
+impl BridgePersonEditText {
+    pub(crate) fn from_core(text: bae_views::person_editor::PersonEditText) -> Self {
         Self {
-            texts: texts
-                .into_iter()
-                .map(|text| BridgePersonText {
-                    language: text.language,
-                    bio: text.bio.map(BridgePersonBio::from_core),
-                    links: text.links.into_iter().map(BridgeWebLink::from_core).collect(),
-                })
-                .collect(),
+            language: text.language,
+            bio: text.bio.map(BridgePersonBio::from_core),
+            links: text.links.into_iter().map(BridgeWebLink::from_core).collect(),
         }
     }
 }

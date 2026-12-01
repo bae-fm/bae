@@ -130,14 +130,6 @@ impl AppHandle {
         )
     }
 
-    /// The bio and links the person `artist_id` keeps in each language.
-    pub fn subscribe_person_texts(&self, artist_id: String) -> Arc<crate::PersonTextsSubscription> {
-        crate::screens::person_texts(
-            self.services.subscribe_person_texts(&artist_id),
-            self.runtime.clone(),
-        )
-    }
-
     /// The bio and links the page of the person `artist_id` shows for a
     /// device set to the language `device_language`, a language tag. Fails
     /// for a tag that is no language.
@@ -152,6 +144,15 @@ impl AppHandle {
             )?,
             self.runtime.clone(),
         ))
+    }
+
+    /// The text the person editor's fields show, nothing until `set_id` names
+    /// the person and the library language.
+    pub fn subscribe_person_edit_text(&self) -> Arc<crate::PersonEditTextSubscription> {
+        crate::screens::person_edit_text(
+            self.services.subscribe_person_edit_text(),
+            self.runtime.clone(),
+        )
     }
 
     /// The person page's header read, showing nothing until `set_id`.

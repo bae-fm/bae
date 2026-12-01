@@ -47,6 +47,17 @@ impl AppServices {
         live_reads::subscribe_person_head(&self.inner.manager, &self.inner.views)
     }
 
+    /// The text the person editor's fields show as it changes; another
+    /// person or language is a new request on the same read.
+    pub fn subscribe_person_edit_text(
+        &self,
+    ) -> LiveDetail<
+        bae_views::person_editor::PersonEditText,
+        bae_views::person_editor::PersonEditTextRequest,
+    > {
+        live_reads::subscribe_person_edit_text(&self.inner.manager, &self.inner.views)
+    }
+
     /// The composer detail view's composer as it changes; see
     /// [`live_reads::subscribe_composer_detail`].
     pub fn subscribe_composer_detail(&self) -> LiveDetail<ComposerDetail> {

@@ -93,18 +93,6 @@ coven::read!(
 "#
 );
 
-// The bios and links kept for the artist `artist` shows as, one entry for
-// each language.
-coven::read!(
-    writer PersonTexts(artist: String),
-    r#"
-    SELECT shown.*
-    FROM @bae_records::records::person_edit::ShownArtistText AS shown
-    WHERE shown.text_asked_artist = :artist
-    ORDER BY shown.text_language
-"#
-);
-
 // The text the artist `artist` shows as keeps in the language the page shows:
 // the library language equal to the device's tag, else the first with its
 // primary subtag, else the library's first. No row when the person keeps
@@ -297,17 +285,6 @@ impl LibraryViews {
         self.store
             .subscribe(PersonPicturesParams { artist: artist.to_string() })
             .process(|rows| Ok(rows.into_iter().map(|row| row.kept.into_picture()).collect()))
-    }
-
-    /// Follow the bio and links `artist`'s page shows, one entry for each
-    /// language the person keeps text in.
-    pub fn subscribe_person_texts(
-        &self,
-        artist: &str,
-    ) -> coven::LiveQuery<Vec<bae_records::PersonText>, bae_store::DbError> {
-        self.store
-            .subscribe(PersonTextsParams { artist: artist.to_string() })
-            .process(|rows| rows.into_iter().map(|row| row.shown.into_text()).collect())
     }
 
     /// Follow the bio and links `artist`'s page shows for a device set to

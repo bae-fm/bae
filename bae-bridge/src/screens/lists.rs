@@ -80,15 +80,6 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// The bio and links a person keeps in each language, read live.
-    PersonTextsSubscription:
-        bae_store::live_query::LiveValues<Vec<bae_records::PersonText>>
-            => crate::types::BridgePersonTexts,
-    converted by crate::types::BridgePersonTexts::from_core,
-    built by person_texts
-}
-
-pulled_read! {
     /// The bio and links a person's page shows in the language of the device
     /// it opened on, read live.
     PersonShownTextSubscription:

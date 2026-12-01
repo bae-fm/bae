@@ -82,6 +82,13 @@ coven::fragment!(
 "#
 );
 
+impl LibraryLanguage {
+    /// The language's tag, in its canonical form.
+    pub fn into_tag(self) -> String {
+        self.language_code
+    }
+}
+
 // The library's languages in order, with whether the member using this device
 // may change them.
 coven::read!(

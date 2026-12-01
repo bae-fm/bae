@@ -3932,10 +3932,11 @@ language. A language an admin removes keeps its text, which shows again when
 an admin adds the language back. A person's page shows the bio and links of the
 device's language when it is a library language: the library language with the
 same tag, else the first one with the same primary subtag (`en` for a device
-set to `en-US`). A device set to another language shows the text the sources
-give in its language, fetched when the page opens and kept nowhere; while that
-fetch runs, offline, or when the sources have none, the page shows the bio and
-links of the library's first language. A person with no text in the language
+set to `en-US`). A device set to another language shows the bio and links of the library's
+first language, and bae fetches nothing when the page opens; to read another
+language, an admin adds it to the library, and bae fills it for every person.
+The editor shows one library language at a time, the first when it opens, and
+shows the first again if an admin removes the language it shows. A person with no text in the language
 the page shows has no bio and no links.
 
 On macOS an album's options menu, beside Play, offers *Shuffle*, *Play next*

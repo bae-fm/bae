@@ -39,6 +39,9 @@ import uniffi.bae_bridge.BridgeComposerDetailSnapshot
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
+import uniffi.bae_bridge.BridgePersonEditText
+import uniffi.bae_bridge.BridgePersonEditTextRequest
+import uniffi.bae_bridge.BridgePersonEditTextSnapshot
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonHeadSnapshot
 import uniffi.bae_bridge.BridgeRelease
@@ -53,6 +56,7 @@ import uniffi.bae_bridge.BridgeWorkDetailSnapshot
 import uniffi.bae_bridge.ComposerDetailSubscription
 import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge.PersonEditTextSubscription
 import uniffi.bae_bridge.PersonHeadSubscription
 import uniffi.bae_bridge.ReleaseDetailSubscription
 import uniffi.bae_bridge.ReleaseDetailsSubscription
@@ -222,6 +226,18 @@ internal class FakePersonHeadSubscription(
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgePersonHeadSnapshot = read.next().let { (id, value) -> BridgePersonHeadSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakePersonEditTextSubscription(
+    val read: FakeDetailRead<BridgePersonEditTextRequest, BridgePersonEditText>,
+) : PersonEditTextSubscription(NoHandle) {
+    override fun setId(id: BridgePersonEditTextRequest) = read.setId(id)
+
+    override suspend fun next(): BridgePersonEditTextSnapshot = read.next().let { (id, value) -> BridgePersonEditTextSnapshot(id, value) }
 
     override suspend fun cancel() = read.cancel()
 
