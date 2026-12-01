@@ -210,7 +210,7 @@ extension PreviewData {
     {
         NorthboundImages(
             cover: cover,
-            back: try boardImage("back.jpg", art: "Low Tide Hours back")
+            back: try boardImage("back.jpg", art: "Northbound")
         )
     }
 
