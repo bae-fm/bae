@@ -39,4 +39,8 @@ runs:
       shell: bash
       env:
         ROOT: ${{ runner.tool_cache }}/uniffi-bindgen-cs
-      run: echo "$ROOT/bin" >> "$GITHUB_PATH"
+      # Lists the generator first: the step fails here, with what the restored
+      # cache holds, when the folder or its bin is missing.
+      run: |
+        ls -la "$ROOT" "$ROOT/bin"
+        echo "$ROOT/bin" >> "$GITHUB_PATH"
