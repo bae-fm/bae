@@ -3594,38 +3594,6 @@
    "x": 1296,
    "y": 26560
   },
-  "android.library.artist.merge.dc.html": {
-   "h": 916,
-   "page": "home",
-   "title": "Artist: merge, pick the other artist",
-   "w": 412,
-   "x": 2820,
-   "y": 26560
-  },
-  "android.library.artist.merge-confirm.dc.html": {
-   "h": 916,
-   "page": "home",
-   "title": "Artist: merge, which name stays",
-   "w": 412,
-   "x": 3328,
-   "y": 26560
-  },
-  "mac.library.artist.merge.dc.html": {
-   "h": 760,
-   "page": "home",
-   "title": "MacOS: Merge an artist: pick the other",
-   "w": 1200,
-   "x": 6428,
-   "y": 26560
-  },
-  "mac.library.artist.merge-confirm.dc.html": {
-   "h": 760,
-   "page": "home",
-   "title": "MacOS: Merge an artist: which name stays",
-   "w": 1200,
-   "x": 7724,
-   "y": 26560
-  },
   "mac.playlists.new-playlist.everyone.dc.html": {
    "h": 760,
    "page": "playlists",
@@ -4784,22 +4752,6 @@
    "title": "Album: a record\u2019s sides",
    "w": 402,
    "x": 1296,
-   "y": 27956
-  },
-  "ios.library.artist.merge.dc.html": {
-   "h": 874,
-   "page": "home",
-   "title": "Artist: merge, pick the other artist",
-   "w": 402,
-   "x": 2820,
-   "y": 27956
-  },
-  "ios.library.artist.merge-confirm.dc.html": {
-   "h": 874,
-   "page": "home",
-   "title": "Artist: merge, which name stays",
-   "w": 402,
-   "x": 3328,
    "y": 27956
   },
   "ios.library.libraries.dc.html": {
@@ -6322,13 +6274,37 @@
    "x": 1280,
    "y": 91350
   },
+  "mac.library.person.merge.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: merge, find the other person",
+   "w": 1200,
+   "x": 2560,
+   "y": 97730
+  },
+  "mac.library.person.merge-confirm.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "Person: merge, before it merges",
+   "w": 1200,
+   "x": 3840,
+   "y": 104110
+  },
+  "mac.library.person.merged.dc.html": {
+   "h": 1560,
+   "page": "home",
+   "title": "Person: merged",
+   "w": 1200,
+   "x": 0,
+   "y": 113850
+  },
   "ios.library.person.dc.html": {
    "h": 1640,
    "page": "home",
    "title": "Person",
    "w": 402,
    "x": 0,
-   "y": 98690
+   "y": 121610
   },
   "ios.library.person.band.dc.html": {
    "h": 1640,
@@ -6336,7 +6312,7 @@
    "title": "Person, a band",
    "w": 402,
    "x": 482,
-   "y": 106530
+   "y": 129450
   },
   "ios.library.person.long.dc.html": {
    "h": 1500,
@@ -6344,7 +6320,7 @@
    "title": "Person, a long career",
    "w": 402,
    "x": 964,
-   "y": 114370
+   "y": 137290
   },
   "ios.library.person.scrolled-half.dc.html": {
    "h": 874,
@@ -6352,7 +6328,7 @@
    "title": "Person, scrolled halfway through the header",
    "w": 402,
    "x": 1446,
-   "y": 122070
+   "y": 144990
   },
   "ios.library.person.scrolled.dc.html": {
    "h": 874,
@@ -6360,7 +6336,7 @@
    "title": "Person, the header under the bar",
    "w": 402,
    "x": 0,
-   "y": 130138
+   "y": 153058
   },
   "ios.library.person.scrolled-long-name.dc.html": {
    "h": 874,
@@ -6368,7 +6344,7 @@
    "title": "Person, a long name",
    "w": 402,
    "x": 482,
-   "y": 138206
+   "y": 161126
   },
   "ios.library.person.scrolled-pinned.dc.html": {
    "h": 874,
@@ -6376,7 +6352,7 @@
    "title": "Person, a section heading held under the bar",
    "w": 402,
    "x": 964,
-   "y": 146274
+   "y": 169194
   },
   "ios.library.person.menu.dc.html": {
    "h": 874,
@@ -6384,7 +6360,7 @@
    "title": "Person: menu",
    "w": 402,
    "x": 1446,
-   "y": 154342
+   "y": 177262
   },
   "ios.library.person.link-ask.dc.html": {
    "h": 874,
@@ -6392,7 +6368,7 @@
    "title": "Person: open a link, asking first",
    "w": 402,
    "x": 0,
-   "y": 163404
+   "y": 186324
   },
   "ios.library.person.composer.dc.html": {
    "h": 1640,
@@ -6400,7 +6376,7 @@
    "title": "Person, a composer",
    "w": 402,
    "x": 482,
-   "y": 173998
+   "y": 196918
   },
   "ios.library.person.failed.dc.html": {
    "h": 874,
@@ -6408,7 +6384,7 @@
    "title": "Person, could not load",
    "w": 402,
    "x": 964,
-   "y": 183826
+   "y": 206746
   },
   "ios.library.person.edit.dc.html": {
    "h": 874,
@@ -6416,7 +6392,7 @@
    "title": "Person: edit",
    "w": 402,
    "x": 1446,
-   "y": 192888
+   "y": 215808
   },
   "ios.library.person.edit.loading.dc.html": {
    "h": 874,
@@ -6424,7 +6400,7 @@
    "title": "Person: edit, asking each source",
    "w": 402,
    "x": 0,
-   "y": 202944
+   "y": 225864
   },
   "ios.library.person.edit.sources.dc.html": {
    "h": 874,
@@ -6432,7 +6408,7 @@
    "title": "Person: edit, each source\u2019s value",
    "w": 402,
    "x": 482,
-   "y": 213000
+   "y": 235920
   },
   "ios.library.person.edit.offline.dc.html": {
    "h": 874,
@@ -6440,7 +6416,7 @@
    "title": "Person: edit, offline",
    "w": 402,
    "x": 964,
-   "y": 223056
+   "y": 245976
   },
   "ios.library.person.edit.svenska.dc.html": {
    "h": 874,
@@ -6448,7 +6424,7 @@
    "title": "Person: edit, Svenska",
    "w": 402,
    "x": 1446,
-   "y": 233112
+   "y": 256032
   },
   "ios.library.person.edit.other-names.dc.html": {
    "h": 874,
@@ -6456,7 +6432,7 @@
    "title": "Person: edit, other names",
    "w": 402,
    "x": 0,
-   "y": 244162
+   "y": 267082
   },
   "ios.library.person.pictures.dc.html": {
    "h": 874,
@@ -6464,7 +6440,7 @@
    "title": "Person: pictures",
    "w": 402,
    "x": 482,
-   "y": 255212
+   "y": 278132
   },
   "ios.library.person.pictures.source-open.dc.html": {
    "h": 874,
@@ -6472,7 +6448,7 @@
    "title": "Person: pictures, a source\u2019s picture opened",
    "w": 402,
    "x": 964,
-   "y": 266262
+   "y": 289182
   },
   "ios.library.person.pictures.kept-open.dc.html": {
    "h": 874,
@@ -6480,7 +6456,7 @@
    "title": "Person: pictures, a kept picture opened",
    "w": 402,
    "x": 1446,
-   "y": 277312
+   "y": 300232
   },
   "ios.library.person.pictures.offline.dc.html": {
    "h": 874,
@@ -6488,7 +6464,7 @@
    "title": "Person: pictures, offline",
    "w": 402,
    "x": 0,
-   "y": 289356
+   "y": 312276
   },
   "ios.library.person.link.dc.html": {
    "h": 874,
@@ -6496,7 +6472,31 @@
    "title": "Person: link a catalog record",
    "w": 402,
    "x": 482,
-   "y": 301400
+   "y": 324320
+  },
+  "ios.library.person.merge.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: merge, find the other person",
+   "w": 402,
+   "x": 964,
+   "y": 336364
+  },
+  "ios.library.person.merge-confirm.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: merge, before it merges",
+   "w": 402,
+   "x": 1446,
+   "y": 348408
+  },
+  "ios.library.person.merged.dc.html": {
+   "h": 1640,
+   "page": "home",
+   "title": "Person: merged",
+   "w": 402,
+   "x": 0,
+   "y": 366042
   },
   "android.library.person.dc.html": {
    "h": 1640,
@@ -6504,7 +6504,7 @@
    "title": "Person",
    "w": 412,
    "x": 0,
-   "y": 314474
+   "y": 379882
   },
   "android.library.person.band.dc.html": {
    "h": 1640,
@@ -6512,7 +6512,7 @@
    "title": "Person, a band",
    "w": 412,
    "x": 492,
-   "y": 328314
+   "y": 393722
   },
   "android.library.person.long.dc.html": {
    "h": 1500,
@@ -6520,7 +6520,7 @@
    "title": "Person, a long career",
    "w": 412,
    "x": 984,
-   "y": 342154
+   "y": 407562
   },
   "android.library.person.scrolled-half.dc.html": {
    "h": 916,
@@ -6528,7 +6528,7 @@
    "title": "Person, scrolled halfway through the header",
    "w": 412,
    "x": 1476,
-   "y": 355854
+   "y": 421262
   },
   "android.library.person.scrolled.dc.html": {
    "h": 916,
@@ -6536,7 +6536,7 @@
    "title": "Person, the header under the bar",
    "w": 412,
    "x": 0,
-   "y": 370006
+   "y": 435414
   },
   "android.library.person.scrolled-long-name.dc.html": {
    "h": 916,
@@ -6544,7 +6544,7 @@
    "title": "Person, a long name",
    "w": 412,
    "x": 492,
-   "y": 384158
+   "y": 449566
   },
   "android.library.person.scrolled-pinned.dc.html": {
    "h": 916,
@@ -6552,7 +6552,7 @@
    "title": "Person, a section heading held under the bar",
    "w": 412,
    "x": 984,
-   "y": 398310
+   "y": 463718
   },
   "android.library.person.menu.dc.html": {
    "h": 916,
@@ -6560,7 +6560,7 @@
    "title": "Person: menu",
    "w": 412,
    "x": 1476,
-   "y": 412462
+   "y": 477870
   },
   "android.library.person.link-ask.dc.html": {
    "h": 916,
@@ -6568,7 +6568,7 @@
    "title": "Person: open a link, asking first",
    "w": 412,
    "x": 0,
-   "y": 427650
+   "y": 493058
   },
   "android.library.person.composer.dc.html": {
    "h": 1640,
@@ -6576,7 +6576,7 @@
    "title": "Person, a composer",
    "w": 412,
    "x": 492,
-   "y": 444286
+   "y": 509694
   },
   "android.library.person.failed.dc.html": {
    "h": 916,
@@ -6584,7 +6584,7 @@
    "title": "Person, could not load",
    "w": 412,
    "x": 984,
-   "y": 460198
+   "y": 525606
   },
   "android.library.person.edit.dc.html": {
    "h": 916,
@@ -6592,7 +6592,7 @@
    "title": "Person: edit",
    "w": 412,
    "x": 1476,
-   "y": 475386
+   "y": 540794
   },
   "android.library.person.edit.loading.dc.html": {
    "h": 916,
@@ -6600,7 +6600,7 @@
    "title": "Person: edit, asking each source",
    "w": 412,
    "x": 0,
-   "y": 491610
+   "y": 557018
   },
   "android.library.person.edit.sources.dc.html": {
    "h": 916,
@@ -6608,7 +6608,7 @@
    "title": "Person: edit, each source\u2019s value",
    "w": 412,
    "x": 492,
-   "y": 507834
+   "y": 573242
   },
   "android.library.person.edit.offline.dc.html": {
    "h": 916,
@@ -6616,7 +6616,7 @@
    "title": "Person: edit, offline",
    "w": 412,
    "x": 984,
-   "y": 524058
+   "y": 589466
   },
   "android.library.person.edit.svenska.dc.html": {
    "h": 916,
@@ -6624,7 +6624,7 @@
    "title": "Person: edit, Svenska",
    "w": 412,
    "x": 1476,
-   "y": 540282
+   "y": 605690
   },
   "android.library.person.edit.other-names.dc.html": {
    "h": 916,
@@ -6632,7 +6632,7 @@
    "title": "Person: edit, other names",
    "w": 412,
    "x": 0,
-   "y": 557542
+   "y": 622950
   },
   "android.library.person.pictures.dc.html": {
    "h": 916,
@@ -6640,7 +6640,7 @@
    "title": "Person: pictures",
    "w": 412,
    "x": 492,
-   "y": 574802
+   "y": 640210
   },
   "android.library.person.pictures.source-open.dc.html": {
    "h": 916,
@@ -6648,7 +6648,7 @@
    "title": "Person: pictures, a source\u2019s picture opened",
    "w": 412,
    "x": 984,
-   "y": 592062
+   "y": 657470
   },
   "android.library.person.pictures.kept-open.dc.html": {
    "h": 916,
@@ -6656,7 +6656,7 @@
    "title": "Person: pictures, a kept picture opened",
    "w": 412,
    "x": 1476,
-   "y": 609322
+   "y": 674730
   },
   "android.library.person.pictures.offline.dc.html": {
    "h": 916,
@@ -6664,7 +6664,7 @@
    "title": "Person: pictures, offline",
    "w": 412,
    "x": 0,
-   "y": 627618
+   "y": 693026
   },
   "android.library.person.link.dc.html": {
    "h": 916,
@@ -6672,7 +6672,31 @@
    "title": "Person: link a catalog record",
    "w": 412,
    "x": 492,
-   "y": 645914
+   "y": 711322
+  },
+  "android.library.person.merge.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: merge, find the other person",
+   "w": 412,
+   "x": 984,
+   "y": 729618
+  },
+  "android.library.person.merge-confirm.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: merge, before it merges",
+   "w": 412,
+   "x": 1476,
+   "y": 747914
+  },
+  "android.library.person.merged.dc.html": {
+   "h": 1640,
+   "page": "home",
+   "title": "Person: merged",
+   "w": 412,
+   "x": 0,
+   "y": 771590
   }
  },
  "createdOnFiles": {
@@ -9297,10 +9321,6 @@
   "android.welcome.libraries.unreadable.dc.html",
   "mac.album.record-sides.dc.html",
   "android.album.record-sides.dc.html",
-  "android.library.artist.merge.dc.html",
-  "android.library.artist.merge-confirm.dc.html",
-  "mac.library.artist.merge.dc.html",
-  "mac.library.artist.merge-confirm.dc.html",
   "mac.playlists.new-playlist.everyone.dc.html",
   "android.playlists.new-playlist.dc.html",
   "android.playlists.menu.dc.html",
@@ -9398,8 +9418,6 @@
   "ios.library.albums.no-covers.dc.html",
   "ios.library.albums.not-on-this-device.dc.html",
   "ios.library.albums.scrolled.dc.html",
-  "ios.library.artist.merge-confirm.dc.html",
-  "ios.library.artist.merge.dc.html",
   "ios.library.avatar-menu.dc.html",
   "ios.library.composers.dc.html",
   "ios.library.composers.empty.dc.html",
@@ -9568,6 +9586,9 @@
   "mac.library.person.pictures.offline.dc.html",
   "mac.library.person.pictures.added.dc.html",
   "mac.library.person.link.dc.html",
+  "mac.library.person.merge.dc.html",
+  "mac.library.person.merge-confirm.dc.html",
+  "mac.library.person.merged.dc.html",
   "ios.library.person.dc.html",
   "ios.library.person.band.dc.html",
   "ios.library.person.long.dc.html",
@@ -9590,6 +9611,9 @@
   "ios.library.person.pictures.kept-open.dc.html",
   "ios.library.person.pictures.offline.dc.html",
   "ios.library.person.link.dc.html",
+  "ios.library.person.merge.dc.html",
+  "ios.library.person.merge-confirm.dc.html",
+  "ios.library.person.merged.dc.html",
   "android.library.person.dc.html",
   "android.library.person.band.dc.html",
   "android.library.person.long.dc.html",
@@ -9611,7 +9635,10 @@
   "android.library.person.pictures.source-open.dc.html",
   "android.library.person.pictures.kept-open.dc.html",
   "android.library.person.pictures.offline.dc.html",
-  "android.library.person.link.dc.html"
+  "android.library.person.link.dc.html",
+  "android.library.person.merge.dc.html",
+  "android.library.person.merge-confirm.dc.html",
+  "android.library.person.merged.dc.html"
  ],
  "pages": [
   {

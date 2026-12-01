@@ -12,29 +12,6 @@ extension ShotScene {
         ShotScene(id: "ios.library.person") {
             artistPage(BoardLibrary.maraQuill)
         },
-        // The board's field holds what the person typed, so the shot opens
-        // the sheet over the page with that text, as the page opens it.
-        ShotScene(id: "ios.library.artist.merge") {
-            let detail = BoardLibrary.maraQuill
-            return artistPage(detail, focusing: true) { page in
-                page.sheet(isPresented: .constant(true)) {
-                    ArtistMergeSheet(artist: detail.artist, text: "Mara") { _ in }
-                }
-            }
-        },
-        // The alert the page shows once the person picks the other artist.
-        ShotScene(id: "ios.library.artist.merge-confirm") {
-            let detail = BoardLibrary.maraQuill
-            return artistPage(detail) { page in
-                page.overlay {
-                    ArtistMergeAlert(
-                        artist: detail.artist,
-                        other: BoardLibrary.maraMergeCandidates[0],
-                        isPresented: .constant(true)
-                    ) { _ in }
-                }
-            }
-        },
         ShotScene(id: "ios.library.person.composer") {
             let shot = ShotLibrary()
             let composer = shot.awaited(

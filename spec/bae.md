@@ -652,8 +652,8 @@ Two artists are merged into one by any write that finds one catalog id on
 two artists, since one id is one artist (below), and by a person who says two
 artists are one. The person picks the other artist and the name the merged
 artist keeps. Their merge is the one a write makes: the artist with the
-smaller id survives and takes the other's catalog ids, and its picture where
-it has none. The survivor then goes by the kept name, with the sort name of
+smaller id survives and takes the other's catalog ids, and the
+kept pictures of both. The survivor then goes by the kept name, with the sort name of
 the artist that had that name. A merge of an artist with itself, or of an
 artist deleted or merged away meanwhile, is refused.
 
@@ -682,16 +682,19 @@ artist's own, so every credit that prints the artist's own name prints the new
 one. A new name that folds to the old one keeps the artist's sort name; any other
 new name drops it, because a sort name sorts the name it was made for.
 Editing an artist deleted or merged away meanwhile is refused.
-Merge artist opens a screen on Android and a sheet on
-iOS whose field finds the other artist among every artist but the page's own,
-each with its album count. While the field finds anew, the screen keeps
-showing the artists it found last until the new ones arrive. Picking one asks which of the two names the merged
-artist keeps: on Android a dialog with the page's own name chosen first and
-**Merge**, on iOS an alert with a **Keep** button for each name, the page's
-own preferred. The page then shows the merged artist. When an edit
-or a merge gives an artist a name that one of its other names, or another
-name of an artist merged into it, folds to, that name is no other name any
-more, and its credits print the artist's own name.
+**Merge…** opens a sheet on a Mac and on iOS and a screen on Android, whose
+field finds the other person among everyone bae knows, not only the artists on
+the list, but not the page's own person. Each found person shows the sections
+their page has in place of a count. While the field finds anew, the screen
+keeps showing the people it found last until the new ones arrive. Picking one
+shows, before anything merges, both people, the one page they become with the
+sections of both, and asks which of the two names the page keeps: on a Mac a
+sheet, on iOS a sheet (not an alert) and on Android a dialog, each with the
+page's own name chosen first and **Merge**. The page then shows the merged
+person, and lists every credit of both. When an edit or a merge gives an artist a
+name that one of its other names, or another name of an artist merged into it,
+folds to, that name is no other name any more, and its credits print the
+artist's own name.
 
 Merging records that one artist was absorbed into the other; both rows stay, so
 a credit naming the absorbed artist still resolves. Every read shows the
