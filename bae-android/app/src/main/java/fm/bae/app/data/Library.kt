@@ -22,7 +22,9 @@ import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistListing
+import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeSortCriterion
+import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeWorkDetail
 import uniffi.bae_bridge.LibrarySearchSubscription
 
@@ -115,6 +117,26 @@ class Library(
      */
     internal fun albumDetail(): DetailRead<BridgeAlbumDetailRequest, BridgeAlbumDetail> =
         handle.subscribeAlbumDetail().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    /** An album's Details, read for the release the page shows. */
+    internal fun releaseDetails(): DetailRead<String, BridgeReleaseDetails> =
+        handle.subscribeReleaseDetails().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    /** A track's Credits, read for the track the sheet shows. */
+    internal fun trackCredits(): DetailRead<String, BridgeTrackCredits> =
+        handle.subscribeTrackCredits().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },

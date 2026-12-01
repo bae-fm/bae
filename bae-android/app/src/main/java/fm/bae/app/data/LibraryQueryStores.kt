@@ -16,7 +16,9 @@ import uniffi.bae_bridge.BridgeComposerDetail
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgePlaylistDetail
+import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeSearchResults
+import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeWorkDetail
 
 private val logger = BaeLogger("bae.LibraryQueryStores")
@@ -239,6 +241,12 @@ internal class LibraryQueryStores(
         DetailQueryStore<BridgeAlbumDetailRequest, BridgeAlbumDetail>(scope, library::albumDetail) { a, b ->
             a.albumId == b.albumId
         }
+
+    /** The Details page's read, for the release the album page shows. */
+    val releaseDetails = DetailQueryStore<String, BridgeReleaseDetails>(scope, library::releaseDetails)
+
+    /** The track Credits sheet's read, for the track whose menu opened it. */
+    val trackCredits = DetailQueryStore<String, BridgeTrackCredits>(scope, library::trackCredits)
     val artist = DetailQueryStore<String, BridgeArtistDetail>(scope, library::artistDetail)
     val composer = DetailQueryStore<String, BridgeComposerDetail>(scope, library::composerDetail)
     val work = DetailQueryStore<String, BridgeWorkDetail>(scope, library::workDetail)
@@ -247,6 +255,8 @@ internal class LibraryQueryStores(
 
     fun cancel() {
         album.cancel()
+        releaseDetails.cancel()
+        trackCredits.cancel()
         artist.cancel()
         composer.cancel()
         work.cancel()
