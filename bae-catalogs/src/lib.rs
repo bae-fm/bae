@@ -51,6 +51,8 @@ pub mod musicbrainz_mapper;
 #[cfg(desktop)]
 pub mod payloads;
 #[cfg(desktop)]
+pub mod person_sources;
+#[cfg(desktop)]
 pub mod providers;
 #[cfg(desktop)]
 pub mod reading;

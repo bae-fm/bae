@@ -1,0 +1,380 @@
+//! What each source says of a person, asked when a person's editor opens and
+//! stored nowhere: MusicBrainz, Discogs, Wikipedia and Wikimedia Commons, each
+//! asked for the person's linked records.
+//!
+//! The ask is one read a screen pulls from. Each pull answers with every
+//! source's state as it stands: still asking, answered with the values its
+//! fields can take (an answer with none is a source with nothing to give), or
+//! unreachable. The asking runs while the screen pulls, and ends when the
+//! screen cancels.
+
+use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex};
+
+use tokio::sync::Notify;
+use tracing::warn;
+
+use crate::discogs::client::{DiscogsClient, DiscogsError};
+use crate::musicbrainz::MusicBrainzError;
+use crate::providers::Providers;
+use crate::rate_limiter::CallClass;
+use crate::wikidata::WikidataError;
+
+/// A source a person's fields can take a value from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FetchedSource {
+    MusicBrainz,
+    Discogs,
+    Wikipedia,
+    /// Wikimedia Commons, which gives pictures only.
+    Commons,
+}
+
+/// An address a source gives for a person, in one language or in all.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceLink {
+    /// The language the link is for; `None` for a link in every language.
+    pub language: Option<String>,
+    pub url: String,
+}
+
+/// What a source says of a person, by field.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SourceValues {
+    pub name: Option<String>,
+    /// The bio in each language the source has one in.
+    pub bios: BTreeMap<String, String>,
+    pub links: Vec<SourceLink>,
+    pub other_names: Vec<String>,
+    /// The addresses of the source's pictures of the person.
+    pub pictures: Vec<String>,
+}
+
+/// Where one source's answer stands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SourceState {
+    Asking,
+    Answered(SourceValues),
+    /// The source could not be reached, or answered with an error.
+    Unreachable,
+}
+
+/// The records a person links, and the languages to ask the bio of.
+#[derive(Debug, Clone, Default)]
+pub struct PersonSourcesRequest {
+    pub musicbrainz: Option<String>,
+    pub discogs: Option<String>,
+    /// Language tags, canonical, the library's and the device's.
+    pub languages: Vec<String>,
+}
+
+/// Every source asked, each with its state, in the order sources show.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourcesSnapshot {
+    pub sources: Vec<(FetchedSource, SourceState)>,
+}
+
+/// The language a source's English text is kept under.
+const ENGLISH: &str = "en";
+
+type Driver = Pin<Box<dyn Future<Output = ()> + Send>>;
+
+struct Shared {
+    version: u64,
+    sources: Vec<(FetchedSource, SourceState)>,
+    notify: Arc<Notify>,
+}
+
+impl Shared {
+    fn publish(&mut self, source: FetchedSource, state: SourceState) {
+        if let Some(entry) = self.sources.iter_mut().find(|(known, _)| *known == source) {
+            entry.1 = state;
+        }
+        self.version += 1;
+        self.notify.notify_one();
+    }
+}
+
+/// The ask of the sources a person's linked records lead to, pulled from.
+pub struct PersonSourcesRead {
+    shared: Arc<Mutex<Shared>>,
+    notify: Arc<Notify>,
+    seen: Mutex<u64>,
+    driver: tokio::sync::Mutex<Option<Driver>>,
+}
+
+impl PersonSourcesRead {
+    /// The ask of the sources the records of `request` lead to, through
+    /// `providers` and, for Discogs, `discogs`, a client for a stored key
+    /// (none without one, and Discogs then has nothing to give).
+    pub fn start(
+        providers: Providers,
+        discogs: Option<Arc<DiscogsClient>>,
+        request: PersonSourcesRequest,
+    ) -> Self {
+        let asked = sources_asked(&request);
+        let notify = Arc::new(Notify::new());
+        let shared = Arc::new(Mutex::new(Shared {
+            version: 1,
+            sources: asked.into_iter().map(|source| (source, SourceState::Asking)).collect(),
+            notify: notify.clone(),
+        }));
+        let driver: Driver = Box::pin(drive(shared.clone(), providers, discogs, request));
+        Self { shared, notify, seen: Mutex::new(0), driver: tokio::sync::Mutex::new(Some(driver)) }
+    }
+
+    /// The sources as they stand once they differ from the last pull's, the
+    /// first at once. Once every source has answered it waits for the end.
+    pub async fn next(&self) -> SourcesSnapshot {
+        loop {
+            {
+                let shared =
+                    self.shared.lock().expect("the sources' state is never held across a panic");
+                let mut seen =
+                    self.seen.lock().expect("the seen version is never held across a panic");
+                if shared.version > *seen {
+                    *seen = shared.version;
+                    return SourcesSnapshot { sources: shared.sources.clone() };
+                }
+            }
+            let mut driver = self.driver.lock().await;
+            match driver.as_mut() {
+                None => {
+                    drop(driver);
+                    std::future::pending::<()>().await;
+                }
+                Some(running) => {
+                    tokio::select! {
+                        () = running.as_mut() => *driver = None,
+                        () = self.notify.notified() => {}
+                    }
+                }
+            }
+        }
+    }
+
+    /// End the ask: nothing more is requested.
+    pub async fn cancel(&self) {
+        *self.driver.lock().await = None;
+    }
+}
+
+/// The sources the records of `request` can be asked at: each linked
+/// catalog, and Wikipedia and Commons through the links either gives.
+fn sources_asked(request: &PersonSourcesRequest) -> Vec<FetchedSource> {
+    let mut asked = Vec::new();
+    if request.musicbrainz.is_some() {
+        asked.push(FetchedSource::MusicBrainz);
+    }
+    if request.discogs.is_some() {
+        asked.push(FetchedSource::Discogs);
+    }
+    if !asked.is_empty() {
+        asked.push(FetchedSource::Wikipedia);
+        asked.push(FetchedSource::Commons);
+    }
+    asked
+}
+
+/// Whether a failure is the source having nothing, not the source being out
+/// of reach.
+trait Absent {
+    fn is_absent(&self) -> bool;
+}
+
+impl Absent for MusicBrainzError {
+    fn is_absent(&self) -> bool {
+        matches!(self, Self::NotFound(_))
+    }
+}
+
+impl Absent for DiscogsError {
+    fn is_absent(&self) -> bool {
+        matches!(self, Self::NotFound)
+    }
+}
+
+impl Absent for WikidataError {
+    fn is_absent(&self) -> bool {
+        matches!(self, Self::NotFound(_))
+    }
+}
+
+/// `answer` as a state: a source without the record has nothing to give; any
+/// other failure leaves it out of reach.
+fn state_of<T: Absent + std::fmt::Display>(
+    source: &str,
+    answer: Result<SourceValues, T>,
+) -> SourceState {
+    match answer {
+        Ok(values) => SourceState::Answered(values),
+        Err(error) if error.is_absent() => SourceState::Answered(SourceValues::default()),
+        Err(error) => {
+            warn!("{source} could not be asked about a person: {error}");
+            SourceState::Unreachable
+        }
+    }
+}
+
+/// The Wikidata item a list of addresses names.
+fn wikidata_item<'a>(links: impl IntoIterator<Item = &'a str>) -> Option<String> {
+    links.into_iter().find_map(|link| {
+        let parsed = url::Url::parse(link).ok()?;
+        if parsed.host_str()? != "www.wikidata.org" {
+            return None;
+        }
+        let item = parsed.path_segments()?.next_back()?;
+        let digits = item.strip_prefix('Q')?;
+        (!digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()))
+            .then(|| item.to_string())
+    })
+}
+
+/// The address of a Commons file's page-less original, which a browser or
+/// the picture cache fetches.
+fn commons_file_address(file: &str) -> String {
+    let mut url = url::Url::parse("https://commons.wikimedia.org/wiki/Special:FilePath")
+        .expect("the Commons address parses");
+    url.path_segments_mut().expect("a Commons address has a path").push(&file.replace(' ', "_"));
+    url.to_string()
+}
+
+async fn drive(
+    shared: Arc<Mutex<Shared>>,
+    providers: Providers,
+    discogs: Option<Arc<DiscogsClient>>,
+    request: PersonSourcesRequest,
+) {
+    let publish = |source, state: SourceState| {
+        shared
+            .lock()
+            .expect("the sources' state is never held across a panic")
+            .publish(source, state.clone());
+        state
+    };
+    let ask_musicbrainz = async {
+        let id = request.musicbrainz.as_deref()?;
+        let answer =
+            providers.lookup_musicbrainz_artist(id, CallClass::REQUESTED).await.map(|artist| {
+                let mut bios = BTreeMap::new();
+                if let Some(annotation) = artist.annotation {
+                    bios.insert(ENGLISH.to_string(), annotation);
+                }
+                SourceValues {
+                    name: Some(artist.name),
+                    bios,
+                    links: artist
+                        .links
+                        .into_iter()
+                        .map(|link| SourceLink { language: None, url: link.url })
+                        .collect(),
+                    other_names: artist.aliases,
+                    pictures: Vec::new(),
+                }
+            });
+        Some(publish(FetchedSource::MusicBrainz, state_of("MusicBrainz", answer)))
+    };
+    let ask_discogs = async {
+        let id = request.discogs.as_deref()?;
+        let state = match &discogs {
+            // Without a stored key Discogs cannot be asked: it has nothing to give.
+            None => SourceState::Answered(SourceValues::default()),
+            Some(client) => {
+                let answer = client.get_artist(id, CallClass::REQUESTED).await.map(|artist| {
+                    let mut bios = BTreeMap::new();
+                    if let Some(profile) = artist.profile {
+                        bios.insert(ENGLISH.to_string(), profile);
+                    }
+                    SourceValues {
+                        name: Some(artist.name),
+                        bios,
+                        links: artist
+                            .links
+                            .into_iter()
+                            .map(|url| SourceLink { language: None, url })
+                            .collect(),
+                        other_names: artist.name_variations,
+                        pictures: artist.pictures,
+                    }
+                });
+                state_of("Discogs", answer)
+            }
+        };
+        Some(publish(FetchedSource::Discogs, state))
+    };
+    let (musicbrainz, discogs_state) = tokio::join!(ask_musicbrainz, ask_discogs);
+
+    let links: Vec<&str> = [musicbrainz.as_ref(), discogs_state.as_ref()]
+        .into_iter()
+        .flatten()
+        .filter_map(|state| match state {
+            SourceState::Answered(values) => Some(values),
+            _ => None,
+        })
+        .flat_map(|values| values.links.iter().map(|link| link.url.as_str()))
+        .collect();
+    let (wikipedia, commons) = match wikidata_item(links) {
+        None => {
+            // Both catalogs answered, none naming a Wikidata item; a catalog
+            // that could not be reached leaves the question open.
+            let unreachable = [musicbrainz.as_ref(), discogs_state.as_ref()]
+                .into_iter()
+                .flatten()
+                .any(|state| *state == SourceState::Unreachable);
+            let state = if unreachable {
+                SourceState::Unreachable
+            } else {
+                SourceState::Answered(SourceValues::default())
+            };
+            (state.clone(), state)
+        }
+        Some(item) => ask_wikimedia(&providers, &item, &request.languages).await,
+    };
+    publish(FetchedSource::Wikipedia, wikipedia);
+    publish(FetchedSource::Commons, commons);
+}
+
+/// The Wikipedia pages and the Commons picture of the person whose Wikidata
+/// item is `item`.
+async fn ask_wikimedia(
+    providers: &Providers,
+    item: &str,
+    languages: &[String],
+) -> (SourceState, SourceState) {
+    let person = match providers.fetch_wikidata_person(item, CallClass::REQUESTED).await {
+        Ok(person) => person,
+        Err(error) => {
+            let state = state_of::<WikidataError>("Wikidata", Err(error));
+            return (state.clone(), state);
+        }
+    };
+    let commons = SourceState::Answered(SourceValues {
+        pictures: person.image.iter().map(|file| commons_file_address(file)).collect(),
+        ..SourceValues::default()
+    });
+    let mut values = SourceValues::default();
+    for language in languages {
+        let Some(title) = person.wikipedia_pages.get(language) else {
+            continue;
+        };
+        match providers.fetch_wikipedia_summary(language, title, CallClass::REQUESTED).await {
+            Ok(Some(summary)) => {
+                values.bios.insert(language.clone(), summary.extract);
+                values
+                    .links
+                    .push(SourceLink { language: Some(language.clone()), url: summary.url });
+            }
+            Ok(None) => {}
+            Err(error) => {
+                return (state_of::<WikidataError>("Wikipedia", Err(error)), commons);
+            }
+        }
+    }
+    (SourceState::Answered(values), commons)
+}
+
+#[cfg(test)]
+#[path = "person_sources_tests.rs"]
+mod tests;

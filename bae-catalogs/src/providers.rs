@@ -66,6 +66,34 @@ impl Providers {
         Self { http, musicbrainz, discogs, wikidata, next_work: Arc::default() }
     }
 
+    /// What MusicBrainz says of the artist `artist_id`.
+    pub(crate) async fn lookup_musicbrainz_artist(
+        &self,
+        artist_id: &str,
+        class: CallClass,
+    ) -> Result<crate::musicbrainz::MbArtist, crate::musicbrainz::MusicBrainzError> {
+        self.musicbrainz.lookup_artist(artist_id, class).await
+    }
+
+    /// The person whose Wikidata item is `item`.
+    pub(crate) async fn fetch_wikidata_person(
+        &self,
+        item: &str,
+        class: CallClass,
+    ) -> Result<crate::wikidata::PersonEntity, crate::wikidata::WikidataError> {
+        self.wikidata.fetch_person(item, class).await
+    }
+
+    /// The summary of a Wikipedia page, if the page has one.
+    pub(crate) async fn fetch_wikipedia_summary(
+        &self,
+        language: &str,
+        title: &str,
+        class: CallClass,
+    ) -> Result<Option<crate::wikidata::WikipediaSummary>, crate::wikidata::WikidataError> {
+        self.wikidata.fetch_wikipedia_summary(language, title, class).await
+    }
+
     /// A piece of work no other call of these providers is part of, whose
     /// calls a person can come to await.
     pub fn new_work(&self) -> CallWork {
