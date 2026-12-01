@@ -121,6 +121,8 @@ pub fn synced_tables() -> Vec<SyncedTable> {
         SyncedTable::new("artist_texts", RowIdentity::SharedKey)
             .key_columns(["artist_id", "language"]),
         SyncedTable::new("artist_links", RowIdentity::IndependentUuid),
+        SyncedTable::new("artist_members", RowIdentity::SharedKey)
+            .key_columns(["band_id", "member_id"]),
     ]
 }
 

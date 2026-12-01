@@ -290,7 +290,7 @@ it holds in one write, and is refused for an album holding none. An album
 whose last release goes, by a delete or by moving to another album, is deleted
 in the same write, with its credits and ratings (a release another device adds to
 that album meanwhile goes with it, as a cascade does, and no device keeps it); so is a work no track performs
-any more (§2.4) and an artist nothing credits any more (§2.3), each with what
+any more (§2.4) and an artist nothing credits and no band membership names any more (§2.3), each with what
 hangs on it. A save that takes a credit out and writes it again deletes
 nothing. Both
 deletes ask first, saying that bae permanently deletes the release, or every
@@ -666,6 +666,19 @@ page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
 header scrolls under it, at a strength in step with how much of the header is
 gone, full once the picture and the name are wholly gone. On Android the bar
 does the same, with the tint Material gives a bar once content is under it.
+
+**Band membership.** A band's members and a person's bands are rows between
+two artists, each with what the member plays in the band (`artist_members`).
+They sync and show offline like the rest of the page. A catalog states them for
+the person linked to it: MusicBrainz' member-of-band relationships with their
+instruments, else Discogs' members and groups, which name no instrument. Storing
+one catalog's account of a person replaces the memberships of that person on
+that side, as a band's members or as a member's bands. The artist at the other
+end is found as a credit is found, by catalog id first, then by name, and added
+when the library has none. An artist that no credit and no other membership
+names is deleted with the last membership that names it, and kept until then
+however few credits it has. A merge shows the memberships of both artists as the
+survivor's, with both their instruments, and an artist is never its own member.
 
 **A person's pictures.** Each person has their own kept pictures, which sync
 and show offline, and one of them is the main picture their page shows.
@@ -7027,6 +7040,7 @@ All sync.
 | `artist_main_pictures` | the one kept picture an artist's page shows, keyed by the artist. Owned by the records domain |
 | `artist_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
 | `artist_links` | an artist's links in one language, each a web address with its position. Owned by the records domain |
+| `artist_members` | a membership: a band and one of its members, both artists, with what the member plays there as a JSON list of instruments, keyed by the band and the member (§2.3). Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
 | `album_artists` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
 | `works` | MusicBrainz work |
@@ -7339,6 +7353,7 @@ transfer queues (A.9), so they never sync.
 | `artist_main_pictures` | shared key: the artist | store | | |
 | `artist_texts` | shared key: the artist and the language | store | | |
 | `artist_links` | independent | store | | |
+| `artist_members` | shared key: the band and the member | store | | |
 | `people` | shared key: the person's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
 | `ratings` | shared key: the person, and the album or track | store | yes | |
 | `rating_systems` | shared key: the library's one row | store | admins only | |

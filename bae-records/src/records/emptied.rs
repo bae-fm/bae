@@ -125,10 +125,21 @@ coven::write!(
     AND NOT EXISTS (SELECT 1 FROM work_artists WHERE artist_id = :artist)
     AND NOT EXISTS (SELECT 1 FROM release_artist_roles WHERE artist_id = :artist)
     AND NOT EXISTS (SELECT 1 FROM track_artist_roles WHERE artist_id = :artist)
+    AND NOT EXISTS (SELECT 1 FROM artist_members WHERE band_id = :artist OR member_id = :artist)
     AND NOT EXISTS (
         SELECT 1 FROM artist_merges WHERE id = :artist OR into_artist_id = :artist)
 "#
 );
+
+/// Delete the artist `artist` when nothing credits it and no merge or
+/// membership names it.
+pub(super) fn delete_uncredited_artist(
+    conn: &WriteContext<'_>,
+    artist: &str,
+) -> Result<(), DbError> {
+    conn.run(&DeleteUncreditedArtistParams { artist })?;
+    Ok(())
+}
 
 impl Emptiable {
     /// What removing or rewriting the rows of `release_ids` may empty: their
@@ -188,7 +199,7 @@ impl Emptiable {
             conn.run(&DeleteUnperformedWorkParams { work })?;
         }
         for artist in &self.artists {
-            conn.run(&DeleteUncreditedArtistParams { artist })?;
+            delete_uncredited_artist(conn, artist)?;
         }
         Ok(())
     }

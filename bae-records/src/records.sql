@@ -183,6 +183,24 @@ CREATE TABLE IF NOT EXISTS artist_links (
 -- An artist's links in one language in their order.
 CREATE INDEX IF NOT EXISTS idx_artist_links_text ON artist_links (artist_id, language, position, id);
 
+-- A band's members (§2.3): one row for each person who is or was a member of
+-- a band, both rows of `artists`. `instruments` is a JSON array of what the
+-- member plays in the band, each a non-empty text, `[]` when the catalog names
+-- none. A member the library has no other credit for is still an artist, kept
+-- while a row names it as a member or a band.
+CREATE TABLE IF NOT EXISTS artist_members (
+    band_id TEXT NOT NULL,
+    member_id TEXT NOT NULL,
+    instruments TEXT NOT NULL CHECK (json_valid(instruments) AND json_type(instruments) = 'array'),
+    PRIMARY KEY (band_id, member_id),
+    CHECK (band_id <> member_id),
+    FOREIGN KEY (band_id) REFERENCES artists (id) ON DELETE CASCADE,
+    FOREIGN KEY (member_id) REFERENCES artists (id) ON DELETE CASCADE
+) STRICT;
+
+-- A member's bands.
+CREATE INDEX IF NOT EXISTS idx_artist_members_member ON artist_members (member_id, band_id);
+
 -- An album groups releases; each pressing's own facts are on its `releases`
 -- row.
 CREATE TABLE IF NOT EXISTS albums (

@@ -13,6 +13,7 @@ mod artist;
 pub mod artist_catalog_link;
 pub mod artist_credit_names;
 pub mod artist_edits;
+pub mod artist_members;
 pub mod artist_pictures;
 pub(crate) mod artist_sql;
 pub mod artist_standing;
