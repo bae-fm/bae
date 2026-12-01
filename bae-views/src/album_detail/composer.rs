@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     DbComposerSummary, DbReleaseRoleSummary, DbTrackRoleSummary, DbWorkReleaseSummary,
-    DbWorkSummary, DbWorkTrackSummary,
+    DbWorkSummary,
 };
 
 /// A composer's page above its rows: the composer, and the work the page
@@ -51,7 +51,7 @@ pub struct WorkDetail {
     pub work: DbWorkSummary,
     pub child_works: Vec<DbWorkSummary>,
     pub releases: Vec<WorkReleaseSummary>,
-    pub tracks: Vec<DbWorkTrackSummary>,
+    pub tracks: Vec<bae_people::people::ListedTrack>,
     /// How many child works the page lists, which decides whether it shows
     /// their section.
     pub child_work_count: u64,

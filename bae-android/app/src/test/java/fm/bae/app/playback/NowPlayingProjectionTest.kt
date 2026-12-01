@@ -17,8 +17,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeDurationClock
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeTimelinePoint
+import uniffi.bae_bridge.BridgeTrackRating
 
 /**
  * The MediaSession playlist projection (BaeCorePlayer.orderedMetas). The
@@ -143,9 +145,18 @@ class NowPlayingProjectionTest {
     private fun entry(trackId: String) =
         BridgeQueueEntry(
             entryId = "entry-$trackId",
-            trackId = trackId,
-            display = libraryDisplay(title = "Title $trackId").display,
-            durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+            track =
+                BridgeListedTrack(
+                    trackId = trackId,
+                    releaseId = "release-1",
+                    albumId = "album-1",
+                    title = "Title $trackId",
+                    artistLine = creditLineNamed("Artist Name"),
+                    albumTitle = "Album Title",
+                    cover = null,
+                    durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+                    rating = BridgeTrackRating.Hidden,
+                ),
         )
 
     private fun line(

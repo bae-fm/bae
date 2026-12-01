@@ -49,6 +49,7 @@ mod track;
 pub use album::*;
 pub use artist::*;
 pub use bae_people::collections::Stars;
+pub use bae_people::people::ListedTrack;
 pub use composer::*;
 pub use credits::CreditRow;
 pub use details::*;

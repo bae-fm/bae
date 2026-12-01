@@ -4,7 +4,6 @@
 //! (`place`).
 
 use super::*;
-use bae_records::records::track_display::DisplayedTrack;
 pub(crate) use card::{
     artist_albums_of, AlbumAppearanceRow, AlbumCardRow, ArtistAlbumsParams, ArtistAlbumsRow,
     PersonAlbumCountParams, PersonAlbumKeyAtParams, PersonAlbumTopParams, PersonAlbumWindowParams,
@@ -50,7 +49,14 @@ impl LibraryViews {
         };
         self.store.subscribe(statement).process(|rows| {
             Ok(crate::ListRows::AlbumTracks(
-                rows.into_iter().map(|row| release_track(row.shown)).collect::<Result<_, _>>()?,
+                rows.into_iter()
+                    .map(|row| {
+                        bae_people::people::ListedTrack::of_row(
+                            row.shown_track,
+                            row.systems.track_system()?,
+                        )
+                    })
+                    .collect::<Result<_, _>>()?,
             ))
         })
     }
@@ -71,12 +77,20 @@ impl LibraryViews {
         &self,
         release_id: &str,
         track_id: &str,
-    ) -> Result<Option<crate::album_detail::TrackSearchResult>, DbError> {
+    ) -> Result<Option<bae_people::people::ListedTrack>, DbError> {
         let statement =
             ReleaseTrackParams { release: release_id.to_string(), track: track_id.to_string() };
         self.store
             .read(move |sql| statement_optional(&sql, &statement))
-            .process(|row| row.map(|row| release_track(row.shown)).transpose())
+            .process(|row| {
+                row.map(|row| {
+                    bae_people::people::ListedTrack::of_row(
+                        row.shown_track,
+                        row.systems.track_system()?,
+                    )
+                })
+                .transpose()
+            })
             .await
     }
 
@@ -338,30 +352,14 @@ fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail 
 coven::read!(
     writer ReleaseTrack(release: String, track: String),
     r#"
-    SELECT shown.*
-    FROM @bae_records::records::track_display::DisplayedTrack AS shown
-    WHERE shown.display_track_id = :track AND shown.release_id = :release
+    SELECT shown_track.*, systems.*
+    FROM @bae_records::records::spread_fragments::TrackRow AS track
+    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS shown_track
+      ON shown_track.listed_track_id = track.track_id
+    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    WHERE track.track_id = :track AND track.release_id = :release
 "#
 );
-
-/// The track `shown` as a media browser's item shows it.
-pub(crate) fn release_track(
-    shown: DisplayedTrack,
-) -> Result<crate::album_detail::TrackSearchResult, DbError> {
-    let id = shown.track_id().to_string();
-    let duration_ms = shown.duration_ms();
-    let display = shown.into_display()?;
-    Ok(crate::album_detail::TrackSearchResult {
-        id,
-        title: display.title,
-        duration_ms,
-        release_id: display.release_id,
-        album_id: display.album_id,
-        album_title: display.album_title,
-        artist_line: display.artist_line,
-        cover: display.cover_image,
-    })
-}
 
 // The album `album` above its releases: its row, its credits and whether it
 // has releases to choose among, and the library's rating system for albums with
@@ -489,12 +487,15 @@ pub struct AlbumDetailProjection {
 coven::read!(
     writer AlbumTrackPage(album: String, offset: i64, limit: i64),
     r#"
-    SELECT shown.*
+    SELECT shown_track.*, systems.*
     FROM @bae_records::records::fragments::PrimaryReleaseOfAlbum AS chosen
-    CROSS JOIN @bae_records::records::track_display::DisplayedTrack AS shown
-            ON shown.release_id = chosen.primary_release_id
+    CROSS JOIN @bae_records::records::spread_fragments::TrackRow AS track
+            ON track.release_id = chosen.primary_release_id
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS shown_track
+            ON shown_track.listed_track_id = track.track_id
+    CROSS JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE chosen.primary_of_album_id = :album
-    ORDER BY shown.playing_position
+    ORDER BY track.position
     LIMIT :limit OFFSET :offset
 "#
 );
@@ -505,8 +506,8 @@ coven::read!(
     r#"
     SELECT COUNT(*) AS tracks
     FROM @bae_records::records::fragments::PrimaryReleaseOfAlbum AS chosen
-    CROSS JOIN @bae_records::records::spread_fragments::TrackRow AS held
-            ON held.release_id = chosen.primary_release_id
+    CROSS JOIN @bae_records::records::spread_fragments::TrackRow AS track
+            ON track.release_id = chosen.primary_release_id
     WHERE chosen.primary_of_album_id = :album
 "#
 );

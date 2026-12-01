@@ -3,7 +3,7 @@
 //! device can make a playlist.
 
 use crate::collections::{PlaylistCover, PlaylistEntryRow, PlaylistSummary, COVER_GRID};
-use crate::people::{stored_uuid, PersonRef, Sharing};
+use crate::people::{stored_uuid, ListedTrack, PersonRef, RatingSystem, Sharing};
 use bae_records::cover_ref;
 use bae_store::DbError;
 use bae_types::count_label::CountLabel;
@@ -58,29 +58,19 @@ coven::fragment!(
     PagedEntries(playlist: Option<String>) {
         struct PlaylistEntryDocument {
             position_id: String,
-            track_id: String,
-            title: String,
-            artist_line: bae_records::records::read::CreditListLine,
-            album_id: String,
-            album_title: String,
-            release_id: String,
-            duration_ms: u64,
-            cover_version: Option<String>,
             number: u64,
             can_move_up: bool,
-            can_move_down: bool
+            can_move_down: bool,
+            track: bae_records::records::track_display::ListedTrackDocument
         }
         entries: json<Vec<PlaylistEntryDocument>>,
     },
     r#"
     SELECT json_group_array(json_object(
-               'position_id', listed.position_id, 'track_id', listed.track_id,
-               'title', track.title, 'artist_line', json(shown.credits),
-               'album_id', filed.album_id, 'album_title', album.title,
-               'release_id', track.release_id, 'duration_ms', track.duration_ms,
-               'cover_version', cover.version, 'number', listed.number,
+               'position_id', listed.position_id, 'number', listed.number,
                'can_move_up', json(iif(listed.can_move_up, 'true', 'false')),
-               'can_move_down', json(iif(listed.can_move_down, 'true', 'false')))
+               'can_move_down', json(iif(listed.can_move_down, 'true', 'false')),
+               'track', json(listed_track.listed))
                ORDER BY listed.number) AS entries
     FROM (SELECT entry.position_id, entry.track_id,
                  ROW_NUMBER() OVER entries AS number,
@@ -89,16 +79,9 @@ coven::fragment!(
           FROM playlist_entries AS entry
           WHERE entry.playlist_id = :playlist
           WINDOW entries AS (ORDER BY entry.position)) AS listed
-    JOIN @bae_records::records::spread_fragments::TrackRow AS track
-      ON track.track_id = listed.track_id
-    JOIN @bae_records::records::credit_fragments::ShownTrackCredits AS shown
-      ON shown.track_id = listed.track_id
-    JOIN @bae_records::records::fragments::ReleaseAlbum AS filed
-      ON filed.release_id = track.release_id
-    JOIN @bae_records::records::fragments::AlbumTitle AS album
-      ON album.album_id = filed.album_id
-    LEFT JOIN @bae_records::records::files::CoverVersion AS cover
-           ON cover.id = track.release_id
+    JOIN @bae_records::records::track_display::ListedTracks(
+        stars: @crate::people::fragments::OwnTrackStars) AS listed_track
+      ON listed_track.listed_track_id = listed.track_id
 "#
 );
 
@@ -152,21 +135,15 @@ impl ListedPlaylist {
 }
 
 impl PagedEntries {
-    /// The entries as the playlist's page lists them, in order.
-    pub fn into_rows(self) -> Result<Vec<PlaylistEntryRow>, DbError> {
+    /// The entries as the playlist's page lists them, in order, each track's
+    /// rating shown under `system`, the library's rating system for tracks.
+    pub fn into_rows(self, system: RatingSystem) -> Result<Vec<PlaylistEntryRow>, DbError> {
         self.entries
             .into_iter()
             .map(|entry| {
                 Ok(PlaylistEntryRow {
                     position_id: stored_uuid("a playlist entry's id", &entry.position_id)?,
-                    cover: cover_ref(&entry.release_id, entry.cover_version),
-                    track_id: entry.track_id,
-                    title: entry.title,
-                    artist_line: entry.artist_line.into_line(),
-                    album_id: entry.album_id,
-                    album_title: entry.album_title,
-                    release_id: entry.release_id,
-                    duration_ms: entry.duration_ms,
+                    track: ListedTrack::of(entry.track, system)?,
                     number: entry.number,
                     can_move_up: entry.can_move_up,
                     can_move_down: entry.can_move_down,

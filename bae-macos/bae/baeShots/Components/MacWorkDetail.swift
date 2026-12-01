@@ -36,12 +36,18 @@ extension ShotScene {
                         )
                     ],
                     tracks: [
-                        BridgeWorkTrackSummary(
+                        BridgeListedTrack(
                             trackId: "track-ebb",
-                            trackTitle: "Low Tide Suite: I. Ebb",
                             releaseId: "rel-blue-room",
                             albumId: "album-blue-room",
-                            albumTitle: "Blue Room Sessions"
+                            title: "Low Tide Suite: I. Ebb",
+                            artistLine: .named("Mara Quill"),
+                            albumTitle: "Blue Room Sessions",
+                            cover: nil,
+                            durationClock: BridgeDurationClock.length(
+                                ms: 180_000
+                            ),
+                            rating: .hidden
                         )
                     ],
                     childWorkCount: 0,

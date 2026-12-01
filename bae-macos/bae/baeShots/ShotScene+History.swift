@@ -156,12 +156,20 @@ extension ShotScene {
                     || boardPlayList[index - 1].daysAgo != play.daysAgo
                 return BridgeHistoryPlay(
                     id: "play-\(index)",
-                    title: play.title,
-                    artistLine: .named(play.artists),
-                    cover: BridgeImageRef(
-                        id: play.album,
-                        version: "1",
-                        imageType: .cover
+                    track: BridgeListedTrack(
+                        trackId: "track-\(index)",
+                        releaseId: "release-\(play.album)",
+                        albumId: "album-\(play.album)",
+                        title: play.title,
+                        artistLine: .named(play.artists),
+                        albumTitle: play.album,
+                        cover: BridgeImageRef(
+                            id: play.album,
+                            version: "1",
+                            imageType: .cover
+                        ),
+                        durationClock: BridgeDurationClock.length(ms: 180_000),
+                        rating: .hidden
                     ),
                     startedAt: Int64(started.timeIntervalSince1970 * 1000),
                     playedOn: BridgeDay(

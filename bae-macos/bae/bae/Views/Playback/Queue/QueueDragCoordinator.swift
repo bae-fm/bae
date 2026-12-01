@@ -335,7 +335,10 @@ final class QueueDragCoordinator {
         }
         defer { self.active = nil }
         if let gap = manualInsertGap(manualCount: manualGapCount) {
-            return .insertIntoManual(trackId: active.item.trackId, gap: gap)
+            return .insertIntoManual(
+                trackId: active.item.track.trackId,
+                gap: gap
+            )
         }
         if active.startSlot < count {
             settling = SettlingQueueRow(

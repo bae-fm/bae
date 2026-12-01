@@ -93,13 +93,13 @@ struct PlaylistEntries<Notice: View>: View {
     private func row(_ entry: BridgePlaylistEntryRow, first: Bool) -> some View {
         let yours = detail.summary.yours
         return IosLibraryRow(
-            title: entry.title,
-            subtitle: FactList.joined([entry.artistLine.text, entry.albumTitle]),
-            trailing: DurationClock.label(entry.durationClock),
-            art: .cover(entry.cover.map(ImageContent.libraryImage)),
+            title: entry.track.title,
+            subtitle: FactList.joined([entry.track.artistLine.text, entry.track.albumTitle]),
+            trailing: entry.track.durationLabel,
+            art: .cover(entry.track.cover.map(ImageContent.libraryImage)),
             first: first,
             menu: IosLibraryRowMenu(
-                name: Text("Options for \(entry.title)"),
+                name: Text("Options for \(entry.track.title)"),
                 actions: menuActions(entry)
             )
         ) {
@@ -117,13 +117,15 @@ struct PlaylistEntries<Notice: View>: View {
 
     private func menuActions(_ entry: BridgePlaylistEntryRow) -> [IosLibraryRowAction] {
         var actions = [
-            IosLibraryRowAction(label: Text("Play next")) { queue.addNext([entry.trackId]) },
-            IosLibraryRowAction(label: Text("Add to queue")) { queue.addToQueue([entry.trackId]) },
+            IosLibraryRowAction(label: Text("Play next")) { queue.addNext([entry.track.trackId]) },
+            IosLibraryRowAction(label: Text("Add to queue")) {
+                queue.addToQueue([entry.track.trackId])
+            },
         ]
         if canAddToPlaylists {
             actions.append(
                 IosLibraryRowAction(label: Text("Add to playlist…")) {
-                    onAddToPlaylist(entry.trackId)
+                    onAddToPlaylist(entry.track.trackId)
                 }
             )
         }

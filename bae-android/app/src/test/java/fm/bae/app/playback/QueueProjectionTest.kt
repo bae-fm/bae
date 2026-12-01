@@ -17,11 +17,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePlaybackContext
 import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.BridgeTrackDisplay
+import uniffi.bae_bridge.BridgeTrackRating
 
 /**
  * The two-lane queue projection ([BaeCorePlayer.onQueueValue] → [BaeCorePlayer.queue]).
@@ -45,17 +47,18 @@ class QueueProjectionTest {
         coverImage: BridgeImageRef? = testCoverRef("cover-$id"),
     ) = BridgeQueueEntry(
         entryId = "entry-$id",
-        trackId = "track-$id",
-        display =
-            BridgeTrackDisplay(
+        track =
+            BridgeListedTrack(
+                trackId = "track-$id",
+                releaseId = "release-1",
+                albumId = "album-1",
                 title = "Title $id",
                 artistLine = creditLineNamed("Artist Name"),
-                albumId = "album-1",
-                releaseId = "release-1",
                 albumTitle = "Album Title",
-                coverImage = coverImage,
+                cover = coverImage,
+                durationClock = sampleClock,
+                rating = BridgeTrackRating.Hidden,
             ),
-        durationClock = sampleClock,
     )
 
     @Test

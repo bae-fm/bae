@@ -63,9 +63,17 @@ private final class HistoryReads: @unchecked Sendable {
 private func play(_ title: String, by person: String) -> BridgeHistoryPlay {
     BridgeHistoryPlay(
         id: "play-\(title)",
-        title: title,
-        artistLine: .named("Artist Name"),
-        cover: nil,
+        track: BridgeListedTrack(
+            trackId: "track-\(title)",
+            releaseId: "release-1",
+            albumId: "album-1",
+            title: title,
+            artistLine: .named("Artist Name"),
+            albumTitle: "Album Title",
+            cover: nil,
+            durationClock: BridgeDurationClock.length(ms: 180_000),
+            rating: .hidden
+        ),
         startedAt: 0,
         playedOn: BridgeDay(year: 2026, month: 10, day: 18),
         opensDay: true,

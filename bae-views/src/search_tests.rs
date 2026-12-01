@@ -68,7 +68,7 @@ mod stored_title_keys {
     async fn found(db: &Store, query: &str) -> (Vec<String>, Vec<String>) {
         let results = LibraryViews::new(db.clone()).search_rows(query, 10).await.unwrap();
         (
-            results.tracks.into_iter().map(|track| track.id).collect(),
+            results.tracks.into_iter().map(|track| track.track_id).collect(),
             results.works.into_iter().map(|work| work.work.id).collect(),
         )
     }

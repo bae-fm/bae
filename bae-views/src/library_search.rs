@@ -3,7 +3,6 @@
 //! query plays.
 
 use super::*;
-use crate::album::release_track;
 
 impl LibraryViews {
     /// Search the library for a parsed, non-blank query. The result count is
@@ -112,7 +111,10 @@ fn search_results(rows: Vec<LibrarySearchRow>) -> Result<DbLibrarySearchResults,
         }
         if let Some(hit) = row.track {
             counts.tracks = list_count(hit.listed)?;
-            results.tracks.push(release_track(hit.shown)?);
+            results.tracks.push(bae_people::people::ListedTrack::of_row(
+                hit.found_track,
+                row.systems.track_system()?,
+            )?);
         }
         if let Some(hit) = row.artist {
             counts.artists = list_count(hit.listed)?;
@@ -148,18 +150,19 @@ coven::fragment!(
 
 // The first `limit` tracks that hold the search pattern `pattern`, in title
 // order, ties going by id, each with its place in that order, from 1, how many
-// tracks these are, and the track as playback shows it.
+// tracks these are, and the track as a list shows it.
 coven::fragment!(
     FoundTracks(pattern: Option<String>, limit: i64) { place: i64, listed: i64 },
     r#"
     SELECT ROW_NUMBER() OVER (ORDER BY picked.title_sort_key, picked.track_id) AS place,
-           COUNT(*) OVER () AS listed, shown.*
+           COUNT(*) OVER () AS listed,
+           found_track.*
     FROM (SELECT found.track_id, found.title_sort_key
           FROM @crate::library_search::TracksFoundByTitle(pattern: :pattern) AS found
           ORDER BY found.title_sort_key, found.track_id
           LIMIT :limit) AS picked
-    CROSS JOIN @bae_records::records::track_display::DisplayedTrack AS shown
-            ON shown.display_track_id = picked.track_id
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS found_track
+            ON found_track.listed_track_id = picked.track_id
 "#
 );
 
@@ -220,8 +223,9 @@ coven::read!(
             OR EXISTS (SELECT 1
                        FROM @crate::library_search::WorksFoundByTitle(
                                 pattern: :pattern) AS matched)) AS found,
-           album.*, track.*, artist.*, composer.*, work.*
+           album.*, track.*, artist.*, composer.*, work.*, systems.*
     FROM json_each(:places) AS slot
+    CROSS JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
     LEFT JOIN @crate::album::search_albums::FoundAlbums(pattern: :pattern, limit: :limit) AS album
            ON album.place = slot.value
     LEFT JOIN @crate::library_search::FoundTracks(pattern: :pattern, limit: :limit) AS track

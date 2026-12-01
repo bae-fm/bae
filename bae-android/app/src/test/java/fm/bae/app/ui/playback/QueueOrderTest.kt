@@ -6,26 +6,29 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import uniffi.bae_bridge.BridgeDurationClock
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueLane
 import uniffi.bae_bridge.BridgeTrackDisplay
+import uniffi.bae_bridge.BridgeTrackRating
 
 class QueueOrderTest {
     private fun entry(id: String) =
         BridgeQueueEntry(
             entryId = id,
-            trackId = "track-$id",
-            display =
-                BridgeTrackDisplay(
+            track =
+                BridgeListedTrack(
+                    trackId = "track-$id",
+                    releaseId = "release-1",
+                    albumId = "album-1",
                     title = "Track Title",
                     artistLine = creditLineNamed("Artist Name"),
-                    albumId = "album-1",
-                    releaseId = "release-1",
                     albumTitle = "Album Title",
-                    coverImage = null,
+                    cover = null,
+                    durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+                    rating = BridgeTrackRating.Hidden,
                 ),
-            durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
         )
 
     private fun context(

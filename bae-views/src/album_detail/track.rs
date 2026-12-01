@@ -1,8 +1,8 @@
 //! A release's tracks as its detail shows them, grouped by the side of the
 //! record each sits on.
 
+pub use bae_people::people::TrackRating;
 use bae_types::mediums::{TrackPosition, TrackSide};
-use bae_types::stars::Stars;
 
 /// Track with resolved artist names and a structured display position.
 #[derive(Debug, Clone)]
@@ -30,28 +30,6 @@ pub struct TrackDetail {
     /// How the track's row shows this person's rating of it under the
     /// library's rating system for tracks.
     pub rating: TrackRating,
-}
-
-/// A track's rating as its row shows it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TrackRating {
-    /// *None*: the row shows no rating.
-    Hidden,
-    /// *Stars*: the stars this person gave the track.
-    Stars(Option<Stars>),
-    /// *Heart*: whether this person hearted the track.
-    Heart(bool),
-}
-
-impl TrackRating {
-    fn of(system: bae_people::people::RatingSystem, stars: Option<Stars>) -> Self {
-        use bae_people::people::{is_heart, RatingSystem};
-        match system {
-            RatingSystem::Hidden => Self::Hidden,
-            RatingSystem::Stars => Self::Stars(stars),
-            RatingSystem::Heart => Self::Heart(stars.is_some_and(is_heart)),
-        }
-    }
 }
 
 /// A work a track performs.

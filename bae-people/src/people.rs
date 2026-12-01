@@ -12,6 +12,8 @@ pub mod fragments;
 mod history;
 mod initials;
 pub use initials::initials;
+pub mod listed_track;
+pub use listed_track::{ListedTrack, TrackRating};
 pub(crate) mod joining;
 pub use joining::private_circle_name;
 pub mod playlist_fragments;

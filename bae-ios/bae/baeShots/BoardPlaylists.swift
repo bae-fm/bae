@@ -119,14 +119,17 @@ enum BoardPlaylists {
                 .map { index, entry in
                     BridgePlaylistEntryRow(
                         positionId: BoardLibrary.id("Late night entry \(index + 1)"),
-                        trackId: BoardLibrary.id("\(entry.album) \(entry.title)"),
-                        title: entry.title,
-                        artistLine: .named(entry.artist),
-                        albumId: BoardLibrary.id(entry.album),
-                        albumTitle: entry.album,
-                        releaseId: BoardLibrary.id("\(entry.album) release"),
-                        durationClock: BoardLibrary.clock(entry.minutes, entry.seconds),
-                        cover: BoardArtwork.ref(entry.album),
+                        track: BridgeListedTrack(
+                            trackId: BoardLibrary.id("\(entry.album) \(entry.title)"),
+                            releaseId: BoardLibrary.id("\(entry.album) release"),
+                            albumId: BoardLibrary.id(entry.album),
+                            title: entry.title,
+                            artistLine: .named(entry.artist),
+                            albumTitle: entry.album,
+                            cover: BoardArtwork.ref(entry.album),
+                            durationClock: BoardLibrary.clock(entry.minutes, entry.seconds),
+                            rating: .hidden
+                        ),
                         number: UInt64(index + 1),
                         canMoveUp: index > 0,
                         canMoveDown: index < entries.count - 1

@@ -220,39 +220,14 @@ mirror_struct! {
 }
 
 impl crate::types::BridgeBrowseTrack {
-    pub(crate) fn from_core(t: bae_views::album_detail::TrackSearchResult) -> Self {
+    pub(crate) fn from_core(t: bae_people::people::ListedTrack) -> Self {
         Self {
-            id: t.id,
+            id: t.track_id,
             title: t.title,
             duration_ms: t.duration_ms,
             release_id: t.release_id,
             artist_line: crate::types::BridgeCreditLine::from_core(t.artist_line),
             cover: t.cover.map(crate::types::BridgeImageRef::from_core),
-        }
-    }
-}
-
-impl BridgeTrackSearchResult {
-    pub(super) fn from_core(t: bae_views::album_detail::TrackSearchResult) -> Self {
-        let bae_views::album_detail::TrackSearchResult {
-            id,
-            title,
-            duration_ms,
-            release_id,
-            album_id,
-            album_title,
-            artist_line,
-            cover,
-        } = t;
-        BridgeTrackSearchResult {
-            id,
-            title,
-            duration_clock: crate::types::BridgeDurationClock::of_length(duration_ms),
-            release_id,
-            album_id,
-            album_title,
-            artist_line: crate::types::BridgeCreditLine::from_core(artist_line),
-            cover: cover.map(crate::types::BridgeImageRef::from_core),
         }
     }
 }
@@ -271,7 +246,7 @@ impl BridgeSearchResults {
         Self {
             albums: albums.into_iter().map(BridgeAlbumSearchResult::from_core).collect(),
             artists: artists.into_iter().map(BridgeArtistSummary::from_core).collect(),
-            tracks: tracks.into_iter().map(BridgeTrackSearchResult::from_core).collect(),
+            tracks: tracks.into_iter().map(crate::types::BridgeListedTrack::from_core).collect(),
             composers: composers.into_iter().map(BridgeComposerSummary::from_core).collect(),
             works: works.into_iter().map(BridgeWorkSummary::from_core).collect(),
             found,
@@ -577,9 +552,9 @@ impl BridgeReleaseRoleSummary {
 
 impl BridgeTrackRoleSummary {
     pub(super) fn from_core(s: bae_views::DbTrackRoleSummary) -> Self {
-        let bae_views::DbTrackRoleSummary { role, track, album, artist } = s;
+        let bae_views::DbTrackRoleSummary { role, track, artist } = s;
         let bae_records::DbTrackArtistRole {
-            track_id,
+            track_id: _,
             artist_id,
             role,
             source: _,
@@ -588,24 +563,6 @@ impl BridgeTrackRoleSummary {
             position: _,
             created_at: _,
         } = role;
-        let bae_records::DbTrack {
-            title: track_title,
-            release_id,
-            id: _,
-            medium_id: _,
-            side: _,
-            track_number: _,
-            duration_ms: _,
-            stated_length_ms: _,
-            created_at: _,
-        } = track;
-        let bae_records::DbAlbum {
-            id: album_id,
-            title: album_title,
-            year: _,
-            is_compilation: _,
-            created_at: _,
-        } = album;
         let bae_records::DbArtist {
             name: artist_name,
             id: _,
@@ -615,48 +572,11 @@ impl BridgeTrackRoleSummary {
             created_at: _,
         } = artist;
         BridgeTrackRoleSummary {
-            track_id,
-            track_title,
-            release_id,
-            album_id,
-            album_title,
+            track: crate::types::BridgeListedTrack::from_core(track),
             artist_id,
             artist_name,
             role: crate::types::BridgeCreditRole::from_core(role),
         }
-    }
-}
-
-impl BridgeWorkTrackSummary {
-    pub(super) fn from_core(s: bae_views::DbWorkTrackSummary) -> Self {
-        let bae_views::DbWorkTrackSummary { link, track, album } = s;
-        let bae_records::DbTrackWork {
-            track_id,
-            id: _,
-            work_id: _,
-            position: _,
-            source: _,
-            created_at: _,
-        } = link;
-        let bae_records::DbTrack {
-            title: track_title,
-            release_id,
-            id: _,
-            medium_id: _,
-            side: _,
-            track_number: _,
-            duration_ms: _,
-            stated_length_ms: _,
-            created_at: _,
-        } = track;
-        let bae_records::DbAlbum {
-            id: album_id,
-            title: album_title,
-            year: _,
-            is_compilation: _,
-            created_at: _,
-        } = album;
-        BridgeWorkTrackSummary { track_id, track_title, release_id, album_id, album_title }
     }
 }
 
@@ -746,7 +666,7 @@ mirror_struct! {
         work: (BridgeWorkSummary),
         child_works: (each BridgeWorkSummary),
         releases: (each BridgeWorkReleaseSummary),
-        tracks: (each BridgeWorkTrackSummary),
+        tracks: (each crate::types::BridgeListedTrack),
         child_work_count,
         release_count,
         track_count,

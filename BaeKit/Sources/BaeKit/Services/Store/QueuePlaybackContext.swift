@@ -1,15 +1,13 @@
 import Foundation
 
 /// A queue row. `entryId` is unique across both lanes: every row is an entry
-/// of its own, so the same track queued twice is two rows. `trackId` is what a
-/// cross-lane drag enqueues (a context row dropped into "Up next" inserts the
-/// track; entry ids only ever address a row in their own lane).
+/// of its own, so the same track queued twice is two rows. `track.trackId` is
+/// what a cross-lane drag enqueues (a context row dropped into "Up next"
+/// inserts the track; entry ids only ever address a row in their own lane).
 extension BridgeQueueEntry: Identifiable {
     public var id: String {
         entryId
     }
-
-    public var durationLabel: String { DurationClock.label(durationClock) }
 }
 
 /// The context lane (what the queue is playing from): its kind (a release, a

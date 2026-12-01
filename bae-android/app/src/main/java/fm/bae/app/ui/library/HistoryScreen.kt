@@ -224,10 +224,10 @@ private fun PlayRow(
             }
         }
         AndroidListRow(
-            title = play.title,
-            subtitle = context.creditLineText(play.artistLine),
+            title = play.track.title,
+            subtitle = context.creditLineText(play.track.artistLine),
             trailing = timeOf(context, play.startedAt, zone),
-            art = play.cover,
+            art = play.track.cover,
             onClick = null,
             who = play.person.face(),
         )

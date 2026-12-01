@@ -78,7 +78,7 @@ struct WorkPageContainer: View {
                 IosListHeading(Text("Recordings"))
                 ForEach(Array(detail.tracks.enumerated()), id: \.element.trackId) { index, track in
                     IosLibraryRow(
-                        title: track.trackTitle,
+                        title: track.title,
                         subtitle: track.albumTitle,
                         art: .none,
                         first: index == 0

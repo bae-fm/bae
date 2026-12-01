@@ -82,16 +82,17 @@ extension ShotScene {
     ) -> BridgeQueueEntry {
         BridgeQueueEntry(
             entryId: "e-\(album)-\(title)",
-            trackId: "t-\(album)-\(title)",
-            display: BridgeTrackDisplay(
+            track: BridgeListedTrack(
+                trackId: "t-\(album)-\(title)",
+                releaseId: "r-\(album)",
+                albumId: "a-\(album)",
                 title: title,
                 artistLine: .named("Mara Quill"),
-                albumId: "a-\(album)",
-                releaseId: "r-\(album)",
                 albumTitle: album,
-                coverImage: covered ? cover(album) : nil
-            ),
-            durationClock: BridgeDurationClock.length(ms: duration)
+                cover: covered ? cover(album) : nil,
+                durationClock: BridgeDurationClock.length(ms: duration),
+                rating: .hidden
+            )
         )
     }
 

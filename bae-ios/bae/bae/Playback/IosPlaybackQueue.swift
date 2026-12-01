@@ -173,12 +173,12 @@ struct IosPlaybackQueue: View {
             }
         } label: {
             IosQueueRow(
-                title: entry.display.title,
-                artist: entry.display.artistLine.text,
-                cover: entry.display.coverImage.map(ImageContent.libraryImage),
+                title: entry.track.title,
+                artist: entry.track.artistLine.text,
+                cover: entry.track.cover.map(ImageContent.libraryImage),
                 place: .queued(
-                    album: entry.display.albumTitle,
-                    duration: DurationClock.label(entry.durationClock)
+                    album: entry.track.albumTitle,
+                    duration: entry.track.durationLabel
                 )
             )
         }

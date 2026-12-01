@@ -492,14 +492,14 @@ async fn search_library_treats_like_metacharacters_as_literals() {
     assert_eq!(percent_results.albums.len(), 1);
     assert_eq!(percent_results.albums[0].id, ALBUM_PERCENT);
     assert_eq!(percent_results.tracks.len(), 1);
-    assert_eq!(percent_results.tracks[0].id, TRACK_PERCENT);
+    assert_eq!(percent_results.tracks[0].track_id, TRACK_PERCENT);
 
     let underscore_results =
         crate::LibraryViews::new(db.clone()).search_rows("A_B", 10).await.unwrap();
     assert_eq!(underscore_results.albums.len(), 1);
     assert_eq!(underscore_results.albums[0].id, ALBUM_UNDERSCORE);
     assert_eq!(underscore_results.tracks.len(), 1);
-    assert_eq!(underscore_results.tracks[0].id, TRACK_UNDERSCORE);
+    assert_eq!(underscore_results.tracks[0].track_id, TRACK_UNDERSCORE);
 }
 
 const NEEDLE_ARTIST: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a1111";
@@ -666,7 +666,7 @@ async fn found(db: &Store, query: &str) -> [Vec<String>; 5] {
     let results = crate::LibraryViews::new(db.clone()).search_rows(query, 10).await.unwrap();
     [
         results.albums.into_iter().map(|album| album.id).collect(),
-        results.tracks.into_iter().map(|track| track.id).collect(),
+        results.tracks.into_iter().map(|track| track.track_id).collect(),
         results.artists.into_iter().map(|artist| artist.artist.id).collect(),
         results.composers.into_iter().map(|composer| composer.artist.id).collect(),
         results.works.into_iter().map(|work| work.work.id).collect(),
@@ -884,7 +884,7 @@ async fn a_limited_search_keeps_the_first_titles() {
     let all = views.search_rows("1", 300).await.unwrap();
     let few = views.search_rows("1", 5).await.unwrap();
     let tracks = |found: &DbLibrarySearchResults| {
-        found.tracks.iter().map(|track| track.id.clone()).take(5).collect::<Vec<_>>()
+        found.tracks.iter().map(|track| track.track_id.clone()).take(5).collect::<Vec<_>>()
     };
     let works = |found: &DbLibrarySearchResults| {
         found.works.iter().map(|work| work.work.id.clone()).take(5).collect::<Vec<_>>()

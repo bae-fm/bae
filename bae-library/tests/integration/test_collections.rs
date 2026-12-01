@@ -576,17 +576,34 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     let shown = detail_matching(&mut detail, |detail| detail.is_some()).await.unwrap();
     assert_eq!(shown.summary, *summary);
     assert_eq!(
-        shown.entries.iter().map(|entry| entry.title.as_str()).collect::<Vec<_>>(),
+        shown.entries.iter().map(|entry| entry.track.title.as_str()).collect::<Vec<_>>(),
         vec!["Second", "First"]
     );
     assert_eq!(
-        shown.entries.iter().map(|entry| entry.artist_line.plain_text()).collect::<Vec<_>>(),
+        shown.entries.iter().map(|entry| entry.track.artist_line.plain_text()).collect::<Vec<_>>(),
         vec!["Artist Name Track", "Artist Name Album"],
         "each entry prints its track's own credits, else its album's"
     );
-    assert!(shown.entries.iter().all(|entry| entry.album_title == "Reads"
-        && entry.album_id == album
-        && entry.release_id == release));
+    assert!(shown.entries.iter().all(|entry| entry.track.album_title == "Reads"
+        && entry.track.album_id == album
+        && entry.track.release_id == release));
+
+    // The playlist, search and the queue hand the apps one record of a track,
+    // with this person's rating of it.
+    people.set_rating(RatingTarget::Track(second.clone()), Some(Stars::Four)).await.unwrap();
+    let rated = detail_matching(&mut detail, |detail| {
+        detail.as_ref().is_some_and(|detail| {
+            detail.entries[0].track.rating
+                == bae_people::people::TrackRating::Stars(Some(Stars::Four))
+        })
+    })
+    .await
+    .unwrap();
+    let found = views
+        .search_library(&bae_views::LibrarySearchQuery::parse("Second").expect("a query"))
+        .await
+        .unwrap();
+    assert_eq!(found.tracks, vec![rated.entries[0].track.clone()]);
 
     people.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
     let renamed = query_matching(&mut listing, |listing| {

@@ -49,8 +49,8 @@ struct MacPlaylistPage: View {
                                 false
                             )
                         },
-                        playNext: { queue.addNext([$0.trackId]) },
-                        addToQueue: { queue.addToQueue([$0.trackId]) },
+                        playNext: { queue.addNext([$0.track.trackId]) },
+                        addToQueue: { queue.addToQueue([$0.track.trackId]) },
                         remove: { removeEntry($0, from: detail.summary) },
                         move: { await move($0, to: $1, in: detail.summary) },
                         insert: {

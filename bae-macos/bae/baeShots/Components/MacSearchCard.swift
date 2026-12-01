@@ -23,20 +23,21 @@ extension ShotScene {
                     ],
                     artists: [],
                     tracks: [
-                        BridgeTrackSearchResult(
-                            id: "track-harbor-lights",
+                        BridgeListedTrack(
+                            trackId: "track-harbor-lights",
+                            releaseId: "release-low-tide",
+                            albumId: "album-low-tide",
                             title: "Harbor Lights",
+                            artistLine: .named("Mara Quill"),
+                            albumTitle: "Low Tide Hours",
+                            cover: cover("Low Tide Hours"),
                             durationClock: BridgeDurationClock(
                                 negative: false,
                                 hours: nil,
                                 minutes: 4,
                                 seconds: 32
                             ),
-                            releaseId: "release-low-tide",
-                            albumId: "album-low-tide",
-                            albumTitle: "Low Tide Hours",
-                            artistLine: .named("Mara Quill"),
-                            cover: cover("Low Tide Hours")
+                            rating: .hidden
                         )
                     ],
                     composers: [],

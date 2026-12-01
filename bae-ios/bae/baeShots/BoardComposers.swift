@@ -67,12 +67,16 @@ enum BoardComposers {
         ],
         tracks: ["I. Ebb", "II. Slack Water"]
             .map {
-                BridgeWorkTrackSummary(
+                BridgeListedTrack(
                     trackId: BoardLibrary.id("Low Tide Suite: \($0)"),
-                    trackTitle: "Low Tide Suite: \($0)",
                     releaseId: BoardLibrary.id("Blue Room Sessions release"),
                     albumId: BoardLibrary.id("Blue Room Sessions"),
-                    albumTitle: "Blue Room Sessions"
+                    title: "Low Tide Suite: \($0)",
+                    artistLine: .named("Mara Quill"),
+                    albumTitle: "Blue Room Sessions",
+                    cover: nil,
+                    durationClock: BoardLibrary.clock(3, 0),
+                    rating: .hidden
                 )
             },
         childWorkCount: 3,
@@ -145,11 +149,17 @@ enum BoardComposers {
             heading: heading,
             item: .trackCredit(
                 credit: BridgeTrackRoleSummary(
-                    trackId: BoardLibrary.id("\(album) \(track)"),
-                    trackTitle: track,
-                    releaseId: BoardLibrary.id("\(album) release"),
-                    albumId: BoardLibrary.id(album),
-                    albumTitle: album,
+                    track: BridgeListedTrack(
+                        trackId: BoardLibrary.id("\(album) \(track)"),
+                        releaseId: BoardLibrary.id("\(album) release"),
+                        albumId: BoardLibrary.id(album),
+                        title: track,
+                        artistLine: .named("Ada Lindqvist"),
+                        albumTitle: album,
+                        cover: nil,
+                        durationClock: BoardLibrary.clock(3, 0),
+                        rating: .hidden
+                    ),
                     artistId: BoardLibrary.id("Ada Lindqvist"),
                     artistName: "Ada Lindqvist",
                     role: .word("Composer")

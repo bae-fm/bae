@@ -12,8 +12,8 @@ use crate::types::{
     BridgeRelease, BridgeReleaseRoleSummary, BridgeReleaseSummary, BridgeRepeatMode,
     BridgeSaveSyncConfig, BridgeSearchResults, BridgeSortCriterion, BridgeStorageFilter,
     BridgeStorageRow, BridgeStorageRowStatus, BridgeStoreKeyState, BridgeTrack, BridgeTrackGroup,
-    BridgeTrackRoleSummary, BridgeTrackSearchResult, BridgeUploadReleasesOutcome, BridgeWorkDetail,
-    BridgeWorkReleaseSummary, BridgeWorkSummary, BridgeWorkTrackSummary,
+    BridgeTrackRoleSummary, BridgeUploadReleasesOutcome, BridgeWorkDetail,
+    BridgeWorkReleaseSummary, BridgeWorkSummary,
 };
 #[cfg(desktop)]
 use crate::types::{BridgeCoverSelection, BridgeDiscogsSaveOutcome};

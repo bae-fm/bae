@@ -135,12 +135,16 @@ extension LibraryView {
                 },
             tracks: (0..<4)
                 .map { (index: Int) -> BridgeWorkTrackSummary in
-                    BridgeWorkTrackSummary(
+                    BridgeListedTrack(
                         trackId: "track-\(index)",
-                        trackTitle: "Track Title \(index + 1)",
                         releaseId: "release-0",
                         albumId: "album-0",
+                        title: "Track Title \(index + 1)",
+                        artistLine: .named("Mara Quill"),
                         albumTitle: "Album Title 1",
+                        cover: nil,
+                        durationClock: BridgeDurationClock.length(ms: 180_000),
+                        rating: .hidden
                     )
                 },
             childWorkCount: 0,

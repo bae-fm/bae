@@ -25,8 +25,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeDurationClock
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeTrackDisplay
+import uniffi.bae_bridge.BridgeTrackRating
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -39,26 +41,27 @@ class AndroidQueueRowTest {
         val item =
             BridgeQueueEntry(
                 entryId = "entry",
-                trackId = "track",
-                display =
-                    BridgeTrackDisplay(
+                track =
+                    BridgeListedTrack(
+                        trackId = "track",
+                        releaseId = "release-1",
+                        albumId = "album-1",
                         title = "Track Title",
                         artistLine = creditLineNamed("Track Artist"),
-                        albumId = "album-1",
-                        releaseId = "release-1",
                         albumTitle = "Compilation Album",
-                        coverImage = null,
+                        cover = null,
+                        durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+                        rating = BridgeTrackRating.Hidden,
                     ),
-                durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
             )
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
                     AndroidQueueRow(
-                        title = item.display.title,
-                        artist = LocalContext.current.creditLineText(item.display.artistLine),
-                        cover = item.display.coverImage,
-                        album = item.display.albumTitle,
+                        title = item.track.title,
+                        artist = LocalContext.current.creditLineText(item.track.artistLine),
+                        cover = item.track.cover,
+                        album = item.track.albumTitle,
                         duration = "3:00",
                     )
                 }

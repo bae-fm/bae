@@ -24,6 +24,7 @@ import uniffi.bae_bridge.BridgeGalleryItem
 import uniffi.bae_bridge.BridgeImportDestination
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeLookupCatalogSetting
 import uniffi.bae_bridge.BridgeLoudness
@@ -62,7 +63,7 @@ import uniffi.bae_bridge.BridgeStoragePart
 import uniffi.bae_bridge.BridgeSubsonicConfig
 import uniffi.bae_bridge.BridgeSubsonicNetwork
 import uniffi.bae_bridge.BridgeTrackGroup
-import uniffi.bae_bridge.BridgeTrackSearchResult
+import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeWorkReleaseSummary
 import uniffi.bae_bridge.BridgeWorkSummary
 
@@ -169,16 +170,17 @@ object BridgeFixtures {
         id: String = "trk-1",
         releaseId: String = "rel-1",
         albumId: String = "alb-1",
-    ): BridgeTrackSearchResult =
-        BridgeTrackSearchResult(
-            id = id,
-            title = "Track Title",
-            durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+    ): BridgeListedTrack =
+        BridgeListedTrack(
+            trackId = id,
             releaseId = releaseId,
             albumId = albumId,
-            albumTitle = "Album Title",
+            title = "Track Title",
             artistLine = creditLineNamed("Artist Name"),
+            albumTitle = "Album Title",
             cover = null,
+            durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+            rating = BridgeTrackRating.Hidden,
         )
 
     fun artistSummary(
@@ -232,14 +234,18 @@ object BridgeFixtures {
     ): BridgePlaylistEntryRow =
         BridgePlaylistEntryRow(
             positionId = positionId,
-            trackId = "track-$positionId",
-            title = title,
-            artistLine = creditLineNamed(artist),
-            albumId = "album-1",
-            albumTitle = album,
-            releaseId = "rel-1",
-            durationClock = PreviewData.durationClock(durationMs),
-            cover = null,
+            track =
+                BridgeListedTrack(
+                    trackId = "track-$positionId",
+                    releaseId = "rel-1",
+                    albumId = "album-1",
+                    title = title,
+                    artistLine = creditLineNamed(artist),
+                    albumTitle = album,
+                    cover = null,
+                    durationClock = PreviewData.durationClock(durationMs),
+                    rating = BridgeTrackRating.Hidden,
+                ),
             number = 1uL,
             canMoveUp = canMoveUp,
             canMoveDown = canMoveDown,
@@ -305,7 +311,7 @@ object BridgeFixtures {
     fun searchResults(
         albums: List<BridgeAlbumSearchResult> = emptyList(),
         artists: List<BridgeArtistSummary> = emptyList(),
-        tracks: List<BridgeTrackSearchResult> = emptyList(),
+        tracks: List<BridgeListedTrack> = emptyList(),
         composers: List<BridgeComposerSummary> = emptyList(),
         works: List<BridgeWorkSummary> = emptyList(),
     ): BridgeSearchResults =

@@ -185,7 +185,7 @@ async fn the_context_tail_reads_in_order_after_the_playing_track() {
         .await
         .unwrap()
         .into_iter()
-        .map(|item| item.track_id)
+        .map(|item| item.track.track_id)
         .collect();
     assert_eq!(upcoming, track_ids[1..].to_vec());
 }
@@ -236,7 +236,7 @@ async fn a_reordered_queue_shows_each_entry_in_its_new_place() {
         .unwrap()
         .manual
         .into_iter()
-        .map(|item| (item.entry_id, item.track_id))
+        .map(|item| (item.entry_id, item.track.track_id))
         .collect();
     assert_eq!(
         shown,

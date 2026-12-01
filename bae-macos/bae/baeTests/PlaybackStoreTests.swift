@@ -26,16 +26,17 @@ private func makeTrack(_ id: String) -> BridgeNowPlayingTrack {
 private func queueEntry(_ entryId: String) -> BridgeQueueEntry {
     BridgeQueueEntry(
         entryId: entryId,
-        trackId: "track-\(entryId)",
-        display: BridgeTrackDisplay(
+        track: BridgeListedTrack(
+            trackId: "track-\(entryId)",
+            releaseId: "release-1",
+            albumId: "album-1",
             title: "Track Title",
             artistLine: .named("Artist Name"),
-            albumId: "album-1",
-            releaseId: "release-1",
             albumTitle: "Album Title",
-            coverImage: nil
-        ),
-        durationClock: BridgeDurationClock.length(ms: 180_000)
+            cover: nil,
+            durationClock: BridgeDurationClock.length(ms: 180_000),
+            rating: .hidden
+        )
     )
 }
 

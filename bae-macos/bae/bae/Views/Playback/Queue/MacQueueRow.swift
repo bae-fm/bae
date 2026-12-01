@@ -16,10 +16,10 @@ struct MacQueueRow: View {
     var body: some View {
         MacListRow(
             coverSize: Self.artworkSize,
-            cover: item.display.coverImage,
-            title: item.display.title,
-            subtitle: item.display.artistLine.text,
-            duration: item.durationLabel,
+            cover: item.track.cover,
+            title: item.track.title,
+            subtitle: item.track.artistLine.text,
+            duration: item.track.durationLabel,
             hover: isHovered(),
             removeFromQueue: { onRemove(item.id) }
         )

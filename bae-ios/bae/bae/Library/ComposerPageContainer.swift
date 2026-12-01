@@ -118,12 +118,12 @@ private struct ComposerPageRows: View {
             }
         case .trackCredit(let credit):
             IosLibraryRow(
-                title: credit.trackTitle,
-                subtitle: credit.albumTitle,
+                title: credit.track.title,
+                subtitle: credit.track.albumTitle,
                 art: .none,
                 first: first
             ) {
-                open(.album(id: credit.albumId))
+                open(.album(id: credit.track.albumId))
             }
         }
     }

@@ -6,7 +6,6 @@
 
 use super::*;
 use crate::{ContextSource, QueueItem, RepeatMode};
-use bae_records::records::track_display::DisplayedTrack;
 
 // How the queue repeats.
 coven::fragment!(
@@ -100,8 +99,8 @@ coven::fragment!(
 "#
 );
 
-// The rows of a lane that `lane_rows` gives, each with its track as the queue
-// rows show it: the entry's id, which is `QueueEntryId`'s text ('m' for Up
+// The rows of a lane that `lane_rows` gives, each with its track as a list
+// shows it and how the library shows track ratings: the entry's id, which is `QueueEntryId`'s text ('m' for Up
 // Next or 'c' for the context lane, then the entry number), the track and the
 // place the rows are in order by.
 coven::fragment!(
@@ -109,22 +108,23 @@ coven::fragment!(
     with lane_rows(entry TEXT, track_id TEXT, position INTEGER)
     { entry: String, position: i64 },
     r#"
-    SELECT queued.entry, queued.position, track.*
+    SELECT queued.entry, queued.position, systems.*,
+           queued_track.*
     FROM lane_rows AS queued
-    JOIN @bae_records::records::track_display::DisplayedTrack AS track
-      ON track.display_track_id = queued.track_id
+    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS queued_track
+      ON queued_track.listed_track_id = queued.track_id
+    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
 "#
 );
 
-/// The queue row of the entry `entry_id`, which plays `track`, as the queue
-/// screens show it.
-pub(super) fn queue_item(entry_id: String, track: DisplayedTrack) -> Result<QueueItem, DbError> {
-    Ok(QueueItem {
-        entry_id,
-        track_id: track.track_id().to_owned(),
-        duration_ms: track.duration_ms(),
-        display: track.into_display()?,
-    })
+/// The queue row of the entry `entry_id`, which plays the track `listed`
+/// reads, its rating shown under `system`, as the queue screens show it.
+pub(super) fn queue_item(
+    entry_id: String,
+    listed: bae_records::records::track_display::ListedTracks,
+    system: bae_people::people::RatingSystem,
+) -> Result<QueueItem, DbError> {
+    Ok(QueueItem { entry_id, track: bae_people::people::ListedTrack::of_row(listed, system)? })
 }
 
 // The rows of the session's up-next list, at most `:limit`: the Up Next rows,
@@ -244,7 +244,11 @@ fn session_up_next_read(limit: u64) -> SessionUpNextItemsParams {
 
 /// The tracks a system media session lists, as their read returns them.
 fn session_up_next_of(rows: Vec<SessionUpNextItemsRow>) -> Result<Vec<QueueItem>, DbError> {
-    rows.into_iter().map(|row| queue_item(row.item.entry, row.item.track)).collect()
+    rows.into_iter()
+        .map(|row| {
+            queue_item(row.item.entry, row.item.queued_track, row.item.systems.track_system()?)
+        })
+        .collect()
 }
 
 /// The track that plays next, as the session's up-next list starts.
@@ -272,7 +276,7 @@ fn queue_value_of(rows: Vec<QueueValueRow>) -> Result<crate::ResolvedQueueSnapsh
     let mut manual = Vec::new();
     for row in rows {
         if let Some(item) = row.item {
-            manual.push(queue_item(item.entry, item.track)?);
+            manual.push(queue_item(item.entry, item.queued_track, item.systems.track_system()?)?);
         }
         head.get_or_insert((row.head, row.flags));
     }

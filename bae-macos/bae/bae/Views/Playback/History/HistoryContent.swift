@@ -195,9 +195,9 @@ private struct HistoryPlays: View {
                         hangs: true
                     ),
                     coverSize: MacListRow.trackCoverSize,
-                    cover: play.cover,
-                    title: play.title,
-                    subtitle: play.artistLine.text,
+                    cover: play.track.cover,
+                    title: play.track.title,
+                    subtitle: play.track.artistLine.text,
                     who: play.person,
                     wide: true
                 )

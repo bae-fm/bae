@@ -67,47 +67,24 @@ fn track_precomputes_duration_clock() {
     assert_eq!((clock.minutes, clock.seconds), (3, 7));
 }
 
-fn track_search_result(duration_ms: u64) -> bae_views::album_detail::TrackSearchResult {
-    bae_views::album_detail::TrackSearchResult {
-        id: "track-1".to_string(),
-        title: "Track".to_string(),
-        duration_ms,
+fn listed_track(duration_ms: u64) -> bae_people::people::ListedTrack {
+    bae_people::people::ListedTrack {
+        track_id: "track-1".to_string(),
         release_id: "release-1".to_string(),
         album_id: "album-1".to_string(),
-        album_title: "Album".to_string(),
+        title: "Track".to_string(),
         artist_line: bae_types::credits::CreditLine::of_name("Artist"),
+        album_title: "Album".to_string(),
         cover: None,
-    }
-}
-
-#[test]
-fn track_search_result_precomputes_duration_clock() {
-    // A track's length renders a clock; the raw number does not cross.
-    let present = crate::types::BridgeTrackSearchResult::from_core(track_search_result(187_000));
-    let clock = present.duration_clock;
-    assert_eq!((clock.minutes, clock.seconds), (3, 7));
-}
-
-fn queue_item(duration_ms: u64) -> bae_playback::QueueItem {
-    bae_playback::QueueItem {
-        entry_id: "entry-1".to_string(),
-        track_id: "track-1".to_string(),
-        display: bae_playback::TrackDisplay {
-            title: "Track".to_string(),
-            artist_line: bae_types::credits::CreditLine::of_name("Artist"),
-            album_id: "album-1".to_string(),
-            release_id: "release-1".to_string(),
-            album_title: "Album".to_string(),
-            cover_image: None,
-        },
         duration_ms,
+        rating: bae_people::people::TrackRating::Hidden,
     }
 }
 
 #[test]
-fn queue_entry_precomputes_duration_clock() {
+fn listed_track_precomputes_duration_clock() {
     // A track's length renders a clock; the raw number does not cross.
-    let present = crate::types::BridgeQueueEntry::from_core(queue_item(187_000));
+    let present = crate::types::BridgeListedTrack::from_core(listed_track(187_000));
     let clock = present.duration_clock;
     assert_eq!((clock.minutes, clock.seconds), (3, 7));
 }

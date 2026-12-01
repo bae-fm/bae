@@ -32,8 +32,8 @@ import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.yearText
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeSearchResults
-import uniffi.bae_bridge.BridgeTrackSearchResult
 
 internal fun BridgeSearchResults.hasNoResults(): Boolean = !found
 
@@ -164,11 +164,11 @@ private fun SearchResultsList(
 }
 
 private fun LazyListScope.trackResults(
-    tracks: List<BridgeTrackSearchResult>,
+    tracks: List<BridgeListedTrack>,
     onSelectAlbum: (String) -> Unit,
 ) {
     item { AndroidSearchSection(stringResource(R.string.search_section_tracks)) }
-    items(tracks, key = { "track:${it.id}" }) { track ->
+    items(tracks, key = { "track:${it.trackId}" }) { track ->
         AndroidLibraryRow(
             title = track.title,
             subtitle =

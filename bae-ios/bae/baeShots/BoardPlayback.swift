@@ -88,16 +88,17 @@ enum BoardPlayback {
     ) -> BridgeQueueEntry {
         BridgeQueueEntry(
             entryId: id,
-            trackId: "\(id)-track",
-            display: BridgeTrackDisplay(
+            track: BridgeListedTrack(
+                trackId: "\(id)-track",
+                releaseId: BoardLibrary.id("\(album) release"),
+                albumId: BoardLibrary.id(album),
                 title: title,
                 artistLine: .named("Mara Quill"),
-                albumId: BoardLibrary.id(album),
-                releaseId: BoardLibrary.id("\(album) release"),
                 albumTitle: album,
-                coverImage: BoardArtwork.ref(album)
-            ),
-            durationClock: BoardLibrary.clock(minutes, seconds)
+                cover: BoardArtwork.ref(album),
+                durationClock: BoardLibrary.clock(minutes, seconds),
+                rating: .hidden
+            )
         )
     }
 }

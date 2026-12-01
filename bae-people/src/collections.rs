@@ -41,19 +41,12 @@ pub struct PlaylistSummary {
 }
 
 /// One entry of a playlist's page.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PlaylistEntryRow {
+    /// The entry's own id, which tells a track apart where the playlist holds
+    /// it twice.
     pub position_id: uuid::Uuid,
-    pub track_id: String,
-    pub title: String,
-    /// The track's credit line: its own credits, else its album's (§2.3).
-    pub artist_line: bae_types::credits::CreditLine,
-    pub album_id: String,
-    pub album_title: String,
-    pub release_id: String,
-    pub duration_ms: u64,
-    /// The cover of the release the track is on.
-    pub cover: Option<ImageRef>,
+    pub track: crate::people::ListedTrack,
     /// The entry's number in the playlist's order, counted from 1.
     pub number: u64,
     /// Whether an entry comes before this one, so it can move up.

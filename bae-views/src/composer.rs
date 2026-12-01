@@ -259,16 +259,11 @@ fn work_detail_rows_of(
             }
         }
     }
+    let system = found.systems.track_system()?;
     let tracks = page
         .into_iter()
         .filter_map(|row| row.performed)
-        .map(|performed| {
-            Ok(DbWorkTrackSummary {
-                link: performed.link.into_link()?,
-                track: performed.track.into_track()?,
-                album: performed.album.into_album()?,
-            })
-        })
+        .map(|performed| bae_people::people::ListedTrack::of_row(performed.performed_track, system))
         .collect::<Result<Vec<_>, DbError>>()?;
     Ok(Some(DbWorkDetail {
         work,
@@ -352,21 +347,19 @@ coven::read!(
 "#
 );
 
-// Each track that performs a work, with its link to the work, the track and
-// its album, and the columns the work's page orders its tracks by.
+// Each track that performs a work, as a list shows it, with its link to the
+// work and the columns the work's page orders its tracks by.
 coven::fragment!(
     WorkPerformedTrack { performed_work_id: String, title_key: Vec<u8> },
     r#"
     SELECT shown.work_id AS performed_work_id, shown.title_key, shown.album_id AS order_album,
            shown.album_order, shown.release_id AS order_release,
-           link.*, track.*, album.*
+           link.*, performed_track.*
     FROM @bae_records::records::browse_fragments::WorkPerformances AS shown
     JOIN @bae_records::records::browse_fragments::TrackWorkLink AS link
       ON link.link_id = shown.link_id
-    JOIN @bae_records::records::browse_fragments::TrackRecord AS track
-      ON track.track_id = link.track_id
-    JOIN @bae_records::records::browse_fragments::AlbumRecord AS album
-      ON album.album_id = shown.album_id
+    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS performed_track
+      ON performed_track.listed_track_id = link.track_id
 "#
 );
 
@@ -377,13 +370,14 @@ coven::fragment!(
 coven::read!(
     writer WorkPage(work: String) { tracks: i64 },
     r#"
-    SELECT work.*, cover.*, performed.*,
+    SELECT work.*, cover.*, performed.*, systems.*,
            COUNT(performed.performed_work_id) OVER () AS tracks
     FROM @bae_records::records::browse_fragments::WorkSummary AS work
     LEFT JOIN @bae_records::records::files::CoverVersion AS cover
            ON cover.id = work.representative_release_id
     LEFT JOIN @crate::composer::WorkPerformedTrack AS performed
            ON performed.performed_work_id = work.work_id
+    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE work.work_id = :work
     ORDER BY performed.title_key, performed.order_album, performed.album_order,
              performed.order_release, performed.track_position, performed.position

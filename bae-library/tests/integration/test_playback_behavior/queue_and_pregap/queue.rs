@@ -585,7 +585,7 @@ async fn clear_playing_from_drops_the_context_while_the_track_keeps_playing() {
 
         let after = fixture.playback_handle.queue_value().await.expect("queue value");
         assert!(after.context.is_none(), "the context section leaves the snapshot entirely");
-        let manual: Vec<String> = after.manual.iter().map(|e| e.track_id.clone()).collect();
+        let manual: Vec<String> = after.manual.iter().map(|e| e.track.track_id.clone()).collect();
         assert_eq!(manual, vec![queued], "Up Next is untouched");
         assert!(
             !after.has_previous,
@@ -657,7 +657,7 @@ async fn add_release_next_puts_its_tracks_at_the_front_of_the_manual_lane() {
         let proj = fixture.playback_handle.queue_value().await.expect("queue value");
         assert_eq!(proj.manual.len(), 4, "three release tracks plus the marker");
         assert_eq!(
-            proj.manual.last().unwrap().track_id,
+            proj.manual.last().unwrap().track.track_id,
             second,
             "AddReleaseNext inserts the release before the existing marker"
         );
@@ -828,7 +828,7 @@ async fn tracks_deleted_clears_a_preloaded_next_then_stops_on_the_current() {
     handle.add_next(vec![b_first.clone()]).await.expect("add_next succeeds");
     let queued = handle.queue_value().await.expect("queue value");
     assert!(
-        queued.manual.iter().any(|e| e.track_id == b_first),
+        queued.manual.iter().any(|e| e.track.track_id == b_first),
         "B's track is queued as the next up"
     );
 
@@ -838,7 +838,7 @@ async fn tracks_deleted_clears_a_preloaded_next_then_stops_on_the_current() {
     lib.library.manager().delete_release(&b_release_id).await.expect("delete release B");
     let after = handle.queue_value().await.expect("queue value");
     assert!(
-        !after.manual.iter().any(|e| e.track_id == b_first),
+        !after.manual.iter().any(|e| e.track.track_id == b_first),
         "the deleted release's queued track is purged"
     );
     let still_playing = wait_for_track_position(&handle, &audio_clock, &mut progress, &first).await;

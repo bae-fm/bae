@@ -39,7 +39,7 @@ async fn set_shuffle_permutes_and_unpermutes_the_context_lane_in_place() {
             .await
             .expect("queue upcoming")
             .iter()
-            .map(|e| e.track_id.clone())
+            .map(|e| e.track.track_id.clone())
             .collect();
         assert_eq!(
             upcoming,
@@ -96,7 +96,7 @@ async fn shuffling_makes_the_next_track_follow_the_reshuffled_queue_front() {
             .expect("queue upcoming")
             .first()
             .expect("the shuffled lane still has an upcoming track")
-            .track_id
+            .track.track_id
             .clone();
         if front != sequential_next {
             shuffled_next = Some(front);

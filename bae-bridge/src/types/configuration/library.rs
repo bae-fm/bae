@@ -4,7 +4,7 @@ use super::super::*;
 pub struct BridgeSearchResults {
     pub albums: Vec<BridgeAlbumSearchResult>,
     pub artists: Vec<BridgeArtistSummary>,
-    pub tracks: Vec<BridgeTrackSearchResult>,
+    pub tracks: Vec<BridgeListedTrack>,
     pub composers: Vec<BridgeComposerSummary>,
     pub works: Vec<BridgeWorkSummary>,
     /// Whether the search found anything of any kind, which the empty state
@@ -62,24 +62,6 @@ pub struct BridgeAlbumSearchResult {
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeTrackSearchResult {
-    pub id: String,
-    pub title: String,
-    /// The track length as a clock label's fields ("3:07"). The raw
-    /// milliseconds do not cross — the search row only ever shows the clock,
-    /// never the number.
-    pub duration_clock: BridgeDurationClock,
-    /// The release the track is on — what playing it from a search starts.
-    pub release_id: String,
-    pub album_id: String,
-    pub album_title: String,
-    pub artist_line: BridgeCreditLine,
-    /// The cover of the track's own release, or `None`. Same fetch/caching
-    /// contract as [`BridgeAlbumSearchResult::cover`].
-    pub cover: Option<BridgeImageRef>,
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeComposerSummary {
     pub artist_id: String,
     pub name: String,
@@ -108,23 +90,10 @@ pub struct BridgeReleaseRoleSummary {
 
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeTrackRoleSummary {
-    pub track_id: String,
-    pub track_title: String,
-    pub release_id: String,
-    pub album_id: String,
-    pub album_title: String,
+    pub track: BridgeListedTrack,
     pub artist_id: String,
     pub artist_name: String,
     pub role: crate::types::BridgeCreditRole,
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeWorkTrackSummary {
-    pub track_id: String,
-    pub track_title: String,
-    pub release_id: String,
-    pub album_id: String,
-    pub album_title: String,
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -189,7 +158,7 @@ pub struct BridgeWorkDetail {
     pub work: BridgeWorkSummary,
     pub child_works: Vec<BridgeWorkSummary>,
     pub releases: Vec<BridgeWorkReleaseSummary>,
-    pub tracks: Vec<BridgeWorkTrackSummary>,
+    pub tracks: Vec<BridgeListedTrack>,
     /// How many child works the page lists; it shows their section when
     /// there are any.
     pub child_work_count: u64,
@@ -373,12 +342,7 @@ pub struct BridgeQueueEntry {
     /// rows. The UI keys each row on it and targets remove/reorder/skip at one
     /// row.
     pub entry_id: String,
-    pub track_id: String,
-    pub display: BridgeTrackDisplay,
-    /// The track length as a clock label's fields ("3:07"). The raw
-    /// milliseconds do not cross — a queue row only ever shows the clock, never
-    /// the number.
-    pub duration_clock: BridgeDurationClock,
+    pub track: BridgeListedTrack,
 }
 
 /// One of the queue's two lanes as the screens show it: Up Next with all its

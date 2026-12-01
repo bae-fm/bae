@@ -37,7 +37,7 @@ fn tracks_of(rows: crate::ListRows) -> Vec<(String, String)> {
     let crate::ListRows::AlbumTracks(rows) = rows else {
         panic!("a page of an album's tracks holds tracks");
     };
-    rows.into_iter().map(|track| (track.id, track.title)).collect()
+    rows.into_iter().map(|track| (track.track_id, track.title)).collect()
 }
 
 fn track(id: &str, title: &str) -> (String, String) {

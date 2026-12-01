@@ -35,7 +35,11 @@ async fn play_tracks(db: &Store, tracks: &[String], start: usize) -> crate::Queu
 
 async fn upcoming(db: &Store) -> Vec<String> {
     let manual = queue_value(db).await.unwrap().manual;
-    manual.into_iter().chain(queue_upcoming(db).await.unwrap()).map(|item| item.track_id).collect()
+    manual
+        .into_iter()
+        .chain(queue_upcoming(db).await.unwrap())
+        .map(|item| item.track.track_id)
+        .collect()
 }
 
 /// What the context lane plays from, whether it is shuffled and where it
@@ -58,7 +62,7 @@ async fn the_schema_refuses_a_half_written_context_and_a_negative_position() {
 async fn duplicate_entries_show_in_order_with_distinct_ids() {
     let (db, _tmp, tracks) = release_db(2).await;
     let items = queue_items(&db, &[&tracks[0], &tracks[0], &tracks[1]]).await;
-    let track_ids: Vec<&str> = items.iter().map(|i| i.track_id.as_str()).collect();
+    let track_ids: Vec<&str> = items.iter().map(|i| i.track.track_id.as_str()).collect();
     assert_eq!(track_ids, vec![tracks[0].as_str(), tracks[0].as_str(), tracks[1].as_str()]);
     let mut entry_ids: Vec<&str> = items.iter().map(|i| i.entry_id.as_str()).collect();
     entry_ids.dedup();

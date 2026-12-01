@@ -329,14 +329,17 @@ extension ShotScene {
                 .map { index, entry in
                     BridgePlaylistEntryRow(
                         positionId: "position-\(index)",
-                        trackId: "track-\(index)",
-                        title: entry.title,
-                        artistLine: .named(entry.artists),
-                        albumId: "album-\(index)",
-                        albumTitle: entry.album,
-                        releaseId: "release-\(index)",
-                        durationClock: entry.clock,
-                        cover: cover(entry.album),
+                        track: BridgeListedTrack(
+                            trackId: "track-\(index)",
+                            releaseId: "release-\(index)",
+                            albumId: "album-\(index)",
+                            title: entry.title,
+                            artistLine: .named(entry.artists),
+                            albumTitle: entry.album,
+                            cover: cover(entry.album),
+                            durationClock: entry.clock,
+                            rating: .hidden
+                        ),
                         number: UInt64(index + 1),
                         canMoveUp: index > 0,
                         canMoveDown: index < boardEntries.count - 1

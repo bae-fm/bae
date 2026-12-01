@@ -11,7 +11,7 @@ use time::UtcDateTime;
 pub struct DbLibrarySearchResults {
     pub albums: Vec<DbAlbumSummary>,
     pub artists: Vec<DbArtistSummary>,
-    pub tracks: Vec<crate::album_detail::TrackSearchResult>,
+    pub tracks: Vec<bae_people::people::ListedTrack>,
     pub composers: Vec<DbComposerSummary>,
     pub works: Vec<DbWorkSummary>,
     /// Whether the search found anything of any kind.
@@ -199,7 +199,7 @@ pub struct DbWorkDetail {
     pub work: DbWorkSummary,
     pub child_works: Vec<DbWorkSummary>,
     pub releases: Vec<DbWorkReleaseSummary>,
-    pub tracks: Vec<DbWorkTrackSummary>,
+    pub tracks: Vec<bae_people::people::ListedTrack>,
     /// How many rows `child_works` holds.
     pub child_work_count: u64,
     /// How many rows `releases` holds.
@@ -238,16 +238,8 @@ pub struct DbReleaseRoleSummary {
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbTrackRoleSummary {
     pub role: DbTrackArtistRole,
-    pub track: DbTrack,
-    pub album: DbAlbum,
+    pub track: bae_people::people::ListedTrack,
     pub artist: DbArtist,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbWorkTrackSummary {
-    pub link: DbTrackWork,
-    pub track: DbTrack,
-    pub album: DbAlbum,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

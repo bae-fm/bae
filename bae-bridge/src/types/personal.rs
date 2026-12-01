@@ -278,6 +278,56 @@ impl BridgeTrackRating {
     }
 }
 
+/// A track as every list that shows tracks hands it: the playlist page, the
+/// queue, History, search, a work's recordings and a composer's track credits.
+/// Each list adds only its own fields beside it.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeListedTrack {
+    pub track_id: String,
+    /// The release the track is on, which may be any of its album's releases:
+    /// what playing the track from the list starts.
+    pub release_id: String,
+    pub album_id: String,
+    pub title: String,
+    /// The track's credit line: its own credits, else its album's.
+    pub artist_line: super::BridgeCreditLine,
+    pub album_title: String,
+    /// The cover of the release the track is on; `None` when it has none.
+    pub cover: Option<BridgeImageRef>,
+    /// The track length as a clock label's fields ("3:07").
+    pub duration_clock: BridgeDurationClock,
+    /// How the library's rating system for tracks shows this person's rating
+    /// of the track.
+    pub rating: BridgeTrackRating,
+}
+
+impl BridgeListedTrack {
+    pub(crate) fn from_core(track: bae_people::people::ListedTrack) -> Self {
+        let bae_people::people::ListedTrack {
+            track_id,
+            release_id,
+            album_id,
+            title,
+            artist_line,
+            album_title,
+            cover,
+            duration_ms,
+            rating,
+        } = track;
+        Self {
+            track_id,
+            release_id,
+            album_id,
+            title,
+            artist_line: super::BridgeCreditLine::from_core(artist_line),
+            album_title,
+            cover: cover.map(BridgeImageRef::from_core),
+            duration_clock: BridgeDurationClock::of_length(duration_ms),
+            rating: BridgeTrackRating::from_core(rating),
+        }
+    }
+}
+
 /// A person as a screen's row refers to them: who made a playlist, whose play
 /// it is.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -415,16 +465,7 @@ pub struct BridgePlaylistEntryRow {
     /// The entry's own id, which tells a track apart where the playlist holds
     /// it twice.
     pub position_id: String,
-    pub track_id: String,
-    pub title: String,
-    /// The track's credit line: its own credits, else its album's.
-    pub artist_line: super::BridgeCreditLine,
-    pub album_id: String,
-    pub album_title: String,
-    pub release_id: String,
-    pub duration_clock: BridgeDurationClock,
-    /// The cover of the release the track is on; `None` when it has none.
-    pub cover: Option<BridgeImageRef>,
+    pub track: BridgeListedTrack,
     /// The entry's number in the playlist's order, counted from 1.
     pub number: u64,
     /// Whether an entry comes before this one, so it can move up.
@@ -436,28 +477,14 @@ impl BridgePlaylistEntryRow {
     fn from_core(value: bae_views::playlists::PlaylistEntryRow) -> Self {
         let bae_views::playlists::PlaylistEntryRow {
             position_id,
-            track_id,
-            title,
-            artist_line,
-            album_id,
-            album_title,
-            release_id,
-            duration_ms,
-            cover,
+            track,
             number,
             can_move_up,
             can_move_down,
         } = value;
         Self {
             position_id: position_id.to_string(),
-            track_id,
-            title,
-            artist_line: super::BridgeCreditLine::from_core(artist_line),
-            album_id,
-            album_title,
-            release_id,
-            duration_clock: BridgeDurationClock::of_length(duration_ms),
-            cover: cover.map(BridgeImageRef::from_core),
+            track: BridgeListedTrack::from_core(track),
             number,
             can_move_up,
             can_move_down,
@@ -504,11 +531,7 @@ impl BridgeDay {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeHistoryPlay {
     pub id: String,
-    pub title: String,
-    /// The track's credit line: its own credits, else its album's.
-    pub artist_line: super::BridgeCreditLine,
-    /// The cover of the release the track is on; `None` when it has none.
-    pub cover: Option<BridgeImageRef>,
+    pub track: BridgeListedTrack,
     /// When the play began, as Unix epoch milliseconds; the app formats it.
     pub started_at: i64,
     /// The day the play was played on, as the playing device's calendar
@@ -523,21 +546,11 @@ pub struct BridgeHistoryPlay {
 impl BridgeHistoryPlay {
     pub(crate) fn from_core(value: bae_views::history::HistoryRow) -> Self {
         use bae_util::timestamp::StoredTimestamp as _;
-        let bae_views::history::HistoryRow {
-            id,
-            title,
-            artist_line,
-            cover,
-            started_at,
-            played_on,
-            opens_day,
-            person,
-        } = value;
+        let bae_views::history::HistoryRow { id, track, started_at, played_on, opens_day, person } =
+            value;
         Self {
             id: id.to_string(),
-            title,
-            artist_line: super::BridgeCreditLine::from_core(artist_line),
-            cover: cover.map(BridgeImageRef::from_core),
+            track: BridgeListedTrack::from_core(track),
             started_at: started_at.unix_timestamp_millis(),
             played_on: BridgeDay::from_core(played_on),
             opens_day,

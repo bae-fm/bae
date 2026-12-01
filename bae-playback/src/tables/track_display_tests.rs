@@ -67,7 +67,7 @@ async fn cover_of(db: &Store, track_id: &str) -> Option<bae_records::ImageRef> {
     PlaybackQueueTables::new(db.clone()).clear_manual().await.unwrap();
     let items = queue_items(db, &[track_id]).await;
     assert_eq!(items.len(), 1);
-    items[0].display.cover_image.clone()
+    items[0].track.cover.clone()
 }
 
 /// The release's cover reference, carrying the version of the cover stored for it.

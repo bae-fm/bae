@@ -1,5 +1,5 @@
 //! Resolved search-result types (`SearchResults`, `AlbumSearchResult`,
-//! `TrackSearchResult`, composer hits, and work hits) and the pure projections
+//! track hits, composer hits, and work hits) and the pure projections
 //! that produce them.
 
 use super::*;
@@ -10,7 +10,7 @@ use bae_records::DbAlbumSummary;
 pub struct SearchResults {
     pub albums: Vec<AlbumSearchResult>,
     pub artists: Vec<DbArtistSummary>,
-    pub tracks: Vec<TrackSearchResult>,
+    pub tracks: Vec<bae_people::people::ListedTrack>,
     pub composers: Vec<DbComposerSummary>,
     pub works: Vec<DbWorkSummary>,
     /// Whether the search found anything of any kind.
@@ -45,23 +45,6 @@ pub struct AlbumSearchResult {
     /// row. The search UI fetches the bytes by image id and caches under
     /// `(id, version)`. The primary release id itself isn't surfaced: search
     /// navigates by album id.
-    pub cover: Option<ImageRef>,
-}
-
-/// A track hit: the track as playback shows it, with the cover of the release
-/// it is on.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TrackSearchResult {
-    pub id: String,
-    pub title: String,
-    pub duration_ms: u64,
-    /// The release the track is on — what playing it from a search starts.
-    pub release_id: String,
-    pub album_id: String,
-    pub album_title: String,
-    pub artist_line: bae_types::credits::CreditLine,
-    /// The cover of the track's own release, or `None` when there is no cover
-    /// row. Same fetch/caching contract as [`AlbumSearchResult::cover`].
     pub cover: Option<ImageRef>,
 }
 

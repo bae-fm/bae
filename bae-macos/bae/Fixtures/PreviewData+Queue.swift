@@ -130,68 +130,73 @@ extension PreviewData {
     static let queueEntries: [BridgeQueueEntry] = [
         BridgeQueueEntry(
             entryId: "e-01",
-            trackId: "t-01",
-            display: BridgeTrackDisplay(
+            track: BridgeListedTrack(
+                trackId: "t-01",
+                releaseId: "r-01",
+                albumId: "a-01",
                 title: "Track Title 1",
                 artistLine: .named("Artist Name A"),
-                albumId: "a-01",
-                releaseId: "r-01",
                 albumTitle: "Album Title A",
-                coverImage: nil
-            ),
-            durationClock: BridgeDurationClock.length(ms: 210_000)
+                cover: nil,
+                durationClock: BridgeDurationClock.length(ms: 210_000),
+                rating: .hidden
+            )
         ),
         BridgeQueueEntry(
             entryId: "e-02",
-            trackId: "t-02",
-            display: BridgeTrackDisplay(
+            track: BridgeListedTrack(
+                trackId: "t-02",
+                releaseId: "r-01",
+                albumId: "a-01",
                 title: "Track Title 2",
                 artistLine: .named("Artist Name A"),
-                albumId: "a-01",
-                releaseId: "r-01",
                 albumTitle: "Album Title A",
-                coverImage: nil
-            ),
-            durationClock: BridgeDurationClock.length(ms: 240_000)
+                cover: nil,
+                durationClock: BridgeDurationClock.length(ms: 240_000),
+                rating: .hidden
+            )
         ),
         BridgeQueueEntry(
             entryId: "e-03",
-            trackId: "t-03",
-            display: BridgeTrackDisplay(
+            track: BridgeListedTrack(
+                trackId: "t-03",
+                releaseId: "r-02",
+                albumId: "a-02",
                 title: "Track Title 3",
                 artistLine: .named("Artist Name B"),
-                albumId: "a-02",
-                releaseId: "r-02",
                 albumTitle: "Album Title B",
-                coverImage: nil
-            ),
-            durationClock: BridgeDurationClock.length(ms: 198_000)
+                cover: nil,
+                durationClock: BridgeDurationClock.length(ms: 198_000),
+                rating: .hidden
+            )
         ),
         BridgeQueueEntry(
             entryId: "e-04",
-            trackId: "t-04",
-            display: BridgeTrackDisplay(
+            track: BridgeListedTrack(
+                trackId: "t-04",
+                releaseId: "r-02",
+                albumId: "a-02",
                 title: "Track Title 4",
                 artistLine: .named("Artist Name B"),
-                albumId: "a-02",
-                releaseId: "r-02",
                 albumTitle: "Album Title B",
-                coverImage: nil
-            ),
-            durationClock: BridgeDurationClock.length(ms: 225_000)
+                cover: nil,
+                durationClock: BridgeDurationClock.length(ms: 225_000),
+                rating: .hidden
+            )
         ),
         BridgeQueueEntry(
             entryId: "e-05",
-            trackId: "t-05",
-            display: BridgeTrackDisplay(
+            track: BridgeListedTrack(
+                trackId: "t-05",
+                releaseId: "r-03",
+                albumId: "a-03",
                 title: "Track Title 5",
                 artistLine: .named("Artist Name C"),
-                albumId: "a-03",
-                releaseId: "r-03",
                 albumTitle: "Album Title C",
-                coverImage: nil
-            ),
-            durationClock: BridgeDurationClock.length(ms: 187_000)
+                cover: nil,
+                durationClock: BridgeDurationClock.length(ms: 187_000),
+                rating: .hidden
+            )
         ),
     ]
 

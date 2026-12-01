@@ -162,14 +162,14 @@ struct SearchResultsContainer: View {
 
     /// Each track with its artists and album, joined as names are, and its
     /// length; a tap opens its album.
-    private func tracks(_ tracks: [BridgeTrackSearchResult]) -> some View {
+    private func tracks(_ tracks: [BridgeListedTrack]) -> some View {
         ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
             IosLibraryRow(
                 title: track.title,
                 subtitle: [track.artistLine.text, track.albumTitle]
                     .filter { !$0.isEmpty }
                     .joined(separator: localizedCoreString("core.label.list_separator")),
-                trailing: DurationClock.label(track.durationClock),
+                trailing: track.durationLabel,
                 art: .none,
                 first: index == 0
             ) {

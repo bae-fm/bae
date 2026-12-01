@@ -222,8 +222,8 @@ coven::fragment!(
              WHERE first.artist_id = listing.artist_id AND first.section = listing.section
              ORDER BY first.section, first.group_title_sort_key, first.sort_group_album, first.sort_group_order, first.group_id, first.sort_place, first.sort_title, first.sort_position, first.item_id
              LIMIT 1) = listing.entry) AS opens_heading,
-           work.*, work_cover.*, release_credit.*, track_credit.*, track.*, release.*,
-           album.*, composer.*
+           work.*, work_cover.*, release_credit.*, track_credit.*, release.*,
+           album.*, composer.*, systems.*, credited_track.*
     FROM composer_detail_row AS listing
     LEFT JOIN @bae_records::records::browse_fragments::WorkSummary AS work
            ON listing.section = 0 AND work.work_id = listing.item_id
@@ -233,14 +233,15 @@ coven::fragment!(
            ON listing.section = 1 AND release_credit.role_id = listing.item_id
     LEFT JOIN @bae_records::records::browse_fragments::TrackRoleCredit AS track_credit
            ON listing.section = 2 AND track_credit.role_id = listing.item_id
-    LEFT JOIN @bae_records::records::browse_fragments::TrackRecord AS track
-           ON track.track_id = track_credit.track_id
+    LEFT JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS credited_track
+           ON credited_track.listed_track_id = track_credit.track_id
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS release
            ON listing.section <> 0 AND release.release_id = listing.group_id
     LEFT JOIN @bae_records::records::browse_fragments::AlbumRecord AS album
            ON album.album_id = release.album_id
     LEFT JOIN @bae_records::records::browse_fragments::ArtistRecord AS composer
            ON listing.section = 2 AND composer.artist_id = listing.artist_id
+    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
 "#
 );
 
@@ -570,10 +571,11 @@ pub(crate) fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailR
         work_cover,
         release_credit,
         track_credit,
-        track,
+        credited_track,
         release: _,
         album,
         composer,
+        systems,
     } = entry;
     let missing = |what: &str| {
         DbError::unreadable(format!("the {what} of composer page row {row_entry}"), part)
@@ -589,8 +591,10 @@ pub(crate) fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailR
         }),
         2 => DbComposerDetailItem::TrackCredit(DbTrackRoleSummary {
             role: track_credit.ok_or_else(|| missing("credit"))?.into_role()?,
-            track: track.ok_or_else(|| missing("track"))?.into_track()?,
-            album: album.ok_or_else(|| missing("album"))?.into_album()?,
+            track: bae_people::people::ListedTrack::of_left_joined(
+                credited_track,
+                systems.track_system()?,
+            )?,
             artist: composer.ok_or_else(|| missing("composer"))?.into_artist()?,
         }),
         other => return Err(DbError::unreadable("a composer page row's section", other)),

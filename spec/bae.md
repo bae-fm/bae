@@ -491,7 +491,8 @@ Each track records:
   the medium's position among the release's), so the box's CD rip reads
   "Disc 2 · 3". Playback pauses between sides and discs by it (§7.3);
 - its length, measured from its audio at import (§3.7). Every track has one,
-  so every surface that lists tracks (the album page, search, the queue, the
+  so every surface that lists tracks (the album page, a playlist's page, the
+  queue, History, search, a work's recordings, a composer's track credits, the
   release editor, a Subsonic song) shows each track's length, and none has a
   case for a track without one;
 - its audio format: content type, sample rate, bits per sample, channels;
@@ -1056,7 +1057,9 @@ that perform it, then their tracks that do. Releases go in the order the
 work's cover is picked by: by album title, compared without case, two albums
 sharing a title by id, each album's releases together in its order. Tracks go
 by their release in that order, then by place. The page leaves out a section
-with no rows.
+with no rows. Core gives each recording its track as every list that shows
+tracks does (§9.7), so a recording has a length, and a composer's track
+credit has one too.
 
 ### 2.5 Catalog records
 
@@ -4039,7 +4042,9 @@ own, with Back. Every app shows the selected filter,
 *Everyone* or the person's name. The menu lists *Everyone* first, then this
 device's person and the other people by name. Each play shows its time,
 cover, track title, artist and listener, and on Android, iOS and macOS its
-album and length. With no plays to show, History
+album and length. Core gives each play its track as every list that shows
+tracks does (§9.7), beside the play's id, start, day, whether it opens its day,
+and whose it is. With no plays to show, History
 says *No plays yet*, or *No plays from* and the person's name if the filter
 names one person. The filter remains available when there are no plays.
 
@@ -4093,7 +4098,9 @@ its first entry's cover. A playlist with no entries has no cover. A
 playlist's page shows its owner, count, length and who sees it (on a Mac,
 only on the person's own playlist), then its tracks in order, each with
 its credit line (§2.3) and release cover, and on Android, iOS and macOS its
-album too. On Android and iOS one track row draws every track list: an album's
+album too. Core gives each entry its track as every list that shows tracks does
+(§9.7), beside the entry's position id, number and whether it moves up or down.
+On Android and iOS one track row draws every track list: an album's
 tracks, a playlist's, the queue's, History's, search's and a work's recordings.
 Each row but the album page's shows the release cover, the title, the credit
 line and the album, the length and a More menu (⋮ on Android, ⋯ on iOS). Android and iOS join
@@ -5750,7 +5757,8 @@ change.
 The album's track list identifies the track loading, and Go to Now Playing
 opens its album. On a Mac each queued track shows its cover, title, artists,
 album and length, with no number. Remove from queue appears while the pointer is
-over its row.
+over its row. Core gives each queue entry its track as every list that shows
+tracks does (§9.7), beside the entry's id.
 
 What's playing from is a release, several releases in the order chosen, a
 list of tracks in the order it was sent, or the whole library. The queue's
@@ -6990,6 +6998,52 @@ When no library is open, it appears on the Mac's welcome screen or
 Android's screens for opening a library. A keychain that won't open stops the launch, since
 listing, opening and removing libraries all need it. On Linux the keychain is
 the desktop's secret service.
+
+### 9.7 Tracks in lists
+
+Every place an app shows a library track draws it with that platform's one
+track row and offers that platform's one track menu, configured by place.
+
+Core gives every list that shows tracks (a playlist's entries, the queue's
+entries, History's plays, search's tracks, a work's recordings and a composer's
+track credits) one record of the track: its id, its release's id and its
+album's id, its title, its credit line (§2.3), its album's title, the cover of
+its release, its length (§2.2) and this person's rating of it under the
+library's rating system for tracks (§5.3). Each list adds only its own fields:
+a playlist entry's position id, number and whether it moves up or down; a queue
+entry's id; a History play's id, start, day, whether it opens its day and whose
+it is; a composer's track credit's role and artist. Each list reads its own
+rows through its own live read.
+
+A track's Credits open from the track's id alone, so any list can open them:
+the read of a track's Credits gives the track's position as the album's track
+list shows it.
+
+The rule has these exceptions:
+
+1. The album page leaves out each row's cover and album, because its header
+   shows the album, and leads with the track number.
+2. A tap plays within the list it is in: the release on the album page, the
+   playlist from the entry on a playlist, a skip to the entry in the queue.
+3. *Remove from playlist* appears only on the owner's playlist page, and
+   *Remove from queue* only in the queue (§5.3, §7.1).
+4. History rows mark no playing track and remove nothing: History is a record
+   of past plays.
+5. With several tracks picked, the menu offers only what acts on several
+   tracks: Credits, Rate and Save as… act on one track (§2.1).
+6. A track shown as "Removed from library" in the queue or on the now-playing
+   surfaces offers only *Remove from queue*: no track remains to act on (§7.1).
+7. *Rate* appears only on macOS and not under the *None* rating system (§5.3);
+   *Save as…* appears only on macOS, since saving is a desktop feature (§4.6);
+   *Add to playlist* appears only while the person can make playlists (§5.3).
+8. The queue's playing row has no Remove and no drag handle: it is playing.
+9. Android Auto, the widget, the notification, the lock screen and the system
+   media controls draw the track themselves with transport only, and offer no
+   menu.
+10. The phones' mini players open the full player on a tap and keep only
+    transport: they are a control strip, not a list.
+11. The release editor and the import mapping show draft tracks, not library
+    tracks, and the rule leaves them out.
 
 ---
 

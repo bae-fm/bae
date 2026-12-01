@@ -58,7 +58,7 @@ async fn a_release_track_is_read_by_its_ids() {
         ))
     );
     assert_eq!(
-        picked.map(|track| (track.id, track.title, track.release_id)),
+        picked.map(|track| (track.track_id, track.title, track.release_id)),
         Some((PICKED_TRACK.to_string(), "Picked".to_string(), PLAYABLE_RELEASE.to_string(),))
     );
     assert!(views.find_release_track(EMPTY_RELEASE, PICKED_TRACK).await.unwrap().is_none());

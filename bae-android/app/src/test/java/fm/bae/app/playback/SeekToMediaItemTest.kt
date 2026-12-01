@@ -15,11 +15,13 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeDurationClock
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePlaybackContext
 import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.BridgeTrackDisplay
+import uniffi.bae_bridge.BridgeTrackRating
 
 /**
  * Skip-to-queue-item ([BaeCorePlayer.handleSeek]'s COMMAND_SEEK_TO_MEDIA_ITEM
@@ -34,17 +36,18 @@ class SeekToMediaItemTest {
     private fun entry(id: String) =
         BridgeQueueEntry(
             entryId = "entry-$id",
-            trackId = "track-$id",
-            display =
-                BridgeTrackDisplay(
+            track =
+                BridgeListedTrack(
+                    trackId = "track-$id",
+                    releaseId = "release-1",
+                    albumId = "album-1",
                     title = "Title $id",
                     artistLine = creditLineNamed("Artist Name"),
-                    albumId = "album-1",
-                    releaseId = "release-1",
                     albumTitle = "Album Title",
-                    coverImage = null,
+                    cover = null,
+                    durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+                    rating = BridgeTrackRating.Hidden,
                 ),
-            durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
         )
 
     @Test

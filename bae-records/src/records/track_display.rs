@@ -45,6 +45,58 @@ coven::fragment!(
 "#
 );
 
+/// A track as a list shows it, as [`ListedTracks`] writes it: what every
+/// list that shows tracks hands the apps, whichever list it is.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+pub struct ListedTrackDocument {
+    pub track_id: String,
+    /// The release the track is on, which may be any of its album's releases.
+    pub release_id: String,
+    pub album_id: String,
+    pub title: String,
+    /// The credits the track shows: its own, else its album's.
+    pub artist_line: super::read::CreditListLine,
+    pub album_title: String,
+    /// The version of the cover of the track's own release; `None` when that
+    /// release has none.
+    pub cover_version: Option<String>,
+    pub duration_ms: u64,
+    /// The stars the person using this device gave the track, as stored.
+    pub my_stars: Option<i64>,
+}
+
+// Each track as a list shows it, as one JSON object ([`ListedTrackDocument`])
+// beside its id as `listed_track_id`: its ids, title, shown credits, album
+// title, cover version, length and the stars `stars` gives it. Every read of a
+// list of tracks joins it, so each list hands the apps the same fields. Like
+// [`DisplayedTrack`], it reads `tracks` alone and finds the rest in subqueries,
+// so that SQLite flattens it where a read puts it on the right of a LEFT JOIN.
+coven::fragment!(
+    ListedTracks with stars(track_id TEXT, stars INTEGER) {
+        listed: json<ListedTrackDocument>
+    },
+    r#"
+    SELECT track.id AS listed_track_id,
+           json_object(
+               'track_id', track.id, 'release_id', track.release_id,
+               'album_id', (SELECT filed.album_id FROM releases AS filed
+                            WHERE filed.id = track.release_id),
+               'title', track.title,
+               'artist_line', json(@crate::records::credit_fragments::TrackCredits(parent: track)),
+               'album_title', (SELECT album.title
+                               FROM releases AS filed
+                               JOIN albums AS album ON album.id = filed.album_id
+                               WHERE filed.id = track.release_id),
+               'cover_version', (SELECT cover.version
+                                 FROM @crate::records::files::CoverVersion AS cover
+                                 WHERE cover.id = track.release_id),
+               'duration_ms', track.duration_ms,
+               'my_stars', (SELECT seen.stars FROM stars AS seen WHERE seen.track_id = track.id))
+               AS listed
+    FROM tracks AS track
+"#
+);
+
 // Each track as playback shows it: its id as `display_track_id`, its length,
 // its title, its release and place in that release's playing order, the credits it shows and the release as it shows it.
 // The fragment reads `tracks` alone, so that SQLite flattens it where a read
@@ -60,6 +112,13 @@ coven::fragment!(
     FROM tracks AS track
 "#
 );
+
+impl ListedTracks {
+    /// The track's document.
+    pub fn into_document(self) -> ListedTrackDocument {
+        self.listed
+    }
+}
 
 impl DisplayedTrack {
     /// The track's id.

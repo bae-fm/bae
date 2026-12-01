@@ -773,9 +773,9 @@ impl AutomationAlbumSearchResult {
 
 impl AutomationTrackSearchResult {
     /// Drops the cover, which the album hit already carries.
-    pub(crate) fn from_core(track: bae_views::album_detail::TrackSearchResult) -> Self {
+    pub(crate) fn from_core(track: bae_views::album_detail::ListedTrack) -> Self {
         Self {
-            id: track.id,
+            id: track.track_id,
             title: track.title,
             duration_ms: track.duration_ms,
             album_id: track.album_id,

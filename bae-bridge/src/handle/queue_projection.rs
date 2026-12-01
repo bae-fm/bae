@@ -149,12 +149,10 @@ impl crate::types::BridgeOutputOp {
 
 impl crate::types::BridgeQueueEntry {
     pub(crate) fn from_core(i: bae_playback::QueueItem) -> Self {
-        let bae_playback::QueueItem { entry_id, track_id, display, duration_ms } = i;
+        let bae_playback::QueueItem { entry_id, track } = i;
         crate::types::BridgeQueueEntry {
             entry_id,
-            track_id,
-            display: crate::types::BridgeTrackDisplay::from_core(display),
-            duration_clock: crate::types::BridgeDurationClock::of_length(duration_ms),
+            track: crate::types::BridgeListedTrack::from_core(track),
         }
     }
 }

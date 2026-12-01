@@ -371,10 +371,10 @@ private struct PlaylistEntryRow: View {
                 hangs: true
             ),
             coverSize: MacListRow.trackCoverSize,
-            cover: entry.cover,
-            title: entry.title,
-            subtitle: entry.artistLine.text,
-            duration: DurationClock.label(entry.durationClock),
+            cover: entry.track.cover,
+            title: entry.track.title,
+            subtitle: entry.track.artistLine.text,
+            duration: entry.track.durationLabel,
             hover: hovering,
             lift: lift
         )

@@ -70,16 +70,17 @@ enum BoardSearch {
         _ album: String,
         _ minutes: UInt32,
         _ seconds: UInt32
-    ) -> BridgeTrackSearchResult {
-        BridgeTrackSearchResult(
-            id: BoardLibrary.id("\(album) \(title)"),
-            title: title,
-            durationClock: BoardLibrary.clock(minutes, seconds),
+    ) -> BridgeListedTrack {
+        BridgeListedTrack(
+            trackId: BoardLibrary.id("\(album) \(title)"),
             releaseId: BoardLibrary.id("\(album) release"),
             albumId: BoardLibrary.id(album),
-            albumTitle: album,
+            title: title,
             artistLine: .named(artist),
-            cover: BoardArtwork.ref(album)
+            albumTitle: album,
+            cover: BoardArtwork.ref(album),
+            durationClock: BoardLibrary.clock(minutes, seconds),
+            rating: .hidden
         )
     }
 }

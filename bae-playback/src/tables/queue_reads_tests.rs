@@ -11,7 +11,7 @@ async fn queue_items_order_track_artist_names_inside_the_aggregate() {
 
     assert_eq!(items.len(), 1);
     assert_eq!(
-        items[0].display.artist_line.plain_text(),
+        items[0].track.artist_line.plain_text(),
         "Track Artist Name First, Track Artist Name Second"
     );
 }
@@ -31,10 +31,10 @@ async fn a_queue_longer_than_one_in_clause_reads_every_track() {
     assert_eq!(added, track_ids.len(), "the track the library lacks is left out");
 
     let items = queue_value(&db).await.unwrap().manual;
-    let resolved: Vec<&str> = items.iter().map(|item| item.track_id.as_str()).collect();
+    let resolved: Vec<&str> = items.iter().map(|item| item.track.track_id.as_str()).collect();
     let expected: Vec<&str> = track_ids.iter().map(String::as_str).collect();
     assert_eq!(resolved, expected);
-    assert!(items.iter().all(|item| item.display.album_title == "Album Title A"));
+    assert!(items.iter().all(|item| item.track.album_title == "Album Title A"));
 }
 
 /// Play `RELEASE_A`'s `tracks` from the second, shuffled when `shuffled`, and
@@ -55,7 +55,7 @@ async fn up_next_with_both_lanes(db: &Store, tracks: &[String], shuffled: bool) 
 async fn session_up_next(db: &Store, limit: u64) -> Vec<String> {
     let items =
         session_up_next_of(db.read_rows(session_up_next_read(limit)).await.unwrap()).unwrap();
-    items.into_iter().map(|item| item.track_id).collect()
+    items.into_iter().map(|item| item.track.track_id).collect()
 }
 
 /// The track that plays next is one statement, whichever lane it comes from,
@@ -91,7 +91,7 @@ async fn the_session_lists_up_next_then_the_context_up_to_its_limit() {
         let manual = queue_value(&db).await.unwrap().manual;
         let context = queue_upcoming(&db).await.unwrap();
         let every: Vec<String> =
-            manual.iter().chain(&context).map(|item| item.track_id.clone()).collect();
+            manual.iter().chain(&context).map(|item| item.track.track_id.clone()).collect();
         assert_eq!(manual.len(), 2);
         assert!(context.len() >= 4, "the tracks after the playing one: {context:?}");
 

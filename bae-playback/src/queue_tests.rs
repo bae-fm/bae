@@ -121,7 +121,10 @@ impl Fixture {
             .manual
             .into_iter()
             .chain(context)
-            .map(|item| QueueEntry { id: item.entry_id.parse().unwrap(), track_id: item.track_id })
+            .map(|item| QueueEntry {
+                id: item.entry_id.parse().unwrap(),
+                track_id: item.track.track_id,
+            })
             .collect()
     }
 
@@ -529,7 +532,7 @@ async fn test_value_keeps_manual_and_context_separate() {
     f.add(&["m1", "m2"]).await;
 
     let value = f.value().await;
-    let manual: Vec<String> = value.manual.iter().map(|i| f.name(&i.track_id)).collect();
+    let manual: Vec<String> = value.manual.iter().map(|i| f.name(&i.track.track_id)).collect();
     assert_eq!(manual, names(&["m1", "m2"]));
     let context = value.context.expect("a release is playing");
     assert_eq!(
@@ -537,7 +540,7 @@ async fn test_value_keeps_manual_and_context_separate() {
             .await
             .unwrap()
             .iter()
-            .map(|i| f.name(&i.track_id))
+            .map(|i| f.name(&i.track.track_id))
             .collect::<Vec<_>>(),
         names(&["t2", "t3"])
     );
@@ -608,7 +611,7 @@ async fn test_a_window_reads_the_lane_after_the_playing_track_from_a_key() {
     let mut top = crate::tables::subscribe_upcoming_window(&f.db, false, ListWindow::top(3));
     let first = top.next_inline().await.expect("the query stays open").result.unwrap();
     let names = |read: &bae_store::WindowRead<crate::QueueItem>| -> Vec<String> {
-        read.rows.iter().map(|(item, _key)| f.name(&item.track_id)).collect()
+        read.rows.iter().map(|(item, _key)| f.name(&item.track.track_id)).collect()
     };
     assert_eq!(names(&first), upcoming[..3].to_vec());
 
@@ -670,7 +673,7 @@ async fn test_upcoming_windows_follow_the_order_the_lane_reads_in() {
         async move { window.next_inline().await.expect("the query stays open").result.unwrap() }
     };
     let names = |read: bae_store::WindowRead<crate::QueueItem>| -> Vec<String> {
-        read.rows.iter().map(|(item, _key)| f.name(&item.track_id)).collect()
+        read.rows.iter().map(|(item, _key)| f.name(&item.track.track_id)).collect()
     };
     assert_eq!(names(read(true).await), shuffled);
     assert_eq!(names(read(false).await), tracks[1..].to_vec());

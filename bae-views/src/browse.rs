@@ -57,7 +57,7 @@ pub enum ListRows {
     /// The Storage Manager's rows, each a release beside its album.
     Storage(Vec<crate::album_detail::StorageRow>),
     /// An album's tracks as a media browser lists them: its main release's.
-    AlbumTracks(Vec<crate::album_detail::TrackSearchResult>),
+    AlbumTracks(Vec<bae_people::people::ListedTrack>),
     /// A work's children as a media browser lists them: its parts, then the
     /// releases that perform it.
     WorkChildren(Vec<crate::album_detail::WorkChild>),

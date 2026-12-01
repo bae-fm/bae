@@ -107,7 +107,7 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
     let window = services.subscribe_upcoming_window(false, top(3));
     let ids = |value: &bae_views::ListWindowValue| match &value.rows {
         bae_views::ListRows::Upcoming(rows) => {
-            rows.iter().map(|item| item.track_id.clone()).collect::<Vec<_>>()
+            rows.iter().map(|item| item.track.track_id.clone()).collect::<Vec<_>>()
         }
         other => panic!("the upcoming list delivered {other:?}"),
     };

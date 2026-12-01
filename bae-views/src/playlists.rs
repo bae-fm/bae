@@ -24,7 +24,7 @@ pub struct PlaylistListing {
 }
 
 /// A playlist's page: the playlist and its entries in order.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PlaylistDetail {
     pub summary: PlaylistSummary,
     pub entries: Vec<PlaylistEntryRow>,
@@ -64,10 +64,11 @@ coven::read!(
 coven::read!(
     writer PlaylistPage(playlist: Option<String>),
     r#"
-    SELECT playlist.*, paged.*
+    SELECT playlist.*, paged.*, systems.*
     FROM @bae_people::people::playlist_fragments::ListedPlaylist AS playlist
     JOIN @bae_people::people::playlist_fragments::PagedEntries(playlist: :playlist) AS paged
       ON 1
+    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE playlist.playlist_id = :playlist
 "#
 );
@@ -101,7 +102,11 @@ fn playlist_detail_of(row: Option<PlaylistPageRow>) -> Result<Option<PlaylistDet
     row.map(|row| {
         let summary = row.playlist.into_summary()?;
         let empty = summary.track_count.count == 0;
-        Ok(PlaylistDetail { summary, entries: row.paged.into_rows()?, empty })
+        Ok(PlaylistDetail {
+            summary,
+            entries: row.paged.into_rows(row.systems.track_system()?)?,
+            empty,
+        })
     })
     .transpose()
 }

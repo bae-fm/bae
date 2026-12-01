@@ -301,11 +301,11 @@ extension MacMainWindowContainer {
         uiStore.navigateToAlbum(albumId)
     }
 
-    private func selectTrack(_ track: TrackSearchResult) {
+    private func selectTrack(_ track: BridgeListedTrack) {
         closeSearchPopover()
         uiStore.navigateToAlbum(
             track.albumId,
-            trackId: track.id,
+            trackId: track.trackId,
             releaseId: track.releaseId
         )
     }

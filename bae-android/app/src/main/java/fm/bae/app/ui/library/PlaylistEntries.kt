@@ -59,10 +59,10 @@ internal class PlaylistEntryActions(
         entry: BridgePlaylistEntryRow,
         yours: Boolean,
     ) = TrackMenuActions(
-        onPlayNext = { track.onPlayNext(entry.trackId) },
-        onAddToQueue = { track.onAddToQueue(entry.trackId) },
-        onAddToPlaylist = track.onAddToPlaylist?.let { add -> { add(entry.trackId) } },
-        onCredits = { track.onCredits(TrackCreditsTarget(entry.trackId, entry.title)) },
+        onPlayNext = { track.onPlayNext(entry.track.trackId) },
+        onAddToQueue = { track.onAddToQueue(entry.track.trackId) },
+        onAddToPlaylist = track.onAddToPlaylist?.let { add -> { add(entry.track.trackId) } },
+        onCredits = { track.onCredits(TrackCreditsTarget(entry.track.trackId, entry.track.display.title)) },
         onRemove = if (yours) ({ onRemove(entry.positionId) }) else null,
     )
 }
@@ -201,10 +201,10 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
     val moveUp = stringResource(R.string.playlist_move_up)
     val moveDown = stringResource(R.string.playlist_move_down)
     AndroidListRow(
-        title = entry.title,
-        subtitle = context.factsLine(listOf(context.creditLineText(entry.artistLine), entry.albumTitle)),
-        trailing = context.durationClockLabel(entry.durationClock),
-        art = entry.cover,
+        title = entry.track.title,
+        subtitle = context.factsLine(listOf(context.creditLineText(entry.track.artistLine), entry.track.albumTitle)),
+        trailing = context.durationClockLabel(entry.track.durationClock),
+        art = entry.track.cover,
         onClick = { actions.onPlay(entry.positionId) },
         dragging = lifted,
         modifier =
@@ -219,7 +219,7 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
                 Modifier
             },
         menu = {
-            TrackOptionsMenu(title = entry.title, actions = actions.menu(entry, yours))
+            TrackOptionsMenu(title = entry.track.title, actions = actions.menu(entry, yours))
         },
     )
 }

@@ -168,7 +168,7 @@ async fn delete_album_deletes_its_releases_and_what_they_own() {
         .unwrap()
         .manual
         .into_iter()
-        .map(|item| item.track_id)
+        .map(|item| item.track.track_id)
         .collect();
     assert_eq!(
         queued,

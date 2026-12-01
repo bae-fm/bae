@@ -10,8 +10,10 @@ import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeListCount
 import uniffi.bae_bridge.BridgeListCountExtra
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeTrackDisplay
+import uniffi.bae_bridge.BridgeTrackRating
 
 /**
  * The context's upcoming list as a test drives it: the rows it shows are the test's, every view of them answers out
@@ -137,15 +139,16 @@ internal class UpcomingFeed {
 internal fun upcomingEntry(entryId: String) =
     BridgeQueueEntry(
         entryId = entryId,
-        trackId = "track-$entryId",
-        display =
-            BridgeTrackDisplay(
+        track =
+            BridgeListedTrack(
+                trackId = "track-$entryId",
+                releaseId = "release-1",
+                albumId = "album-1",
                 title = "Track Title",
                 artistLine = creditLineNamed("Artist Name"),
-                albumId = "album-1",
-                releaseId = "release-1",
                 albumTitle = "Album Title",
-                coverImage = null,
+                cover = null,
+                durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
+                rating = BridgeTrackRating.Hidden,
             ),
-        durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
     )

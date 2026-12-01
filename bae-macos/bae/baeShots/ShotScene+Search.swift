@@ -107,22 +107,23 @@ extension ShotScene {
         artist: String,
         album: String,
         seconds: UInt32
-    ) -> BridgeTrackSearchResult {
-        BridgeTrackSearchResult(
-            id:
+    ) -> BridgeListedTrack {
+        BridgeListedTrack(
+            trackId:
                 "track-\(title.lowercased().replacingOccurrences(of: " ", with: "-"))",
+            releaseId: "release-\(album)",
+            albumId: "album-\(album)",
             title: title,
+            artistLine: .named(artist),
+            albumTitle: album,
+            cover: cover(album),
             durationClock: BridgeDurationClock(
                 negative: false,
                 hours: nil,
                 minutes: seconds / 60,
                 seconds: seconds % 60
             ),
-            releaseId: "release-\(album)",
-            albumId: "album-\(album)",
-            albumTitle: album,
-            artistLine: .named(artist),
-            cover: cover(album)
+            rating: .hidden
         )
     }
 

@@ -7,7 +7,7 @@ struct MacSearchCard: View {
 
     let results: SearchResults?
     let onSelectAlbum: (String) -> Void
-    let onSelectTrack: (TrackSearchResult) -> Void
+    let onSelectTrack: (BridgeListedTrack) -> Void
     let onSelectArtist: (String) -> Void
     let onSelectComposer: (String) -> Void
     let onSelectWork: (String) -> Void
@@ -160,7 +160,7 @@ struct MacSearchCard: View {
         }
     }
 
-    private func trackSubtitle(_ track: TrackSearchResult) -> String {
+    private func trackSubtitle(_ track: BridgeListedTrack) -> String {
         String(
             format: String(localized: "%@ - %@"),
             track.artistLine.text,
