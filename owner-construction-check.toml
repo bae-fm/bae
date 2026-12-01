@@ -1299,6 +1299,7 @@ tables = [
     "artist_merges",
     "artist_shown_as",
     "artist_images",
+    "artist_main_pictures",
     "albums",
     "album_artists",
     "works",

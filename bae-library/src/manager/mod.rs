@@ -17,6 +17,7 @@ use std::sync::Arc;
 use thiserror::Error;
 
 #[cfg(desktop)]
+use self::artist::artist_picture_refusal_category;
 use crate::save::SaveService;
 use crate::sync::S3ConfigData;
 use bae_diagnostics::{Diagnostics, SyncOperation, TelemetryEvent};
@@ -245,6 +246,10 @@ pub enum LibraryError {
     /// failed.
     #[error(transparent)]
     ArtistEdit(bae_records::ArtistEditError),
+    /// A change to an artist's kept pictures did not commit: the artist or the
+    /// picture is no longer there, or the store failed.
+    #[error(transparent)]
+    ArtistPicture(bae_records::ArtistPictureError),
     /// The image picked for an artist's picture cannot be decoded or resized.
     #[error("the artist picture failed: {detail}")]
     PictureImage { detail: String },
@@ -412,6 +417,7 @@ impl bae_util::task_failure::ReportedBug for LibraryError {
             LibraryError::PrimaryRelease(error) => error.reported_bug(),
             LibraryError::CreditName(error) => error.reported_bug(),
             LibraryError::ArtistEdit(error) => error.reported_bug(),
+            LibraryError::ArtistPicture(error) => error.reported_bug(),
             LibraryError::Deletion(error) => error.reported_bug(),
             LibraryError::ImageWrite(error) => error.reported_bug(),
             LibraryError::Sync(error) | LibraryError::InviteJoining(error) => error.reported_bug(),
@@ -481,6 +487,9 @@ impl LibraryError {
             LibraryError::CreditName(error) => credit_name_category(error),
             LibraryError::ArtistEdit(error) => {
                 write_error_category(error, artist_edit_refusal_category)
+            }
+            LibraryError::ArtistPicture(error) => {
+                write_error_category(error, artist_picture_refusal_category)
             }
             LibraryError::PictureImage { .. } => C::Config,
             LibraryError::Deletion(error) => write_error_category(error, deletion_refusal_category),

@@ -5,41 +5,136 @@ use super::*;
 use bae_store::WriteStatements as _;
 
 coven::write!(
-    UpsertArtistImage(artist_id: &'p str, file: &'p coven::FileId, content_type: &'p str),
+    InsertArtistImage(
+        id: &'p str,
+        artist_id: &'p str,
+        file: &'p coven::FileId,
+        content_type: &'p str,
+        origin_url: Option<&'p str>,
+    ),
     r#"
-    INSERT INTO artist_images (id, file, content_type) VALUES (:artist_id, :file, :content_type)
-    ON CONFLICT (id) DO UPDATE SET
-        file = excluded.file,
-        content_type = excluded.content_type
+    INSERT INTO artist_images (id, artist_id, file, content_type, origin_url, position)
+    VALUES (:id, :artist_id, :file, :content_type, :origin_url,
+            (SELECT COALESCE(MAX(kept.position) + 1, 0)
+             FROM artist_images AS kept
+             WHERE kept.artist_id = :artist_id))
 "#
 );
 
-/// Write an artist image's row, pointing it at `file`, the coven file its
-/// write staged.
-pub fn upsert_artist_image_row(
+coven::write!(
+    KeepMainPicture(artist_id: &'p str, picture_id: &'p str),
+    r#"
+    INSERT INTO artist_main_pictures (id, picture_id) VALUES (:artist_id, :picture_id)
+    ON CONFLICT (id) DO NOTHING
+"#
+);
+
+coven::write!(
+    SetMainPicture(artist_id: &'p str, picture_id: &'p str),
+    r#"
+    INSERT INTO artist_main_pictures (id, picture_id) VALUES (:artist_id, :picture_id)
+    ON CONFLICT (id) DO UPDATE SET picture_id = excluded.picture_id
+"#
+);
+
+coven::write!(
+    DeleteArtistPicture(picture_id: &'p str),
+    "DELETE FROM artist_images WHERE id = :picture_id"
+);
+
+// The earliest kept picture of the artist `artist_id`; no row when it keeps none.
+coven::read!(
+    writer EarliestArtistPicture(artist: String) { id: String },
+    r#"
+    SELECT image.id
+    FROM artist_images AS image
+    WHERE image.artist_id = :artist
+    ORDER BY image.position, image.id
+    LIMIT 1
+"#
+);
+
+/// Keep a picture for the artist `image.artist_id`, in the coven file its
+/// write staged, with the address of the source picture it copies when it
+/// copies one. The artist's first picture is its main picture. Returns the
+/// picture's id.
+pub fn keep_artist_picture_row(
     conn: &WriteContext<'_>,
     image: &DbArtistImage,
     file: &coven::FileId,
-) -> Result<(), DbError> {
-    conn.run(&UpsertArtistImageParams {
+    origin_url: Option<&str>,
+) -> Result<String, DbError> {
+    let id = coven::IdSource::new_id(&coven::UuidIds).to_string();
+    conn.run(&InsertArtistImageParams {
+        id: &id,
         artist_id: &image.artist_id,
         file,
         content_type: image.content_type.as_str(),
+        origin_url,
     })?;
+    conn.run(&KeepMainPictureParams { artist_id: &image.artist_id, picture_id: &id })?;
+    Ok(id)
+}
+
+/// Make the kept picture `picture_id` the main picture of `artist_id`.
+pub fn set_main_picture_row(
+    conn: &WriteContext<'_>,
+    artist_id: &str,
+    picture_id: &str,
+) -> Result<(), DbError> {
+    conn.run(&SetMainPictureParams { artist_id, picture_id })?;
     Ok(())
 }
 
-coven::write!(
-    DeleteArtistImage(artist_id: &'p str),
-    "DELETE FROM artist_images WHERE id = :artist_id"
+/// Delete the kept picture `picture_id` of `artist_id`; when it was the main
+/// picture, the artist's earliest remaining picture becomes the main one. Its
+/// coven file goes with its last reference.
+pub fn delete_artist_picture_row(
+    conn: &WriteContext<'_>,
+    artist_id: &str,
+    picture_id: &str,
+) -> Result<(), DbError> {
+    let was_main = bae_store::statement_optional(
+        conn,
+        &MainPictureOfArtistParams { artist: artist_id.to_owned() },
+    )?
+    .is_some_and(|main| main.picture_id == picture_id);
+    conn.run(&DeleteArtistPictureParams { picture_id })?;
+    if was_main {
+        let next = bae_store::statement_optional(
+            conn,
+            &EarliestArtistPictureParams { artist: artist_id.to_owned() },
+        )?;
+        if let Some(next) = next {
+            conn.run(&SetMainPictureParams { artist_id, picture_id: &next.id })?;
+        }
+    }
+    Ok(())
+}
+
+/// Delete the main picture of `artist_id`, when it has one, as
+/// [`delete_artist_picture_row`] does.
+pub fn remove_main_picture_row(conn: &WriteContext<'_>, artist_id: &str) -> Result<(), DbError> {
+    let main = bae_store::statement_optional(
+        conn,
+        &MainPictureOfArtistParams { artist: artist_id.to_owned() },
+    )?;
+    if let Some(main) = main {
+        delete_artist_picture_row(conn, artist_id, &main.picture_id)?;
+    }
+    Ok(())
+}
+
+// The id of the picture that is the main picture of the artist `artist`; no
+// row when it has none.
+coven::read!(
+    writer MainPictureOfArtist(artist: String) { picture_id: String },
+    r#"
+    SELECT main.picture_id
+    FROM artist_main_pictures AS main
+    WHERE main.id = :artist
+"#
 );
-
-/// Delete an artist image's row; its coven file goes with its last
-/// reference.
-pub fn delete_artist_image_row(conn: &WriteContext<'_>, artist_id: &str) -> Result<(), DbError> {
-    conn.run(&DeleteArtistImageParams { artist_id })?;
-    Ok(())
-}
 
 /// The coven files a cover's write staged, which its row references.
 #[derive(Debug, Clone)]

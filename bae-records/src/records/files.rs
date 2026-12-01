@@ -41,8 +41,9 @@ coven::read!(
     },
     r#"
     SELECT image.content_type, image.file
-    FROM artist_images AS image
-    WHERE image.id = :artist
+    FROM artist_main_pictures AS main
+    JOIN artist_images AS image ON image.id = main.picture_id
+    WHERE main.id = :artist
 "#
 );
 
@@ -60,44 +61,16 @@ coven::read!(
 pub type ImageWriteError = WriteError<ImageWriteRefusal>;
 
 impl Records {
-    /// Replace an artist's image bytes and row atomically: the write stages
-    /// the bytes as a new coven file and points the row at it, and the file
-    /// the row named before goes with its last reference.
+    /// Keep a picture holding `bytes` for an artist, which is its main
+    /// picture when it had none.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn write_artist_image(
         &self,
         image: &DbArtistImage,
         bytes: &[u8],
-    ) -> Result<(), ImageWriteError> {
-        let image = image.clone();
-        let id = image.artist_id.clone();
-        let planned =
-            self.store.read(move |sql| image_file_on(&sql, &LibraryImageType::Artist, &id)).await?;
-        let bytes = bytes.to_vec();
-        self.store
-            .write_staged(
-                move |w| {
-                    Ok(w.put_file(
-                        crate::synced::ARTIST_IMAGES_NAMESPACE,
-                        bytes,
-                        coven::Place::Cloud,
-                    ))
-                },
-                move |sql, file| {
-                    // Refuse a replacement when another write of the image landed
-                    // since planning: the row names another file than it did.
-                    let current = image_file_on(&sql, &LibraryImageType::Artist, &image.artist_id)?;
-                    if current != planned {
-                        return Err(WriteError::Refused(ImageWriteRefusal::Superseded {
-                            image_type: LibraryImageType::Artist,
-                            subject_id: image.artist_id.clone(),
-                        }));
-                    }
-                    upsert_artist_image_row(&sql, &image, &file)?;
-                    Ok(())
-                },
-            )
-            .await
+    ) -> Result<(), super::artist_pictures::ArtistPictureError> {
+        self.keep_artist_picture(&image.artist_id, bytes.to_vec(), None).await?;
+        Ok(())
     }
 
     /// Replace a release's cover atomically: the write stages the copies (and
@@ -163,6 +136,21 @@ impl Records {
     /// `None` when the artist has none.
     pub async fn artist_picture(&self, artist_id: &str) -> Result<Option<LibraryPicture>, DbError> {
         let statement = OneArtistPictureParams { artist: artist_id.to_owned() };
+        let row =
+            self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
+        match row {
+            Some(row) => self.picture(&row.content_type, row.file).await.map(Some),
+            None => Ok(None),
+        }
+    }
+
+    /// The kept picture `picture_id`'s format and bytes' file; `None` when
+    /// the library keeps no such picture.
+    pub async fn kept_artist_picture(
+        &self,
+        picture_id: &str,
+    ) -> Result<Option<LibraryPicture>, DbError> {
+        let statement = OneKeptArtistPictureParams { picture: picture_id.to_owned() };
         let row =
             self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
         match row {
@@ -479,15 +467,29 @@ coven::fragment!(
 "#
 );
 
-// Each artist image's version, by the artist it is the image of.
+// Each artist's main picture's version, by the artist it is the picture of.
 coven::fragment!(
     ArtistImageVersion { version: Option<String> },
     r#"
-    SELECT image.id,
+    SELECT main.id,
            (SELECT stored.version
             FROM @bae_store::file_version::StoredFileVersion AS stored
             WHERE stored.file = image.file) AS version
+    FROM artist_main_pictures AS main
+    JOIN artist_images AS image ON image.id = main.picture_id
+"#
+);
+
+// The format and coven file of one kept picture; no row for a picture the
+// library doesn't keep.
+coven::read!(
+    writer OneKeptArtistPicture(picture: String) {
+        file: coven::FileId,
+    },
+    r#"
+    SELECT image.content_type, image.file
     FROM artist_images AS image
+    WHERE image.id = :picture
 "#
 );
 
@@ -515,8 +517,9 @@ coven::read!(
     writer ArtistImageFile(artist: String) { file: coven::FileId },
     r#"
     SELECT image.file
-    FROM artist_images AS image
-    WHERE image.id = :artist
+    FROM artist_main_pictures AS main
+    JOIN artist_images AS image ON image.id = main.picture_id
+    WHERE main.id = :artist
 "#
 );
 
@@ -613,6 +616,10 @@ pub fn image_file_on<Q: bae_store::WriterRead>(
         }
         LibraryImageType::Artist => {
             bae_store::statement_optional(sql, &ArtistImageFileParams { artist: id })?
+                .map(|row| row.file)
+        }
+        LibraryImageType::ArtistPicture => {
+            bae_store::statement_optional(sql, &OneKeptArtistPictureParams { picture: id })?
                 .map(|row| row.file)
         }
     })

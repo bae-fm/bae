@@ -41,6 +41,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "release_embedded_pictures",
             "release_embedded_picture_files",
             "artist_images",
+            "artist_main_pictures",
         ])
     );
     for table in &tables {
@@ -58,7 +59,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
                 | "work_parts"
                 | "covers"
                 | "release_file_previews"
-                | "artist_images"
+                | "artist_main_pictures"
         );
         assert_eq!(
             table.identity(),

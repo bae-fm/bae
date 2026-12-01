@@ -3035,7 +3035,7 @@ image file at a larger size is the viewer's, and reads the file. A preview is
 about 30 KB. No other write adds an image file to a release, so none has no preview,
 and no later pass makes one.
 
-A cover belongs to one release, a person's kept picture to one person, an avatar to one
+A cover belongs to one release, a kept picture to one artist, an avatar to one
 person. A row references its image by the id of a coven file, the record coven
 keeps of the bytes
 ([coven §17.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#172-files-and-references)):
@@ -6972,7 +6972,8 @@ All sync.
 | `artist_merges` | artist absorbed into another (§2.3); the view `merged_artist_survivors` follows each chain to the artist it shows as |
 | `labels` | record label: name, name key, MusicBrainz and Discogs ids (§2.3) |
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |
-| `artist_images` | artist's picture, keyed by the artist: the coven file it references (`file`), with an index by it, and its type |
+| `artist_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
+| `artist_main_pictures` | the one kept picture an artist's page shows, keyed by the artist. Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
 | `album_artists` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
 | `works` | MusicBrainz work |
@@ -7280,7 +7281,8 @@ transfer queues (A.9), so they never sync.
 | `release_embedded_pictures` | independent | store | | `original_file`, trailing, in `embedded_pictures`; `preview_file`, bound, in `release_previews`: bae's own; each read on first use |
 | `release_embedded_picture_files` | independent: its picture and audio file | store | | |
 | `release_file_previews` | shared key: the release file | store | | `file`, bound, in `release_previews`: bae's own; read on first use |
-| `artist_images` | shared key: the artist | store | | `file`, bound, in `artist_images`: bae's own; read on first use; shared by two merged artists |
+| `artist_images` | independent | store | | `file`, bound, in `artist_images`: bae's own; read on first use; a merge moves the absorbed artist's pictures to the survivor, their rows naming the same files |
+| `artist_main_pictures` | shared key: the artist | store | | |
 | `people` | shared key: the person's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
 | `ratings` | shared key: the person, and the album or track | store | yes | |
 | `rating_systems` | shared key: the library's one row | store | admins only | |

@@ -76,6 +76,45 @@ impl LibraryManager {
         Ok(self.records.edit_artist(artist_id, &name, picture).await?)
     }
 
+    /// Keep a picture for the artist `artist_id`: the image in `bytes`, in any
+    /// format bae reads, downscaled to the JPEG bae stores. `origin_url` is
+    /// the address of the source picture a Keep copied, `None` for a picked
+    /// file. Returns the picture's id.
+    pub async fn keep_artist_picture(
+        &self,
+        artist_id: &str,
+        bytes: Vec<u8>,
+        origin_url: Option<String>,
+    ) -> Result<String, LibraryError> {
+        // Decoding and re-encoding the image is CPU work.
+        let jpeg = self
+            .diagnostics
+            .blocking("resize an artist picture", move || {
+                bae_util::stored_image::stored_jpeg(&bytes)
+            })
+            .await?
+            .map_err(|detail| LibraryError::PictureImage { detail })?;
+        Ok(self.records.keep_artist_picture(artist_id, jpeg, origin_url).await?)
+    }
+
+    /// Make the kept picture `picture_id` the main picture of `artist_id`.
+    pub async fn set_main_artist_picture(
+        &self,
+        artist_id: &str,
+        picture_id: &str,
+    ) -> Result<(), LibraryError> {
+        Ok(self.records.set_main_artist_picture(artist_id, picture_id).await?)
+    }
+
+    /// Remove the kept picture `picture_id` of `artist_id`.
+    pub async fn remove_artist_picture(
+        &self,
+        artist_id: &str,
+        picture_id: &str,
+    ) -> Result<(), LibraryError> {
+        Ok(self.records.remove_artist_picture(artist_id, picture_id).await?)
+    }
+
     /// Merge the artists `artist_id` and `other_id`, which the person says
     /// are one, under the name `kept` names.
     pub async fn merge_artists(
@@ -97,6 +136,25 @@ impl LibraryManager {
         artists: &[DbArtist],
     ) -> Result<Vec<String>, LibraryError> {
         Ok(self.records.find_or_create_artists(artists).await?)
+    }
+}
+
+/// The class a surface words a refusal to change an artist's pictures in: the
+/// artist or the picture went away after the person opened the page.
+pub(super) fn artist_picture_refusal_category(
+    _refusal: &bae_records::ArtistPictureRefusal,
+) -> bae_diagnostics::UiErrorCategory {
+    bae_diagnostics::UiErrorCategory::ChangedMeanwhile
+}
+
+/// A change of an artist's pictures that failed in the store is the library's
+/// store failure.
+impl From<bae_records::ArtistPictureError> for LibraryError {
+    fn from(error: bae_records::ArtistPictureError) -> Self {
+        match error {
+            bae_store::WriteError::Database(error) => Self::Database(error),
+            error => Self::ArtistPicture(error),
+        }
     }
 }
 

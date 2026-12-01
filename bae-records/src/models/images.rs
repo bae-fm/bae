@@ -3,7 +3,10 @@ use super::*;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LibraryImageType {
     Cover,
+    /// An artist's main picture, by the artist's id.
     Artist,
+    /// One picture kept for an artist, by the picture's id.
+    ArtistPicture,
 }
 
 impl LibraryImageType {
@@ -11,6 +14,7 @@ impl LibraryImageType {
         match self {
             LibraryImageType::Cover => "cover",
             LibraryImageType::Artist => "artist",
+            LibraryImageType::ArtistPicture => "artist_picture",
         }
     }
 }
@@ -21,6 +25,7 @@ impl std::str::FromStr for LibraryImageType {
         match s {
             "cover" => Ok(LibraryImageType::Cover),
             "artist" => Ok(LibraryImageType::Artist),
+            "artist_picture" => Ok(LibraryImageType::ArtistPicture),
             other => Err(format!("Unknown library image type: {}", other)),
         }
     }
@@ -67,8 +72,8 @@ pub fn cover_ref_at(release_id: &str, version: String) -> ImageRef {
     ImageRef { id: release_id.to_string(), version, image_type: LibraryImageType::Cover }
 }
 
-/// The image of the artist `artist_id` at `version`, as its row read it;
-/// `None` when the artist has no image.
+/// The main picture of the artist `artist_id` at `version`, as its row read it;
+/// `None` when the artist has no main picture.
 pub fn artist_image_ref(artist_id: &str, version: Option<String>) -> Option<ImageRef> {
     version.map(|version| ImageRef {
         id: artist_id.to_string(),
@@ -77,10 +82,20 @@ pub fn artist_image_ref(artist_id: &str, version: Option<String>) -> Option<Imag
     })
 }
 
-/// An artist's image, as its row records it. The bytes are a coven
-/// app-provided file in the `artist_images` namespace, which the row keyed by
-/// the artist's id references. A coven file never changes its bytes, so
-/// replacing an image stages a new file and points the same row at it.
+/// The kept picture `picture_id` of an artist at `version`, as its row read
+/// it; `None` while its file has no version.
+pub fn artist_picture_ref(picture_id: &str, version: Option<String>) -> Option<ImageRef> {
+    version.map(|version| ImageRef {
+        id: picture_id.to_string(),
+        version,
+        image_type: LibraryImageType::ArtistPicture,
+    })
+}
+
+/// A picture kept for an artist, as its row records it. The bytes are a coven
+/// app-provided file in the `artist_images` namespace, which the row
+/// references. A coven file never changes its bytes, so a picture's file is
+/// never replaced.
 #[derive(Debug, Clone)]
 pub struct DbArtistImage {
     pub artist_id: String,

@@ -118,18 +118,40 @@ BEGIN
     INSERT INTO artist_merge_refresh (artist_id, into_artist_id) VALUES (NEW.id, NEW.into_artist_id);
 END;
 
--- One stored picture per artist; `id` is the artist's id. `file` is the
--- picture's coven file (`coven_files`), which a new picture replaces and two
--- merged artists share.
+-- The pictures kept for an artist, any number each. `id` is the picture's
+-- own id. `file` is the picture's coven file (`coven_files`). `origin_url`
+-- is the address of the source picture a Keep copied, NULL for a picture
+-- the person added from a file; a source picture is kept once its address is
+-- here.
 CREATE TABLE IF NOT EXISTS artist_images (
     id TEXT PRIMARY KEY,
+    artist_id TEXT NOT NULL,
     file TEXT NOT NULL,
     content_type TEXT NOT NULL,
-    FOREIGN KEY (id) REFERENCES artists (id) ON DELETE CASCADE
+    origin_url TEXT CHECK (origin_url IS NULL OR origin_url <> ''),
+    -- The picture's place among the artist's pictures, from 0, in the order
+    -- they were kept.
+    position INTEGER NOT NULL CHECK (position >= 0),
+    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE
 ) STRICT;
+
+-- An artist's pictures in their order.
+CREATE INDEX IF NOT EXISTS idx_artist_images_artist ON artist_images (artist_id, position, id);
 
 -- An artist image's row by its file, which coven's pending records name.
 CREATE INDEX IF NOT EXISTS idx_artist_images_file ON artist_images (file);
+
+-- The picture an artist's page shows, one of its kept pictures; `id` is the
+-- artist's id. An artist with no row has no main picture.
+CREATE TABLE IF NOT EXISTS artist_main_pictures (
+    id TEXT PRIMARY KEY,
+    picture_id TEXT NOT NULL,
+    FOREIGN KEY (id) REFERENCES artists (id) ON DELETE CASCADE,
+    FOREIGN KEY (picture_id) REFERENCES artist_images (id) ON DELETE CASCADE
+) STRICT;
+
+-- A main picture by its picture, which a removed picture's cascade finds.
+CREATE INDEX IF NOT EXISTS idx_artist_main_pictures_picture ON artist_main_pictures (picture_id);
 
 -- An album groups releases; each pressing's own facts are on its `releases`
 -- row.

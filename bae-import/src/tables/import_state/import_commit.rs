@@ -10,8 +10,8 @@ use bae_records::records::file_writes::{
     insert_release_file_row, insert_scrub_points_row,
 };
 use bae_records::records::image_writes::{
-    insert_embedded_picture_rows, insert_preview_row, stage_cover, stage_embedded_picture,
-    stage_preview, upsert_artist_image_row, upsert_cover_row,
+    insert_embedded_picture_rows, insert_preview_row, keep_artist_picture_row, stage_cover,
+    stage_embedded_picture, stage_preview, upsert_cover_row,
 };
 use bae_records::records::label_resolution::pressing_write;
 use bae_records::records::work_writes::{
@@ -664,7 +664,7 @@ impl ImportTables {
                         upsert_cover_row(tx, cover, staged)?;
                     }
                     for ((image, _), file) in artist_images.iter().zip(&artist_file_ids) {
-                        upsert_artist_image_row(tx, image, file)?;
+                        keep_artist_picture_row(tx, image, file, None)?;
                     }
 
                     Ok(release.album_id)

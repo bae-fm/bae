@@ -137,14 +137,16 @@ impl Records {
                     match picture {
                         StagedPicture::Keep => {}
                         StagedPicture::Replace(file) => {
-                            super::image_writes::upsert_artist_image_row(
+                            let picture = super::image_writes::keep_artist_picture_row(
                                 &sql,
                                 &DbArtistImage::stored_jpeg(&artist),
                                 &file,
+                                None,
                             )?;
+                            super::image_writes::set_main_picture_row(&sql, &artist, &picture)?;
                         }
                         StagedPicture::Remove => {
-                            super::image_writes::delete_artist_image_row(&sql, &artist)?;
+                            super::image_writes::remove_main_picture_row(&sql, &artist)?;
                         }
                     }
                     Ok(())

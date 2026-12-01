@@ -19,14 +19,33 @@ pub(crate) struct ArtistMerge<'a> {
     pub sort_name: Option<&'a str>,
 }
 
-// Give the artist `to` an image row that names the same coven file as the
-// artist `from`'s.
+// The pictures kept for the artist `from` become the artist `to`'s.
 coven::write!(
-    ShareArtistImage(to: &'p str, from: &'p str),
+    MoveArtistPictures(to: &'p str, from: &'p str),
     r#"
-    INSERT INTO artist_images (id, file, content_type)
-    SELECT :to, file, content_type FROM artist_images WHERE id = :from
+    WITH next(place) AS MATERIALIZED (
+        SELECT COALESCE(MAX(kept.position) + 1, 0)
+        FROM artist_images AS kept
+        WHERE kept.artist_id = :to)
+    UPDATE artist_images SET artist_id = :to, position = position + (SELECT place FROM next)
+    WHERE artist_id = :from
 "#
+);
+
+// The main picture of the artist `from` becomes the artist `to`'s when `to`
+// has none.
+coven::write!(
+    MoveMainPicture(to: &'p str, from: &'p str),
+    r#"
+    INSERT INTO artist_main_pictures (id, picture_id)
+    SELECT :to, picture_id FROM artist_main_pictures WHERE id = :from
+    ON CONFLICT (id) DO NOTHING
+"#
+);
+
+coven::write!(
+    DeleteMainPicture(artist: &'p str),
+    "DELETE FROM artist_main_pictures WHERE id = :artist"
 );
 
 coven::write!(
@@ -40,22 +59,16 @@ coven::write!(
 );
 
 /// Merge `merge.absorbed` into `merge.survivor` inside the caller's write.
-/// A survivor without an image of its own takes the absorbed artist's, its
-/// row naming the same coven file, so nothing is uploaded again; the
-/// absorbed artist's image row goes.
+/// The survivor keeps the pictures of both, their rows naming the same coven
+/// files, so nothing is uploaded again; its main picture stays, and it takes
+/// the absorbed artist's when it had none.
 pub(crate) fn merge_artist_on(
     conn: &WriteContext<'_>,
     merge: &ArtistMerge<'_>,
 ) -> Result<(), DbError> {
-    let image =
-        |artist_id: &str| super::files::image_file_on(conn, &LibraryImageType::Artist, artist_id);
-    let (surviving_image, absorbed_image) = (image(merge.survivor)?, image(merge.absorbed)?);
-    if surviving_image.is_none() && absorbed_image.is_some() {
-        conn.run(&ShareArtistImageParams { to: merge.survivor, from: merge.absorbed })?;
-    }
-    if absorbed_image.is_some() {
-        super::image_writes::delete_artist_image_row(conn, merge.absorbed)?;
-    }
+    conn.run(&MoveArtistPicturesParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&MoveMainPictureParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&DeleteMainPictureParams { artist: merge.absorbed })?;
     let changed = super::write::update_artist_external_ids_row(
         conn,
         merge.survivor,

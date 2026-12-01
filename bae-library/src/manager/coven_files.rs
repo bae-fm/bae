@@ -126,7 +126,7 @@ impl LibraryManager {
                 let copy = pixels.map_or(CoverCopy::Large, CoverCopy::covering);
                 self.read_cover_copy(&image.id, copy).await
             }
-            LibraryImageType::Artist => {
+            LibraryImageType::Artist | LibraryImageType::ArtistPicture => {
                 let artist = self.read_library_image(&image.id, &image.image_type).await?;
                 Ok(artist.map(|image| image.bytes))
             }
@@ -171,6 +171,9 @@ impl LibraryManager {
             ),
             LibraryImageType::Artist => {
                 (self.records.artist_picture(id).await?, format!("image {id}"))
+            }
+            LibraryImageType::ArtistPicture => {
+                (self.records.kept_artist_picture(id).await?, format!("picture {id}"))
             }
         };
         let Some(picture) = picture else {
