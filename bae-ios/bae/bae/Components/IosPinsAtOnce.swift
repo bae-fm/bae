@@ -21,7 +21,6 @@ struct IosPinsAtOnce: View {
             Text("Pins at once")
                 .themeText(.body)
                 .foregroundStyle(Theme.textPrimary)
-                .accessibilityHidden(true)
             IosSegmentedControl(
                 Text("Pins at once"),
                 options: Array(1...limit),
