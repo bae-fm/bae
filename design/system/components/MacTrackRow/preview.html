@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Queue, playlists and history" height=1100 -->
+<!-- @dsCard section="macOS" group="Queue, playlists and history" height=1000 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacTrackRow</title></head>
@@ -28,8 +28,6 @@
     W('None system', row({ rating: 4, ratingSystem: 'none' })),
     W('In a list', row({}, listed)),
     W('In a list, current', row({ current: true, playing: true }, listed)),
-    W('In a list, hover', row({ hover: true }, listed)),
-    W('In a list, picked', row({ picked: true }, listed)),
     W('Remove on hover', row({ hover: true, remove: 'Remove from queue' }, listed)),
     W('Playlist number', margin(32, row({ number: '4' }, listed))),
     W('History', margin(68, row({ time: '9:41 PM', who: 'Ana' }, listed))),
