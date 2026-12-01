@@ -80,32 +80,44 @@ struct IosCastRow: View {
                 .themeText(.detail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if waiting != nil {
-                IosSpinner()
-            }
         }
         .padding(.vertical, ThemeSpace.fieldInset)
         .padding(.leading, ThemeSpace.edge)
+        .padding(.trailing, hasEnd(active: isActive) || waiting != nil ? 0 : ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
         .contentShape(.rect)
-        // A tap on a receiver not playing plays on it; the row's end stays
-        // its own control beside it.
+        // A tap on a receiver not playing plays on it; the spinner and the
+        // row's end stay elements of their own beside it.
         HStack(spacing: ThemeSpace.group) {
             if isActive {
+                // One container, so that its texts are read before the end.
                 label
+                    .accessibilityElement(children: .contain)
+                    .accessibilitySortPriority(1)
             }
             else {
                 Button(action: onPlay) { label }
                     .buttonStyle(.plain)
             }
+            if waiting != nil {
+                IosSpinner()
+            }
             trailing(name: name, active: isActive)
         }
-        .padding(.trailing, ThemeSpace.edge)
+        .padding(.trailing, hasEnd(active: isActive) || waiting != nil ? ThemeSpace.edge : 0)
         .containerValue(
             \.iosListTextStart,
             ThemeSpace.edge + ThemeSize.lead + ThemeSpace.group
         )
         .accessibilityElement(children: .contain)
+    }
+
+    /// Whether the row ends in a control of its own.
+    private func hasEnd(active isActive: Bool) -> Bool {
+        switch end {
+        case .picker: isActive
+        case .menu: true
+        }
     }
 
     @ViewBuilder
