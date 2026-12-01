@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Import" height=330 -->
+<!-- @dsCard section="macOS" group="Import" height=380 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacAlbumArtistField</title></head>
@@ -13,6 +13,7 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('Library artist', h(B.MacAlbumArtistField, { artist: 'Mara Quill' })),
     N('New artist', h(B.MacAlbumArtistField, { artist: 'Mara Quill', chip: 'New' })),
+    N('New artists', h(B.MacAlbumArtistField, { artist: 'Mara Quill & Juno Vale', chip: '1 new' })),
     N('No artist', h(B.MacAlbumArtistField, null)),
     N('Secondary', h(B.MacAlbumArtistField, { artist: 'Mara Quill', secondary: true })),
     W('Column', box(240, h(B.MacAlbumArtistField, { artist: 'Mara Quill', column: true }))),

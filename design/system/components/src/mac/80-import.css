@@ -148,6 +148,13 @@
 .bae-m-iartist.bae-muted { color: var(--text-secondary); }
 .bae-m-iartist:hover, .bae-m-iartist:focus-visible { background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); }
 .bae-m-iartist-column { align-self: stretch; width: calc(100% + 6px); }
+.bae-m-iartist-on { background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); }
+.bae-m-iartist-open { position: relative; align-self: flex-start; display: flex; min-width: 0; max-width: calc(100% + 6px); margin-left: calc(-1 * var(--space-compact)); }
+.bae-m-iartist-open-column { align-self: stretch; width: calc(100% + 6px); }
+.bae-m-iartist-open > .bae-m-iartist { margin: 0; max-width: none; width: 100%; }
+.bae-m-picklist { display: flex; flex-direction: column; padding: var(--space-related); max-height: 462px; overflow: hidden; }
+.bae-m-picklist-field { padding: 0 var(--space-related); }
+.bae-m-picklist-add { align-self: flex-start; padding: var(--space-related) var(--space-related) 0; }
 .bae-m-idraft-audio { font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); }
 .bae-m-idraft-details { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-compact) calc(var(--space-related) + var(--space-line)); min-height: 22px; }
 .bae-m-idraft-detail { display: inline-flex; align-items: center; gap: var(--space-inline); }

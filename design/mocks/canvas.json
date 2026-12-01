@@ -3698,6 +3698,38 @@
    "x": 10036,
    "y": 3056
   },
+  "mac.album.edit.artist.dc.html": {
+   "h": 1100,
+   "page": "home",
+   "title": "MacOS: Edit\u2026: its album artist field, open",
+   "w": 1200,
+   "x": 16796,
+   "y": 26560
+  },
+  "mac.album.edit.artist-search.dc.html": {
+   "h": 1100,
+   "page": "home",
+   "title": "MacOS: Edit\u2026: searching for an artist",
+   "w": 1200,
+   "x": 18092,
+   "y": 26560
+  },
+  "mac.album.edit.artist-new.dc.html": {
+   "h": 1100,
+   "page": "home",
+   "title": "MacOS: Edit\u2026: a typed new artist",
+   "w": 1200,
+   "x": 19388,
+   "y": 26560
+  },
+  "mac.album.edit.artist-suggested.dc.html": {
+   "h": 1100,
+   "page": "home",
+   "title": "MacOS: Edit\u2026: people suggested for a new artist",
+   "w": 1200,
+   "x": 20684,
+   "y": 26560
+  },
   "mac.album.edit.album-picker.dc.html": {
    "h": 1100,
    "page": "home",
@@ -8238,6 +8270,14 @@
    "y": 5640,
    "text": "What the code needs for this board:\n- The band's chips draw in the looks off, on and found, with no catalog capsules or counts (decision #2561). Today MacIdentifierChip (bae-macos/bae/bae/Views/Import/Search/MacIdentifierChip.swift:9) draws filled, outlined and struck, and ProviderCapsule (MacIdentifierChip.swift:200) draws each catalog's count.\n- The title search is one chip that reads Artist, its field, Title, its field. Today TitleSearchChip (bae-macos/bae/bae/Views/Import/Search/MacIdentifierBand.swift:331) draws Title search and the words as a button.\n- The pressings are one table on one grid, with a dotted column for each identifier kind the band found (decision #2562). Today ReleaseGroupListView (bae-macos/bae/bae/Views/Import/Search/ReleaseGroupListView.swift:6) draws each album's MacReleaseCard, with its label and catalog links (MacReleaseCard.swift:7), over MacPressingRows that show the edition and copy lines and the agreement badges (MacPressingRow.swift:180).\n- A fact the records state differently shows every record's value in its own column, and the notes follow the details in italics. Today MacPressingRow puts them in the edition and copy lines, with a Notes badge (MacPressingRow.swift:194)."
   },
+  "code-artist-picker": {
+   "page": "home",
+   "size": 24,
+   "text": "What the code needs for the four artist field boards (open, searching, a typed new name, Suggested):\n- The closed field shows New or a count of new people in the accent, and no other chip. Today ArtistAssignmentsSummary.identityBadge (bae-macos/bae/bae/Views/Components/MetadataForm/ReleaseMetadataHeader.swift:199) also gives the in-library and to-choose counts, and MacAlbumArtistField draws the badge in the badge's own tone (MacAlbumArtistField.swift:107).\n- The open field is the people picker: the credits as library rows ending in a remove button, Suggested people, a Search field, found people and an Add row. Today ArtistAssignmentsEditor (MacAlbumArtistField.swift:127) lists the credits with their states, a search field and found artists with their other names, each in a 320 pt popover (MacAlbumArtistField.swift:66).\n- A found or suggested row picks its person, and the dropdown never opens a person's page. Today the editor's View in library button closes the popover and opens the artist's page (MacAlbumArtistField.swift:61, ReleaseMetadataHeader.swift:264).\n- The dropdown hangs from the middle of the bottom of the field. Today the popover opens with its arrow on the field's bottom edge (MacAlbumArtistField.swift:55).",
+   "w": 1200,
+   "x": 16796,
+   "y": 27760
+  },
   "code-identify": {
    "page": "import",
    "size": 24,
@@ -9340,6 +9380,10 @@
   "mac.album.edit.reading-file.dc.html",
   "mac.album.edit.drop-tracks.dc.html",
   "mac.album.edit.country.dc.html",
+  "mac.album.edit.artist.dc.html",
+  "mac.album.edit.artist-search.dc.html",
+  "mac.album.edit.artist-new.dc.html",
+  "mac.album.edit.artist-suggested.dc.html",
   "mac.import.identify.records-differ.dc.html",
   "mac.import.list.folder-not-watched.dc.html",
   "mac.import.folder.audio-left-out.dc.html",

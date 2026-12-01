@@ -21,7 +21,7 @@
     MacStorageBand: MacStorageBand, MacWelcomeActions: MacWelcomeActions, MacWelcomeLibraries: MacWelcomeLibraries, MacWelcomeHome: MacWelcomeHome, MacRestoreCode: MacRestoreCode, MacCloudHome: MacCloudHome,
     MacS3KeyFields: MacS3KeyFields, MacS3Form: MacS3Form, MacFolderPicker: MacFolderPicker, MacInviteFields: MacInviteFields, MacSyncStatus: MacSyncStatus, MacSavePanelFormat: MacSavePanelFormat,
     MacSearchField: MacSearchField, MacProgressRing: MacProgressRing, MacImportTabs: MacImportTabs, MacImportFilterRow: MacImportFilterRow, MacImportWindow: MacImportWindow, MacInlineField: MacInlineField,
-    MacFormHeading: MacFormHeading, MacIdentifyBar: MacIdentifyBar, MacAlbumArtistField: MacAlbumArtistField, MacAlbumPicker: MacAlbumPicker, MacReleaseIdentity: MacReleaseIdentity, MacReleaseFields: MacReleaseFields,
+    MacFormHeading: MacFormHeading, MacIdentifyBar: MacIdentifyBar, MacAlbumArtistField: MacAlbumArtistField, MacPickList: MacPickList, MacPeoplePicker: MacPeoplePicker, MacAlbumPicker: MacAlbumPicker, MacReleaseIdentity: MacReleaseIdentity, MacReleaseFields: MacReleaseFields,
     MacReleaseFileRow: MacReleaseFileRow, MacIdentifierChip: MacIdentifierChip, MacSourcedValue: MacSourcedValue, MacBulkActionRow: MacBulkActionRow, MacImportReleaseSummary: MacImportReleaseSummary, MacAnswerAction: MacAnswerAction,
     MacSearchSourceLine: MacSearchSourceLine, MacImportEmptyState: MacImportEmptyState, MacTransport: MacTransport, MacVolumeSlider: MacVolumeSlider, MacSectionTabs: MacSectionTabs, MacActivityButton: MacActivityButton,
     MacAvatarButton: MacAvatarButton, MacTitleBar: MacTitleBar, MacTrackLead: MacTrackLead, MacReleasePicker: MacReleasePicker, MacAlbumHeader: MacAlbumHeader, MacHelpTag: MacHelpTag,

@@ -67,6 +67,8 @@
 .bae-m-popover-body { position: relative; max-height: 462px; overflow: hidden; }
 .bae-m-popover-arrow { position: absolute; top: -7px; right: 40px; width: 14px; height: 14px; background: var(--elevated); transform: rotate(45deg); }
 .bae-m-popover-arrow-below { top: auto; bottom: -7px; }
+.bae-m-popover-center { top: calc(100% + var(--space-related)); left: 50%; transform: translateX(-50%); }
+.bae-m-popover-center .bae-m-popover-arrow { right: auto; left: calc(50% - 7px); }
 .bae-m-actlist { display: flex; flex-direction: column; }
 .bae-m-actrow { padding: 0 var(--space-group); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 .bae-m-actline { padding: calc(var(--space-related) + var(--space-line)) 0; }

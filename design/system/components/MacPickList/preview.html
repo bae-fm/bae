@@ -1,0 +1,18 @@
+<!-- @dsCard section="macOS" group="Import" height=1600 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MacPickList</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function anchor(height, c) { return h('div', { style: { position: 'relative', height: height, display: 'flex', justifyContent: 'center' } }, h('span', { style: { position: 'relative', width: 140, height: 22 } }, c)); }
+  var row = function (t, o) { return h(B.MacLibraryRow, Object.assign({ key: t, title: t }, o)); };
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Picked and search', anchor(330, h(B.MacPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing' }))),
+    W('Suggested', anchor(480, h(B.MacPickList, { picked: [row('Juno Vale', { remove: true, chip: 'New', missing: true })], suggested: [row('Juno Vale', { chevron: true }), row('Juno Vale', { chevron: true, missing: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing' }))),
+    W('Searching', anchor(560, h(B.MacPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing', query: 'Mara', found: [row('Mara Quill', { chevron: true }), row('Mara Quill Quartet', { chevron: true })], add: 'Add \u201cMara\u201d as a new one' })))));
+</script>
+</body>
+</html>

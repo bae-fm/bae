@@ -606,11 +606,26 @@ renames or removes each in one write with every credit linking it: renamed,
 they print the new name; removed, the artist's own. The page shows the names
 under the person's name ("Also credited as") but does not edit them. Adding or
 renaming a name of an artist deleted or merged away meanwhile is refused. The
-artist field of an editor lists each found artist and their other names.
-Picking a name prints the artist by that name. While the field is open, its list shows
-each artist as it is now, so an artist added, renamed or given another name
-meanwhile shows as it is. Typing a name, or picking an artist for a tag credit that spelled it
-differently, prints the artist's own name.
+artist field of an editor opens a dropdown that hangs from the middle of the
+bottom of the field. Top to bottom it shows the field's credits as person
+rows, each ending in ✕, which removes the credit; a credit that adds a new
+person carries a *New* chip after its name. For a *New* credit whose name
+library people share, a *Suggested* label follows, over those people. A
+*Search* label follows, over the search field (placeholder "Find a person, or
+type a new name"). While the person searches, the library people it finds
+come next, and last comes an *Add “…” as a new person* row for the typed
+name. The dropdown has no heading for the field's kind. Every person is a
+library row: the person's picture, their name and a second line that says
+"Also credited as …" only when the search matched one of the person's other
+names, and is empty otherwise. A found or suggested person ends in ›, and a
+click anywhere on the row picks the person, prints their own name and closes
+the dropdown. Other names are not offered for picking: they only explain why a
+search found a person. The dropdown never opens a person's page. A credit that
+adds a person shows *New*, and the library people whose name matches a *New*
+credit's name show under *Suggested*; picking one credits that person instead. While the field is open,
+its list shows each artist as it is now, so an artist added, renamed or given
+another name meanwhile shows as it is. Picking an artist for a tag credit that
+spelled it differently prints the artist's own name.
 
 **A person's page.** One page shows an artist, a composer or any other
 credited person, whatever they did. Its header shows the person's main picture
@@ -748,12 +763,11 @@ A credit that matches an artist fills in that artist's missing ids and sort
 name.
 
 For each credit of a draft, the import pane and release editor show what
-these rules decide, whether that means an artist in the library, a new artist
-or several possible artists. Each artist field shows one status at most for
-all its credits. The status says *New* when every artist is new. Otherwise
-it gives the number of new artists, the number of possible library artists
-for a single credit, or the number of credits that still need a choice.
-The field shows no status when all its artists are in the library. A picked
+these rules decide. A closed artist field names its artists as one line and
+shows one status at most for all its credits, in the accent: *New* when
+the field's one credit adds a person, or the number of credits that add one
+(*1 new*) when it has several. The
+field shows no status when all its artists are in the library. A picked
 artist counts as in the library. The status reflects what importing or
 saving the draft would name.
 bae stores the answer of these rules for each credit of a candidate's

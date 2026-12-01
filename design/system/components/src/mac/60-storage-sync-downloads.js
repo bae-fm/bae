@@ -220,10 +220,10 @@
     return NoticeBox(tone, false, glyph ? h(MacItem, { lead: glyph }, body) : body, { platform: 'bae-m-notice-box', quiet: props.quiet, centered: false });
   }
 
-  // A popover hanging off the control that opened it. Placed with `top`, it hangs below the control, its arrow on its upper edge pointing up; placed with `bottom`, it opens above, its arrow on its lower edge pointing down. `arrow`: the arrow's middle from the right edge (40). `flush`: no padding, for content that pads itself.
+  // A popover hanging off the control that opened it. Placed with `top`, it hangs below the control, its arrow on its upper edge pointing up; placed with `bottom`, it opens above, its arrow on its lower edge pointing down. `arrow`: the arrow's middle from the right edge (40). `flush`: no padding, for content that pads itself. `center`: it hangs from the middle of the bottom of the control's box (an element the control's own box positions it in), 8pt under it, its arrow in the middle of its upper edge.
   function MacPopover(props) {
     var above = props.bottom != null;
-    return h('div', { className: cx('bae-m-popover', props.flush && 'bae-m-popover-flush'), style: { width: Number(props.width || 360), top: props.top != null ? Number(props.top) : null, bottom: above ? Number(props.bottom) : null, right: props.right != null ? Number(props.right) : null } },
+    return h('div', { className: cx('bae-m-popover', props.flush && 'bae-m-popover-flush', props.center && 'bae-m-popover-center'), style: { width: Number(props.width || 360), top: props.top != null ? Number(props.top) : null, bottom: above ? Number(props.bottom) : null, right: props.right != null ? Number(props.right) : null } },
       h('span', { className: cx('bae-m-popover-arrow', above && 'bae-m-popover-arrow-below'), style: props.arrow != null ? { right: Number(props.arrow) - 7 } : null }), h('div', { className: 'bae-m-popover-body' }, props.children));
   }
   // A transfer in the Activity panel: what it does (`label`), how far it has got (`count`: done of total, or what holds the queue), then a bar filled to `progress` (none: a moving bar, as syncing draws, which counts nothing). `pausable` ends the line in Pause, or Resume while `paused`; pinning and moving to This Mac are one queue, so both lines' buttons act on it together.

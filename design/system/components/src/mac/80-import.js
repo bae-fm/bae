@@ -143,12 +143,42 @@
       props.reading ? h('span', { key: 'r', className: 'bae-m-idraft-reading bae-muted' }, h(MacSpinner, { size: 14, label: props.reading })) : null,
       save ? [props.changed ? h(MacButton, { key: 'c', off: !!props.reading }, 'Cancel') : null, h(MacButton, { key: 's', kind: 'primary', off: !!props.reading }, 'Save')] : props.blank ? null : h(MacButton, { kind: 'primary', off: !!props.reading }, props.retry ? 'Retry import' : 'Import')));
   }
-  // An artist field, a button that opens the artist picker, drawn as its value until the pointer is over it, like MacInlineField: the artists (`artist`) and their chip (`chip`), New for an artist the import adds or a count, and none when every artist is in the library; `placeholder` in the tertiary colour while it names none (Album artist unless given). `inherited`: a track that takes the album's artists shows Album artist in the tertiary colour. `secondary` draws the artists in secondary text, as the album identity does; `column` fills its column, as a track row's does.
+  // A dropdown for picking several things and adding new ones, as the artist field's picker does for people: the picked rows (`picked`, each a row that ends in ✕), then a label (`suggestedLabel`, Suggested) over rows the person may pick instead (`suggested`), then the label `searchLabel` (Search) over the search field (`placeholder`, `query`), then what the search found (`found`, rows that pick) and last the Add row (`add`: the words of the new thing, as typed). Rows are `MacLibraryRow`s; the dropdown hangs from the middle of the bottom of what opens it (`MacPopover`'s `center`). The labels and the Add row start where the rows' pictures start.
+  function MacPickList(props) {
+    var label = function (t) { return h(MacSearchSection, { key: t, title: t }); };
+    var rows = function (nodes) { return kids(nodes); };
+    return h(MacPopover, { center: true, flush: true, width: 360 },
+      h('div', { className: 'bae-m-picklist' },
+        rows(props.picked),
+        props.suggested && rows(props.suggested).length ? [label(props.suggestedLabel || 'Suggested'), rows(props.suggested)] : null,
+        label(props.searchLabel || 'Search'),
+        h('div', { className: 'bae-m-picklist-field' }, h(MacTextField, { placeholder: props.placeholder, value: props.query, label: props.fieldLabel || 'Search', labelHidden: true })),
+        rows(props.found),
+        props.add ? h('button', { type: 'button', className: 'bae-plainbtn bae-accent bae-m-idraft-add bae-m-picklist-add' }, h(Glyph, { set: 'mac', name: 'add', size: 'small' }), props.add) : null));
+  }
+  // The artist picker's people: `credits` are the field's credits, each a person row ending in ✕, with the chip a credit that adds a person carries (`Juno Vale:New`; that person has no picture yet); `suggested` are library people who share a New credit's name; `query` is what the person typed; `found` are the library people it finds, each with the other name it matched (`Mara Quill:Mara Quil`, shown as Also credited as). A name ending in ! has no picture. Found and suggested rows end in › and pick the person; the dropdown never opens a person's page. The Add row names the typed words.
+  function MacPeoplePicker(props) {
+    var person = function (item, key, mode) {
+      var bare = /!$/.test(item.split(':')[0]), parts = item.replace('!', '').split(':'), name = parts[0], more = parts.slice(1).join(':');
+      var credit = mode === 'credit';
+      return h(MacLibraryRow, { key: key, title: name, chip: credit ? more || null : null, subtitle: !credit && more ? 'Also credited as ' + more : null, missing: bare || (credit && !!more), chevron: !credit, remove: credit });
+    };
+    var group = function (str, mode) { return list(str).map(function (t, i) { return person(t, mode + i, mode); }); };
+    return h(MacPickList, { picked: group(props.credits, 'credit'), suggested: group(props.suggested, 'suggested'), placeholder: 'Find a person, or type a new name', query: props.query, fieldLabel: 'Person', found: group(props.found, 'found'), add: props.query ? 'Add \u201c' + props.query + '\u201d as a new person' : null });
+  }
+  // An artist field, a button that opens the artist picker, drawn as its value until the pointer is over it, like MacInlineField: the artists (`artist`) and their chip (`chip`), New for an artist the import adds, or a count of them (1 new), in the accent, and none when every artist is in the library; `placeholder` in the tertiary colour while it names none (Album artist unless given). `inherited`: a track that takes the album's artists shows Album artist in the tertiary colour. `secondary` draws the artists in secondary text, as the album identity does; `column` fills its column, as a track row's does.
+  // `picker`: the field open, with its `MacPeoplePicker` hanging from the middle of the field's bottom: the people's props as a JSON object ({"credits": "Mara Quill,Juno Vale:New", "suggested": …, "query": …, "found": …}). The field then names the credits, and its chip counts the ones that carry New.
   function MacAlbumArtistField(props) {
-    var none = props.inherited || !props.artist;
-    return h('button', { type: 'button', className: cx('bae-plainbtn', 'bae-m-iartist', props.column && 'bae-m-iartist-column', props.secondary && 'bae-muted') },
+    var picker = typeof props.picker === 'string' ? JSON.parse(props.picker) : props.picker;
+    var credits = picker ? list(picker.credits).map(function (c) { return c.split(':'); }) : null;
+    var artist = credits ? credits.map(function (c) { return c[0]; }).join(' & ') : props.artist;
+    var added = credits ? credits.filter(function (c) { return c[1] === 'New'; }).length : 0;
+    var chip = credits ? (added === 0 ? null : credits.length === 1 ? 'New' : added + ' new') : props.chip;
+    var none = props.inherited || !artist;
+    var field = h('button', { type: 'button', className: cx('bae-plainbtn', 'bae-m-iartist', picker && 'bae-m-iartist-on', props.column && 'bae-m-iartist-column', props.secondary && 'bae-muted') },
       none ? h('span', { className: 'bae-m-tertiary' }, props.inherited ? 'Album artist' : props.placeholder || 'Album artist')
-        : [h('span', { key: 'a', className: 'bae-ellipsis' }, props.artist), props.chip ? h(StatusChip, { key: 'c', tone: props.chip === 'New' ? 'accent' : 'neutral' }, props.chip) : null]);
+        : [h('span', { key: 'a', className: 'bae-ellipsis' }, artist), chip ? h(StatusChip, { key: 'c', tone: 'accent' }, chip) : null]);
+    return picker ? h('span', { className: cx('bae-m-iartist-open', props.column && 'bae-m-iartist-open-column') }, field, h(MacPeoplePicker, picker)) : field;
   }
   // The album the release files under (spec §3.7 step 6, §3.8): Album, then the pop-up showing the album as it stands (`album`): New album, the library album its records name, or one picked. `open` draws its menu: the album as it stands, New album when that album is the library's (`inLibrary`), Use the release’s album when the person picked another (`picked`), a line, then Choose another album…, which searches the library's albums.
   // `off`: the pop-up turned off, while a save reads a file and a pick would cancel it.
@@ -162,7 +192,7 @@
       props.cover ? h('button', { type: 'button', className: 'bae-plainbtn bae-m-idraft-cover', 'aria-label': 'Change cover', disabled: !!props.coverOff }, h(Artwork, { title: props.cover, size: 132, radius: 'radius-artwork' })) : h(Artwork, { size: 132, radius: 'radius-artwork', missing: true }),
       h('div', { className: 'bae-m-idraft-id' },
         h(MacInlineField, { label: 'Album title', value: props.title, placeholder: 'Album title', large: true, fit: true }),
-        h(MacAlbumArtistField, { artist: props.artist, chip: props.artistChip, secondary: true }),
+        h(MacAlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, secondary: true }),
         h(MacInlineField, { label: 'Album year', value: props.year, placeholder: 'Album year', quiet: true, fit: true }),
         kids(props.children)));
   }
@@ -217,7 +247,7 @@
   // The release's identity and its fields, as both cards draw them under their lead: the cover and identity with the audio line and the album picker, then the Release grid.
   function releaseHeader(props) {
     return [
-      h(MacReleaseIdentity, { key: 'id', cover: props.cover, coverOff: !!props.reading, title: props.title, artist: props.artist, artistChip: props.artistChip, year: props.year },
+      h(MacReleaseIdentity, { key: 'id', cover: props.cover, coverOff: !!props.reading, title: props.title, artist: props.artist, artistChip: props.artistChip, artistPicker: props.artistPicker, year: props.year },
         audioLine(props.audio),
         props.album ? h(MacAlbumPicker, { key: 'album', album: props.album, inLibrary: props.albumInLibrary, picked: props.albumPicked, open: props.albumOpen, off: !!props.reading }) : null),
       h(MacReleaseFields, { key: 'fields', year: props.pressingYear, media: props.media, labels: props.labels, country: props.country, countryOpen: props.countryOpen, barcodes: props.barcodes, status: props.status, packaging: props.packaging, details: props.details, off: !!props.reading })];
@@ -290,7 +320,7 @@
       h('span', { className: 'bae-m-isrc' }, props.added ? h('span', { className: 'bae-m-isrc-noplay', 'aria-hidden': true }) : h(Glyph, { set: 'mac', name: props.playing ? 'stop' : 'play', size: 'chip', weight: 'bold', frame: [10, 16], className: props.playing ? 'bae-accent' : 'bae-muted', button: props.playing ? 'Stop' : 'Play' }), props.start != null ? h('span', { className: 'bae-num bae-muted' }, props.start) : h('span', { className: 'bae-mono bae-ellipsis' }, props.file)),
       h('span', { className: 'bae-num' }, props.position),
       h('span', { className: 'bae-m-itable-cell' }, h(MacInlineField, { label: 'Title', value: props.title, placeholder: 'Untitled' })),
-      h('span', { className: 'bae-m-itable-cell' }, h(MacAlbumArtistField, { artist: props.artist, chip: props.artistChip, inherited: props.inherited, placeholder: 'Artist', column: true })),
+      h('span', { className: 'bae-m-itable-cell' }, h(MacAlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, placeholder: 'Artist', column: true })),
       h('span', { className: 'bae-num', style: { justifySelf: 'end', textAlign: 'right' } }, props.length, props.listed ? h('span', { className: 'bae-warning', title: 'Listed length' }, ' ' + props.listed) : null));
   }
   // A CUE sheet's caption: the pop-up of which side or disc the sheet is on (Side A on a record or cassette, Disc 1 elsewhere), CUE, the sheet's name (a button that opens it in the viewer), → and the pop-up of the audio its FILE line is bound to.

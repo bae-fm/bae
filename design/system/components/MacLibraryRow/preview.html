@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Library" height=800 -->
+<!-- @dsCard section="macOS" group="Library" height=1000 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacLibraryRow</title></head>
@@ -20,6 +20,9 @@
     W('No picture', h(B.MacLibraryRow, { title: 'Elin Sand', subtitle: 'Second violin', missing: true })),
     W('On a page: no picture', h(B.MacLibraryRow, { title: 'Elin Sand', subtitle: 'Second violin', missing: true, bleed: true, top: 1 })),
     W('Credit', h(B.MacLibraryRow, { title: 'Paper Lanterns', subtitle: 'Arranger', credit: true })),
+    W('Chip after the name', h(B.MacLibraryRow, { title: 'Juno Vale', chip: 'New', missing: true })),
+    W('Ending in a chevron', h(B.MacLibraryRow, { title: 'Mara Quill', subtitle: 'Also credited as Mara Quil', chevron: true })),
+    W('Ending in a remove button', h(B.MacLibraryRow, { title: 'Mara Quill', remove: true })),
     W('Dropping', h(B.MacLibraryRow, { title: 'Low Tide Hours', subtitle: 'Mara Quill (1992)', dropping: true }))));
 </script>
 </body>

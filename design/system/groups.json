@@ -611,6 +611,8 @@
             "components": [
               "MacReleaseIdentity",
               "MacAlbumArtistField",
+              "MacPeoplePicker",
+              "MacPickList",
               "MacAlbumPicker",
               "MacInlineField",
               "MacFormHeading"
