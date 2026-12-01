@@ -46,6 +46,7 @@ struct AlbumGridListChange {
 /// card the grid keeps on top, or else of the open album's card, or else of
 /// the drawn list's first row on screen.
 struct AlbumGridOpening: Equatable {
+    // periphery:ignore - part of what makes two openings equal: compared, never read.
     let epoch: LoadEpoch
     let position: Int
 }
