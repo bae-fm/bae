@@ -221,7 +221,7 @@ extension LibraryArtworkBrowserTests {
         return BridgeReleasePicture(
             key: .remote(url: url),
             image: cover.coverChoice.image,
-            name: .catalog(label: cover.label),
+            name: .catalog(sourceName: "Discogs", label: cover.label),
             selection: cover.coverChoice.selection,
             isCover: false
         )
