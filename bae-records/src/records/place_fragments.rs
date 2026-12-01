@@ -175,3 +175,27 @@ coven::fragment!(
         mediums: (SELECT * FROM mediums)) AS choice
 "#
 );
+
+// The places of the tracks `covered` names, as a JSON array in playing order:
+// each with its side's kind and ordinal and its number, which
+// [`super::release_tracks::track_position_of`] reads, and its rank among all
+// the tracks `placed` holds, so tracks that follow one another have ranks that
+// do.
+coven::fragment!(
+    CoveredPlaces
+    with placed(
+        id TEXT, position INTEGER, number INTEGER, side_kind TEXT, side_ordinal INTEGER
+    ), covered(id TEXT)
+    { places: String },
+    r#"
+    WITH ranked AS (
+        SELECT placed.*, ROW_NUMBER() OVER (ORDER BY placed.position) AS rank
+        FROM placed)
+    SELECT COALESCE(json_group_array(json_object(
+               'kind', ranked.side_kind, 'ordinal', ranked.side_ordinal,
+               'number', ranked.number, 'rank', ranked.rank) ORDER BY ranked.position), '[]')
+           AS places
+    FROM ranked
+    WHERE ranked.id IN (SELECT id FROM covered)
+"#
+);

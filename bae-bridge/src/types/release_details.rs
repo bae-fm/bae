@@ -127,11 +127,11 @@ impl BridgeReleaseDetails {
         let core::ReleaseDetails { release, credits, works } = details;
         let core::CreditSections { musicians, production, other } = credits;
         let media: Vec<super::BridgeMediaCount> =
-            release.summary.media.into_iter().map(super::BridgeMediaCount::from_core).collect();
+            release.facts.media.iter().cloned().map(super::BridgeMediaCount::from_core).collect();
         let facts = super::BridgePressingFacts::from_core(release.facts);
         Self {
-            id: release.summary.id,
-            album_id: release.summary.album_id,
+            id: release.id,
+            album_id: release.album_id,
             distinct_year: release.distinct_year,
             labels: bae_types::pressing::label_lines(&release.labels)
                 .into_iter()

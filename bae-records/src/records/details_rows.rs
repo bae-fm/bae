@@ -36,7 +36,15 @@ pub struct DbTrackRun {
     pub count: u32,
 }
 
-/// One row of a release's Details credits.
+/// A track of a release by where it plays.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DbPlacedTrack {
+    pub position: TrackPosition,
+    /// Its number among all the release's tracks in playing order.
+    pub rank: u32,
+}
+
+/// One row of a release's credits.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DbDetailsCredit {
     pub role: CreditedAs,
@@ -44,7 +52,14 @@ pub struct DbDetailsCredit {
     pub people: Vec<DbPerson>,
     /// The tracks the row covers, in playing order; empty for a row covering
     /// every track.
-    pub tracks: Vec<DbTrackRun>,
+    pub tracks: Vec<DbPlacedTrack>,
+}
+
+impl DbDetailsCredit {
+    /// The tracks the row covers as runs of consecutive tracks.
+    pub fn runs(&self) -> Vec<DbTrackRun> {
+        runs_of(&self.tracks)
+    }
 }
 
 /// One row of a release's Details works.
@@ -132,26 +147,44 @@ fn persons_of(document: &str, people: Vec<PersonJson>) -> Result<Vec<DbPerson>, 
         .collect()
 }
 
+fn places_of(document: &str, places: Vec<PlaceJson>) -> Result<Vec<DbPlacedTrack>, DbError> {
+    places
+        .into_iter()
+        .map(|place| {
+            Ok(DbPlacedTrack {
+                position: super::release_tracks::track_position_of(
+                    &place.kind,
+                    place.ordinal,
+                    place.number,
+                )
+                .map_err(|reason| DbError::unreadable(document, reason))?,
+                rank: place.rank,
+            })
+        })
+        .collect()
+}
+
 /// The runs of consecutive ranks among `places`, which are in playing order.
-fn runs_of(document: &str, places: Vec<PlaceJson>) -> Result<Vec<DbTrackRun>, DbError> {
+fn runs_of(places: &[DbPlacedTrack]) -> Vec<DbTrackRun> {
     let mut runs: Vec<(DbTrackRun, u32)> = Vec::new();
     for place in places {
-        let position =
-            super::release_tracks::track_position_of(&place.kind, place.ordinal, place.number)
-                .map_err(|reason| DbError::unreadable(document, reason))?;
         match runs.last_mut() {
             Some((run, rank)) if *rank + 1 == place.rank => {
-                run.last = position;
+                run.last = place.position.clone();
                 run.count += 1;
                 *rank = place.rank;
             }
             _ => runs.push((
-                DbTrackRun { first: position.clone(), last: position, count: 1 },
+                DbTrackRun {
+                    first: place.position.clone(),
+                    last: place.position.clone(),
+                    count: 1,
+                },
                 place.rank,
             )),
         }
     }
-    Ok(runs.into_iter().map(|(run, _)| run).collect())
+    runs.into_iter().map(|(run, _)| run).collect()
 }
 
 /// The credit rows of a release's or a track's document `json`, in its order.
@@ -168,7 +201,7 @@ pub fn details_credits_of_json(json: &str) -> Result<Vec<DbDetailsCredit>, DbErr
                     DbError::unreadable(DOCUMENT, format!("unknown section {:?}", credit.section))
                 })?,
                 people: persons_of(DOCUMENT, credit.people)?,
-                tracks: runs_of(DOCUMENT, credit.tracks.unwrap_or_default())?,
+                tracks: places_of(DOCUMENT, credit.tracks.unwrap_or_default())?,
             })
         })
         .collect()
@@ -186,7 +219,7 @@ pub fn details_works_of_json(json: &str) -> Result<Vec<DbDetailsWork>, DbError> 
                 title: work.title,
                 depth: work.depth,
                 composers: persons_of(DOCUMENT, work.composers)?,
-                tracks: runs_of(DOCUMENT, work.tracks)?,
+                tracks: runs_of(&places_of(DOCUMENT, work.tracks)?),
             })
         })
         .collect()

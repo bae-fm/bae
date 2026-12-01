@@ -148,7 +148,7 @@ coven::fragment!(
 // with no track; artists holding a role over the same tracks are one row, in
 // the order of their first line, and rows go in the order of their first line.
 // A row whose role covers every placed track lists no tracks; any other lists
-// each track it covers with its rank among the placed tracks. Each row names
+// the places it covers ([`CoveredPlaces`](super::place_fragments::CoveredPlaces)). Each row names
 // the section of Details its role is listed under, its artists by name, and
 // each of those artists with the page `pages` gives it, none when it has no
 // row there.
@@ -163,10 +163,7 @@ coven::fragment!(
     ), pages(artist_id TEXT, page TEXT)
     { credit_rows: String },
     r#"
-    WITH ranked AS (
-        SELECT placed.*, ROW_NUMBER() OVER (ORDER BY placed.position) AS rank
-        FROM placed),
-    ordered AS (
+    WITH ordered AS (
         SELECT lines.*,
                ROW_NUMBER() OVER (ORDER BY part, track_position, kind, first_position,
                                            second_position, credit_id) AS ord
@@ -183,15 +180,14 @@ coven::fragment!(
                CASE WHEN MAX(n.track_id IS NULL) = 1
                       OR COUNT(DISTINCT n.track_id) = (SELECT COUNT(*) FROM placed)
                     THEN NULL
-                    ELSE (SELECT json_group_array(json_object(
-                              'kind', p.side_kind, 'ordinal', p.side_ordinal,
-                              'number', p.number, 'rank', p.rank) ORDER BY p.position)
-                          FROM ranked AS p
-                          WHERE p.id IN (SELECT same.track_id FROM named AS same
-                                         WHERE same.role = n.role
-                                           AND same.role_words IS n.role_words
-                                           AND same.qualifiers = n.qualifiers
-                                           AND same.artist_id = n.artist_id))
+                    ELSE (SELECT covering.places
+                          FROM @crate::records::place_fragments::CoveredPlaces(
+                              placed: (SELECT * FROM placed),
+                              covered: (SELECT same.track_id FROM named AS same
+                                        WHERE same.role = n.role
+                                          AND same.role_words IS n.role_words
+                                          AND same.qualifiers = n.qualifiers
+                                          AND same.artist_id = n.artist_id)) AS covering)
                END AS tracks
         FROM named AS n
         GROUP BY n.role, n.role_words, n.qualifiers, n.artist_id),
@@ -250,8 +246,9 @@ coven::fragment!(
 );
 
 // The credits that cover one track, as a JSON array of rows ([`GroupedCredits`]):
-// the release's own lines, the track's own, and those of the works it performs.
-// Each row names no tracks, because every row covers this track.
+// the release's own lines, the track's own, and those of the works it performs,
+// in a Musicians or Production role. Each row names no tracks, because every
+// row covers this track.
 coven::fragment!(
     TrackCreditsCovering on tracks with pages(artist_id TEXT, page TEXT) { credit_rows: String },
     r#"
@@ -264,7 +261,9 @@ coven::fragment!(
                        line.qualifiers
                 FROM @crate::records::credit_fragments::ReleaseCreditLines AS line
                 WHERE line.release_id = (SELECT release_id FROM shown)
-                  AND (line.track_id IS NULL OR line.track_id = (SELECT id FROM shown))),
+                  AND (line.track_id IS NULL OR line.track_id = (SELECT id FROM shown))
+                  AND line.role IN (SELECT sections.role FROM credit_role_sections AS sections
+                                    WHERE sections.section <> 'other')),
         placed: (SELECT NULL, NULL, NULL, NULL, NULL WHERE 0),
         pages: (SELECT * FROM pages)) AS grouped
 "#

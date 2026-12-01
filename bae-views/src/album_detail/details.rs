@@ -3,7 +3,7 @@
 //! name with the page the library has for it, and each row with the tracks it
 //! covers. The apps do no grouping or ordering of their own.
 
-use super::ReleaseDetail;
+use super::FileDetail;
 use bae_records::records::details_rows::{
     DbDetailsCredit, DbDetailsWork, DbPerson, DbPersonPage, DbTrackRun, DbTrackWork,
 };
@@ -64,10 +64,11 @@ pub struct DetailsCredit {
 
 impl DetailsCredit {
     fn from_raw(raw: DbDetailsCredit) -> Self {
+        let tracks = raw.runs().into_iter().map(TrackRun::from_raw).collect();
         DetailsCredit {
             role: raw.role,
             people: raw.people.into_iter().map(NameLink::from_raw).collect(),
-            tracks: raw.tracks.into_iter().map(TrackRun::from_raw).collect(),
+            tracks,
         }
     }
 }
@@ -122,18 +123,57 @@ impl CreditSections {
     }
 }
 
+/// What an album's Details shows of the release itself: its pressing, length,
+/// audio, catalogs and the files no track plays from.
+#[derive(Debug, Clone)]
+pub struct ReleaseFacts {
+    pub id: String,
+    pub album_id: String,
+    /// The release's year when it differs from its album's, else `None`.
+    pub distinct_year: Option<i32>,
+    /// Every label the release is on, each with its catalog number.
+    pub labels: Vec<bae_types::pressing::ReleaseLabel>,
+    /// What the pressing is: its area, media, status, packaging and details.
+    pub facts: bae_types::pressing::PressingFacts,
+    /// Summed across all tracks, in milliseconds.
+    pub total_duration_ms: u64,
+    pub source_audio: Option<bae_records::source_audio::SourceAudioSummary>,
+    /// Every catalog's description of this release, in the order surfaces list
+    /// catalogs.
+    pub records: Vec<bae_catalogs::records::ReleaseRecord>,
+    /// The files no track plays from.
+    pub other_files: Vec<FileDetail>,
+}
+
+impl ReleaseFacts {
+    pub(crate) fn of(raw: bae_records::DbReleaseDetail, album_year: Option<i32>) -> Self {
+        let release = raw.release;
+        ReleaseFacts {
+            distinct_year: release.pressing.typed.year.filter(|year| Some(*year) != album_year),
+            labels: release.pressing.typed.labels,
+            facts: release.pressing.facts,
+            id: release.id,
+            album_id: release.album_id,
+            total_duration_ms: raw.total_duration_ms,
+            source_audio: raw.files.source_audio,
+            records: raw.records,
+            other_files: raw.files.others.into_iter().map(FileDetail::from_raw).collect(),
+        }
+    }
+}
+
 /// An album's Details: the release's facts, files and catalogs beside its
 /// credits by section and its works.
 #[derive(Debug, Clone)]
 pub struct ReleaseDetails {
-    pub release: ReleaseDetail,
+    pub release: ReleaseFacts,
     pub credits: CreditSections,
     pub works: Vec<DetailsWork>,
 }
 
 impl ReleaseDetails {
     pub(crate) fn of(
-        release: ReleaseDetail,
+        release: ReleaseFacts,
         credits: Vec<DbDetailsCredit>,
         works: Vec<DbDetailsWork>,
     ) -> Self {

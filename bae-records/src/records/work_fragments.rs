@@ -52,9 +52,6 @@ coven::fragment!(
         FROM @crate::records::place_fragments::TrackPlaces(
             mediums: (SELECT * FROM own_mediums),
             places: (SELECT * FROM own_places)) AS place),
-    ranked AS (
-        SELECT placed.*, ROW_NUMBER() OVER (ORDER BY placed.position) AS rank
-        FROM placed),
     performed AS (
         SELECT performed.work_id, track.id AS track_id, track.position AS track_position
         FROM tracks AS track
@@ -98,12 +95,11 @@ coven::fragment!(
                    WHEN (SELECT COUNT(DISTINCT own.track_id) FROM performed AS own
                          WHERE own.work_id = work.id) = (SELECT COUNT(*) FROM placed)
                    THEN '[]'
-                   ELSE (SELECT json_group_array(json_object(
-                                    'kind', place.side_kind, 'ordinal', place.side_ordinal,
-                                    'number', place.number, 'rank', place.rank) ORDER BY place.position)
-                         FROM ranked AS place
-                         WHERE place.id IN (SELECT own.track_id FROM performed AS own
-                                            WHERE own.work_id = work.id))
+                   ELSE (SELECT covering.places
+                         FROM @crate::records::place_fragments::CoveredPlaces(
+                             placed: (SELECT * FROM placed),
+                             covered: (SELECT own.track_id FROM performed AS own
+                                       WHERE own.work_id = work.id)) AS covering)
                END)) ORDER BY tree.sort_path), '[]') AS work_rows
     FROM tree
     JOIN works AS work ON work.id = tree.work_id

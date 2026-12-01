@@ -67,7 +67,7 @@ async fn details_of(db: &bae_store::Store) -> crate::album_detail::ReleaseDetail
     let views = crate::LibraryViews::new(db.clone());
     let mut live = views.subscribe_release_details(Some(RELEASE.to_string()));
     let projection = next(&mut live).await;
-    crate::release_details::resolve_release_details_projection(RELEASE, projection)
+    crate::release_details::resolve_release_details_projection(projection)
         .expect("the release's details")
 }
 
@@ -365,9 +365,7 @@ async fn a_missing_release_or_track_has_no_details() {
     fixture().write(&bae_records::test_fixtures::test_records(&db)).await;
     let views = crate::LibraryViews::new(db.clone());
     let projection = next(&mut views.subscribe_release_details(Some("nope".to_string()))).await;
-    assert!(
-        crate::release_details::resolve_release_details_projection("nope", projection).is_none()
-    );
+    assert!(crate::release_details::resolve_release_details_projection(projection).is_none());
     let projection = next(&mut views.subscribe_track_credits(Some("nope".to_string()))).await;
     assert!(crate::release_details::resolve_track_credits_projection(projection).is_none());
 }

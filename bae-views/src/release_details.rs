@@ -3,8 +3,9 @@
 //! the library has for it, which this crate's artist and composer lists decide.
 
 use super::*;
+use crate::album_detail::ReleaseFacts;
 use crate::album_detail::{ReleaseDetails, TrackCredits};
-use crate::release::{resolve_release_detail, ReleaseDetailRows};
+use crate::release::ReleaseDetailRows;
 use bae_records::records::details_rows::{DbDetailsCredit, DbDetailsWork};
 use bae_records::records::work_fragments::DbTrackSections;
 
@@ -59,7 +60,8 @@ pub struct ReleaseDetailsProjection {
 
 #[derive(Debug, Clone, PartialEq)]
 struct DetailsRows {
-    context: ReleaseDetailContext,
+    detail: bae_records::DbReleaseDetail,
+    album_year: Option<i32>,
     credits: Vec<DbDetailsCredit>,
     works: Vec<DbDetailsWork>,
 }
@@ -91,11 +93,9 @@ impl LibraryViews {
                 let details = row
                     .map(|row| {
                         let (credits, works) = row.sections.decoded()?;
-                        Ok::<_, DbError>(DetailsRows {
-                            context: ReleaseDetailRows(row.viewed).process_context()?,
-                            credits,
-                            works,
-                        })
+                        let ReleaseDetailContext { detail, album_year, .. } =
+                            ReleaseDetailRows(row.viewed).process_context()?;
+                        Ok::<_, DbError>(DetailsRows { detail, album_year, credits, works })
                     })
                     .transpose()?;
                 Ok(ReleaseDetailsProjection { details })
@@ -125,17 +125,12 @@ impl LibraryViews {
     }
 }
 
-/// The Details `projection` delivers for the release `release_id`.
+/// The Details `projection` delivers.
 pub fn resolve_release_details_projection(
-    release_id: &str,
     projection: ReleaseDetailsProjection,
 ) -> Option<ReleaseDetails> {
     projection.details.map(|rows| {
-        ReleaseDetails::of(
-            resolve_release_detail(release_id, rows.context),
-            rows.credits,
-            rows.works,
-        )
+        ReleaseDetails::of(ReleaseFacts::of(rows.detail, rows.album_year), rows.credits, rows.works)
     })
 }
 
