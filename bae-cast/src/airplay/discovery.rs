@@ -143,7 +143,7 @@ pub(crate) struct AirPlayBrowse {
 impl Browse for AirPlayBrowse {
     fn start(devices: &PublishedDevices, diagnostics: &Diagnostics) -> Option<Self> {
         let types = SERVICES.map(AirPlayService::renderer_type);
-        let (browser, sources) = ServiceBrowser::start("airplay discovery", &types)?;
+        let (browser, sources) = ServiceBrowser::start("airplay discovery", &types, diagnostics)?;
         devices.clear();
 
         // One shared table both service browses feed, behind a mutex, so a

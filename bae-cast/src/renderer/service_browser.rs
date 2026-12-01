@@ -1,40 +1,19 @@
 //! The network browse Cast and AirPlay discovery read their services from: the
 //! transport chosen when bae is built (see [`crate::renderer::advert`]).
 
-use crate::renderer::advert::ChangeSource;
-use crate::renderer::discovery::RendererServiceType;
-
-/// A live browse of some service types, which reports each type's changes
-/// through its own [`ChangeSource`].
-pub(crate) struct ServiceBrowser(Transport);
-
-/// What a started browse hands back: the browse, and one source for each
-/// service type that started.
-pub(crate) type StartedBrowse = (ServiceBrowser, Vec<(RendererServiceType, ChangeSource)>);
-
-impl ServiceBrowser {
-    /// Browse `types`. `None` when no type could start: the transport has logged
-    /// why under `label` and released what it took.
-    pub(crate) fn start(label: &str, types: &[RendererServiceType]) -> Option<StartedBrowse> {
-        let (transport, sources) = Transport::start(label, types)?;
-        Some((Self(transport), sources))
-    }
-
-    /// Stop browsing. Every source then ends, so the threads reading them can
-    /// be joined.
-    pub(crate) fn stop(self, label: &str) {
-        self.0.stop(label);
-    }
-}
-
+// A live browse of some service types, which reports each type's changes
+// through its own `ChangeSource`. Both transports offer
+// `start(label, types, diagnostics)`, which is `None` when no type could start
+// (the transport has logged why and released what it took), and `stop(label)`,
+// after which every source ends, so the threads reading them can be joined.
 #[cfg(system_bonjour)]
-type Transport = crate::renderer::bonjour::BonjourBrowse;
-
+pub(crate) use crate::renderer::bonjour::BonjourBrowse as ServiceBrowser;
 #[cfg(not(system_bonjour))]
-type Transport = mdns::MdnsBrowse;
+pub(crate) use mdns::MdnsBrowse as ServiceBrowser;
 
 #[cfg(not(system_bonjour))]
 mod mdns {
+    use bae_diagnostics::Diagnostics;
     use mdns_sd::ServiceDaemon;
     use tracing::{debug, warn};
 
@@ -42,7 +21,7 @@ mod mdns {
     use crate::renderer::discovery::RendererServiceType;
 
     /// bae's own mDNS browse: one daemon, with a browse for each service type.
-    pub(super) struct MdnsBrowse {
+    pub(crate) struct MdnsBrowse {
         daemon: ServiceDaemon,
     }
 
@@ -51,9 +30,10 @@ mod mdns {
             clippy::disallowed_methods,
             reason = "this is the browse of the real network, which no test builds: tests report receivers through RendererDiscovery::reported"
         )]
-        pub(super) fn start(
+        pub(crate) fn start(
             label: &str,
             types: &[RendererServiceType],
+            _diagnostics: &Diagnostics,
         ) -> Option<(Self, Vec<(RendererServiceType, ChangeSource)>)> {
             let daemon = match ServiceDaemon::new() {
                 Ok(daemon) => daemon,
@@ -91,7 +71,7 @@ mod mdns {
 
         /// Shutting the daemon down closes each event channel, so each source
         /// ends.
-        pub(super) fn stop(self, label: &str) {
+        pub(crate) fn stop(self, label: &str) {
             if let Err(e) = self.daemon.shutdown() {
                 warn!("{label}: mDNS daemon shutdown failed: {e}");
             }

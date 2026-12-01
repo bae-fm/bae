@@ -14,10 +14,14 @@
 //! end-of-track inference UPnP's reason-less STOPPED requires.
 
 pub(crate) mod channel;
+// SSDP needs multicast, which the build that finds receivers through the
+// system's Bonjour service (`system_bonjour`) cannot use.
+#[cfg(not(system_bonjour))]
 pub(crate) mod discovery;
 pub(crate) mod soap;
 
 pub(crate) use channel::DlnaChannel;
+#[cfg(not(system_bonjour))]
 pub(crate) use discovery::DlnaDiscovery;
 
 #[cfg(test)]

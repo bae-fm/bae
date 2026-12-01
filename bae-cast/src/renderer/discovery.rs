@@ -14,6 +14,7 @@
 
 use crate::airplay::AirPlayDiscovery;
 use crate::cast::CastDiscovery;
+#[cfg(not(system_bonjour))]
 use crate::dlna::DlnaDiscovery;
 use crate::renderer::RendererDevice;
 
@@ -57,6 +58,7 @@ impl RendererServiceType {
 /// speaker, whatever its protocol.
 pub struct BuiltinDiscovery {
     cast: CastDiscovery,
+    #[cfg(not(system_bonjour))]
     dlna: DlnaDiscovery,
     airplay: AirPlayDiscovery,
 }
@@ -65,6 +67,7 @@ impl BuiltinDiscovery {
     fn new() -> Self {
         Self {
             cast: CastDiscovery::new(),
+            #[cfg(not(system_bonjour))]
             dlna: DlnaDiscovery::new(),
             airplay: AirPlayDiscovery::new(),
         }
@@ -101,11 +104,13 @@ impl RendererDiscovery {
     /// can invalidate an open picker as devices come and go.
     pub fn subscribe(&self) -> Vec<crate::renderer::DeviceListWatch> {
         match self {
-            Self::Builtin(builtin) => vec![
-                builtin.cast.subscribe(),
-                builtin.dlna.subscribe(),
-                builtin.airplay.subscribe(),
-            ],
+            Self::Builtin(builtin) => {
+                let mut watches = vec![builtin.cast.subscribe()];
+                #[cfg(not(system_bonjour))]
+                watches.push(builtin.dlna.subscribe());
+                watches.push(builtin.airplay.subscribe());
+                watches
+            }
             #[cfg(test)]
             Self::Reported(reported) => vec![reported.subscribe()],
         }
@@ -132,6 +137,7 @@ impl RendererDiscovery {
         match self {
             Self::Builtin(builtin) => {
                 builtin.cast.stop();
+                #[cfg(not(system_bonjour))]
                 builtin.dlna.stop();
                 builtin.airplay.stop();
             }
@@ -145,6 +151,7 @@ impl RendererDiscovery {
         match self {
             Self::Builtin(builtin) => {
                 let mut devices = builtin.cast.devices();
+                #[cfg(not(system_bonjour))]
                 devices.extend(builtin.dlna.devices());
                 devices.extend(builtin.airplay.devices());
                 sort_for_picker(&mut devices);

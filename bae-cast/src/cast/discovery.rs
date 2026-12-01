@@ -35,12 +35,13 @@ pub(crate) struct CastBrowse {
 
 impl Browse for CastBrowse {
     fn start(devices: &PublishedDevices, diagnostics: &Diagnostics) -> Option<Self> {
-        let (browser, sources) =
-            ServiceBrowser::start("cast discovery", &[RendererServiceType::GoogleCast])?;
-        let Some((_, changes)) = sources.into_iter().next() else {
-            browser.stop("cast discovery");
-            return None;
-        };
+        let (browser, sources) = ServiceBrowser::start(
+            "cast discovery",
+            &[RendererServiceType::GoogleCast],
+            diagnostics,
+        )?;
+        let (_, changes) =
+            sources.into_iter().next().expect("a started browse has a source for its one type");
         devices.clear();
         let reader_devices = devices.clone();
         let reader_diagnostics = diagnostics.clone();

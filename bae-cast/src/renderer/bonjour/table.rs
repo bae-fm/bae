@@ -150,6 +150,17 @@ impl BonjourTable {
         }
     }
 
+    /// Every service reported as resolved goes away, as when the connection to
+    /// Bonjour ends and nothing can confirm them: the changes that remove them,
+    /// each with the service type it was reported under.
+    pub(crate) fn remove_all(&mut self) -> Vec<(RendererServiceType, ServiceChange)> {
+        std::mem::take(&mut self.entries)
+            .into_iter()
+            .filter(|(key, entry)| entry.advert(key).is_some())
+            .map(|(key, _)| (key.service_type, ServiceChange::Removed { fullname: key.fullname() }))
+            .collect()
+    }
+
     /// A browse lost `key` on `interface`.
     pub(crate) fn lost(&mut self, key: &ServiceKey, interface: u32) -> Lost {
         let Some(entry) = self.entries.get_mut(key) else {

@@ -239,3 +239,23 @@ fn a_txt_string_longer_than_the_record_ends_it() {
 fn a_txt_key_stated_twice_keeps_the_first() {
     assert_eq!(parse_txt(b"\x03a=1\x03A=2"), txt_of(&[("a", "1")]));
 }
+
+#[test]
+fn removing_all_removes_only_the_services_reported_as_resolved() {
+    let mut table = BonjourTable::default();
+    let living = cast_key("Living Room");
+    let den = cast_key("Den");
+    table.found(&living, 4);
+    table.resolved(&living, "host.local.", 8009, HashMap::new());
+    table.address(&living, v4(192, 168, 1, 20), true);
+    table.found(&den, 4);
+
+    assert_eq!(
+        table.remove_all(),
+        vec![(
+            RendererServiceType::GoogleCast,
+            ServiceChange::Removed { fullname: "Living Room._googlecast._tcp.local.".to_string() }
+        )]
+    );
+    assert_eq!(table.found(&den, 4), Sighting::New, "the table is empty");
+}
