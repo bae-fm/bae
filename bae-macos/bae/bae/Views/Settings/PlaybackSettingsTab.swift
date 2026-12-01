@@ -1,8 +1,8 @@
 import BaeKit
 import SwiftUI
 
-/// The Playback pane: pausing between sides and restoring on launch, then the
-/// Play on group. The group holds the switch Play on other devices and, while
+/// The Playback pane: pausing between sides and restoring on launch, then
+/// Loudness, then the Play on group. The group holds the switch Play on other devices and, while
 /// it is on, the receivers bae finds and what a track a receiver can't play
 /// directly is converted to.
 struct PlaybackSettingsTab: View {
@@ -51,6 +51,13 @@ struct PlaybackSettingsTab: View {
                         "Restores the last session’s track, position, queue and volume when the app opens."
                     )
                 }
+                LoudnessSection(
+                    configStore: configStore,
+                    setLoudness: playback.setLoudness,
+                    showError: { @MainActor error in
+                        uiStore.showError(error)
+                    }
+                )
                 MacSection {
                     MacRow("Play on other devices") {
                         MacSwitch(
