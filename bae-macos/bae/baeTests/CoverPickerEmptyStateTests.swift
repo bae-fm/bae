@@ -22,6 +22,7 @@ struct CoverPickerEmptyStateTests {
             groups: [],
             catalogLinked: false,
             isWaiting: false,
+            showsStrip: false,
             shown: nil
         )
         #expect(try await spinners(content: unlinked) == resting)
@@ -49,6 +50,7 @@ struct CoverPickerEmptyStateTests {
             ],
             catalogLinked: true,
             isWaiting: true,
+            showsStrip: true,
             shown: nil
         )
         #expect(

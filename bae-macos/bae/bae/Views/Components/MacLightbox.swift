@@ -61,18 +61,21 @@ struct LightboxPlace<Item: LightboxImage>: Equatable {
                 LightboxGroup(title: String(localized: "Images"), items: items)
             ],
             current: current,
-            neighbors: neighbors
+            neighbors: neighbors,
+            showsStrip: neighbors != nil
         )
     }
 
     init(
         groups: [LightboxGroup<Item>],
         current: Item,
-        neighbors: LightboxNeighbors<Item.ID>?
+        neighbors: LightboxNeighbors<Item.ID>?,
+        showsStrip: Bool
     ) {
         self.groups = groups
         self.current = current
         self.neighbors = neighbors
+        self.showsStrip = showsStrip
     }
 
     /// Every image, in the order the groups list them.
@@ -80,6 +83,9 @@ struct LightboxPlace<Item: LightboxImage>: Equatable {
 
     /// Whether the lightbox moves between images.
     var canCycle: Bool { neighbors != nil }
+
+    /// Whether the lightbox shows its strip.
+    let showsStrip: Bool
 }
 
 /// The close button's circle, which the top row of the stage is as tall as,
@@ -163,7 +169,7 @@ struct MacLightbox<Item: LightboxImage>: View {
 
                 labelView
 
-                if place.canCycle {
+                if place.showsStrip {
                     MacThumbnailStrip(
                         groups: place.groups,
                         current: place.current.id,

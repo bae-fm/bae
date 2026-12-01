@@ -310,6 +310,7 @@ extension CoverLightboxTests {
                 groups: groups,
                 catalogLinked: true,
                 isWaiting: false,
+                showsStrip: true,
                 shown:
                     FocusedPicture.of(
                         pictures,

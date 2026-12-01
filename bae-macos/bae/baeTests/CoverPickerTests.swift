@@ -96,6 +96,8 @@ struct CoverPickerTests {
             pending: [],
             catalogLinked: true,
             waiting: false,
+            cover: nil,
+            showsStrip: files.count > 1,
             shown: nil
         )
     }
@@ -195,6 +197,7 @@ struct CoverPickerTests {
             label: .remote(
                 sourceName: remote.sourceName,
                 label: remote.label,
+                types: [.front],
                 selection: remote.coverChoice.selection
             )
         )
@@ -221,6 +224,7 @@ struct CoverPickerTests {
                         pictures: [fileCover]
                     ),
                 ],
+                showsStrip: true,
                 shown: nil
             )
         )

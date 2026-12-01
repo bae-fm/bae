@@ -162,6 +162,8 @@ extension ShotScene {
             pending: catalog.isEmpty && !listed ? ["Discogs"] : [],
             catalogLinked: linked,
             waiting: !listed,
+            cover: cover,
+            showsStrip: files.count + catalog.count > 1 || !listed,
             shown: nil
         )
     }
@@ -185,7 +187,8 @@ extension ShotScene {
                     position: cover.position,
                     types: [cover.type],
                     comment: ""
-                )
+                ),
+                types: [cover.type]
             ),
             selection: choice.selection,
             isCover: savedCover == .remote(url: image.url)

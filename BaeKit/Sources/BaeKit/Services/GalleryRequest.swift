@@ -21,7 +21,8 @@ where Id == GalleryRequest<String>, Value == BridgeReleaseGallery {
             setId: {
                 try subscription.setRelease(
                     releaseId: $0.subject,
-                    focus: $0.focus
+                    focus: $0.focus,
+                    downloadsCatalogs: true
                 )
             },
             values: PulledValues(subscription) { snapshot in

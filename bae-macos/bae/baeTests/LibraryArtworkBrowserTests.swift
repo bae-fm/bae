@@ -185,6 +185,8 @@ extension LibraryArtworkBrowserTests {
                 pending: [],
                 catalogLinked: true,
                 waiting: false,
+                cover: .saved,
+                showsStrip: false,
                 shown: nil
             )
         )
@@ -219,7 +221,7 @@ extension LibraryArtworkBrowserTests {
         return BridgeReleasePicture(
             key: .remote(url: url),
             image: cover.coverChoice.image,
-            name: .catalog(label: cover.label),
+            name: .catalog(label: cover.label, types: [.front]),
             selection: cover.coverChoice.selection,
             isCover: false
         )
@@ -248,6 +250,8 @@ extension LibraryArtworkBrowserTests {
             pending: [],
             catalogLinked: true,
             waiting: false,
+            cover: .saved,
+            showsStrip: true,
             shown: nil
         )
     }

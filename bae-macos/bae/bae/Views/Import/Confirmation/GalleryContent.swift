@@ -63,6 +63,8 @@ struct GalleryContent: Equatable {
     var catalogLinked: Bool
     /// Whether a catalog's list of pictures is still to arrive.
     var isWaiting: Bool
+    /// Whether the lightbox shows its strip.
+    var showsStrip: Bool
     var shown: GalleryShown?
 
     static var empty: GalleryContent {
@@ -70,6 +72,7 @@ struct GalleryContent: Equatable {
             groups: [],
             catalogLinked: true,
             isWaiting: false,
+            showsStrip: false,
             shown: nil
         )
     }
@@ -89,7 +92,8 @@ struct GalleryContent: Equatable {
                         LightboxGroup(title: $0, items: [], waiting: true)
                     },
                 current: $0.picture,
-                neighbors: $0.neighbors
+                neighbors: $0.neighbors,
+                showsStrip: showsStrip
             )
         }
     }
@@ -148,6 +152,7 @@ extension GalleryContent {
             pending: gallery.pending,
             catalogLinked: gallery.catalogLinked,
             isWaiting: gallery.waiting,
+            showsStrip: gallery.showsStrip,
             shown: gallery.shown.map { shown in
                 GalleryShown(
                     picture: Self.picture(
@@ -176,7 +181,8 @@ extension GalleryContent {
                 pictureType,
                 fileCount: fileCount
             )
-        case .catalog(let name): label = coverPictureName(label: name)
+        case .catalog(let name, let types):
+            label = coverPictureName(label: name, types: types)
         }
         return GalleryPicture(
             id: picture.key,
@@ -203,6 +209,7 @@ extension GalleryContent {
             },
             catalogLinked: gallery.fetch != .unlinked,
             isWaiting: false,
+            showsStrip: gallery.showsStrip,
             shown: gallery.shown.map { shown in
                 GalleryShown(
                     picture: Self.picture(
@@ -234,8 +241,8 @@ extension GalleryContent {
                 fileCount: fileCount
             )
             selection = chosen
-        case .remote(_, let name, let chosen):
-            label = coverPictureName(label: name)
+        case .remote(_, let name, let types, let chosen):
+            label = coverPictureName(label: name, types: types)
             selection = chosen
         }
         return GalleryPicture(
