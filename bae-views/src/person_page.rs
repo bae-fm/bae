@@ -100,20 +100,6 @@ coven::read!(
 "#
 );
 
-// How many rows the Works list of the artist `artist` shows as has, and how
-// many of them are works, not the parts beneath a work.
-coven::read!(
-    writer PersonWorksCount(artist: String) { entries: i64, works: i64 },
-    r#"
-    SELECT COUNT(*) AS entries, COALESCE(SUM(listing.place = 0), 0) AS works
-    FROM composer_detail_row AS listing
-    WHERE listing.artist_id = (SELECT asked.shown_artist_id
-              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-              WHERE asked.artist_id = :artist)
-      AND listing.section = 0
-"#
-);
-
 // The text the artist `artist` shows as keeps in the language the page shows:
 // the library language equal to the device's tag, else the first with its
 // primary subtag, else the library's first. No row when the person keeps
@@ -275,15 +261,18 @@ impl LibraryViews {
         &self,
         artist: &str,
     ) -> coven::LiveQuery<crate::ListCount, bae_store::DbError> {
-        self.store.subscribe_row(PersonWorksCountParams { artist: artist.to_string() }).process(
-            |row| {
+        self.store
+            .subscribe_row(crate::composer_detail::ComposerPageLengthParams {
+                artist: artist.to_string(),
+                max_section: crate::composer_detail::PageParts::WorksOnly.max_section(),
+            })
+            .process(|row| {
                 Ok(crate::ListCount {
                     rows: list_count(row.entries)?,
                     items: list_count(row.works)?,
                     extra: crate::ListCountExtra::None,
                 })
-            },
-        )
+            })
     }
 
     /// Follow the pictures kept for `artist`, in the order they were kept.

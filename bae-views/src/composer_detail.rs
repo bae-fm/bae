@@ -21,7 +21,7 @@ pub enum PageParts {
 
 impl PageParts {
     /// The last part of the page (`composer_detail_row.section`) the reads list.
-    fn max_section(self) -> i64 {
+    pub(crate) fn max_section(self) -> i64 {
         match self {
             Self::Whole => 2,
             Self::WorksOnly => 0,
@@ -335,11 +335,13 @@ coven::read!(
 "#
 );
 
-// How many rows the composer `artist`'s page lists.
+// How many rows the composer `artist`'s page lists, and how many of them are
+// works, not the parts beneath a work.
 coven::read!(
-    writer ComposerPageLength(artist: String, max_section: i64) { entries: i64 },
+    writer ComposerPageLength(artist: String, max_section: i64) { entries: i64, works: i64 },
     r#"
-    SELECT COUNT(*) AS entries
+    SELECT COUNT(*) AS entries,
+           COALESCE(SUM(listing.section = 0 AND listing.place = 0), 0) AS works
     FROM composer_detail_row AS listing
     WHERE listing.artist_id = (SELECT asked.shown_artist_id
               FROM @bae_records::records::browse_fragments::ShownArtist AS asked
