@@ -8,18 +8,21 @@ extension BridgeReleaseGallery {
     /// picture is the focused one while the gallery has it, otherwise the
     /// release's cover, otherwise the first.
     func shown(focus: BridgeCoverKey?) -> BridgeReleaseGallery {
-        let pictures = groups.flatMap(\.pictures)
+        let pictures = groups.flatMap { group in
+            group.pictures.map { (group.kind, $0) }
+        }
         var gallery = self
         gallery.shown =
             FocusedPicture.of(
                 pictures,
-                key: \.key,
+                key: \.1.key,
                 focus: focus,
-                initial: pictures.first(where: \.isCover)?.key
+                initial: pictures.first(where: \.1.isCover)?.1.key
             )
             .map {
                 BridgeReleaseShown(
-                    picture: $0.picture,
+                    picture: $0.picture.1,
+                    group: $0.picture.0,
                     position: $0.position,
                     total: $0.total,
                     neighbours: $0.neighbours
@@ -35,14 +38,17 @@ extension BridgeCoverGallery {
         var gallery = self
         gallery.shown =
             FocusedPicture.of(
-                groups.flatMap(\.pictures),
-                key: \.key,
+                groups.flatMap { group in
+                    group.pictures.map { (group.kind, $0) }
+                },
+                key: \.1.key,
                 focus: focus,
                 initial: nil
             )
             .map {
                 BridgeCoverShown(
-                    picture: $0.picture,
+                    picture: $0.picture.1,
+                    group: $0.picture.0,
                     position: $0.position,
                     total: $0.total,
                     neighbours: $0.neighbours
