@@ -133,8 +133,8 @@ impl AlbumOrder {
 
     /// The values `key` names. Only the grid's reads make its keys.
     pub(super) fn values_of(key: &OrderKey) -> Result<[SortValue; KEY_VALUES], DbError> {
-        <[SortValue; KEY_VALUES]>::try_from(key.values().to_vec())
-            .map_err(|values| DbError::unreadable("an album grid key", values))
+        key.values_array()
+            .ok_or_else(|| DbError::unreadable("an album grid key", key.values().len()))
     }
 }
 

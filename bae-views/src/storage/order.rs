@@ -130,7 +130,7 @@ impl StorageList {
 
     /// The values `key` names. Only the list's own reads make its keys.
     pub(super) fn values_of<const N: usize>(key: &OrderKey) -> Result<[SortValue; N], DbError> {
-        <[SortValue; N]>::try_from(key.values().to_vec())
-            .map_err(|values| DbError::unreadable("a storage list key", values))
+        key.values_array()
+            .ok_or_else(|| DbError::unreadable("a storage list key", key.values().len()))
     }
 }
