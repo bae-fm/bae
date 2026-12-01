@@ -1,4 +1,6 @@
 ---
+import coverUrl from '../../../design/system/assets/Artwork/Glass Weather.jpg?url';
+import photoUrl from '../../../design/system/assets/Artwork/Juno Vale.jpg?url';
 // The scene on the "Artwork and credits" row: the release the first
 // scene identified, as bae shows it, fills in. Each part pulses while bae
 // fetches it: the cover, then the artist's photo and bio, the track credits and a
@@ -7,7 +9,7 @@
 // glows for a moment. The artists, people, labels and works are made up.
 const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
 ---
-<div class="details-scene" data-details-scene>
+<div class="details-scene" data-details-scene style={`--cover:url(${coverUrl});--photo:url(${photoUrl})`}>
   <div class="dt-card">
     <div class="dt-head">
       <i class="dt-art"><i class="dt-art-sk"></i><i class="dt-art-img"></i></i>
@@ -44,7 +46,7 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
      there. Its sections open under it, each 9px below a hairline. */
   .dt-card{align-self:center;width:calc(100% - 16px);box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);padding:12px;display:flex;flex-direction:column;}
   .dt-head{display:flex;align-items:center;gap:14px;}
-  .dt-art{position:relative;width:84px;height:84px;border-radius:10px;flex:none;overflow:hidden;background:linear-gradient(135deg,#3fb6a8,#2d6ec9);}
+  .dt-art{position:relative;width:84px;height:84px;border-radius:10px;flex:none;overflow:hidden;background:var(--hairline);}
   /* Motion: a part arrives slower than it leaves. What leaves eases in and goes
      quickly; what arrives eases out, settling the way a loaded image or a
      revealed row settles, and the lines of a section follow one another. */
@@ -54,8 +56,8 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
   .dt-art-img{transform:scale(1.08);transition:opacity .45s ease-out,transform .9s var(--dt-out);}
   /* The cover's skeleton pulses its color, since its opacity shows and hides it. */
   .dt-art-sk{background:var(--hairline);animation:dt-pulse-color 1.4s ease-in-out infinite;}
-  /* Made-up artwork: a pale sun over a sea of glass bands. */
-  .dt-art-img{background:radial-gradient(circle at 68% 34%,#fbefd0 0 13%,transparent 14%),repeating-linear-gradient(180deg,transparent 0 6px,rgba(255,255,255,.14) 6px 7px) 0 100%/100% 48% no-repeat,linear-gradient(180deg,#9cc3dd 0 52%,#2f5f8c 52% 100%);}
+  /* The sample cover from the design system's artwork. */
+  .dt-art-img{background:var(--cover) center/cover;}
   .details-scene.dt-art-wait .dt-art-sk{opacity:1;}
   .details-scene.dt-art-on .dt-art-sk{opacity:0;}
   .details-scene.dt-art-on .dt-art-img{opacity:1;transform:none;}
@@ -92,8 +94,8 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
   .dt-skl:nth-child(2){animation-delay:-.35s;}
   .dt-skl:nth-child(3){animation-delay:-.7s;}
   .dt-skl:nth-child(4){animation-delay:-1.05s;}
-  /* A made-up portrait: a face and shoulders on a soft background. */
-  .dt-photo-img{background:radial-gradient(circle at 50% 38%,#e9c9b0 0 22%,transparent 23%),radial-gradient(circle at 50% 100%,#7a4a6a 0 46%,transparent 47%),linear-gradient(160deg,#d98aa8,#6a4fa8);}
+  /* The sample artist photo from the design system's artwork. */
+  .dt-photo-img{background:var(--photo) center/cover;}
   .dt-who{display:flex;flex-direction:column;gap:4px;min-width:0;}
   .dt-on .dt-who{gap:1px;}
   .dt-who b{font-weight:600;font-size:14px;}
