@@ -2936,6 +2936,17 @@
         }
       }
     },
+    "Suggested" : {
+      "comment" : "Caption above the library artists that go by a new credit's name, offered to pick instead",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested"
+          }
+        }
+      }
+    },
     "This device is still syncing with the cloud" : {
       "localizations" : {
         "ar" : {

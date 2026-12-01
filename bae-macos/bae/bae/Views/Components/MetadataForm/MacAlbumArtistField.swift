@@ -169,6 +169,11 @@ private struct ArtistAssignmentsEditor: View {
                         .buttonStyle(.accentBorderless)
                         .accessibilityLabel(Text("Remove"))
                     }
+                    if case .new(let suggested) = credit.standing,
+                        !suggested.isEmpty
+                    {
+                        suggestedList(suggested, replacing: index)
+                    }
                 }
             }
             HStack(spacing: ThemeSpace.related) {
@@ -219,6 +224,33 @@ private struct ArtistAssignmentsEditor: View {
             }
         }
         .frame(maxHeight: Self.resultsHeight)
+    }
+
+    /// The library artists that go by a new credit's name; picking one
+    /// replaces the credit.
+    private func suggestedList(
+        _ suggested: [BridgeExistingArtist],
+        replacing index: Int
+    ) -> some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.line) {
+            Text("Suggested")
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+            ForEach(suggested, id: \.artistId) { artist in
+                Button {
+                    var next = assignments
+                    next[index] = BridgeCredited(
+                        artist: .picked(artist: artist, creditName: nil),
+                        join: next[index].join
+                    )
+                    onChange(next)
+                } label: {
+                    ArtistSearchResultLabel(artist: artist)
+                }
+                .buttonStyle(.accentPlain)
+            }
+        }
+        .padding(.leading, ThemeSpace.group)
     }
 
     private var trimmedQuery: String {
