@@ -1,0 +1,53 @@
+  // One picture of a person, as the kept pictures, the picture sheet and the viewer draw it: a square or round tile of the picture (`title`, the person whose picture it stands for; `variant`, 2 to 9, another picture of them), `size` points across (72 unless given), `main` the chip of the page's main picture, `chip` another chip (Kept), `selected` the accent ring.
+  function PictureTile(props) {
+    var size = Number(props.size || 72);
+    var chip = props.main ? 'Main' : props.chip;
+    return h('span', { className: cx('bae-picturetile', props.selected && 'bae-picturetile-sel', props.round && 'bae-picturetile-round', props.variant && 'bae-picvar-' + props.variant), style: { width: size, height: size } },
+      h(Artwork, { title: props.title, className: 'bae-picturetile-art', round: props.round, radius: 'radius-artwork' }),
+      chip ? h('em', { className: cx('bae-picturetile-chip', props.main && 'bae-picturetile-chip-main') }, chip) : null);
+  }
+
+  // A person's field in the phone editor: the label with the source's pop-up at its end, then the value as text the person can't type into; `menu`, `sources`, `source`, `none` and `offline` as `MacSourceField`'s.
+  function sourceFieldPhone(p, props) {
+    var sources = String(props.sources || '').split('|').filter(Boolean).map(function (s) { var at = s.indexOf(':'); return { name: at < 0 ? s : s.slice(0, at), value: at < 0 ? '' : s.slice(at + 1) }; });
+    var menu = null;
+    if (props.menu === 'offline') menu = h('div', { className: 'bae-pp-srcmenu' }, h('div', { className: 'bae-pp-srcmenu-off' }, props.offline));
+    else if (props.menu) menu = h('div', { className: 'bae-pp-srcmenu', role: 'menu' }, sources.map(function (s) {
+      var on = props.menu === 'loaded' && s.name === props.source;
+      return h('div', { key: s.name, role: 'menuitem', className: cx('bae-pp-srcmenu-item', on && 'bae-pp-srcmenu-on', props.menu === 'loaded' && !s.value && 'bae-pp-srcmenu-none') },
+        h('b', null, (on ? '✓ ' : '') + s.name),
+        props.menu === 'loading' ? h('span', { className: 'bae-pp-srcmenu-wait' }, h(p.Spinner)) : h('span', null, s.value || props.none));
+    }));
+    return h('div', { className: cx('bae-pp-field', 'bae-pp-' + p.platform) },
+      h('div', { className: 'bae-pp-field-top' }, h('span', null, props.label), h('button', { type: 'button', className: 'bae-plainbtn bae-pp-field-src', 'aria-haspopup': 'menu', 'aria-label': 'Source' }, props.source, h('svg', { viewBox: '0 0 10 6', width: 10, height: 6, 'aria-hidden': true }, h('path', { d: 'M1 1l4 4 4-4', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' })))),
+      h('div', { className: 'bae-pp-field-value' }, props.value),
+      menu);
+  }
+
+  // The kept pictures in a phone editor: the round tiles, then Browse sources… and Add picture… under them.
+  function keptPicturesPhone(p, props) {
+    var pics = list(props.pictures || '1'), main = Number(props.main || 1);
+    return h('div', { className: 'bae-pp-kept' },
+      h('div', { className: 'bae-pp-kept-tiles' }, pics.map(function (v, i) { return h(PictureTile, { key: i, title: props.title, variant: v === '1' ? null : v, round: true, size: 64, main: i + 1 === main, selected: i + 1 === main }); })),
+      h('div', { className: 'bae-pp-kept-buttons' }, h(p.Button, null, 'Browse sources…'), h(p.Button, null, 'Add picture…')));
+  }
+
+  // The names a person's credits print other than their own, in a phone editor: each name in a field with Remove, then the field that adds one.
+  function otherNamesPhone(p, props) {
+    return h('div', { className: 'bae-pp-names' },
+      list(props.names).map(function (n) { return h('div', { key: n, className: 'bae-pp-names-row' }, h(p.TextField, { label: 'Other name', value: n }), h(p.Button, null, 'Remove')); }),
+      h('div', { className: 'bae-pp-names-row' }, h(p.TextField, { label: 'Another name', value: props.value }), h(p.Button, { off: !props.value }, '+ Add')));
+  }
+
+  // The linked catalog records of a phone editor, as `MacLinkedRecords`.
+  function linkedRecordsPhone(p, props) {
+    return h('div', { className: cx('bae-pp-linked', 'bae-pp-' + p.platform) },
+      h('div', { className: 'bae-pp-linked-row' },
+        list(props.records).map(function (r) { var q = r.split(':'); return h('a', { key: q[0], className: 'bae-pp-linked-chip', role: 'link' }, h('b', null, q[0]), h('span', null, q[1]), h('i', { 'aria-hidden': true }, '↗')); }),
+        props.add ? h('a', { className: 'bae-pp-linked-add', role: 'button' }, 'Link ' + props.add + '…') : null),
+      h('div', { className: 'bae-pp-linked-fix' }, 'A wrong link comes from a release’s credit, to be fixed on Discogs or MusicBrainz.'));
+  }
+
+  // A label that opens a section of a phone editor (Pictures, Other names, Linked to), in tertiary text.
+  function editSectionPhone(p, props) { return h('div', { className: cx('bae-pp-section', 'bae-pp-' + p.platform, props.language && 'bae-pp-section-lang') }, props.children || props.title); }
+  function editBodyPhone(p, props) { return h('div', { className: cx('bae-pp-edit', 'bae-pp-' + p.platform) }, props.children); }

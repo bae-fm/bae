@@ -1,0 +1,16 @@
+<!-- @dsCard section="macOS" group="Library" height=380 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MacEditForm</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Fields', h('div', { style: { width: 700 } }, h(B.MacEditForm, null, h(B.MacSourceField, { label: 'Name', value: 'Juno Vale', source: 'Discogs' }), h(B.MacEditSection, { language: true }, h(B.MacSegmentedControl, { options: 'English,Svenska', selected: 'English', label: 'Language' })), h(B.MacSourceField, { label: 'Bio', value: 'Juno Vale is a singer and pianist.', source: 'Wikipedia' }))))));
+</script>
+</body>
+</html>

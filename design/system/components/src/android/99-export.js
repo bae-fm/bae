@@ -15,5 +15,5 @@
     AndroidPlaylistHeader: AndroidPlaylistHeader, AndroidPinsAtOnce: AndroidPinsAtOnce, AndroidReleasePicker: AndroidReleasePicker, AndroidLightbox: AndroidLightbox, AndroidGalleryCaption: AndroidGalleryCaption, AndroidGalleryStrip: AndroidGalleryStrip, AndroidSidePause: AndroidSidePause,
     AndroidErrorLine: AndroidErrorLine, AndroidItem: AndroidItem, AndroidDivider: AndroidDivider, AndroidQRScanner: AndroidQRScanner,
     AndroidListRow: AndroidListRow, AndroidStorageUsage: AndroidStorageUsage,
-    AndroidPersonPage: AndroidPersonPage
+    AndroidPersonPage: AndroidPersonPage, AndroidSourceField: AndroidSourceField, AndroidKeptPictures: AndroidKeptPictures, AndroidOtherNames: AndroidOtherNames, AndroidLinkedRecords: AndroidLinkedRecords, AndroidEditSection: AndroidEditSection, AndroidEditBody: AndroidEditBody
   });

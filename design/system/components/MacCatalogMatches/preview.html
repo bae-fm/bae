@@ -1,0 +1,16 @@
+<!-- @dsCard section="macOS" group="Library" height=240 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MacCatalogMatches</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Three matches', h('div', { style: { width: 440 } }, h(B.MacCatalogMatches, { matches: 'Juno Vale|Norwegian singer and pianist, born 1974|7d1c0e52;Juno Vale|Drummer from Leeds|3a9f21b0;Juno Vale & the Low Hours|Band, 2012 to 2016|c48e7d11' })))));
+</script>
+</body>
+</html>

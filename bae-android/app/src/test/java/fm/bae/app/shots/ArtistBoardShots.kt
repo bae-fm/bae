@@ -50,27 +50,6 @@ class ArtistBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryArtist() = shot("android.library.person") { ScreenScene { Page() } }
 
-    /** The Edit artist dialog over the page: the artist's picture with its two buttons, and its name. */
-    @Test
-    fun androidLibraryArtistEdit() =
-        shot("android.library.artist.edit") {
-            // The dialog's picture reads the artist's image from the store the boards' artwork fills.
-            Covers {
-                InPlaceDialogScene(behind = { Page() }) {
-                    artistEditParts(
-                        name = "Mara Quill",
-                        onNameChange = {},
-                        picture = PictureChoice.Kept,
-                        current = maraQuill.artist.image,
-                        onChangePicture = {},
-                        onRemovePicture = {},
-                        onSave = {},
-                        onDismiss = {},
-                    )
-                }
-            }
-        }
-
     /** The merge screen, its field finding the two other artists whose names hold what it says. */
     @Test
     fun androidLibraryArtistMerge() =
@@ -104,10 +83,6 @@ class ArtistBoardShots : BaeBoardShot() {
                 )
             }
         }
-
-    /** A page whose artist's tracks credit them by other names, which it lists under the artist's row. */
-    @Test
-    fun androidLibraryArtistOtherNames() = shot("android.library.artist.other-names") { ScreenScene { Page(coldAssassins) } }
 }
 
 /** Where the open menu's top sits: under the ⋮ button it opens from, as the album page's menu sits. */

@@ -1,0 +1,21 @@
+<!-- @dsCard section="Shared" group="Pictures and marks" height=200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>PictureTile</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Square', h(B.PictureTile, { title: 'Juno Vale' })),
+    N('Round', h(B.PictureTile, { title: 'Juno Vale', round: true })),
+    N('Main', h(B.PictureTile, { title: 'Juno Vale', round: true, main: true })),
+    N('Kept chip', h(B.PictureTile, { title: 'Juno Vale', variant: '6', chip: 'Kept' })),
+    N('Selected', h(B.PictureTile, { title: 'Juno Vale', variant: '2', selected: true })),
+    N('Another picture', h(B.PictureTile, { title: 'Juno Vale', variant: '9' }))));
+</script>
+</body>
+</html>

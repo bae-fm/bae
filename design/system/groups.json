@@ -35,7 +35,8 @@
           "StatusChip",
           "Stars",
           "Heart",
-          "SiteMark"
+          "SiteMark",
+          "PictureTile"
         ]
       }
     ]
@@ -381,6 +382,19 @@
               "MacSectionHeader",
               "MacWorkDetail",
               "MacPersonPage"
+            ]
+          },
+          {
+            "name": "Editing a person",
+            "about": "A person's editor: each field with the source it came from, the kept pictures, the other names, the linked records, the pictures sheet and the search of a catalog.",
+            "components": [
+              "MacEditForm",
+              "MacEditSection",
+              "MacSourceField",
+              "MacKeptPictures",
+              "MacOtherNames",
+              "MacLinkedRecords",
+              "MacCatalogMatches"
             ]
           },
           {
@@ -1023,7 +1037,13 @@
             "components": [
               "AndroidArtistGroupHeading",
               "AndroidArtistOtherNames",
-              "AndroidPersonPage"
+              "AndroidPersonPage",
+              "AndroidSourceField",
+              "AndroidKeptPictures",
+              "AndroidOtherNames",
+              "AndroidLinkedRecords",
+              "AndroidEditSection",
+              "AndroidEditBody"
             ]
           },
           {
@@ -1277,7 +1297,13 @@
           "IosArtistOtherNames",
           "IosLibraryRow",
           "IosListHeading",
-          "IosPersonPage"
+          "IosPersonPage",
+          "IosSourceField",
+          "IosKeptPictures",
+          "IosOtherNames",
+          "IosLinkedRecords",
+          "IosEditSection",
+          "IosEditBody"
         ]
       },
       {

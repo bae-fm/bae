@@ -540,7 +540,7 @@ Artists credit albums, releases, tracks and works:
 | A work's artists | `work_artists` | who is credited on the work, and in what role: one of bae's roles (Appendix H) or the catalog's own words, with their qualifiers |
 
 An artist row holds a name, a sort name, and the artist's MusicBrainz and
-Discogs ids where known. It may carry one picture, bae's own copy (§4.1).
+Discogs ids where known. It carries the person's kept pictures, one of them the main picture (§4.1), and a bio and links for each library language (§5.3).
 
 **An album's and a track's artists are each one ordered list.** No credit is
 the album's "own" artist with the others added: the first credit is position
@@ -601,9 +601,10 @@ it once the artist is: a printed name that folds to the artist's own links
 none, any other links that name, added if new. A merged artist's credit
 prints the stored name it links, else the survivor's name. Credits with no
 catalog id match an artist by its own name or any of its other names (the one
-it matches is the name the credit prints). The artist page lists the names,
-and renames or removes each in one write with every credit linking it:
-renamed, they print the new name; removed, the artist's own. Adding or
+it matches is the name the credit prints). Edit lists the names, and
+renames or removes each in one write with every credit linking it: renamed,
+they print the new name; removed, the artist's own. The page shows the names
+under the person's name ("Also credited as") but does not edit them. Adding or
 renaming a name of an artist deleted or merged away meanwhile is refused. The
 artist field of an editor lists each found artist and their other names.
 Picking a name prints the artist by that name. While the field is open, its list shows
@@ -643,19 +644,31 @@ it has none. The survivor then goes by the kept name, with the sort name of
 the artist that had that name. A merge of an artist with itself, or of an
 artist deleted or merged away meanwhile, is refused.
 
-**Editing an artist.** A person changes an artist's name and picture in one
-write. The new name is the artist's own, so every credit that prints the
-artist's own name prints the new one. A new name that folds to the old one
-keeps the artist's sort name; any other new name drops it, because a sort
-name sorts the name it was made for. A picked picture is stored as the
-artist's image (§4.1), and removing the picture leaves the artist with none.
-Editing an artist deleted or merged away meanwhile is refused. On the phones,
-the artist page's More menu (⋮ on Android, ⋯ on iOS) offers **Edit artist…**
-and **Merge artist…**. Edit artist opens a dialog on Android and a sheet on
-iOS with the artist's picture, **Change picture…**, which opens the system's
-photo picker, **Remove picture** while there is a picture, and the name;
-**Save** writes both. When the phone cannot read a picked file as an image,
-it shows "Could not read that picture." and the picture stays as it was.
+**Editing a person.** **Edit…** opens a dialog on a Mac, a sheet on iOS and a
+screen on Android. A person's name, bio, links and other names change in one
+write. Each field shows its value as text the person can't type into, with a
+menu beside it that names the source the value came from. Opening the menu asks
+every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
+now, and each source shows a spinner until it answers. Picking a source fills
+the field with its value, and a source with nothing for the field shows dimmed.
+Offline, the menu only says bae can't reach the sources, and the field stays as
+it is. The editor has no *Edited* choice and no note that a source has changed.
+The fields are the name, and for each library language the bio and the links
+(§5.3); a control that lists the library's languages switches the per-language
+fields. After the fields the editor shows the person's kept pictures with
+**Browse sources…** and **Add picture…** (above, "A person's pictures"), then the
+other names their credits print, then **Linked to**: the catalog records the
+person links to. The other names section lists each name in a field with
+**Remove**, and a field that adds one. A linked record opens its catalog page and
+can't be removed here: a line says a wrong link comes from a release's credit,
+to be fixed on Discogs or MusicBrainz. A person links at most one record in each
+catalog, so the editor offers **Link <catalog>…** only for a catalog with none
+yet; it searches that catalog for the person's name and lists each match with
+what the catalog says about it, and picking one links it. The new name is the
+artist's own, so every credit that prints the artist's own name prints the new
+one. A new name that folds to the old one keeps the artist's sort name; any other
+new name drops it, because a sort name sorts the name it was made for.
+Editing an artist deleted or merged away meanwhile is refused.
 Merge artist opens a screen on Android and a sheet on
 iOS whose field finds the other artist among every artist but the page's own,
 each with its album count. While the field finds anew, the screen keeps
@@ -3811,6 +3824,12 @@ it, which clears it: with *Stars* again it is unrated. Changing the system write
 rating, so a rating nobody touched shows as it was when the system changes
 back. *None* hides ratings and keeps them. Sorting by rating under *Heart*
 puts the hearted first and orders nothing by the stars it hides.
+
+**Library languages.** A library has several languages, set by an admin and
+visible to everyone, as the rating systems are. bae keeps every text field of a
+person, their bio and links, in each of them, so a page reads offline in each
+language. A device set to another language fetches the text in its own language
+from the sources when the page opens, and keeps nothing.
 
 On macOS an album's options menu, beside Play, offers *Shuffle*, *Play next*
 and *Add to queue*, then *Rate*, then the release's own items, and last

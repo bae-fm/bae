@@ -1,0 +1,17 @@
+<!-- @dsCard section="macOS" group="Library" height=140 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MacEditSection</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Section', h(B.MacEditSection, { title: 'Linked to' })),
+    W('Language', h(B.MacEditSection, { language: true }, h(B.MacSegmentedControl, { options: 'English,Svenska', selected: 'English', label: 'Language' })))));
+</script>
+</body>
+</html>

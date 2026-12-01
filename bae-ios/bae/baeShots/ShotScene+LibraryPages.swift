@@ -12,12 +12,6 @@ extension ShotScene {
         ShotScene(id: "ios.library.person") {
             artistPage(BoardLibrary.maraQuill)
         },
-        ShotScene(id: "ios.library.artist.other-names") {
-            artistPage(BoardLibrary.coldAssassins)
-        },
-        ShotScene(id: "ios.library.artist.edit", taps: ["More", "Edit artist…"]) {
-            artistPage(BoardLibrary.maraQuill)
-        },
         // The board's field holds what the person typed, so the shot opens
         // the sheet over the page with that text, as the page opens it.
         ShotScene(id: "ios.library.artist.merge") {
