@@ -40,7 +40,7 @@
     var xfers = [
       props.syncing ? h(IosTransferLine, { key: 's', label: 'Syncing changes' }) : null,
       props.uploads ? h(IosTransferLine, { key: 'u', label: 'Uploading', count: props.uploadsWait || props.uploads, progress: props.uploadProgress != null ? props.uploadProgress : 0.4 }) : null,
-      props.pins ? h(IosTransferLine, { key: 'p', label: 'Pinning', count: props.downloadsWait || props.pins, progress: props.pinProgress != null ? props.pinProgress : 0.3, opens: true, pausable: props.downloadsWait != null, paused: props.downloadsWait === 'Paused' }) : null].filter(Boolean);
+      props.pins ? h(IosTransferLine, { key: 'p', label: 'Pinning', count: props.downloadsWait || props.pins, progress: props.pinProgress != null ? props.pinProgress : 0.3, opens: true, pausable: true, paused: props.downloadsWait === 'Paused' }) : null].filter(Boolean);
     function cells(items) { return items.map(function (c, i) { return h('div', { key: i, className: 'bae-i-act-cell' }, c); }); }
     return h('div', { className: 'bae-i-act' },
       problems.length ? h(IosSection, { title: 'Needs attention' }, h(IosList, null, cells(problems))) : null,
