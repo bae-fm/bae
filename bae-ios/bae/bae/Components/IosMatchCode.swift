@@ -30,6 +30,5 @@ struct IosMatchCode: View {
         }
         .multilineTextAlignment(.center)
         .padding(.top, isDialog ? ThemeSpace.related : 0)
-        .accessibilityElement(children: .combine)
     }
 }
