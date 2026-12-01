@@ -288,7 +288,7 @@ impl BridgeReleaseSection {
     }
 }
 
-/// An album's Details: its header, then the release's facts, catalogs and
+/// An album's Details: its title and artist, then the release's facts, catalogs and
 /// files, then its credits and works, each section only when it has rows.
 /// A Mac draws the release's sections in one column and the credits in the
 /// other; a phone draws the one list after the other.
@@ -298,8 +298,6 @@ pub struct BridgeReleaseDetails {
     pub album_id: String,
     pub title: String,
     pub artist_line: super::BridgeCreditLine,
-    /// The album's year, when it states one.
-    pub year: Option<i32>,
     pub release_sections: Vec<BridgeReleaseSection>,
     pub credit_sections: Vec<BridgeCreditsSection>,
 }
@@ -311,7 +309,6 @@ impl BridgeReleaseDetails {
             album_id,
             title,
             artist_line,
-            year,
             release_sections,
             credit_sections,
         } = details;
@@ -320,7 +317,6 @@ impl BridgeReleaseDetails {
             album_id,
             title,
             artist_line: super::BridgeCreditLine::from_core(artist_line),
-            year,
             release_sections: release_sections
                 .into_iter()
                 .map(BridgeReleaseSection::from_core)

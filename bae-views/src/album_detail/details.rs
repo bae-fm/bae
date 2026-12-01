@@ -252,7 +252,7 @@ pub enum ReleaseSection {
     },
 }
 
-/// An album's Details: its header, then the release's facts, catalogs and
+/// An album's Details: its title and artist, then the release's facts, catalogs and
 /// files, then its credits and works, each section only when it has rows.
 #[derive(Debug, Clone)]
 pub struct ReleaseDetails {
@@ -260,8 +260,6 @@ pub struct ReleaseDetails {
     pub album_id: String,
     pub title: String,
     pub artist_line: CreditLine,
-    /// The album's year, when it states one.
-    pub year: Option<i32>,
     pub release_sections: Vec<ReleaseSection>,
     pub credit_sections: Vec<CreditsSection>,
 }
@@ -309,7 +307,6 @@ impl ReleaseDetails {
             album_id: release.album_id,
             title: album.title,
             artist_line: bae_records::credits::library_line(artists),
-            year: album.year,
             release_sections,
             credit_sections: credit_sections(
                 credits,

@@ -325,8 +325,8 @@ async fn a_tracks_works_are_headed_by_their_count() {
     assert!(none.sections.is_empty());
 }
 
-/// The header, the year and the facts come from the Details read: the album's
-/// title, artist line and year; the year shown is the release's own, else the
+/// The title, the artist and the facts come from the Details read: the album's
+/// title and artist line; the year shown is the release's own, else the
 /// album's; and each fact is there only when the release states it.
 #[tokio::test]
 async fn the_header_and_the_facts_that_have_values_come_from_the_read() {
@@ -350,7 +350,6 @@ async fn the_header_and_the_facts_that_have_values_come_from_the_read() {
 
     let details = details_of(&db).await;
     assert_eq!(details.title, "Album Title");
-    assert_eq!(details.year, Some(1992));
     let names: Vec<&str> =
         details.artist_line.names().iter().map(|credited| credited.name.as_str()).collect();
     assert_eq!(names, vec!["Pia Player"]);
