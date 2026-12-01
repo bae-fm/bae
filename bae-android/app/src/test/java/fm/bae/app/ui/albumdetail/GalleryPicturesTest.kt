@@ -3,10 +3,10 @@ package fm.bae.app.ui.albumdetail
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BugReports
 import fm.bae.app.shots.boardGallery
 import fm.bae.app.shots.lowercaseTypeKey
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,7 +22,7 @@ class GalleryPicturesTest {
 
     @Test
     fun theGroupsComeInCoresOrderUnderTheirSourcesNames() {
-        val pictures = context.galleryPictures(boardGallery(), ::lowercaseTypeKey)
+        val pictures = context.galleryPictures(boardGallery(), ::lowercaseTypeKey, BugReports())
 
         assertEquals(
             listOf("Release files", "Embedded", "Discogs", "Cover Art Archive"),
@@ -43,7 +43,7 @@ class GalleryPicturesTest {
                 unlisted = setOf("Discogs", "Cover Art Archive"),
             )
 
-        val pictures = context.galleryPictures(gallery, ::lowercaseTypeKey)
+        val pictures = context.galleryPictures(gallery, ::lowercaseTypeKey, BugReports())
 
         assertEquals(listOf("Release files", "Embedded", "Cover Art Archive", "Discogs"), pictures.groups.map { it.name })
         assertEquals(listOf(false, false, true, true), pictures.groups.map { it.waiting })
@@ -56,12 +56,12 @@ class GalleryPicturesTest {
     }
 
     @Test
-    fun aPictureThatIsNoReleaseImageIsABugThePhoneSaysSo() {
+    fun aPictureThatIsNoReleaseImageIsReportedAndLeftOut() {
         val gallery = boardGallery("Release files:front.jpg")
         val first = gallery.groups.first()
         val remote = BridgeCoverImageSource.Remote(BridgeRemoteImageSet(url = "https://example.test/a.jpg", downscaled = emptyList()))
         val broken = gallery.copy(groups = listOf(first.copy(pictures = listOf(first.pictures.first().copy(image = remote)))))
 
-        assertThrows(IllegalStateException::class.java) { context.galleryPictures(broken, ::lowercaseTypeKey) }
+        assertTrue(context.galleryPictures(broken, ::lowercaseTypeKey, BugReports()).pictures.isEmpty())
     }
 }

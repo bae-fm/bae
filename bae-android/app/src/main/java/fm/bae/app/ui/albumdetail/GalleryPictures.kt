@@ -2,6 +2,7 @@ package fm.bae.app.ui.albumdetail
 
 import android.content.Context
 import android.icu.text.ListFormatter
+import fm.bae.app.BugReports
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.countText
@@ -14,7 +15,6 @@ import uniffi.bae_bridge.BridgeGalleryGroupKind
 import uniffi.bae_bridge.BridgePictureName
 import uniffi.bae_bridge.BridgeReleaseGallery
 import uniffi.bae_bridge.BridgeReleasePicture
-import uniffi.bae_bridge.bridgeCoverImageTypeKey
 
 /** One picture the gallery draws: [key] identifies it among the gallery's pictures, [name] says what it shows, and
  *  [content] says where its bytes come from. */
@@ -44,13 +44,14 @@ internal class GalleryPictures(
  */
 internal fun Context.galleryPictures(
     gallery: BridgeReleaseGallery,
-    typeKey: (BridgeCoverImageType) -> String = ::bridgeCoverImageTypeKey,
+    typeKey: (BridgeCoverImageType) -> String,
+    bugs: BugReports,
 ): GalleryPictures {
     val groups =
         gallery.groups.map { group ->
             GalleryGroup(
                 name = groupName(group.kind),
-                pictures = group.pictures.map { picture(it, typeKey) },
+                pictures = group.pictures.mapNotNull { picture(it, typeKey, bugs) },
                 waiting = group.waiting,
             )
         } + gallery.pending.map { GalleryGroup(name = it, pictures = emptyList(), waiting = true) }
@@ -60,10 +61,18 @@ internal fun Context.galleryPictures(
 private fun Context.picture(
     picture: BridgeReleasePicture,
     typeKey: (BridgeCoverImageType) -> String,
-): GalleryPicture {
-    // A phone downloads no catalog picture, so core gives it release images only.
+    bugs: BugReports,
+): GalleryPicture? {
+    // A phone downloads no catalog picture, so core gives it release images only: another is core's bug, which is
+    // reported, and the picture has no bytes to draw.
     val image = picture.image as? BridgeCoverImageSource.ReleaseImage
-    checkNotNull(image) { "a phone's gallery has a picture that is no release image: ${picture.image}" }
+    if (image == null) {
+        bugs.reportShownInPlace(
+            "draw a phone's gallery",
+            IllegalStateException("a phone's gallery has a picture that is no release image: ${picture.image}"),
+        )
+        return null
+    }
     val content = ImageContent.ReleaseImage(image.releaseId, image.source)
     return GalleryPicture(picture.key, pictureNameText(picture.name, typeKey), content)
 }

@@ -77,7 +77,7 @@ import uniffi.bae_bridge.BridgeCoverKey
 import uniffi.bae_bridge.BridgeGallerySource
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgePictureTurn
-import uniffi.bae_bridge.BridgeReleaseGallery
+import uniffi.bae_bridge.BridgeReleaseShown
 import uniffi.bae_bridge.bridgeCoverImageTypeKey
 
 private const val DISMISS_THRESHOLD_DP = 150f
@@ -126,7 +126,7 @@ internal fun GalleryViewer(
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
-    typeKey: (BridgeCoverImageType) -> String = ::bridgeCoverImageTypeKey,
+    typeKey: (BridgeCoverImageType) -> String,
 ) {
     val scope = rememberScreenScope()
     var offsetY by remember { mutableFloatStateOf(0f) }
@@ -188,7 +188,9 @@ private fun BoxScope.GalleryContent(
     // Read here, where the pictures are drawn, so a new gallery redraws no more than this.
     val read = gallery.read()
     val value = (read as? LiveValue.Current)?.value
-    val pictures = remember(value) { value?.let { context.galleryPictures(it, typeKey) } }
+    val bugs = LocalBugReports.current
+    val pictures = remember(value) { value?.let { context.galleryPictures(it, typeKey, bugs) } }
+    val shown = value?.shown
     when {
         read is LiveValue.Failed -> {
             AndroidNotice(
@@ -200,8 +202,8 @@ private fun BoxScope.GalleryContent(
             )
         }
 
-        value?.shown != null && pictures != null -> {
-            GalleryPager(title, value, pictures, typeKey, onFocus = gallery.focus)
+        value != null && shown != null && pictures != null -> {
+            GalleryPager(title, value.showsStrip, shown, pictures, typeKey, onFocus = gallery.focus)
         }
 
         read is LiveValue.Current -> {
@@ -225,13 +227,13 @@ private fun BoxScope.GalleryContent(
 @Composable
 private fun BoxScope.GalleryPager(
     title: String,
-    gallery: BridgeReleaseGallery,
+    showsStrip: Boolean,
+    shown: BridgeReleaseShown,
     pictures: GalleryPictures,
     typeKey: (BridgeCoverImageType) -> String,
     onFocus: (BridgeCoverKey) -> Unit,
 ) {
     val scope = rememberScreenScope()
-    val shown = checkNotNull(gallery.shown) { "the pager draws a gallery that shows a picture" }
     val pagerState =
         rememberPagerState(initialPage = shown.position.toInt(), pageCount = { pictures.pictures.size })
     val current by rememberUpdatedState(pictures)
@@ -252,7 +254,7 @@ private fun BoxScope.GalleryPager(
         pictures = pictures,
         shown = shown.picture.key,
         caption = shownName,
-        showsStrip = gallery.showsStrip,
+        showsStrip = showsStrip,
         onShow = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
     )
 }

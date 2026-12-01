@@ -48,17 +48,20 @@ internal class ReleaseGalleryModel(
     /** What the gallery's drawing reads and does. */
     val access = GalleryAccess(read = { read }, focus = ::focus)
 
-    private var subscription: ScreenSubscription<BridgeReleaseGallerySnapshot>? = null
-    private var pulls: ReleaseGallerySubscription? = null
-    private var releaseId: String? = null
+    /** The gallery being followed: its release, the subscription's pulls and the screen's reading of them. */
+    private class Watch(
+        val releaseId: String,
+        val pulls: ReleaseGallerySubscription,
+        val subscription: ScreenSubscription<BridgeReleaseGallerySnapshot>,
+    )
+
+    private var watching: Watch? = null
 
     /** Follow the gallery of [releaseId], shown on the release's cover. */
     fun watch(releaseId: String) {
         stop()
-        this.releaseId = releaseId
         val pulls = appHandle.subscribeReleaseGallery()
-        this.pulls = pulls
-        subscription =
+        val subscription =
             ScreenSubscription(
                 pulled(pulls::next, pulls::cancel),
                 scope,
@@ -72,19 +75,23 @@ internal class ReleaseGalleryModel(
                     errors.display(error)?.let { read = LiveValue.Failed(it) }
                 },
             )
+        watching = Watch(releaseId, pulls, subscription)
         focus(null)
     }
 
     /** Show the picture [key] names, or the cover for none: what the person turned to. */
     private fun focus(key: BridgeCoverKey?) {
-        val id = releaseId ?: return
-        pulls?.setRelease(id, key, DOWNLOADS_CATALOGS)
+        val watch = watching
+        if (watch == null) {
+            logger.warning("a picture was turned to while no gallery is followed")
+            return
+        }
+        watch.pulls.setRelease(watch.releaseId, key, DOWNLOADS_CATALOGS)
     }
 
     fun stop() {
-        subscription?.stop()
-        subscription = null
-        pulls = null
+        watching?.subscription?.stop()
+        watching = null
     }
 
     private companion object {

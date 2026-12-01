@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import fm.bae.app.BugReports
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.albumdetail.AndroidGalleryStrip
@@ -52,7 +53,7 @@ private fun Strip(
     downloading: Set<String> = emptySet(),
 ) {
     val gallery = boardGallery(groups, cover = shown, unlisted = unlisted)
-    val pictures = LocalContext.current.galleryPictures(gallery, ::lowercaseTypeKey)
+    val pictures = LocalContext.current.galleryPictures(gallery, ::lowercaseTypeKey, BugReports())
     CompositionLocalProvider(LocalImageStore provides galleryStore(shown, downloading)) {
         Box(modifier = Modifier.fillMaxWidth().background(BaeTheme.colors.backdrop)) {
             AndroidGalleryStrip(
