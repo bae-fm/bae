@@ -53,24 +53,12 @@ coven::read!(
 "#
 );
 
-/// One delivery of a release's Details.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseDetailsProjection {
-    details: Option<ReleaseDetails>,
-}
-
-/// One delivery of a track's Credits.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TrackCreditsProjection {
-    credits: Option<TrackCredits>,
-}
-
 impl LibraryViews {
     /// Follow the Details of the release `initial` names, or none.
     pub fn subscribe_release_details(
         &self,
         initial: Option<String>,
-    ) -> coven::ReconfigurableLiveQuery<Option<String>, ReleaseDetailsProjection, bae_store::DbError>
+    ) -> coven::ReconfigurableLiveQuery<Option<String>, Option<ReleaseDetails>, bae_store::DbError>
     {
         self.store
             .subscribe_reconfigurable(initial, |release_id| {
@@ -97,7 +85,7 @@ impl LibraryViews {
                         ))
                     })
                     .transpose()?;
-                Ok(ReleaseDetailsProjection { details })
+                Ok(details)
             })
     }
 
@@ -105,7 +93,7 @@ impl LibraryViews {
     pub fn subscribe_track_credits(
         &self,
         initial: Option<String>,
-    ) -> coven::ReconfigurableLiveQuery<Option<String>, TrackCreditsProjection, bae_store::DbError>
+    ) -> coven::ReconfigurableLiveQuery<Option<String>, Option<TrackCredits>, bae_store::DbError>
     {
         self.store
             .subscribe_reconfigurable(initial, |track_id| {
@@ -129,23 +117,9 @@ impl LibraryViews {
                         ))
                     })
                     .transpose()?;
-                Ok(TrackCreditsProjection { credits })
+                Ok(credits)
             })
     }
-}
-
-/// The Details `projection` delivers.
-pub fn resolve_release_details_projection(
-    projection: ReleaseDetailsProjection,
-) -> Option<ReleaseDetails> {
-    projection.details
-}
-
-/// The Credits `projection` delivers.
-pub fn resolve_track_credits_projection(
-    projection: TrackCreditsProjection,
-) -> Option<TrackCredits> {
-    projection.credits
 }
 
 #[cfg(test)]

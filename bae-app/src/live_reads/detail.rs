@@ -54,12 +54,7 @@ pub fn subscribe_release_details(
     library: &LibraryManager,
     library_views: &LibraryViews,
 ) -> bae_library::LiveDetail<bae_views::album_detail::ReleaseDetails> {
-    follow_request(library, library_views.subscribe_release_details(None), |id, projection| {
-        bae_library::DetailSnapshot {
-            id: id.clone(),
-            value: bae_views::release_details::resolve_release_details_projection(projection),
-        }
-    })
+    detail_read(library, library_views.subscribe_release_details(None), |details| details)
 }
 
 /// A track's Credits as they change, read for the track id the subscription
@@ -68,12 +63,7 @@ pub fn subscribe_track_credits(
     library: &LibraryManager,
     library_views: &LibraryViews,
 ) -> bae_library::LiveDetail<bae_views::album_detail::TrackCredits> {
-    follow_request(library, library_views.subscribe_track_credits(None), |id, projection| {
-        bae_library::DetailSnapshot {
-            id: id.clone(),
-            value: bae_views::release_details::resolve_track_credits_projection(projection),
-        }
-    })
+    detail_read(library, library_views.subscribe_track_credits(None), |credits| credits)
 }
 
 /// The artist detail view's artist as it changes; another artist is a

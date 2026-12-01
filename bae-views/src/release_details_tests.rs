@@ -73,9 +73,7 @@ async fn next<P: Clone + PartialEq + Send + 'static>(
 async fn details_of(db: &bae_store::Store) -> ReleaseDetails {
     let views = crate::LibraryViews::new(db.clone());
     let mut live = views.subscribe_release_details(Some(release()));
-    let projection = next(&mut live).await;
-    crate::release_details::resolve_release_details_projection(projection)
-        .expect("the release's details")
+    next(&mut live).await.expect("the release's details")
 }
 
 fn runs_of(credit: &DetailsCredit) -> Option<Runs> {
@@ -275,9 +273,7 @@ async fn a_tracks_credits_list_its_works_then_the_credits_that_cover_it() {
 
     let views = crate::LibraryViews::new(db.clone());
     let mut live = views.subscribe_track_credits(Some(track(2)));
-    let projection = next(&mut live).await;
-    let credits = crate::release_details::resolve_track_credits_projection(projection)
-        .expect("the track's credits");
+    let credits = next(&mut live).await.expect("the track's credits");
 
     assert_eq!(credits.title, "Two");
     assert_eq!(
@@ -310,18 +306,12 @@ async fn a_tracks_works_are_headed_by_their_count() {
         .await;
 
     let views = crate::LibraryViews::new(db.clone());
-    let one = crate::release_details::resolve_track_credits_projection(
-        next(&mut views.subscribe_track_credits(Some(track(1)))).await,
-    )
-    .unwrap();
+    let one = next(&mut views.subscribe_track_credits(Some(track(1)))).await.unwrap();
     let CreditsSection::Works { heading, works } = &one.sections[0] else {
         panic!("the first section is Works");
     };
     assert_eq!((*heading, works.len()), (WorksHeading::Works, 2));
-    let none = crate::release_details::resolve_track_credits_projection(
-        next(&mut views.subscribe_track_credits(Some(track(2)))).await,
-    )
-    .unwrap();
+    let none = next(&mut views.subscribe_track_credits(Some(track(2)))).await.unwrap();
     assert!(none.sections.is_empty());
 }
 
@@ -406,8 +396,6 @@ async fn a_missing_release_or_track_has_no_details() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     fixture().write(&bae_records::test_fixtures::test_records(&db)).await;
     let views = crate::LibraryViews::new(db.clone());
-    let projection = next(&mut views.subscribe_release_details(Some("nope".to_string()))).await;
-    assert!(crate::release_details::resolve_release_details_projection(projection).is_none());
-    let projection = next(&mut views.subscribe_track_credits(Some("nope".to_string()))).await;
-    assert!(crate::release_details::resolve_track_credits_projection(projection).is_none());
+    assert!(next(&mut views.subscribe_release_details(Some("nope".to_string()))).await.is_none());
+    assert!(next(&mut views.subscribe_track_credits(Some("nope".to_string()))).await.is_none());
 }
