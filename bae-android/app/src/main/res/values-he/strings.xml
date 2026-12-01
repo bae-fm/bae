@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · עם %2$s</string>
     <string name="back">חזרה</string>
     <string name="back_to_library">חזרה לספרייה</string>
+    <string name="back_to_album">חזרה אל %1$s</string>
     <string name="cancel">ביטול</string>
     <string name="retry">נסה שוב</string>
     <string name="close">סגור</string>

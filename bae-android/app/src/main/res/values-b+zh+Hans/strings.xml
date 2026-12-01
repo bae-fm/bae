@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · 合作：%2$s</string>
     <string name="back">返回</string>
     <string name="back_to_library">返回音乐库</string>
+    <string name="back_to_album">返回%1$s</string>
     <string name="cancel">取消</string>
     <string name="retry">重试</string>
     <string name="close">关闭</string>

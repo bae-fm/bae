@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · zajedno s: %2$s</string>
     <string name="back">Natrag</string>
     <string name="back_to_library">Natrag u fonoteku</string>
+    <string name="back_to_album">Natrag na %1$s</string>
     <string name="cancel">Odustani</string>
     <string name="retry">Pokušaj ponovno</string>
     <string name="close">Zatvori</string>

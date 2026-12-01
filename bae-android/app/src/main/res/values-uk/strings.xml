@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · разом із: %2$s</string>
     <string name="back">Назад</string>
     <string name="back_to_library">Назад до фонотеки</string>
+    <string name="back_to_album">Назад до %1$s</string>
     <string name="cancel">Скасувати</string>
     <string name="retry">Повторити</string>
     <string name="close">Закрити</string>

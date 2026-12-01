@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · %2$s ile</string>
     <string name="back">Geri</string>
     <string name="back_to_library">Kitaplığa geri dön</string>
+    <string name="back_to_album">%1$s sayfasına dön</string>
     <string name="cancel">İptal</string>
     <string name="retry">Yeniden dene</string>
     <string name="close">Kapat</string>

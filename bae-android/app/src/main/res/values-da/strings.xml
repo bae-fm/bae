@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · med %2$s</string>
     <string name="back">Tilbage</string>
     <string name="back_to_library">Tilbage til biblioteket</string>
+    <string name="back_to_album">Tilbage til %1$s</string>
     <string name="cancel">Annuller</string>
     <string name="retry">Prøv igen</string>
     <string name="close">Luk</string>

@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · مع %2$s</string>
     <string name="back">رجوع</string>
     <string name="back_to_library">العودة إلى المكتبة</string>
+    <string name="back_to_album">العودة إلى %1$s</string>
     <string name="cancel">إلغاء</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="close">إغلاق</string>

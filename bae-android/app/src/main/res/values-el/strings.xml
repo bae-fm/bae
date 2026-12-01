@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · με %2$s</string>
     <string name="back">Πίσω</string>
     <string name="back_to_library">Πίσω στη βιβλιοθήκη</string>
+    <string name="back_to_album">Επιστροφή στο %1$s</string>
     <string name="cancel">Ακύρωση</string>
     <string name="retry">Δοκιμή ξανά</string>
     <string name="close">Κλείσιμο</string>

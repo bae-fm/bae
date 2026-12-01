@@ -19,6 +19,7 @@
     <!-- Common -->
     <string name="back">Back</string>
     <string name="back_to_library">Back to library</string>
+    <string name="back_to_album">Back to %1$s</string>
     <string name="cancel">Cancel</string>
     <string name="retry">Retry</string>
     <string name="close">Close</string>

@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · 共演：%2$s</string>
     <string name="back">戻る</string>
     <string name="back_to_library">ライブラリに戻る</string>
+    <string name="back_to_album">%1$s に戻る</string>
     <string name="cancel">キャンセル</string>
     <string name="retry">再試行</string>
     <string name="close">閉じる</string>

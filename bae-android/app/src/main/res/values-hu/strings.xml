@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · közreműködik: %2$s</string>
     <string name="back">Vissza</string>
     <string name="back_to_library">Vissza a könyvtárba</string>
+    <string name="back_to_album">Vissza ide: %1$s</string>
     <string name="cancel">Mégse</string>
     <string name="retry">Újra</string>
     <string name="close">Bezárás</string>

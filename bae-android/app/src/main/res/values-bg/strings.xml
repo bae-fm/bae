@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · заедно с %2$s</string>
     <string name="back">Назад</string>
     <string name="back_to_library">Назад към библиотеката</string>
+    <string name="back_to_album">Назад към %1$s</string>
     <string name="cancel">Отказ</string>
     <string name="retry">Повторен опит</string>
     <string name="close">Затваряне</string>

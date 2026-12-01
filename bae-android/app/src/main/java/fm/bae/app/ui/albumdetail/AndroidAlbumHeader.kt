@@ -96,7 +96,7 @@ internal fun AndroidAlbumHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (detail.shownRelease.playability is BridgeReleasePlayability.OnOtherDevice) {
-                    NotOnThisDevice(onShowWhere)
+                    NotOnThisDevice(onShowWhere, modifier = Modifier.weight(1f, fill = false))
                 } else {
                     actions()
                 }
@@ -146,8 +146,12 @@ private fun YearAndRating(
 
 /** The words for a release only another device holds, where Play would stand, and the button that says where it is. */
 @Composable
-private fun NotOnThisDevice(onShowWhere: () -> Unit) {
+private fun NotOnThisDevice(
+    onShowWhere: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -155,6 +159,7 @@ private fun NotOnThisDevice(onShowWhere: () -> Unit) {
             text = stringResource(R.string.release_not_on_this_device),
             style = ThemeText.body.style,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f, fill = false),
         )
         AndroidIconButton(
             icon = SymbolIcons.Info,

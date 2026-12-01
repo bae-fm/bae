@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · mukana: %2$s</string>
     <string name="back">Takaisin</string>
     <string name="back_to_library">Takaisin kirjastoon</string>
+    <string name="back_to_album">Takaisin: %1$s</string>
     <string name="cancel">Peruuta</string>
     <string name="retry">Yritä uudelleen</string>
     <string name="close">Sulje</string>

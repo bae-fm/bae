@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · spolu s: %2$s</string>
     <string name="back">Zpět</string>
     <string name="back_to_library">Zpět do knihovny</string>
+    <string name="back_to_album">Zpět na %1$s</string>
     <string name="cancel">Zrušit</string>
     <string name="retry">Zopakovat</string>
     <string name="close">Zavřít</string>

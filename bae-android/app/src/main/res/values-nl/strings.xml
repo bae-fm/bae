@@ -6,6 +6,7 @@
     <string name="album_year_credited_with">%1$s · met %2$s</string>
     <string name="back">Terug</string>
     <string name="back_to_library">Terug naar bibliotheek</string>
+    <string name="back_to_album">Terug naar %1$s</string>
     <string name="cancel">Annuleren</string>
     <string name="retry">Opnieuw proberen</string>
     <string name="close">Sluiten</string>

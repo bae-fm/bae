@@ -38,7 +38,7 @@ class AlbumDetailsBoardShots : BaeBoardShot() {
     fun androidAlbumCredits() = shot("android.album.credits", TALL_BOARD) { DetailsPage(creditedDetails()) }
 
     @Test
-    fun androidAlbumCreditsNone() = shot("android.album.credits.none") { DetailsPage(releaseDetails()) }
+    fun androidAlbumCreditsNone() = shot("android.album.credits.none", TALL_BOARD) { DetailsPage(releaseDetails()) }
 
     @Test
     fun androidAlbumTrackCredits() =
@@ -190,7 +190,7 @@ private fun DetailsPage(details: BridgeReleaseDetails) {
         Covers {
             AndroidDetailScreen(
                 onBack = {},
-                backLabel = album.title,
+                backLabel = stringResource(R.string.back_to_album, album.title),
                 nowPlayingBar = { Bar(playingLowTideHours) },
             ) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -198,7 +198,7 @@ private fun DetailsPage(details: BridgeReleaseDetails) {
                         album,
                         details,
                         opens,
-                        catalogName = { it.name },
+                        catalogName = { if (it == BridgeCatalog.DISCOGS) "Discogs" else "MusicBrainz" },
                         audioChannelsKey = { "core.audio.channels.stereo" },
                     )
                 }
