@@ -34,6 +34,8 @@ android.library.person.composer
 android.library.person.failed
 android.library.composers
 android.library.composers.empty
+android.library.artists
+android.library.artists.empty
 android.library.libraries
 android.library.more-menu
 android.library.view-menu

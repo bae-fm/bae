@@ -90,6 +90,12 @@ extension ShotScene {
                 scrolled: true
             )
         },
+        ShotScene(id: "ios.library.artists") {
+            artistsScreen(BoardLibrary.artists)
+        },
+        ShotScene(id: "ios.library.artists.empty") {
+            artistsScreen([])
+        },
         ShotScene(id: "ios.library.composers") {
             composersScreen(BoardComposers.composers)
         },
@@ -334,6 +340,17 @@ extension ShotScene {
                 .defaultScrollAnchor(scrolled ? .bottom : nil),
             isReady: isReady
         )
+    }
+
+    /// The library screen on Artists, listing `artists`.
+    private static func artistsScreen(_ artists: [BridgeArtistSummary]) -> ShotStage {
+        let shot = ShotLibrary()
+        let list = shot.awaited(BridgeListQueries.fixed(artists, answers: shot.answers))
+        shot.library = Library(artistList: { _ in list })
+        shot.playing()
+        let browse = LibraryBrowse()
+        browse.view = .artists
+        return shot.stage(IosLibraryScreenContainer(browse: browse))
     }
 
     /// The library screen on Composers, listing `composers`.

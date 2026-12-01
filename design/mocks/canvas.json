@@ -6857,6 +6857,38 @@
    "w": 402,
    "x": 3936,
    "y": 5668
+  },
+  "android.library.artists.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Artists",
+   "w": 412,
+   "x": 492,
+   "y": 15184
+  },
+  "android.library.artists.empty.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Artists: none",
+   "w": 412,
+   "x": 2460,
+   "y": 15184
+  },
+  "ios.library.artists.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Artists",
+   "w": 402,
+   "x": 492,
+   "y": 16580
+  },
+  "ios.library.artists.empty.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Artists: none",
+   "w": 402,
+   "x": 2460,
+   "y": 16580
   }
  },
  "createdOnFiles": {
@@ -9245,6 +9277,8 @@
   "android.library.work.dc.html",
   "android.library.work.track-menu.dc.html",
   "android.library.composers.empty.dc.html",
+  "android.library.artists.dc.html",
+  "android.library.artists.empty.dc.html",
   "mac.library.composers.dc.html",
   "mac.library.work.dc.html",
   "mac.library.work.track-menu.dc.html",
@@ -9600,6 +9634,8 @@
   "ios.library.avatar-menu.dc.html",
   "ios.library.composers.dc.html",
   "ios.library.composers.empty.dc.html",
+  "ios.library.artists.dc.html",
+  "ios.library.artists.empty.dc.html",
   "ios.library.libraries.dc.html",
   "ios.library.more-menu.dc.html",
   "ios.library.view-menu.dc.html",

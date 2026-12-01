@@ -69,6 +69,16 @@ enum BoardLibrary {
 
     // MARK: Artists
 
+    /// The artists the Artists view lists, by name.
+    static let artists = [
+        artist("Ada Lindqvist", albums: 2),
+        artist("Juno Vale", albums: 3),
+        artist("Mara Quill", albums: 4),
+        artist("Northlight String Quartet", albums: 1),
+        artist("Odile Fen", albums: 2),
+        artist("Tomas Brell", albums: 1),
+    ]
+
     /// The artists the merge board's field finds for "Mara": every artist
     /// whose name holds it but Mara Quill, whose page the merge started on.
     static let maraMergeCandidates = [

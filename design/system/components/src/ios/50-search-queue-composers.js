@@ -9,12 +9,12 @@
       props.seeAll ? h('a', { className: 'bae-i-listhead-all-link', role: 'link' }, 'See all') : null);
   }
 
-  // One row of a plain library list, one button that opens what it names, as VoiceOver reads it (its words joined): Search's albums, artists and works, the artist and composer lists, the artist, composer and work pages' rows, the Playlists list. Its cover (or `covers` for a playlist's picture), its `title` over its `subtitle`, and `trailing` at its end; `noArt` drops the cover, `part` sets the row in from its work's row, as a movement under its work. `still` draws a row that opens nothing, as the head of an artist's, composer's or work's page is: no button, its words plain text. A track's row is `IosTrackRow`.
+  // One row of a plain library list, one button that opens what it names, as VoiceOver reads it (its words joined): Search's albums, artists and works, the artist and composer lists, the artist, composer and work pages' rows, the Playlists list. Its cover (or `covers` for a playlist's picture), its `title` over its `subtitle`, and `trailing` at its end; `round` draws the cover as a person's round picture, as the artist and composer lists do; `noArt` drops the cover, `part` sets the row in from its work's row, as a movement under its work. `still` draws a row that opens nothing, as the head of an artist's, composer's or work's page is: no button, its words plain text. A track's row is `IosTrackRow`.
   function IosLibraryRow(props) {
     var tap = !props.still;
     return h('div', { className: cx('bae-i-librow', props.part && 'bae-i-librow-part', props.noArt && 'bae-i-librow-noart') },
       h('div', { className: 'bae-i-librow-tap', role: tap ? 'button' : null },
-        props.noArt ? null : props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-row-artwork-ios' }) : h(Artwork, { title: props.art || props.title, size: 'size-row-artwork-ios', radius: 'radius-artwork', missing: props.missing }),
+        props.noArt ? null : props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-row-artwork-ios' }) : h(Artwork, { title: props.art || props.title, size: 'size-row-artwork-ios', radius: 'radius-artwork', round: props.round, missing: props.missing }),
         h('div', { className: 'bae-i-librow-text' }, h('div', { className: 'bae-i-librow-title' }, props.title), props.subtitle ? h('div', { className: 'bae-i-librow-sub' }, props.subtitle) : null),
         props.trailing ? h('span', { className: 'bae-i-librow-trail' }, props.trailing) : null));
   }

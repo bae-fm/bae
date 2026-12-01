@@ -374,7 +374,7 @@ Subsonic) sees the one order.
 **Browsing.** The library shows one view at a time: albums, artists or
 composers. The view's name identifies its page, and its menu switches views.
 On macOS the artists and composers views show their lists while the selected
-artist or composer is open. The selected person's page is a card with the panel radius on the window's
+artist or composer is open. On Android and iOS they list one row for each person: the person's picture (round on iOS), their name, and under it how many albums credit an artist or how many works a composer is credited on (*3 albums*, *1 work*). A row opens the person's page, and an empty list reads *No artists* or *No composers*. The selected person's page is a card with the panel radius on the window's
 background, inset from the window's edges, with no rule beside the list. While
 the window shows a page opened from a list or from another page, its title bar
 shows a Back button after the traffic lights, which goes back to the screen
