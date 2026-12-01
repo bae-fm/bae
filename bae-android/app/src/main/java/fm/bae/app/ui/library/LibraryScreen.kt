@@ -53,8 +53,8 @@ internal fun LibraryScreen(
                 state = browserState,
                 launchProblems = launchProblems,
                 onSelectAlbum = { navigator.push(LibraryDestination.Album(AlbumTarget(it))) },
-                onSelectComposer = { navigator.push(LibraryDestination.Composer(it)) },
-                onSelectArtist = { navigator.push(LibraryDestination.Artist(it)) },
+                onSelectComposer = { navigator.push(LibraryDestination.Person(it, PersonOrigin.COMPOSERS)) },
+                onSelectArtist = { navigator.push(LibraryDestination.Person(it, PersonOrigin.ARTISTS)) },
                 onSelectWork = { navigator.push(LibraryDestination.Work(it)) },
                 onSettings = { navigator.push(LibraryDestination.Settings) },
                 onLibraries = { navigator.push(LibraryDestination.Libraries) },
@@ -75,9 +75,7 @@ internal fun LibraryScreen(
                     libraries = libraries,
                     onBack = popEntry,
                     backLabel =
-                        stringResource(
-                            if (navigator.entries.size == 1) R.string.back_to_library else R.string.back,
-                        ),
+                        stringResource(backLabelOf(entry.destination, atTop = navigator.entries.size == 1)),
                     onPush = navigator::push,
                     actions = actions,
                 )
@@ -101,4 +99,18 @@ private fun ActivityDismissalsPruned(
     val error by store.error.collectAsState()
     val listed = activityProblems(app, activity, error, emptySet()).listed
     LaunchedEffect(listed) { state.activityDismissed = state.activityDismissed.intersect(listed.toSet()) }
+}
+
+/** The words of the Back button of the screen over the library list: they name the list the screen opened from. */
+private fun backLabelOf(
+    destination: LibraryDestination,
+    atTop: Boolean,
+): Int {
+    val person = destination as? LibraryDestination.Person
+    return when {
+        !atTop -> R.string.back
+        person?.origin == PersonOrigin.ARTISTS -> R.string.back_to_artists
+        person?.origin == PersonOrigin.COMPOSERS -> R.string.back_to_composers
+        else -> R.string.back_to_library
+    }
 }

@@ -74,23 +74,8 @@
     <string name="search_section_tracks">Pjesme</string>
     <string name="work_detail_load_failed">Nije moguće učitati ovo djelo.</string>
     <string name="work_detail_not_found">Detalji djela nisu pronađeni</string>
-    <string name="composer_detail_load_failed">Nije moguće učitati ovog skladatelja</string>
     <string name="library_read_failed">Nije moguće pročitati vašu fonoteku</string>
-    <string name="artist_also_credited_as">Navodi se i kao</string>
-    <string name="artist_options">Mogućnosti izvođača</string>
-    <string name="artist_edit">Uredi izvođača…</string>
-    <string name="artist_merge">Spoji izvođača…</string>
-    <string name="artist_edit_title">Uredi izvođača</string>
-    <string name="artist_change_picture">Promijeni sliku…</string>
-    <string name="artist_name">Ime</string>
-    <string name="artist_merge_title">Spoji %1$s s</string>
-    <string name="artist_merge_field">Izvođač</string>
-    <string name="artist_merge_confirm_title">Spojiti %1$s i %2$s?</string>
-    <string name="artist_merge_confirm_message">Njihovi albumi, pjesme i zasluge prikazat će se pod jednim izvođačem. Odaberite ime koje ostaje.</string>
-    <string name="artist_merge_action">Spoji</string>
-    <string name="composer_detail_not_found">Detalji skladatelja nisu pronađeni</string>
     <string name="search_section_recordings">Snimke</string>
-    <string name="search_section_credits">Zasluge</string>
     <string name="search_section_releases">Izdanja</string>
     <string name="release_picker_label">Izdanje</string>
     <string name="search_section_works">Djela</string>
@@ -131,8 +116,6 @@
         <item quantity="few">%1$d albuma</item>
         <item quantity="other">%1$d albuma</item>
     </plurals>
-    <string name="artist_detail_load_failed">Nije moguće učitati ovog izvođača.</string>
-    <string name="artist_detail_not_found">Detalji izvođača nisu pronađeni</string>
     <string name="sort_name">Naziv</string>
     <string name="image_load_failed">Nije moguće učitati sliku</string>
     <string name="gallery_loading_image">Učitavanje slike…</string>

@@ -1,5 +1,6 @@
 package fm.bae.app.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,18 +43,26 @@ internal fun AndroidScreen(
 
 /**
  * A screen's bar, as the design draws it: 64 dp on the page's own colour, the back button, whose accessibility label
- * is [backLabel], then the [title] if the screen has one, and at the end the screen's own
- * [actions].
+ * is [backLabel], then the [title] if the screen has one, or the [titleContent] a page draws in its place, and at
+ * the end the screen's own [actions]. A [tinted] bar takes the tint Material gives a bar once content is under it.
  */
 @Composable
 internal fun AndroidTopBar(
     onBack: () -> Unit,
     title: String? = null,
     backLabel: String = stringResource(R.string.back),
+    titleContent: (@Composable () -> Unit)? = null,
+    tinted: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val tint = if (tinted) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.background
     Row(
-        modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = ThemeSpace.inline),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(tint)
+                .height(64.dp)
+                .padding(horizontal = ThemeSpace.inline),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -60,6 +70,7 @@ internal fun AndroidTopBar(
         if (title != null) {
             Text(text = title, style = ThemeText.androidBarTitle.style)
         }
+        titleContent?.invoke()
         Spacer(modifier = Modifier.weight(1f))
         actions()
     }

@@ -15,14 +15,14 @@ class LibraryNavigatorTest {
     @Test
     fun pushShowsNewTopInOrder() {
         val navigator = LibraryNavigator()
-        navigator.push(LibraryDestination.Composer("artist-1"))
+        navigator.push(LibraryDestination.Person("artist-1"))
         navigator.push(LibraryDestination.Work("work-1"))
         navigator.push(LibraryDestination.Album(AlbumTarget("album-1")))
 
         assertEquals(LibraryDestination.Album(AlbumTarget("album-1")), navigator.top?.destination)
         assertEquals(
             listOf(
-                LibraryDestination.Composer("artist-1"),
+                LibraryDestination.Person("artist-1"),
                 LibraryDestination.Work("work-1"),
                 LibraryDestination.Album(AlbumTarget("album-1")),
             ),
@@ -33,14 +33,14 @@ class LibraryNavigatorTest {
     @Test
     fun popReturnsToPreviousLevel() {
         val navigator = LibraryNavigator()
-        navigator.push(LibraryDestination.Composer("artist-1"))
+        navigator.push(LibraryDestination.Person("artist-1"))
         navigator.push(LibraryDestination.Work("work-1"))
         navigator.push(LibraryDestination.Album(AlbumTarget("album-1")))
 
         assertEquals(LibraryDestination.Album(AlbumTarget("album-1")), navigator.pop()?.destination)
         assertEquals(LibraryDestination.Work("work-1"), navigator.top?.destination)
         assertEquals(LibraryDestination.Work("work-1"), navigator.pop()?.destination)
-        assertEquals(LibraryDestination.Composer("artist-1"), navigator.top?.destination)
+        assertEquals(LibraryDestination.Person("artist-1"), navigator.top?.destination)
     }
 
     @Test

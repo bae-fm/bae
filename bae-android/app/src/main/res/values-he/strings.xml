@@ -74,23 +74,8 @@
     <string name="search_section_tracks">רצועות</string>
     <string name="work_detail_load_failed">לא ניתן לטעון את היצירה הזו.</string>
     <string name="work_detail_not_found">פרטי היצירה לא נמצאו</string>
-    <string name="composer_detail_load_failed">לא ניתן לטעון את המלחין הזה</string>
     <string name="library_read_failed">לא ניתן לקרוא את הספרייה שלך</string>
-    <string name="artist_also_credited_as">מופיע גם בשם</string>
-    <string name="artist_options">אפשרויות אמן</string>
-    <string name="artist_edit">עריכת האמן…</string>
-    <string name="artist_merge">מיזוג האמן…</string>
-    <string name="artist_edit_title">עריכת האמן</string>
-    <string name="artist_change_picture">שינוי התמונה…</string>
-    <string name="artist_name">שם</string>
-    <string name="artist_merge_title">מיזוג %1$s עם</string>
-    <string name="artist_merge_field">אמן</string>
-    <string name="artist_merge_confirm_title">למזג את %1$s ואת %2$s?</string>
-    <string name="artist_merge_confirm_message">האלבומים, הרצועות והקרדיטים של שניהם יופיעו תחת אמן אחד. יש לבחור את השם שיישאר.</string>
-    <string name="artist_merge_action">מיזוג</string>
-    <string name="composer_detail_not_found">פרטי המלחין לא נמצאו</string>
     <string name="search_section_recordings">הקלטות</string>
-    <string name="search_section_credits">קרדיטים</string>
     <string name="search_section_releases">הוצאות</string>
     <string name="release_picker_label">הוצאה</string>
     <string name="search_section_works">יצירות</string>
@@ -131,8 +116,6 @@
         <item quantity="two">%1$d אלבומים</item>
         <item quantity="other">%1$d אלבומים</item>
     </plurals>
-    <string name="artist_detail_load_failed">לא ניתן לטעון את האמן הזה.</string>
-    <string name="artist_detail_not_found">פרטי האמן לא נמצאו</string>
     <string name="sort_name">שם</string>
     <string name="image_load_failed">לא ניתן לטעון את התמונה.</string>
     <string name="gallery_loading_image">טוען את התמונה…</string>

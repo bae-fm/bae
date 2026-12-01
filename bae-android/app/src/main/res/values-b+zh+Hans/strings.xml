@@ -74,23 +74,8 @@
     <string name="search_section_tracks">曲目</string>
     <string name="work_detail_load_failed">无法加载此作品。</string>
     <string name="work_detail_not_found">未找到作品详情</string>
-    <string name="composer_detail_load_failed">无法加载此作曲家</string>
     <string name="library_read_failed">无法读取你的资料库</string>
-    <string name="artist_also_credited_as">其他署名</string>
-    <string name="artist_options">艺人选项</string>
-    <string name="artist_edit">编辑艺人…</string>
-    <string name="artist_merge">合并艺人…</string>
-    <string name="artist_edit_title">编辑艺人</string>
-    <string name="artist_change_picture">更改图片…</string>
-    <string name="artist_name">名称</string>
-    <string name="artist_merge_title">将 %1$s 合并到</string>
-    <string name="artist_merge_field">艺人</string>
-    <string name="artist_merge_confirm_title">要合并 %1$s 和 %2$s 吗？</string>
-    <string name="artist_merge_confirm_message">二者的专辑、曲目和署名将显示在同一位艺人下。请选择保留的名称。</string>
-    <string name="artist_merge_action">合并</string>
-    <string name="composer_detail_not_found">未找到作曲家详情</string>
     <string name="search_section_recordings">录音</string>
-    <string name="search_section_credits">鸣谢</string>
     <string name="search_section_releases">发行</string>
     <string name="release_picker_label">发行</string>
     <string name="search_section_works">作品</string>
@@ -129,8 +114,6 @@
     <plurals name="album_count">
         <item quantity="other">%1$d 张专辑</item>
     </plurals>
-    <string name="artist_detail_load_failed">无法加载此艺人。</string>
-    <string name="artist_detail_not_found">未找到艺人详情</string>
     <string name="sort_name">名称</string>
     <string name="image_load_failed">无法加载图片</string>
     <string name="gallery_loading_image">正在载入图片…</string>

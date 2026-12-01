@@ -74,23 +74,8 @@
     <string name="search_section_tracks">Parçalar</string>
     <string name="work_detail_load_failed">Bu eser yüklenemedi.</string>
     <string name="work_detail_not_found">Eser ayrıntısı bulunamadı</string>
-    <string name="composer_detail_load_failed">Bu besteci yüklenemedi</string>
     <string name="library_read_failed">Kitaplığınız okunamadı</string>
-    <string name="artist_also_credited_as">Diğer adıyla</string>
-    <string name="artist_options">Sanatçı seçenekleri</string>
-    <string name="artist_edit">Sanatçıyı düzenle…</string>
-    <string name="artist_merge">Sanatçıyı birleştir…</string>
-    <string name="artist_edit_title">Sanatçıyı düzenle</string>
-    <string name="artist_change_picture">Resmi değiştir…</string>
-    <string name="artist_name">Ad</string>
-    <string name="artist_merge_title">%1$s şununla birleştirilsin:</string>
-    <string name="artist_merge_field">Sanatçı</string>
-    <string name="artist_merge_confirm_title">%1$s ve %2$s birleştirilsin mi?</string>
-    <string name="artist_merge_confirm_message">Albümleri, parçaları ve katkıları tek bir sanatçı altında görünür. Kalacak adı seçin.</string>
-    <string name="artist_merge_action">Birleştir</string>
-    <string name="composer_detail_not_found">Besteci ayrıntısı bulunamadı</string>
     <string name="search_section_recordings">Kayıtlar</string>
-    <string name="search_section_credits">Katkılar</string>
     <string name="search_section_releases">Yayınlar</string>
     <string name="release_picker_label">Yayın</string>
     <string name="search_section_works">Eserler</string>
@@ -130,8 +115,6 @@
         <item quantity="one">%1$d albüm</item>
         <item quantity="other">%1$d albüm</item>
     </plurals>
-    <string name="artist_detail_load_failed">Bu sanatçı yüklenemedi.</string>
-    <string name="artist_detail_not_found">Sanatçı ayrıntısı bulunamadı</string>
     <string name="sort_name">Ad</string>
     <string name="image_load_failed">Görüntü yüklenemedi</string>
     <string name="gallery_loading_image">Görsel yükleniyor…</string>

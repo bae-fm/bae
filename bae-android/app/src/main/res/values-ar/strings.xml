@@ -74,23 +74,8 @@
     <string name="search_section_tracks">المقاطع</string>
     <string name="work_detail_load_failed">تعذر تحميل هذا العمل.</string>
     <string name="work_detail_not_found">لم يتم العثور على تفاصيل العمل</string>
-    <string name="composer_detail_load_failed">تعذر تحميل هذا المؤلف</string>
     <string name="library_read_failed">تعذّرت قراءة مكتبتك</string>
-    <string name="artist_also_credited_as">يُنسب إليه أيضًا باسم</string>
-    <string name="artist_options">خيارات الفنان</string>
-    <string name="artist_edit">تعديل الفنان…</string>
-    <string name="artist_merge">دمج الفنان…</string>
-    <string name="artist_edit_title">تعديل الفنان</string>
-    <string name="artist_change_picture">تغيير الصورة…</string>
-    <string name="artist_name">الاسم</string>
-    <string name="artist_merge_title">دمج %1$s مع</string>
-    <string name="artist_merge_field">الفنان</string>
-    <string name="artist_merge_confirm_title">هل تريد دمج %1$s و%2$s؟</string>
-    <string name="artist_merge_confirm_message">ستظهر ألبوماتهما ومقاطعهما وإشاداتهما تحت فنان واحد. اختر الاسم الذي يحتفظ به.</string>
-    <string name="artist_merge_action">دمج</string>
-    <string name="composer_detail_not_found">لم يتم العثور على تفاصيل المؤلف</string>
     <string name="search_section_recordings">التسجيلات</string>
-    <string name="search_section_credits">الاعتمادات</string>
     <string name="search_section_releases">الإصدارات</string>
     <string name="release_picker_label">الإصدار</string>
     <string name="search_section_works">الأعمال</string>
@@ -134,8 +119,6 @@
         <item quantity="many">%1$d ألبومًا</item>
         <item quantity="other">%1$d ألبوم</item>
     </plurals>
-    <string name="artist_detail_load_failed">تعذر تحميل هذا الفنان.</string>
-    <string name="artist_detail_not_found">لم يتم العثور على تفاصيل الفنان</string>
     <string name="sort_name">الاسم</string>
     <string name="image_load_failed">تعذّر تحميل الصورة</string>
     <string name="gallery_loading_image">جارٍ تحميل الصورة…</string>

@@ -80,23 +80,8 @@
     <string name="search_section_tracks">Skladby</string>
     <string name="work_detail_load_failed">Toto dielo sa nepodarilo načítať.</string>
     <string name="work_detail_not_found">Podrobnosti o diele sa nenašli</string>
-    <string name="composer_detail_load_failed">Tohto skladateľa sa nepodarilo načítať</string>
     <string name="library_read_failed">Knižnicu sa nepodarilo prečítať</string>
-    <string name="artist_also_credited_as">Uvádzaný aj ako</string>
-    <string name="artist_options">Možnosti interpreta</string>
-    <string name="artist_edit">Upraviť interpreta…</string>
-    <string name="artist_merge">Zlúčiť interpreta…</string>
-    <string name="artist_edit_title">Upraviť interpreta</string>
-    <string name="artist_change_picture">Zmeniť obrázok…</string>
-    <string name="artist_name">Názov</string>
-    <string name="artist_merge_title">Zlúčiť %1$s s</string>
-    <string name="artist_merge_field">Interpret</string>
-    <string name="artist_merge_confirm_title">Zlúčiť %1$s a %2$s?</string>
-    <string name="artist_merge_confirm_message">Ich albumy, skladby a uvedenia sa zobrazia pod jedným interpretom. Vyberte názov, ktorý zostane.</string>
-    <string name="artist_merge_action">Zlúčiť</string>
-    <string name="composer_detail_not_found">Podrobnosti o skladateľovi sa nenašli</string>
     <string name="search_section_recordings">Nahrávky</string>
-    <string name="search_section_credits">Podieľali sa</string>
     <string name="search_section_releases">Vydania</string>
     <string name="release_picker_label">Vydanie</string>
     <string name="search_section_works">Diela</string>
@@ -138,8 +123,6 @@
         <item quantity="many">%1$d albumu</item>
         <item quantity="other">%1$d albumov</item>
     </plurals>
-    <string name="artist_detail_load_failed">Tohto interpreta sa nepodarilo načítať.</string>
-    <string name="artist_detail_not_found">Podrobnosti o interpretovi sa nenašli</string>
     <string name="sort_name">Názov</string>
     <string name="image_load_failed">Obrázok sa nepodarilo načítať</string>
     <string name="gallery_loading_image">Načítava sa obrázok…</string>

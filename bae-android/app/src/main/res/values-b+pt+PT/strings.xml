@@ -78,23 +78,8 @@
     <string name="search_section_tracks">Faixas</string>
     <string name="work_detail_load_failed">Não foi possível carregar esta obra.</string>
     <string name="work_detail_not_found">Detalhes da obra não encontrados</string>
-    <string name="composer_detail_load_failed">Não foi possível carregar este compositor</string>
     <string name="library_read_failed">Não foi possível ler a sua biblioteca</string>
-    <string name="artist_also_credited_as">Também creditado como</string>
-    <string name="artist_options">Opções do artista</string>
-    <string name="artist_edit">Editar artista…</string>
-    <string name="artist_merge">Juntar artista…</string>
-    <string name="artist_edit_title">Editar artista</string>
-    <string name="artist_change_picture">Alterar imagem…</string>
-    <string name="artist_name">Nome</string>
-    <string name="artist_merge_title">Juntar %1$s com</string>
-    <string name="artist_merge_field">Artista</string>
-    <string name="artist_merge_confirm_title">Juntar %1$s e %2$s?</string>
-    <string name="artist_merge_confirm_message">Os álbuns, faixas e créditos de ambos aparecem num só artista. Escolha o nome que fica.</string>
-    <string name="artist_merge_action">Juntar</string>
-    <string name="composer_detail_not_found">Detalhes do compositor não encontrados</string>
     <string name="search_section_recordings">Gravações</string>
-    <string name="search_section_credits">Créditos</string>
     <string name="search_section_releases">Edições</string>
     <string name="release_picker_label">Edição</string>
     <string name="search_section_works">Obras</string>
@@ -134,8 +119,6 @@
         <item quantity="one">%1$d álbum</item>
         <item quantity="other">%1$d álbuns</item>
     </plurals>
-    <string name="artist_detail_load_failed">Não foi possível carregar este artista.</string>
-    <string name="artist_detail_not_found">Detalhes do artista não encontrados</string>
     <string name="sort_name">Nome</string>
     <string name="image_load_failed">Não foi possível carregar a imagem</string>
     <string name="gallery_loading_image">A carregar a imagem…</string>

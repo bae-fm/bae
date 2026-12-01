@@ -74,23 +74,8 @@
     <string name="search_section_tracks">Ścieżki</string>
     <string name="work_detail_load_failed">Nie udało się wczytać tego dzieła.</string>
     <string name="work_detail_not_found">Nie znaleziono szczegółów dzieła</string>
-    <string name="composer_detail_load_failed">Nie udało się wczytać tego kompozytora</string>
     <string name="library_read_failed">Nie udało się odczytać biblioteki</string>
-    <string name="artist_also_credited_as">Występuje też jako</string>
-    <string name="artist_options">Opcje wykonawcy</string>
-    <string name="artist_edit">Edytuj wykonawcę…</string>
-    <string name="artist_merge">Scal wykonawcę…</string>
-    <string name="artist_edit_title">Edytuj wykonawcę</string>
-    <string name="artist_change_picture">Zmień zdjęcie…</string>
-    <string name="artist_name">Nazwa</string>
-    <string name="artist_merge_title">Scal %1$s z</string>
-    <string name="artist_merge_field">Wykonawca</string>
-    <string name="artist_merge_confirm_title">Scalić %1$s i %2$s?</string>
-    <string name="artist_merge_confirm_message">Ich albumy, utwory i wzmianki będą widoczne pod jednym wykonawcą. Wybierz nazwę, która zostanie.</string>
-    <string name="artist_merge_action">Scal</string>
-    <string name="composer_detail_not_found">Nie znaleziono szczegółów kompozytora</string>
     <string name="search_section_recordings">Nagrania</string>
-    <string name="search_section_credits">Twórcy</string>
     <string name="search_section_releases">Wydania</string>
     <string name="release_picker_label">Wydanie</string>
     <string name="search_section_works">Dzieła</string>
@@ -132,8 +117,6 @@
         <item quantity="many">%1$d albumów</item>
         <item quantity="other">%1$d albumu</item>
     </plurals>
-    <string name="artist_detail_load_failed">Nie udało się wczytać tego wykonawcy.</string>
-    <string name="artist_detail_not_found">Nie znaleziono szczegółów wykonawcy</string>
     <string name="sort_name">Nazwa</string>
     <string name="image_load_failed">Nie udało się wczytać obrazu</string>
     <string name="gallery_loading_image">Wczytywanie obrazu…</string>

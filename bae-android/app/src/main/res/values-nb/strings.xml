@@ -78,23 +78,8 @@
     <string name="search_section_tracks">Spor</string>
     <string name="work_detail_load_failed">Dette verket kunne ikke lastes inn.</string>
     <string name="work_detail_not_found">Fant ikke detaljer om verket</string>
-    <string name="composer_detail_load_failed">Denne komponisten kunne ikke lastes inn</string>
     <string name="library_read_failed">Kunne ikke lese biblioteket ditt</string>
-    <string name="artist_also_credited_as">Også kreditert som</string>
-    <string name="artist_options">Artistvalg</string>
-    <string name="artist_edit">Rediger artist…</string>
-    <string name="artist_merge">Slå sammen artist…</string>
-    <string name="artist_edit_title">Rediger artist</string>
-    <string name="artist_change_picture">Endre bilde…</string>
-    <string name="artist_name">Navn</string>
-    <string name="artist_merge_title">Slå sammen %1$s med</string>
-    <string name="artist_merge_field">Artist</string>
-    <string name="artist_merge_confirm_title">Slå sammen %1$s og %2$s?</string>
-    <string name="artist_merge_confirm_message">Albumene, sporene og krediteringene deres vises under én artist. Velg navnet som beholdes.</string>
-    <string name="artist_merge_action">Slå sammen</string>
-    <string name="composer_detail_not_found">Fant ikke detaljer om komponisten</string>
     <string name="search_section_recordings">Innspillinger</string>
-    <string name="search_section_credits">Medvirkende</string>
     <string name="search_section_releases">Utgivelser</string>
     <string name="release_picker_label">Utgivelse</string>
     <string name="search_section_works">Verk</string>
@@ -134,8 +119,6 @@
         <item quantity="one">%1$d album</item>
         <item quantity="other">%1$d album</item>
     </plurals>
-    <string name="artist_detail_load_failed">Denne artisten kunne ikke lastes inn.</string>
-    <string name="artist_detail_not_found">Fant ikke detaljer om artisten</string>
     <string name="sort_name">Navn</string>
     <string name="image_load_failed">Bildet kunne ikke lastes inn</string>
     <string name="gallery_loading_image">Laster inn bildet…</string>

@@ -104,23 +104,21 @@
     <string name="search_section_tracks">Tracks</string>
     <string name="work_detail_load_failed">Could not load this work.</string>
     <string name="work_detail_not_found">Work detail not found</string>
-    <string name="composer_detail_load_failed">Could not load this composer</string>
     <string name="library_read_failed">Could not read your library</string>
-    <string name="artist_also_credited_as">Also credited as</string>
-    <string name="artist_options">Artist options</string>
-    <string name="artist_edit">Edit artist…</string>
-    <string name="artist_merge">Merge artist…</string>
-    <string name="artist_edit_title">Edit artist</string>
-    <string name="artist_change_picture">Change picture…</string>
-    <string name="artist_name">Name</string>
-    <string name="artist_merge_title">Merge %1$s with</string>
-    <string name="artist_merge_field">Artist</string>
-    <string name="artist_merge_confirm_title">Merge %1$s and %2$s?</string>
-    <string name="artist_merge_confirm_message">Their albums, tracks and credits show under one artist. Choose the name it keeps.</string>
-    <string name="artist_merge_action">Merge</string>
-    <string name="composer_detail_not_found">Composer detail not found</string>
+    <string name="person_load_failed">Could not load this person</string>
+    <string name="person_not_found">Person not found</string>
+    <string name="person_also_credited_as">Also credited as %1$s</string>
+    <string name="person_see_all">See all</string>
+    <string name="person_see_all_title">%1$s · %2$s</string>
+    <string name="person_links">Links</string>
+    <string name="person_bio_more">More</string>
+    <string name="person_bio_source">From %1$s</string>
+    <string name="person_open_link">Open link?</string>
+    <string name="person_link_goes_to">The link goes to %1$s</string>
+    <string name="person_open">Open</string>
+    <string name="back_to_artists">Back to artists</string>
+    <string name="back_to_composers">Back to composers</string>
     <string name="search_section_recordings">Recordings</string>
-    <string name="search_section_credits">Credits</string>
     <string name="search_section_releases">Releases</string>
     <string name="release_picker_label">Release</string>
     <string name="search_section_works">Works</string>
@@ -160,8 +158,6 @@
         <item quantity="one">%1$d album</item>
         <item quantity="other">%1$d albums</item>
     </plurals>
-    <string name="artist_detail_load_failed">Could not load this artist.</string>
-    <string name="artist_detail_not_found">Artist detail not found</string>
     <string name="sort_name">Name</string>
 
     <!-- An image that exists but couldn't be read or decoded: a gallery page, or a cover tile to tap to retry. -->

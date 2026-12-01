@@ -7,19 +7,21 @@ import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
-import uniffi.bae_bridge.BridgeArtistDetail
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 import uniffi.bae_bridge.BridgeArtistSummary
-import uniffi.bae_bridge.BridgeComposerDetail
-import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
+import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
+import uniffi.bae_bridge.BridgePersonHead
+import uniffi.bae_bridge.BridgePersonSectionKind
+import uniffi.bae_bridge.BridgePersonSections
+import uniffi.bae_bridge.BridgePersonTexts
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistListing
 import uniffi.bae_bridge.BridgeReleaseDetails
@@ -144,8 +146,9 @@ class Library(
             )
         }
 
-    internal fun artistDetail(): DetailRead<String, BridgeArtistDetail> =
-        handle.subscribeArtistDetail().let { read ->
+    /** A person's page header, read for the person the page shows; after a merge it shows the person merged into. */
+    internal fun personHead(): DetailRead<String, BridgePersonHead> =
+        handle.subscribePersonHead().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -153,13 +156,31 @@ class Library(
             )
         }
 
-    internal fun composerDetail(): DetailRead<String, BridgeComposerDetail> =
-        handle.subscribeComposerDetail().let { read ->
-            BridgeDetailRead(
-                set = read::setId,
-                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
-            )
+    /** The sections the page of [artistId] has, with their counts. */
+    internal fun personSections(artistId: String): PulledSubscription<BridgePersonSections> =
+        handle.subscribePersonSections(artistId).let { pulled(it::next, it::cancel) }
+
+    /** The library's languages in order. */
+    internal fun libraryLanguages(): PulledSubscription<BridgeLibraryLanguages> =
+        handle.subscribeLibraryLanguages().let { pulled(it::next, it::cancel) }
+
+    /** The bio and links [artistId] keeps in each language. */
+    internal fun personTexts(artistId: String): PulledSubscription<BridgePersonTexts> =
+        handle.subscribePersonTexts(artistId).let { pulled(it::next, it::cancel) }
+
+    /**
+     * The rows of one section of [artistId]'s page: albums for the Albums and role sections, a composer page's
+     * rows for Works.
+     */
+    internal fun personSectionList(
+        artistId: String,
+        section: BridgePersonSectionKind,
+    ): ListReads<PersonRow> =
+        listReads(BridgeList.PersonSection(artistId, section)) { rows ->
+            when (section) {
+                BridgePersonSectionKind.Works -> composerPageRows(rows).map(PersonRow::Work)
+                else -> albumRows(rows).map(PersonRow::Album)
+            }
         }
 
     internal fun workDetail(): DetailRead<String, BridgeWorkDetail> =
@@ -190,23 +211,10 @@ class Library(
     internal fun composerList(sortCriterion: BridgeComposerSortCriterion): ListReads<BridgeComposerSummary> =
         listReads(BridgeList.Composers(listOf(sortCriterion)), rows = ::composerRows)
 
-    /** One composer's page rows. */
-    internal fun composerPageList(artistId: String): ListReads<BridgeComposerDetailRow> =
-        listReads(BridgeList.ComposerPage(artistId), rows = ::composerPageRows)
-
     /** The artist list under one sort. */
     internal fun artistList(sortCriterion: BridgeArtistSortCriterion): ListReads<BridgeArtistSummary> =
         listReads(BridgeList.Artists(listOf(sortCriterion))) { rows ->
             (rows as? BridgeListRows.Artists)?.rows ?: error("the artist list delivered rows of another list")
-        }
-
-    /** The artists a merge's picker finds for [text], every artist but [artistId], as the artist list shows them. */
-    internal fun artistMergeList(
-        artistId: String,
-        text: String,
-    ): ListReads<BridgeArtistSummary> =
-        listReads(BridgeList.ArtistMerge(artistId, text)) { rows ->
-            (rows as? BridgeListRows.Artists)?.rows ?: error("a merge's picker delivered rows of another list")
         }
 
     /** History's plays, newest first: everyone's with a null [person], else those of the person with that member id. */

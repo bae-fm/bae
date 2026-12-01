@@ -9,12 +9,13 @@ import kotlinx.coroutines.CoroutineScope
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 import uniffi.bae_bridge.BridgeArtistSummary
-import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHistoryPlay
+import uniffi.bae_bridge.BridgeLibraryLanguages
+import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgeSortCriterion
 
 internal class PageError(
@@ -102,26 +103,6 @@ internal class ArtistPageStore(
     override fun open(parameter: BridgeArtistSortCriterion) = library.artistList(parameter)
 }
 
-/** What a merge's picker searches: the artists [text] finds, every one but [artistId]. */
-internal data class ArtistMergeSearch(
-    val artistId: String,
-    val text: String,
-)
-
-/** The artists a merge's picker finds; this store opens a new read for each text. */
-internal class ArtistMergePageStore(
-    private val library: Library,
-    appContext: Context,
-    errors: ErrorDisplays,
-    scope: CoroutineScope,
-) : ListBrowserPageStore<ArtistMergeSearch, BridgeArtistSummary>(
-        appContext,
-        errors,
-        scope,
-    ) {
-    override fun open(parameter: ArtistMergeSearch) = library.artistMergeList(parameter.artistId, parameter.text)
-}
-
 internal class ComposerPageStore(
     private val library: Library,
     appContext: Context,
@@ -133,21 +114,6 @@ internal class ComposerPageStore(
         scope,
     ) {
     override fun open(parameter: BridgeComposerSortCriterion) = library.composerList(parameter)
-}
-
-/** Holds the rows of one composer's page; this store opens a new read for each composer. */
-internal class ComposerDetailRowsPageStore(
-    private val library: Library,
-    appContext: Context,
-    errors: ErrorDisplays,
-    scope: CoroutineScope,
-) : ListBrowserPageStore<String, BridgeComposerDetailRow>(
-        appContext,
-        errors,
-        scope,
-        loadFailed = R.string.composer_detail_load_failed,
-    ) {
-    override fun open(parameter: String): ListReads<BridgeComposerDetailRow> = library.composerPageList(parameter)
 }
 
 /** The download queue as the Downloads screen draws it: its entries in the order queued. */
@@ -184,17 +150,49 @@ internal class HistoryPageStore(
     override fun open(parameter: HistoryOf): ListReads<BridgeHistoryPlay> = library.historyList(parameter.person)
 }
 
-internal class BrowserPageStores(
-    library: Library,
+/** Which section of whose page a [PersonSectionPageStore] lists. */
+internal data class PersonSectionRequest(
+    val artistId: String,
+    val section: BridgePersonSectionKind,
+)
+
+/** The rows of one section of a person's page; each section of a page has a store of its own. */
+internal class PersonSectionPageStore(
+    private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
     scope: CoroutineScope,
+) : ListBrowserPageStore<PersonSectionRequest, PersonRow>(
+        appContext,
+        errors,
+        scope,
+        loadFailed = R.string.person_load_failed,
+    ) {
+    override fun open(parameter: PersonSectionRequest): ListReads<PersonRow> =
+        library.personSectionList(parameter.artistId, parameter.section)
+}
+
+internal class BrowserPageStores(
+    private val library: Library,
+    private val appContext: Context,
+    private val errors: ErrorDisplays,
+    private val scope: CoroutineScope,
 ) {
+    /** A store for one section of a person's page, which its page deactivates when it leaves. */
+    fun personSection() = PersonSectionPageStore(library, appContext, errors, scope)
+
+    /** The read of the sections a person's page has, which its page deactivates when it leaves. */
+    fun personSections() = LiveReadStore(scope, library::personSections)
+
+    /** The read of the library's languages, which its screen deactivates when it leaves. */
+    fun libraryLanguages() = LiveReadStore<Unit, BridgeLibraryLanguages>(scope) { library.libraryLanguages() }
+
+    /** The read of the bio and links a person keeps, which its page deactivates when it leaves. */
+    fun personTexts() = LiveReadStore(scope, library::personTexts)
+
     val albums = AlbumPageStore(library, appContext, errors, scope)
     val artists = ArtistPageStore(library, appContext, errors, scope)
-    val artistMerge = ArtistMergePageStore(library, appContext, errors, scope)
     val composers = ComposerPageStore(library, appContext, errors, scope)
-    val composerRows = ComposerDetailRowsPageStore(library, appContext, errors, scope)
     val downloads = DownloadPageStore(library, appContext, errors, scope)
     val history = HistoryPageStore(library, appContext, errors, scope)
     val playlists = PlaylistListingStore(library::playlists, appContext, errors, scope)
@@ -203,7 +201,6 @@ internal class BrowserPageStores(
         albums.deactivate()
         artists.deactivate()
         composers.deactivate()
-        composerRows.deactivate()
         downloads.deactivate()
         history.deactivate()
         playlists.deactivate()

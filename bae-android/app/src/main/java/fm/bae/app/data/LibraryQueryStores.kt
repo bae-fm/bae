@@ -11,10 +11,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
-import uniffi.bae_bridge.BridgeArtistDetail
-import uniffi.bae_bridge.BridgeComposerDetail
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
+import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeSearchResults
@@ -247,8 +246,9 @@ internal class LibraryQueryStores(
 
     /** The track Credits sheet's read, for the track whose menu opened it. */
     val trackCredits = DetailQueryStore<String, BridgeTrackCredits>(scope, library::trackCredits)
-    val artist = DetailQueryStore<String, BridgeArtistDetail>(scope, library::artistDetail)
-    val composer = DetailQueryStore<String, BridgeComposerDetail>(scope, library::composerDetail)
+
+    /** A person's page header, which the person page opens for the person it shows. */
+    val person = DetailQueryStore<String, BridgePersonHead>(scope, library::personHead)
     val work = DetailQueryStore<String, BridgeWorkDetail>(scope, library::workDetail)
     val playlist = DetailQueryStore<String, BridgePlaylistDetail>(scope, library::playlistDetail)
     val search = SearchQueryStore(library, scope)
@@ -257,8 +257,7 @@ internal class LibraryQueryStores(
         album.cancel()
         releaseDetails.cancel()
         trackCredits.cancel()
-        artist.cancel()
-        composer.cancel()
+        person.cancel()
         work.cancel()
         playlist.cancel()
         search.cancel()

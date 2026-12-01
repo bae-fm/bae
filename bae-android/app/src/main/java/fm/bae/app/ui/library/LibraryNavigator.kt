@@ -19,13 +19,20 @@ import fm.bae.app.ui.settings.TransfersScreen
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge.BridgePersonLink
 
+/** The library list a person's page was opened from, which its Back names. */
+internal enum class PersonOrigin {
+    ARTISTS,
+    COMPOSERS,
+    ELSEWHERE,
+}
+
 internal data class AlbumTarget(
     val albumId: String,
     val initialReleaseId: String? = null,
 )
 
 internal sealed interface LibraryDestination {
-    /** A page of the catalog: an album, a work, a composer or an artist. */
+    /** A page of the catalog: an album, a work or a person. */
     sealed interface Catalog : LibraryDestination
 
     data class Album(
@@ -41,12 +48,15 @@ internal sealed interface LibraryDestination {
         val workId: String,
     ) : Catalog
 
-    data class Composer(
+    /** A person's page: an artist's, a composer's or any credited person's, opened from [origin]. */
+    data class Person(
         val artistId: String,
+        val origin: PersonOrigin = PersonOrigin.ELSEWHERE,
     ) : Catalog
 
-    data class Artist(
-        val artistId: String,
+    /** One section of a person's page, whole. */
+    data class PersonSection(
+        val seeAll: PersonSeeAll,
     ) : Catalog
 
     data class Playlist(
@@ -155,7 +165,7 @@ internal fun LibraryDestinationScreen(
     }
 }
 
-/** An album, a work, a composer or an artist. */
+/** An album, a work or a person. */
 @Composable
 private fun CatalogDestinationScreen(
     session: OpenLibrary,
@@ -199,24 +209,26 @@ private fun CatalogDestinationScreen(
             )
         }
 
-        is LibraryDestination.Composer -> {
-            ComposerDetailScreen(
-                session = session,
-                artistId = destination.artistId,
-                onBack = onBack,
-                backLabel = backLabel,
-                onSelectWork = pushWork,
-                onSelectAlbum = pushAlbum,
-            )
-        }
-
-        is LibraryDestination.Artist -> {
-            ArtistDetailScreen(
+        is LibraryDestination.Person -> {
+            PersonScreen(
                 session = session,
                 artistId = destination.artistId,
                 onBack = onBack,
                 backLabel = backLabel,
                 onSelectAlbum = { onPush(LibraryDestination.Album(AlbumTarget(it))) },
+                onSelectWork = pushWork,
+                onSeeAll = { onPush(LibraryDestination.PersonSection(it)) },
+            )
+        }
+
+        is LibraryDestination.PersonSection -> {
+            PersonSeeAllScreen(
+                session = session,
+                seeAll = destination.seeAll,
+                onBack = onBack,
+                backLabel = backLabel,
+                onSelectAlbum = { onPush(LibraryDestination.Album(AlbumTarget(it))) },
+                onSelectWork = pushWork,
             )
         }
     }
@@ -225,8 +237,8 @@ private fun CatalogDestinationScreen(
 /** The page a name opens. */
 private fun BridgePersonLink.destination(): LibraryDestination =
     when (this) {
-        is BridgePersonLink.Artist -> LibraryDestination.Artist(id)
-        is BridgePersonLink.Composer -> LibraryDestination.Composer(id)
+        is BridgePersonLink.Artist -> LibraryDestination.Person(id)
+        is BridgePersonLink.Composer -> LibraryDestination.Person(id)
     }
 
 /** An album's Details, whose names and works open their pages. */

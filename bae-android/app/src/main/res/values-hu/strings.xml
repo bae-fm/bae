@@ -78,23 +78,8 @@
     <string name="search_section_tracks">Számok</string>
     <string name="work_detail_load_failed">Ezt a művet nem sikerült betölteni.</string>
     <string name="work_detail_not_found">A mű adatlapja nem található</string>
-    <string name="composer_detail_load_failed">Ezt a zeneszerzőt nem sikerült betölteni</string>
     <string name="library_read_failed">Nem sikerült beolvasni a könyvtáradat</string>
-    <string name="artist_also_credited_as">Más néven is szerepel</string>
-    <string name="artist_options">Előadó beállításai</string>
-    <string name="artist_edit">Előadó szerkesztése…</string>
-    <string name="artist_merge">Előadó összevonása…</string>
-    <string name="artist_edit_title">Előadó szerkesztése</string>
-    <string name="artist_change_picture">Kép módosítása…</string>
-    <string name="artist_name">Név</string>
-    <string name="artist_merge_title">%1$s összevonása ezzel:</string>
-    <string name="artist_merge_field">Előadó</string>
-    <string name="artist_merge_confirm_title">Összevonja ezeket: %1$s és %2$s?</string>
-    <string name="artist_merge_confirm_message">Albumaik, számaik és közreműködéseik egy előadó alatt jelennek meg. Válassza ki a megmaradó nevet.</string>
-    <string name="artist_merge_action">Összevonás</string>
-    <string name="composer_detail_not_found">A zeneszerző adatlapja nem található</string>
     <string name="search_section_recordings">Felvételek</string>
-    <string name="search_section_credits">Közreműködők</string>
     <string name="search_section_releases">Kiadások</string>
     <string name="release_picker_label">Kiadás</string>
     <string name="search_section_works">Művek</string>
@@ -134,8 +119,6 @@
         <item quantity="one">%1$d album</item>
         <item quantity="other">%1$d album</item>
     </plurals>
-    <string name="artist_detail_load_failed">Ezt az előadót nem sikerült betölteni.</string>
-    <string name="artist_detail_not_found">Az előadó adatlapja nem található</string>
     <string name="sort_name">Név</string>
     <string name="image_load_failed">A képet nem sikerült betölteni</string>
     <string name="gallery_loading_image">Kép betöltése…</string>

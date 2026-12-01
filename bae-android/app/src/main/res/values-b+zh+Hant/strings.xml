@@ -74,23 +74,8 @@
     <string name="search_section_tracks">曲目</string>
     <string name="work_detail_load_failed">無法載入此作品。</string>
     <string name="work_detail_not_found">找不到作品詳細資料</string>
-    <string name="composer_detail_load_failed">無法載入此作曲者</string>
     <string name="library_read_failed">無法讀取你的資料庫</string>
-    <string name="artist_also_credited_as">其他署名</string>
-    <string name="artist_options">藝人選項</string>
-    <string name="artist_edit">編輯藝人…</string>
-    <string name="artist_merge">合併藝人…</string>
-    <string name="artist_edit_title">編輯藝人</string>
-    <string name="artist_change_picture">更改圖片…</string>
-    <string name="artist_name">名稱</string>
-    <string name="artist_merge_title">將 %1$s 合併到</string>
-    <string name="artist_merge_field">藝人</string>
-    <string name="artist_merge_confirm_title">要合併 %1$s 和 %2$s 嗎？</string>
-    <string name="artist_merge_confirm_message">兩者的專輯、曲目和署名將顯示在同一位藝人下。請選擇要保留的名稱。</string>
-    <string name="artist_merge_action">合併</string>
-    <string name="composer_detail_not_found">找不到作曲者詳細資料</string>
     <string name="search_section_recordings">錄音</string>
-    <string name="search_section_credits">製作名單</string>
     <string name="search_section_releases">發行</string>
     <string name="release_picker_label">發行</string>
     <string name="search_section_works">作品</string>
@@ -129,8 +114,6 @@
     <plurals name="album_count">
         <item quantity="other">%1$d 張專輯</item>
     </plurals>
-    <string name="artist_detail_load_failed">無法載入此藝人。</string>
-    <string name="artist_detail_not_found">找不到藝人詳細資料</string>
     <string name="sort_name">名稱</string>
     <string name="image_load_failed">無法載入影像</string>
     <string name="gallery_loading_image">正在載入圖片…</string>

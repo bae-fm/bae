@@ -616,7 +616,8 @@ differently, prints the artist's own name.
 credited person, whatever they did. Its header shows the person's main picture
 and name and, under the name, the other names their credits print when they
 have some ("Also credited as"). Under it come the bio, in secondary text with
-its source ("From Wikipedia"), then the sections that apply, in this order:
+its source ("From Wikipedia"), in the device's language when that is a library language and else
+in the library's first language, with the links of that language, then the sections that apply, in this order:
 *Albums* when they made albums, *Works* when they wrote any, *Members* for a
 band or *Member of* for a person in bands, then one section for each other role
 (*Piano*, *Producer*, *Guitar*), which lists the albums they hold the role on, on a
@@ -627,10 +628,14 @@ any other role, each part by its roles' keys, and an album holding a role on
 several credits is listed once.
 Each section heading shows how many tiles or rows the section lists (*Works*
 counts works, not the parts beneath them), and nothing else shows a count. A section shows two rows of tiles or five rows, and
-when it lists more, **See all** in its heading opens the whole list. On Android and
+Each section heading shows how many tiles or rows the section lists (*Works*
+counts works, not the parts beneath them), and nothing else shows a count. A section shows two rows of tiles or five rows, and
+when it lists more, **See all** in its heading opens the whole list: on a phone a screen
+pushed over the page, on a Mac the card, in the page's place, titled with the section's name and
+the person's name and listing the section's rows. Its Back returns to the person's page. On Android and
 macOS, the back button of a person's page opened from the artists or composers
-list is named *Back to artists* or *Back to composers*; on iOS it shows the
-list's title. A person
+list is named *Back to artists* or *Back to composers*, and on a Mac it clears the selected artist or composer; on iOS it shows the
+list's title. A page opened from an album or a credit goes back there. A person
 or band in *Members* or *Member of* is a row with the picture, the name and what
 the person plays there; a person bae has no picture of gets an empty picture. A
 section heading stays pinned under the bar while its rows scroll, on a Mac at

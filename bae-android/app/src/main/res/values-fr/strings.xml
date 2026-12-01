@@ -74,23 +74,8 @@
     <string name="search_section_tracks">Pistes</string>
     <string name="work_detail_load_failed">Impossible de charger cette œuvre.</string>
     <string name="work_detail_not_found">Détails de l’œuvre introuvables</string>
-    <string name="composer_detail_load_failed">Impossible de charger ce compositeur</string>
     <string name="library_read_failed">Impossible de lire votre bibliothèque</string>
-    <string name="artist_also_credited_as">Aussi crédité sous</string>
-    <string name="artist_options">Options de l’artiste</string>
-    <string name="artist_edit">Modifier l’artiste…</string>
-    <string name="artist_merge">Fusionner l’artiste…</string>
-    <string name="artist_edit_title">Modifier l’artiste</string>
-    <string name="artist_change_picture">Changer l’image…</string>
-    <string name="artist_name">Nom</string>
-    <string name="artist_merge_title">Fusionner %1$s avec</string>
-    <string name="artist_merge_field">Artiste</string>
-    <string name="artist_merge_confirm_title">Fusionner %1$s et %2$s ?</string>
-    <string name="artist_merge_confirm_message">Leurs albums, morceaux et crédits apparaissent sous un seul artiste. Choisissez le nom conservé.</string>
-    <string name="artist_merge_action">Fusionner</string>
-    <string name="composer_detail_not_found">Détails du compositeur introuvables</string>
     <string name="search_section_recordings">Enregistrements</string>
-    <string name="search_section_credits">Crédits</string>
     <string name="search_section_releases">Sorties</string>
     <string name="release_picker_label">Sortie</string>
     <string name="search_section_works">Œuvres</string>
@@ -131,8 +116,6 @@
         <item quantity="many">%1$d d’albums</item>
         <item quantity="other">%1$d albums</item>
     </plurals>
-    <string name="artist_detail_load_failed">Impossible de charger cet artiste.</string>
-    <string name="artist_detail_not_found">Détails de l’artiste introuvables</string>
     <string name="sort_name">Nom</string>
     <string name="image_load_failed">Impossible de charger l’image</string>
     <string name="gallery_loading_image">Chargement de l’image…</string>
