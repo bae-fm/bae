@@ -67,6 +67,9 @@ pub struct PersonSection {
     /// and *Member of*.
     pub count: u64,
     /// How many of them the page shows before **See all**: the first of them.
+    /// For *Works* it counts rows, which include the parts beneath each work:
+    /// the rows that cover the first [`WORK_ROWS_SHOWN`] works with their
+    /// parts.
     pub shown: u64,
     /// Whether the section lists more than the page shows, so its heading
     /// offers **See all**.
@@ -75,7 +78,8 @@ pub struct PersonSection {
 
 /// How many rows of tiles an *Albums* or a role section shows.
 const TILE_ROWS_SHOWN: u64 = 2;
-/// How many rows the *Works*, *Members* and *Member of* sections show.
+/// How many works the *Works* section shows, and how many rows *Members* and
+/// *Member of* show.
 const WORK_ROWS_SHOWN: u64 = 5;
 
 // The pictures kept for the artist `artist` shows as, in the order they were
@@ -90,6 +94,26 @@ coven::read!(
               FROM @bae_records::records::browse_fragments::ShownArtist AS asked
               WHERE asked.artist_id = :artist)
     ORDER BY kept.picture_position, kept.picture_id
+"#
+);
+
+// How many rows of the Works list of the artist `artist` shows as cover its
+// first `works` works with the parts beneath them, in the list's order.
+coven::read!(
+    writer PersonWorksWindow(artist: String, works: i64) { entries: i64 },
+    r#"
+    SELECT COUNT(*) AS entries
+    FROM composer_detail_row AS listing
+    WHERE listing.artist_id = (SELECT asked.shown_artist_id
+              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+              WHERE asked.artist_id = :artist)
+      AND listing.section = 0
+      AND listing.group_id IN (
+          SELECT first.group_id
+          FROM composer_detail_row AS first
+          WHERE first.artist_id = listing.artist_id AND first.section = 0 AND first.place = 0
+          ORDER BY first.group_title_sort_key, first.group_id
+          LIMIT :works)
 "#
 );
 
@@ -266,13 +290,17 @@ impl LibraryViews {
         artist: &str,
         tiles_per_row: u64,
     ) -> coven::LiveQuery<Vec<PersonSection>, bae_store::DbError> {
-        self.store.subscribe(PersonSectionsParams { artist: artist.to_string() }).process(
-            move |rows| {
-                rows.into_iter()
-                    .map(|row| person_section_of(section_entry_of(row).1, tiles_per_row))
-                    .collect()
-            },
-        )
+        let reads = coven::Both(
+            PersonSectionsParams { artist: artist.to_string() },
+            PersonWorksWindowParams { artist: artist.to_string(), works: WORK_ROWS_SHOWN as i64 },
+        );
+        self.store.subscribe(reads).process(move |(sections, works)| {
+            let works_rows = list_count(exactly_one::<PersonWorksWindowParams, _>(works)?.entries)?;
+            sections
+                .into_iter()
+                .map(|row| person_section_of(section_entry_of(row).1, tiles_per_row, works_rows))
+                .collect()
+        })
     }
 
     /// The catalog records the page of `artist` links, read once; `None` for
@@ -532,18 +560,21 @@ pub(crate) fn entry_of_section(section: PersonSectionRow) -> (i64, SectionEntry)
 pub(crate) fn person_section_of(
     entry: SectionEntry,
     tiles_per_row: u64,
+    works_rows: u64,
 ) -> Result<PersonSection, DbError> {
     let kind = section_kind_of(&entry)?;
     let count = list_count(entry.entries)?;
-    let limit = match kind {
-        PersonSectionKind::Works | PersonSectionKind::Members | PersonSectionKind::MemberOf => {
-            WORK_ROWS_SHOWN
+    let (limit, shown) = match kind {
+        PersonSectionKind::Works => (WORK_ROWS_SHOWN, works_rows),
+        PersonSectionKind::Members | PersonSectionKind::MemberOf => {
+            (WORK_ROWS_SHOWN, count.min(WORK_ROWS_SHOWN))
         }
         PersonSectionKind::Albums | PersonSectionKind::Role(_) => {
-            TILE_ROWS_SHOWN.saturating_mul(tiles_per_row)
+            let limit = TILE_ROWS_SHOWN.saturating_mul(tiles_per_row);
+            (limit, count.min(limit))
         }
     };
-    Ok(PersonSection { kind, count, shown: count.min(limit), shows_see_all: count > limit })
+    Ok(PersonSection { kind, count, shown, shows_see_all: count > limit })
 }
 
 /// The kind of section an entry is.

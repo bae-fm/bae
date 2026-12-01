@@ -80,12 +80,18 @@ async fn a_page_lists_its_sections_with_their_counts_in_order() {
         shown: count,
         shows_see_all: false,
     };
-    // The Works section counts the work, not the part beneath it.
+    // The Works section counts the work, not the part beneath it, and shows
+    // the rows of both.
     assert_eq!(
         found,
         vec![
             role(PersonSectionKind::Albums, 2),
-            role(PersonSectionKind::Works, 1),
+            PersonSection {
+                kind: PersonSectionKind::Works,
+                count: 1,
+                shown: 2,
+                shows_see_all: false
+            },
             role(PersonSectionKind::Role(CreditRole::Performer(None)), 2),
             role(PersonSectionKind::Role(CreditRole::Kind(CreditRoleKind::Producer)), 1),
         ]
@@ -452,4 +458,34 @@ async fn the_works_list_counts_works_as_its_items() {
         .unwrap();
 
     assert_eq!((count.rows, count.items), (2, 1));
+}
+
+/// The Works section shows the rows that cover its first five works with the
+/// parts beneath them, and offers See all past five works.
+#[tokio::test]
+async fn the_works_section_shows_the_rows_of_its_first_five_works_and_their_parts() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let mut fixture = RecordsFixture::new().artist(PERSON, "Person Name");
+    // Seven works, each with two parts; titles in order.
+    for (at, title) in ["A", "B", "C", "D", "E", "F", "G"].into_iter().enumerate() {
+        let work = format!("0a1b2c3d-0005-4000-8000-0000000001{at}0");
+        let first = format!("0a1b2c3d-0005-4000-8000-0000000001{at}1");
+        let second = format!("0a1b2c3d-0005-4000-8000-0000000001{at}2");
+        fixture = fixture
+            .work(&work, &format!("Work {title}"))
+            .work_of_type(&first, &format!("Part {title}1"), "part")
+            .work_of_type(&second, &format!("Part {title}2"), "part")
+            .part(&work, &first)
+            .part(&work, &second)
+            .composer(&first, PERSON)
+            .composer(&second, PERSON);
+    }
+    fixture.write(&test_records(&db)).await;
+
+    let works = sections(&db, PERSON).await.remove(0);
+
+    assert_eq!(works.kind, PersonSectionKind::Works);
+    assert_eq!(works.count, 7);
+    assert_eq!(works.shown, 15, "five works with two parts each, and the five works");
+    assert!(works.shows_see_all);
 }
