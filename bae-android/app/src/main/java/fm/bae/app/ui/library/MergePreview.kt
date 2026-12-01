@@ -17,8 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fm.bae.app.countText
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -119,6 +121,7 @@ private fun MergeCard(
 private fun MergeLineText(line: MergeLine) {
     Row(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact)) {
         Text(text = line.name, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text = line.count.toString(), style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
+        val count = LocalContext.current.countText(line.count)
+        Text(text = count, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
     }
 }

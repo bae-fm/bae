@@ -19,6 +19,7 @@ import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.library.AndroidDetailScreen
 import fm.bae.app.ui.library.ArtistOptionsMenu
 import fm.bae.app.ui.library.MergeCandidateRows
+import fm.bae.app.ui.library.MergePreviewRead
 import fm.bae.app.ui.library.PersonBarTitle
 import fm.bae.app.ui.library.PersonMergePage
 import fm.bae.app.ui.library.PersonOpens
@@ -157,13 +158,12 @@ class PersonBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonMergeConfirm() =
         shot("android.library.person.merge-confirm", DIALOG_BOARD) {
-            InPlaceDialogScene(behind = { Page(maraQuill) }) {
-                Covers {
+            Covers {
+                InPlaceDialogScene(behind = { Page(maraQuill) }) {
                     personMergeParts(
                         personName = "Mara Quill",
                         otherName = "Mara Quil",
-                        preview = mergePreview(),
-                        failure = null,
+                        read = MergePreviewRead.Answered(mergePreview()),
                         kept = BridgeKeptName.THIS,
                         onKeep = {},
                         onMerge = {},

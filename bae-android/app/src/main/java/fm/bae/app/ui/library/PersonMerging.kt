@@ -177,8 +177,7 @@ internal fun PersonMergeDialog(
         personMergeParts(
             personName = person.name,
             otherName = other.found.artist.name,
-            preview = (read as? MergePreviewRead.Answered)?.preview,
-            failure = (read as? MergePreviewRead.Failed)?.error,
+            read = read,
             kept = kept,
             onKeep = { kept = it },
             onMerge = {
@@ -191,7 +190,7 @@ internal fun PersonMergeDialog(
 }
 
 /** What the merge dialog's preview read has answered: nothing yet, the preview, or why it failed. */
-private sealed interface MergePreviewRead {
+internal sealed interface MergePreviewRead {
     data object Waiting : MergePreviewRead
 
     data class Answered(
@@ -230,8 +229,7 @@ private fun rememberMergePreview(
 internal fun personMergeParts(
     personName: String,
     otherName: String,
-    preview: BridgeMergePreview?,
-    failure: BridgeException?,
+    read: MergePreviewRead,
     kept: BridgeKeptName,
     onKeep: (BridgeKeptName) -> Unit,
     onMerge: () -> Unit,
@@ -248,10 +246,18 @@ internal fun personMergeParts(
                 modifier = Modifier.padding(vertical = ThemeSpace.related),
                 verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
             ) {
-                failure?.let { error ->
-                    LocalContext.current.displayError(error)?.let { AndroidNotice(it, look = NoticeLook.QUIET) }
+                when (read) {
+                    MergePreviewRead.Waiting -> {}
+
+                    is MergePreviewRead.Failed -> {
+                        MergePreviewFailure(read.error)
+                    }
+
+                    is MergePreviewRead.Answered -> {
+                        val keptName = if (kept == BridgeKeptName.THIS) personName else otherName
+                        read.preview?.let { MergePreviewOf(it, keptName) }
+                    }
                 }
-                preview?.let { MergePreviewOf(it, if (kept == BridgeKeptName.THIS) personName else otherName) }
                 AndroidRadio(personName, kept == BridgeKeptName.THIS, onClick = { onKeep(BridgeKeptName.THIS) })
                 AndroidRadio(otherName, kept == BridgeKeptName.OTHER, onClick = { onKeep(BridgeKeptName.OTHER) })
             }
@@ -273,4 +279,10 @@ private fun MergePreviewOf(
         second = MergeCardShown(preview.second.head.name, preview.second.head.picture, lines(preview.second.sections)),
         merged = MergeCardShown(keptName, preview.merged.picture, lines(preview.merged.sections)),
     )
+}
+
+/** Why the merge preview could not be read. */
+@Composable
+private fun MergePreviewFailure(error: BridgeException) {
+    LocalContext.current.displayError(error)?.let { AndroidNotice(it, look = NoticeLook.QUIET) }
 }
