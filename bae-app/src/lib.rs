@@ -628,12 +628,10 @@ fn open_library(
     // The one transport every outbound request goes out on, and the providers
     // that ask over it: each keeps its own rate limit and answers for as long
     // as this library is open. Only the desktop's import asks the catalogs.
-    #[cfg(desktop)]
     let http = bae_util::http::Http::new(Arc::clone(&clock)).map_err(|e| {
         let causes = bae_util::error_text::CauseChain(&e);
         BootstrapError::Internal(format!("Failed to build the HTTP client: {causes}"))
     })?;
-    #[cfg(desktop)]
     let providers = bae_catalogs::providers::Providers::new(http.clone());
 
     // The library's store, opened once; each part of the open library is
@@ -656,7 +654,6 @@ fn open_library(
         diagnostics.clone(),
         runtime.handle().clone(),
     );
-    #[cfg(desktop)]
     let remote_images = bae_catalogs::remote_image::RemoteImageCache::new(
         &app_dir.registered_library(library_id),
         http,
@@ -665,7 +662,7 @@ fn open_library(
     );
     #[cfg(desktop)]
     let catalogs = bae_import::CatalogSessions::new(
-        providers,
+        providers.clone(),
         store.clone(),
         preferences.clone(),
         diagnostics.clone(),
@@ -800,10 +797,11 @@ fn open_library(
                     files,
                     diagnostics.clone(),
                     runtime.handle().clone(),
-                    #[cfg(desktop)]
                     remote_images,
                     #[cfg(desktop)]
                     tiles,
+                    #[cfg(not(desktop))]
+                    providers,
                     position_update_interval_ms,
                     restore_playback,
                     Arc::new(bae_playback::WallPlaybackClock::new(Arc::clone(&clock))),

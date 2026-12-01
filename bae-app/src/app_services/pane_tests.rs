@@ -67,6 +67,7 @@ impl Library {
             identification.clone(),
             library.catalogs().clone(),
             library.tiles().clone(),
+            library.remote_images().clone(),
         );
         let root = temp.create_folder("watched");
         Self { services, import, identification, db, provider, root, temp_folder: temp }

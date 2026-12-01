@@ -39,6 +39,34 @@ forward! { async this => {
         Ok(this.services.keep_artist_picture(&artist_id, bytes, origin_url).await?)
     }
 
+    /// Keep the picture a source shows at `url` for the person `artist_id`;
+    /// the person's first picture is their main picture. Returns the picture's
+    /// id.
+    fn keep_person_source_picture(artist_id: String, url: String) -> String {
+        Ok(this.services.keep_artist_picture_from_url(&artist_id, &url).await?)
+    }
+
+    /// What the sources the records of the person `artist_id` lead to say of
+    /// them, each as it answers; bios in the language `device_language` names
+    /// and the library's.
+    fn subscribe_person_sources(
+        artist_id: String,
+        device_language: String,
+    ) -> std::sync::Arc<crate::PersonSourcesSubscription> {
+        let read = this.services.subscribe_person_sources(&artist_id, &device_language).await?;
+        Ok(crate::screens::person_sources(read, this.runtime.clone()))
+    }
+
+    /// The artists `catalog` lists under `name`, best match first, for a person
+    /// to pick the artist to link. Discogs needs the stored key.
+    fn search_catalog_artists(
+        catalog: crate::types::BridgeLookupCatalog,
+        name: String,
+    ) -> Vec<crate::types::BridgeCatalogArtistMatch> {
+        let found = this.services.search_catalog_artists(catalog.into_core(), &name).await?;
+        Ok(found.into_iter().map(crate::types::BridgeCatalogArtistMatch::from_core).collect())
+    }
+
     /// Make the kept picture `picture_id` the main picture of the person
     /// `artist_id`.
     fn set_main_person_picture(artist_id: String, picture_id: String) -> () {

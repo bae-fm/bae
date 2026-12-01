@@ -275,6 +275,21 @@ impl LibraryViews {
         )
     }
 
+    /// The catalog records the page of `artist` links, read once; `None` for
+    /// an artist the library doesn't hold.
+    pub async fn person_linked_records(
+        &self,
+        artist: &str,
+    ) -> Result<Option<Vec<bae_records::LinkedRecord>>, bae_store::DbError> {
+        let rows = self
+            .store
+            .read_rows(PersonHeadRowParams { artist: artist.to_string(), also: None })
+            .await?;
+        at_most_one::<PersonHeadRowParams, _>(rows)?
+            .map(|row| person_head_of(row.artist, row.names, row.image).map(|head| head.linked))
+            .transpose()
+    }
+
     /// Follow how long the Works list of `artist`'s page is: its rows, which
     /// include the parts beneath each work, and how many of them are works.
     pub fn subscribe_person_works_count(

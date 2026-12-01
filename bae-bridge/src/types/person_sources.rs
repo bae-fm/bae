@@ -1,0 +1,151 @@
+//! What the sources a person's linked records lead to say of them, and the
+//! artists a catalog lists under a name.
+
+/// A source a person's fields can take a value from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeFetchedSource {
+    MusicBrainz,
+    Discogs,
+    Wikipedia,
+    /// Wikimedia Commons, which gives pictures only.
+    Commons,
+}
+mirror_enum! { BridgeFetchedSource = bae_catalogs::person_sources::FetchedSource,
+    from_core: pub(crate) fn,
+    variants: { MusicBrainz, Discogs, Wikipedia, Commons },
+}
+
+/// A bio a source has, in one language.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeSourceBio {
+    /// A language tag in its canonical form.
+    pub language: String,
+    pub text: String,
+}
+
+/// An address a source gives for a person.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeSourceLink {
+    /// The language the link is for; none for a link in every language.
+    pub language: Option<String>,
+    pub url: String,
+}
+
+/// What a source says of a person, by field. A field the source has nothing
+/// for is none or empty.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeSourceValues {
+    pub name: Option<String>,
+    pub bios: Vec<BridgeSourceBio>,
+    pub links: Vec<BridgeSourceLink>,
+    pub other_names: Vec<String>,
+    /// The addresses of the source's pictures of the person, which a Keep
+    /// copies.
+    pub pictures: Vec<String>,
+}
+
+/// Where one source's answer stands.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeSourceState {
+    Asking,
+    Answered {
+        values: BridgeSourceValues,
+    },
+    /// The person links a Discogs record, which cannot be asked without a
+    /// stored key.
+    NeedsKey,
+    /// The source could not be reached, or answered with an error.
+    Unreachable,
+}
+
+/// A source and where its answer stands.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeSourceEntry {
+    pub source: BridgeFetchedSource,
+    pub state: BridgeSourceState,
+}
+
+/// Every source asked for a person, in the order sources show; none when the
+/// person links no record.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgePersonSources {
+    pub sources: Vec<BridgeSourceEntry>,
+}
+
+impl BridgePersonSources {
+    pub(crate) fn from_core(snapshot: bae_catalogs::person_sources::SourcesSnapshot) -> Self {
+        use bae_catalogs::person_sources::SourceState;
+        Self {
+            sources: snapshot
+                .sources
+                .into_iter()
+                .map(|(source, state)| BridgeSourceEntry {
+                    source: BridgeFetchedSource::from_core(source),
+                    state: match state {
+                        SourceState::Asking => BridgeSourceState::Asking,
+                        SourceState::NeedsKey => BridgeSourceState::NeedsKey,
+                        SourceState::Unreachable => BridgeSourceState::Unreachable,
+                        SourceState::Answered(values) => BridgeSourceState::Answered {
+                            values: BridgeSourceValues {
+                                name: values.name,
+                                bios: values
+                                    .bios
+                                    .into_iter()
+                                    .map(|(language, text)| BridgeSourceBio { language, text })
+                                    .collect(),
+                                links: values
+                                    .links
+                                    .into_iter()
+                                    .map(|link| BridgeSourceLink {
+                                        language: link.language,
+                                        url: link.url,
+                                    })
+                                    .collect(),
+                                other_names: values.other_names,
+                                pictures: values.pictures,
+                            },
+                        },
+                    },
+                })
+                .collect(),
+        }
+    }
+}
+
+/// An artist a catalog's search found, with what the catalog says of it.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeCatalogArtistMatch {
+    pub catalog: crate::types::BridgeLookupCatalog,
+    pub record_id: String,
+    pub name: String,
+    pub disambiguation: Option<String>,
+    /// "Person", "Group", ...
+    pub kind: Option<String>,
+    pub country: Option<String>,
+    /// When the artist began or was born, as the catalog writes the date.
+    pub begin: Option<String>,
+    pub end: Option<String>,
+    pub thumbnail: Option<String>,
+}
+
+impl BridgeCatalogArtistMatch {
+    pub(crate) fn from_core(found: bae_catalogs::artist_search::CatalogArtistMatch) -> Self {
+        Self {
+            catalog: crate::types::BridgeLookupCatalog::from_core(found.catalog),
+            record_id: found.record_id,
+            name: found.name,
+            disambiguation: found.disambiguation,
+            kind: found.kind,
+            country: found.country,
+            begin: found.begin,
+            end: found.end,
+            thumbnail: found.thumbnail,
+        }
+    }
+}
+
+impl From<bae_app::PersonCatalogError> for crate::types::BridgeError {
+    fn from(error: bae_app::PersonCatalogError) -> Self {
+        crate::types::BridgeError::categorized(error.category(), error)
+    }
+}

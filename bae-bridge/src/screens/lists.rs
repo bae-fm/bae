@@ -90,6 +90,16 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// What the sources a person's linked records lead to say of them, as
+    /// each answers.
+    PersonSourcesSubscription:
+        bae_catalogs::person_sources::PersonSourcesRead
+            => crate::types::BridgePersonSources,
+    converted by crate::types::BridgePersonSources::from_core,
+    built by person_sources
+}
+
+pulled_read! {
     /// Read live how many rows a list has, with the values its count carries
     /// (`BridgeListCountExtra`).
     ListCountSubscription:

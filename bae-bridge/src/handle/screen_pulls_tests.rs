@@ -138,6 +138,28 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
             ..
         })
     ));
+    // The sources are asked for people of the library only, and Discogs
+    // needs a stored key to be searched.
+    assert!(matches!(
+        handle.runtime.block_on(handle.clone().subscribe_person_sources(
+            "00000000-0000-4000-8000-000000000098".to_string(),
+            "en-US".to_string()
+        )),
+        Err(crate::types::BridgeError::Diagnostic {
+            category: crate::types::BridgeErrorCategory::ChangedMeanwhile,
+            ..
+        })
+    ));
+    assert!(matches!(
+        handle.runtime.block_on(handle.clone().search_catalog_artists(
+            crate::types::BridgeLookupCatalog::Discogs,
+            "Anyone".to_string()
+        )),
+        Err(crate::types::BridgeError::Diagnostic {
+            category: crate::types::BridgeErrorCategory::Import,
+            ..
+        })
+    ));
     // The creator's own page follows them by member id.
     let page = handle.subscribe_person(creator.membership.id.clone()).unwrap();
     let shown = pull_until(&handle, || Box::pin(page.clone().next()), Option::is_some).unwrap();

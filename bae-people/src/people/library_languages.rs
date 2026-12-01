@@ -136,6 +136,12 @@ impl People {
         })
     }
 
+    /// The library's languages in order, read once.
+    pub async fn library_languages(&self) -> Result<Vec<String>, DbError> {
+        let rows = self.inner.store.read_rows(LibraryLanguagesToChangeParams {}).await?;
+        Ok(rows.into_iter().map(|row| row.code).collect())
+    }
+
     /// Make `tags` the library's languages, in that order, for everyone. A tag
     /// is stored in its canonical form. The write replaces the whole list.
     pub async fn set_library_languages(

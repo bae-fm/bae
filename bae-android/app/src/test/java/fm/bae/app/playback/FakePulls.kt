@@ -14,6 +14,7 @@ import uniffi.bae_bridge.BridgePerson
 import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgePersonShownText
+import uniffi.bae_bridge.BridgePersonSources
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.DownloadCountsSubscription
@@ -27,6 +28,7 @@ import uniffi.bae_bridge.PeopleSubscription
 import uniffi.bae_bridge.PersonPicturesSubscription
 import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
+import uniffi.bae_bridge.PersonSourcesSubscription
 import uniffi.bae_bridge.PersonSubscription
 import uniffi.bae_bridge.QueueSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
@@ -101,6 +103,17 @@ internal class FakePersonShownTextSubscription : PersonShownTextSubscription(NoH
     val pulls = PullChannel<BridgePersonShownText>()
 
     override suspend fun next(): BridgePersonShownText = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** What the sources a person's linked records lead to say, which a test hands the app. */
+internal class FakePersonSourcesSubscription : PersonSourcesSubscription(NoHandle) {
+    val pulls = PullChannel<BridgePersonSources>()
+
+    override suspend fun next(): BridgePersonSources = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

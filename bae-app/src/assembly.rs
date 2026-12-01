@@ -47,8 +47,9 @@ pub async fn start_library_services(
     files: coven::FileBudget,
     diagnostics: Diagnostics,
     runtime_handle: tokio::runtime::Handle,
-    #[cfg(desktop)] remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    remote_images: bae_catalogs::remote_image::RemoteImageCache,
     #[cfg(desktop)] tiles: bae_pictures::tile_cache::PictureTiles,
+    #[cfg(not(desktop))] providers: bae_catalogs::providers::Providers,
     position_update_interval_ms: u32,
     restore_playback: bool,
     playback_clock: bae_playback::PlaybackClockRef,
@@ -117,7 +118,7 @@ pub async fn start_library_services(
             records.clone(),
             cover_lists,
             catalogs.clone(),
-            remote_images,
+            remote_images.clone(),
             diagnostics,
             import_tables,
             clock,
@@ -143,6 +144,7 @@ pub async fn start_library_services(
             identification,
             catalogs,
             tiles,
+            remote_images,
         ))
     }
     #[cfg(not(desktop))]
@@ -156,6 +158,8 @@ pub async fn start_library_services(
         views,
         playback,
         cast_picker,
+        providers,
+        remote_images,
     ))
 }
 

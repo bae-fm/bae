@@ -335,6 +335,7 @@ task_types = [
     "bae_bridge::screens::lists::MergePreviewSubscription",
     "bae_bridge::screens::lists::PersonPicturesSubscription",
     "bae_bridge::screens::lists::PersonShownTextSubscription",
+    "bae_bridge::screens::lists::PersonSourcesSubscription",
     "bae_bridge::screens::lists::PersonSectionsSubscription",
     "bae_bridge::screens::PersonSubscription",
     "bae_bridge::screens::PlaybackTimelineSubscription",

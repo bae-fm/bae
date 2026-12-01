@@ -1,5 +1,6 @@
 package fm.bae.app.playback
 
+import uniffi.bae_bridge.BridgeCatalogArtistMatch
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonEdit
 import uniffi.bae_bridge.LibraryLanguagesSubscription
@@ -9,6 +10,7 @@ import uniffi.bae_bridge.PersonHeadSubscription
 import uniffi.bae_bridge.PersonPicturesSubscription
 import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
+import uniffi.bae_bridge.PersonSourcesSubscription
 
 /**
  * The person page's calls of the bridge handle the Android tests run against:
@@ -51,6 +53,21 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
         artistId: String,
         tilesPerRow: ULong,
     ): PersonSectionsSubscription = FakePersonSectionsSubscription()
+
+    override suspend fun subscribePersonSources(
+        artistId: String,
+        deviceLanguage: String,
+    ): PersonSourcesSubscription = FakePersonSourcesSubscription()
+
+    override suspend fun searchCatalogArtists(
+        catalog: BridgeLookupCatalog,
+        name: String,
+    ): List<BridgeCatalogArtistMatch> = unfaked("searchCatalogArtists")
+
+    override suspend fun keepPersonSourcePicture(
+        artistId: String,
+        url: String,
+    ): String = unfaked("keepPersonSourcePicture")
 
     override suspend fun keepPersonPicture(
         artistId: String,

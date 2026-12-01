@@ -51,6 +51,19 @@ macro_rules! live_query_read {
 }
 
 live_query_read!(LiveValues<T> => T, over [T: Clone + PartialEq + Send + Sync + 'static]);
+
+impl PulledRead for bae_catalogs::person_sources::PersonSourcesRead {
+    type Value = bae_catalogs::person_sources::SourcesSnapshot;
+
+    async fn next(&self) -> Result<Self::Value, BridgeError> {
+        Ok(bae_catalogs::person_sources::PersonSourcesRead::next(self).await)
+    }
+
+    async fn cancel(&self) -> Result<(), BridgeError> {
+        bae_catalogs::person_sources::PersonSourcesRead::cancel(self).await;
+        Ok(())
+    }
+}
 live_query_read!(
     bae_store::live_query::LiveRead<Request, Value> => Value,
     over [Request: Send + Sync + 'static, Value: Send + 'static]

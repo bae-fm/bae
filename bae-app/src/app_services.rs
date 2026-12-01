@@ -110,6 +110,13 @@ struct AppServicesInner {
     /// the library are cut and read through.
     #[cfg(desktop)]
     tiles: bae_pictures::tile_cache::PictureTiles,
+    /// The providers a person's page asks the catalogs through. A phone's
+    /// page asks MusicBrainz, Wikidata and Wikipedia, and no Discogs: it
+    /// stores no key.
+    #[cfg(not(desktop))]
+    providers: bae_catalogs::providers::Providers,
+    /// Where a person's page fetches the picture a source shows, to keep it.
+    remote_images: bae_catalogs::remote_image::RemoteImageCache,
 }
 
 impl Drop for AppServicesInner {
@@ -162,6 +169,8 @@ impl AppServices {
         #[cfg(desktop)] identification: IdentificationHandle,
         #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
         #[cfg(desktop)] tiles: bae_pictures::tile_cache::PictureTiles,
+        #[cfg(not(desktop))] providers: bae_catalogs::providers::Providers,
+        remote_images: bae_catalogs::remote_image::RemoteImageCache,
     ) -> Self {
         AppServices {
             inner: Arc::new(AppServicesInner {
@@ -182,6 +191,9 @@ impl AppServices {
                 catalogs,
                 #[cfg(desktop)]
                 tiles,
+                #[cfg(not(desktop))]
+                providers,
+                remote_images,
             }),
         }
     }
@@ -918,6 +930,8 @@ mod import_list_reads;
 mod list_reads;
 #[cfg(desktop)]
 mod pane;
+mod person_catalogs;
+pub use person_catalogs::PersonCatalogError;
 mod picture_tiles;
 #[cfg(desktop)]
 pub use picture_tiles::OutsidePicture;
