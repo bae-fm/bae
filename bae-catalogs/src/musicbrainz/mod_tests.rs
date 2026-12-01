@@ -1,9 +1,8 @@
 use super::*;
 use crate::musicbrainz::rate::RETRY;
+use crate::test_fixtures::{recording_server, response_server};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use std::sync::atomic::Ordering;
 
 #[test]
 fn test_release_search_params_build_query() {
@@ -333,77 +332,6 @@ fn release_labels_leaves_out_empty_and_repeated_entries() {
 // counts what was asked for, so "did this go to the wire?" is answered by a
 // request count rather than by a stub.
 
-/// A local HTTP server answering `responses` in order, then answering anything
-/// further with a status no test expects — an over-count fails on the
-/// assertion instead of hanging until the request timeout.
-///
-/// One connection per response: the stream is dropped once the body is written,
-/// and the response says `Connection: close`, so the client opens a fresh
-/// connection for its next request and the accept count is the request count.
-pub(crate) async fn mb_response_server(
-    responses: Vec<(u16, String)>,
-) -> (String, Arc<AtomicUsize>) {
-    let (url, count, _) = mb_recording_server(responses).await;
-    (url, count)
-}
-
-pub(crate) async fn mb_recording_server(
-    responses: Vec<(u16, String)>,
-) -> (String, Arc<AtomicUsize>, Arc<Mutex<Vec<String>>>) {
-    mb_raw_server(
-        responses
-            .into_iter()
-            .map(|(status, body)| {
-                format!(
-                    "HTTP/1.1 {status} Response\r\nContent-Type: application/json\r\n\
-                     Content-Length: {}\r\n\r\n{body}",
-                    body.len()
-                )
-            })
-            .collect(),
-    )
-    .await
-}
-
-/// [`mb_recording_server`] answering whole raw responses, headers and all.
-pub(super) async fn mb_raw_server(
-    responses: Vec<String>,
-) -> (String, Arc<AtomicUsize>, Arc<Mutex<Vec<String>>>) {
-    let listener =
-        tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("test listener should bind");
-    let url =
-        format!("http://{}", listener.local_addr().expect("test listener should have an address"));
-    let request_count = Arc::new(AtomicUsize::new(0));
-    let counted_requests = request_count.clone();
-    let paths = Arc::new(Mutex::new(Vec::new()));
-    let captured = paths.clone();
-    bae_util::test_spawn::task(async move {
-        let mut remaining = responses.into_iter();
-        loop {
-            let Ok((mut stream, _)) = listener.accept().await else {
-                return;
-            };
-            counted_requests.fetch_add(1, Ordering::SeqCst);
-            let mut buffer = [0; 4096];
-            let count = stream.read(&mut buffer).await.expect("request is readable");
-            let request = std::str::from_utf8(&buffer[..count]).expect("request header is UTF-8");
-            captured
-                .lock()
-                .unwrap()
-                .push(request.lines().next().expect("request line exists").to_string());
-            let raw = remaining.next().unwrap_or_else(|| {
-                "HTTP/1.1 599 Response\r\nContent-Length: 18\r\n\r\nunscripted request".to_string()
-            });
-            #[expect(
-                clippy::let_underscore_must_use,
-                reason = "a client that stopped reading needs no answer"
-            )]
-            let _ = stream.write_all(crate::test_fixtures::closing(&raw).as_bytes()).await;
-        }
-    });
-    (url, request_count, paths)
-}
-
 /// A client whose MusicBrainz requests go to the local server at `origin`.
 pub(super) fn served_by(origin: &str) -> MusicBrainz {
     MusicBrainz::for_test(Http::for_test().serve("musicbrainz.org", origin))
@@ -421,7 +349,7 @@ fn discid_body(release_id: &str) -> String {
 #[tokio::test]
 async fn release_lookup_fetches_only_the_requested_document() {
     let raw = mb_release_json(&mb_release("release-only", Some("parent-group")));
-    let (url, requests) = mb_response_server(vec![(200, raw.clone())]).await;
+    let (url, requests) = response_server(vec![(200, raw.clone())]).await;
     let musicbrainz = served_by(&url);
 
     let (release, archived) = musicbrainz
@@ -530,7 +458,7 @@ async fn a_lookup_names_every_page_s_address_in_one_request() {
             [_] => r#"{"relations":[]}"#.to_string(),
             _ => r#"{"urls":[]}"#.to_string(),
         };
-        let (url, requests, paths) = mb_recording_server(vec![(200, raw)]).await;
+        let (url, requests, paths) = recording_server(vec![(200, raw)]).await;
         served_by(&url).lookup_discogs_pages(&pages, CallClass::REQUESTED).await.unwrap();
         assert_eq!(requests.load(Ordering::SeqCst), 1);
         let request_line = paths.lock().unwrap()[0].clone();
@@ -565,7 +493,7 @@ async fn a_lookup_distinguishes_absence_empty_answers_and_failures() {
             (400, "bad request", "provider"),
             (200, "broken JSON", "parse"),
         ] {
-            let (url, requests) = mb_response_server(vec![(status, body.into())]).await;
+            let (url, requests) = response_server(vec![(status, body.into())]).await;
             let result = served_by(&url).lookup_discogs_pages(&pages, CallClass::REQUESTED).await;
             match expected {
                 "missing" => assert!(result.unwrap().is_empty()),
@@ -590,7 +518,7 @@ async fn a_lookup_distinguishes_absence_empty_answers_and_failures() {
 #[tokio::test]
 async fn a_lookup_retries_transient_failures_and_caches_the_answer() {
     let (url, requests) =
-        mb_response_server(vec![(503, "unavailable".into()), (200, r#"{"urls":[]}"#.into())]).await;
+        response_server(vec![(503, "unavailable".into()), (200, r#"{"urls":[]}"#.into())]).await;
     let musicbrainz = served_by(&url);
     for pages in [
         [release_page("510004"), master_page("510005")],
@@ -609,7 +537,7 @@ async fn a_lookup_retries_transient_failures_and_caches_the_answer() {
 /// lookup of those pages reads back, with no request.
 #[tokio::test]
 async fn a_seeded_lookup_is_read_back_without_a_request() {
-    let (url, requests) = mb_response_server(Vec::new()).await;
+    let (url, requests) = response_server(Vec::new()).await;
     let musicbrainz = served_by(&url);
     musicbrainz.seed_discogs_page_lookup(&[
         (release_page("510006"), Some("release-a")),
@@ -682,8 +610,7 @@ fn blank_pressing_fields_are_absent_in_musicbrainz_documents() {
 
 #[tokio::test]
 async fn a_repeated_request_is_answered_without_a_second_round_trip() {
-    let (url, requests) =
-        mb_response_server(vec![(200, r#"{"id":"rg-repeat"}"#.to_string())]).await;
+    let (url, requests) = response_server(vec![(200, r#"{"id":"rg-repeat"}"#.to_string())]).await;
     let musicbrainz = served_by(&url);
 
     let first = musicbrainz
@@ -702,7 +629,7 @@ async fn a_repeated_request_is_answered_without_a_second_round_trip() {
 
 #[tokio::test]
 async fn a_not_found_answer_is_kept() {
-    let (url, requests) = mb_response_server(vec![(404, String::new())]).await;
+    let (url, requests) = response_server(vec![(404, String::new())]).await;
     let musicbrainz = served_by(&url);
 
     for _ in 0..2 {
@@ -725,7 +652,7 @@ async fn transient_failures_are_not_kept() {
     let mut script: Vec<(u16, String)> = (1..attempts).map(|_| (503, String::new())).collect();
     script.push((429, String::new()));
     script.push((200, discid_body("mb-after-transient")));
-    let (url, requests) = mb_response_server(script).await;
+    let (url, requests) = response_server(script).await;
     let musicbrainz = served_by(&url);
 
     let error = musicbrainz
@@ -748,9 +675,9 @@ async fn transient_failures_are_not_kept() {
 #[tokio::test]
 async fn two_clients_keep_their_own_answers() {
     let (first_url, first_requests) =
-        mb_response_server(vec![(200, r#"{"id":"first"}"#.to_string())]).await;
+        response_server(vec![(200, r#"{"id":"first"}"#.to_string())]).await;
     let (second_url, second_requests) =
-        mb_response_server(vec![(200, r#"{"id":"second"}"#.to_string())]).await;
+        response_server(vec![(200, r#"{"id":"second"}"#.to_string())]).await;
 
     let first = served_by(&first_url)
         .fetch_release_group_json("rg-two-bases", CallClass::REQUESTED)
@@ -810,7 +737,7 @@ fn recording_page(count: usize, isrcs: &[&str]) -> String {
 /// match is in.
 #[tokio::test]
 async fn an_isrc_search_asks_every_code_at_once_and_reads_every_page() {
-    let (url, requests, paths) = mb_recording_server(vec![
+    let (url, requests, paths) = recording_server(vec![
         (200, recording_page(3, &["XX0000000001", "XX0000000002"])),
         (200, recording_page(3, &["XX0000000003"])),
     ])

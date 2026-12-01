@@ -635,44 +635,17 @@ impl DiscogsClient {
         artist_id: &str,
         class: CallClass,
     ) -> Result<Option<String>, DiscogsError> {
-        let url = artist_url(artist_id);
-        let Some(body) = self
-            .retried("Discogs artist fetch", || async {
-                match self.get_cached(self.get(&url), class).await {
-                    Ok(body) => Ok(Some(body)),
-                    Err(DiscogsError::NotFound) => {
-                        warn!(
-                            discogs_artist_id = %artist_id,
-                            "Discogs artist image lookup returned not found"
-                        );
-                        Ok(None)
-                    }
-                    Err(error) => Err(error),
-                }
-            })
-            .await?
-        else {
-            return Ok(None);
-        };
-        let json: serde_json::Value = serde_json::from_str(&body)?;
-        let image_url = json
-            .get("images")
-            .and_then(|images| images.as_array())
-            .and_then(|images| {
-                images
-                    .iter()
-                    .find(|img| {
-                        img.get("type")
-                            .and_then(|t| t.as_str())
-                            .map(|t| t == "primary")
-                            .unwrap_or(false)
-                    })
-                    .or_else(|| images.first())
-            })
-            .and_then(|img| img.get("uri").and_then(|u| u.as_str()))
-            .map(|s| s.to_string());
-
-        Ok(image_url)
+        match self.get_artist_document(artist_id, class).await {
+            Ok(artist) => Ok(artist.pictures.into_iter().next()),
+            Err(DiscogsError::NotFound) => {
+                warn!(
+                    discogs_artist_id = %artist_id,
+                    "Discogs artist image lookup returned not found"
+                );
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
     }
 }
 

@@ -11,14 +11,6 @@ fn artist_url(artist_id: &str) -> String {
     ws2(&format!("artist/{artist_id}?inc=url-rels+aliases+annotation&fmt=json"))
 }
 
-/// An address an artist links, with the kind of relation that names it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MbArtistLink {
-    /// The relation's type ("official homepage", "wikidata", ...).
-    pub kind: String,
-    pub url: String,
-}
-
 /// One MusicBrainz artist as a person's fields read it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MbArtist {
@@ -29,7 +21,7 @@ pub struct MbArtist {
     /// The artist's other names.
     pub aliases: Vec<String>,
     /// The addresses the artist links.
-    pub links: Vec<MbArtistLink>,
+    pub links: Vec<String>,
 }
 
 /// One artist a search found, with what MusicBrainz says of it.
@@ -50,7 +42,7 @@ pub struct MbArtistMatch {
 struct ArtistDocument {
     id: String,
     name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     annotation: Option<String>,
     #[serde(default)]
     aliases: Vec<AliasDocument>,
@@ -65,8 +57,6 @@ struct AliasDocument {
 
 #[derive(Deserialize)]
 struct RelationDocument {
-    #[serde(rename = "type")]
-    kind: String,
     #[serde(default)]
     url: Option<UrlDocument>,
 }
@@ -86,11 +76,15 @@ struct ArtistSearchDocument {
 struct MatchDocument {
     id: String,
     name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     disambiguation: Option<String>,
-    #[serde(default, rename = "type")]
+    #[serde(
+        default,
+        rename = "type",
+        deserialize_with = "crate::serde_helpers::empty_string_as_none"
+    )]
     kind: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     country: Option<String>,
     #[serde(default, rename = "life-span")]
     life_span: Option<LifeSpanDocument>,
@@ -98,15 +92,10 @@ struct MatchDocument {
 
 #[derive(Deserialize)]
 struct LifeSpanDocument {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     begin: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     end: Option<String>,
-}
-
-/// `None` for the empty text MusicBrainz writes for nothing.
-fn non_empty(text: Option<String>) -> Option<String> {
-    text.filter(|text| !text.trim().is_empty())
 }
 
 impl MusicBrainz {
@@ -130,16 +119,12 @@ impl MusicBrainz {
             Ok(MbArtist {
                 id: document.id,
                 name: document.name,
-                annotation: non_empty(document.annotation),
+                annotation: document.annotation,
                 aliases: document.aliases.into_iter().map(|alias| alias.name).collect(),
                 links: document
                     .relations
                     .into_iter()
-                    .filter_map(|relation| {
-                        relation
-                            .url
-                            .map(|url| MbArtistLink { kind: relation.kind, url: url.resource })
-                    })
+                    .filter_map(|relation| relation.url.map(|url| url.resource))
                     .collect(),
             })
         })
@@ -167,7 +152,6 @@ impl MusicBrainz {
             ]);
             let body = match self.get_request(request, class).await {
                 Ok(body) => body,
-                Err(MusicBrainzError::Provider { status: Some(404), .. }) => return Ok(Vec::new()),
                 Err(error) => return Err(error),
             };
             let document: ArtistSearchDocument = serde_json::from_str(&body).map_err(|error| {
@@ -177,15 +161,14 @@ impl MusicBrainz {
                 .artists
                 .into_iter()
                 .map(|found| {
-                    let (begin, end) = found
-                        .life_span
-                        .map_or((None, None), |span| (non_empty(span.begin), non_empty(span.end)));
+                    let (begin, end) =
+                        found.life_span.map_or((None, None), |span| (span.begin, span.end));
                     MbArtistMatch {
                         id: found.id,
                         name: found.name,
-                        disambiguation: non_empty(found.disambiguation),
-                        kind: non_empty(found.kind),
-                        country: non_empty(found.country),
+                        disambiguation: found.disambiguation,
+                        kind: found.kind,
+                        country: found.country,
                         begin,
                         end,
                     }

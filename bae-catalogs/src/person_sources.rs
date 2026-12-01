@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
 use tracing::warn;
 
+use crate::catalog::{parse_catalog_url, Catalog, CatalogPage};
 use crate::discogs::client::{DiscogsClient, DiscogsError};
 use crate::musicbrainz::MusicBrainzError;
 use crate::providers::Providers;
@@ -57,6 +58,9 @@ pub struct SourceValues {
 pub enum SourceState {
     Asking,
     Answered(SourceValues),
+    /// The person links a record of the source, which cannot be asked
+    /// without a stored key.
+    NeedsKey,
     /// The source could not be reached, or answered with an error.
     Unreachable,
 }
@@ -89,9 +93,12 @@ struct Shared {
 
 impl Shared {
     fn publish(&mut self, source: FetchedSource, state: SourceState) {
-        if let Some(entry) = self.sources.iter_mut().find(|(known, _)| *known == source) {
-            entry.1 = state;
-        }
+        let entry = self
+            .sources
+            .iter_mut()
+            .find(|(known, _)| *known == source)
+            .expect("a source is published only if it was listed when the ask began");
+        entry.1 = state;
         self.version += 1;
         self.notify.notify_one();
     }
@@ -220,15 +227,11 @@ fn state_of<T: Absent + std::fmt::Display>(
 
 /// The Wikidata item a list of addresses names.
 fn wikidata_item<'a>(links: impl IntoIterator<Item = &'a str>) -> Option<String> {
-    links.into_iter().find_map(|link| {
-        let parsed = url::Url::parse(link).ok()?;
-        if parsed.host_str()? != "www.wikidata.org" {
-            return None;
+    links.into_iter().find_map(|link| match parse_catalog_url(link)? {
+        CatalogPage::Group(page) if page.catalog() == Catalog::Wikidata => {
+            Some(page.key().to_string())
         }
-        let item = parsed.path_segments()?.next_back()?;
-        let digits = item.strip_prefix('Q')?;
-        (!digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()))
-            .then(|| item.to_string())
+        _ => None,
     })
 }
 
@@ -247,6 +250,9 @@ async fn drive(
     discogs: Option<Arc<DiscogsClient>>,
     request: PersonSourcesRequest,
 ) {
+    if sources_asked(&request).is_empty() {
+        return;
+    }
     let publish = |source, state: SourceState| {
         shared
             .lock()
@@ -268,7 +274,7 @@ async fn drive(
                     links: artist
                         .links
                         .into_iter()
-                        .map(|link| SourceLink { language: None, url: link.url })
+                        .map(|url| SourceLink { language: None, url })
                         .collect(),
                     other_names: artist.aliases,
                     pictures: Vec::new(),
@@ -279,8 +285,7 @@ async fn drive(
     let ask_discogs = async {
         let id = request.discogs.as_deref()?;
         let state = match &discogs {
-            // Without a stored key Discogs cannot be asked: it has nothing to give.
-            None => SourceState::Answered(SourceValues::default()),
+            None => SourceState::NeedsKey,
             Some(client) => {
                 let answer = client.get_artist(id, CallClass::REQUESTED).await.map(|artist| {
                     let mut bios = BTreeMap::new();
@@ -317,12 +322,12 @@ async fn drive(
         .collect();
     let (wikipedia, commons) = match wikidata_item(links) {
         None => {
-            // Both catalogs answered, none naming a Wikidata item; a catalog
-            // that could not be reached leaves the question open.
+            // The catalogs asked name no Wikidata item; a catalog that could
+            // not be asked leaves the question open.
             let unreachable = [musicbrainz.as_ref(), discogs_state.as_ref()]
                 .into_iter()
                 .flatten()
-                .any(|state| *state == SourceState::Unreachable);
+                .any(|state| matches!(state, SourceState::Unreachable | SourceState::NeedsKey));
             let state = if unreachable {
                 SourceState::Unreachable
             } else {

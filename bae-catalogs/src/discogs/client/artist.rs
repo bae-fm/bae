@@ -86,7 +86,7 @@ impl DiscogsClient {
         self.observed(self.get_artist_document(artist_id, class)).await
     }
 
-    async fn get_artist_document(
+    pub(super) async fn get_artist_document(
         &self,
         artist_id: &str,
         class: CallClass,

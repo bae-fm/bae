@@ -176,17 +176,17 @@ async fn a_catalog_without_the_record_has_nothing_to_give() {
     }
 }
 
-/// A linked Discogs record without a stored key gives nothing, and the other
-/// sources still answer.
+/// A linked Discogs record without a stored key is a source that needs the
+/// key, and the other sources still answer.
 #[tokio::test]
-async fn discogs_without_a_key_has_nothing_to_give() {
+async fn discogs_without_a_key_needs_the_key() {
     let origin = routed_server(vec![("/ws/2/artist/mb-1", 200, MB_ARTIST.to_string())]).await;
     let providers = FakeCatalogs::over(http_over(&origin)).providers();
     let read = PersonSourcesRead::start(providers, None, request(true, true));
 
     let last = read_to_end(&read, 4).await;
 
-    assert_eq!(answered(&last, FetchedSource::Discogs), SourceValues::default());
+    assert!(last.sources.contains(&(FetchedSource::Discogs, SourceState::NeedsKey)));
     assert_eq!(answered(&last, FetchedSource::MusicBrainz).name.as_deref(), Some("Test Person"));
 }
 

@@ -34,7 +34,6 @@ const PERSON_DOCUMENT: &str = r#"{
 fn a_person_item_gives_its_wikipedia_pages_and_image() {
     let person = parse_person_entity(PERSON_DOCUMENT).unwrap();
 
-    assert_eq!(person.item, "Q42");
     assert_eq!(person.image.as_deref(), Some("Test Picture.jpg"));
     let pages: Vec<_> = person
         .wikipedia_pages

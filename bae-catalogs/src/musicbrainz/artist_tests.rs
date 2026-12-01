@@ -1,5 +1,6 @@
 use super::*;
-use crate::musicbrainz::tests::{mb_recording_server, served_by};
+use crate::musicbrainz::tests::served_by;
+use crate::test_fixtures::{recording_server, response_server};
 use std::sync::atomic::Ordering;
 
 const ARTIST_DOCUMENT: &str = r#"{
@@ -26,8 +27,7 @@ const ARTIST_DOCUMENT: &str = r#"{
 /// addresses it links, and leaves out the relations to other artists.
 #[tokio::test]
 async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
-    let (url, requests, paths) =
-        mb_recording_server(vec![(200, ARTIST_DOCUMENT.to_string())]).await;
+    let (url, requests, paths) = recording_server(vec![(200, ARTIST_DOCUMENT.to_string())]).await;
     let musicbrainz = served_by(&url);
 
     let artist = musicbrainz.lookup_artist("artist-1", CallClass::REQUESTED).await.unwrap();
@@ -35,19 +35,7 @@ async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
     assert_eq!(artist.name, "Test Artist");
     assert_eq!(artist.annotation.as_deref(), Some("A group made up for tests."));
     assert_eq!(artist.aliases, ["Test Alias", "Tester"]);
-    assert_eq!(
-        artist.links,
-        [
-            MbArtistLink {
-                kind: "official homepage".into(),
-                url: "https://example.test/band".into()
-            },
-            MbArtistLink {
-                kind: "wikidata".into(),
-                url: "https://www.wikidata.org/wiki/Q42".into()
-            },
-        ]
-    );
+    assert_eq!(artist.links, ["https://example.test/band", "https://www.wikidata.org/wiki/Q42"]);
     assert_eq!(requests.load(Ordering::SeqCst), 1);
     let path = paths.lock().unwrap()[0].clone();
     assert!(
@@ -59,8 +47,7 @@ async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
 /// An artist MusicBrainz lacks is not found, and the answer is kept.
 #[tokio::test]
 async fn an_artist_musicbrainz_lacks_is_not_found() {
-    let (url, _requests) =
-        crate::musicbrainz::tests::mb_response_server(vec![(404, String::new())]).await;
+    let (url, _requests) = response_server(vec![(404, String::new())]).await;
     let musicbrainz = served_by(&url);
 
     let found = musicbrainz.lookup_artist("gone", CallClass::REQUESTED).await;
@@ -80,7 +67,7 @@ async fn an_artist_search_lists_each_match_with_what_musicbrainz_says() {
         { "id": "a-2", "name": "Test Artist" }
       ]
     }"#;
-    let (url, _requests, paths) = mb_recording_server(vec![(200, body.to_string())]).await;
+    let (url, _requests, paths) = recording_server(vec![(200, body.to_string())]).await;
     let musicbrainz = served_by(&url);
 
     let found = musicbrainz.search_artists("Test Artist", CallClass::REQUESTED).await.unwrap();
@@ -115,7 +102,7 @@ async fn an_artist_search_lists_each_match_with_what_musicbrainz_says() {
 /// A blank name asks nothing.
 #[tokio::test]
 async fn a_blank_name_searches_nothing() {
-    let (url, requests) = crate::musicbrainz::tests::mb_response_server(vec![]).await;
+    let (url, requests) = response_server(vec![]).await;
     let musicbrainz = served_by(&url);
 
     let found = musicbrainz.search_artists("  ", CallClass::REQUESTED).await.unwrap();

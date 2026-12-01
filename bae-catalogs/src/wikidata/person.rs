@@ -11,7 +11,6 @@ const OTHER_PROJECTS: [&str; 6] = ["commons", "wikidata", "species", "meta", "me
 /// One person's Wikidata item, reduced to what their page reads from it.
 #[derive(Debug, PartialEq, Eq)]
 pub struct PersonEntity {
-    pub item: String,
     /// The Commons file of the item's image, when it states one.
     pub image: Option<String>,
     /// The title of the person's page on each Wikipedia, by the language's
@@ -52,7 +51,7 @@ pub fn parse_person_entity(json: &str) -> Result<PersonEntity, serde_json::Error
     use serde::de::Error as _;
 
     let document: PersonDocument = serde_json::from_str(json)?;
-    let (item, entity) = document
+    let (_, entity) = document
         .entities
         .into_iter()
         .next()
@@ -69,7 +68,7 @@ pub fn parse_person_entity(json: &str) -> Result<PersonEntity, serde_json::Error
         .into_iter()
         .filter_map(|(key, link)| wikipedia_language(&key).map(|language| (language, link.title)))
         .collect();
-    Ok(PersonEntity { item, image, wikipedia_pages })
+    Ok(PersonEntity { image, wikipedia_pages })
 }
 
 impl Wikidata {

@@ -2,8 +2,9 @@
 //! sends, failures that are not, and the window under sustained load.
 
 use super::*;
-use crate::musicbrainz::tests::{mb_raw_server, mb_response_server, served_by};
+use crate::musicbrainz::tests::served_by;
 use crate::musicbrainz::*;
+use crate::test_fixtures::{raw_server, response_server};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
@@ -31,7 +32,7 @@ async fn a_rate_refusal_is_sent_again_until_it_answers_never_failed() {
     let refusals = RETRY.attempts() as usize + 2;
     let mut script = vec![rate_refusal("retry-after: 0\r\n"); refusals];
     script.push(release_group_ok("rg-after-refusals"));
-    let (url, requests, _) = mb_raw_server(script).await;
+    let (url, requests, _) = raw_server(script).await;
 
     let json = served_by(&url)
         .fetch_release_group_json("rg-after-refusals", CallClass::REQUESTED)
@@ -47,7 +48,7 @@ async fn a_rate_refusal_is_sent_again_until_it_answers_never_failed() {
 #[tokio::test]
 async fn a_503_without_a_zone_is_a_failure() {
     let attempts = RETRY.attempts() as usize;
-    let (url, requests) = mb_response_server(vec![(503, String::new()); attempts]).await;
+    let (url, requests) = response_server(vec![(503, String::new()); attempts]).await;
 
     let error = served_by(&url)
         .fetch_release_group_json("rg-down", CallClass::REQUESTED)
@@ -65,8 +66,7 @@ async fn a_503_without_a_zone_is_a_failure() {
 async fn back_to_back_lookups_wait_the_request_interval_between_them() {
     let ids = ["rg-1", "rg-2", "rg-3"];
     let (url, requests) =
-        mb_response_server(ids.iter().map(|id| (200, format!(r#"{{"id":"{id}"}}"#))).collect())
-            .await;
+        response_server(ids.iter().map(|id| (200, format!(r#"{{"id":"{id}"}}"#))).collect()).await;
     let clock =
         Arc::new(coven::PollingClock::new(Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH))));
     let musicbrainz =
@@ -94,10 +94,9 @@ async fn a_rate_refusal_holds_every_musicbrainz_request_until_its_reset() {
         .expect("the date parses")
         .unix_timestamp()
         + 30;
-    let (url, requests, _) = mb_raw_server(vec![rate_refusal(&format!(
-        "Date: {DATE}\r\nx-ratelimit-reset: {reset}\r\n"
-    ))])
-    .await;
+    let (url, requests, _) =
+        raw_server(vec![rate_refusal(&format!("Date: {DATE}\r\nx-ratelimit-reset: {reset}\r\n"))])
+            .await;
     // A clock only the test moves, so the hold stays until the test ends.
     let clock = Arc::new(coven::FixedClock::new(std::time::UNIX_EPOCH));
     let musicbrainz = Arc::new(MusicBrainz::for_test(

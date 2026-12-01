@@ -24,7 +24,7 @@ mod artist;
 pub mod pressing;
 mod rate;
 mod types;
-pub use artist::{MbArtist, MbArtistLink, MbArtistMatch};
+pub use artist::{MbArtist, MbArtistMatch};
 use rate::{mb_rate_answer, RATE_WINDOW, RATE_ZONE, REQUEST_INTERVAL};
 pub use types::*;
 
@@ -675,4 +675,4 @@ impl MusicBrainz {
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]
-pub(crate) mod tests;
+mod tests;

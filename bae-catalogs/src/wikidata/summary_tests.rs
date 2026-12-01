@@ -1,5 +1,5 @@
 use super::*;
-use crate::musicbrainz::tests::mb_recording_server;
+use crate::test_fixtures::recording_server;
 use std::sync::atomic::Ordering;
 
 fn served_by(origin: &str) -> Wikidata {
@@ -20,7 +20,7 @@ const SUMMARY: &str = r#"{
 /// its other characters escaped.
 #[tokio::test]
 async fn a_summary_gives_the_extract_and_the_page_address() {
-    let (url, requests, paths) = mb_recording_server(vec![(200, SUMMARY.to_string())]).await;
+    let (url, requests, paths) = recording_server(vec![(200, SUMMARY.to_string())]).await;
     let wikipedia = served_by(&url);
 
     let summary = wikipedia
@@ -42,7 +42,7 @@ async fn a_summary_gives_the_extract_and_the_page_address() {
 async fn a_missing_page_and_an_empty_extract_give_no_summary() {
     let empty = r#"{"title":"T","extract":"  ","content_urls":{"desktop":{"page":"https://en.wikipedia.org/wiki/T"}}}"#;
     let (url, _requests, _paths) =
-        mb_recording_server(vec![(404, String::new()), (200, empty.to_string())]).await;
+        recording_server(vec![(404, String::new()), (200, empty.to_string())]).await;
     let wikipedia = served_by(&url);
 
     let missing =
