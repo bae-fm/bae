@@ -38,6 +38,7 @@ pub mod release;
 pub mod release_details;
 #[cfg(desktop)]
 mod release_files;
+mod release_gallery;
 mod search;
 pub mod served;
 pub mod storage;
@@ -56,6 +57,9 @@ pub use browse::*;
 #[cfg(desktop)]
 pub use release_files::{
     ReleaseFileColumn, ReleaseFileOrder, ReleaseFilesRequest, ReleaseFilesSnapshot,
+};
+pub use release_gallery::{
+    CatalogPictures, ReleaseGallery, ReleaseGallerySnapshot, ReleasePicture, ReleasePictureKind,
 };
 pub use search::{
     LibrarySearchQuery, LibrarySearchSnapshot, LiveLibrarySearch, SEARCH_RESULT_LIMIT,

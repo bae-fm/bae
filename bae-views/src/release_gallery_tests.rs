@@ -1,0 +1,410 @@
+//! A release's gallery: its groups and their order, which picture is the
+//! saved cover, and what each catalog shows while this device has no stored
+//! list.
+
+use super::*;
+use bae_catalogs::records::{MetadataRef, ReleaseRecord};
+use bae_catalogs::remote_image::{CoverLabel, CoverStanding, RemoteImageSet};
+use bae_records::test_fixtures::live_query::{live_db, RELEASE_ID};
+use bae_store::Store;
+use bae_util::content_type::ContentType;
+
+fn offered(url: &str, source: Catalog) -> RemoteCover {
+    RemoteCover {
+        image: RemoteImageSet::original(url.to_string()),
+        label: CoverLabel::Lead { release_group: false },
+        source,
+        standing: CoverStanding::Stated,
+    }
+}
+
+fn records(db: &Store) -> bae_records::Records {
+    bae_records::test_fixtures::test_records(db)
+}
+
+async fn image_file(
+    db: &Store,
+    dir: &bae_util::test_files::TestFolder,
+    name: &str,
+    kind: ContentType,
+) -> String {
+    let id = bae_util::test_ids::test_uuid(name);
+    bae_records::test_fixtures::aggregate_ordering::insert_file(
+        db,
+        dir,
+        bae_records::NewReleaseFile::new(
+            RELEASE_ID,
+            name,
+            kind,
+            bae_records::ReleaseFileRole::Artwork,
+            id.clone(),
+            time::UtcDateTime::now(),
+        ),
+        1,
+    )
+    .await;
+    id
+}
+
+async fn embedded(db: &Store, hash: &str, position: u32, picture_type: CoverImageType) -> String {
+    let id = bae_util::test_ids::test_uuid(hash);
+    records(db)
+        .write_embedded_picture_for_test(bae_records::NewEmbeddedPicture {
+            id: id.clone(),
+            release_id: RELEASE_ID.to_string(),
+            hash: hash.to_string(),
+            position,
+            picture_type,
+            original: hash.as_bytes().to_vec(),
+            original_content_type: ContentType::Jpeg,
+            preview: bae_records::NewEmbeddedPreview::Original,
+            release_file_ids: Vec::new(),
+        })
+        .await
+        .unwrap();
+    id
+}
+
+async fn fetched(db: &Store, covers: Option<Vec<RemoteCover>>) {
+    records(db).replace_release_covers(RELEASE_ID, covers).await.unwrap();
+}
+
+async fn cover_from(db: &Store, picture: bae_records::NewCoverPicture) {
+    records(db)
+        .write_cover(bae_records::NewCover {
+            picture,
+            ..bae_records::test_fixtures::test_cover(RELEASE_ID, b"copy")
+        })
+        .await
+        .unwrap();
+}
+
+async fn cover_from_catalog_image(db: &Store, catalog: Catalog, url: &str) {
+    cover_from(
+        db,
+        bae_records::NewCoverPicture::Original {
+            bytes: b"copy".to_vec(),
+            catalog,
+            url: url.to_string(),
+        },
+    )
+    .await;
+}
+
+type Gallery =
+    coven::ReconfigurableLiveQuery<Option<String>, Option<ReleaseGallery>, bae_store::DbError>;
+
+/// The first gallery the read gives for `release` that `accept` takes.
+async fn gallery_until(
+    gallery: &mut Gallery,
+    release: &str,
+    accept: impl Fn(&Option<ReleaseGallery>) -> bool,
+) -> Option<ReleaseGallery> {
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+        loop {
+            let event = gallery.next_inline().await.expect("the read runs");
+            if event.request.as_deref() != Some(release) {
+                continue;
+            }
+            let read = event.result.unwrap();
+            if accept(&read) {
+                break read;
+            }
+        }
+    })
+    .await
+    .expect("the read delivered the gallery asked for")
+}
+
+/// The gallery of the release now.
+async fn read(db: &Store) -> ReleaseGallery {
+    let mut gallery =
+        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(RELEASE_ID.to_string()));
+    gallery_until(&mut gallery, RELEASE_ID, |_| true).await.expect("the library holds the release")
+}
+
+fn names(pictures: &[ReleasePicture]) -> Vec<String> {
+    pictures
+        .iter()
+        .map(|picture| match &picture.kind {
+            ReleasePictureKind::Saved { .. } => "saved".to_string(),
+            ReleasePictureKind::File { name, .. } => name.clone(),
+            ReleasePictureKind::Embedded { hash, .. } => hash.clone(),
+            ReleasePictureKind::Catalog { cover } => cover.image.url.clone(),
+        })
+        .collect()
+}
+
+/// The names of the pictures that are the saved cover.
+fn covers(gallery: &ReleaseGallery) -> Vec<String> {
+    let all = gallery
+        .cover
+        .iter()
+        .chain(&gallery.files)
+        .chain(&gallery.embedded)
+        .chain(gallery.catalogs.iter().flat_map(|group| &group.pictures));
+    names(&all.filter(|picture| picture.is_cover).cloned().collect::<Vec<_>>())
+}
+
+/// The release has a saved cover, image files of three kinds (two images and
+/// a PDF the gallery never shows), two embedded pictures and the covers of
+/// two catalogs.
+async fn seeded() -> (Store, bae_util::test_files::TestFolder, bae_util::test_files::TestFolder) {
+    let (db, temp) = live_db(crate::TEST_SCHEMA).await;
+    let files = bae_util::test_files::TestFolder::new();
+    bae_records::test_fixtures::write_cover(&records(&db), RELEASE_ID, "saved cover").await;
+    image_file(&db, &files, "Back 10.jpg", ContentType::Jpeg).await;
+    image_file(&db, &files, "Back 2.png", ContentType::Png).await;
+    image_file(&db, &files, "booklet.pdf", ContentType::Pdf).await;
+    // Stored out of order, listed by position.
+    embedded(&db, "back-hash", 1, CoverImageType::Back).await;
+    embedded(&db, "front-hash", 0, CoverImageType::Front).await;
+    fetched(
+        &db,
+        Some(vec![
+            offered("https://discogs.example/1", Catalog::Discogs),
+            offered("https://caa.example/front", Catalog::MusicBrainz),
+            offered("https://discogs.example/2", Catalog::Discogs),
+        ]),
+    )
+    .await;
+    (db, temp, files)
+}
+
+/// A gallery lists the release's image files, its embedded pictures, then each
+/// catalog that offered pictures, and shows the saved cover first when no
+/// picture is it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_gallery_groups_files_embedded_pictures_and_catalogs_in_order() {
+    let (db, _temp, _files) = seeded().await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(names(gallery.cover.as_slice()), ["saved"]);
+    assert_eq!(names(&gallery.files), ["Back 2.png", "Back 10.jpg"]);
+    assert_eq!(names(&gallery.embedded), ["front-hash", "back-hash"]);
+    let catalogs: Vec<_> = gallery
+        .catalogs
+        .iter()
+        .map(|group| (group.catalog, group.listed, names(&group.pictures)))
+        .collect();
+    assert_eq!(
+        catalogs,
+        [
+            (
+                Catalog::Discogs,
+                true,
+                vec![
+                    "https://discogs.example/1".to_string(),
+                    "https://discogs.example/2".to_string()
+                ]
+            ),
+            (Catalog::MusicBrainz, true, vec!["https://caa.example/front".to_string()]),
+        ],
+        "the catalog that offered first comes first, each with its pictures in offered order"
+    );
+    assert_eq!(covers(&gallery), ["saved"]);
+    let embedded_kinds: Vec<_> = gallery
+        .embedded
+        .iter()
+        .map(|picture| match &picture.kind {
+            ReleasePictureKind::Embedded { picture_type, file_count, .. } => {
+                (*picture_type, *file_count)
+            }
+            other => panic!("an embedded picture is {other:?}"),
+        })
+        .collect();
+    assert_eq!(embedded_kinds, [(CoverImageType::Front, 0), (CoverImageType::Back, 0)]);
+}
+
+/// A release with nothing to show has empty groups, and a release the library
+/// does not hold has no gallery.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_with_nothing_has_empty_groups_and_a_missing_release_none() {
+    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let gallery = read(&db).await;
+    assert_eq!(
+        gallery,
+        ReleaseGallery { cover: None, files: vec![], embedded: vec![], catalogs: vec![] }
+    );
+
+    let missing = bae_util::test_ids::test_uuid("no such release");
+    let mut read = LibraryViews::new(db.clone()).subscribe_release_gallery(Some(missing.clone()));
+    assert_eq!(gallery_until(&mut read, &missing, |_| true).await, None);
+}
+
+/// A cover made from one of the release's image files is that file's entry.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_made_from_an_image_file_is_that_file() {
+    let (db, _temp, _files) = seeded().await;
+    let back = bae_util::test_ids::test_uuid("Back 2.png");
+    cover_from(&db, bae_records::NewCoverPicture::ReleaseFile { file_id: back }).await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(gallery.cover, None, "no second entry for the picture");
+    assert_eq!(covers(&gallery), ["Back 2.png"]);
+}
+
+/// A cover made from an embedded picture is that picture's entry.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_made_from_an_embedded_picture_is_that_picture() {
+    let (db, _temp, _files) = seeded().await;
+    let back = bae_util::test_ids::test_uuid("back-hash");
+    cover_from(&db, bae_records::NewCoverPicture::Embedded { picture_id: back }).await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(gallery.cover, None);
+    assert_eq!(covers(&gallery), ["back-hash"]);
+}
+
+/// A cover kept from a catalog image the last fetch stored is that catalog's
+/// entry; the same address under another catalog is another image.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_kept_from_an_offered_catalog_image_is_that_entry() {
+    let (db, _temp, _files) = seeded().await;
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/2").await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(gallery.cover, None);
+    assert_eq!(covers(&gallery), ["https://discogs.example/2"]);
+
+    cover_from_catalog_image(&db, Catalog::MusicBrainz, "https://discogs.example/2").await;
+    let other = read(&db).await;
+    assert_eq!(names(other.cover.as_slice()), ["saved"]);
+}
+
+/// A cover made from an image the catalog no longer offers is the saved cover,
+/// first.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_kept_from_an_image_no_catalog_offers_is_the_saved_cover() {
+    let (db, _temp, _files) = seeded().await;
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/gone").await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(names(gallery.cover.as_slice()), ["saved"]);
+    assert_eq!(covers(&gallery), ["saved"]);
+}
+
+fn pressing(catalog: Catalog, key: &str) -> ReleaseRecord {
+    ReleaseRecord::stored(&MetadataRef::stored(catalog, key), None)
+}
+
+/// With no stored list, each catalog the release's records name shows as a
+/// group no list has answered for, in the order surfaces list catalogs, and
+/// catalogs that offer no pictures are left out.
+#[tokio::test(flavor = "multi_thread")]
+async fn with_no_stored_list_each_catalog_the_records_name_is_unlisted() {
+    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    records(&db)
+        .insert_release_records(
+            RELEASE_ID,
+            &[
+                pressing(Catalog::Discogs, "d-1"),
+                pressing(Catalog::Bandcamp, "b-1"),
+                pressing(Catalog::MusicBrainz, "mb-1"),
+            ],
+        )
+        .await
+        .unwrap();
+
+    let gallery = read(&db).await;
+
+    let unlisted: Vec<_> = gallery
+        .catalogs
+        .iter()
+        .map(|group| (group.catalog, group.listed, group.pictures.len()))
+        .collect();
+    assert_eq!(unlisted, [(Catalog::MusicBrainz, false, 0), (Catalog::Discogs, false, 0)]);
+}
+
+/// While no list is stored, a cover made from a catalog's image is the first
+/// entry of that catalog's group, which waits for its list behind it, and
+/// the cover has no entry of its own.
+#[tokio::test(flavor = "multi_thread")]
+async fn with_no_stored_list_the_cover_is_first_in_its_own_catalog() {
+    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    records(&db)
+        .insert_release_records(
+            RELEASE_ID,
+            &[pressing(Catalog::Discogs, "d-1"), pressing(Catalog::MusicBrainz, "mb-1")],
+        )
+        .await
+        .unwrap();
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/1").await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(gallery.cover, None);
+    let groups: Vec<_> = gallery
+        .catalogs
+        .iter()
+        .map(|group| (group.catalog, group.listed, names(&group.pictures)))
+        .collect();
+    assert_eq!(
+        groups,
+        [
+            (Catalog::MusicBrainz, false, vec![]),
+            (Catalog::Discogs, false, vec!["saved".to_string()]),
+        ]
+    );
+    assert_eq!(covers(&gallery), ["saved"]);
+}
+
+/// The cover's own catalog shows even when the release's records do not name
+/// it.
+#[tokio::test(flavor = "multi_thread")]
+async fn with_no_stored_list_the_covers_catalog_shows_without_a_record() {
+    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    cover_from_catalog_image(&db, Catalog::MusicBrainz, "https://caa.example/front").await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(gallery.cover, None);
+    assert_eq!(gallery.catalogs.len(), 1);
+    assert_eq!(gallery.catalogs[0].catalog, Catalog::MusicBrainz);
+    assert!(!gallery.catalogs[0].listed);
+    assert_eq!(covers(&gallery), ["saved"]);
+}
+
+/// A release no catalog links has no catalog groups once a fetch stored that,
+/// and its catalog cover is the saved cover.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unlinked_release_has_no_catalog_groups() {
+    let (db, _temp, _files) = seeded().await;
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/1").await;
+    fetched(&db, None).await;
+
+    let gallery = read(&db).await;
+
+    assert_eq!(gallery.catalogs, vec![]);
+    assert_eq!(names(gallery.cover.as_slice()), ["saved"]);
+}
+
+/// A fetch reaches an open gallery: its catalogs turn from waiting to listed,
+/// and a release with another id is a new request on the same read.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fetch_reaches_an_open_gallery() {
+    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    records(&db)
+        .insert_release_records(RELEASE_ID, &[pressing(Catalog::Discogs, "d-1")])
+        .await
+        .unwrap();
+    let mut gallery =
+        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(RELEASE_ID.to_string()));
+    let before = gallery_until(&mut gallery, RELEASE_ID, |_| true).await.unwrap();
+    assert_eq!(before.catalogs.len(), 1);
+    assert!(!before.catalogs[0].listed);
+
+    fetched(&db, Some(vec![offered("https://discogs.example/9", Catalog::Discogs)])).await;
+
+    let after = gallery_until(&mut gallery, RELEASE_ID, |read| {
+        read.as_ref().is_some_and(|gallery| gallery.catalogs.iter().all(|group| group.listed))
+    })
+    .await
+    .unwrap();
+    assert_eq!(names(&after.catalogs[0].pictures), ["https://discogs.example/9"]);
+}

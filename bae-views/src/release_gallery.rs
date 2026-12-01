@@ -1,0 +1,338 @@
+//! A release's gallery: every picture it can show, grouped by where each
+//! comes from, read through one live subscription whose release changes in
+//! place. The groups are the release's image files, the pictures embedded in
+//! its audio, and one for each catalog that offered pictures, in that order,
+//! with the saved cover first when none of them is it. Every platform's
+//! gallery draws it.
+
+use super::*;
+use bae_catalogs::catalog::Catalog;
+use bae_catalogs::remote_image::{CoverImageType, RemoteCover};
+use bae_records::ImageRef;
+
+/// What one picture of a release is, and so what names it and where its
+/// bytes come from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReleasePictureKind {
+    /// bae's own copy of the saved cover.
+    Saved { image: ImageRef },
+    /// One of the release's image files.
+    File { file_id: String, name: String },
+    /// A picture embedded in the tags of the release's audio: its id and
+    /// hash, what the tag that first holds it says it shows, and the number
+    /// of audio files that hold it.
+    Embedded { picture_id: String, hash: String, picture_type: CoverImageType, file_count: u32 },
+    /// A picture a catalog offered, which this device lists from its last
+    /// fetch.
+    Catalog { cover: RemoteCover },
+}
+
+/// One picture of a release's gallery, and whether it is the release's saved
+/// cover: the saved cover's picture is the one its own entry shows, so the
+/// gallery lists it once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReleasePicture {
+    pub kind: ReleasePictureKind,
+    pub is_cover: bool,
+}
+
+/// The pictures of one catalog. `listed` is false while this device has no
+/// stored list of the release's catalog pictures: the group then holds only
+/// the saved cover when the catalog is the cover's own, and the screen shows
+/// the catalog's name with a spinner until a fetch stores the list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogPictures {
+    pub catalog: Catalog,
+    pub listed: bool,
+    pub pictures: Vec<ReleasePicture>,
+}
+
+/// A release's pictures by group.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReleaseGallery {
+    /// The saved cover, when no picture below is it: a catalog image the
+    /// catalog no longer offers, for one.
+    pub cover: Option<ReleasePicture>,
+    /// The release's image files, in natural name order.
+    pub files: Vec<ReleasePicture>,
+    /// The pictures embedded in the release's audio, in the order the import
+    /// stored them.
+    pub embedded: Vec<ReleasePicture>,
+    /// The catalogs that offered pictures, in the order they offered them;
+    /// while this device has no stored list, every catalog the release's
+    /// records name, in the order surfaces list catalogs.
+    pub catalogs: Vec<CatalogPictures>,
+}
+
+/// What a read of a release's gallery delivered: the release it answered,
+/// and its pictures, or `None` once the library holds no such release. A read
+/// for no release delivers neither.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReleaseGallerySnapshot {
+    pub release_id: Option<String>,
+    pub gallery: Option<ReleaseGallery>,
+}
+
+// The gallery of the release `:release` as four JSON documents in one row, or
+// no row for a release the library does not hold:
+//
+// - `cover`: the saved cover, as an entry of its own, only when the cover is
+//   made from no image file, no embedded picture of the release and no
+//   catalog image the last fetch stored (one made from any of them is that
+//   entry), and not while no fetch stored a list and the cover is a catalog's
+//   image (it is then the first entry of that catalog's group).
+// - `files` and `embedded`: the release's image files in natural name order
+//   and its embedded pictures in their order.
+// - `catalogs`: each catalog that offered pictures with them in the order
+//   offered, those offered first first. While no fetch stored a list, each
+//   catalog the release's records name, and the cover's own catalog, with the
+//   cover as its only picture when it is that catalog's image.
+//
+// Each entry names whether it is the release's saved cover.
+coven::read!(
+    writer ReleaseGalleryRead(release: String) {
+        cover: Option<String>,
+        files: String,
+        embedded: String,
+        catalogs: String,
+    },
+    r#"
+    WITH
+    made AS MATERIALIZED (
+        SELECT cover.version, cover.source_file, cover.embedded_picture,
+               cover.original_catalog, cover.original_url
+        FROM @bae_records::records::files::CoverVersion AS cover
+        WHERE cover.id = :release AND cover.version IS NOT NULL),
+    stored AS MATERIALIZED (
+        SELECT fetched.linked
+        FROM @bae_records::release_cover_lists::ReleaseCoverFetch AS fetched
+        WHERE fetched.release_id = :release),
+    offers AS MATERIALIZED (
+        SELECT entry.position, entry.source, entry.cover,
+               EXISTS (SELECT 1 FROM made
+                       WHERE made.original_catalog = entry.source
+                         AND made.original_url = json_extract(entry.cover, '$.image.url'))
+                   AS is_cover
+        FROM @bae_records::release_cover_lists::ReleaseCoverEntry AS entry
+        WHERE entry.release_id = :release),
+    -- The saved cover is the first entry of its own catalog's group while no
+    -- fetch stored a list.
+    grouped_cover AS (
+        SELECT made.original_catalog AS catalog, made.version
+        FROM made
+        WHERE made.source_file IS NULL AND made.embedded_picture IS NULL
+          AND made.original_catalog IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM stored)),
+    pictures(catalog, pos, item) AS (
+        SELECT offers.source, offers.position,
+               json_object('kind', 'catalog', 'cover', json(offers.cover),
+                           'is_cover', json(CASE WHEN offers.is_cover THEN 'true' ELSE 'false' END))
+        FROM offers
+        UNION ALL
+        SELECT grouped_cover.catalog, -1,
+               json_object('kind', 'saved', 'version', grouped_cover.version,
+                           'is_cover', json('true'))
+        FROM grouped_cover),
+    groups(catalog, listed, first) AS (
+        SELECT offers.source, 1, MIN(offers.position) FROM offers GROUP BY offers.source
+        UNION ALL
+        SELECT json_extract(record.value, '$.catalog'), 0, record.key
+        FROM @bae_records::records::fragments::ReleaseRecords AS records,
+             json_each(records.records) AS record
+        WHERE records.records_release_id = :release AND NOT EXISTS (SELECT 1 FROM stored)
+        UNION ALL
+        SELECT grouped_cover.catalog, 0, 1000000 FROM grouped_cover)
+    SELECT
+        (SELECT json_object('kind', 'saved', 'version', made.version, 'is_cover', json('true'))
+         FROM made
+         WHERE made.source_file IS NULL AND made.embedded_picture IS NULL
+           AND NOT EXISTS (SELECT 1 FROM offers WHERE offers.is_cover)
+           AND NOT EXISTS (SELECT 1 FROM grouped_cover)) AS cover,
+        (SELECT json_group_array(json(shown.item) ORDER BY shown.n)
+         FROM (SELECT ROW_NUMBER() OVER (
+                          ORDER BY file.original_filename COLLATE natural_order, file.file_id) AS n,
+                      json_object('kind', 'file', 'file_id', file.file_id,
+                                  'name', file.original_filename,
+                                  'is_cover', json(CASE WHEN file.file_id IS
+                                      (SELECT made.source_file FROM made)
+                                      THEN 'true' ELSE 'false' END)) AS item
+               FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
+               WHERE file.release_id = :release
+                 AND file.content_type IN (
+                     SELECT showable.content_type
+                     FROM @bae_records::records::file_fragments::ShowableImageTypes AS showable))
+              AS shown) AS files,
+        (SELECT json_group_array(json(shown.item) ORDER BY shown.n)
+         FROM (SELECT picture.picture_position AS n,
+                      json_object('kind', 'embedded', 'picture_id', picture.picture_id,
+                                  'hash', picture.picture_hash,
+                                  'picture_type', picture.picture_type,
+                                  'file_count', picture.picture_file_count,
+                                  'is_cover', json(CASE WHEN picture.picture_id IS
+                                      (SELECT made.embedded_picture FROM made)
+                                      THEN 'true' ELSE 'false' END)) AS item
+               FROM @bae_records::records::files::EmbeddedPictureEntry AS picture
+               WHERE picture.picture_release = :release) AS shown) AS embedded,
+        (SELECT json_group_array(json_object(
+                    'catalog', shown.catalog, 'listed', json(CASE WHEN shown.listed
+                        THEN 'true' ELSE 'false' END),
+                    'pictures', json((SELECT json_group_array(json(picture.item) ORDER BY picture.pos)
+                                      FROM pictures AS picture
+                                      WHERE picture.catalog = shown.catalog)))
+                    ORDER BY shown.first)
+         FROM (SELECT grouping.catalog, MAX(grouping.listed) AS listed, MIN(grouping.first) AS first
+               FROM groups AS grouping GROUP BY grouping.catalog) AS shown) AS catalogs
+    FROM @bae_records::records::fragments::ReleaseAlbum AS held
+    WHERE held.release_id = :release
+"#
+);
+
+/// What a gallery statement's row holds: the saved cover, the image files,
+/// the embedded pictures and the catalogs, each as JSON.
+type GalleryRow = (Option<String>, String, String, String);
+
+/// One picture of a gallery's statement.
+#[derive(serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum PictureJson {
+    Saved {
+        version: String,
+        is_cover: bool,
+    },
+    File {
+        file_id: String,
+        name: String,
+        is_cover: bool,
+    },
+    Embedded {
+        picture_id: String,
+        hash: String,
+        picture_type: String,
+        file_count: u32,
+        is_cover: bool,
+    },
+    Catalog {
+        cover: RemoteCover,
+        is_cover: bool,
+    },
+}
+
+/// One catalog of a gallery's statement.
+#[derive(serde::Deserialize)]
+struct CatalogJson {
+    catalog: String,
+    listed: bool,
+    pictures: Vec<PictureJson>,
+}
+
+impl PictureJson {
+    fn picture(self, release_id: &str) -> Result<ReleasePicture, DbError> {
+        let (kind, is_cover) = match self {
+            Self::Saved { version, is_cover } => {
+                let image = bae_records::cover_ref(release_id, Some(version))
+                    .ok_or_else(|| DbError::unreadable("a release's saved cover", release_id))?;
+                (ReleasePictureKind::Saved { image }, is_cover)
+            }
+            Self::File { file_id, name, is_cover } => {
+                (ReleasePictureKind::File { file_id, name }, is_cover)
+            }
+            Self::Embedded { picture_id, hash, picture_type, file_count, is_cover } => {
+                let picture_type = CoverImageType::from_key(&picture_type).ok_or_else(|| {
+                    DbError::unreadable("an embedded picture's type", picture_type)
+                })?;
+                (
+                    ReleasePictureKind::Embedded { picture_id, hash, picture_type, file_count },
+                    is_cover,
+                )
+            }
+            Self::Catalog { cover, is_cover } => (ReleasePictureKind::Catalog { cover }, is_cover),
+        };
+        Ok(ReleasePicture { kind, is_cover })
+    }
+}
+
+/// The pictures in the JSON array `json`.
+fn pictures(json: &str, release_id: &str) -> Result<Vec<ReleasePicture>, DbError> {
+    let pictures: Vec<PictureJson> = serde_json::from_str(json)
+        .map_err(|error| DbError::unreadable_json("a gallery's pictures", json, error))?;
+    pictures.into_iter().map(|picture| picture.picture(release_id)).collect()
+}
+
+/// What a gallery statement's row says, for the release `release_id`.
+fn release_gallery(
+    release_id: &str,
+    (cover, files, embedded, catalogs): GalleryRow,
+) -> Result<ReleaseGallery, DbError> {
+    let cover = cover
+        .map(|json| {
+            serde_json::from_str::<PictureJson>(&json)
+                .map_err(|error| DbError::unreadable_json("a gallery's saved cover", &json, error))?
+                .picture(release_id)
+        })
+        .transpose()?;
+    let catalogs: Vec<CatalogJson> = serde_json::from_str(&catalogs)
+        .map_err(|error| DbError::unreadable_json("a gallery's catalogs", &catalogs, error))?;
+    let catalogs = catalogs
+        .into_iter()
+        .map(|group| {
+            let catalog = group
+                .catalog
+                .parse::<Catalog>()
+                .map_err(|reason| DbError::unreadable("a gallery's catalog", reason))?;
+            let pictures = group
+                .pictures
+                .into_iter()
+                .map(|picture| picture.picture(release_id))
+                .collect::<Result<_, _>>()?;
+            Ok(CatalogPictures { catalog, listed: group.listed, pictures })
+        })
+        .collect::<Result<Vec<_>, DbError>>()?
+        .into_iter()
+        // A catalog that answers no lookup offers no pictures to wait for.
+        .filter(|group| group.catalog.lookup().is_some())
+        .collect();
+    Ok(ReleaseGallery {
+        cover,
+        files: pictures(&files, release_id)?,
+        embedded: pictures(&embedded, release_id)?,
+        catalogs,
+    })
+}
+
+/// The read of the gallery of the release `release_id` names.
+fn release_gallery_read(release_id: &str) -> coven::ReadAs<GalleryRow> {
+    coven::ReadAs::new(ReleaseGalleryReadParams { release: release_id.to_owned() }, |row| {
+        (row.cover, row.files, row.embedded, row.catalogs)
+    })
+}
+
+impl LibraryViews {
+    /// Follow the gallery of the release `initial` names, or none. Another
+    /// release is a new request on the same query, and coven reruns the query
+    /// when a write changes the release's files, embedded pictures, saved
+    /// cover, records or stored catalog lists.
+    pub fn subscribe_release_gallery(
+        &self,
+        initial: Option<String>,
+    ) -> coven::ReconfigurableLiveQuery<Option<String>, Option<ReleaseGallery>, bae_store::DbError>
+    {
+        self.store
+            .subscribe_reconfigurable(initial, |release_id| {
+                Ok(coven::Maybe::new(release_id.clone(), |release_id: &String| {
+                    release_gallery_read(release_id)
+                }))
+            })
+            .process(|_, rows| {
+                let Some((release_id, rows)) = rows else {
+                    return Ok(None);
+                };
+                bae_store::at_most_one::<coven::ReadAs<GalleryRow>, _>(rows)?
+                    .map(|row| release_gallery(&release_id, row))
+                    .transpose()
+            })
+    }
+}
+
+#[cfg(test)]
+#[path = "release_gallery_tests.rs"]
+mod tests;
