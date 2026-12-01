@@ -112,14 +112,14 @@
   // A track row's lead: the track's number, or on the current track the speaker while it plays and play while it is paused.
   function IosTrackLead(props) {
     return h('span', { className: 'bae-i-track-lead' }, props.current
-      ? iosGlyph(props.playing ? 'speaker' : 'play', 'icon-medium', { className: 'bae-accent', label: props.playing ? 'Now playing' : 'Paused' })
+      ? iosGlyph(props.playing ? 'speaker' : 'play', 'icon-medium', { className: 'bae-accent' })
       : h('span', { className: 'bae-i-track-pos' }, props.position));
   }
 
   // One track of an album: one button that plays from the track, as VoiceOver reads it: the lead, the title (in the accent on the current track) over the artist when it differs from the album's, and the length, joined; and beside it More, which VoiceOver names Options for the track's title.
   function IosTrackRow(props) {
     return h('div', { className: 'bae-i-track' },
-      h('div', { className: 'bae-i-track-tap', role: 'button' },
+      h('div', { className: 'bae-i-track-tap', role: 'button', 'aria-label': [props.current ? (props.playing ? 'Now playing' : 'Paused') : props.position, props.title, props.artist, props.duration].filter(Boolean).join(', ') },
         h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing }),
         h('div', { className: 'bae-i-track-text' },
           h('div', { className: cx('bae-i-track-title', props.current && 'bae-accent') }, props.title),
