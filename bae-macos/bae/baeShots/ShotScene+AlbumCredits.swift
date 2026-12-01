@@ -140,7 +140,11 @@ extension ShotScene {
     private static func covering(_ runs: BridgeTrackRun...)
         -> BridgeCoveredTracks
     {
-        BridgeCoveredTracks(runs: runs)
+        .runs(runs: runs)
+    }
+
+    private static func one(_ position: Int) -> BridgeCoveredTracks {
+        .one(position: String(position))
     }
 
     private static func person(_ name: String) -> BridgeNameLink {
@@ -281,22 +285,22 @@ extension ShotScene {
     private static func boardWorks() -> [BridgeDetailsWork] {
         [
             work("work-suite", "Low Tide Suite", 0, ["Ada Lindqvist"]),
-            work("work-ebb", "I. Ebb", 1, [], covering(run(4))),
-            work("work-slack", "II. Slack Water", 1, [], covering(run(5))),
-            work("work-flood", "III. Flood", 1, [], covering(run(6))),
+            work("work-ebb", "I. Ebb", 1, [], one(4)),
+            work("work-slack", "II. Slack Water", 1, [], one(5)),
+            work("work-flood", "III. Flood", 1, [], one(6)),
             work(
                 "work-waltz",
                 "Harbor Waltz",
                 0,
                 ["Ada Lindqvist"],
-                covering(run(9))
+                one(9)
             ),
             work(
                 "work-morning",
                 "Slow Morning",
                 0,
                 ["Juno Vale", "Leo Brandt"],
-                covering(run(10))
+                one(10)
             ),
         ]
     }
