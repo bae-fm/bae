@@ -40,11 +40,14 @@ struct IosPinControl: View {
                     IosButton(Text("Cancel"), kind: .plain, action: onCancel)
                 }
             case .downloading(let progress):
-                IosFollowingBar(source: progress, thickness: Self.thickness) {
+                IosFollowingBar(
+                    source: progress,
+                    thickness: Self.thickness,
+                    name: String(localized: "Pinning")
+                ) {
                     $0?.fraction
                 }
                 .frame(height: Self.thickness)
-                .accessibilityLabel(Text("Pinning"))
                 line {
                     IosFollowingText(source: progress) { value in
                         FactList.joined([String(localized: "Pinning"), value?.bytesText])

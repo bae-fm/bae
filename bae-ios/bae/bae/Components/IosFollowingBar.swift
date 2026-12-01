@@ -5,12 +5,15 @@ import UIKit
 /// A bar that follows one key of a fast stream: SwiftUI places it once, and a
 /// UIKit view reads the key's latest value on each display frame, filling the
 /// track to the value's `share`, so a value never reruns SwiftUI's update.
-/// With no `source`, or a share of nil, the fill moves across the track.
+/// With no `source`, or a share of nil, the fill moves across the track. A
+/// bar with a `name` is a progress bar to VoiceOver, named by it; one with
+/// none is decoration.
 struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
     private let source: LatestSource<Value>?
     private let share: (Value?) -> Double?
     private let thickness: CGFloat
     private let isRounded: Bool
+    private let name: String?
 
     @Environment(\.accentChoice)
     private var accent
@@ -21,8 +24,10 @@ struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
         source: LatestSource<Value>?,
         thickness: CGFloat,
         rounded: Bool = true,
+        name: String? = nil,
         share: @escaping (Value?) -> Double?
     ) {
+        self.name = name
         self.source = source
         self.thickness = thickness
         self.isRounded = rounded
@@ -36,6 +41,7 @@ struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
     func updateUIView(_ view: IosFollowingBarView<Value>, context _: Context) {
         view.track.accent = UIColor(accent.color(in: colorScheme))
         view.share = share
+        view.name = name
         view.follow(source)
     }
 
@@ -63,6 +69,13 @@ struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
 final class IosFollowingBarView<Value: Sendable & Equatable>: UIView {
     let track: IosBarTrackView
     var share: (Value?) -> Double? = { _ in nil }
+    /// What VoiceOver names the bar; nil leaves the track out of its reading.
+    var name: String? {
+        didSet {
+            track.isAccessibilityElement = name != nil
+            track.accessibilityLabel = name
+        }
+    }
     private lazy var following = FrameFollowing<Value>(view: self) {
         [weak self] value in
         guard let self else { return }
