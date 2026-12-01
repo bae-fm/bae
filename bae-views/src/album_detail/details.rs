@@ -237,7 +237,7 @@ pub enum ReleaseFact {
 
 /// A section of what Details says of the release itself, with the rows it
 /// has.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum ReleaseSection {
     Release {
         facts: Vec<ReleaseFact>,
@@ -254,7 +254,7 @@ pub enum ReleaseSection {
 
 /// An album's Details: its title and artist, then the release's facts, catalogs and
 /// files, then its credits and works, each section only when it has rows.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseDetails {
     pub release_id: String,
     pub album_id: String,

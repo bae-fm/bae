@@ -5,8 +5,6 @@
 use super::*;
 use crate::album_detail::{ReleaseDetails, TrackCredits};
 use crate::release::ReleaseDetailRows;
-use bae_records::records::details_rows::{DbDetailsCredit, DbDetailsWork};
-use bae_records::records::work_fragments::DbTrackSections;
 
 // The page each name with one opens: the artist's page for an artist the
 // artist list shows, else the composer's for one the composer list shows.
@@ -55,25 +53,16 @@ coven::read!(
 "#
 );
 
-/// One delivery of a release's Details: its detail rows and its lists.
+/// One delivery of a release's Details.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseDetailsProjection {
-    details: Option<DetailsRows>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-struct DetailsRows {
-    detail: bae_records::DbReleaseDetail,
-    album: bae_records::DbAlbum,
-    artists: Vec<bae_records::credits::LibraryCredit>,
-    credits: Vec<DbDetailsCredit>,
-    works: Vec<DbDetailsWork>,
+    details: Option<ReleaseDetails>,
 }
 
 /// One delivery of a track's Credits.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TrackCreditsProjection {
-    credits: Option<DbTrackSections>,
+    credits: Option<TrackCredits>,
 }
 
 impl LibraryViews {
@@ -99,13 +88,13 @@ impl LibraryViews {
                         let (credits, works) = row.sections.decoded()?;
                         let ReleaseDetailContext { detail, .. } =
                             ReleaseDetailRows(row.viewed).process_context()?;
-                        Ok::<_, DbError>(DetailsRows {
+                        Ok::<_, DbError>(ReleaseDetails::of(
                             detail,
-                            album: row.album.into_album()?,
-                            artists: row.detailed.into_credits()?,
+                            row.album.into_album()?,
+                            &row.detailed.into_credits()?,
                             credits,
                             works,
-                        })
+                        ))
                     })
                     .transpose()?;
                 Ok(ReleaseDetailsProjection { details })
@@ -129,7 +118,17 @@ impl LibraryViews {
                     .map(|(_, rows)| at_most_one::<ViewedTrackCreditsParams, _>(rows))
                     .transpose()?
                     .flatten();
-                let credits = row.map(|row| row.sections.decoded()).transpose()?;
+                let credits = row
+                    .map(|row| {
+                        let rows = row.sections.decoded()?;
+                        Ok::<_, DbError>(TrackCredits::of(
+                            rows.track_id,
+                            rows.title,
+                            rows.works,
+                            rows.credits,
+                        ))
+                    })
+                    .transpose()?;
                 Ok(TrackCreditsProjection { credits })
             })
     }
@@ -139,18 +138,14 @@ impl LibraryViews {
 pub fn resolve_release_details_projection(
     projection: ReleaseDetailsProjection,
 ) -> Option<ReleaseDetails> {
-    projection.details.map(|rows| {
-        ReleaseDetails::of(rows.detail, rows.album, &rows.artists, rows.credits, rows.works)
-    })
+    projection.details
 }
 
 /// The Credits `projection` delivers.
 pub fn resolve_track_credits_projection(
     projection: TrackCreditsProjection,
 ) -> Option<TrackCredits> {
-    projection
-        .credits
-        .map(|rows| TrackCredits::of(rows.track_id, rows.title, rows.works, rows.credits))
+    projection.credits
 }
 
 #[cfg(test)]
