@@ -845,6 +845,11 @@ task_types = [
     "CastController::ensure_server",
     "CastController::start_fetch_renderer",
 ]
+"bae-cast/src/renderer/bonjour/ffi.rs" = [
+    "BonjourBrowse::start",
+    "start_host_lookup",
+    "start_resolve",
+]
 "bae-cast/src/renderer/discovery.rs" = [
     "RendererDiscovery::builtin",
     "BuiltinDiscovery::new",
