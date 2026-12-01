@@ -54,7 +54,7 @@ final class PlaybackScreenTests: XCTestCase {
         app.buttons["Remove"].tap()
         XCTAssertTrue(third.waitForNonExistence(timeout: 30))
 
-        fourth.press(forDuration: 1, thenDragTo: second)
+        fourth.dragRow(onto: second, atEdge: 0.2)
         wait(
             until: { fourth.frame.minY < second.frame.minY },
             "Fourth Track moves above Second Track"
