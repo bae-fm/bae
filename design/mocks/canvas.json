@@ -1211,7 +1211,7 @@
    "y": 2952
   },
   "mac.settings.playback.receivers-looking.dc.html": {
-   "h": 600,
+   "h": 830,
    "page": "settings",
    "title": "MacOS: Playback: looking for receivers",
    "w": 690,
@@ -1219,7 +1219,7 @@
    "y": 13720
   },
   "mac.settings.playback.receivers-found.dc.html": {
-   "h": 600,
+   "h": 830,
    "page": "settings",
    "title": "MacOS: Playback: receivers found",
    "w": 690,
@@ -3259,7 +3259,7 @@
    "y": 13720
   },
   "mac.settings.playback.receiver-menu.dc.html": {
-   "h": 600,
+   "h": 830,
    "page": "settings",
    "title": "MacOS: Playback: a receiver\u2019s menu",
    "w": 690,
@@ -3267,7 +3267,7 @@
    "y": 13720
   },
   "mac.settings.playback.receiver-details.dc.html": {
-   "h": 600,
+   "h": 830,
    "page": "settings",
    "title": "MacOS: Playback: a receiver\u2019s details",
    "w": 690,
@@ -4419,7 +4419,7 @@
    "y": 4272
   },
   "mac.settings.playback.receivers-owner-deciding.dc.html": {
-   "h": 600,
+   "h": 830,
    "page": "settings",
    "title": "MacOS: Playback: while a receiver's owner decides",
    "w": 690,
