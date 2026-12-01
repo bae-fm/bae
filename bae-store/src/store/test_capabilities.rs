@@ -18,18 +18,13 @@ impl Store {
 
     /// Record the statements this store's reads and live queries run from
     /// here on, in order with their bound values written in, until the log
-    /// returned drops. The log does not record writes.
-    pub async fn record_statements_for_test(&self) -> Result<coven::StatementLog, DbError> {
+    /// returned drops. The log does not record writes, nor coven's own reads
+    /// of its `_coven_` tables, which run on the same connections as it
+    /// starts up and in the background.
+    pub async fn record_statements_for_test(&self) -> Result<LibraryStatements, DbError> {
         let log = coven::StatementLog::new();
         self.inner.handle.test_record_statements(log.clone()).await.map_err(DbError::from)?;
-        Ok(log)
-    }
-
-    /// What `log` recorded, less coven's own reads: coven reads its `_coven_`
-    /// tables on the same connections as it starts up and in the background,
-    /// and the log records those beside the statements that read the library.
-    pub fn take_library_statements_for_test(log: &coven::StatementLog) -> Vec<String> {
-        log.take().into_iter().filter(|statement| !statement.contains("_coven_")).collect()
+        Ok(LibraryStatements(log))
     }
 
     pub fn store_id_for_test(&self) -> coven::StoreId {
@@ -95,5 +90,15 @@ impl Store {
             )?)
         })
         .await
+    }
+}
+
+/// The statements a store's reads and live queries ran that read the library.
+pub struct LibraryStatements(coven::StatementLog);
+
+impl LibraryStatements {
+    /// The statements recorded since the last take, in order.
+    pub fn take(&self) -> Vec<String> {
+        self.0.take().into_iter().filter(|statement| !statement.contains("_coven_")).collect()
     }
 }
