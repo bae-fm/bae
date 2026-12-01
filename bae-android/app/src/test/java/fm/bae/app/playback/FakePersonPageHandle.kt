@@ -7,6 +7,7 @@ import uniffi.bae_bridge.MergePreviewSubscription
 import uniffi.bae_bridge.PersonHeadSubscription
 import uniffi.bae_bridge.PersonPicturesSubscription
 import uniffi.bae_bridge.PersonSectionsSubscription
+import uniffi.bae_bridge.PersonShownTextSubscription
 import uniffi.bae_bridge.PersonTextsSubscription
 
 /**
@@ -25,6 +26,11 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
     ): MergePreviewSubscription = FakeMergePreviewSubscription()
 
     override fun subscribePersonTexts(artistId: String): PersonTextsSubscription = FakePersonTextsSubscription()
+
+    override fun subscribePersonShownText(
+        artistId: String,
+        deviceLanguage: String,
+    ): PersonShownTextSubscription = FakePersonShownTextSubscription()
 
     override fun subscribeLibraryLanguages(): LibraryLanguagesSubscription = FakeLibraryLanguagesSubscription()
 

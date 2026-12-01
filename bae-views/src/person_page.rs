@@ -26,6 +26,9 @@ pub struct PersonHead {
     pub picture: Option<bae_records::ImageRef>,
     /// The other names the person's credits print.
     pub other_names: Vec<ArtistCreditName>,
+    /// The printed names under the person's name ("Also credited as"); `None`
+    /// when their credits print no other name.
+    pub also_credited_as: Option<Vec<String>>,
     /// The catalog records the person links, one in each catalog.
     pub linked: Vec<bae_records::LinkedRecord>,
 }
@@ -85,6 +88,45 @@ coven::read!(
     WHERE shown.texts_asked_artist = :artist
 "#
 );
+
+// The text the artist `artist` shows as keeps in the language the page shows:
+// the library language equal to the device's tag, else the first with its
+// primary subtag, else the library's first. No row when the person keeps
+// nothing in it.
+coven::read!(
+    writer PersonShownTextRow(artist: String, device: String),
+    r#"
+    SELECT shown.*
+    FROM @bae_records::records::person_edit::ShownArtistText AS shown
+    WHERE shown.text_asked_artist = :artist
+      AND shown.text_language = COALESCE(
+          (SELECT language.language_code
+           FROM @bae_people::people::library_languages::LibraryLanguage AS language
+           WHERE language.language_code = :device),
+          (SELECT language.language_code
+           FROM @bae_people::people::library_languages::LibraryLanguage AS language
+           WHERE CASE WHEN instr(language.language_code, '-') > 0
+                      THEN substr(language.language_code, 1, instr(language.language_code, '-') - 1)
+                      ELSE language.language_code END
+               = CASE WHEN instr(:device, '-') > 0
+                      THEN substr(:device, 1, instr(:device, '-') - 1)
+                      ELSE :device END
+           ORDER BY language.language_position
+           LIMIT 1),
+          (SELECT language.language_code
+           FROM @bae_people::people::library_languages::LibraryLanguage AS language
+           ORDER BY language.language_position
+           LIMIT 1))
+"#
+);
+
+/// The bio and links a page shows, in the language it shows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PersonShownText {
+    pub bio: Option<bae_records::PersonBio>,
+    /// `None` when the shown language has no links.
+    pub links: Option<Vec<bae_types::person_link::PersonLink>>,
+}
 
 // The artist `artist` shows as, and the one `also` shows as when it is given,
 // any artist the library holds, each with its other printed names and the
@@ -218,6 +260,31 @@ impl LibraryViews {
                 .map(bae_records::LanguageText::into_text)
                 .collect()
         })
+    }
+
+    /// Follow the bio and links `artist`'s page shows for a device set to
+    /// `device_language`, a language tag: nothing when the person keeps no text
+    /// in the language the page shows.
+    pub fn subscribe_person_shown_text(
+        &self,
+        artist: &str,
+        device_language: &str,
+    ) -> coven::LiveQuery<PersonShownText, bae_store::DbError> {
+        self.store
+            .subscribe(PersonShownTextRowParams {
+                artist: artist.to_string(),
+                device: device_language.to_string(),
+            })
+            .process(|rows| {
+                let Some(row) = at_most_one::<PersonShownTextRowParams, _>(rows)? else {
+                    return Ok(PersonShownText { bio: None, links: None });
+                };
+                let text = row.shown.into_text()?;
+                Ok(PersonShownText {
+                    bio: text.bio,
+                    links: (!text.links.is_empty()).then_some(text.links),
+                })
+            })
     }
 
     /// Follow one window of the albums of the section of `artist`'s page that
@@ -371,11 +438,14 @@ pub(crate) fn person_head_of(
     let (other_names, _count) = names.into_names();
     let artist = artist.into_artist()?;
     let version = image.and_then(bae_records::records::files::ArtistImageVersion::into_version);
+    let also_credited_as = (!other_names.is_empty())
+        .then(|| other_names.iter().map(|name| name.credit.name.clone()).collect());
     Ok(PersonHead {
         picture: bae_records::artist_image_ref(&artist.id, version),
         linked: bae_records::linked_records(&artist),
         artist,
         other_names,
+        also_credited_as,
     })
 }
 

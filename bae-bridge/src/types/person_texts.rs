@@ -58,6 +58,22 @@ pub struct BridgeWebLink {
     pub opens_at_once: bool,
 }
 
+impl BridgeWebLink {
+    fn from_core(link: bae_types::person_link::PersonLink) -> Self {
+        Self {
+            opens_at_once: link.site.opens_at_once(),
+            site: BridgeLinkSite::from_core(link.site),
+            url: link.url,
+        }
+    }
+}
+
+impl BridgePersonBio {
+    fn from_core(bio: bae_records::PersonBio) -> Self {
+        Self { text: bio.text, source: BridgePersonSource::from_core(bio.source) }
+    }
+}
+
 /// What a person keeps in one language.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonText {
@@ -81,21 +97,30 @@ impl BridgePersonTexts {
                 .into_iter()
                 .map(|text| BridgePersonText {
                     language: text.language,
-                    bio: text.bio.map(|bio| BridgePersonBio {
-                        text: bio.text,
-                        source: BridgePersonSource::from_core(bio.source),
-                    }),
-                    links: text
-                        .links
-                        .into_iter()
-                        .map(|link| BridgeWebLink {
-                            opens_at_once: link.site.opens_at_once(),
-                            site: BridgeLinkSite::from_core(link.site),
-                            url: link.url,
-                        })
-                        .collect(),
+                    bio: text.bio.map(BridgePersonBio::from_core),
+                    links: text.links.into_iter().map(BridgeWebLink::from_core).collect(),
                 })
                 .collect(),
+        }
+    }
+}
+
+/// The bio and links a person's page shows, in the language it shows.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgePersonShownText {
+    /// None when the person keeps no bio in that language.
+    pub bio: Option<BridgePersonBio>,
+    /// None when the person keeps no link in that language.
+    pub links: Option<Vec<BridgeWebLink>>,
+}
+
+impl BridgePersonShownText {
+    pub(crate) fn from_core(text: bae_views::person_page::PersonShownText) -> Self {
+        Self {
+            bio: text.bio.map(BridgePersonBio::from_core),
+            links: text
+                .links
+                .map(|links| links.into_iter().map(BridgeWebLink::from_core).collect()),
         }
     }
 }

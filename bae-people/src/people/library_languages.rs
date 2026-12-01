@@ -73,6 +73,15 @@ coven::write!(
 
 coven::write!(DeleteLibraryLanguages(), r#"DELETE FROM library_languages"#);
 
+// Each of the library's languages and its place in the library's order.
+coven::fragment!(
+    LibraryLanguage { language_code: String, language_position: i64 },
+    r#"
+    SELECT language.code AS language_code, language.position AS language_position
+    FROM library_languages AS language
+"#
+);
+
 // The library's languages in order, with whether the member using this device
 // may change them.
 coven::read!(

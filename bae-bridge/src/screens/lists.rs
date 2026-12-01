@@ -89,6 +89,16 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// The bio and links a person's page shows in the language of the device
+    /// it opened on, read live.
+    PersonShownTextSubscription:
+        bae_store::live_query::LiveValues<bae_views::person_page::PersonShownText>
+            => crate::types::BridgePersonShownText,
+    converted by crate::types::BridgePersonShownText::from_core,
+    built by person_shown_text
+}
+
+pulled_read! {
     /// Read live how many rows a list has, with the values its count carries
     /// (`BridgeListCountExtra`).
     ListCountSubscription:

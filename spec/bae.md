@@ -3873,6 +3873,11 @@ person, their bio and links, in each of them, so a page reads offline in each
 language. A device set to another language fetches the text in its own language
 from the sources when the page opens, and keeps nothing. A language an admin
 removes keeps its text, which shows again when an admin adds the language back.
+A person's page shows the bio and links of the device's language when it is a
+library language: the library language with the same tag, else the first one
+with the same primary subtag (`en` for a device set to `en-US`). Otherwise it
+shows those of the library's first language. A person with no text in that
+language shows no bio and no links.
 
 On macOS an album's options menu, beside Play, offers *Shuffle*, *Play next*
 and *Add to queue*, then *Rate*, then the release's own items, and last

@@ -111,6 +111,26 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         || Box::pin(languages.clone().next()),
         |shown| shown.languages == ["ru", "en"],
     );
+    // A person's page shows the bio and links of the device's language, and
+    // nothing for a person who keeps none; a tag that is no language fails.
+    let shown_text = handle
+        .subscribe_person_shown_text(
+            "00000000-0000-4000-8000-000000000098".to_string(),
+            "en-US".to_string(),
+        )
+        .unwrap();
+    let nothing = pull_until(&handle, || Box::pin(shown_text.clone().next()), |_| true);
+    assert!(nothing.bio.is_none() && nothing.links.is_none(), "{nothing:?}");
+    assert!(matches!(
+        handle.subscribe_person_shown_text(
+            "00000000-0000-4000-8000-000000000098".to_string(),
+            "not a tag!".to_string()
+        ),
+        Err(crate::types::BridgeError::Diagnostic {
+            category: crate::types::BridgeErrorCategory::Config,
+            ..
+        })
+    ));
     // The creator's own page follows them by member id.
     let page = handle.subscribe_person(creator.membership.id.clone()).unwrap();
     let shown = pull_until(&handle, || Box::pin(page.clone().next()), Option::is_some).unwrap();

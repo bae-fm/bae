@@ -112,6 +112,41 @@ coven::fragment!(
 "#
 );
 
+// What the artist each artist shows as keeps in each language: the bio with
+// its source, and the links in the order given.
+coven::fragment!(
+    ShownArtistText {
+        text_asked_artist: String,
+        text_language: String,
+        text_bio: Option<String>,
+        text_bio_source: Option<String>,
+        text_links: json<Vec<String>>
+    },
+    r#"
+    SELECT asked.artist_id AS text_asked_artist, text.language AS text_language,
+           text.bio AS text_bio, text.bio_source AS text_bio_source,
+           (SELECT json_group_array(link.url ORDER BY link.position, link.id)
+            FROM artist_links AS link
+            WHERE link.artist_id = text.artist_id
+              AND link.language = text.language) AS text_links
+    FROM @crate::records::browse_fragments::ShownArtist AS asked
+    JOIN artist_texts AS text ON text.artist_id = asked.shown_artist_id
+"#
+);
+
+impl ShownArtistText {
+    /// The text as a page shows it.
+    pub fn into_text(self) -> Result<PersonText, DbError> {
+        LanguageText {
+            language: self.text_language,
+            bio: self.text_bio,
+            bio_source: self.text_bio_source,
+            links: self.text_links,
+        }
+        .into_text()
+    }
+}
+
 impl ShownArtistTexts {
     /// The texts, one for each language.
     pub fn into_languages(self) -> Vec<LanguageText> {

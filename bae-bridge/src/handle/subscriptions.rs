@@ -135,6 +135,26 @@ impl AppHandle {
         )
     }
 
+    /// The bio and links the page of the person `artist_id` shows for a
+    /// device set to the language `device_language`, a language tag. Fails
+    /// for a tag that is no language.
+    pub fn subscribe_person_shown_text(
+        &self,
+        artist_id: String,
+        device_language: String,
+    ) -> Result<Arc<crate::PersonShownTextSubscription>, BridgeError> {
+        let [device_language] = bae_util::name_key::canonical_tags([device_language.as_str()])
+            .map_err(|error| {
+                BridgeError::diagnostic(crate::types::BridgeErrorCategory::Config, error)
+            })?
+            .try_into()
+            .expect("one tag canonicalizes to one tag");
+        Ok(crate::screens::person_shown_text(
+            self.services.subscribe_person_shown_text(&artist_id, &device_language),
+            self.runtime.clone(),
+        ))
+    }
+
     /// The person page's header read, showing nothing until `set_id`.
     pub fn subscribe_person_head(&self) -> Arc<crate::PersonHeadSubscription> {
         crate::screens::person_head(self.services.subscribe_person_head(), self.runtime.clone())

@@ -109,6 +109,7 @@ async fn the_head_names_the_person_even_when_no_album_lists_them() {
     let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");
     assert_eq!(head.artist.name, "Person Name");
     assert!(head.other_names.is_empty());
+    assert!(head.also_credited_as.is_none());
     assert!(head.linked.is_empty());
     test_records(&db)
         .link_artist_catalog_record(PERSON, bae_catalogs::catalog::LookupCatalog::Discogs, "77")
@@ -302,4 +303,124 @@ async fn the_texts_of_a_merged_away_artist_are_the_survivors() {
     let texts = views.subscribe_person_texts(OTHER).next_inline().await.unwrap().unwrap();
 
     assert_eq!(texts.len(), 1);
+}
+
+fn german_bio() -> bae_records::LanguageTextEdit {
+    bae_records::LanguageTextEdit {
+        language: "de".to_string(),
+        bio: Some(bae_records::PersonBio {
+            text: "Eine Biografie.".to_string(),
+            source: bae_records::PersonSource::Wikipedia,
+        }),
+        links: Vec::new(),
+    }
+}
+
+fn british_bio() -> bae_records::LanguageTextEdit {
+    bae_records::LanguageTextEdit {
+        language: "en-GB".to_string(),
+        bio: Some(bae_records::PersonBio {
+            text: "A British bio.".to_string(),
+            source: bae_records::PersonSource::Discogs,
+        }),
+        links: vec!["https://example.test/gb".to_string()],
+    }
+}
+
+async fn shown_text(views: &LibraryViews, device: &str) -> crate::person_page::PersonShownText {
+    views.subscribe_person_shown_text(PERSON, device).next_inline().await.unwrap().unwrap()
+}
+
+async fn set_languages(db: &Store, tags: &[&str]) {
+    bae_people::People::new(db.clone(), coven::FileBudget::for_test())
+        .set_library_languages(tags.iter().map(|tag| tag.to_string()).collect())
+        .await
+        .unwrap();
+}
+
+/// The page shows the text of the device's language when it is a library
+/// language, matching the exact tag first and then the primary subtag, and
+/// otherwise the text of the library's first language. A language with no
+/// links has no links.
+#[tokio::test]
+async fn the_shown_text_follows_the_device_language() {
+    let (db, _tmp) = seeded().await;
+    set_languages(&db, &["en", "de"]).await;
+    test_records(&db)
+        .edit_person(PERSON, edit_with(vec![english_bio(), german_bio()]))
+        .await
+        .unwrap();
+    let views = LibraryViews::new(db.clone());
+
+    let german = shown_text(&views, "de-AT").await;
+    assert_eq!(german.bio.as_ref().unwrap().text, "Eine Biografie.");
+    assert!(german.links.is_none(), "the German text has no links");
+
+    let english = shown_text(&views, "en-US").await;
+    assert_eq!(english.bio.as_ref().unwrap().text, "A bio.");
+    assert_eq!(english.links.as_ref().unwrap().len(), 1);
+
+    let other = shown_text(&views, "fr").await;
+    assert_eq!(other.bio.as_ref().unwrap().text, "A bio.", "a device language the library lacks");
+}
+
+/// A device language matches a library language by its exact tag before one
+/// with the same primary subtag, and by the primary subtag when no tag is
+/// exact.
+#[tokio::test]
+async fn an_exact_tag_beats_a_primary_subtag() {
+    let (db, _tmp) = seeded().await;
+    set_languages(&db, &["de", "en-GB", "en"]).await;
+    test_records(&db)
+        .edit_person(PERSON, edit_with(vec![english_bio(), british_bio()]))
+        .await
+        .unwrap();
+    let views = LibraryViews::new(db.clone());
+
+    assert_eq!(shown_text(&views, "en").await.bio.unwrap().text, "A bio.");
+    assert_eq!(shown_text(&views, "en-GB").await.bio.unwrap().text, "A British bio.");
+    // No exact tag: the first library language with the primary subtag.
+    assert_eq!(shown_text(&views, "en-AU").await.bio.unwrap().text, "A British bio.");
+}
+
+/// A person with nothing kept in the shown language shows no bio and no
+/// links.
+#[tokio::test]
+async fn a_person_with_no_text_in_the_shown_language_shows_none() {
+    let (db, _tmp) = seeded().await;
+    set_languages(&db, &["de", "en"]).await;
+    test_records(&db).edit_person(PERSON, edit_with(vec![english_bio()])).await.unwrap();
+    let views = LibraryViews::new(db.clone());
+
+    let shown = shown_text(&views, "de").await;
+
+    assert!(shown.bio.is_none() && shown.links.is_none());
+}
+
+/// The head hands over the "Also credited as" names, or none when the
+/// person's credits print no other name.
+#[tokio::test]
+async fn the_head_lists_the_names_the_person_is_also_credited_as() {
+    let (db, _tmp) = seeded().await;
+    let records = test_records(&db);
+    for name in ["Alias Two", "Alias One"] {
+        records
+            .add_artist_credit_name(PERSON, &bae_store::EnteredName::parse(name).unwrap())
+            .await
+            .unwrap();
+    }
+    let views = LibraryViews::new(db.clone());
+
+    let head = views
+        .subscribe_person_head(Some(PERSON.into()))
+        .next_inline()
+        .await
+        .unwrap()
+        .result
+        .unwrap()
+        .expect("a head");
+
+    let mut names = head.also_credited_as.expect("two other names");
+    names.sort();
+    assert_eq!(names, ["Alias One", "Alias Two"]);
 }
