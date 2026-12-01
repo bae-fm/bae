@@ -656,7 +656,6 @@ the merge preview (below). A section shows two rows of tiles; *Works* shows its
 first five works with the parts beneath them, and *Members* and *Member of*
 their first five rows. When a section lists more, **See all** in its heading
 opens the whole list: on a phone a screen
-when it lists more, **See all** in its heading opens the whole list: on a phone a screen
 pushed over the page, on a Mac the card, in the page's place, titled with the section's name and
 the person's name and listing the section's rows. Its Back returns to the person's page. On Android and
 macOS, the back button of a person's page opened from the artists or composers
