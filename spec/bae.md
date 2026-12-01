@@ -883,7 +883,7 @@ sections follow one another in this order. On macOS they are two columns, with
   audio, each a label and its value, and left out when the release states no
   value. *Released* is the release's own year, else the album's. The audio
   value lists the codec, sample rate, bit depth and channels, as in
-  `FLAC, 44.1 kHz, 16-bit, Stereo`.
+  `FLAC · 44.1 kHz · 16-bit · Stereo`.
 - *Catalogs*: one link for each catalog that describes the release, such as
   *Open on Discogs* and *Open on MusicBrainz*. A link opens the catalog's page.
 - *Files*: each file no track plays from, with its kind and size. A file opens
