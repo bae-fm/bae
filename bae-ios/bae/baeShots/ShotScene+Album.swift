@@ -203,9 +203,11 @@ extension ShotScene {
         shot.library = Library(
             albumDetail: { album },
             playlists: { playlists },
-            deleteAlbum: { _ in
-                if let deleteFailure { throw deleteFailure }
-            }
+            albumWrites: AlbumWrites(
+                deleteAlbum: { _ in
+                    if let deleteFailure { throw deleteFailure }
+                }
+            )
         )
         shot.albumDetailsReads = albumDetailsReads(shot)
         shot.playing()
