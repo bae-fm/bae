@@ -4063,8 +4063,8 @@ its credit line (§2.3) and release cover, and on Android, iOS and macOS its
 album too. On Android and iOS one track row draws every track list: an album's
 tracks, a playlist's, the queue's, History's, search's and a work's recordings.
 Each row but the album page's shows the release cover, the title, the credit
-line and the album, the length and a More menu (⋮ on Android, ⋯ on iOS). Android joins
-the credit line and the album with a middle dot, and iOS with a comma. The
+line and the album, the length and a More menu (⋮ on Android, ⋯ on iOS). Android and iOS join
+the credit line and the album with a comma. The
 album page shows the track number in place of the cover and the album. History's
 row leads with the time it played and shows who played it before the length,
 and marks no playing track; every other list draws the playing track's title in

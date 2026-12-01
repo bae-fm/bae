@@ -4,7 +4,7 @@ The row every Android track list draws: an album's tracks, a playlist's, the que
 
 - **Lead:** the track's number on the album page (`position`), when it played in History (`time`), none elsewhere. On the album page the current track's title is accent with a speaker (playing) or play (paused) in place of its number, which a screen reader names Now playing or Paused; in a list with covers it is the accent title alone.
 - **Cover** (`cover`, the album's title): every list but the album page, whose header shows it.
-- **Text:** the title, and under it the credit line, the artist and the album joined by a middle dot. The album page shows the artist only on a compilation and no album.
+- **Text:** the title, and under it the credit line, the artist and the album joined by a comma. The album page shows the artist only on a compilation and no album.
 - **End:** History's listener (`who`), the duration, and ⋮, which a screen reader names by the track, such as *Options for Night Ferry*. `menu` draws the menu open under it, as `AndroidMoreMenu` does. The queue adds the drag handle (`handle`), which TalkBack names Drag to reorder.
 - `dragging` lifts the row under the finger: the playlist's owner moves a track after a long press, and the queue's handle moves a queued one.
 

@@ -147,7 +147,7 @@
 
   // The track row every Android track list draws, configured by place. Lead: `position` (the album page), `time` (History) or none. `cover` (the album's title) draws the cover, left out on the album page, whose header shows it. The credit line is `artist` and `album` joined by a middle dot. `who` ends History's row with the listener's avatar. `duration`, then the options button, which a screen reader names Options for the track's title: `menu` draws its menu open under it, the actions as a comma list with "-" between groups. `handle` (the queue) adds the drag handle. `dragging` lifts the row as the finger holds it.
   function AndroidTrackRow(props) {
-    var line = [props.artist, props.album].filter(Boolean).join(' \u00b7 ');
+    var line = [props.artist, props.album].filter(Boolean).join(', ');
     var listed = props.cover != null || props.time != null;
     return h('div', { className: cx('bae-a-track', listed && 'bae-a-track-listed', props.dragging && 'bae-a-track-dragging') },
       props.position != null || props.time != null ? h(AndroidTrackLead, { position: props.position, time: props.time, current: props.current && !listed, playing: props.playing }) : null,
