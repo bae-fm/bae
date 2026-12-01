@@ -1,6 +1,6 @@
   // ---- iOS: settings and storage ----
   // The accent's swatches in the Appearance settings, `selected` ringed.
-  var IosAccentPicker = accentPicker('bae-i-accents', true);
+  var IosAccentPicker = accentPicker('bae-i-accents', true, true);
 
   // The Storage settings' head, as AndroidStorageUsage on iOS: the total on this iPhone, a bar of its parts, and a key of each part's size.
   var IosUsageKey = usageKey('i');
