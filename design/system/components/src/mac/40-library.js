@@ -84,9 +84,10 @@
     return h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Your menu', className: 'bae-m-iconbtn bae-m-avatarbtn' }, h(Avatar, { name: props.name || 'Ana', image: props.image, size: 22 }));
   }
 
-  // The main window's title bar: the section tabs in the middle, then the search field, the Activity button (`sync`) and the avatar at the end.
+  // The main window's title bar: the Back button after the traffic lights while the window shows a page opened from a list or another page (`back`, where it goes back to), the section tabs in the middle, then the search field, the Activity button (`sync`) and the avatar at the end.
   function MacTitleBar(props) {
     return h('header', { className: 'bae-m-titlebar' },
+      props.back ? h('span', { className: 'bae-m-titlebar-back' }, h(MacBackButton, { to: props.back })) : null,
       h('div', { className: 'bae-m-titlebar-center' }, h(MacSectionTabs, { section: props.section })),
       h('div', { className: 'bae-m-titlebar-trail' },
         h(MacSearchField, { value: props.search, focused: props.searchFocused }),
@@ -97,7 +98,7 @@
   // The main window's frame, its own as in the app (MainWindowChrome): the rounded window with the traffic lights, the title bar over the library or Import and the side pane, then the now playing bar.
   function MacMainWindow(props) {
     return h('div', { className: 'bae-m-mainwin', style: { width: Number(props.width || 1200), height: Number(props.height || 760), flex: 'none' } }, macLights(false, props.inactive),
-      h(MacTitleBar, { section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage }),
+      h(MacTitleBar, { back: props.back, section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage }),
       h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, kids(props.children).filter(function (c) { var p = inner(c); return !(p && p.type === MacQueuePanel); })), kids(props.children).filter(function (c) { var p = inner(c); return p && p.type === MacQueuePanel; })),
       h(MacNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, shuffle: props.shuffle, repeat: props.repeat, casting: props.casting, noVolume: props.noVolume, queueOpen: props.queueOpen }));
   }
@@ -254,7 +255,7 @@
     return props.heading ? h(React.Fragment, null, h('div', { className: 'bae-m-trackcols-heading' }, h(MacEyebrow, null, props.heading)), cols) : cols;
   }
 
-  // Artists and composers: the list on the left, the selected one's page on the right.
+  // Artists and composers: the list on the left, the selected one's page on the right, a card (the panel radius) on the window's ground, inset from the window's edges, with no rule beside the list.
   function MacBrowseSplit(props) {
     var list = kids(props.children);
     return h('div', { className: 'bae-m-split' },

@@ -3,6 +3,7 @@
 
 /* macOS */
 .bae-m-titlebar { position: relative; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0 var(--space-edge) 0 80px; box-shadow: inset 0 -1px 0 var(--hairline); }
+.bae-m-titlebar-back { position: absolute; left: 84px; top: 0; bottom: 0; display: flex; align-items: center; }
 .bae-m-titlebar-center { position: absolute; left: 0; right: 0; width: fit-content; margin: 0 auto; }
 .bae-m-sections { display: flex; padding: var(--space-inline); border-radius: var(--radius-control); background: var(--well); }
 .bae-m-section-tab { padding: var(--space-compact) var(--space-edge); border-radius: var(--radius-bar); font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); color: var(--text-secondary); }
@@ -112,8 +113,8 @@
 .bae-m-split { display: flex; height: 100%; min-height: 0; }
 /* The library's capped column, as the app's LibraryContentContainer: the heading, the album grid and each browse split center in it in wider windows. No other section caps its content. */
 .bae-m-libhead, .bae-m-grid, .bae-m-split { box-sizing: border-box; width: 100%; max-width: 1240px; margin-left: auto; margin-right: auto; }
-.bae-m-split-list { width: 320px; flex: none; padding: var(--space-inline) var(--space-related) var(--space-section); box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-hairline); background: var(--background); box-shadow: inset -1px 0 0 var(--hairline); }
-.bae-m-split-detail { flex: 1; min-width: 0; padding: var(--space-section); background: var(--surface); display: flex; flex-direction: column; gap: var(--space-section); overflow: hidden; }
+.bae-m-split-list { width: 320px; flex: none; padding: var(--space-inline) var(--space-related) var(--space-section); box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-hairline); background: var(--background); }
+.bae-m-split-detail { flex: 1; min-width: 0; margin: 0 var(--space-section) var(--space-section) var(--space-hairline); padding: var(--space-section); border-radius: var(--radius-panel); background: var(--surface); display: flex; flex-direction: column; gap: var(--space-section); overflow: hidden; }
 .bae-m-artistgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-group); }
 .bae-m-atile { min-width: 0; display: flex; flex-direction: column; gap: var(--space-compact); }
 .bae-m-atile-year { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }

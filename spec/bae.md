@@ -363,7 +363,11 @@ Subsonic) sees the one order.
 **Browsing.** The library shows one view at a time: albums, artists or
 composers. The view's name identifies its page, and its menu switches views.
 On macOS the artists and composers views show their lists while the selected
-artist or composer is open. On macOS, VoiceOver reads the view menu by the
+artist or composer is open. The selected person's page is a card with the panel radius on the window's
+background, inset from the window's edges, with no rule beside the list. While
+the window shows a page opened from a list or from another page, its title bar
+shows a Back button after the traffic lights, which goes back to the screen
+the person came from. On macOS, VoiceOver reads the view menu by the
 view's name alone. VoiceOver reads the menu for adding a sort criterion as
 *Add sort criterion*. VoiceOver reads a criterion's direction button as
 *Ascending* or *Descending*, and pressing the button reverses the direction.
