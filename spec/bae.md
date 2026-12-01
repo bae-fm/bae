@@ -4038,6 +4038,18 @@ its first entry's cover. A playlist with no entries has no cover. A
 playlist's page shows its owner, count, length and who sees it (on a Mac,
 only on the person's own playlist), then its tracks in order, each with
 its credit line (§2.3) and release cover, and on Android its album too.
+On Android one track row draws every track list: an album's tracks, a
+playlist's, the queue's, History's, search's and a work's recordings. Each row
+but the album page's shows the release cover, the title, the credit line and
+the album joined by a middle dot, the length and a ⋮ menu. The album page
+shows the track number in place of the cover and the album. History's row
+leads with the time it played and ends with who played it. The menu offers
+*Play*, *Play next*, *Add to queue*, *Add to playlist…* and *Credits*, then
+*Go to album* on every list but the album page. A playlist the person owns adds
+*Remove from playlist* and the queue adds *Remove from queue* (not on the
+playing track), each under a line. The queue's row ends in the length, the ⋮
+and the drag handle. The full player's More offers the same menu without *Play*
+and *Remove*, and is absent while the playing track is removed from the library.
 On macOS each track also shows its playlist number, starting at 1. The
 numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist
