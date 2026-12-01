@@ -149,7 +149,7 @@ impl ReleaseFacts {
     pub(crate) fn of(raw: bae_records::DbReleaseDetail, album_year: Option<i32>) -> Self {
         let release = raw.release;
         ReleaseFacts {
-            distinct_year: release.pressing.typed.year.filter(|year| Some(*year) != album_year),
+            distinct_year: super::distinct_year(release.pressing.typed.year, album_year),
             labels: release.pressing.typed.labels,
             facts: release.pressing.facts,
             id: release.id,

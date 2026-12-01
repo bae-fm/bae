@@ -17,6 +17,13 @@ pub(crate) struct ReleaseResolveCtx {
     pub(crate) album_year: Option<i32>,
 }
 
+/// The release's year when it differs from its album's, else `None`: what a
+/// line about the pressing names, since the album's year is already shown
+/// above it.
+pub(crate) fn distinct_year(year: Option<i32>, album_year: Option<i32>) -> Option<i32> {
+    year.filter(|year| Some(*year) != album_year)
+}
+
 /// The slim projection a list view (Storage Manager, release pickers) renders one
 /// row from. Every field is pre-computed; nothing downstream derives anything.
 /// Composed into [`ReleaseDetail`] for detail views.
@@ -310,7 +317,7 @@ impl ReleaseDetail {
             summary,
             name,
             year: release.pressing.typed.year,
-            distinct_year: release.pressing.typed.year.filter(|year| Some(*year) != ctx.album_year),
+            distinct_year: distinct_year(release.pressing.typed.year, ctx.album_year),
             labels: release.pressing.typed.labels,
             facts: release.pressing.facts,
             total_duration_ms,
