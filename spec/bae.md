@@ -628,7 +628,9 @@ the person plays there; a person bae has no picture of gets an empty picture. A
 section heading stays pinned under the bar while its rows scroll, on a Mac at
 the top of the card. On a Mac the links run down a sidebar at the top right of
 the page, with the sections beside it, and on a phone they come last, as rows.
-Each link shows its site's mark and no web address. The
+Each link shows its site's mark and no web address. Wikipedia, Wikidata, Discogs
+and MusicBrainz links open at once; a link to any other site first asks "Open
+link?" and says "The link goes to" the address, with **Cancel** and **Open**. The
 page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On iOS the bar shows the person's small picture and name as the
 header scrolls under it, at a strength in step with how much of the header is
