@@ -49,7 +49,7 @@ async fn now_playing_is_read_in_one_statement() {
     row.apply(&PlaybackChange::State(PlaybackState::Playing { track })).await.unwrap();
     let log = db.record_statements_for_test().await.unwrap();
     assert!(matches!(now(&db).await.playback.state, PlaybackState::Playing { .. }));
-    let statements = bae_store::Store::take_library_statements_for_test(&log);
+    let statements = log.take();
     assert_eq!(
         statements.len(),
         1,

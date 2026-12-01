@@ -513,13 +513,7 @@ async fn each_of_a_lists_actions_is_one_statement() {
             ..list.view.clone()
         });
         let log = lib.db.record_statements_for_test().await.unwrap();
-        let one = |what: &str| {
-            assert_eq!(
-                bae_store::Store::take_library_statements_for_test(&log).len(),
-                1,
-                "{order:?}: {what}"
-            )
-        };
+        let one = |what: &str| assert_eq!(log.take().len(), 1, "{order:?}: {what}");
 
         let key = tables.import_key_at(list.clone(), 1).await.unwrap().expect("the list has items");
         one("a jump");

@@ -22,7 +22,7 @@ async fn album_detail_reads_every_release_in_one_statement() {
         .expect("the album has releases");
     assert_eq!(detail.releases.len(), 3, "the album has three releases");
     assert!(detail.shows_release_choices, "an album of three releases offers a choice");
-    let statements = bae_store::Store::take_library_statements_for_test(&log);
+    let statements = log.take();
     assert_eq!(statements.len(), 2, "{statements:?}");
 }
 
