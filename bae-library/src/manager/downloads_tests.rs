@@ -439,7 +439,16 @@ async fn download_bytes_send_no_new_sync_activity() {
         let now = crate::followed::value_matching(&mut fresh, |_| true).await;
         panic!("no activity after the cancel; a new subscription reads {now:?}");
     };
-    assert_eq!(after_cancel.unwrap().unwrap().pins, None);
+    // The cancel ends the activity through the entry's removal and the
+    // worker's drain, each a write of its own, and the query can rerun between
+    // them: the activity right after the cancel may still show the pin, and the
+    // test waits for the one that ends it.
+    let mut settled = after_cancel.unwrap().unwrap();
+    if settled.pins.is_some() {
+        let mut fresh = views(test.library.manager()).subscribe_sync_activity();
+        settled = crate::followed::value_matching(&mut fresh, |next| next.pins.is_none()).await;
+    }
+    assert_eq!(settled.pins, None);
     pending.abort();
 }
 
