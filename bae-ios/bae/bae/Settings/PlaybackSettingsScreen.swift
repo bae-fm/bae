@@ -130,7 +130,7 @@ struct PlaybackSettingsScreen: View {
 
     private var loudnessNote: Text {
         Text(
-            "Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another. Per track evens out every track; use it for shuffle and playlists."
+            "Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another; per track evens out every track, for shuffle and playlists."
         )
     }
 

@@ -31021,175 +31021,175 @@
         }
       }
     },
-    "Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another. Per track evens out every track; use it for shuffle and playlists." : {
+    "Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another; per track evens out every track, for shuffle and playlists." : {
       "comment" : "Settings › Playback › Loudness: the note under the choices, which says what Per album and Per track do.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يحافظ «لكل ألبوم» على الأغاني الهادئة والعالية في الألبوم كما ضبطها الفنان، ويوازن بين ألبوم وآخر. أما «لكل مقطوعة» فيوازن بين كل المقطوعات؛ استخدمه مع التشغيل العشوائي وقوائم التشغيل."
+            "value" : "لكل ألبوم يُبقي الأغاني الهادئة والعالية في الألبوم كما ضبطها الفنان ويوازن بين ألبوم وآخر، ولكل مقطع يوازن كل مقطع، وهو مناسب للتشغيل العشوائي وقوائم التشغيل."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„За всеки албум“ запазва тихите и силните песни в албума така, както ги е задал изпълнителят, и изравнява един албум спрямо друг. „За всяка песен“ изравнява всяка песен; ползвайте го при разбъркано възпроизвеждане и плейлисти."
+            "value" : "По албум запазва тихите и силните песни в албума, както ги е задал изпълнителят, и изравнява един албум спрямо друг, а по песен изравнява всяка песен, за разбъркано възпроизвеждане и плейлисти."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Podle alba“ zachová tiché a hlasité skladby alba tak, jak je nastavil interpret, a vyrovná jedno album s druhým. „Podle skladby“ vyrovná každou skladbu; hodí se pro náhodné přehrávání a playlisty."
+            "value" : "Podle alba zachová tiché a hlasité písně alba tak, jak je nastavil umělec, a vyrovná jedno album vůči druhému, podle skladby vyrovná každou skladbu, pro náhodné přehrávání a playlisty."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Pr. album“ bevarer et albums stille og høje sange, som kunstneren har indstillet dem, og udjævner forskellen mellem albums. „Pr. nummer“ udjævner hvert nummer; brug det til blandet afspilning og playlister."
+            "value" : "Pr. album bevarer et albums stille og høje sange, som kunstneren har sat dem, og udjævner ét album i forhold til et andet, og pr. nummer udjævner hvert nummer, til shuffle og playlister."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Pro Album“ lässt die leisen und lauten Titel eines Albums so, wie die Künstlerin oder der Künstler sie abgestimmt hat, und gleicht ein Album an das andere an. „Pro Titel“ gleicht jeden Titel an; nutze es für Zufallswiedergabe und Playlists."
+            "value" : "Pro Album belässt die leisen und lauten Titel eines Albums so, wie die Künstler sie gesetzt haben, und gleicht ein Album an das andere an, und pro Titel gleicht jeden Titel an, für Zufallswiedergabe und Playlists."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το «Ανά άλμπουμ» διατηρεί τα χαμηλά και τα δυνατά τραγούδια ενός άλμπουμ όπως τα όρισε ο καλλιτέχνης και εξισώνει ένα άλμπουμ με τα υπόλοιπα. Το «Ανά κομμάτι» εξισώνει κάθε κομμάτι· χρησιμοποιήστε το για τυχαία αναπαραγωγή και λίστες αναπαραγωγής."
+            "value" : "Το Ανά άλμπουμ διατηρεί τα χαμηλά και δυνατά τραγούδια ενός άλμπουμ όπως τα όρισε ο καλλιτέχνης και εξισορροπεί ένα άλμπουμ με ένα άλλο, ενώ το Ανά κομμάτι εξισορροπεί κάθε κομμάτι, για τυχαία σειρά και λίστες αναπαραγωγής."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another. Per track evens out every track; use it for shuffle and playlists."
+            "value" : "Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another; per track evens out every track, for shuffle and playlists."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Por álbum» mantiene las canciones suaves y fuertes de un álbum como las fijó el artista y equilibra un álbum con otro. «Por pista» equilibra cada pista; úsalo para la reproducción aleatoria y las listas."
+            "value" : "Por álbum mantiene las canciones suaves y fuertes de un álbum como las fijó el artista y nivela un álbum respecto a otro, y por pista nivela cada pista, para la reproducción aleatoria y las listas."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "”Albumeittain” säilyttää albumin hiljaiset ja kovat kappaleet sellaisina kuin artisti ne asetti ja tasaa albumit toisiinsa nähden. ”Kappaleittain” tasaa jokaisen kappaleen; käytä sitä sekoitettuun toistoon ja soittolistoihin."
+            "value" : "Albumeittain säilyttää albumin hiljaiset ja kovat kappaleet sellaisina kuin artisti ne asetti ja tasaa albumit toisiinsa nähden, ja kappaleittain tasaa jokaisen kappaleen satunnaistoistoa ja soittolistoja varten."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Par album » garde les morceaux calmes et forts d’un album tels que l’artiste les a réglés et équilibre un album par rapport à un autre. « Par piste » équilibre chaque piste ; utilisez-le pour la lecture aléatoire et les listes de lecture."
+            "value" : "Par album conserve les morceaux doux et forts d’un album tels que l’artiste les a réglés et égalise un album par rapport à un autre, et par piste égalise chaque piste, pour la lecture aléatoire et les playlists."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„לפי אלבום“ משאיר את השירים השקטים והחזקים באלבום כפי שהאמן קבע אותם, ומאזן בין אלבום אחד לאחר. „לפי רצועה“ מאזן כל רצועה; מומלץ לנגינה אקראית ולרשימות השמעה."
+            "value" : "לפי אלבום שומר על השירים השקטים והחזקים באלבום כפי שהאמן קבע אותם ומאזן בין אלבום אחד לאחר, ולפי רצועה מאזן כל רצועה, לערבוב ולרשימות השמעה."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Po albumu“ zadržava tihe i glasne pjesme albuma onako kako ih je postavio izvođač i ujednačuje jedan album s drugim. „Po skladbi“ ujednačuje svaku skladbu; koristite ga za nasumičnu reprodukciju i popise za slušanje."
+            "value" : "Po albumu zadržava tihe i glasne pjesme albuma onako kako ih je postavio izvođač i izjednačuje jedan album s drugim, a po pjesmi izjednačuje svaku pjesmu, za nasumično reproduciranje i popise za reprodukciju."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Az „Albumonként” megtartja egy album halk és hangos számait úgy, ahogy az előadó beállította őket, és kiegyenlíti az albumokat egymással. A „Számonként” minden számot kiegyenlít; kevert lejátszáshoz és lejátszási listákhoz használd."
+            "value" : "Az albumonkénti kiegyenlítés az album halk és hangos dalait úgy hagyja, ahogy az előadó beállította, és az albumokat egymáshoz igazítja, a számonkénti pedig minden számot kiegyenlít, keveréshez és lejátszási listákhoz."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Per album» mantiene i brani piano e forti di un album come li ha impostati l’artista e uniforma un album rispetto a un altro. «Per brano» uniforma ogni brano; usalo per la riproduzione casuale e le playlist."
+            "value" : "In base all’album mantiene i brani piano e forte di un album come li ha impostati l’artista e uniforma un album rispetto a un altro, e in base alla traccia uniforma ogni traccia, per la riproduzione casuale e le playlist."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「アルバムごと」は、アルバム内の小さい曲と大きい曲をアーティストの設定どおりに保ち、アルバム同士の音量をそろえます。「トラックごと」はすべてのトラックの音量をそろえます。シャッフル再生やプレイリストに向いています。"
+            "value" : "アルバムごとは、アルバム内の小さな曲と大きな曲をアーティストの設定どおりに保ちつつアルバム同士の音量をそろえ、トラックごとはすべてのトラックの音量をそろえるので、シャッフルやプレイリストに向いています。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘앨범별’은 앨범 안의 조용한 곡과 큰 곡을 아티스트가 정한 그대로 유지하고, 앨범끼리의 음량을 맞춥니다. ‘트랙별’은 모든 트랙의 음량을 맞춥니다. 셔플 재생이나 재생목록에 사용하세요."
+            "value" : "앨범별은 앨범 안의 조용한 곡과 큰 곡을 아티스트가 설정한 대로 유지하고 앨범끼리 음량을 맞추며, 트랙별은 모든 트랙의 음량을 맞춰 셔플과 재생목록에 알맞습니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Per album» beholder de stille og høye sangene på et album slik artisten har satt dem, og jevner ut ett album mot et annet. «Per spor» jevner ut hvert spor; bruk det til tilfeldig avspilling og spillelister."
+            "value" : "Albumvis beholder de stille og høye sangene på et album slik artisten satte dem, og jevner ut ett album mot et annet, og sporvis jevner ut hvert spor, for tilfeldig avspilling og spillelister."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘Per album’ laat de zachte en luide nummers van een album zoals de artiest ze heeft ingesteld en gelijkt het ene album aan met het andere. ‘Per nummer’ gelijkt elk nummer aan; gebruik het voor willekeurig afspelen en afspeellijsten."
+            "value" : "Op album houdt de zachte en luide nummers van een album zoals de artiest ze heeft ingesteld en maakt het ene album gelijk aan het andere, en op nummer maakt elk nummer gelijk, voor willekeurige weergave en afspeellijsten."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Dla każdego albumu” zachowuje ciche i głośne utwory albumu tak, jak ustawił je wykonawca, i wyrównuje jeden album względem drugiego. „Dla każdego utworu” wyrównuje każdy utwór; użyj go przy odtwarzaniu losowym i na playlistach."
+            "value" : "Według albumu zachowuje ciche i głośne utwory albumu tak, jak ustawił je artysta, i wyrównuje jeden album względem drugiego, a według utworu wyrównuje każdy utwór, przy odtwarzaniu losowym i na playlistach."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Por álbum” mantém as músicas baixas e altas de um álbum como o artista as definiu e equilibra um álbum em relação a outro. “Por faixa” equilibra todas as faixas; use para reprodução aleatória e playlists."
+            "value" : "Por álbum mantém as músicas baixas e altas de um álbum como o artista as definiu e equilibra um álbum em relação a outro, e por faixa equilibra todas as faixas, para o modo aleatório e as playlists."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Por álbum” mantém as músicas baixas e altas de um álbum como o artista as definiu e equilibra um álbum em relação a outro. “Por faixa” equilibra todas as faixas; use-o para reprodução aleatória e listas de reprodução."
+            "value" : "Por álbum mantém as músicas baixas e altas de um álbum como o artista as definiu e equilibra um álbum em relação a outro, e por faixa equilibra todas as faixas, para o modo aleatório e as listas de reprodução."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Pe album” păstrează piesele încete și tari ale unui album așa cum le-a setat artistul și egalizează un album față de altul. „Pe piesă” egalizează fiecare piesă; folosește-l pentru redarea aleatorie și listele de redare."
+            "value" : "Pe album păstrează piesele line și tari ale unui album așa cum le-a stabilit artistul și egalizează un album față de altul, iar pe piesă egalizează fiecare piesă, pentru redarea aleatorie și listele de redare."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Podľa albumu“ zachová tiché a hlasné skladby albumu tak, ako ich nastavil interpret, a vyrovná jedno album s druhým. „Podľa skladby“ vyrovná každú skladbu; hodí sa na náhodné prehrávanie a zoznamy skladieb."
+            "value" : "Podľa albumu zachová tiché a hlasné skladby albumu tak, ako ich nastavil umelec, a vyrovná jeden album voči druhému, podľa skladby vyrovná každú skladbu, pre náhodné prehrávanie a playlisty."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "”Per album” behåller ett albums tysta och höga låtar som artisten har ställt in dem och jämnar ut ett album mot ett annat. ”Per spår” jämnar ut varje spår; använd det för blandad uppspelning och spellistor."
+            "value" : "Albumvis behåller ett albums tysta och höga låtar som artisten ställde in dem och jämnar ut ett album mot ett annat, och spårvis jämnar ut varje spår, för blandad uppspelning och spellistor."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Albüm başına”, bir albümdeki sessiz ve yüksek şarkıları sanatçının ayarladığı gibi korur ve bir albümü diğerleriyle dengeler. “Parça başına” her parçayı dengeler; karışık çalma ve çalma listeleri için kullanın."
+            "value" : "Albüm başına, bir albümün sessiz ve yüksek şarkılarını sanatçının ayarladığı gibi korur ve bir albümü diğerine göre dengeler, parça başına ise her parçayı dengeler, karışık çalma ve çalma listeleri için."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«За альбомом» зберігає тихі й гучні пісні альбому так, як їх налаштував виконавець, і вирівнює один альбом відносно іншого. «За треком» вирівнює кожен трек; користуйтеся ним для випадкового відтворення й плейлистів."
+            "value" : "За альбомом зберігає тихі й гучні пісні альбому такими, як їх задав виконавець, і вирівнює один альбом відносно іншого, а за треком вирівнює кожен трек, для випадкового відтворення й плейлистів."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“按专辑”会保留专辑内轻柔与响亮歌曲原有的相对音量，并让不同专辑之间的响度保持一致。“按曲目”会让每首曲目的响度保持一致，适合随机播放和播放列表。"
+            "value" : "按专辑保留专辑中轻柔和响亮的歌曲，与艺术家设定的一致，并使不同专辑之间的响度趋于一致，按曲目使每首曲目的响度趋于一致，适合随机播放和播放列表。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「依專輯」會保留專輯內輕柔與響亮歌曲原有的相對音量，並讓不同專輯之間的響度一致。「依曲目」會讓每首曲目的響度一致，適合隨機播放和播放清單。"
+            "value" : "依專輯保留專輯中輕柔和響亮的歌曲，與藝人設定的一致，並使不同專輯之間的響度趨於一致，依曲目使每首曲目的響度趨於一致，適合隨機播放和播放清單。"
           }
         }
       }
