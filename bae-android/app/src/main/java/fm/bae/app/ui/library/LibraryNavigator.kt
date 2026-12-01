@@ -6,6 +6,8 @@ import fm.bae.app.LibraryListing
 import fm.bae.app.OpenLibrary
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.albumdetail.AlbumDetailScreen
+import fm.bae.app.ui.albumdetail.ReleaseDetailsScreen
+import fm.bae.app.ui.albumdetail.rememberDetailsOpens
 import fm.bae.app.ui.downloads.DownloadsScreen
 import fm.bae.app.ui.settings.LibrarySettingsScreen
 import fm.bae.app.ui.settings.MembersOpening
@@ -15,6 +17,8 @@ import fm.bae.app.ui.settings.StorageScreen
 import fm.bae.app.ui.settings.SyncScreen
 import fm.bae.app.ui.settings.TransfersScreen
 import kotlinx.coroutines.flow.StateFlow
+import uniffi.bae_bridge.BridgeAlbum
+import uniffi.bae_bridge.BridgePersonLink
 
 internal data class AlbumTarget(
     val albumId: String,
@@ -27,6 +31,12 @@ internal sealed interface LibraryDestination {
 
     data class Album(
         val target: AlbumTarget,
+    ) : Catalog
+
+    /** An album's Details for one of its releases, titled with the [album] the page below shows. */
+    data class ReleaseDetails(
+        val album: BridgeAlbum,
+        val releaseId: String,
     ) : Catalog
 
     data class Work(
@@ -173,6 +183,10 @@ private fun CatalogDestinationScreen(
             )
         }
 
+        is LibraryDestination.ReleaseDetails -> {
+            ReleaseDetailsDestination(session, destination, onBack, backLabel, onPush)
+        }
+
         is LibraryDestination.Work -> {
             WorkDetailScreen(
                 session = session,
@@ -205,6 +219,36 @@ private fun CatalogDestinationScreen(
             )
         }
     }
+}
+
+/** An album's Details, whose names and works open their pages. */
+@Composable
+private fun ReleaseDetailsDestination(
+    session: OpenLibrary,
+    destination: LibraryDestination.ReleaseDetails,
+    onBack: () -> Unit,
+    backLabel: String,
+    onPush: (LibraryDestination) -> Unit,
+) {
+    ReleaseDetailsScreen(
+        session = session,
+        album = destination.album,
+        releaseId = destination.releaseId,
+        onBack = onBack,
+        backLabel = backLabel,
+        opens =
+            rememberDetailsOpens(
+                openPerson = { person ->
+                    onPush(
+                        when (person) {
+                            is BridgePersonLink.Artist -> LibraryDestination.Artist(person.id)
+                            is BridgePersonLink.Composer -> LibraryDestination.Composer(person.id)
+                        },
+                    )
+                },
+                openWork = { onPush(LibraryDestination.Work(it)) },
+            ),
+    )
 }
 
 /** The playlists, a playlist's page and History. */
