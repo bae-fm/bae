@@ -167,6 +167,7 @@ private fun CatalogDestinationScreen(
     onPush: (LibraryDestination) -> Unit,
 ) {
     val pushWork: (String) -> Unit = { onPush(LibraryDestination.Work(it)) }
+    val pushPerson: (BridgePersonLink) -> Unit = { onPush(it.destination()) }
     val pushAlbum: (String, String) -> Unit = { albumId, releaseId ->
         onPush(LibraryDestination.Album(AlbumTarget(albumId, releaseId)))
     }
@@ -179,6 +180,8 @@ private fun CatalogDestinationScreen(
                 initialReleaseId = target.initialReleaseId,
                 onBack = onBack,
                 backLabel = backLabel,
+                onOpenWork = pushWork,
+                onOpenPerson = pushPerson,
             )
         }
 
@@ -220,6 +223,13 @@ private fun CatalogDestinationScreen(
     }
 }
 
+/** The page a name opens. */
+private fun BridgePersonLink.destination(): LibraryDestination =
+    when (this) {
+        is BridgePersonLink.Artist -> LibraryDestination.Artist(id)
+        is BridgePersonLink.Composer -> LibraryDestination.Composer(id)
+    }
+
 /** An album's Details, whose names and works open their pages. */
 @Composable
 private fun ReleaseDetailsDestination(
@@ -237,14 +247,7 @@ private fun ReleaseDetailsDestination(
         backLabel = backLabel,
         opens =
             rememberDetailsOpens(
-                openPerson = { person ->
-                    onPush(
-                        when (person) {
-                            is BridgePersonLink.Artist -> LibraryDestination.Artist(person.id)
-                            is BridgePersonLink.Composer -> LibraryDestination.Composer(person.id)
-                        },
-                    )
-                },
+                openPerson = { onPush(it.destination()) },
                 openWork = { onPush(LibraryDestination.Work(it)) },
             ),
     )

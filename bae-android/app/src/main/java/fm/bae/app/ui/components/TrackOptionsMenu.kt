@@ -12,12 +12,14 @@ import fm.bae.app.ui.appearance.SymbolIcons
 
 /**
  * What a track's menu runs: Play next, Add to queue, then Add to playlist… when [onAddToPlaylist] is set (the menu
- * offers it), and Remove from playlist when [onRemove] is set (a track in a playlist of the person's own).
+ * offers it), Credits when [onCredits] is set, and Remove from playlist when [onRemove] is set (a track in a playlist
+ * of the person's own).
  */
 internal data class TrackMenuActions(
     val onPlayNext: () -> Unit,
     val onAddToQueue: () -> Unit,
     val onAddToPlaylist: (() -> Unit)? = null,
+    val onCredits: (() -> Unit)? = null,
     val onRemove: (() -> Unit)? = null,
 )
 
@@ -53,5 +55,6 @@ internal fun TrackMenuItems(
     AndroidMenuAction(stringResource(R.string.play_next), close, actions.onPlayNext)
     AndroidMenuAction(stringResource(R.string.add_to_queue), close, actions.onAddToQueue)
     actions.onAddToPlaylist?.let { AndroidMenuAction(stringResource(R.string.playlist_add_entry), close, it) }
+    actions.onCredits?.let { AndroidMenuAction(stringResource(R.string.track_menu_credits), close, it) }
     actions.onRemove?.let { AndroidMenuAction(stringResource(R.string.playlist_remove_entry), close, it) }
 }

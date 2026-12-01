@@ -530,6 +530,8 @@
     <string name="file_kind_text">テキスト</string>
     <string name="file_kind_pdf">PDF書類</string>
     <string name="album_files">ファイル</string>
+    <string name="release_details_work">作品</string>
+    <string name="track_menu_credits">クレジット</string>
     <string name="release_details_release">リリース</string>
     <string name="release_details_catalogs">カタログ</string>
     <string name="release_details_musicians">ミュージシャン</string>

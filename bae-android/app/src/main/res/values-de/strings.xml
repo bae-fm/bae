@@ -539,6 +539,8 @@
     <string name="file_kind_text">Text</string>
     <string name="file_kind_pdf">PDF-Dokument</string>
     <string name="album_files">Dateien</string>
+    <string name="release_details_work">Werk</string>
+    <string name="track_menu_credits">Credits</string>
     <string name="release_details_release">Veröffentlichung</string>
     <string name="release_details_catalogs">Kataloge</string>
     <string name="release_details_musicians">Musiker</string>

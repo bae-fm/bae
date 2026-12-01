@@ -539,6 +539,8 @@
     <string name="file_kind_text">Metin</string>
     <string name="file_kind_pdf">PDF belgesi</string>
     <string name="album_files">Dosyalar</string>
+    <string name="release_details_work">Eser</string>
+    <string name="track_menu_credits">Katkılar</string>
     <string name="release_details_release">Sürüm</string>
     <string name="release_details_catalogs">Kataloglar</string>
     <string name="release_details_musicians">Müzisyenler</string>

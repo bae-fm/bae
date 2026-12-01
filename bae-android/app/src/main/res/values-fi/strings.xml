@@ -537,6 +537,8 @@
     <string name="file_kind_text">Teksti</string>
     <string name="file_kind_pdf">PDF-dokumentti</string>
     <string name="album_files">Tiedostot</string>
+    <string name="release_details_work">Teos</string>
+    <string name="track_menu_credits">Tekijät</string>
     <string name="release_details_release">Julkaisu</string>
     <string name="release_details_catalogs">Luettelot</string>
     <string name="release_details_musicians">Muusikot</string>

@@ -61,6 +61,7 @@ import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeCatalog
 import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge.BridgePersonLink
 import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleasePlayability
@@ -84,6 +85,8 @@ internal data class AlbumDetailCallbacks(
     val onPlayTrackNext: (String) -> Unit,
     val onAddTrackToQueue: (String) -> Unit,
     val onRateAlbum: (BridgeStars?) -> Unit,
+    /** Opens the Credits sheet of a track. */
+    val onShowTrackCredits: (TrackCreditsTarget) -> Unit,
     /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
     val onAddTrackToPlaylist: ((String) -> Unit)? = null,
 )
@@ -99,6 +102,8 @@ fun AlbumDetailScreen(
     initialReleaseId: String? = null,
     onBack: () -> Unit,
     backLabel: String,
+    onOpenWork: (String) -> Unit,
+    onOpenPerson: (BridgePersonLink) -> Unit,
 ) {
     val query by session.libraryQueries.album.state
         .collectAsState()
@@ -113,6 +118,8 @@ fun AlbumDetailScreen(
         }
     val adding = rememberTrackPlaylistAdd(session)
     val unpin = rememberReleaseUnpin(session)
+    var creditsFor by remember(albumId) { mutableStateOf<TrackCreditsTarget?>(null) }
+    val opens = rememberDetailsOpens(onOpenPerson, onOpenWork)
     val stars = detail?.rating as? BridgeAlbumRating.Stars
     var rating by remember(albumId, stars != null) { mutableStateOf(false) }
     ActivateAlbumQuery(session, albumId, selectedReleaseId)
@@ -122,7 +129,9 @@ fun AlbumDetailScreen(
         detail?.let {
             LoadedAlbum(
                 it,
-                buildAlbumDetailCallbacks(session, it.shownRelease, adding) { selectedReleaseId = it },
+                buildAlbumDetailCallbacks(session, it.shownRelease, adding, { creditsFor = it }) {
+                    selectedReleaseId = it
+                },
                 heart.rememberShownRating(it.rating),
             )
         }
@@ -146,6 +155,7 @@ fun AlbumDetailScreen(
         },
     ) {
         AlbumPageOverlays(session, deletion, unpin, adding)
+        creditsFor?.let { TrackCreditsSheet(session, it, opens, onDismiss = { creditsFor = null }) }
         if (rating && stars != null && loaded != null) {
             AlbumRatingSheet(rating = stars, onRate = loaded.callbacks.onRateAlbum, onDismiss = { rating = false })
         }
@@ -228,6 +238,7 @@ private fun buildAlbumDetailCallbacks(
     session: OpenLibrary,
     release: BridgeRelease,
     addToPlaylist: TrackPlaylistAdd,
+    onShowTrackCredits: (TrackCreditsTarget) -> Unit,
     onSelectRelease: (String) -> Unit,
 ): AlbumDetailCallbacks {
     fun runPlayReleaseCommand(
@@ -252,6 +263,7 @@ private fun buildAlbumDetailCallbacks(
 
     return AlbumDetailCallbacks(
         onSelectRelease = onSelectRelease,
+        onShowTrackCredits = onShowTrackCredits,
         onTogglePlayPause = { session.playback.togglePlayPause() },
         onPlayTrack = { trackId ->
             runPlayReleaseCommand(

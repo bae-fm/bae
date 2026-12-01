@@ -539,6 +539,8 @@
     <string name="file_kind_text">Текст</string>
     <string name="file_kind_pdf">PDF документ</string>
     <string name="album_files">Файлове</string>
+    <string name="release_details_work">Произведение</string>
+    <string name="track_menu_credits">Кредити</string>
     <string name="release_details_release">Издание</string>
     <string name="release_details_catalogs">Каталози</string>
     <string name="release_details_musicians">Музиканти</string>

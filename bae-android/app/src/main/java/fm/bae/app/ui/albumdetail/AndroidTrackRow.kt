@@ -64,6 +64,8 @@ internal data class TrackRowCallbacks(
     val onAddToQueue: () -> Unit,
     /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
     val onAddToPlaylist: (() -> Unit)? = null,
+    /** Opens the track's Credits sheet. */
+    val onShowCredits: (() -> Unit)? = null,
 )
 
 /** A track's row: its lead, title and artists, length and ⋮. */
@@ -119,6 +121,7 @@ internal fun AndroidTrackRow(
                     onPlayNext = callbacks.onPlayNext,
                     onAddToQueue = callbacks.onAddToQueue,
                     onAddToPlaylist = callbacks.onAddToPlaylist,
+                    onCredits = callbacks.onShowCredits,
                 ),
         )
     }

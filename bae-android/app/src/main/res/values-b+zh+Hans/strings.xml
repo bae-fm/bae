@@ -530,6 +530,8 @@
     <string name="file_kind_text">文本</string>
     <string name="file_kind_pdf">PDF 文稿</string>
     <string name="album_files">文件</string>
+    <string name="release_details_work">作品</string>
+    <string name="track_menu_credits">鸣谢</string>
     <string name="release_details_release">发行版</string>
     <string name="release_details_catalogs">目录</string>
     <string name="release_details_musicians">乐手</string>

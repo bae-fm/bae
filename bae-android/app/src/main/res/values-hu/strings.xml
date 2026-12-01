@@ -537,6 +537,8 @@
     <string name="file_kind_text">Szöveg</string>
     <string name="file_kind_pdf">PDF-dokumentum</string>
     <string name="album_files">Fájlok</string>
+    <string name="release_details_work">Mű</string>
+    <string name="track_menu_credits">Közreműködők</string>
     <string name="release_details_release">Kiadás</string>
     <string name="release_details_catalogs">Katalógusok</string>
     <string name="release_details_musicians">Zenészek</string>

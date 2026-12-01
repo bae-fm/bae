@@ -361,4 +361,5 @@ internal val noAlbumCallbacks =
         onPlayTrackNext = {},
         onAddTrackToQueue = {},
         onRateAlbum = {},
+        onShowTrackCredits = {},
     )

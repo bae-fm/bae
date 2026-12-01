@@ -530,6 +530,8 @@
     <string name="file_kind_text">텍스트</string>
     <string name="file_kind_pdf">PDF 문서</string>
     <string name="album_files">파일</string>
+    <string name="release_details_work">작품</string>
+    <string name="track_menu_credits">크레딧</string>
     <string name="release_details_release">발매판</string>
     <string name="release_details_catalogs">카탈로그</string>
     <string name="release_details_musicians">연주자</string>

@@ -575,6 +575,8 @@
     <string name="file_kind_text">نص</string>
     <string name="file_kind_pdf">مستند PDF</string>
     <string name="album_files">الملفات</string>
+    <string name="release_details_work">العمل</string>
+    <string name="track_menu_credits">الاعتمادات</string>
     <string name="release_details_release">الإصدار</string>
     <string name="release_details_catalogs">الفهارس</string>
     <string name="release_details_musicians">الموسيقيون</string>
