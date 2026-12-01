@@ -362,11 +362,6 @@ fn source_name(catalog: &str) -> Result<String, DbError> {
         .map_err(|reason| DbError::unreadable("a gallery's catalog", reason))
 }
 
-/// A count a statement returned.
-fn count(column: &str, value: i64) -> Result<u32, DbError> {
-    u32::try_from(value).map_err(|error| DbError::unreadable(column, (value, error)))
-}
-
 /// What a gallery statement's row says, for the release `release_id`, and
 /// the number of pictures it counted.
 fn release_gallery(release_id: &str, row: GalleryRow) -> Result<(ReleaseGallery, u32), DbError> {
@@ -393,7 +388,7 @@ fn release_gallery(release_id: &str, row: GalleryRow) -> Result<(ReleaseGallery,
         if let Some(json) = json {
             groups.push(GalleryGroup {
                 kind,
-                count: count(counted.0, counted.1)?,
+                count: bae_store::query::to_u32(counted.1, counted.0)?,
                 waiting: false,
                 pictures: pictures(&json, release_id)?,
             });
@@ -423,7 +418,7 @@ fn release_gallery(release_id: &str, row: GalleryRow) -> Result<(ReleaseGallery,
         catalog_linked: row.catalog_linked,
         shown: None,
     };
-    Ok((gallery, count("a gallery's total", row.total)?))
+    Ok((gallery, bae_store::query::to_u32(row.total, "a gallery's total")?))
 }
 
 /// The read of the gallery of the release `release_id` names.

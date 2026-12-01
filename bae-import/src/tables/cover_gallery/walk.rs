@@ -151,11 +151,6 @@ struct CatalogJson {
     covers: Vec<ItemJson>,
 }
 
-/// A count a statement returned.
-fn count(column: &str, value: i64) -> Result<u32, DbError> {
-    u32::try_from(value).map_err(|error| DbError::unreadable(column, (value, error)))
-}
-
 impl PickerWalk {
     /// The gallery these columns hold, for the picker of the candidate at
     /// `candidate`, whose last fetch stored `fetched` as its `linked` column,
@@ -208,13 +203,13 @@ impl PickerWalk {
             if let Some(json) = json {
                 groups.push(GalleryGroup {
                     kind,
-                    count: count(counted.0, counted.1)?,
+                    count: bae_store::query::to_u32(counted.1, counted.0)?,
                     waiting: false,
                     pictures: covers(&json, candidate)?,
                 });
             }
         }
-        let total = count("a picker's total", self.total)?;
+        let total = bae_store::query::to_u32(self.total, "a picker's total")?;
         let covers: Vec<(&GalleryGroupKind, &GalleryCover)> = groups
             .iter()
             .flat_map(|group| group.pictures.iter().map(move |cover| (&group.kind, cover)))
