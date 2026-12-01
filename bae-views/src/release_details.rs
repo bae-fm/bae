@@ -3,7 +3,6 @@
 //! the library has for it, which this crate's artist and composer lists decide.
 
 use super::*;
-use crate::album_detail::ReleaseFacts;
 use crate::album_detail::{ReleaseDetails, TrackCredits};
 use crate::release::ReleaseDetailRows;
 use bae_records::records::details_rows::{DbDetailsCredit, DbDetailsWork};
@@ -24,13 +23,17 @@ coven::fragment!(
 );
 
 // [`ViewedRelease`](crate::release::ViewedRelease) of the release `release`
-// beside its credit and work lists; no row for a release the library does not
-// hold.
+// beside its album's row and credits and the release's credit and work lists;
+// no row for a release the library does not hold.
 coven::read!(
     writer ViewedReleaseDetails(release: String),
     r#"
-    SELECT viewed.*, sections.*
+    SELECT viewed.*, album.*, detailed.*, sections.*
     FROM @crate::release::ViewedRelease AS viewed
+    JOIN @bae_records::records::fragments::AlbumRow AS album
+      ON album.row_album_id = viewed.album_id
+    JOIN @bae_records::records::fragments::DetailedAlbum AS detailed
+      ON detailed.detailed_album_id = viewed.album_id
     JOIN @bae_records::records::work_fragments::ReleaseSections(
         pages: (SELECT page.artist_id, page.page
                 FROM @crate::release_details::PersonPages AS page)) AS sections
@@ -61,7 +64,8 @@ pub struct ReleaseDetailsProjection {
 #[derive(Debug, Clone, PartialEq)]
 struct DetailsRows {
     detail: bae_records::DbReleaseDetail,
-    album_year: Option<i32>,
+    album: bae_records::DbAlbum,
+    artists: Vec<bae_records::credits::LibraryCredit>,
     credits: Vec<DbDetailsCredit>,
     works: Vec<DbDetailsWork>,
 }
@@ -93,9 +97,15 @@ impl LibraryViews {
                 let details = row
                     .map(|row| {
                         let (credits, works) = row.sections.decoded()?;
-                        let ReleaseDetailContext { detail, album_year, .. } =
+                        let ReleaseDetailContext { detail, .. } =
                             ReleaseDetailRows(row.viewed).process_context()?;
-                        Ok::<_, DbError>(DetailsRows { detail, album_year, credits, works })
+                        Ok::<_, DbError>(DetailsRows {
+                            detail,
+                            album: row.album.into_album()?,
+                            artists: row.detailed.into_credits()?,
+                            credits,
+                            works,
+                        })
                     })
                     .transpose()?;
                 Ok(ReleaseDetailsProjection { details })
@@ -130,7 +140,7 @@ pub fn resolve_release_details_projection(
     projection: ReleaseDetailsProjection,
 ) -> Option<ReleaseDetails> {
     projection.details.map(|rows| {
-        ReleaseDetails::of(ReleaseFacts::of(rows.detail, rows.album_year), rows.credits, rows.works)
+        ReleaseDetails::of(rows.detail, rows.album, &rows.artists, rows.credits, rows.works)
     })
 }
 

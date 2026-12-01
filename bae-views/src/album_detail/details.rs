@@ -1,13 +1,17 @@
-//! An album's Details and a track's Credits as the apps show them: the lists
-//! of a release (its credits by section and its works) and of one track, each
-//! name with the page the library has for it, and each row with the tracks it
-//! covers. The apps do no grouping or ordering of their own.
+//! An album's Details and a track's Credits as the apps draw them: the
+//! sections that have rows, in the order the screen lists them, each fact that
+//! has a value, each name with the page the library has for it, and each row
+//! with the tracks it covers only when they are fewer than every track. The
+//! apps iterate and draw: they test no emptiness, join no lists and pick no
+//! fallback.
 
 use super::FileDetail;
 use bae_records::records::details_rows::{
     DbDetailsCredit, DbDetailsWork, DbPerson, DbPersonPage, DbTrackRun, DbTrackWork,
 };
 use bae_types::credit_role::{CreditSection, CreditedAs};
+use bae_types::credits::CreditLine;
+use bae_types::pressing::{PressingFacts, ReleaseArea};
 
 /// The page a name opens.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,20 +55,48 @@ impl TrackRun {
     }
 }
 
+/// The tracks a row covers, in playing order: fewer than every track of the
+/// release, so at least one run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoveredTracks {
+    pub runs: Vec<TrackRun>,
+}
+
+impl CoveredTracks {
+    /// The runs `runs` hold, or `None` for none: a row covering every track.
+    fn of(runs: Vec<DbTrackRun>) -> Option<Self> {
+        (!runs.is_empty())
+            .then(|| CoveredTracks { runs: runs.into_iter().map(TrackRun::from_raw).collect() })
+    }
+}
+
+/// The names a line shows, at least one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PeopleLine {
+    pub people: Vec<NameLink>,
+}
+
+impl PeopleLine {
+    /// The names `people` hold, or `None` for none.
+    fn of(people: Vec<DbPerson>) -> Option<Self> {
+        (!people.is_empty())
+            .then(|| PeopleLine { people: people.into_iter().map(NameLink::from_raw).collect() })
+    }
+}
+
 /// One credit row: a role, the people who share it over the same tracks, and
 /// those tracks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DetailsCredit {
     pub role: CreditedAs,
     pub people: Vec<NameLink>,
-    /// The tracks the row covers, in playing order; empty for a row covering
-    /// every track.
-    pub tracks: Vec<TrackRun>,
+    /// The tracks the row covers; `None` for a row covering every track.
+    pub tracks: Option<CoveredTracks>,
 }
 
 impl DetailsCredit {
     fn from_raw(raw: DbDetailsCredit) -> Self {
-        let tracks = raw.runs().into_iter().map(TrackRun::from_raw).collect();
+        let tracks = CoveredTracks::of(raw.runs());
         DetailsCredit {
             role: raw.role,
             people: raw.people.into_iter().map(NameLink::from_raw).collect(),
@@ -73,17 +105,17 @@ impl DetailsCredit {
     }
 }
 
-/// One work of a release's Details, with its composers.
+/// One work, with its composers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DetailsWork {
     pub work_id: String,
     pub title: String,
     /// How many listed works it is a part of: the apps indent a part by it.
     pub depth: u32,
-    pub composers: Vec<NameLink>,
-    /// The tracks that perform it, in playing order; empty when they are
-    /// every track.
-    pub tracks: Vec<TrackRun>,
+    /// The work's composers; `None` for a work with none.
+    pub composers: Option<PeopleLine>,
+    /// The tracks that perform it; `None` when they are every track.
+    pub tracks: Option<CoveredTracks>,
 }
 
 impl DetailsWork {
@@ -92,117 +124,211 @@ impl DetailsWork {
             work_id: raw.work_id,
             title: raw.title,
             depth: raw.depth,
-            composers: raw.composers.into_iter().map(NameLink::from_raw).collect(),
-            tracks: raw.tracks.into_iter().map(TrackRun::from_raw).collect(),
+            composers: PeopleLine::of(raw.composers),
+            tracks: CoveredTracks::of(raw.tracks),
+        }
+    }
+
+    /// A work a track performs: no part of another, and no tracks to name.
+    fn of_track(raw: DbTrackWork) -> Self {
+        DetailsWork {
+            work_id: raw.work_id,
+            title: raw.title,
+            depth: 0,
+            composers: PeopleLine::of(raw.composers),
+            tracks: None,
         }
     }
 }
 
-/// The credit rows of each section, in the order Details lists them.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct CreditSections {
-    pub musicians: Vec<DetailsCredit>,
-    pub production: Vec<DetailsCredit>,
-    pub other: Vec<DetailsCredit>,
+/// How the works section is headed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorksHeading {
+    /// One work.
+    Work,
+    /// Several works, or a release's works.
+    Works,
 }
 
-impl CreditSections {
-    /// The rows `rows` hold, each in its role's section, in `rows`' order.
-    fn of(rows: Vec<DbDetailsCredit>) -> Self {
-        let mut sections = CreditSections::default();
-        for row in rows {
-            let section = row.section;
-            let credit = DetailsCredit::from_raw(row);
-            match section {
-                CreditSection::Musicians => sections.musicians.push(credit),
-                CreditSection::Production => sections.production.push(credit),
-                CreditSection::Other => sections.other.push(credit),
-            }
+/// A section of credits and works, with the rows it has.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CreditsSection {
+    Musicians { credits: Vec<DetailsCredit> },
+    Works { heading: WorksHeading, works: Vec<DetailsWork> },
+    Production { credits: Vec<DetailsCredit> },
+    Other { credits: Vec<DetailsCredit> },
+}
+
+/// Where a screen lists the works among its sections.
+#[derive(Clone, Copy)]
+enum WorksPlace {
+    /// After the Musicians, as Details lists them.
+    AfterMusicians,
+    /// First, as a track's Credits list them.
+    First,
+}
+
+/// The credit rows `credits` and the works `works` as sections, each only
+/// when it has rows, in the order the screen lists them.
+fn credit_sections(
+    credits: Vec<DbDetailsCredit>,
+    works: Vec<DetailsWork>,
+    place: WorksPlace,
+    heading: WorksHeading,
+) -> Vec<CreditsSection> {
+    let mut musicians = Vec::new();
+    let mut production = Vec::new();
+    let mut other = Vec::new();
+    for row in credits {
+        let section = row.section;
+        let credit = DetailsCredit::from_raw(row);
+        match section {
+            CreditSection::Musicians => musicians.push(credit),
+            CreditSection::Production => production.push(credit),
+            CreditSection::Other => other.push(credit),
         }
-        sections
     }
+    let musicians =
+        (!musicians.is_empty()).then_some(CreditsSection::Musicians { credits: musicians });
+    let works = (!works.is_empty()).then_some(CreditsSection::Works { heading, works });
+    let ordered = match place {
+        WorksPlace::AfterMusicians => [musicians, works],
+        WorksPlace::First => [works, musicians],
+    };
+    ordered
+        .into_iter()
+        .chain([
+            (!production.is_empty()).then_some(CreditsSection::Production { credits: production }),
+            (!other.is_empty()).then_some(CreditsSection::Other { credits: other }),
+        ])
+        .flatten()
+        .collect()
 }
 
-/// What an album's Details shows of the release itself: its pressing, length,
-/// audio, catalogs and the files no track plays from.
+/// A fact of the release itself, which the release states.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReleaseFact {
+    /// The names of the labels it is on, each once.
+    Label {
+        names: Vec<String>,
+    },
+    /// The catalog numbers it has, each once.
+    CatalogNumber {
+        numbers: Vec<String>,
+    },
+    Country {
+        area: ReleaseArea,
+    },
+    /// The year Details shows: the release's own, else the album's.
+    Released {
+        year: i32,
+    },
+    /// Its media with their counts and its details, at least one of them.
+    Medium {
+        facts: PressingFacts,
+    },
+    Length {
+        duration: bae_util::duration::DurationUnits,
+    },
+    Audio {
+        summary: bae_records::source_audio::SourceAudioSummary,
+    },
+}
+
+/// A section of what Details says of the release itself, with the rows it
+/// has.
 #[derive(Debug, Clone)]
-pub struct ReleaseFacts {
-    pub id: String,
-    pub album_id: String,
-    /// The release's year when it differs from its album's, else `None`.
-    pub distinct_year: Option<i32>,
-    /// Every label the release is on, each with its catalog number.
-    pub labels: Vec<bae_types::pressing::ReleaseLabel>,
-    /// What the pressing is: its area, media, status, packaging and details.
-    pub facts: bae_types::pressing::PressingFacts,
-    /// Summed across all tracks, in milliseconds.
-    pub total_duration_ms: u64,
-    pub source_audio: Option<bae_records::source_audio::SourceAudioSummary>,
-    /// Every catalog's description of this release, in the order surfaces list
-    /// catalogs.
-    pub records: Vec<bae_catalogs::records::ReleaseRecord>,
+pub enum ReleaseSection {
+    Release {
+        facts: Vec<ReleaseFact>,
+    },
+    /// One link for each catalog that describes the release.
+    Catalogs {
+        records: Vec<bae_catalogs::records::ReleaseRecord>,
+    },
     /// The files no track plays from.
-    pub other_files: Vec<FileDetail>,
+    Files {
+        files: Vec<FileDetail>,
+    },
 }
 
-impl ReleaseFacts {
-    pub(crate) fn of(raw: bae_records::DbReleaseDetail, album_year: Option<i32>) -> Self {
-        let release = raw.release;
-        ReleaseFacts {
-            distinct_year: super::distinct_year(release.pressing.typed.year, album_year),
-            labels: release.pressing.typed.labels,
-            facts: release.pressing.facts,
-            id: release.id,
-            album_id: release.album_id,
-            total_duration_ms: raw.total_duration_ms,
-            source_audio: raw.files.source_audio,
-            records: raw.records,
-            other_files: raw.files.others.into_iter().map(FileDetail::from_raw).collect(),
-        }
-    }
-}
-
-/// An album's Details: the release's facts, files and catalogs beside its
-/// credits by section and its works.
+/// An album's Details: its header, then the release's facts, catalogs and
+/// files, then its credits and works, each section only when it has rows.
 #[derive(Debug, Clone)]
 pub struct ReleaseDetails {
-    pub release: ReleaseFacts,
-    pub credits: CreditSections,
-    pub works: Vec<DetailsWork>,
+    pub release_id: String,
+    pub album_id: String,
+    pub title: String,
+    pub artist_line: CreditLine,
+    /// The album's year, when it states one.
+    pub year: Option<i32>,
+    pub release_sections: Vec<ReleaseSection>,
+    pub credit_sections: Vec<CreditsSection>,
 }
 
 impl ReleaseDetails {
     pub(crate) fn of(
-        release: ReleaseFacts,
+        detail: bae_records::DbReleaseDetail,
+        album: bae_records::DbAlbum,
+        artists: &[bae_records::credits::LibraryCredit],
         credits: Vec<DbDetailsCredit>,
         works: Vec<DbDetailsWork>,
     ) -> Self {
+        let release = detail.release;
+        let labels = bae_types::pressing::label_lines(&release.pressing.typed.labels);
+        let names: Vec<String> = labels.iter().flat_map(|line| line.names.clone()).collect();
+        let numbers: Vec<String> =
+            labels.iter().flat_map(|line| line.catalog_numbers.clone()).collect();
+        let facts: Vec<ReleaseFact> = [
+            (!names.is_empty()).then_some(ReleaseFact::Label { names }),
+            (!numbers.is_empty()).then_some(ReleaseFact::CatalogNumber { numbers }),
+            release.pressing.facts.area.map(|area| ReleaseFact::Country { area }),
+            release.pressing.typed.year.or(album.year).map(|year| ReleaseFact::Released { year }),
+            (!release.pressing.facts.media.is_empty() || release.pressing.facts.has_details())
+                .then(|| ReleaseFact::Medium { facts: release.pressing.facts.clone() }),
+            bae_util::duration::DurationUnits::from_millis(detail.total_duration_ms)
+                .map(|duration| ReleaseFact::Length { duration }),
+            detail.files.source_audio.map(|summary| ReleaseFact::Audio { summary }),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        let release_sections = [
+            (!facts.is_empty()).then_some(ReleaseSection::Release { facts }),
+            (!detail.records.is_empty())
+                .then_some(ReleaseSection::Catalogs { records: detail.records }),
+            (!detail.files.others.is_empty()).then(|| ReleaseSection::Files {
+                files: detail.files.others.into_iter().map(FileDetail::from_raw).collect(),
+            }),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
         ReleaseDetails {
-            release,
-            credits: CreditSections::of(credits),
-            works: works.into_iter().map(DetailsWork::from_raw).collect(),
+            release_id: release.id,
+            album_id: release.album_id,
+            title: album.title,
+            artist_line: bae_records::credits::library_line(artists),
+            year: album.year,
+            release_sections,
+            credit_sections: credit_sections(
+                credits,
+                works.into_iter().map(DetailsWork::from_raw).collect(),
+                WorksPlace::AfterMusicians,
+                WorksHeading::Works,
+            ),
         }
     }
 }
 
-/// A work a track performs, with its composers.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TrackCreditsWork {
-    pub work_id: String,
-    pub title: String,
-    pub composers: Vec<NameLink>,
-}
-
 /// A track's Credits: the works it performs, then the Musicians and
-/// Production credits that cover it. Each row covers this track, so none names
-/// tracks.
+/// Production credits that cover it, each section only when it has rows. No
+/// row names tracks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrackCredits {
     pub track_id: String,
     pub title: String,
-    pub works: Vec<TrackCreditsWork>,
-    pub musicians: Vec<DetailsCredit>,
-    pub production: Vec<DetailsCredit>,
+    pub sections: Vec<CreditsSection>,
 }
 
 impl TrackCredits {
@@ -212,20 +338,16 @@ impl TrackCredits {
         works: Vec<DbTrackWork>,
         credits: Vec<DbDetailsCredit>,
     ) -> Self {
-        let CreditSections { musicians, production, other: _ } = CreditSections::of(credits);
+        let heading = if works.len() == 1 { WorksHeading::Work } else { WorksHeading::Works };
         TrackCredits {
             track_id,
             title,
-            works: works
-                .into_iter()
-                .map(|work| TrackCreditsWork {
-                    work_id: work.work_id,
-                    title: work.title,
-                    composers: work.composers.into_iter().map(NameLink::from_raw).collect(),
-                })
-                .collect(),
-            musicians,
-            production,
+            sections: credit_sections(
+                credits,
+                works.into_iter().map(DetailsWork::of_track).collect(),
+                WorksPlace::First,
+                heading,
+            ),
         }
     }
 }

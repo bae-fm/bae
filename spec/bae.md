@@ -818,8 +818,10 @@ sections follow one another in this order. On macOS they are two columns, with
 *Release*, *Catalogs* and *Files* on the left and the credits on the right:
 
 - *Release*: label, catalog number, country, released, medium, length and
-  audio, each a label and its value. The audio value lists the codec, sample
-  rate, bit depth and channels, as in `FLAC, 44.1 kHz, 16-bit, Stereo`.
+  audio, each a label and its value, and left out when the release states no
+  value. *Released* is the release's own year, else the album's. The audio
+  value lists the codec, sample rate, bit depth and channels, as in
+  `FLAC, 44.1 kHz, 16-bit, Stereo`.
 - *Catalogs*: one link for each catalog that describes the release, such as
   *Open on Discogs* and *Open on MusicBrainz*. A link opens the catalog's page.
 - *Files*: each file no track plays from, with its kind and size. A file opens
@@ -850,7 +852,8 @@ pointer.
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
 a sheet on Android and iOS, titled with the track's title and its number
 (*Track 4*). It lists the works the track performs, in the track's order, each with its
-composers, then the Musicians and Production credits that cover the track:
+composers (the section is headed *Work* for one work and *Works* for
+several), then the Musicians and Production credits that cover the track:
 the release's, the track's own and those of the works it performs, grouped as
 in Details. It has no Other section
 and no tracks column.

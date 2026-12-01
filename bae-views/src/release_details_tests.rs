@@ -1,28 +1,35 @@
-//! An album's Details and a track's Credits: their credits by section, their
-//! works, the tracks each row covers and the page each name opens.
+//! An album's Details and a track's Credits: the sections that have rows, the
+//! facts that have values, the tracks each row covers and the page each name
+//! opens.
 
-use crate::album_detail::{NameLink, PersonLink};
-
+use crate::album_detail::{
+    CreditsSection, DetailsCredit, DetailsWork, NameLink, PersonLink, ReleaseDetails, ReleaseFact,
+    ReleaseSection, WorksHeading,
+};
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
+use bae_types::pressing::{MediaCount, Medium, ReleaseArea, ReleaseLabel, ReleaseStatus};
 
-const ALBUM: &str = "00000000-0000-4000-8000-000000000010";
-const RELEASE: &str = "00000000-0000-4000-8000-000000000011";
-/// A run of tracks as its first and last position texts.
-type Run = (String, String);
+/// The first and last position text of each run of a row's tracks.
+type Runs = Vec<(String, String)>;
 
-const TRACKS: [&str; 8] = [
-    "00000000-0000-4000-8000-000000000021",
-    "00000000-0000-4000-8000-000000000022",
-    "00000000-0000-4000-8000-000000000023",
-    "00000000-0000-4000-8000-000000000024",
-    "00000000-0000-4000-8000-000000000025",
-    "00000000-0000-4000-8000-000000000026",
-    "00000000-0000-4000-8000-000000000027",
-    "00000000-0000-4000-8000-000000000028",
-];
+fn id(number: u32) -> String {
+    format!("00000000-0000-4000-8000-{number:012}")
+}
+
+fn album() -> String {
+    id(10)
+}
+
+fn release() -> String {
+    id(11)
+}
+
+fn track(number: u32) -> String {
+    id(20 + number)
+}
 
 fn performer() -> CreditedAs {
     CreditedAs { role: CreditRole::Performer(None), qualifiers: Vec::new() }
@@ -32,29 +39,29 @@ fn stated(words: &str) -> CreditedAs {
     CreditedAs { role: CreditRole::Stated(words.to_string()), qualifiers: Vec::new() }
 }
 
+const PIA: u32 = 1;
+const PRO: u32 = 2;
+const ART: u32 = 3;
+const LIN: u32 = 4;
+const COM: u32 = 5;
+const SAM: u32 = 6;
+
 fn fixture() -> RecordsFixture {
+    let titles = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
+    let tracks: Vec<(String, &str)> =
+        titles.iter().zip(1..).map(|(title, number)| (track(number), *title)).collect();
+    let tracks: Vec<(&str, &str)> =
+        tracks.iter().map(|(id, title)| (id.as_str(), *title)).collect();
     RecordsFixture::new()
-        .artist("00000000-0000-4000-8000-000000000001", "Pia Player")
-        .artist("00000000-0000-4000-8000-000000000002", "Pro Ducer")
-        .artist("00000000-0000-4000-8000-000000000003", "Art Ranger")
-        .artist("00000000-0000-4000-8000-000000000004", "Lin Writer")
-        .artist("00000000-0000-4000-8000-000000000005", "Com Poser")
-        .artist("00000000-0000-4000-8000-000000000006", "Sam Ple")
-        .album(ALBUM, "Album Title", None, &["00000000-0000-4000-8000-000000000001"])
-        .release(ALBUM, RELEASE)
-        .tracks(
-            RELEASE,
-            &[
-                (TRACKS[0], "One"),
-                (TRACKS[1], "Two"),
-                (TRACKS[2], "Three"),
-                (TRACKS[3], "Four"),
-                (TRACKS[4], "Five"),
-                (TRACKS[5], "Six"),
-                (TRACKS[6], "Seven"),
-                (TRACKS[7], "Eight"),
-            ],
-        )
+        .artist(&id(PIA), "Pia Player")
+        .artist(&id(PRO), "Pro Ducer")
+        .artist(&id(ART), "Art Ranger")
+        .artist(&id(LIN), "Lin Writer")
+        .artist(&id(COM), "Com Poser")
+        .artist(&id(SAM), "Sam Ple")
+        .album(&album(), "Album Title", Some(1992), &[&id(PIA)])
+        .release(&album(), &release())
+        .tracks(&release(), &tracks)
 }
 
 async fn next<P: Clone + PartialEq + Send + 'static>(
@@ -63,154 +70,97 @@ async fn next<P: Clone + PartialEq + Send + 'static>(
     live.next_inline().await.expect("the query stays open").result.expect("the query reads")
 }
 
-async fn details_of(db: &bae_store::Store) -> crate::album_detail::ReleaseDetails {
+async fn details_of(db: &bae_store::Store) -> ReleaseDetails {
     let views = crate::LibraryViews::new(db.clone());
-    let mut live = views.subscribe_release_details(Some(RELEASE.to_string()));
+    let mut live = views.subscribe_release_details(Some(release()));
     let projection = next(&mut live).await;
     crate::release_details::resolve_release_details_projection(projection)
         .expect("the release's details")
 }
 
-fn runs(row: &crate::album_detail::DetailsCredit) -> Vec<(String, String)> {
-    row.tracks.iter().map(|run| (run.first.clone(), run.last.clone())).collect()
+fn runs_of(credit: &DetailsCredit) -> Option<Runs> {
+    credit
+        .tracks
+        .as_ref()
+        .map(|tracks| tracks.runs.iter().map(|run| (run.first.clone(), run.last.clone())).collect())
 }
 
-/// A role sorts into Musicians, Production or Other; the rows of a section
-/// keep the order of their first credit; a row names the tracks it covers
-/// only when fewer than every track, as runs of consecutive tracks.
+fn names_of(credit: &DetailsCredit) -> Vec<String> {
+    credit.people.iter().map(|person| person.name.clone()).collect()
+}
+
+fn run(first: &str, last: &str) -> (String, String) {
+    (first.to_string(), last.to_string())
+}
+
+/// The sections of `details`' credits as a heading and the rows' people.
+fn credit_section_names(sections: &[CreditsSection]) -> Vec<(&'static str, Vec<String>)> {
+    sections
+        .iter()
+        .map(|section| match section {
+            CreditsSection::Musicians { credits } => {
+                ("musicians", credits.iter().flat_map(names_of).collect())
+            }
+            CreditsSection::Works { works, .. } => {
+                ("works", works.iter().map(|work| work.title.clone()).collect())
+            }
+            CreditsSection::Production { credits } => {
+                ("production", credits.iter().flat_map(names_of).collect())
+            }
+            CreditsSection::Other { credits } => {
+                ("other", credits.iter().flat_map(names_of).collect())
+            }
+        })
+        .collect()
+}
+
+/// A role sorts into Musicians, Production or Other; a section with no row is
+/// left out; the rows of a section keep the order of their first credit; a
+/// row names the tracks it covers only when fewer than every track, as runs
+/// of consecutive tracks.
 #[tokio::test]
-async fn credits_sort_into_sections_and_name_the_tracks_they_cover() {
+async fn credits_sort_into_the_sections_that_have_rows_and_name_the_tracks_they_cover() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let source = Catalog::MusicBrainz;
-    fixture()
+    let arranger = CreditedAs::of(CreditRoleKind::Arranger);
+    let mut library = fixture()
+        .release_role(&id(41), &release(), &id(PIA), (source, performer()))
         .release_role(
-            "00000000-0000-4000-8000-000000000041",
-            RELEASE,
-            "00000000-0000-4000-8000-000000000001",
-            (source, performer()),
-        )
-        .release_role(
-            "00000000-0000-4000-8000-000000000042",
-            RELEASE,
-            "00000000-0000-4000-8000-000000000002",
+            &id(42),
+            &release(),
+            &id(PRO),
             (source, CreditedAs::of(CreditRoleKind::Producer)),
         )
-        .release_role(
-            "00000000-0000-4000-8000-000000000043",
-            RELEASE,
-            "00000000-0000-4000-8000-000000000004",
-            (source, stated("Liner notes")),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000044",
-            TRACKS[0],
-            "00000000-0000-4000-8000-000000000003",
-            (source, CreditedAs::of(CreditRoleKind::Arranger)),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000045",
-            TRACKS[2],
-            "00000000-0000-4000-8000-000000000003",
-            (source, CreditedAs::of(CreditRoleKind::Arranger)),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000046",
-            TRACKS[6],
-            "00000000-0000-4000-8000-000000000003",
-            (source, CreditedAs::of(CreditRoleKind::Arranger)),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000047",
-            TRACKS[0],
-            "00000000-0000-4000-8000-000000000006",
-            (source, performer()),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000048",
-            TRACKS[1],
-            "00000000-0000-4000-8000-000000000006",
-            (source, performer()),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000049",
-            TRACKS[2],
-            "00000000-0000-4000-8000-000000000006",
-            (source, performer()),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000050",
-            TRACKS[3],
-            "00000000-0000-4000-8000-000000000006",
-            (source, performer()),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000051",
-            TRACKS[4],
-            "00000000-0000-4000-8000-000000000006",
-            (source, performer()),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000052",
-            TRACKS[5],
-            "00000000-0000-4000-8000-000000000006",
-            (source, performer()),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000053",
-            TRACKS[7],
-            "00000000-0000-4000-8000-000000000004",
-            (source, CreditedAs::of(CreditRoleKind::Mixer)),
-        )
-        .write(&bae_records::test_fixtures::test_records(&db))
-        .await;
+        .release_role(&id(43), &release(), &id(LIN), (source, stated("Liner notes")))
+        .track_role(&id(44), &track(1), &id(ART), (source, arranger.clone()))
+        .track_role(&id(45), &track(3), &id(ART), (source, arranger.clone()))
+        .track_role(&id(46), &track(7), &id(ART), (source, arranger));
+    for number in 1..=6 {
+        library =
+            library.track_role(&id(50 + number), &track(number), &id(SAM), (source, performer()));
+    }
+    library.write(&bae_records::test_fixtures::test_records(&db)).await;
 
     let details = details_of(&db).await;
-    let names = |rows: &[crate::album_detail::DetailsCredit]| -> Vec<(String, Vec<String>)> {
-        rows.iter()
-            .map(|row| {
-                (
-                    format!("{:?}", row.role.role),
-                    row.people.iter().map(|person| person.name.clone()).collect(),
-                )
-            })
-            .collect()
+    assert_eq!(
+        credit_section_names(&details.credit_sections),
+        vec![
+            ("musicians", vec!["Pia Player".to_string(), "Sam Ple".to_string()]),
+            ("production", vec!["Pro Ducer".to_string(), "Art Ranger".to_string()]),
+            ("other", vec!["Lin Writer".to_string()]),
+        ]
+    );
+    let CreditsSection::Musicians { credits: musicians } = &details.credit_sections[0] else {
+        panic!("the first section is Musicians");
     };
-    assert_eq!(
-        names(&details.credits.musicians),
-        vec![
-            ("Performer(None)".to_string(), vec!["Pia Player".to_string()]),
-            ("Performer(None)".to_string(), vec!["Sam Ple".to_string()]),
-        ]
-    );
-    assert_eq!(runs(&details.credits.musicians[0]), vec![]);
-    assert_eq!(runs(&details.credits.musicians[1]), vec![("1".to_string(), "6".to_string())]);
-    assert_eq!(details.credits.musicians[1].tracks[0].count, 6);
-
-    assert_eq!(
-        names(&details.credits.production)
-            .into_iter()
-            .map(|(_, people)| people)
-            .collect::<Vec<_>>(),
-        vec![
-            vec!["Pro Ducer".to_string()],
-            vec!["Art Ranger".to_string()],
-            vec!["Lin Writer".to_string()]
-        ]
-    );
-    assert_eq!(
-        runs(&details.credits.production[1]),
-        vec![
-            ("1".to_string(), "1".to_string()),
-            ("3".to_string(), "3".to_string()),
-            ("7".to_string(), "7".to_string()),
-        ]
-    );
-    assert_eq!(runs(&details.credits.production[2]), vec![("8".to_string(), "8".to_string())]);
-
-    assert_eq!(
-        names(&details.credits.other),
-        vec![("Stated(\"Liner notes\")".to_string(), vec!["Lin Writer".to_string()])]
-    );
+    assert_eq!(runs_of(&musicians[0]), None);
+    assert_eq!(runs_of(&musicians[1]), Some(vec![run("1", "6")]));
+    assert_eq!(musicians[1].tracks.as_ref().unwrap().runs[0].count, 6);
+    let CreditsSection::Production { credits: production } = &details.credit_sections[1] else {
+        panic!("the second section is Production");
+    };
+    assert_eq!(runs_of(&production[0]), None);
+    assert_eq!(runs_of(&production[1]), Some(vec![run("1", "1"), run("3", "3"), run("7", "7")]));
 }
 
 /// A name links to the artist's page when the artist list has the artist, to
@@ -221,141 +171,234 @@ async fn a_name_links_to_the_page_the_library_has_for_it() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let source = Catalog::MusicBrainz;
     fixture()
+        .release_role(&id(41), &release(), &id(PIA), (source, performer()))
         .release_role(
-            "00000000-0000-4000-8000-000000000041",
-            RELEASE,
-            "00000000-0000-4000-8000-000000000001",
-            (source, performer()),
-        )
-        .release_role(
-            "00000000-0000-4000-8000-000000000042",
-            RELEASE,
-            "00000000-0000-4000-8000-000000000002",
+            &id(42),
+            &release(),
+            &id(PRO),
             (source, CreditedAs::of(CreditRoleKind::Producer)),
         )
-        .work("00000000-0000-4000-8000-000000000031", "Work Title")
-        .composer("00000000-0000-4000-8000-000000000031", "00000000-0000-4000-8000-000000000005")
-        .performs(TRACKS[0], "00000000-0000-4000-8000-000000000031")
+        .work(&id(31), "Work Title")
+        .composer(&id(31), &id(COM))
+        .performs(&track(1), &id(31))
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
     let details = details_of(&db).await;
-    let link_of = |person: &NameLink| person.link.clone();
+    let CreditsSection::Musicians { credits: musicians } = &details.credit_sections[0] else {
+        panic!("the first section is Musicians");
+    };
+    assert_eq!(musicians[0].people[0].link, Some(PersonLink::Artist(id(PIA))));
+    let CreditsSection::Production { credits: production } = &details.credit_sections[2] else {
+        panic!("the third section is Production");
+    };
+    assert_eq!(production[0].people[0].link, None);
+    let CreditsSection::Works { works, .. } = &details.credit_sections[1] else {
+        panic!("the second section is Works");
+    };
     assert_eq!(
-        link_of(&details.credits.musicians[0].people[0]),
-        Some(PersonLink::Artist("00000000-0000-4000-8000-000000000001".to_string()))
-    );
-    assert_eq!(link_of(&details.credits.production[0].people[0]), None);
-    assert_eq!(
-        details.works[0].composers,
-        vec![NameLink {
-            name: "Com Poser".to_string(),
-            link: Some(PersonLink::Composer("00000000-0000-4000-8000-000000000005".to_string()))
-        }]
+        works[0].composers.as_ref().unwrap().people,
+        vec![NameLink { name: "Com Poser".to_string(), link: Some(PersonLink::Composer(id(COM))) }]
     );
 }
 
 /// A work with parts lists the parts indented under it, in the work's order,
-/// each with the tracks that perform it; a work every track performs names no
-/// tracks.
+/// each with the tracks that perform it; a work every track performs, or one
+/// with no composer, has no tracks or composers to name.
 #[tokio::test]
 async fn works_list_their_parts_under_them_with_the_tracks_that_perform_each() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     fixture()
-        .work("00000000-0000-4000-8000-000000000032", "Symphony")
-        .work("00000000-0000-4000-8000-000000000033", "First Movement")
-        .work("00000000-0000-4000-8000-000000000034", "Second Movement")
-        .part("00000000-0000-4000-8000-000000000032", "00000000-0000-4000-8000-000000000033")
-        .part("00000000-0000-4000-8000-000000000032", "00000000-0000-4000-8000-000000000034")
-        .composer("00000000-0000-4000-8000-000000000032", "00000000-0000-4000-8000-000000000005")
-        .performs(TRACKS[0], "00000000-0000-4000-8000-000000000033")
-        .performs(TRACKS[1], "00000000-0000-4000-8000-000000000034")
-        .performs(TRACKS[2], "00000000-0000-4000-8000-000000000034")
+        .work(&id(32), "Symphony")
+        .work(&id(33), "First Movement")
+        .work(&id(34), "Second Movement")
+        .part(&id(32), &id(33))
+        .part(&id(32), &id(34))
+        .composer(&id(32), &id(COM))
+        .performs(&track(1), &id(33))
+        .performs(&track(2), &id(34))
+        .performs(&track(3), &id(34))
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
     let details = details_of(&db).await;
-    let rows: Vec<(String, u32, Vec<Run>)> = details
-        .works
+    let [CreditsSection::Works { heading, works }] = details.credit_sections.as_slice() else {
+        panic!("only Works has rows: {:?}", details.credit_sections);
+    };
+    assert_eq!(*heading, WorksHeading::Works);
+    let rows: Vec<(String, u32, Option<Runs>, bool)> = works
         .iter()
-        .map(|work| {
+        .map(|work: &DetailsWork| {
             (
                 work.title.clone(),
                 work.depth,
-                work.tracks.iter().map(|run| (run.first.clone(), run.last.clone())).collect(),
+                work.tracks.as_ref().map(|tracks| {
+                    tracks.runs.iter().map(|run| (run.first.clone(), run.last.clone())).collect()
+                }),
+                work.composers.is_some(),
             )
         })
         .collect();
     assert_eq!(
         rows,
         vec![
-            ("Symphony".to_string(), 0, vec![]),
-            ("First Movement".to_string(), 1, vec![("1".to_string(), "1".to_string())]),
-            ("Second Movement".to_string(), 1, vec![("2".to_string(), "3".to_string())]),
+            ("Symphony".to_string(), 0, None, true),
+            ("First Movement".to_string(), 1, Some(vec![run("1", "1")]), false),
+            ("Second Movement".to_string(), 1, Some(vec![run("2", "3")]), false),
         ]
     );
-    assert_eq!(details.works[0].composers[0].name, "Com Poser");
 }
 
-/// A track's credits are its work with the work's composers, then the
-/// Musicians and Production credits that cover it: the release's, its own
-/// and its work's, with no Other section and no tracks.
+/// A track's credits are its works, then the Musicians and Production credits
+/// that cover it: the release's, its own and its works'. Only a section with
+/// rows is there, no Other credit is, and one work is headed *Work*.
 #[tokio::test]
 async fn a_tracks_credits_list_its_works_then_the_credits_that_cover_it() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let source = Catalog::MusicBrainz;
     fixture()
         .release_role(
-            "00000000-0000-4000-8000-000000000041",
-            RELEASE,
-            "00000000-0000-4000-8000-000000000002",
+            &id(41),
+            &release(),
+            &id(PRO),
             (source, CreditedAs::of(CreditRoleKind::Producer)),
         )
-        .release_role(
-            "00000000-0000-4000-8000-000000000042",
-            RELEASE,
-            "00000000-0000-4000-8000-000000000004",
-            (source, stated("Liner notes")),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000043",
-            TRACKS[1],
-            "00000000-0000-4000-8000-000000000006",
-            (source, performer()),
-        )
-        .track_role(
-            "00000000-0000-4000-8000-000000000044",
-            TRACKS[2],
-            "00000000-0000-4000-8000-000000000001",
-            (source, performer()),
-        )
-        .work("00000000-0000-4000-8000-000000000031", "Work Title")
-        .composer("00000000-0000-4000-8000-000000000031", "00000000-0000-4000-8000-000000000005")
-        .work_credit(
-            "00000000-0000-4000-8000-000000000031",
-            "00000000-0000-4000-8000-000000000003",
-            CreditedAs::of(CreditRoleKind::Arranger),
-        )
-        .performs(TRACKS[1], "00000000-0000-4000-8000-000000000031")
+        .release_role(&id(42), &release(), &id(LIN), (source, stated("Liner notes")))
+        .track_role(&id(43), &track(2), &id(SAM), (source, performer()))
+        .track_role(&id(44), &track(3), &id(PIA), (source, performer()))
+        .work(&id(31), "Work Title")
+        .composer(&id(31), &id(COM))
+        .work_credit(&id(31), &id(ART), CreditedAs::of(CreditRoleKind::Arranger))
+        .performs(&track(2), &id(31))
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
     let views = crate::LibraryViews::new(db.clone());
-    let mut live = views.subscribe_track_credits(Some(TRACKS[1].to_string()));
+    let mut live = views.subscribe_track_credits(Some(track(2)));
     let projection = next(&mut live).await;
     let credits = crate::release_details::resolve_track_credits_projection(projection)
         .expect("the track's credits");
 
     assert_eq!(credits.title, "Two");
-    assert_eq!(credits.works.len(), 1);
-    assert_eq!(credits.works[0].title, "Work Title");
-    assert_eq!(credits.works[0].composers[0].name, "Com Poser");
-    let people = |rows: &[crate::album_detail::DetailsCredit]| -> Vec<String> {
-        rows.iter().flat_map(|row| row.people.iter().map(|p| p.name.clone())).collect()
+    assert_eq!(
+        credit_section_names(&credits.sections),
+        vec![
+            ("works", vec!["Work Title".to_string()]),
+            ("musicians", vec!["Sam Ple".to_string()]),
+            ("production", vec!["Pro Ducer".to_string(), "Art Ranger".to_string()]),
+        ]
+    );
+    let CreditsSection::Works { heading, works } = &credits.sections[0] else {
+        panic!("the first section is Works");
     };
-    assert_eq!(people(&credits.musicians), vec!["Sam Ple"]);
-    assert_eq!(people(&credits.production), vec!["Pro Ducer", "Art Ranger"]);
-    assert!(credits.musicians.iter().chain(&credits.production).all(|row| row.tracks.is_empty()));
+    assert_eq!(*heading, WorksHeading::Work);
+    assert_eq!(works[0].composers.as_ref().unwrap().people[0].name, "Com Poser");
+    assert!(works[0].tracks.is_none());
+}
+
+/// A track that performs two works heads them *Works*; a track with no work
+/// and no credit has no section.
+#[tokio::test]
+async fn a_tracks_works_are_headed_by_their_count() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    fixture()
+        .work(&id(31), "First Work")
+        .work(&id(32), "Second Work")
+        .performs(&track(1), &id(31))
+        .performs(&track(1), &id(32))
+        .write(&bae_records::test_fixtures::test_records(&db))
+        .await;
+
+    let views = crate::LibraryViews::new(db.clone());
+    let one = crate::release_details::resolve_track_credits_projection(
+        next(&mut views.subscribe_track_credits(Some(track(1)))).await,
+    )
+    .unwrap();
+    let CreditsSection::Works { heading, works } = &one.sections[0] else {
+        panic!("the first section is Works");
+    };
+    assert_eq!((*heading, works.len()), (WorksHeading::Works, 2));
+    let none = crate::release_details::resolve_track_credits_projection(
+        next(&mut views.subscribe_track_credits(Some(track(2)))).await,
+    )
+    .unwrap();
+    assert!(none.sections.is_empty());
+}
+
+/// The header, the year and the facts come from the Details read: the album's
+/// title, artist line and year; the year shown is the release's own, else the
+/// album's; and each fact is there only when the release states it.
+#[tokio::test]
+async fn the_header_and_the_facts_that_have_values_come_from_the_read() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    fixture()
+        .edit(|rows| {
+            let pressing = &mut rows.releases[0].pressing;
+            pressing.typed.year = Some(2001);
+            pressing.typed.labels = vec![
+                ReleaseLabel::of(Some("Label One"), Some("CAT-1")),
+                ReleaseLabel::of(Some("Label Two"), Some("CAT-1")),
+            ];
+            pressing.facts.area = Some(ReleaseArea::Country(
+                bae_types::pressing::Country::from_code("US").expect("a country code"),
+            ));
+            pressing.facts.media = vec![MediaCount { medium: Medium::Cd, count: 1 }];
+            pressing.facts.status = Some(ReleaseStatus::Official);
+        })
+        .write(&bae_records::test_fixtures::test_records(&db))
+        .await;
+
+    let details = details_of(&db).await;
+    assert_eq!(details.title, "Album Title");
+    assert_eq!(details.year, Some(1992));
+    let names: Vec<&str> =
+        details.artist_line.names().iter().map(|credited| credited.name.as_str()).collect();
+    assert_eq!(names, vec!["Pia Player"]);
+    let [ReleaseSection::Release { facts }] = details.release_sections.as_slice() else {
+        panic!("only Release has rows: {:?}", details.release_sections);
+    };
+    let kinds: Vec<&str> = facts
+        .iter()
+        .map(|fact| match fact {
+            ReleaseFact::Label { .. } => "label",
+            ReleaseFact::CatalogNumber { .. } => "catalog number",
+            ReleaseFact::Country { .. } => "country",
+            ReleaseFact::Released { .. } => "released",
+            ReleaseFact::Medium { .. } => "medium",
+            ReleaseFact::Length { .. } => "length",
+            ReleaseFact::Audio { .. } => "audio",
+        })
+        .collect();
+    assert_eq!(kinds, vec!["label", "catalog number", "country", "released", "medium", "length"]);
+    assert_eq!(
+        facts[0],
+        ReleaseFact::Label { names: vec!["Label One".to_string(), "Label Two".to_string()] }
+    );
+    assert_eq!(facts[1], ReleaseFact::CatalogNumber { numbers: vec!["CAT-1".to_string()] });
+    assert_eq!(facts[3], ReleaseFact::Released { year: 2001 });
+}
+
+/// A release that states nothing shows the album's year, and no Release,
+/// Catalogs or Files section beyond what it has.
+#[tokio::test]
+async fn a_release_that_states_no_year_shows_the_albums() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    fixture().write(&bae_records::test_fixtures::test_records(&db)).await;
+
+    let details = details_of(&db).await;
+    let [ReleaseSection::Release { facts }] = details.release_sections.as_slice() else {
+        panic!("only Release has rows: {:?}", details.release_sections);
+    };
+    assert!(facts.contains(&ReleaseFact::Released { year: 1992 }));
+    assert!(!facts.iter().any(|fact| matches!(
+        fact,
+        ReleaseFact::Label { .. }
+            | ReleaseFact::CatalogNumber { .. }
+            | ReleaseFact::Country { .. }
+            | ReleaseFact::Medium { .. }
+            | ReleaseFact::Audio { .. }
+    )));
+    assert!(details.credit_sections.is_empty());
 }
 
 /// A release or a track the library does not hold has no Details or Credits.
