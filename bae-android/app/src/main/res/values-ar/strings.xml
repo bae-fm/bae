@@ -164,6 +164,11 @@
     <string name="settings_resume_automatically">الاستئناف تلقائيًا</string>
     <string name="settings_resume_never">أبدًا</string>
     <string name="settings_resume_after">بعد %1$s</string>
+    <string name="settings_loudness">مستوى الصوت</string>
+    <string name="settings_loudness_off">إيقاف</string>
+    <string name="settings_loudness_track">لكل مقطع</string>
+    <string name="settings_loudness_album">لكل ألبوم</string>
+    <string name="settings_loudness_help">«لكل ألبوم» يُبقي الأغاني الهادئة والعالية في الألبوم كما ضبطها الفنان ويوازن بين ألبوم وآخر. «لكل مقطع» يوازن كل مقطع؛ استخدمه مع التشغيل العشوائي وقوائم التشغيل.</string>
     <string name="settings_restore_on_launch">الاستعادة عند التشغيل</string>
     <string name="settings_restore_on_launch_help">يستعيد المقطع والموضع وقائمة الانتظار ومستوى الصوت من الجلسة الأخيرة عند فتح التطبيق.</string>
     <string name="settings_playback">التشغيل</string>

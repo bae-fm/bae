@@ -152,6 +152,11 @@
     <string name="settings_resume_automatically">Automatisch fortsetzen</string>
     <string name="settings_resume_never">Nie</string>
     <string name="settings_resume_after">Nach %1$s</string>
+    <string name="settings_loudness">Lautheit</string>
+    <string name="settings_loudness_off">Aus</string>
+    <string name="settings_loudness_track">Pro Titel</string>
+    <string name="settings_loudness_album">Pro Album</string>
+    <string name="settings_loudness_help">Pro Album belässt die leisen und lauten Titel eines Albums so, wie die Künstler sie gesetzt haben, und gleicht ein Album an das andere an. Pro Titel gleicht jeden Titel an; nutze es für Zufallswiedergabe und Playlists.</string>
     <string name="settings_restore_on_launch">Beim Start wiederherstellen</string>
     <string name="settings_restore_on_launch_help">Stellt beim Öffnen der App den Titel, die Position, die Warteschlange und die Lautstärke der letzten Sitzung wieder her.</string>
     <string name="settings_playback">Wiedergabe</string>

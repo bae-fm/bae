@@ -156,6 +156,11 @@
     <string name="settings_resume_automatically">Αυτόματη συνέχιση</string>
     <string name="settings_resume_never">Ποτέ</string>
     <string name="settings_resume_after">Μετά από %1$s</string>
+    <string name="settings_loudness">Ένταση ήχου</string>
+    <string name="settings_loudness_off">Ανενεργή</string>
+    <string name="settings_loudness_track">Ανά κομμάτι</string>
+    <string name="settings_loudness_album">Ανά άλμπουμ</string>
+    <string name="settings_loudness_help">Το «Ανά άλμπουμ» διατηρεί τα χαμηλά και δυνατά τραγούδια ενός άλμπουμ όπως τα όρισε ο καλλιτέχνης και εξισορροπεί ένα άλμπουμ με ένα άλλο. Το «Ανά κομμάτι» εξισορροπεί κάθε κομμάτι· χρησιμοποιήστε το για τυχαία σειρά και λίστες αναπαραγωγής.</string>
     <string name="settings_restore_on_launch">Επαναφορά κατά την εκκίνηση</string>
     <string name="settings_restore_on_launch_help">Επαναφέρει το κομμάτι, τη θέση, την ουρά και την ένταση της τελευταίας συνεδρίας όταν ανοίγει η εφαρμογή.</string>
     <string name="settings_playback">Αναπαραγωγή</string>

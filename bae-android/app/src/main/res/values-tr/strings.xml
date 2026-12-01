@@ -152,6 +152,11 @@
     <string name="settings_resume_automatically">Otomatik olarak sürdür</string>
     <string name="settings_resume_never">Hiçbir zaman</string>
     <string name="settings_resume_after">%1$s sonra</string>
+    <string name="settings_loudness">Ses düzeyi</string>
+    <string name="settings_loudness_off">Kapalı</string>
+    <string name="settings_loudness_track">Parça başına</string>
+    <string name="settings_loudness_album">Albüm başına</string>
+    <string name="settings_loudness_help">Albüm başına, bir albümün sessiz ve yüksek şarkılarını sanatçının ayarladığı gibi korur ve bir albümü diğerine göre dengeler. Parça başına her parçayı dengeler; karışık çalma ve çalma listeleri için kullanın.</string>
     <string name="settings_restore_on_launch">Açılışta geri yükle</string>
     <string name="settings_restore_on_launch_help">Uygulama açıldığında son oturumun parçasını, konumunu, kuyruğunu ve ses düzeyini geri yükler.</string>
     <string name="settings_playback">Oynatma</string>

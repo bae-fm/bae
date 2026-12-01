@@ -155,6 +155,11 @@
     <string name="settings_resume_automatically">Riprendi automaticamente</string>
     <string name="settings_resume_never">Mai</string>
     <string name="settings_resume_after">Dopo %1$s</string>
+    <string name="settings_loudness">Volume</string>
+    <string name="settings_loudness_off">No</string>
+    <string name="settings_loudness_track">In base alla traccia</string>
+    <string name="settings_loudness_album">In base all’album</string>
+    <string name="settings_loudness_help">In base all’album mantiene i brani piano e forte di un album come li ha impostati l’artista e uniforma un album rispetto a un altro. In base alla traccia uniforma ogni traccia; usalo per la riproduzione casuale e le playlist.</string>
     <string name="settings_restore_on_launch">Ripristina all’avvio</string>
     <string name="settings_restore_on_launch_help">Ripristina traccia, posizione, coda e volume dell’ultima sessione all’apertura dell’app.</string>
     <string name="settings_playback">Riproduzione</string>

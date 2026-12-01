@@ -155,6 +155,11 @@
     <string name="settings_resume_automatically">המשך אוטומטית</string>
     <string name="settings_resume_never">אף פעם</string>
     <string name="settings_resume_after">אחרי %1$s</string>
+    <string name="settings_loudness">עוצמת שמע</string>
+    <string name="settings_loudness_off">כבוי</string>
+    <string name="settings_loudness_track">לפי רצועה</string>
+    <string name="settings_loudness_album">לפי אלבום</string>
+    <string name="settings_loudness_help">״לפי אלבום״ שומר על השירים השקטים והחזקים באלבום כפי שהאמן קבע אותם ומאזן בין אלבום אחד לאחר. ״לפי רצועה״ מאזן כל רצועה; מתאים לערבוב ולרשימות השמעה.</string>
     <string name="settings_restore_on_launch">שחזר בהפעלה</string>
     <string name="settings_restore_on_launch_help">משחזר את הרצועה, המיקום, התור ועוצמת השמע מההפעלה הקודמת עם פתיחת האפליקציה.</string>
     <string name="settings_playback">הפעלה</string>

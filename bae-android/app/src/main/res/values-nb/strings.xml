@@ -156,6 +156,11 @@
     <string name="settings_resume_automatically">Fortsett automatisk</string>
     <string name="settings_resume_never">Aldri</string>
     <string name="settings_resume_after">Etter %1$s</string>
+    <string name="settings_loudness">Lydstyrke</string>
+    <string name="settings_loudness_off">Av</string>
+    <string name="settings_loudness_track">Sporvis</string>
+    <string name="settings_loudness_album">Albumvis</string>
+    <string name="settings_loudness_help">Albumvis beholder de stille og høye sangene på et album slik artisten satte dem, og jevner ut ett album mot et annet. Sporvis jevner ut hvert spor; bruk det til tilfeldig avspilling og spillelister.</string>
     <string name="settings_restore_on_launch">Gjenopprett ved oppstart</string>
     <string name="settings_restore_on_launch_help">Gjenoppretter sporet, posisjonen, køen og volumet fra forrige økt når appen åpnes.</string>
     <string name="settings_playback">Avspilling</string>

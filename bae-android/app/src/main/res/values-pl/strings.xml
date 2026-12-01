@@ -158,6 +158,11 @@
     <string name="settings_resume_automatically">Wznawiaj automatycznie</string>
     <string name="settings_resume_never">Nigdy</string>
     <string name="settings_resume_after">Za %1$s</string>
+    <string name="settings_loudness">Głośność</string>
+    <string name="settings_loudness_off">Wyłączone</string>
+    <string name="settings_loudness_track">Według utworu</string>
+    <string name="settings_loudness_album">Według albumu</string>
+    <string name="settings_loudness_help">Według albumu zachowuje ciche i głośne utwory albumu tak, jak ustawił je artysta, i wyrównuje jeden album względem drugiego. Według utworu wyrównuje każdy utwór; użyj go przy odtwarzaniu losowym i na playlistach.</string>
     <string name="settings_restore_on_launch">Przywracaj przy uruchomieniu</string>
     <string name="settings_restore_on_launch_help">Przywraca utwór, pozycję, kolejkę i głośność z ostatniej sesji przy otwarciu aplikacji.</string>
     <string name="settings_playback">Odtwarzanie</string>

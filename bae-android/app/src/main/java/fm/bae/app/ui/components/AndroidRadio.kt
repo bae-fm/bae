@@ -1,11 +1,9 @@
 package fm.bae.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
@@ -21,8 +19,7 @@ import fm.bae.app.ui.appearance.ThemeText
 
 /**
  * One choice of several in a dialog: Material's radio button with its [label],
- * the whole row selectable. Exactly one of a group's rows is [checked]. A radio in an [AndroidCard] passes
- * [contentPadding] to inset its ring and label inside the tile while the whole tile stays selectable.
+ * the whole row selectable. Exactly one of a dialog's rows is [checked].
  */
 @Composable
 internal fun AndroidRadio(
@@ -30,15 +27,13 @@ internal fun AndroidRadio(
     checked: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(),
 ) {
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = MIN_HEIGHT)
-                .selectable(selected = checked, role = Role.RadioButton, onClick = onClick)
-                .padding(contentPadding),
+                .selectable(selected = checked, role = Role.RadioButton, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
         verticalAlignment = Alignment.CenterVertically,
     ) {

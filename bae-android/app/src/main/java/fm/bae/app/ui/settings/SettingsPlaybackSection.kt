@@ -7,7 +7,6 @@ import android.icu.util.MeasureUnit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -203,7 +202,6 @@ internal fun LoudnessChoices(
                 label = stringResource(choice.label),
                 checked = choice == selected,
                 onClick = { onSelect(choice) },
-                contentPadding = PaddingValues(horizontal = ThemeSpace.edge),
             )
         }
     }
