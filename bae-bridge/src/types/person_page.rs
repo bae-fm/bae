@@ -38,9 +38,9 @@ pub struct BridgePersonRoleKey {
     pub role_words: Option<String>,
 }
 
-/// Which section of a person's page.
+/// Which section of a person's page a screen opens the rows of.
 #[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgePersonSectionKind {
+pub enum BridgePersonSectionRequest {
     /// The albums the person made.
     Albums,
     /// The works the person wrote, each with its parts beneath.
@@ -49,7 +49,7 @@ pub enum BridgePersonSectionKind {
     Role { role: BridgePersonRoleKey },
 }
 
-impl BridgePersonSectionKind {
+impl BridgePersonSectionRequest {
     pub(crate) fn from_core(kind: bae_views::person_page::PersonSectionKind) -> Self {
         match kind {
             bae_views::person_page::PersonSectionKind::Albums => Self::Albums,
@@ -82,13 +82,23 @@ impl BridgePersonSectionKind {
     }
 }
 
+/// What a section's heading says.
+#[derive(Debug, Clone, uniffi::Enum)]
+pub enum BridgePersonSectionKind {
+    Albums,
+    Works,
+    /// The albums the person holds a role on, headed by the role.
+    Role {
+        heading: crate::types::BridgeCreditRole,
+    },
+}
+
 /// A section a page has, with how many tiles or rows it lists.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonSection {
     pub kind: BridgePersonSectionKind,
-    /// A role section's heading: the role as the apps word it. None for the
-    /// sections that are no role.
-    pub heading: Option<crate::types::BridgeCreditRole>,
+    /// What the screen hands back to read the section's rows.
+    pub request: BridgePersonSectionRequest,
     pub count: u64,
 }
 
@@ -104,16 +114,23 @@ impl BridgePersonSections {
             sections: sections
                 .into_iter()
                 .map(|section| BridgePersonSection {
-                    heading: match &section.kind {
-                        bae_views::person_page::PersonSectionKind::Role(role) => {
-                            Some(crate::types::BridgeCreditRole::from_core(CreditedAs {
-                                role: role.clone(),
-                                qualifiers: Vec::new(),
-                            }))
+                    kind: match &section.kind {
+                        bae_views::person_page::PersonSectionKind::Albums => {
+                            BridgePersonSectionKind::Albums
                         }
-                        _ => None,
+                        bae_views::person_page::PersonSectionKind::Works => {
+                            BridgePersonSectionKind::Works
+                        }
+                        bae_views::person_page::PersonSectionKind::Role(role) => {
+                            BridgePersonSectionKind::Role {
+                                heading: crate::types::BridgeCreditRole::from_core(CreditedAs {
+                                    role: role.clone(),
+                                    qualifiers: Vec::new(),
+                                }),
+                            }
+                        }
                     },
-                    kind: BridgePersonSectionKind::from_core(section.kind),
+                    request: BridgePersonSectionRequest::from_core(section.kind),
                     count: section.count,
                 })
                 .collect(),
