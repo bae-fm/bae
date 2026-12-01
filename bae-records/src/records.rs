@@ -67,6 +67,7 @@ pub mod credit_fragments;
 pub mod editor_files;
 #[cfg(desktop)]
 pub mod editor_tracks;
+pub mod person_role_fragments;
 #[cfg(desktop)]
 pub use editor_tracks::draft_release_edit_row_of;
 #[cfg(all(desktop, any(test, feature = "test-utils")))]

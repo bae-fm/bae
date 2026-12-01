@@ -5,7 +5,10 @@
 
 use super::*;
 use bae_records::records::track_display::DisplayedTrack;
-pub(crate) use card::{artist_albums_of, AlbumAppearanceRow, ArtistAlbumsParams, ArtistAlbumsRow};
+pub(crate) use card::{
+    artist_albums_of, AlbumAppearanceRow, AlbumCardRow, ArtistAlbumsParams, ArtistAlbumsRow,
+    PersonAlbumsParams, PersonRoleAlbumsParams,
+};
 #[cfg(test)]
 pub(crate) use listing::albums_before_on;
 #[cfg(any(test, feature = "test-utils"))]
@@ -16,7 +19,7 @@ pub(crate) use listing::{
 };
 pub(crate) use order::AlbumOrder;
 
-mod card;
+pub(crate) mod card;
 mod key_reads;
 mod listing;
 mod numbered_reads;

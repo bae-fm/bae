@@ -39,6 +39,52 @@ coven::read!(
 "#
 );
 
+// The cards of the albums the credits of the artist `artist` shows as list,
+// at the places from `offset`, at most `limit`, by year with an unknown year
+// last, then title and id.
+coven::read!(
+    writer PersonAlbums(artist: String, offset: i64, limit: i64),
+    r#"
+    SELECT card.*
+    FROM album_artist_link AS link
+    CROSS JOIN @crate::album::card::AlbumCardRow AS card ON card.summary_album_id = link.album_id
+    WHERE link.artist_id = (
+        SELECT shown.shown_artist_id
+        FROM @bae_records::records::browse_fragments::ShownArtist AS shown
+        WHERE shown.artist_id = :artist)
+    ORDER BY link.sort_year, link.title_sort_key, link.album_id
+    LIMIT :limit OFFSET :offset
+"#
+);
+
+// The cards of the albums the artist `artist` shows as holds the role `role`
+// with `role_words` on, at the places from `offset`, at most `limit`, in the
+// order of [`PersonAlbums`].
+coven::read!(
+    writer PersonRoleAlbums(
+        artist: String,
+        role: String,
+        role_words: Option<String>,
+        offset: i64,
+        limit: i64
+    ),
+    r#"
+    SELECT card.*
+    FROM (SELECT DISTINCT held.held_album
+          FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
+          WHERE held.holder_id = (
+                    SELECT shown.shown_artist_id
+                    FROM @bae_records::records::browse_fragments::ShownArtist AS shown
+                    WHERE shown.artist_id = :artist)
+            AND held.held_role = :role
+            AND held.held_role_words IS :role_words) AS held
+    JOIN album_listing AS listing ON listing.album_id = held.held_album
+    CROSS JOIN @crate::album::card::AlbumCardRow AS card ON card.summary_album_id = listing.album_id
+    ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
+    LIMIT :limit OFFSET :offset
+"#
+);
+
 // The card of the album `album`, as the album grid lists it; no row for an
 // album the grid doesn't list.
 coven::read!(
@@ -85,7 +131,7 @@ pub(crate) struct AlbumAppearanceRow {
 impl AlbumAppearanceRow {
     /// The card `card`, in a group where the album's other credits print
     /// `credited_with`.
-    pub(super) fn of(
+    pub(crate) fn of(
         card: AlbumCardRow,
         credited_with: Option<CreditLine>,
     ) -> Result<Self, DbError> {

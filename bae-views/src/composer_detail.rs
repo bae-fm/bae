@@ -158,7 +158,7 @@ pub fn resolve_composer_detail_window(
 }
 
 /// A composer's page's rows as the page shows them.
-fn composer_detail_rows(rows: Vec<DbComposerDetailRow>) -> crate::ListRows {
+pub(crate) fn composer_detail_rows(rows: Vec<DbComposerDetailRow>) -> crate::ListRows {
     crate::ListRows::ComposerPage(rows.into_iter().map(composer_detail_row_of).collect())
 }
 
@@ -502,7 +502,7 @@ fn composer_page_key_at_on(
 
 /// A row of a composer's page, read by its part of the page: the works (0),
 /// the release credits (1) or the track credits (2).
-fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailRow, DbError> {
+pub(crate) fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailRow, DbError> {
     let ComposerPageEntry {
         row_entry,
         part,
