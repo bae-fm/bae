@@ -16,8 +16,8 @@ mod device_stop;
 mod device_storage;
 mod editing;
 mod events_and_transfers;
-#[cfg(desktop)]
 mod gallery_shown;
+#[cfg(desktop)]
 mod import;
 mod library_playback;
 mod library_standing;
