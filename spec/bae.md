@@ -885,7 +885,7 @@ sections follow one another in this order. On macOS they are two columns, with
   value lists the codec, sample rate, bit depth and channels, as in
   `FLAC · 44.1 kHz · 16-bit · Stereo`.
 - *Catalogs*: one link for each catalog that describes the release, such as
-  *Open on Discogs* and *Open on MusicBrainz*. A link opens the catalog's page.
+  *Open on MusicBrainz* and *Open on Discogs*, in the order surfaces list catalogs (MusicBrainz, Discogs, then the rest by name). A link opens the catalog's page.
 - *Files*: each file no track plays from, with its kind and size. A file opens
   in the document viewer on macOS; Android and iOS have no document viewer, so
   a file there opens nothing.

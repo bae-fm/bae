@@ -16,14 +16,14 @@
   var production = 'Ines Varga|Producer; Pell Marsh|Engineer; Pell Marsh|Mixer|Tracks 1 to 6; Ada Lindqvist|Arranger|Tracks 2 and 5; Leo Brandt|Mastering';
   var other = 'Ines Hart|Liner notes; Mara Quill|Photography; Ada Morrow|Design';
   var album = { title: 'Low Tide Hours', artist: 'Mara Quill' };
-  var all = Object.assign({ release: release, catalogs: 'Discogs,MusicBrainz', files: files, musicians: musicians, works: works, production: production, other: other }, album);
+  var all = Object.assign({ release: release, catalogs: 'MusicBrainz,Discogs', files: files, musicians: musicians, works: works, production: production, other: other }, album);
   var track = { trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' };
   function page(props, height) { return h(B.AndroidDetailScreen, Object.assign({ height: height || 1700, back: 'Low Tide Hours' }, track), h(B.AndroidReleaseDetails, props)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Resting', page(all, 2300)),
     W('A link under the pointer', page(Object.assign({}, all, { hover: 'Open on Discogs' }), 2300)),
     W('Sections left out', page({ title: 'Low Tide Hours', artist: 'Mara Quill', release: 'Released|1992; Medium|CD; Length|52 min; Audio|FLAC · 44.1 kHz · 16-bit · Stereo', musicians: 'Juno Vale|Piano', production: 'Ines Varga|Producer' }, 700)),
-    W('No credits', page({ title: 'Low Tide Hours', artist: 'Mara Quill', release: release, catalogs: 'Discogs,MusicBrainz', files: files }, 900))));
+    W('No credits', page({ title: 'Low Tide Hours', artist: 'Mara Quill', release: release, catalogs: 'MusicBrainz,Discogs', files: files }, 900))));
 </script>
 </body>
 </html>
