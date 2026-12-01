@@ -6063,8 +6063,13 @@ and serves audio from this machine. While on, devices are searched for only
 while the Play on picker or the Playback settings are open, and on the phones the settings
 count as open only while the app is on screen. The two share one search: the
 second to open joins it and keeps what it found, and it ends when the last of
-them closes or Play on other devices is turned off. Desktops, Android and iOS browse the network
-themselves. On macOS and iOS the first search makes the system ask the person to let bae
+them closes or Play on other devices is turned off. Desktops and Android browse the network
+themselves. The iPhone finds Chromecast and AirPlay receivers through the
+system's Bonjour service, which needs no special permission from Apple, and
+finds no UPnP receivers; once Apple grants bae the multicast networking
+entitlement, one build setting switches the iPhone to browsing the network
+itself, which finds UPnP receivers too. The receivers found, and
+what the picker and the settings show of them, are the same either way. On macOS and iOS the first search makes the system ask the person to let bae
 use the local network, under the line "bae searches your local network for
 receivers, such as speakers and TVs, to play your music on.", in the device's
 language. While the person refuses, the search finds no receivers. While Play on other devices is off, Android's and iOS's
