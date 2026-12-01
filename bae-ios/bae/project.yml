@@ -41,9 +41,13 @@ targets:
           # recorded it, plus the lockfile and the crates' manifests, which
           # decide what it reads.
           DEP_INFO="target-ios/aarch64-apple-ios/debug/libbae_bridge.d"
+          # The bridge a different BAE_IOS_MULTICAST built finds receivers
+          # another way, and build-ios.sh wrote the setting it built with into
+          # Features.xcconfig.
           NEEDS_BUILD=0
           if [ ! -f "$MARKER" ] || [ ! -f "$BINDINGS_SOURCE" ] || [ ! -f "$DEP_INFO" ] ||
-            ! python3 bae-bridge/xcframework.py has ios BaeKit/Frameworks/BaeBridgeFFI.xcframework; then
+            ! python3 bae-bridge/xcframework.py has ios BaeKit/Frameworks/BaeBridgeFFI.xcframework ||
+            ! grep -qx "BAE_BRIDGE_MULTICAST = ${BAE_IOS_MULTICAST:-NO}" bae-ios/bae/Features.xcconfig; then
             NEEDS_BUILD=1
           else
             # A dep-info line is "<output>: <input> <input> ...", with a space

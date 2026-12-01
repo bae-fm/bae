@@ -20,6 +20,8 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     echo "  compilation conditions are derived from the same set so the generated"
     echo "  bindings and the app's #if guards never disagree. For a baeium"
     echo "  (S3-only) build: BAE_BRIDGE_FEATURES=cast $0"
+    echo "  BAE_IOS_MULTICAST=YES (default NO) adds the 'multicast' feature and signs"
+    echo "  with the multicast entitlement; NO finds receivers through Bonjour."
     echo "  A debug build adds 'test-keyring', the in-memory keychain UI tests"
     echo "  start the app with."
     exit 0
@@ -43,6 +45,23 @@ if [[ "$CARGO_PROFILE" == "debug" ]]; then
         *) BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}test-keyring" ;;
     esac
 fi
+# BAE_IOS_MULTICAST (bae-ios/bae/Config.xcconfig) YES finds receivers with bae's
+# own multicast discovery and UPnP, and signs with the multicast entitlement;
+# NO uses the system's Bonjour service.
+BAE_IOS_MULTICAST="${BAE_IOS_MULTICAST:-NO}"
+case "$BAE_IOS_MULTICAST" in
+    YES)
+        case ",$BAE_BRIDGE_FEATURES," in
+            *,multicast,*) ;;
+            *) BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:+$BAE_BRIDGE_FEATURES,}multicast" ;;
+        esac
+        ;;
+    NO) ;;
+    *)
+        echo "BAE_IOS_MULTICAST is '$BAE_IOS_MULTICAST', which is neither YES nor NO" >&2
+        exit 1
+        ;;
+esac
 export BAE_BRIDGE_FEATURES
 
 # The Swift compilation conditions the app reads: the edition, which the
@@ -57,12 +76,18 @@ esac
 SWIFT_CONDITIONS="$(echo "$SWIFT_CONDITIONS" | xargs)"
 
 # Without cloudkit the app signs with the baeium entitlements, which drop the
-# iCloud keys so a free provisioning profile can sign it.
-ENTITLEMENTS_OVERRIDE=""
+# iCloud keys so a free provisioning profile can sign it. With multicast it signs
+# with the file that adds the multicast entitlement.
+ENTITLEMENTS_FILE=""
 case ",$BAE_BRIDGE_FEATURES," in
-    *,cloudkit,*) ;;
-    *) ENTITLEMENTS_OVERRIDE="CODE_SIGN_ENTITLEMENTS = bae/bae-baeium.entitlements" ;;
+    *,cloudkit,*) [ "$BAE_IOS_MULTICAST" = YES ] && ENTITLEMENTS_FILE="bae-multicast.entitlements" ;;
+    *)
+        ENTITLEMENTS_FILE="bae-baeium.entitlements"
+        [ "$BAE_IOS_MULTICAST" = YES ] && ENTITLEMENTS_FILE="bae-baeium-multicast.entitlements"
+        ;;
 esac
+ENTITLEMENTS_OVERRIDE=""
+[ -n "$ENTITLEMENTS_FILE" ] && ENTITLEMENTS_OVERRIDE="CODE_SIGN_ENTITLEMENTS = bae/$ENTITLEMENTS_FILE"
 
 if command -v sccache &> /dev/null; then
     export RUSTC_WRAPPER=sccache
@@ -112,6 +137,9 @@ echo "Writing Swift compilation conditions: ${SWIFT_CONDITIONS:-(none)}"
     echo "// Do not edit: it is overwritten on every bridge build and tracks the"
     echo "// cargo feature set the bridge was compiled with."
     echo "SWIFT_ACTIVE_COMPILATION_CONDITIONS = \$(inherited) $SWIFT_CONDITIONS"
+    # The project's build step reads this line to rebuild the bridge when
+    # BAE_IOS_MULTICAST changes.
+    echo "BAE_BRIDGE_MULTICAST = $BAE_IOS_MULTICAST"
     [ -n "$ENTITLEMENTS_OVERRIDE" ] && echo "$ENTITLEMENTS_OVERRIDE"
 } > "$FEATURES_XCCONFIG"
 

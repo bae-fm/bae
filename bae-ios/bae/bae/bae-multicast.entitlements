@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- bae.entitlements plus the multicast networking entitlement, which the
+         build signs with when BAE_IOS_MULTICAST is YES (Config.xcconfig).
+         Apple grants the entitlement by request, so signing with it fails until
+         the request is granted. -->
+    <key>com.apple.developer.networking.multicast</key>
+    <true/>
+    <key>keychain-access-groups</key>
+    <array>
+        <string>$(AppIdentifierPrefix)fm.bae.desktop</string>
+    </array>
+    <key>com.apple.developer.icloud-container-identifiers</key>
+    <array>
+        <string>iCloud.fm.bae.desktop</string>
+    </array>
+    <key>com.apple.developer.icloud-services</key>
+    <array>
+        <string>CloudKit</string>
+    </array>
+    <key>com.apple.developer.ubiquity-container-identifiers</key>
+    <array>
+        <string>iCloud.fm.bae.desktop</string>
+    </array>
+</dict>
+</plist>
