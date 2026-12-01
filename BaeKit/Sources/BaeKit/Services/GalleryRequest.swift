@@ -16,13 +16,18 @@ extension KeyedDetailQuery
 where Id == GalleryRequest<String>, Value == BridgeReleaseGallery {
     /// Reads a library release's gallery, grouped by source, through one live
     /// query whose release and focus change in place.
-    public init(_ subscription: ReleaseGallerySubscription) {
+    /// `downloadsCatalogs` is whether this device downloads catalog pictures,
+    /// which core shows only where they download.
+    public init(
+        _ subscription: ReleaseGallerySubscription,
+        downloadsCatalogs: Bool
+    ) {
         self.init(
             setId: {
                 try subscription.setRelease(
                     releaseId: $0.subject,
                     focus: $0.focus,
-                    downloadsCatalogs: true
+                    downloadsCatalogs: downloadsCatalogs
                 )
             },
             values: PulledValues(subscription) { snapshot in
