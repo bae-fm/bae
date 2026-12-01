@@ -24,6 +24,7 @@ import fm.bae.app.ui.library.PersonSectionShown
 import fm.bae.app.ui.library.openLinkParts
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumAppearance
+import uniffi.bae_bridge.BridgeComposerDetailItem
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgePersonBio
@@ -229,11 +230,14 @@ private fun works(
 ): List<PersonRow?> =
     titles.mapIndexed { index, (title, part) ->
         PersonRow.Work(
-            work =
-                PreviewData
-                    .workSummary(workId = "$title-$index", title = title)
-                    .copy(composerNames = composer, representativeCover = PreviewData.imageRef(cover)),
-            part = part,
+            item =
+                BridgeComposerDetailItem.Work(
+                    work =
+                        PreviewData
+                            .workSummary(workId = "$title-$index", title = title)
+                            .copy(composerNames = composer, representativeCover = PreviewData.imageRef(cover)),
+                    part = part,
+                ),
             rowId = index.toLong(),
         )
     }

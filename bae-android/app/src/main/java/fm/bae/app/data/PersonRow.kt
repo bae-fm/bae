@@ -1,7 +1,7 @@
 package fm.bae.app.data
 
 import uniffi.bae_bridge.BridgeAlbumAppearance
-import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge.BridgeComposerDetailItem
 
 /** One row of a section of a person's page: an album, or a work of the Works section. */
 internal sealed interface PersonRow {
@@ -14,10 +14,9 @@ internal sealed interface PersonRow {
         override val key: String get() = "album-${appearance.album.id}"
     }
 
-    /** A work, listed as a [part] of the work heading its group when the page indents it. */
+    /** A work, which the page indents as a part of the work heading its group when [item] says so. */
     data class Work(
-        val work: BridgeWorkSummary,
-        val part: Boolean,
+        val item: BridgeComposerDetailItem.Work,
         val rowId: Long,
     ) : PersonRow {
         override val key: String get() = "work-$rowId"

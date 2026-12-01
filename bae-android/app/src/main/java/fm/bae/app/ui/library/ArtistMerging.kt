@@ -31,16 +31,14 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidLibraryRow
-import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRadio
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
-import fm.bae.app.ui.components.NoticeLook
+import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.focusOnShow
-import fm.bae.app.ui.components.retryAction
 import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeKeptName
@@ -112,12 +110,7 @@ private fun ColumnScope.MergeCandidates(
 ) {
     val failure = (found.state as? ListPageState.Failed)?.error
     if (failure != null) {
-        AndroidNotice(
-            error = failure.error,
-            modifier = Modifier.padding(horizontal = ThemeSpace.edge),
-            action = failure.error.retryAction(onClick = failure.onRetry),
-            look = NoticeLook.QUIET,
-        )
+        PageErrorNotice(failure)
         return
     }
     val listState = rememberLazyListState()

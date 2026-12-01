@@ -42,10 +42,8 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidLibraryRow
-import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.Artwork
-import fm.bae.app.ui.components.NoticeLook
-import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLinkSite
@@ -102,14 +100,7 @@ internal fun PersonPageContent(
                 }
             }
             section.failure?.let { failure ->
-                item(key = "failure-${section.title}") {
-                    AndroidNotice(
-                        error = failure.error,
-                        modifier = Modifier.padding(horizontal = ThemeSpace.edge),
-                        action = failure.error.retryAction(onClick = failure.onRetry),
-                        look = NoticeLook.QUIET,
-                    )
-                }
+                item(key = "failure-${section.title}") { PageErrorNotice(failure) }
             }
             items(
                 count = section.section.shown.toInt(),
@@ -239,12 +230,12 @@ internal fun PersonRowContent(
 
         is PersonRow.Work -> {
             AndroidLibraryRow(
-                title = row.work.title,
-                subtitle = row.work.composerNames,
-                art = row.work.representativeCover,
-                part = row.part,
+                title = row.item.work.title,
+                subtitle = row.item.work.composerNames,
+                art = row.item.work.representativeCover,
+                part = row.item.part,
                 inset = true,
-                onClick = { onSelectWork(row.work.workId) },
+                onClick = { onSelectWork(row.item.work.workId) },
             )
         }
     }

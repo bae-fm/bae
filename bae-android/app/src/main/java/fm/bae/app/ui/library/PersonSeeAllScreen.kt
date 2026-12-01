@@ -1,7 +1,6 @@
 package fm.bae.app.ui.library
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -13,11 +12,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import fm.bae.app.OpenLibrary
 import fm.bae.app.data.ListPageState
-import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
-import fm.bae.app.ui.components.NoticeLook
-import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.components.PageErrorNotice
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -50,12 +46,7 @@ internal fun PersonSeeAllScreen(
     AndroidScreen(title = seeAll.title, onBack = onBack, backLabel = backLabel, modifier = Modifier.fillMaxSize()) {
         val failure = (rows.state as? ListPageState.Failed)?.error
         if (failure != null) {
-            AndroidNotice(
-                error = failure.error,
-                modifier = Modifier.padding(horizontal = ThemeSpace.edge),
-                action = failure.error.retryAction(onClick = failure.onRetry),
-                look = NoticeLook.QUIET,
-            )
+            PageErrorNotice(failure)
         } else {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 items(
