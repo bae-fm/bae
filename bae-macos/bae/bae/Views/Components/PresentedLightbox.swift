@@ -8,6 +8,7 @@ enum PresentedLightbox {
     case folder(FolderImagesLightbox)
     case release(CoverGalleryState)
 
+    @MainActor
     func close() {
         switch self {
         case .folder(let lightbox): lightbox.close()
