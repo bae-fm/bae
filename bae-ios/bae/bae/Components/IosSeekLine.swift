@@ -69,6 +69,7 @@ final class IosSeekLineView: UIView {
     private static var adjustStep: Double { 0.05 }
 
     private let line = IosBarTrackView(thickness: thickness, track: Theme.hairlineStrong)
+    private let slider = IosSliderElementView(label: String(localized: "Position"))
     private let elapsed = UILabel()
     private let left = UILabel()
     private lazy var following = FrameFollowing<BridgeTrackPosition>(
@@ -102,13 +103,13 @@ final class IosSeekLineView: UIView {
         for label in [elapsed, left] {
             label.font = UIFont(descriptor: digits, size: 0)
             label.textColor = UIColor(Theme.textSecondary)
-            label.isAccessibilityElement = false
             addSubview(label)
         }
         left.textAlignment = .right
-        isAccessibilityElement = true
-        accessibilityLabel = String(localized: "Position")
-        accessibilityTraits = .adjustable
+        slider.onIncrement = { [weak self] in self?.adjust(by: Self.adjustStep) }
+        slider.onDecrement = { [weak self] in self?.adjust(by: -Self.adjustStep) }
+        line.isAccessibilityElement = false
+        addSubview(slider)
         addGestureRecognizer(
             UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
         )
@@ -137,6 +138,7 @@ final class IosSeekLineView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         line.frame = CGRect(x: 0, y: 0, width: bounds.width, height: Self.thickness)
+        slider.frame = line.frame
         let timesY = line.frame.maxY + ThemeSpace.compact
         let height = ThemeText.detail.uiLineHeight
         elapsed.frame = CGRect(x: 0, y: timesY, width: bounds.width / 2, height: height)
@@ -183,7 +185,7 @@ final class IosSeekLineView: UIView {
             line.share = 0
             elapsed.text = ""
             left.text = ""
-            accessibilityValue = nil
+            slider.value = 0
             return
         }
         let drawn = dropped ?? position
@@ -201,7 +203,7 @@ final class IosSeekLineView: UIView {
         )
         elapsed.text = played.leading
         left.text = position.durationMs == nil ? "" : remaining.leading
-        accessibilityValue = played.leading
+        slider.value = Float(line.share ?? 0)
     }
 
     /// The time under the finger while it drags.
@@ -251,14 +253,6 @@ final class IosSeekLineView: UIView {
         dragging = nil
         onSeek?(share)
         redraw()
-    }
-
-    override func accessibilityIncrement() {
-        adjust(by: Self.adjustStep)
-    }
-
-    override func accessibilityDecrement() {
-        adjust(by: -Self.adjustStep)
     }
 
     private func adjust(by step: Double) {

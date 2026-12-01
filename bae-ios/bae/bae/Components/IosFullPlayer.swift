@@ -259,18 +259,13 @@ private struct IosVolumeLine: View {
                 )
         }
         .frame(height: ThemeSize.hitTarget)
-        .accessibilityElement()
-        .accessibilityLabel(Text("Volume"))
-        .accessibilityValue(
-            Text((dragged ?? level).formatted(.percent.precision(.fractionLength(0))))
-        )
-        .accessibilityAdjustableAction { direction in
-            let now = dragged ?? level
-            switch direction {
-            case .increment: set(min(1, now + Self.adjustStep))
-            case .decrement: set(max(0, now - Self.adjustStep))
-            @unknown default: break
-            }
+        .overlay {
+            IosSliderElement(
+                label: String(localized: "Volume"),
+                value: dragged ?? level,
+                onIncrement: { set(min(1, (dragged ?? level) + Self.adjustStep)) },
+                onDecrement: { set(max(0, (dragged ?? level) - Self.adjustStep)) }
+            )
         }
     }
 
