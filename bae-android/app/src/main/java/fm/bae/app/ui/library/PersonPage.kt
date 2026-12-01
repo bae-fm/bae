@@ -258,7 +258,7 @@ private fun PersonLinkRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Link, onClick = onClick)
+                .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
