@@ -322,6 +322,7 @@ extension View {
 struct AlbumGridRowsChange: Equatable {
     let columnCount: Int
     let rows: [AlbumGridRows.Row]?
+    // periphery:ignore - part of what makes two changes equal: compared, never read.
     let revision: UInt64
     /// The album whose detail the rows hold.
     let openAlbumId: String?
