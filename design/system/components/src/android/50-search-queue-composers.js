@@ -23,11 +23,6 @@
       props.clear ? h(AndroidButton, { kind: 'text', name: props.clear }, 'Clear') : null,
       props.shuffle != null ? h(AndroidIconButton, { icon: 'shuffle', label: props.shuffle ? 'Turn off shuffle' : 'Shuffle', size: 'medium', tone: props.shuffle ? 'accent' : 'muted' }) : null);
   }
-  function AndroidQueueRow(props) {
-    return h('div', { className: cx('bae-a-qrow', props.dragging && 'bae-a-qrow-drag') }, h(Artwork, { title: props.album || props.title, size: 'size-android-row-artwork', radius: 'radius-artwork' }),
-      h('div', { className: 'bae-a-qrow-text' }, h('div', { className: cx('bae-a-track-title', props.current && 'bae-accent') }, props.title), h('div', { className: 'bae-a-track-artist' }, props.artist), props.current ? null : h('div', { className: 'bae-a-track-artist' }, props.album)),
-      props.current ? null : [h('span', { key: 'd', className: 'bae-a-track-time', style: { padding: '0 var(--space-related)' } }, props.duration), h(AndroidIconButton, { key: 'x', icon: 'close', label: 'Remove', tone: 'muted' }), h(Glyph, { key: 'h', name: 'drag', size: 'medium', className: 'bae-muted', label: 'Drag to reorder' })]);
-  }
   // A grey bar where text or a picture will be while it loads, as MacPlaceholderLine: `width` and `height` in dp, `radius` for a picture's corners (a bar's corners otherwise), `fixed` keeps its width in a row.
   function AndroidPlaceholderLine(props) { return placeholderLine(props); }
   // A queued track not loaded yet: the cover's tile and a bar for each of the row's three lines.
@@ -36,8 +31,10 @@
       h('div', { className: 'bae-a-qrow-text', style: { display: 'flex', flexDirection: 'column', gap: 'var(--space-compact)' } }, h(AndroidPlaceholderLine, { width: 160, height: 12 }), h(AndroidPlaceholderLine, { width: 100, height: 10 }), h(AndroidPlaceholderLine, { width: 120, height: 10 })));
   }
   function AndroidFullPlayer(props) {
+    // The top bar: Collapse, and More, which opens the track's menu (`menu`, its actions as a comma list, drawn open under it). A track `removed` from the library has no menu.
     return h('div', { className: 'bae-a-fullplayer' },
-      h(AndroidIconButton, { icon: 'down', label: 'Collapse' }),
+      h('div', { className: 'bae-a-fp-bar' }, h(AndroidIconButton, { icon: 'down', label: 'Collapse' }),
+        props.removed ? null : h(AndroidMoreMenu, { label: 'More', open: !!props.menu, items: props.menu })),
       h(Artwork, { title: props.album || props.title, radius: 'radius-cover', missing: props.noCover }),
       h('div', { className: 'bae-a-fp-title' }, props.title), h('div', { className: 'bae-a-fp-artist' }, props.artist),
       h(AndroidSeekBar, { large: true, held: props.held, elapsed: props.elapsed, duration: props.duration }),

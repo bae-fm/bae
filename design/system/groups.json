@@ -1091,10 +1091,8 @@
           },
           {
             "name": "Tracks",
-            "about": "An album's tracks by side or disc, and the pieces of a track's row.",
+            "about": "An album's tracks by side or disc.",
             "components": [
-              "AndroidTrackRow",
-              "AndroidTrackLead",
               "AndroidEyebrow"
             ]
           },
@@ -1164,14 +1162,13 @@
       },
       {
         "name": "Queue, playlists and history",
-        "about": "What plays next, a playlist's header, and the rows of a playlist or of the plays so far.",
+        "about": "What plays next, a playlist's header, and the track rows of every list.",
         "subgroups": [
           {
-            "name": "Queue rows",
-            "about": "The queue's sections and its rows.",
+            "name": "Queue sections",
+            "about": "The queue's sections and the placeholder of a row not loaded yet.",
             "components": [
               "AndroidQueueSection",
-              "AndroidQueueRow",
               "AndroidQueuePlaceholderRow"
             ]
           },
@@ -1183,10 +1180,11 @@
             ]
           },
           {
-            "name": "Playlist and history rows",
-            "about": "A row of a playlist or of the plays so far.",
+            "name": "Track rows",
+            "about": "The row every track list draws: an album's tracks, a playlist, the queue, History, search, a work's recordings.",
             "components": [
-              "AndroidListRow"
+              "AndroidTrackRow",
+              "AndroidTrackLead"
             ]
           }
         ]
@@ -1210,6 +1208,13 @@
               "AndroidPinningBar",
               "AndroidPinsAtOnce",
               "AndroidPinningRow"
+            ]
+          },
+          {
+            "name": "Releases",
+            "about": "A release's row on the Storage screen.",
+            "components": [
+              "AndroidListRow"
             ]
           }
         ]

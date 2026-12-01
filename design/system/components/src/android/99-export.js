@@ -1,5 +1,5 @@
   window.Bae = Object.assign(window.Bae || {}, {
-    AndroidSearchSection: AndroidSearchSection, AndroidLibraryRow: AndroidLibraryRow, AndroidSheet: AndroidSheet, AndroidQueueSection: AndroidQueueSection, AndroidQueueRow: AndroidQueueRow, AndroidFullPlayer: AndroidFullPlayer,
+    AndroidSearchSection: AndroidSearchSection, AndroidLibraryRow: AndroidLibraryRow, AndroidSheet: AndroidSheet, AndroidQueueSection: AndroidQueueSection, AndroidFullPlayer: AndroidFullPlayer,
     AndroidCastRow: AndroidCastRow, AndroidCheckbox: AndroidCheckbox, AndroidMenu: AndroidMenu, AndroidMenuItem: AndroidMenuItem, AndroidLibraryScreen: AndroidLibraryScreen, AndroidDetailScreen: AndroidDetailScreen,
     AndroidAlbumDetailContent: AndroidAlbumDetailContent, AndroidNowPlayingBar: AndroidNowPlayingBar, AndroidSeekBar: AndroidSeekBar, AndroidPlayPause: AndroidPlayPause, AndroidAlbumGrid: AndroidAlbumGrid, AndroidAlbumTile: AndroidAlbumTile,
     AndroidArtistGroupHeading: AndroidArtistGroupHeading, AndroidTrackRow: AndroidTrackRow, AndroidEyebrow: AndroidEyebrow, AndroidAlbumHeader: AndroidAlbumHeader, AndroidPinControl: AndroidPinControl, AndroidUploadLine: AndroidUploadLine,

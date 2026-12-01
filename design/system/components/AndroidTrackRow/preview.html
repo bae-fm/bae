@@ -1,4 +1,4 @@
-<!-- @dsCard section="Android" group="Album page" height=400 -->
+<!-- @dsCard section="Android" group="Queue, playlists and history" height=1400 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AndroidTrackRow</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
@@ -11,9 +11,17 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Resting', h(B.AndroidTrackRow, { position: '4', title: 'Low Tide Hours', duration: '5:03' })),
-    W('Current', h(B.AndroidTrackRow, Object.assign({ position: '4', title: 'Low Tide Hours', duration: '5:03' }, { current: true }))),
-    W('Playing', h(B.AndroidTrackRow, Object.assign({ position: '4', title: 'Low Tide Hours', duration: '5:03' }, { current: true, playing: true }))),
-    W('Compilation', h(B.AndroidTrackRow, Object.assign({ position: '4', title: 'Low Tide Hours', duration: '5:03' }, { artist: 'Mara Quill' })))));
+    W('Current', h(B.AndroidTrackRow, { position: '4', title: 'Low Tide Hours', duration: '5:03', current: true })),
+    W('Playing', h(B.AndroidTrackRow, { position: '4', title: 'Low Tide Hours', duration: '5:03', current: true, playing: true })),
+    W('Compilation', h(B.AndroidTrackRow, { position: '4', title: 'Low Tide Hours', duration: '5:03', artist: 'Mara Quill' })),
+    W('Playlist', h(B.AndroidTrackRow, { title: 'Harbor Lights', artist: 'Mara Quill', album: 'Low Tide Hours', cover: 'Low Tide Hours', duration: '4:32' })),
+    W('Dragging', h(B.AndroidTrackRow, { title: 'Harbor Lights', artist: 'Mara Quill', album: 'Low Tide Hours', cover: 'Low Tide Hours', duration: '4:32', dragging: true })),
+    W('Queue', h(B.AndroidTrackRow, { title: 'Harbor Lights', artist: 'Mara Quill', album: 'Low Tide Hours', cover: 'Low Tide Hours', duration: '4:32', handle: true })),
+    W('Queue, playing', h(B.AndroidTrackRow, { title: 'Harbor Lights', artist: 'Mara Quill', album: 'Low Tide Hours', cover: 'Low Tide Hours', duration: '4:32', current: true })),
+    W('History', h(B.AndroidTrackRow, { title: 'Harbor Lights', artist: 'Mara Quill', album: 'Low Tide Hours', cover: 'Low Tide Hours', duration: '4:32', time: '9:41 PM', who: 'Ana' })),
+    W('Search', h(B.AndroidTrackRow, { title: 'Harbor Lights', artist: 'Mara Quill', album: 'Low Tide Hours', cover: 'Low Tide Hours', duration: '4:32' })),
+    W('Menu', h(B.AndroidTrackRow, { title: 'Harbor Lights', artist: 'Mara Quill', album: 'Low Tide Hours', cover: 'Low Tide Hours', duration: '4:32', menu: 'Play,Play next,Add to queue,Add to playlist…,Credits,Go to album,-,Remove from playlist' }))
+  ));
 </script>
 </body>
 </html>

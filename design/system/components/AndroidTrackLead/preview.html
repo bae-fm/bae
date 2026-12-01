@@ -1,4 +1,4 @@
-<!-- @dsCard section="Android" group="Album page" height=200 -->
+<!-- @dsCard section="Android" group="Queue, playlists and history" height=200 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AndroidTrackLead</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
@@ -12,7 +12,8 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('Number', h(B.AndroidTrackLead, { position: '4' })),
     N('Current', h(B.AndroidTrackLead, { position: '4', current: true })),
-    N('Playing', h(B.AndroidTrackLead, { position: '4', current: true, playing: true }))));
+    N('Playing', h(B.AndroidTrackLead, { position: '4', current: true, playing: true })),
+    N('Time', h(B.AndroidTrackLead, { time: '9:41 PM' }))));
 </script>
 </body>
 </html>

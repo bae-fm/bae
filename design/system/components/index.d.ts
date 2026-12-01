@@ -269,7 +269,7 @@ export interface AndroidAlbumTileProps { /** Only another device holds the album
 export declare function AndroidAlbumTile(props: AndroidAlbumTileProps): React.ReactElement;
 export interface AndroidArtistGroupHeadingProps { name: string; count?: string; pinned?: boolean; noImage?: boolean }
 export declare function AndroidArtistGroupHeading(props: AndroidArtistGroupHeadingProps): React.ReactElement;
-export interface AndroidTrackRowProps { position?: string; title: string; artist?: string; duration?: string; current?: boolean; playing?: boolean; }
+export interface AndroidTrackRowProps { position?: string; time?: string; cover?: string; title: string; artist?: string; album?: string; who?: string; duration?: string; current?: boolean; playing?: boolean; dragging?: boolean; handle?: boolean; /** The row's menu drawn open: its actions as a comma list, "-" between groups. */ menu?: string; }
 export declare function AndroidTrackRow(props: AndroidTrackRowProps): React.ReactElement;
 export declare function AndroidEyebrow(props: { children?: React.ReactNode }): React.ReactElement;
 export interface AndroidAlbumHeaderProps { /** Only another device holds the files: Not on this device in place of Play, with an info button that opens a sheet naming the device. */ unplayable?: string; title: string; artist?: string; year?: string; rating?: number | string; noCover?: boolean; children?: React.ReactNode; /** The library's rating system for albums: `heart` shows one heart at three stars or more in place of the rating, `none` shows no rating. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
@@ -329,9 +329,7 @@ export declare function MacCastRow(props: MacCastRowProps): React.ReactElement;
 export declare function AndroidSheet(props: { top?: number; title?: string; /** One sentence of secondary text under the title. */ note?: string; children?: React.ReactNode }): React.ReactElement;
 export interface AndroidQueueSectionProps { title: string; clear?: string; shuffle?: boolean }
 export declare function AndroidQueueSection(props: AndroidQueueSectionProps): React.ReactElement;
-export interface AndroidQueueRowProps { title: string; artist?: string; album?: string; duration?: string; current?: boolean; dragging?: boolean }
-export declare function AndroidQueueRow(props: AndroidQueueRowProps): React.ReactElement;
-export interface AndroidFullPlayerProps { title: string; artist?: string; album?: string; playing?: boolean; waiting?: boolean; position?: number; held?: number | string; elapsed?: string; duration?: string; repeat?: boolean; noCover?: boolean; noVolume?: string; volume?: number | string }
+export interface AndroidFullPlayerProps { /** The track's menu drawn open under More: its actions as a comma list. */ menu?: string; /** A track no longer in the library: no More. */ removed?: boolean; title: string; artist?: string; album?: string; playing?: boolean; waiting?: boolean; position?: number; held?: number | string; elapsed?: string; duration?: string; repeat?: boolean; noCover?: boolean; noVolume?: string; volume?: number | string }
 export declare function AndroidFullPlayer(props: AndroidFullPlayerProps): React.ReactElement;
 export interface AndroidCastRowProps { name?: string; kind?: 'cast' | 'airplay' | 'upnp'; active?: boolean; menu?: boolean; menuOpen?: boolean; /** The words of a wait. On a receiver (`name`): a spinner at the row's end and the words in place of its kind, such as Connecting…. With no receiver: the list's own wait, such as Looking for devices…. */ waiting?: string }
 export declare function AndroidCastRow(props: AndroidCastRowProps): React.ReactElement;
@@ -405,7 +403,7 @@ export declare function Stars(props: { value?: number; size?: number; who?: stri
 export declare function Heart(props: { /** macOS draws the SF Symbol, Android the Material one. */ set?: 'mac'; on?: boolean; size?: number }): React.ReactElement;
 export declare function Avatar(props: { name: string; image?: string; size?: number; android?: boolean }): React.ReactElement;
 export declare function MacListRow(props: { /** the cover's size, 32pt unless given */ cover?: number; lead?: string; title: string; sub?: string; album?: string; who?: string; duration?: string; wide?: boolean; hanging?: boolean; leadWidth?: number; hover?: boolean; remove?: string; lifted?: boolean; dragging?: boolean }): React.ReactElement;
-export declare function AndroidListRow(props: { title: string; sub?: string; album?: string; who?: string; trailing?: string; /** The copy under the finger while the owner drags the row to a new place: raised over the rows. */ dragging?: boolean; /** Ends the row in ⋮; a text value labels the button. */ menu?: boolean | string }): React.ReactElement;
+export declare function AndroidListRow(props: { title: string; sub?: string; album?: string; trailing?: string }): React.ReactElement;
 
 // ---- Logo and app icons ----
 
@@ -545,7 +543,7 @@ export declare function AndroidSearchBar(props: { search?: string }): React.Reac
 export declare function AndroidActivityButton(props: { state?: 'moving' | 'attention' | 'paused' }): React.ReactElement | null;
 export declare function AndroidTransport(props: { playing?: boolean; waiting?: boolean; /** The full player's. */ large?: boolean }): React.ReactElement;
 export declare function AndroidNowPlayingTrack(props: { title: string; artist?: string; album?: string; noCover?: boolean }): React.ReactElement;
-export declare function AndroidTrackLead(props: { position?: string; current?: boolean; playing?: boolean }): React.ReactElement;
+export declare function AndroidTrackLead(props: { position?: string; time?: string; current?: boolean; playing?: boolean }): React.ReactElement;
 /** A grey bar where text or a picture will be while it loads. */
 export declare function MacPlaceholderLine(props: { width: number | string; height: number | string; radius?: number | string; fixed?: boolean }): React.ReactElement;
 /** The Settings window's list of panes, with the traffic lights inside it. */

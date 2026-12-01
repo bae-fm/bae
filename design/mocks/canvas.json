@@ -6729,6 +6729,54 @@
    "w": 412,
    "x": 0,
    "y": 771590
+  },
+  "android.album.track-menu.dc.html": {
+   "h": 916,
+   "page": "album",
+   "title": "The album page\u2019s track menu",
+   "w": 412,
+   "x": 1968,
+   "y": 18300
+  },
+  "android.playback.queue.track-menu.dc.html": {
+   "h": 916,
+   "page": "loading",
+   "title": "Queue: a track\u2019s menu",
+   "w": 412,
+   "x": 3444,
+   "y": 4272
+  },
+  "android.history.track-menu.dc.html": {
+   "h": 916,
+   "page": "loading",
+   "title": "History: a track\u2019s menu",
+   "w": 412,
+   "x": 1476,
+   "y": 17716
+  },
+  "android.search.track-menu.dc.html": {
+   "h": 916,
+   "page": "search",
+   "title": "Search: a track\u2019s menu",
+   "w": 412,
+   "x": 2460,
+   "y": 240
+  },
+  "android.library.work.track-menu.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "A work\u2019s recordings: a track\u2019s menu",
+   "w": 412,
+   "x": 1968,
+   "y": 15184
+  },
+  "android.playback.full-player.more.dc.html": {
+   "h": 916,
+   "page": "loading",
+   "title": "The full player, the More menu",
+   "w": 412,
+   "x": 3936,
+   "y": 4272
   }
  },
  "createdOnFiles": {
@@ -9086,6 +9134,7 @@
   "mac.library.album-menu.dc.html",
   "android.search.typing.dc.html",
   "android.search.results.dc.html",
+  "android.search.track-menu.dc.html",
   "android.search.results.none.dc.html",
   "android.search.results.failed.dc.html",
   "mac.search.results.dc.html",
@@ -9097,6 +9146,7 @@
   "mac.playback.casting.dc.html",
   "mac.playback.bar.nothing-played.dc.html",
   "android.playback.queue.dc.html",
+  "android.playback.queue.track-menu.dc.html",
   "android.playback.queue.dragging.dc.html",
   "android.playback.full-player.dc.html",
   "android.playback.cast-picker.dc.html",
@@ -9109,6 +9159,7 @@
   "mac.playback.bar.side-ended-no-pause.dc.html",
   "android.library.composers.dc.html",
   "android.library.work.dc.html",
+  "android.library.work.track-menu.dc.html",
   "android.library.composers.empty.dc.html",
   "mac.library.composers.dc.html",
   "mac.library.work.dc.html",
@@ -9264,6 +9315,7 @@
   "android.album.credits.dc.html",
   "android.album.credits.none.dc.html",
   "android.album.track-credits.dc.html",
+  "android.album.track-menu.dc.html",
   "android.album.set-primary-release.dc.html",
   "android.storage.releases.dc.html",
   "android.welcome.libraries.dc.html",
