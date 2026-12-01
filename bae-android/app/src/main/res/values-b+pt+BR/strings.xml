@@ -159,7 +159,7 @@
     <string name="settings_loudness_off">Desativado</string>
     <string name="settings_loudness_track">Por faixa</string>
     <string name="settings_loudness_album">Por álbum</string>
-    <string name="settings_loudness_help">Por álbum mantém as músicas baixas e altas de um álbum como o artista as definiu e equilibra um álbum em relação a outro. Por faixa equilibra todas as faixas; use no modo aleatório e em playlists.</string>
+    <string name="settings_loudness_help">Por álbum mantém as músicas baixas e altas de um álbum como o artista as definiu e equilibra um álbum em relação a outro; por faixa equilibra todas as faixas; use no modo aleatório e em playlists.</string>
     <string name="settings_restore_on_launch">Restaurar ao abrir</string>
     <string name="settings_restore_on_launch_help">Restaura a faixa, a posição, a fila e o volume da última sessão ao abrir o app.</string>
     <string name="settings_playback">Reprodução</string>

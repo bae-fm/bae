@@ -159,7 +159,7 @@
     <string name="settings_loudness_off">Isključeno</string>
     <string name="settings_loudness_track">Po pjesmi</string>
     <string name="settings_loudness_album">Po albumu</string>
-    <string name="settings_loudness_help">Po albumu zadržava tihe i glasne pjesme albuma onako kako ih je postavio izvođač i izjednačuje jedan album s drugim. Po pjesmi izjednačuje svaku pjesmu; koristite ga za nasumično reproduciranje i popise za reprodukciju.</string>
+    <string name="settings_loudness_help">Po albumu zadržava tihe i glasne pjesme albuma onako kako ih je postavio izvođač i izjednačuje jedan album s drugim; po pjesmi izjednačuje svaku pjesmu; koristite ga za nasumično reproduciranje i popise za reprodukciju.</string>
     <string name="settings_restore_on_launch">Vrati pri pokretanju</string>
     <string name="settings_restore_on_launch_help">Pri otvaranju aplikacije vraća pjesmu, poziciju, red čekanja i glasnoću zadnje sesije.</string>
     <string name="settings_playback">Reprodukcija</string>

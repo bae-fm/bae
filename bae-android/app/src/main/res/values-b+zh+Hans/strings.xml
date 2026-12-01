@@ -153,7 +153,7 @@
     <string name="settings_loudness_off">关闭</string>
     <string name="settings_loudness_track">按曲目</string>
     <string name="settings_loudness_album">按专辑</string>
-    <string name="settings_loudness_help">按专辑保留专辑中轻柔和响亮的歌曲，与艺术家设定的一致，并使不同专辑之间的响度趋于一致。按曲目使每首曲目的响度趋于一致，适合随机播放和播放列表。</string>
+    <string name="settings_loudness_help">按专辑保留专辑中轻柔和响亮的歌曲，与艺术家设定的一致，并使不同专辑之间的响度趋于一致；按曲目使每首曲目的响度趋于一致，适合随机播放和播放列表。</string>
     <string name="settings_restore_on_launch">启动时恢复</string>
     <string name="settings_restore_on_launch_help">打开应用时恢复上次会话的曲目、播放位置、队列和音量。</string>
     <string name="settings_playback">播放</string>

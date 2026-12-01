@@ -153,7 +153,7 @@
     <string name="settings_loudness_off">關閉</string>
     <string name="settings_loudness_track">依曲目</string>
     <string name="settings_loudness_album">依專輯</string>
-    <string name="settings_loudness_help">依專輯保留專輯中輕柔和響亮的歌曲，與藝人設定的一致，並使不同專輯之間的響度趨於一致。依曲目使每首曲目的響度趨於一致，適合隨機播放和播放清單。</string>
+    <string name="settings_loudness_help">依專輯保留專輯中輕柔和響亮的歌曲，與藝人設定的一致，並使不同專輯之間的響度趨於一致；依曲目使每首曲目的響度趨於一致，適合隨機播放和播放清單。</string>
     <string name="settings_restore_on_launch">啟動時還原</string>
     <string name="settings_restore_on_launch_help">開啟 App 時還原上次工作階段的曲目、播放位置、佇列與音量。</string>
     <string name="settings_playback">播放</string>

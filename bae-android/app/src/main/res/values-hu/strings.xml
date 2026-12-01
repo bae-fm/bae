@@ -160,7 +160,7 @@
     <string name="settings_loudness_off">Ki</string>
     <string name="settings_loudness_track">Számonként</string>
     <string name="settings_loudness_album">Albumonként</string>
-    <string name="settings_loudness_help">Az albumonkénti kiegyenlítés az album halk és hangos dalait úgy hagyja, ahogy az előadó beállította, és az albumokat egymáshoz igazítja. A számonkénti minden számot kiegyenlít; keverés és lejátszási listák esetén használd.</string>
+    <string name="settings_loudness_help">Az albumonkénti kiegyenlítés az album halk és hangos dalait úgy hagyja, ahogy az előadó beállította, és az albumokat egymáshoz igazítja; a számonkénti minden számot kiegyenlít; keverés és lejátszási listák esetén használd.</string>
     <string name="settings_restore_on_launch">Visszaállítás indításkor</string>
     <string name="settings_restore_on_launch_help">Az app megnyitásakor visszaállítja az előző munkamenet számát, pozícióját, sorát és hangerejét.</string>
     <string name="settings_playback">Lejátszás</string>

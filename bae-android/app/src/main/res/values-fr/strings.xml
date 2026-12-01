@@ -159,7 +159,7 @@
     <string name="settings_loudness_off">Désactivé</string>
     <string name="settings_loudness_track">Par piste</string>
     <string name="settings_loudness_album">Par album</string>
-    <string name="settings_loudness_help">Par album conserve les morceaux doux et forts d’un album tels que l’artiste les a réglés et égalise un album par rapport à un autre. Par piste égalise chaque piste ; utilisez-le pour la lecture aléatoire et les playlists.</string>
+    <string name="settings_loudness_help">Par album conserve les morceaux doux et forts d’un album tels que l’artiste les a réglés et égalise un album par rapport à un autre; par piste égalise chaque piste ; utilisez-le pour la lecture aléatoire et les playlists.</string>
     <string name="settings_restore_on_launch">Restaurer au lancement</string>
     <string name="settings_restore_on_launch_help">Restaure la piste, la position, la file et le volume de la dernière session à l’ouverture de l’app.</string>
     <string name="settings_playback">Lecture</string>

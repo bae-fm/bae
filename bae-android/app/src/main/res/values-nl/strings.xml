@@ -156,7 +156,7 @@
     <string name="settings_loudness_off">Uit</string>
     <string name="settings_loudness_track">Op nummer</string>
     <string name="settings_loudness_album">Op album</string>
-    <string name="settings_loudness_help">Op album houdt de zachte en luide nummers van een album zoals de artiest ze heeft ingesteld en maakt het ene album gelijk aan het andere. Op nummer maakt elk nummer gelijk; gebruik het voor willekeurige weergave en afspeellijsten.</string>
+    <string name="settings_loudness_help">Op album houdt de zachte en luide nummers van een album zoals de artiest ze heeft ingesteld en maakt het ene album gelijk aan het andere; op nummer maakt elk nummer gelijk; gebruik het voor willekeurige weergave en afspeellijsten.</string>
     <string name="settings_restore_on_launch">Herstellen bij starten</string>
     <string name="settings_restore_on_launch_help">Herstelt de track, positie, wachtrij en het volume van de laatste sessie bij het openen van de app.</string>
     <string name="settings_playback">Afspelen</string>
