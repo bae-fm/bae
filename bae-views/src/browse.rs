@@ -48,6 +48,9 @@ pub enum ListRows {
     Upcoming(Vec<bae_playback::QueueItem>),
     /// The artists an artist picker's text finds.
     ArtistSearch(Vec<crate::album_detail::ArtistSearchResult>),
+    /// The people a merge's finder finds, each with the sections of their
+    /// page.
+    PersonMerge(Vec<crate::person_merge::MergeCandidate>),
     /// The Storage Manager's rows, each a release beside its album.
     Storage(Vec<crate::album_detail::StorageRow>),
     /// An album's tracks as a media browser lists them: its main release's.

@@ -33,6 +33,7 @@ pub mod list_view;
 pub use invites::{InviteEntry, OpenInvite, RefusedInvite};
 mod models;
 mod name_keys;
+pub mod person_merge;
 pub mod person_page;
 pub mod playlists;
 pub mod release;
@@ -131,6 +132,9 @@ fn list_count(count: i64) -> Result<u64, DbError> {
     u64::try_from(count).map_err(|_error| DbError::unreadable("a list's count", count))
 }
 
+#[cfg(test)]
+#[path = "person_merge_tests.rs"]
+mod person_merge_tests;
 #[cfg(test)]
 #[path = "person_page_tests.rs"]
 mod person_page_tests;

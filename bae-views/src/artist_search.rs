@@ -70,11 +70,25 @@ coven::read!(
         key_rank: bae_store::list_windows::SortValue,
         key_name: bae_store::list_windows::SortValue,
         key_id: String,
-    ) { order_rank: i64, order_name: Vec<u8>, order_id: String, album_count: i64 },
+    ) {
+        order_rank: i64,
+        order_name: Vec<u8>,
+        order_id: String,
+        album_count: i64,
+        sections: json<Vec<crate::person_page::SectionEntry>>
+    },
     r#"
     SELECT picked.match_rank AS order_rank, picked.ranked_name_key AS order_name,
            picked.ranked_artist_id AS order_id,
            COALESCE(listing.album_count, 0) AS album_count,
+           (SELECT json_group_array(json_object('kind', section.section_kind,
+                                                'role', section.section_role,
+                                                'role_words', section.section_role_words,
+                                                'entries', section.section_entries)
+                                    ORDER BY section.section_rank, section.section_role,
+                                             section.section_role_words)
+            FROM @crate::person_page::PersonSectionRow AS section
+            WHERE section.section_holder = picked.ranked_artist_id) AS sections,
            artist.*, image.*, names.*
     FROM (SELECT ranked.ranked_artist_id, ranked.match_rank, ranked.ranked_name_key
           FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
@@ -100,11 +114,25 @@ coven::read!(
         pattern: String,
         excluding: Option<String>,
         limit: i64
-    ) { order_rank: i64, order_name: Vec<u8>, order_id: String, album_count: i64 },
+    ) {
+        order_rank: i64,
+        order_name: Vec<u8>,
+        order_id: String,
+        album_count: i64,
+        sections: json<Vec<crate::person_page::SectionEntry>>
+    },
     r#"
     SELECT picked.match_rank AS order_rank, picked.ranked_name_key AS order_name,
            picked.ranked_artist_id AS order_id,
            COALESCE(listing.album_count, 0) AS album_count,
+           (SELECT json_group_array(json_object('kind', section.section_kind,
+                                                'role', section.section_role,
+                                                'role_words', section.section_role_words,
+                                                'entries', section.section_entries)
+                                    ORDER BY section.section_rank, section.section_role,
+                                             section.section_role_words)
+            FROM @crate::person_page::PersonSectionRow AS section
+            WHERE section.section_holder = picked.ranked_artist_id) AS sections,
            artist.*, image.*, names.*
     FROM (SELECT ranked.ranked_artist_id, ranked.match_rank, ranked.ranked_name_key
           FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
@@ -207,6 +235,8 @@ pub struct DbArtistSearchRow {
     pub image_version: Option<String>,
     pub credit_names: Vec<bae_records::credits::ArtistCreditName>,
     pub album_count: i64,
+    /// The sections the artist's page has.
+    pub sections: Vec<crate::person_page::SectionEntry>,
 }
 
 impl LibraryViews {
@@ -355,6 +385,7 @@ type FoundArtist = (
     Option<ArtistImageVersion>,
     bae_records::records::artist_credit_names::ArtistOtherNames,
     i64,
+    Vec<crate::person_page::SectionEntry>,
     OrderKey,
 );
 
@@ -370,7 +401,7 @@ fn artist_search_window_read(
         ($statement:expr) => {
             coven::ReadAs::new($statement, |row| {
                 let key = artist_search_key(row.order_rank, row.order_name, row.order_id);
-                (row.artist, row.image, row.names, row.album_count, key)
+                (row.artist, row.image, row.names, row.album_count, row.sections, key)
             })
         };
     }
@@ -398,12 +429,13 @@ fn artist_search_window_of(
 ) -> Result<WindowRead<DbArtistSearchRow>, DbError> {
     let rows = rows
         .into_iter()
-        .map(|(artist, image, names, album_count, key)| {
+        .map(|(artist, image, names, album_count, sections, key)| {
             let found = DbArtistSearchRow {
                 artist: artist.into_artist()?,
                 image_version: image.and_then(ArtistImageVersion::into_version),
                 credit_names: names.into_names().0,
                 album_count,
+                sections,
             };
             Ok((found, key))
         })

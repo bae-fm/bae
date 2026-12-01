@@ -10,8 +10,8 @@ use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
 
-const PERSON: &str = "0a1b2c3d-0001-4000-8000-000000000001";
-const OTHER: &str = "0a1b2c3d-0001-4000-8000-000000000002";
+pub(crate) const PERSON: &str = "0a1b2c3d-0001-4000-8000-000000000001";
+pub(crate) const OTHER: &str = "0a1b2c3d-0001-4000-8000-000000000002";
 const NOBODY: &str = "0a1b2c3d-0001-4000-8000-0000000000ff";
 const ALBUM_OLD: &str = "0a1b2c3d-0002-4000-8000-000000000001";
 const ALBUM_NEW: &str = "0a1b2c3d-0002-4000-8000-000000000002";
@@ -29,7 +29,7 @@ const PART: &str = "0a1b2c3d-0005-4000-8000-000000000002";
 /// A person with two albums of their own, produced a third (a release credit)
 /// and played piano on a track of the third and of their own newer album, plus
 /// a writing credit on a work with a part, and one more album by somebody else.
-async fn seeded() -> (Store, bae_util::test_files::TestFolder) {
+pub(crate) async fn seeded() -> (Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
     let producer = (Catalog::MusicBrainz, CreditedAs::of(CreditRoleKind::Producer));
     let piano = (

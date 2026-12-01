@@ -102,40 +102,59 @@ coven::read!(
 "#
 );
 
-// The sections of the page of the artist `artist` shows as, in the page's
-// order: albums, works, then each role, musicians before production before
-// the rest, with the albums or rows each lists. A section with nothing is no
-// row.
-coven::read!(
-    writer PersonSections(artist: String) {
-        kind: String,
-        role: Option<String>,
-        role_words: Option<String>,
-        entries: i64,
-        rank: i64
+// Each section of each person's page, one row for each: its holder, its kind
+// ('albums', 'works' or 'role'), the role of a role section, how many albums
+// or rows it lists and where it comes in the page's order (albums, works,
+// then each role, musicians before production before the rest). A section
+// with nothing is no row.
+coven::fragment!(
+    PersonSectionRow {
+        section_holder: String,
+        section_kind: String,
+        section_role: Option<String>,
+        section_role_words: Option<String>,
+        section_entries: i64,
+        section_rank: i64
     },
     r#"
-    WITH shown(id) AS (
-        SELECT asked.shown_artist_id
-        FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-        WHERE asked.artist_id = :artist)
-    SELECT 'albums' AS kind, NULL AS role, NULL AS role_words, COUNT(*) AS entries, 0 AS rank
+    SELECT link.artist_id AS section_holder, 'albums' AS section_kind, NULL AS section_role,
+           NULL AS section_role_words, COUNT(*) AS section_entries, 0 AS section_rank
     FROM album_artist_link AS link
-    WHERE link.artist_id = (SELECT id FROM shown)
-    HAVING COUNT(*) > 0
+    GROUP BY link.artist_id
     UNION ALL
-    SELECT 'works', NULL, NULL, COUNT(*), 1
+    SELECT listing.artist_id, 'works', NULL, NULL, COUNT(*), 1
     FROM composer_detail_row AS listing
-    WHERE listing.artist_id = (SELECT id FROM shown) AND listing.section = 0
-    HAVING COUNT(*) > 0
+    WHERE listing.section = 0
+    GROUP BY listing.artist_id
     UNION ALL
-    SELECT 'role', held.held_role, held.held_role_words, COUNT(DISTINCT held.held_album),
-           2 + held.held_rank
+    SELECT held.holder_id, 'role', held.held_role, held.held_role_words,
+           COUNT(DISTINCT held.held_album), 2 + held.held_rank
     FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
     JOIN album_listing AS listing ON listing.album_id = held.held_album
-    WHERE held.holder_id = (SELECT id FROM shown)
-    GROUP BY held.held_role, held.held_role_words
-    ORDER BY 5, 2, 3
+    GROUP BY held.holder_id, held.held_role, held.held_role_words
+"#
+);
+
+/// One section of a person's page as a row's JSON lists it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+pub struct SectionEntry {
+    pub kind: String,
+    pub role: Option<String>,
+    pub role_words: Option<String>,
+    pub entries: i64,
+}
+
+// The sections of the page of the artist `artist` shows as, in the page's
+// order.
+coven::read!(
+    writer PersonSections(artist: String),
+    r#"
+    SELECT section.*
+    FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+    JOIN @crate::person_page::PersonSectionRow AS section
+      ON section.section_holder = asked.shown_artist_id
+    WHERE asked.artist_id = :artist
+    ORDER BY section.section_rank, section.section_role, section.section_role_words
 "#
 );
 
@@ -159,7 +178,7 @@ impl LibraryViews {
                     .map(|(_, rows)| at_most_one::<PersonHeadRowParams, _>(rows))
                     .transpose()?
                     .flatten();
-                row.map(person_head_of).transpose()
+                row.map(|row| person_head_of(row.artist, row.names, row.image)).transpose()
             })
     }
 
@@ -168,9 +187,9 @@ impl LibraryViews {
         &self,
         artist: &str,
     ) -> coven::LiveQuery<Vec<PersonSection>, bae_store::DbError> {
-        self.store
-            .subscribe(PersonSectionsParams { artist: artist.to_string() })
-            .process(|rows| rows.into_iter().map(person_section_of).collect())
+        self.store.subscribe(PersonSectionsParams { artist: artist.to_string() }).process(|rows| {
+            rows.into_iter().map(|row| person_section_of(section_entry_of(row).1)).collect()
+        })
     }
 
     /// Follow the pictures kept for `artist`, in the order they were kept.
@@ -340,11 +359,15 @@ fn person_album_window_read(
     })
 }
 
-/// The head as its row reads.
-fn person_head_of(row: PersonHeadRowRow) -> Result<PersonHead, DbError> {
-    let (other_names, _count) = row.names.into_names();
-    let artist = row.artist.into_artist()?;
-    let version = row.image.and_then(bae_records::records::files::ArtistImageVersion::into_version);
+/// The head of a person as its row's parts read.
+pub(crate) fn person_head_of(
+    artist: bae_records::records::browse_fragments::ArtistRecord,
+    names: bae_records::records::artist_credit_names::ArtistOtherNames,
+    image: Option<bae_records::records::files::ArtistImageVersion>,
+) -> Result<PersonHead, DbError> {
+    let (other_names, _count) = names.into_names();
+    let artist = artist.into_artist()?;
+    let version = image.and_then(bae_records::records::files::ArtistImageVersion::into_version);
     Ok(PersonHead {
         picture: bae_records::artist_image_ref(&artist.id, version),
         artist,
@@ -352,17 +375,41 @@ fn person_head_of(row: PersonHeadRowRow) -> Result<PersonHead, DbError> {
     })
 }
 
-/// A section as its row reads.
-fn person_section_of(row: PersonSectionsRow) -> Result<PersonSection, DbError> {
-    let kind = match (row.kind.as_str(), row.role) {
+/// A section's entry as its row reads, with its place in the page's order.
+pub(crate) fn section_entry_of(row: PersonSectionsRow) -> (i64, SectionEntry) {
+    entry_of_section(row.section)
+}
+
+/// A section's entry as the fragment's row reads, with its place in the
+/// page's order.
+pub(crate) fn entry_of_section(section: PersonSectionRow) -> (i64, SectionEntry) {
+    (
+        section.section_rank,
+        SectionEntry {
+            kind: section.section_kind,
+            role: section.section_role,
+            role_words: section.section_role_words,
+            entries: section.section_entries,
+        },
+    )
+}
+
+/// A section as its entry reads.
+pub(crate) fn person_section_of(entry: SectionEntry) -> Result<PersonSection, DbError> {
+    let kind = section_kind_of(&entry)?;
+    Ok(PersonSection { kind, count: list_count(entry.entries)? })
+}
+
+/// The kind of section an entry is.
+pub(crate) fn section_kind_of(entry: &SectionEntry) -> Result<PersonSectionKind, DbError> {
+    Ok(match (entry.kind.as_str(), &entry.role) {
         ("albums", None) => PersonSectionKind::Albums,
         ("works", None) => PersonSectionKind::Works,
         ("role", Some(role)) => {
-            let credited = CreditedAs::from_columns(&role, row.role_words, "[]")
+            let credited = CreditedAs::from_columns(role, entry.role_words.clone(), "[]")
                 .map_err(|error| DbError::unreadable("a person page's role", error))?;
             PersonSectionKind::Role(credited.role)
         }
-        _ => return Err(DbError::unreadable("a person page's section", row.kind)),
-    };
-    Ok(PersonSection { kind, count: list_count(row.entries)? })
+        _ => return Err(DbError::unreadable("a person page's section", entry.kind.clone())),
+    })
 }
