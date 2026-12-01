@@ -23,10 +23,10 @@ pub struct PersonHead {
     /// The main picture; `None` when the person has none or its file has
     /// no version yet.
     pub picture: Option<bae_records::ImageRef>,
-    /// The other names the person's credits print.
-    /// The printed names under the person's name ("Also credited as"); `None`
-    /// when their credits print no other name.
-    pub also_credited_as: Option<Vec<String>>,
+    /// The printed names under the person's name ("Also credited as"), each
+    /// with the key an edit renames or removes it by; `None` when their
+    /// credits print no other name.
+    pub also_credited_as: Option<Vec<bae_records::credits::CreditName>>,
     /// The catalog records the person links, one in each catalog.
     pub linked: Vec<bae_records::LinkedRecord>,
 }
@@ -489,7 +489,7 @@ pub(crate) fn person_head_of(
     let artist = artist.into_artist()?;
     let version = image.and_then(bae_records::records::files::ArtistImageVersion::into_version);
     let also_credited_as = (!other_names.is_empty())
-        .then(|| other_names.into_iter().map(|name| name.credit.name).collect());
+        .then(|| other_names.into_iter().map(|name| name.credit).collect());
     Ok(PersonHead {
         picture: bae_records::artist_image_ref(&artist.id, version),
         linked: bae_records::linked_records(&artist),
