@@ -3,8 +3,8 @@
 //! opens.
 
 use crate::album_detail::{
-    CreditsSection, DetailsCredit, DetailsWork, NameLink, PersonLink, ReleaseDetails, ReleaseFact,
-    ReleaseSection, WorksHeading,
+    CoveredTracks, CreditsSection, DetailsCredit, DetailsWork, NameLink, PersonLink,
+    ReleaseDetails, ReleaseFact, ReleaseSection, WorksHeading,
 };
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -76,11 +76,18 @@ async fn details_of(db: &bae_store::Store) -> ReleaseDetails {
     next(&mut live).await.expect("the release's details")
 }
 
+/// The runs of `tracks`, a single track as the run of itself.
+fn runs_in(tracks: &CoveredTracks) -> Runs {
+    match tracks {
+        CoveredTracks::One(position) => vec![(position.clone(), position.clone())],
+        CoveredTracks::Runs(runs) => {
+            runs.iter().map(|run| (run.first.clone(), run.last.clone())).collect()
+        }
+    }
+}
+
 fn runs_of(credit: &DetailsCredit) -> Option<Runs> {
-    credit
-        .tracks
-        .as_ref()
-        .map(|tracks| tracks.runs.iter().map(|run| (run.first.clone(), run.last.clone())).collect())
+    credit.tracks.as_ref().map(runs_in)
 }
 
 fn names_of(credit: &DetailsCredit) -> Vec<String> {
@@ -153,7 +160,10 @@ async fn credits_sort_into_the_sections_that_have_rows_and_name_the_tracks_they_
     };
     assert_eq!(runs_of(&musicians[0]), None);
     assert_eq!(runs_of(&musicians[1]), Some(vec![run("1", "6")]));
-    assert_eq!(musicians[1].tracks.as_ref().unwrap().runs[0].count, 6);
+    let Some(CoveredTracks::Runs(runs)) = &musicians[1].tracks else {
+        panic!("six tracks are several tracks");
+    };
+    assert_eq!(runs[0].count, 6);
     let CreditsSection::Production { credits: production } = &details.credit_sections[1] else {
         panic!("the second section is Production");
     };
@@ -230,9 +240,7 @@ async fn works_list_their_parts_under_them_with_the_tracks_that_perform_each() {
             (
                 work.title.clone(),
                 work.depth,
-                work.tracks.as_ref().map(|tracks| {
-                    tracks.runs.iter().map(|run| (run.first.clone(), run.last.clone())).collect()
-                }),
+                work.tracks.as_ref().map(runs_in),
                 work.composers.is_some(),
             )
         })

@@ -55,18 +55,25 @@ impl TrackRun {
     }
 }
 
-/// The tracks a row covers, in playing order: fewer than every track of the
-/// release, so at least one run.
+/// The tracks a row covers: fewer than every track of the release.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CoveredTracks {
-    pub runs: Vec<TrackRun>,
+pub enum CoveredTracks {
+    /// One track, as its position text.
+    One(String),
+    /// Several tracks, in playing order: one run of more than one track, or
+    /// several runs.
+    Runs(Vec<TrackRun>),
 }
 
 impl CoveredTracks {
-    /// The runs `runs` hold, or `None` for none: a row covering every track.
+    /// The tracks `runs` hold, or `None` for none: a row covering every track.
     fn of(runs: Vec<DbTrackRun>) -> Option<Self> {
-        (!runs.is_empty())
-            .then(|| CoveredTracks { runs: runs.into_iter().map(TrackRun::from_raw).collect() })
+        let mut runs: Vec<TrackRun> = runs.into_iter().map(TrackRun::from_raw).collect();
+        match runs.as_slice() {
+            [] => None,
+            [run] if run.count == 1 => Some(CoveredTracks::One(runs.remove(0).first)),
+            _ => Some(CoveredTracks::Runs(runs)),
+        }
     }
 }
 

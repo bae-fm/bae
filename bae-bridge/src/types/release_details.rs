@@ -48,9 +48,7 @@ impl BridgePeopleLine {
     }
 }
 
-/// Consecutive tracks, each as its position text. The apps word them: a run
-/// of one track is `Track 10`, a longer run `Tracks 1 to 6`, and several runs
-/// are joined as a list (`Tracks 1, 3 and 7`).
+/// Consecutive tracks, each as its position text.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeTrackRun {
     pub first: String,
@@ -59,21 +57,31 @@ pub struct BridgeTrackRun {
     pub count: u32,
 }
 
-/// The tracks a row covers, in playing order: fewer than every track of the
-/// release, so at least one run.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeCoveredTracks {
-    pub runs: Vec<BridgeTrackRun>,
+/// The tracks a row covers: fewer than every track of the release. The apps
+/// word them: one track is `Track 10`, a longer run `Tracks 1 to 6`, and
+/// several runs are joined as a list (`Tracks 1, 3, and 7`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeCoveredTracks {
+    /// One track, as its position text.
+    One { position: String },
+    /// Several tracks, in playing order.
+    Runs { runs: Vec<BridgeTrackRun> },
 }
 
 impl BridgeCoveredTracks {
     fn from_core(tracks: core::CoveredTracks) -> Self {
-        Self {
-            runs: tracks
-                .runs
-                .into_iter()
-                .map(|run| BridgeTrackRun { first: run.first, last: run.last, count: run.count })
-                .collect(),
+        match tracks {
+            core::CoveredTracks::One(position) => Self::One { position },
+            core::CoveredTracks::Runs(runs) => Self::Runs {
+                runs: runs
+                    .into_iter()
+                    .map(|run| BridgeTrackRun {
+                        first: run.first,
+                        last: run.last,
+                        count: run.count,
+                    })
+                    .collect(),
+            },
         }
     }
 }
