@@ -34,7 +34,7 @@ class ArtistBoardShots : BaeBoardShot() {
 
     /** An artist's page: the artist's row, then its albums. */
     @Test
-    fun androidLibraryArtist() = shot("android.library.person") { ScreenScene { Page() } }
+    fun androidLibraryPerson() = shot("android.library.person") { ScreenScene { Page() } }
 }
 
 private fun artist(
