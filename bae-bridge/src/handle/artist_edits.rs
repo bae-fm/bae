@@ -47,13 +47,11 @@ forward! { async this => {
     }
 
     /// What the sources the records of the person `artist_id` lead to say of
-    /// them, each as it answers; bios in the language `device_language` names
-    /// and the library's.
+    /// them, each as it answers; bios in each of the library's languages.
     fn subscribe_person_sources(
         artist_id: String,
-        device_language: String,
     ) -> std::sync::Arc<crate::PersonSourcesSubscription> {
-        let watch = this.services.subscribe_person_sources(&artist_id, &device_language).await?;
+        let watch = this.services.subscribe_person_sources(&artist_id).await?;
         Ok(crate::screens::person_sources(watch, this.runtime.clone()))
     }
 

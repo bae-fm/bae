@@ -374,7 +374,7 @@ async fn a_persons_sources_follow_their_linked_records_until_each_answers() {
     let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
     let artist = bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf");
 
-    let unlinked = services.subscribe_person_sources(&artist, "en-US").await.unwrap();
+    let unlinked = services.subscribe_person_sources(&artist).await.unwrap();
     assert!(unlinked.next().await.unwrap().sources.is_empty());
 
     services
@@ -385,7 +385,7 @@ async fn a_persons_sources_follow_their_linked_records_until_each_answers() {
         )
         .await
         .unwrap();
-    let watch = services.subscribe_person_sources(&artist, "en-US").await.unwrap();
+    let watch = services.subscribe_person_sources(&artist).await.unwrap();
     let first = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
     let listed: Vec<_> = first.sources.iter().map(|(source, _)| *source).collect();
     assert_eq!(

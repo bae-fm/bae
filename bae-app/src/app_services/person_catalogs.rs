@@ -13,9 +13,6 @@ use bae_catalogs::providers::CatalogSession;
 pub enum PersonCatalogError {
     #[error(transparent)]
     Database(#[from] bae_store::DbError),
-    /// The device's language is no language tag.
-    #[error(transparent)]
-    Language(#[from] bae_util::name_key::InvalidLanguage),
     /// The artist is no person of this library.
     #[error("artist {0} is not in the library")]
     ArtistMissing(String),
@@ -41,7 +38,6 @@ impl PersonCatalogError {
         use bae_diagnostics::UiErrorCategory as C;
         match self {
             Self::Database(error) => bae_diagnostics::database_category(error),
-            Self::Language(_) => C::Config,
             Self::ArtistMissing(_) => C::ChangedMeanwhile,
             Self::Catalog(_) | Self::Image(_) => C::Import,
             #[cfg(desktop)]
@@ -70,25 +66,18 @@ impl AppServices {
     }
 
     /// Ask the sources the records `artist_id` links lead to what they say of
-    /// the person, bios in the device's language and the library's.
+    /// the person, bios in each of the library's languages.
     pub async fn subscribe_person_sources(
         &self,
         artist_id: &str,
-        device_language: &str,
     ) -> Result<PersonSourcesWatch, PersonCatalogError> {
-        let device = bae_util::name_key::NameKeys::for_language(device_language)?.tag().to_string();
         let linked = self
             .inner
             .views
             .person_linked_records(artist_id)
             .await?
             .ok_or_else(|| PersonCatalogError::ArtistMissing(artist_id.to_string()))?;
-        let mut languages = vec![device];
-        for language in self.inner.people.library_languages().await? {
-            if !languages.contains(&language) {
-                languages.push(language);
-            }
-        }
+        let languages = self.inner.people.library_languages().await?;
         let record = |catalog| {
             linked
                 .iter()

@@ -54,10 +54,7 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
         tilesPerRow: ULong,
     ): PersonSectionsSubscription = FakePersonSectionsSubscription()
 
-    override suspend fun subscribePersonSources(
-        artistId: String,
-        deviceLanguage: String,
-    ): PersonSourcesSubscription = FakePersonSourcesSubscription()
+    override suspend fun subscribePersonSources(artistId: String): PersonSourcesSubscription = FakePersonSourcesSubscription()
 
     override suspend fun searchCatalogArtists(
         catalog: BridgeLookupCatalog,
