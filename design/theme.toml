@@ -14,7 +14,8 @@ accent = "pink"
 # Colors that mean the same in every tone. Info, uploads and pins have none:
 # they draw in the person's accent. `onFill` and `onFillSecondary` sit on
 # accent and status fills, on artwork and on the image viewer's `backdrop`;
-# `insetPanel` shades the panel inset in a dialog, such as an error's causes.
+# `imageViewer` is the iPhone image viewer's opaque black; `insetPanel` shades
+# the panel inset in a dialog, such as an error's causes.
 # `textSecondary` is the secondary text of the Mac and Android apps.
 [semantics.light]
 textPrimary = "#202124"
@@ -69,6 +70,7 @@ pressed = "#17000000"
 scrim = "#59000000"
 shadow = "#33000000"
 backdrop = "#D9000000"
+imageViewer = "#FF000000"
 onFill = "#FFFFFF"
 onFillSecondary = "#B3FFFFFF"
 
@@ -119,5 +121,6 @@ pressed = "#17FFFFFF"
 scrim = "#73000000"
 shadow = "#80000000"
 backdrop = "#D9000000"
+imageViewer = "#FF000000"
 onFill = "#FFFFFF"
 onFillSecondary = "#B3FFFFFF"
