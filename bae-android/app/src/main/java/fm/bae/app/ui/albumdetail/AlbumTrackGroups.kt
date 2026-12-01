@@ -61,8 +61,6 @@ internal fun LazyListScope.albumTrackGroups(
                         onAddToPlaylist = callbacks.onAddTrackToPlaylist?.let { add -> { add(track.id) } },
                     ),
                 positionColumnWidth = positionColumnWidth,
-                works = track.works,
-                onSelectWork = callbacks.onSelectWork,
             )
         }
         // The header shows the total, so the list shows a side's play time

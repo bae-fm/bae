@@ -53,7 +53,6 @@ import uniffi.bae_bridge.BridgeStars
 import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackSpan
-import uniffi.bae_bridge.BridgeTrackWork
 
 /** The shots of the album page's boards: the page with its rating, its works and credits, its catalog links and files. */
 class AlbumBoardShots : BaeBoardShot() {
@@ -119,11 +118,7 @@ class AlbumBoardShots : BaeBoardShot() {
         shot("android.album.credits", TALL_BOARD) {
             val detail = boardAlbum()
             val release = detail.releases[0]
-            val work = BridgeTrackWork("work-ebb", "Low Tide Suite: I. Ebb", "Ada Lindqvist")
-            val groups =
-                release.trackGroups.map { group ->
-                    group.copy(tracks = group.tracks.map { if (it.id == "trk-4") it.copy(works = listOf(work)) else it })
-                }
+            val groups = release.trackGroups
             val credits =
                 listOf("Producer" to "Ines Varga", "Engineer" to "Pell Marsh", "Arranger" to "Ada Lindqvist").map { (role, name) ->
                     BridgeCreditRow(
@@ -366,5 +361,4 @@ internal val noAlbumCallbacks =
         onPlayTrackNext = {},
         onAddTrackToQueue = {},
         onRateAlbum = {},
-        onSelectWork = {},
     )

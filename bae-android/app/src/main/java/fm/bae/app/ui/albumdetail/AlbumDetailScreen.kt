@@ -84,7 +84,6 @@ internal data class AlbumDetailCallbacks(
     val onPlayTrackNext: (String) -> Unit,
     val onAddTrackToQueue: (String) -> Unit,
     val onRateAlbum: (BridgeStars?) -> Unit,
-    val onSelectWork: (String) -> Unit,
     /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
     val onAddTrackToPlaylist: ((String) -> Unit)? = null,
 )
@@ -100,7 +99,6 @@ fun AlbumDetailScreen(
     initialReleaseId: String? = null,
     onBack: () -> Unit,
     backLabel: String,
-    onOpenWork: (String) -> Unit,
 ) {
     val query by session.libraryQueries.album.state
         .collectAsState()
@@ -124,7 +122,7 @@ fun AlbumDetailScreen(
         detail?.let {
             LoadedAlbum(
                 it,
-                buildAlbumDetailCallbacks(session, it.shownRelease, adding, onOpenWork) { selectedReleaseId = it },
+                buildAlbumDetailCallbacks(session, it.shownRelease, adding) { selectedReleaseId = it },
                 heart.rememberShownRating(it.rating),
             )
         }
@@ -230,7 +228,6 @@ private fun buildAlbumDetailCallbacks(
     session: OpenLibrary,
     release: BridgeRelease,
     addToPlaylist: TrackPlaylistAdd,
-    onSelectWork: (String) -> Unit,
     onSelectRelease: (String) -> Unit,
 ): AlbumDetailCallbacks {
     fun runPlayReleaseCommand(
@@ -255,7 +252,6 @@ private fun buildAlbumDetailCallbacks(
 
     return AlbumDetailCallbacks(
         onSelectRelease = onSelectRelease,
-        onSelectWork = onSelectWork,
         onTogglePlayPause = { session.playback.togglePlayPause() },
         onPlayTrack = { trackId ->
             runPlayReleaseCommand(

@@ -179,7 +179,6 @@ private fun CatalogDestinationScreen(
                 initialReleaseId = target.initialReleaseId,
                 onBack = onBack,
                 backLabel = backLabel,
-                onOpenWork = pushWork,
             )
         }
 
