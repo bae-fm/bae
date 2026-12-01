@@ -1,8 +1,5 @@
 import BaeKit
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("Artwork")
 
 /// A square picture, a cover or a person's picture, read from the image
 /// store at the size it takes: the plain missing-art tile while it has none
@@ -98,35 +95,15 @@ struct Artwork: View {
 
     private func load() async {
         guard let content, side > 0 else { return }
-        if let cached = imageStore.cachedImage(
-            content,
-            pointSize: side,
-            displayScale: displayScale
-        ) {
-            lastLoad = Load(content: content, outcome: .loaded(cached))
-            return
-        }
-        do {
-            guard
-                let image = try await imageStore.image(
-                    content,
-                    pointSize: side,
-                    displayScale: displayScale
-                )
-            else {
-                lastLoad = nil
-                return
-            }
+        switch await imageStore.load(content, pointSize: side, displayScale: displayScale) {
+        case .loaded(let image):
             lastLoad = Load(content: content, outcome: .loaded(image))
-        }
-        catch is CancellationError {
-            return
-        }
-        catch {
-            logger.error(
-                "Failed to load \(content): \(String(reflecting: error))"
-            )
+        case .noBytes:
+            lastLoad = nil
+        case .failed:
             lastLoad = Load(content: content, outcome: .failed)
+        case nil:
+            return
         }
     }
 

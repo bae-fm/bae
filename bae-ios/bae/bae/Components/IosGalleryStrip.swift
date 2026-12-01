@@ -1,17 +1,5 @@
 import BaeKit
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("IosGalleryStrip")
-
-/// One picture of the gallery as the strip draws it.
-struct IosGalleryThumbnail: Identifiable {
-    let id: String
-    /// What VoiceOver calls the picture.
-    let name: String
-    let content: ImageContent
-}
-
 /// One source's pictures in the strip, under its name. A source whose
 /// picture list this device has not stored (`listed` false) shows the
 /// pictures it has, then a spinner in place of the rest.
@@ -19,7 +7,7 @@ struct IosGalleryGroup: Identifiable {
     let id: String
     let name: String
     let listed: Bool
-    let thumbnails: [IosGalleryThumbnail]
+    let pictures: [GalleryPicture]
 }
 
 /// The thumbnails of every picture of a release under the gallery's
@@ -54,12 +42,12 @@ struct IosGalleryStrip: View {
                                 .lineLimit(1)
                                 .fixedSize()
                             HStack(spacing: ThemeSpace.compact) {
-                                ForEach(group.thumbnails) { thumbnail in
+                                ForEach(group.pictures) { picture in
                                     IosGalleryThumbnailButton(
-                                        thumbnail: thumbnail,
-                                        isShown: thumbnail.id == shown
-                                    ) { onSelect(thumbnail.id) }
-                                    .id(thumbnail.id)
+                                        picture: picture,
+                                        isShown: picture.id == shown
+                                    ) { onSelect(picture.id) }
+                                    .id(picture.id)
                                 }
                                 if !group.listed {
                                     IosSpinner()
@@ -90,7 +78,7 @@ struct IosGalleryStrip: View {
 /// A thumbnail: the picture decoded to the strip's height, or the grey tile
 /// that pulses while it downloads.
 private struct IosGalleryThumbnailButton: View {
-    let thumbnail: IosGalleryThumbnail
+    let picture: GalleryPicture
     let isShown: Bool
     let action: () -> Void
 
@@ -119,18 +107,18 @@ private struct IosGalleryThumbnailButton: View {
                     RoundedRectangle(cornerRadius: ThemeRadius.artwork)
                         .strokeBorder(Theme.onFillSecondary, lineWidth: isShown ? 0 : 1)
                 }
+                // The ring is 2 points wide and 2 points outside the picture.
                 .overlay {
-                    if isShown {
-                        RoundedRectangle(cornerRadius: ThemeRadius.artwork)
-                            .inset(by: -2)
-                            .stroke(Theme.accent, lineWidth: 2)
-                    }
+                    RoundedRectangle(cornerRadius: ThemeRadius.artwork + 4)
+                        .strokeBorder(Theme.accent, lineWidth: 2)
+                        .padding(-4)
+                        .opacity(isShown ? 1 : 0)
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: thumbnail.name))
+        .accessibilityLabel(Text(verbatim: picture.name))
         .accessibilityAddTraits(isShown ? .isSelected : [])
-        .task(id: thumbnail.content) { await load() }
+        .task(id: picture.content) { await load() }
     }
 
     @ViewBuilder
@@ -162,36 +150,11 @@ private struct IosGalleryThumbnailButton: View {
 
     private func load() async {
         let size = IosGalleryStrip.height * 2
-        if let cached = images.cachedImage(
-            thumbnail.content,
-            pointSize: size,
-            displayScale: displayScale
-        ) {
-            outcome = .loaded(cached)
-            return
-        }
         outcome = .loading
-        do {
-            guard
-                let image = try await images.image(
-                    thumbnail.content,
-                    pointSize: size,
-                    displayScale: displayScale
-                )
-            else {
-                outcome = .failed
-                return
-            }
-            outcome = .loaded(image)
-        }
-        catch is CancellationError {
-            return
-        }
-        catch {
-            logger.warning(
-                "Failed to load a gallery thumbnail \(thumbnail.content.description): \(String(reflecting: error))"
-            )
-            outcome = .failed
+        switch await images.load(picture.content, pointSize: size, displayScale: displayScale) {
+        case .loaded(let image): outcome = .loaded(image)
+        case .noBytes, .failed: outcome = .failed
+        case nil: break
         }
     }
 }

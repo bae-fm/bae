@@ -43,9 +43,7 @@ struct ReleaseGalleryPictures {
                     id: id,
                     name: name,
                     listed: listed,
-                    thumbnails: entries.map {
-                        IosGalleryThumbnail(id: $0.id, name: $0.name, content: $0.content)
-                    }
+                    pictures: entries
                 )
             )
         }

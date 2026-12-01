@@ -80,9 +80,9 @@ private struct GalleryPager: View {
     private var chosen: String?
 
     var body: some View {
-        let shown = shownId
+        let shown = shownPicture.id
         IosLightbox(
-            label: gallery.picture(shown)?.name ?? title,
+            label: shownPicture.name,
             onClose: onClose,
             content: {
                 TabView(selection: Binding(get: { shown }, set: { chosen = $0 })) {
@@ -110,9 +110,9 @@ private struct GalleryPager: View {
 
     /// The picture shown: the one the person moved to while the read still
     /// has it, else the cover, else the first.
-    private var shownId: String {
-        if let chosen, gallery.picture(chosen) != nil { return chosen }
-        return gallery.cover?.id ?? gallery.pictures[0].id
+    private var shownPicture: GalleryPicture {
+        if let chosen, let picture = gallery.picture(chosen) { return picture }
+        return gallery.cover ?? gallery.pictures[0]
     }
 }
 
