@@ -41,7 +41,14 @@ class PlaylistBoardShots : BaeBoardShot() {
                     artist = track.artist,
                     album = track.album.title,
                     durationMs = track.durationMs,
-                ).copy(cover = PreviewData.imageRef(track.album.title))
+                ).let { row ->
+                    row.copy(
+                        track =
+                            row.track.copy(
+                                display = row.track.display.copy(coverImage = PreviewData.imageRef(track.album.title)),
+                            ),
+                    )
+                }
         }
 
     private val detail =
