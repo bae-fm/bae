@@ -109,6 +109,14 @@ async fn the_head_names_the_person_even_when_no_album_lists_them() {
     let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");
     assert_eq!(head.artist.name, "Person Name");
     assert!(head.other_names.is_empty());
+    assert!(head.linked.is_empty());
+    test_records(&db)
+        .link_artist_catalog_record(PERSON, bae_records::ArtistCatalog::Discogs, "77")
+        .await
+        .unwrap();
+    let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");
+    let linked: Vec<_> = head.linked.iter().map(|record| record.url.as_str()).collect();
+    assert_eq!(linked, ["https://www.discogs.com/artist/77"]);
 }
 
 /// The albums of a section from its top, at most `limit`, by id.

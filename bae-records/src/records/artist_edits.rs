@@ -22,6 +22,13 @@ pub enum ArtistEditRefusal {
     /// An edit named a link that is no web address.
     #[error("{0:?} is not a web address")]
     InvalidLink(String),
+    /// The artist already links a different record in the catalog, and a
+    /// person links at most one in each.
+    #[error("artist {artist} already links a record in {catalog}")]
+    CatalogRecordTaken { artist: String, catalog: &'static str },
+    /// A link named a record with a blank id.
+    #[error("a catalog record's id is blank")]
+    BlankCatalogRecord,
     /// An edit named a tag that is no language, or one language twice.
     #[error("{0:?} is not a language the edit names once")]
     InvalidLanguage(String),

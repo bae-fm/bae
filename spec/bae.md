@@ -683,7 +683,9 @@ can't be removed here: a line says a wrong link comes from a release's credit,
 to be fixed on Discogs or MusicBrainz. A person links at most one record in each
 catalog, so the editor offers **Link <catalog>…** only for a catalog with none
 yet; it searches that catalog for the person's name and lists each match with
-what the catalog says about it, and picking one links it. The new name is the
+what the catalog says about it, and picking one links it. Another person who already links that record merges with this one, because one
+id is one artist; the page keeps the name of the person with the smaller id. A page lists
+the records its person links, each opening its catalog page. The new name is the
 artist's own, so every credit that prints the artist's own name prints the new
 one. A new name that folds to the old one keeps the artist's sort name; any other
 new name drops it, because a sort name sorts the name it was made for.

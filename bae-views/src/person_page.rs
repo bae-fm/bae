@@ -26,6 +26,8 @@ pub struct PersonHead {
     pub picture: Option<bae_records::ImageRef>,
     /// The other names the person's credits print.
     pub other_names: Vec<ArtistCreditName>,
+    /// The catalog records the person links, one in each catalog.
+    pub linked: Vec<bae_records::LinkedRecord>,
 }
 
 /// One section of a page.
@@ -371,6 +373,7 @@ pub(crate) fn person_head_of(
     let version = image.and_then(bae_records::records::files::ArtistImageVersion::into_version);
     Ok(PersonHead {
         picture: bae_records::artist_image_ref(&artist.id, version),
+        linked: bae_records::linked_records(&artist),
         artist,
         other_names,
     })

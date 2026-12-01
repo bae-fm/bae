@@ -1,0 +1,129 @@
+//! A person's link to a catalog record: at most one in each catalog, filled
+//! in where there is none, and one id is one artist.
+
+use super::*;
+use crate::test_fixtures::library::RecordsFixture;
+
+const FIRST: &str = "1a000000-0000-4000-8000-000000000001";
+const SECOND: &str = "2b000000-0000-4000-8000-000000000002";
+const ABSENT: &str = "9f000000-0000-4000-8000-000000000009";
+
+async fn library(fixture: RecordsFixture) -> (Records, bae_util::test_files::TestFolder) {
+    let (db, temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    fixture.write(&records).await;
+    (records, temp)
+}
+
+async fn ids(records: &Records, artist: &str) -> (Option<String>, Option<String>) {
+    let artist = records.find_artist_by_id(artist).await.unwrap().unwrap();
+    (artist.discogs_artist_id, artist.musicbrainz_artist_id)
+}
+
+/// A catalog the artist has no record in takes the linked one, and the other
+/// catalog stays as it was.
+#[tokio::test]
+async fn a_catalog_with_no_record_takes_the_linked_one() {
+    let (records, _temp) =
+        library(RecordsFixture::new().artist(FIRST, "First").catalog_ids(FIRST, Some("d1"), None))
+            .await;
+
+    records.link_artist_catalog_record(FIRST, ArtistCatalog::MusicBrainz, "mb-1").await.unwrap();
+
+    assert_eq!(ids(&records, FIRST).await, (Some("d1".into()), Some("mb-1".into())));
+}
+
+/// Linking the record the artist already links changes nothing.
+#[tokio::test]
+async fn linking_the_same_record_again_is_no_change() {
+    let (records, _temp) = library(RecordsFixture::new().artist(FIRST, "First").catalog_ids(
+        FIRST,
+        None,
+        Some("mb-1"),
+    ))
+    .await;
+
+    records.link_artist_catalog_record(FIRST, ArtistCatalog::MusicBrainz, "mb-1").await.unwrap();
+
+    assert_eq!(ids(&records, FIRST).await, (None, Some("mb-1".into())));
+}
+
+/// A person links at most one record in a catalog: a different record is
+/// refused, and nothing is written. A blank id and a missing artist are
+/// refused too.
+#[tokio::test]
+async fn a_second_record_in_a_catalog_a_blank_id_and_a_missing_artist_are_refused() {
+    let (records, _temp) = library(RecordsFixture::new().artist(FIRST, "First").catalog_ids(
+        FIRST,
+        None,
+        Some("mb-1"),
+    ))
+    .await;
+
+    let second =
+        records.link_artist_catalog_record(FIRST, ArtistCatalog::MusicBrainz, "mb-2").await;
+    assert!(matches!(
+        second,
+        Err(WriteError::Refused(ArtistEditRefusal::CatalogRecordTaken { .. }))
+    ));
+    let blank = records.link_artist_catalog_record(FIRST, ArtistCatalog::Discogs, "  ").await;
+    assert!(matches!(blank, Err(WriteError::Refused(ArtistEditRefusal::BlankCatalogRecord))));
+    let missing = records.link_artist_catalog_record(ABSENT, ArtistCatalog::Discogs, "d1").await;
+    assert!(matches!(missing, Err(WriteError::Refused(ArtistEditRefusal::ArtistMissing(_)))));
+    assert_eq!(ids(&records, FIRST).await, (None, Some("mb-1".into())));
+}
+
+/// One id is one artist: linking a record another artist holds merges the
+/// two into the one with the smaller id, which takes the ids it lacks.
+#[tokio::test]
+async fn linking_a_record_another_artist_holds_merges_them() {
+    let (records, _temp) =
+        library(RecordsFixture::new().artist(FIRST, "First").artist(SECOND, "Second").catalog_ids(
+            SECOND,
+            Some("d2"),
+            Some("mb-2"),
+        ))
+        .await;
+
+    records.link_artist_catalog_record(SECOND, ArtistCatalog::Discogs, "d2").await.unwrap();
+    records.link_artist_catalog_record(FIRST, ArtistCatalog::MusicBrainz, "mb-2").await.unwrap();
+
+    assert_eq!(ids(&records, FIRST).await, (Some("d2".into()), Some("mb-2".into())));
+    let shown = records.find_artist_by_id(SECOND).await.unwrap();
+    assert!(shown.is_some(), "the absorbed artist's row stays");
+}
+
+/// An artist's linked records list in catalog order, each with the address
+/// of its catalog page.
+#[tokio::test]
+async fn the_linked_records_name_their_catalog_pages() {
+    let (records, _temp) = library(RecordsFixture::new().artist(FIRST, "First").catalog_ids(
+        FIRST,
+        Some("12"),
+        Some("abc"),
+    ))
+    .await;
+    let artist = records.find_artist_by_id(FIRST).await.unwrap().unwrap();
+
+    let linked = linked_records(&artist);
+
+    assert_eq!(
+        linked,
+        [
+            LinkedRecord {
+                catalog: ArtistCatalog::MusicBrainz,
+                record_id: "abc".into(),
+                url: "https://musicbrainz.org/artist/abc".into()
+            },
+            LinkedRecord {
+                catalog: ArtistCatalog::Discogs,
+                record_id: "12".into(),
+                url: "https://www.discogs.com/artist/12".into()
+            },
+        ]
+    );
+    let none = RecordsFixture::new().artist(SECOND, "Second");
+    let (records, _temp) = library(none).await;
+    let artist = records.find_artist_by_id(SECOND).await.unwrap().unwrap();
+    assert!(linked_records(&artist).is_empty());
+}

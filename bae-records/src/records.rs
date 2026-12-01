@@ -10,6 +10,7 @@ mod album;
 pub use album::PrimaryReleaseError;
 pub(crate) mod album_identity;
 mod artist;
+pub mod artist_catalog_link;
 pub mod artist_credit_names;
 pub mod artist_edits;
 pub mod artist_pictures;

@@ -86,6 +86,16 @@ impl LibraryManager {
         Ok(self.records.edit_person(artist_id, edit).await?)
     }
 
+    /// Link the artist `artist_id` to the record `record_id` in `catalog`.
+    pub async fn link_artist_catalog_record(
+        &self,
+        artist_id: &str,
+        catalog: bae_records::ArtistCatalog,
+        record_id: &str,
+    ) -> Result<(), LibraryError> {
+        Ok(self.records.link_artist_catalog_record(artist_id, catalog, record_id).await?)
+    }
+
     /// Keep a picture for the artist `artist_id`: the image in `bytes`, in any
     /// format bae reads, downscaled to the JPEG bae stores. `origin_url` is
     /// the address of the source picture a Keep copied, `None` for a picked
