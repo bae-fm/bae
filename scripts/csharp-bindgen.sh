@@ -18,13 +18,20 @@ case "${1:-}" in
             uniffi-bindgen-cs "$@"
         ;;
     --path)
-        if generator="$(command -v uniffi-bindgen-cs)" &&
-            [[ "$("$generator" --version)" == "uniffi-bindgen $VERSION" ]]; then
-            printf '%s\n' "$generator"
-        else
-            echo "Run scripts/csharp-bindgen.sh --install to install uniffi-bindgen-cs $VERSION." >&2
+        install="Run scripts/csharp-bindgen.sh --install to install uniffi-bindgen-cs $VERSION."
+        if ! generator="$(command -v uniffi-bindgen-cs)"; then
+            echo "uniffi-bindgen-cs is not on PATH. $install" >&2
             exit 1
         fi
+        if ! found="$("$generator" --version)"; then
+            echo "$generator --version failed. $install" >&2
+            exit 1
+        fi
+        if [[ "$found" != "uniffi-bindgen $VERSION" ]]; then
+            echo "$generator is '$found'. $install" >&2
+            exit 1
+        fi
+        printf '%s\n' "$generator"
         ;;
     *)
         echo "Run scripts/csharp-bindgen.sh with --install, --path or --revision." >&2
