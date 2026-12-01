@@ -96,20 +96,27 @@ struct IosNowPlayingBar: View {
             info
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onPlayPause) {
-                Group {
-                    if isWaiting {
-                        IosSpinner()
-                    }
-                    else {
-                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                            .themeIcon(.large)
-                    }
-                }
-                .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
-                .contentShape(.rect)
+                Color.clear
+                    .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isPlaying || isWaiting ? Text("Pause") : Text("Play"))
+            // The spinner or the icon is drawn over the button, so that the
+            // spinner is the progress bar Loading of its own, not a part of
+            // the button, as the board lists them.
+            .overlay {
+                if isWaiting {
+                    IosSpinner()
+                        .allowsHitTesting(false)
+                }
+                else {
+                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                        .themeIcon(.large)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
+            }
             Button(action: onNext) {
                 Image(systemName: "forward.fill")
                     .themeIcon(.large)
