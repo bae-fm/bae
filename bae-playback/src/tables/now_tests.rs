@@ -49,7 +49,10 @@ async fn now_playing_is_read_in_one_statement() {
     row.apply(&PlaybackChange::State(PlaybackState::Playing { track })).await.unwrap();
     let log = db.record_statements_for_test().await.unwrap();
     assert!(matches!(now(&db).await.playback.state, PlaybackState::Playing { .. }));
-    let statements = log.take();
+    // coven reads its own operations table in the background, and the log
+    // records those reads beside bae's.
+    let statements: Vec<String> =
+        log.take().into_iter().filter(|statement| !statement.contains("FROM _coven_")).collect();
     assert_eq!(
         statements.len(),
         1,
