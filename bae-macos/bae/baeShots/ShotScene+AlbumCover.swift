@@ -187,8 +187,7 @@ extension ShotScene {
                     position: cover.position,
                     types: [cover.type],
                     comment: ""
-                ),
-                types: [cover.type]
+                )
             ),
             selection: choice.selection,
             isCover: savedCover == .remote(url: image.url)

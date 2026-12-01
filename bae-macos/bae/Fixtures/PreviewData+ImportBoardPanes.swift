@@ -738,7 +738,7 @@ extension PreviewData {
             coverArt: BridgeRemoteCover(
                 coverChoice: try catalogCover(named: copperSky.album),
                 sourceName: "Cover Art Archive",
-                label: .lead(releaseGroup: true)
+                label: .lead(releaseGroup: true, pictureType: .front)
             ),
             sources: [
                 BridgeReleaseGroupSource(

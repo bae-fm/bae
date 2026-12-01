@@ -570,7 +570,7 @@ extension ShotScene {
                 source: .musicBrainz
             ),
             sourceName: "Cover Art Archive",
-            label: .lead(releaseGroup: true)
+            label: .lead(releaseGroup: true, pictureType: .front)
         )
     }
 

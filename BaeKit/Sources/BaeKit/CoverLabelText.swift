@@ -9,7 +9,7 @@ public func coverLabelText(sourceName: String, label: BridgeCoverLabel)
     -> String
 {
     switch label {
-    case .lead(let releaseGroup):
+    case .lead(let releaseGroup, _):
         guard releaseGroup else { return sourceName }
         return localizedCoreString(
             "core.cover.label.release_group",
@@ -40,20 +40,19 @@ public func coverLabelText(sourceName: String, label: BridgeCoverLabel)
 /// the types the archive gives it ("Front", "Back and Booklet"), the catalog's
 /// comment when it gives none, and "Other" when it gives neither. A lead image
 /// is the front, and the album's own is the front "(album)".
-public func coverPictureName(
-    label: BridgeCoverLabel,
-    types: [BridgeCoverImageType]
-) -> String {
+public func coverPictureName(label: BridgeCoverLabel) -> String {
     let word = { (type: BridgeCoverImageType) in
         localizedCoreString(bridgeCoverImageTypeKey(imageType: type))
     }
-    let shows = ListFormatter.localizedString(byJoining: types.map(word))
     switch label {
-    case .lead(let releaseGroup):
+    case .lead(let releaseGroup, let pictureType):
+        let shows = word(pictureType)
         guard releaseGroup else { return shows }
         return localizedCoreString("core.cover.label.release_group", shows)
-    case .gallery(_, _, _, let comment):
-        if !types.isEmpty { return shows }
+    case .gallery(_, _, let types, let comment):
+        if !types.isEmpty {
+            return ListFormatter.localizedString(byJoining: types.map(word))
+        }
         return comment.isEmpty ? word(.other) : comment
     }
 }

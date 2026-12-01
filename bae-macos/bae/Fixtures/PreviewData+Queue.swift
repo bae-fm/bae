@@ -238,7 +238,7 @@ extension PreviewData {
         remoteCover(
             url: "https://example.com/cover1.jpg",
             downscaledUrl: "https://example.com/cover1-250.jpg",
-            label: .lead(releaseGroup: false)
+            label: .lead(releaseGroup: false, pictureType: .front)
         ),
         remoteCover(
             url: "https://example.com/cover2.jpg",

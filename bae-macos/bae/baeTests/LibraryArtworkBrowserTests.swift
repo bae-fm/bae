@@ -164,7 +164,7 @@ extension LibraryArtworkBrowserTests {
         return BridgeRemoteCover(
             coverChoice: PreviewData.catalogCoverChoice(image, source: source),
             sourceName: source == .discogs ? "Discogs" : "Cover Art Archive",
-            label: .lead(releaseGroup: false)
+            label: .lead(releaseGroup: false, pictureType: .front)
         )
     }
 }
@@ -221,7 +221,7 @@ extension LibraryArtworkBrowserTests {
         return BridgeReleasePicture(
             key: .remote(url: url),
             image: cover.coverChoice.image,
-            name: .catalog(label: cover.label, types: [.front]),
+            name: .catalog(label: cover.label),
             selection: cover.coverChoice.selection,
             isCover: false
         )

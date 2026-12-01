@@ -197,7 +197,6 @@ struct CoverPickerTests {
             label: .remote(
                 sourceName: remote.sourceName,
                 label: remote.label,
-                types: [.front],
                 selection: remote.coverChoice.selection
             )
         )

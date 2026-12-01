@@ -14,14 +14,15 @@ struct CoverLabelTextTests {
     @Test("A lead image is named by its service")
     func leadIsTheService() {
         #expect(
-            labelText(.lead(releaseGroup: false)) == "Cover Art Archive"
+            labelText(.lead(releaseGroup: false, pictureType: .front))
+                == "Cover Art Archive"
         )
     }
 
     @Test("The album's front image says it is the album's")
     func releaseGroupLeadSaysAlbum() {
         #expect(
-            labelText(.lead(releaseGroup: true))
+            labelText(.lead(releaseGroup: true, pictureType: .front))
                 == localizedCoreString(
                     "core.cover.label.release_group",
                     "Cover Art Archive"

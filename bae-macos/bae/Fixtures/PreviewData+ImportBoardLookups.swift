@@ -145,7 +145,7 @@ extension PreviewData {
             coverArt: BridgeRemoteCover(
                 coverChoice: try catalogCover(named: "Low Tide Hours"),
                 sourceName: "Cover Art Archive",
-                label: .lead(releaseGroup: true)
+                label: .lead(releaseGroup: true, pictureType: .front)
             ),
             sources: [
                 BridgeReleaseGroupSource(
