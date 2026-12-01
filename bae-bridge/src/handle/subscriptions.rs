@@ -100,6 +100,17 @@ impl AppHandle {
         )
     }
 
+    /// The pictures kept for the person `artist_id`.
+    pub fn subscribe_person_pictures(
+        &self,
+        artist_id: String,
+    ) -> Arc<crate::PersonPicturesSubscription> {
+        crate::screens::person_pictures(
+            self.services.subscribe_person_pictures(&artist_id),
+            self.runtime.clone(),
+        )
+    }
+
     /// The person page's header read, showing nothing until `set_id`.
     pub fn subscribe_person_head(&self) -> Arc<crate::PersonHeadSubscription> {
         crate::screens::person_head(self.services.subscribe_person_head(), self.runtime.clone())

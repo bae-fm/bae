@@ -508,6 +508,9 @@ impl AppServices {
     delegate_async!(manager, rename_artist_credit_name => rename_artist_credit_name(artist_id: &str, key: &str, name: &str) -> Result<(), bae_library::LibraryError>);
     delegate_lib!(records, remove_artist_credit_name => remove_artist_credit_name(artist_id: &str, key: &str) -> ());
     delegate_async!(manager, edit_artist => edit_artist(artist_id: &str, name: &str, picture: bae_library::ArtistPictureChange) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(manager, keep_artist_picture => keep_artist_picture(artist_id: &str, bytes: Vec<u8>, origin_url: Option<String>) -> Result<String, bae_library::LibraryError>);
+    delegate_async!(manager, set_main_artist_picture => set_main_artist_picture(artist_id: &str, picture_id: &str) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(manager, remove_artist_picture => remove_artist_picture(artist_id: &str, picture_id: &str) -> Result<(), bae_library::LibraryError>);
     delegate_async!(manager, merge_artists => merge_artists(artist_id: &str, other_id: &str, kept: bae_records::KeptName) -> Result<(), bae_library::LibraryError>);
     delegate_view!(album_ids_between => album_ids_between(sort: &[bae_views::AlbumSortCriterion], group_by_artist: bool, from: bae_views::album::AlbumCard<'_>, to: bae_views::album::AlbumCard<'_>) -> Vec<String>);
     delegate_view!(albums_in_browse_order => albums_in_browse_order(sort: &[bae_views::AlbumSortCriterion], album_ids: Vec<String>, group_by_artist: bool) -> Vec<bae_views::album_detail::AlbumSummary>);

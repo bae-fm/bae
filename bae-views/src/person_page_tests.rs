@@ -207,3 +207,39 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
         .unwrap();
     assert_eq!(count, 2);
 }
+
+#[tokio::test]
+async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
+    let (db, _tmp) = seeded().await;
+    let records = test_records(&db);
+    let first = records.keep_artist_picture(PERSON, b"one".to_vec(), None).await.unwrap();
+    let second = records
+        .keep_artist_picture(PERSON, b"two".to_vec(), Some("https://example.test/p.jpg".into()))
+        .await
+        .unwrap();
+    let views = LibraryViews::new(db.clone());
+    let kept = views.subscribe_person_pictures(PERSON).next_inline().await.unwrap().unwrap();
+    let shown: Vec<_> = kept
+        .iter()
+        .map(|picture| {
+            (picture.picture_id.as_str(), picture.is_main, picture.origin_url.as_deref())
+        })
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            (first.as_str(), true, None),
+            (second.as_str(), false, Some("https://example.test/p.jpg"))
+        ]
+    );
+    assert!(kept.iter().all(|picture| picture.image.is_some()));
+    let head = views
+        .subscribe_person_head(Some(PERSON.into()))
+        .next_inline()
+        .await
+        .unwrap()
+        .result
+        .unwrap()
+        .expect("a head");
+    assert_eq!(head.picture.map(|picture| picture.id), Some(PERSON.to_string()));
+}

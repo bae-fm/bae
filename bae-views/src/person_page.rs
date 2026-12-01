@@ -58,6 +58,21 @@ pub struct PersonSection {
     pub count: u64,
 }
 
+// The pictures kept for the artist `artist` shows as, in the order they were
+// kept.
+coven::read!(
+    writer PersonPictures(artist: String),
+    r#"
+    SELECT kept.*
+    FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
+    WHERE kept.picture_artist = (
+              SELECT asked.shown_artist_id
+              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+              WHERE asked.artist_id = :artist)
+    ORDER BY kept.picture_position, kept.picture_id
+"#
+);
+
 // The artist `artist` shows as, any artist the library holds, with its
 // other printed names and the version of its picture; no row for an artist
 // the library doesn't hold.
@@ -145,6 +160,17 @@ impl LibraryViews {
         self.store
             .subscribe(PersonSectionsParams { artist: artist.to_string() })
             .process(|rows| rows.into_iter().map(person_section_of).collect())
+    }
+
+    /// Follow the pictures kept for `artist`, in the order they were kept.
+    pub fn subscribe_person_pictures(
+        &self,
+        artist: &str,
+    ) -> coven::LiveQuery<Vec<bae_records::records::artist_pictures::KeptPicture>, bae_store::DbError>
+    {
+        self.store
+            .subscribe(PersonPicturesParams { artist: artist.to_string() })
+            .process(|rows| Ok(rows.into_iter().map(|row| row.kept.into_picture()).collect()))
     }
 
     /// Follow one window of the albums of the section of `artist`'s page that

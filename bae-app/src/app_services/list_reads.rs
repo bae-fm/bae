@@ -215,6 +215,16 @@ impl AppServices {
         manager.values_until_closed(self.inner.views.subscribe_person_sections(artist_id))
     }
 
+    /// The pictures kept for the person `artist_id`, in the order they were kept.
+    pub fn subscribe_person_pictures(
+        &self,
+        artist_id: &str,
+    ) -> bae_store::live_query::LiveValues<Vec<bae_records::records::artist_pictures::KeptPicture>>
+    {
+        let manager = &self.inner.manager;
+        manager.values_until_closed(self.inner.views.subscribe_person_pictures(artist_id))
+    }
+
     /// One page of the album `album_id`'s tracks.
     pub fn subscribe_album_track_page(
         &self,

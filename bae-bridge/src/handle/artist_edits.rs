@@ -11,6 +11,29 @@ forward! { async this => {
         Ok(this.services.edit_artist(&artist_id, &name, picture.into_core()).await?)
     }
 
+    /// Keep a picture for the person `artist_id`: the image in `bytes`, in any
+    /// format bae reads. `origin_url` is the address of the source picture a
+    /// Keep copied, none for a picked file. The person's first picture is
+    /// their main picture. Returns the picture's id.
+    fn keep_person_picture(
+        artist_id: String,
+        bytes: Vec<u8>,
+        origin_url: Option<String>,
+    ) -> String {
+        Ok(this.services.keep_artist_picture(&artist_id, bytes, origin_url).await?)
+    }
+
+    /// Make the kept picture `picture_id` the main picture of the person
+    /// `artist_id`.
+    fn set_main_person_picture(artist_id: String, picture_id: String) -> () {
+        Ok(this.services.set_main_artist_picture(&artist_id, &picture_id).await?)
+    }
+
+    /// Remove the kept picture `picture_id` of the person `artist_id`.
+    fn remove_person_picture(artist_id: String, picture_id: String) -> () {
+        Ok(this.services.remove_artist_picture(&artist_id, &picture_id).await?)
+    }
+
     /// Merge the artists `artist_id` and `other_artist_id`, which the person
     /// says are one, under the name `kept` names. The page of either shows
     /// the artist both show as.

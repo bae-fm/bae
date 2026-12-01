@@ -111,3 +111,40 @@ impl BridgePersonSections {
         }
     }
 }
+
+/// A picture kept for a person.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgePersonPicture {
+    pub picture_id: String,
+    /// The picture's bytes by version; none while its file has no version.
+    pub image: Option<crate::types::BridgeImageRef>,
+    /// Whether the person's page shows it.
+    pub is_main: bool,
+    /// The address of the source picture it copies; none for a picture added
+    /// from a file.
+    pub origin_url: Option<String>,
+}
+
+/// The pictures kept for a person, in the order they were kept.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgePersonPictures {
+    pub pictures: Vec<BridgePersonPicture>,
+}
+
+impl BridgePersonPictures {
+    pub(crate) fn from_core(
+        pictures: Vec<bae_records::records::artist_pictures::KeptPicture>,
+    ) -> Self {
+        Self {
+            pictures: pictures
+                .into_iter()
+                .map(|picture| BridgePersonPicture {
+                    picture_id: picture.picture_id,
+                    image: picture.image.map(crate::types::BridgeImageRef::from_core),
+                    is_main: picture.is_main,
+                    origin_url: picture.origin_url,
+                })
+                .collect(),
+        }
+    }
+}

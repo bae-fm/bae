@@ -58,6 +58,16 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// The pictures kept for a person, read live.
+    PersonPicturesSubscription:
+        bae_store::live_query::LiveValues<
+            Vec<bae_records::records::artist_pictures::KeptPicture>,
+        > => crate::types::BridgePersonPictures,
+    converted by crate::types::BridgePersonPictures::from_core,
+    built by person_pictures
+}
+
+pulled_read! {
     /// Read live how many rows a list has, with the values its count carries
     /// (`BridgeListCountExtra`).
     ListCountSubscription:
