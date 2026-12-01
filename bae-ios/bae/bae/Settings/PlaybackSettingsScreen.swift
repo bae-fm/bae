@@ -62,21 +62,18 @@ struct PlaybackSettingsScreen: View {
                         }
                     }
                 }
-                IosSection(Text("Loudness"), note: loudnessNote) {
-                    IosList {
-                        ForEach(BridgeLoudness.offered, id: \.self) { loudness in
-                            IosRow(
-                                loudness.title,
-                                press: .chooses(isChosen: loudness == config.loudness) {
-                                    guard loudness != config.loudness else { return }
-                                    messages.perform("set loudness") {
-                                        try await playback.setLoudness(loudness)
-                                    }
-                                }
-                            )
+                SettingsChoiceSection(
+                    title: Text("Loudness"),
+                    choices: BridgeLoudness.offered,
+                    chosen: config.loudness,
+                    note: loudnessNote,
+                    words: { $0.title },
+                    choose: { loudness in
+                        messages.perform("set loudness") {
+                            try await playback.setLoudness(loudness)
                         }
                     }
-                }
+                )
                 IosSection(
                     note: Text("Scan for Cast, AirPlay, and UPnP receivers on your network.")
                 ) {
