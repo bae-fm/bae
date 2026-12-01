@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,7 +56,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeCoverImageSource
 import uniffi.bae_bridge.BridgeException
@@ -70,6 +74,9 @@ private val logger = BaeLogger(TAG)
 
 /** The zoom past which the picture counts as zoomed and draws from tiles. */
 private const val ZOOMED = 1.01f
+
+/** The zoom a double-tap gives when the picture's own pixels are fewer than twice the fitted size. */
+private const val TWICE = 2f
 
 /** What the decoded tiles take in memory at most: about four screens of a large phone. */
 private const val TILE_BYTE_BUDGET = 64 * 1024 * 1024
@@ -313,6 +320,23 @@ internal data class GalleryZoom(
         )
     }
 
+    /**
+     * The zoom after a double-tap at the page point [tap]: back to the fitted size when zoomed; otherwise zoomed about
+     * the point to 100% (one picture pixel for each screen pixel), or to twice the fitted size when 100% is less
+     * than that. [ownScale] is the picture's own width over its fitted width, null while it is not known.
+     */
+    fun doubleTapped(
+        tap: Offset,
+        ownScale: Float?,
+        page: Size,
+        fit: Rect,
+    ): GalleryZoom =
+        if (zoomed) {
+            Fitted
+        } else {
+            moved(max(ownScale ?: TWICE, TWICE) / scale, tap, Offset.Zero, page, fit)
+        }
+
     private fun kept(
         moved: Float,
         scale: Float,
@@ -357,10 +381,29 @@ internal fun ZoomableGalleryImage(
         }
     val fitted = remember(bitmap) { bitmap.asImageBitmap() }
     var zoom by remember(content) { mutableStateOf(GalleryZoom.Fitted) }
+    // The page points of double-taps that zoom in, which wait for core to say how large the picture is.
+    val zoomIns = remember(content) { Channel<Offset>(Channel.CONFLATED) }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val page = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val fit = fitted(page, bitmap.width.toFloat() / bitmap.height.toFloat())
+        LaunchedEffect(zoomIns, tiles, page) {
+            for (tap in zoomIns) {
+                if (tiles != null) tiles.readLevels()
+                // 100% is the picture's own width on the screen, which the picture's levels give.
+                val own =
+                    tiles?.let {
+                        snapshotFlow { it.levels }
+                            .filterNotNull()
+                            .first()
+                            .levels
+                            .first()
+                            .width
+                            .toFloat()
+                    }
+                zoom = zoom.doubleTapped(tap, own?.let { it / fit.width }, page, fit)
+            }
+        }
         if (tiles != null) {
             ReadTilesOnScreen(tiles, { zoom }, page, fit, bitmap.width)
         }
@@ -372,7 +415,12 @@ internal fun ZoomableGalleryImage(
             copyPixels = bitmap.width,
             zoom = zoom,
             contentDescription = contentDescription,
-            modifier = Modifier.zoomGestures(content, page, fit, { zoom }, { zoom = it }),
+            modifier =
+                Modifier
+                    .zoomGestures(content, page, fit, { zoom }, { zoom = it })
+                    .doubleTapZoom(content to page) { tap ->
+                        if (zoom.zoomed) zoom = GalleryZoom.Fitted else zoomIns.trySend(tap + fit.topLeft)
+                    },
         )
     }
 }
@@ -533,3 +581,10 @@ private fun Modifier.zoomGestures(
             } while (event.changes.any { it.pressed })
         }
     }
+
+/** A double-tap runs [onDoubleTap] with the point tapped on the picture. The picture takes every tap on it, so a tap
+ *  that falls off the picture is the only one that closes the gallery. [key] restarts the gesture. */
+private fun Modifier.doubleTapZoom(
+    key: Any,
+    onDoubleTap: (Offset) -> Unit,
+): Modifier = pointerInput(key) { detectTapGestures(onDoubleTap = onDoubleTap) }

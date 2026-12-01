@@ -101,6 +101,32 @@ class GalleryZoomTest {
         assertEquals(GalleryZoom.Fitted.scale, dragged.moved(0.1f, Offset.Zero, Offset.Zero, page, fit).scale)
     }
 
+    @Test
+    fun aDoubleTapZoomsToThePicturesOwnPixelsAboutThePointTapped() {
+        val tap = Offset(300f, 800f)
+
+        // The picture is 6000 pixels across and fitted 1200, so 100% is five times the fitted size.
+        val zoomed = GalleryZoom.Fitted.doubleTapped(tap, ownScale = 5f, page, fit)
+
+        assertEquals(5f, zoomed.scale, 0.001f)
+        // The point tapped stays under the finger.
+        assertEquals(tap.x, tap.x * 5f + zoomed.offset.x, 0.01f)
+        assertEquals(tap.y, tap.y * 5f + zoomed.offset.y, 0.01f)
+    }
+
+    @Test
+    fun aDoubleTapOnAPictureWhoseOwnPixelsAreUnderTwiceTheFittedSizeZoomsToTwice() {
+        assertEquals(2f, GalleryZoom.Fitted.doubleTapped(Offset(600f, 1000f), ownScale = 1.4f, page, fit).scale, 0.001f)
+        assertEquals(2f, GalleryZoom.Fitted.doubleTapped(Offset(600f, 1000f), ownScale = null, page, fit).scale, 0.001f)
+    }
+
+    @Test
+    fun aDoubleTapWhileZoomedReturnsThePictureToTheFittedSize() {
+        val zoomed = GalleryZoom(5f, Offset(-2000f, -1500f))
+
+        assertEquals(GalleryZoom.Fitted, zoomed.doubleTapped(Offset(600f, 1000f), ownScale = 5f, page, fit))
+    }
+
     private val page = Size(1200f, 2000f)
     private val fit = Rect(Offset(0f, 600f), Size(1200f, 800f))
 
