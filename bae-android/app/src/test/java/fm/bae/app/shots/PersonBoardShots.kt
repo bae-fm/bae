@@ -18,22 +18,33 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.library.AndroidDetailScreen
 import fm.bae.app.ui.library.ArtistOptionsMenu
+import fm.bae.app.ui.library.MergeCandidateRows
 import fm.bae.app.ui.library.PersonBarTitle
+import fm.bae.app.ui.library.PersonMergePage
 import fm.bae.app.ui.library.PersonPageContent
 import fm.bae.app.ui.library.PersonSectionShown
 import fm.bae.app.ui.library.openLinkParts
+import fm.bae.app.ui.library.personMergeParts
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumAppearance
+import uniffi.bae_bridge.BridgeArtistSearchResult
 import uniffi.bae_bridge.BridgeComposerDetailItem
 import uniffi.bae_bridge.BridgeCreditName
+import uniffi.bae_bridge.BridgeCreditRole
+import uniffi.bae_bridge.BridgeExistingArtist
+import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeLinkSite
+import uniffi.bae_bridge.BridgeMergeCandidate
+import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonHead
+import uniffi.bae_bridge.BridgePersonRoleKey
 import uniffi.bae_bridge.BridgePersonSection
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSource
+import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge.BridgeWebLink
@@ -115,6 +126,47 @@ class PersonBoardShots : BaeBoardShot() {
                 openLinkParts(url = "https://junovale.example/", onOpen = {}, onDismiss = {})
             }
         }
+
+    /** The merge screen with "Mara" typed: the people it finds, each with the sections its page has. */
+    @Test
+    fun androidLibraryPersonMerge() =
+        shot("android.library.person.merge") {
+            Covers {
+                KeyboardScene {
+                    PersonMergePage(personName = "Mara Quill", text = "Mara", onTextChange = {}, onBack = {}) {
+                        val found =
+                            listOf(
+                                mergeCandidate("Mara Quil", listOf(roleGuitar, roleProducer), withPicture = false),
+                                mergeCandidate("Mara Quill Quartet", listOf(BridgePersonSectionKind.Albums)),
+                            )
+                        MergeCandidateRows(found.size, { found.getOrNull(it) }, rememberLazyListState(), onPick = {})
+                    }
+                }
+            }
+        }
+
+    /** The merge dialog over the page: the two people, the page they become, and which name the page keeps. */
+    @Test
+    fun androidLibraryPersonMergeConfirm() =
+        shot("android.library.person.merge-confirm", DIALOG_BOARD) {
+            InPlaceDialogScene(behind = { Page(maraQuill) }) {
+                Covers {
+                    personMergeParts(
+                        personName = "Mara Quill",
+                        otherName = "Mara Quil",
+                        preview = mergePreview(),
+                        kept = BridgeKeptName.THIS,
+                        onKeep = {},
+                        onMerge = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+
+    /** The page after the merge: the merged person, with the sections of both. */
+    @Test
+    fun androidLibraryPersonMerged() = shot("android.library.person.merged", PERSON_BOARD) { ScreenScene { Page(maraMerged) } }
 
     /** The page when bae cannot read the person: the centred notice with its details and Retry. */
     @Test
@@ -368,4 +420,62 @@ private val adaLindqvist =
                 section(roleAlbums, "Arranger", albums(listOf("Paper Lanterns" to 1971), line = "The Cold Assassins")),
                 section(roleAlbums, "Orchestrator", albums(listOf("Late Arrivals" to 1974), line = "The Cold Assassins")),
             ),
+    )
+
+private val roleGuitar =
+    BridgePersonSectionKind.Role(
+        heading = BridgeCreditRole(BridgeTermLabel.Verbatim("Guitar"), emptyList()),
+        role = BridgePersonRoleKey(role = "guitar", roleWords = null),
+    )
+
+private val roleProducer =
+    BridgePersonSectionKind.Role(
+        heading = BridgeCreditRole(BridgeTermLabel.Verbatim("Producer"), emptyList()),
+        role = BridgePersonRoleKey(role = "producer", roleWords = null),
+    )
+
+private fun mergeCandidate(
+    name: String,
+    sections: List<BridgePersonSectionKind>,
+    withPicture: Boolean = true,
+) = BridgeMergeCandidate(
+    found =
+        BridgeArtistSearchResult(
+            artist =
+                BridgeExistingArtist(
+                    artistId = name,
+                    name = name,
+                    sortName = null,
+                    musicbrainzArtistId = null,
+                    discogsArtistId = null,
+                ),
+            image = if (withPicture) PreviewData.imageRef(name) else null,
+            creditNames = emptyList(),
+        ),
+    sections = sections,
+)
+
+private fun mergePreview() =
+    BridgeMergePreview(
+        first = head("Mara Quill"),
+        second = head("Mara Quil").copy(picture = null),
+        sections = listOf(BridgePersonSectionKind.Albums, BridgePersonSectionKind.Works, roleGuitar, roleProducer),
+    )
+
+/** Mara Quill after the merge: the sections of both people. */
+private val maraMerged =
+    PersonFixture(
+        head = head("Mara Quill"),
+        text = maraQuill.text,
+        sections =
+            maraQuill.sections +
+                listOf(
+                    section(
+                        roleGuitar,
+                        "Guitar",
+                        albums(listOf("Harbor Bells" to 1988, "Copper Sky" to 1972, "Glass Harbor" to 1959), line = "Ines Varga Trio"),
+                        count = 15,
+                    ),
+                    section(roleProducer, "Producer", albums(listOf("Harbor Bells" to 1988), line = "Ines Varga Trio")),
+                ),
     )

@@ -19,6 +19,8 @@ import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
+import uniffi.bae_bridge.BridgeMergeCandidate
+import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonSections
@@ -218,14 +220,20 @@ class Library(
             (rows as? BridgeListRows.Artists)?.rows ?: error("the artist list delivered rows of another list")
         }
 
-    /** The artists a merge's picker finds for [text], every artist but [artistId], as the artist list shows them. */
-    internal fun artistMergeList(
+    /** The people a merge's finder finds for [text], everyone but [artistId], each with the sections their page has. */
+    internal fun personMergeList(
         artistId: String,
         text: String,
-    ): ListReads<BridgeArtistSummary> =
-        listReads(BridgeList.ArtistMerge(artistId, text)) { rows ->
-            (rows as? BridgeListRows.Artists)?.rows ?: error("a merge's picker delivered rows of another list")
-        }
+    ): ListReads<BridgeMergeCandidate> = listReads(BridgeList.PersonMerge(artistId, text), rows = ::personMergeRows)
+
+    /** What merging the people [firstId] and [secondId] shows before anything merges; none once either is gone. */
+    internal fun mergePreview(
+        firstId: String,
+        secondId: String,
+    ): PulledSubscription<BridgeMergePreview?> {
+        val read = handle.subscribeMergePreview(firstId, secondId)
+        return pulled(read::next, read::cancel)
+    }
 
     /** History's plays, newest first: everyone's with a null [person], else those of the person with that member id. */
     internal fun historyList(person: String?): ListReads<BridgeHistoryPlay> =

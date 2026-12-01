@@ -52,8 +52,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeArtistPictureChange
-import uniffi.bae_bridge.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgePersonHead
 import java.io.IOException
 
@@ -74,7 +74,7 @@ internal sealed interface ArtistTask {
 
     /** The dialog that asks which name the merge of the page's artist and [other] keeps. */
     data class ConfirmingMerge(
-        val other: BridgeArtistSummary,
+        val other: BridgeMergeCandidate,
     ) : ArtistTask
 }
 

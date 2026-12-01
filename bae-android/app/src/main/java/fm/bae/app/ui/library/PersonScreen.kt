@@ -82,9 +82,9 @@ internal fun PersonScreen(
     val head = query.answer
     var task by remember(artistId) { mutableStateOf<ArtistTask>(ArtistTask.None) }
     if (head != null && task == ArtistTask.PickingMerge) {
-        ArtistMergeScreen(
+        PersonMergeScreen(
             session = session,
-            artist = head,
+            person = head,
             onPick = { task = ArtistTask.ConfirmingMerge(it) },
             onBack = { task = ArtistTask.None },
         )
@@ -140,12 +140,14 @@ private fun PersonTaskDialogs(
         }
 
         is ArtistTask.ConfirmingMerge -> {
-            ArtistMergeDialog(
-                artist = person,
+            PersonMergeDialog(
+                session = session,
+                person = person,
                 other = task.other,
                 onMerge = { kept ->
-                    session.messages.perform("merge artist ${person.artistId} with ${task.other.artistId}") {
-                        session.appHandle.mergeArtists(person.artistId, task.other.artistId, kept)
+                    val otherId = task.other.found.artist.artistId
+                    session.messages.perform("merge artist ${person.artistId} with $otherId") {
+                        session.appHandle.mergeArtists(person.artistId, otherId, kept)
                     }
                 },
                 onDismiss = onDone,

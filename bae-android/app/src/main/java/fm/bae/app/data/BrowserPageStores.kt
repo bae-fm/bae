@@ -14,6 +14,7 @@ import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHistoryPlay
+import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgeSortCriterion
 
@@ -149,24 +150,71 @@ internal class HistoryPageStore(
     override fun open(parameter: HistoryOf): ListReads<BridgeHistoryPlay> = library.historyList(parameter.person)
 }
 
-/** What a merge's picker searches: the artists [text] finds, every one but [artistId]. */
-internal data class ArtistMergeSearch(
+/** What a merge's finder searches: the people [text] finds, everyone but [artistId]. */
+internal data class PersonMergeSearch(
     val artistId: String,
     val text: String,
 )
 
-/** The artists a merge's picker finds; this store opens a new read for each text. */
-internal class ArtistMergePageStore(
+/** The people a merge's finder finds; this store opens a new read for each text. */
+internal class PersonMergePageStore(
     private val library: Library,
     appContext: Context,
     errors: ErrorDisplays,
     scope: CoroutineScope,
-) : ListBrowserPageStore<ArtistMergeSearch, BridgeArtistSummary>(
+) : ListBrowserPageStore<PersonMergeSearch, BridgeMergeCandidate>(
         appContext,
         errors,
         scope,
     ) {
-    override fun open(parameter: ArtistMergeSearch) = library.artistMergeList(parameter.artistId, parameter.text)
+    override fun open(parameter: PersonMergeSearch) = library.personMergeList(parameter.artistId, parameter.text)
+}
+
+internal class ComposerPageStore(
+    private val library: Library,
+    appContext: Context,
+    errors: ErrorDisplays,
+    scope: CoroutineScope,
+) : ListBrowserPageStore<BridgeComposerSortCriterion, BridgeComposerSummary>(
+        appContext,
+        errors,
+        scope,
+    ) {
+    override fun open(parameter: BridgeComposerSortCriterion) = library.composerList(parameter)
+}
+
+/** The download queue as the Downloads screen draws it: its entries in the order queued. */
+internal class DownloadPageStore(
+    private val library: Library,
+    appContext: Context,
+    errors: ErrorDisplays,
+    scope: CoroutineScope,
+) : ListBrowserPageStore<Unit, BridgeDownloadOp>(
+        appContext,
+        errors,
+        scope,
+        loadFailed = R.string.pinning_load_failed,
+    ) {
+    override fun open(parameter: Unit): ListReads<BridgeDownloadOp> = library.downloadList()
+}
+
+/** Whose plays History lists: everyone's with a null [person], else those of the person with that member id. */
+internal data class HistoryOf(
+    val person: String?,
+)
+
+/** History's plays, newest first, under the days they were played. */
+internal class HistoryPageStore(
+    private val library: Library,
+    appContext: Context,
+    errors: ErrorDisplays,
+    scope: CoroutineScope,
+) : ListBrowserPageStore<HistoryOf, BridgeHistoryPlay>(
+        appContext,
+        errors,
+        scope,
+    ) {
+    override fun open(parameter: HistoryOf): ListReads<BridgeHistoryPlay> = library.historyList(parameter.person)
 }
 
 /** Which section of whose page a [PersonSectionPageStore] lists. */
@@ -202,7 +250,7 @@ internal class BrowserPageStores(
 
     val albums = AlbumPageStore(library, appContext, errors, scope)
     val artists = ArtistPageStore(library, appContext, errors, scope)
-    val artistMerge = ArtistMergePageStore(library, appContext, errors, scope)
+    val personMerge = PersonMergePageStore(library, appContext, errors, scope)
     val composers = ComposerPageStore(library, appContext, errors, scope)
     val downloads = DownloadPageStore(library, appContext, errors, scope)
     val history = HistoryPageStore(library, appContext, errors, scope)
@@ -211,6 +259,7 @@ internal class BrowserPageStores(
     fun cancel() {
         albums.deactivate()
         artists.deactivate()
+        personMerge.deactivate()
         composers.deactivate()
         downloads.deactivate()
         history.deactivate()

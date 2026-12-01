@@ -24,10 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
-import fm.bae.app.coreString
-import fm.bae.app.data.ArtistMergePageStore
-import fm.bae.app.data.ArtistMergeSearch
 import fm.bae.app.data.ListPageState
+import fm.bae.app.data.PersonMergePageStore
+import fm.bae.app.data.PersonMergeSearch
+import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidLibraryRow
@@ -37,35 +37,41 @@ import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.PageErrorNotice
-import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.focusOnShow
+import fm.bae.app.ui.rememberScreenScope
+import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.flow.distinctUntilChanged
-import uniffi.bae_bridge.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeKeptName
+import uniffi.bae_bridge.BridgeMergeCandidate
+import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgePersonHead
 
+/** The width the board gives the merge dialog, which holds the preview. */
+private val MERGE_DIALOG_WIDTH = 360.dp
+
 /**
- * The screen that finds the artist to merge [artist] with: a field of what to find, and the artists it finds, every
- * one but [artist]. Picking one hands it to [onPick]; back closes the screen.
+ * The screen that finds the person to merge [person] with: a field of what to find, and the people it finds, everyone
+ * bae knows but [person], each with the sections its page has. Picking one hands it to [onPick]; back closes the
+ * screen. While the field finds anew, the people found last stay until the new ones arrive.
  */
 @Composable
-internal fun ArtistMergeScreen(
+internal fun PersonMergeScreen(
     session: OpenLibrary,
-    artist: BridgePersonHead,
-    onPick: (BridgeArtistSummary) -> Unit,
+    person: BridgePersonHead,
+    onPick: (BridgeMergeCandidate) -> Unit,
     onBack: () -> Unit,
 ) {
-    var text by remember(artist.artistId) { mutableStateOf("") }
-    val found = session.browserPages.artistMerge
+    var text by remember(person.artistId) { mutableStateOf("") }
+    val found = session.browserPages.personMerge
     val screenRows = rememberScreenRows()
-    LaunchedEffect(found, artist.artistId, text) {
+    LaunchedEffect(found, person.artistId, text) {
         found.screenRows = screenRows
-        found.activate(ArtistMergeSearch(artist.artistId, text))
+        found.activate(PersonMergeSearch(person.artistId, text))
     }
     DisposableEffect(found) { onDispose(found::deactivate) }
     BackHandler(onBack = onBack)
-    ArtistMergePage(
-        artistName = artist.name,
+    PersonMergePage(
+        personName = person.name,
         text = text,
         onTextChange = { text = it },
         onBack = onBack,
@@ -76,15 +82,15 @@ internal fun ArtistMergeScreen(
 
 /** The merge screen as it draws: its bar, the field, and under it [found], what the field finds. */
 @Composable
-internal fun ArtistMergePage(
-    artistName: String,
+internal fun PersonMergePage(
+    personName: String,
     text: String,
     onTextChange: (String) -> Unit,
     onBack: () -> Unit,
     found: @Composable ColumnScope.() -> Unit,
 ) {
     AndroidScreen(
-        title = stringResource(R.string.artist_merge_title, artistName),
+        title = stringResource(R.string.artist_merge_title, personName),
         onBack = onBack,
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -102,11 +108,11 @@ internal fun ArtistMergePage(
     }
 }
 
-/** The artists the merge screen's field finds, a window at a time, or the failure of their read. */
+/** The people the merge screen's field finds, a window at a time, or the failure of their read. */
 @Composable
 private fun ColumnScope.MergeCandidates(
-    found: ArtistMergePageStore,
-    onPick: (BridgeArtistSummary) -> Unit,
+    found: PersonMergePageStore,
+    onPick: (BridgeMergeCandidate) -> Unit,
 ) {
     val failure = (found.state as? ListPageState.Failed)?.error
     if (failure != null) {
@@ -123,23 +129,23 @@ private fun ColumnScope.MergeCandidates(
     MergeCandidateRows(found.totalCount, found::rowAt, listState, onPick)
 }
 
-/** [count] artists a merge could take, each drawn from [rowAt] once its row is read, as the artist list draws it. */
+/** [count] people a merge could take, each drawn from [rowAt] once its row is read, with its page's sections. */
 @Composable
 internal fun ColumnScope.MergeCandidateRows(
     count: Int,
-    rowAt: (Int) -> BridgeArtistSummary?,
+    rowAt: (Int) -> BridgeMergeCandidate?,
     listState: LazyListState,
-    onPick: (BridgeArtistSummary) -> Unit,
+    onPick: (BridgeMergeCandidate) -> Unit,
 ) {
     val context = LocalContext.current
     LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()) {
-        items(count, key = { index -> rowAt(index)?.artistId ?: "merge-slot-$index" }) { index ->
+        items(count, key = { index -> rowAt(index)?.found?.artist?.artistId ?: "merge-slot-$index" }) { index ->
             rowAt(index)?.let { other ->
                 AndroidLibraryRow(
-                    title = other.name,
-                    subtitle = context.coreString(other.countLine),
-                    art = other.image,
-                    missing = other.image == null,
+                    title = other.found.artist.name,
+                    subtitle = context.namesLine(other.sections.map { context.sectionTitle(it) }),
+                    art = other.found.image,
+                    missing = other.found.image == null,
                     onClick = { onPick(other) },
                 )
             }
@@ -148,22 +154,25 @@ internal fun ColumnScope.MergeCandidateRows(
 }
 
 /**
- * The dialog that asks which name the merge of [artist] and [other] keeps, [artist]'s checked first. Merge hands the
- * choice to [onMerge] and closes the dialog; Cancel closes it.
+ * The dialog that shows what the merge of [person] and [other] makes and asks which name the page keeps, [person]'s
+ * checked first. Merge hands the choice to [onMerge] and closes the dialog; Cancel closes it.
  */
 @Composable
-internal fun ArtistMergeDialog(
-    artist: BridgePersonHead,
-    other: BridgeArtistSummary,
+internal fun PersonMergeDialog(
+    session: OpenLibrary,
+    person: BridgePersonHead,
+    other: BridgeMergeCandidate,
     onMerge: (BridgeKeptName) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var kept by remember(artist.artistId, other.artistId) { mutableStateOf(BridgeKeptName.THIS) }
+    var kept by remember(person.artistId, other.found.artist.artistId) { mutableStateOf(BridgeKeptName.THIS) }
+    val preview = rememberMergePreview(session, person.artistId, other.found.artist.artistId)
     AndroidDialog(
         onDismissRequest = onDismiss,
-        artistMergeParts(
-            artistName = artist.name,
-            otherName = other.name,
+        personMergeParts(
+            personName = person.name,
+            otherName = other.found.artist.name,
+            preview = preview,
             kept = kept,
             onKeep = { kept = it },
             onMerge = {
@@ -175,29 +184,68 @@ internal fun ArtistMergeDialog(
     )
 }
 
+/** The preview of merging the people [firstId] and [secondId], read while the dialog shows; null until it arrives. */
+@Composable
+private fun rememberMergePreview(
+    session: OpenLibrary,
+    firstId: String,
+    secondId: String,
+): BridgeMergePreview? {
+    var preview by remember(firstId, secondId) { mutableStateOf<BridgeMergePreview?>(null) }
+    val scope = rememberScreenScope()
+    DisposableEffect(session, firstId, secondId) {
+        val subscription =
+            ScreenSubscription(
+                session.library.mergePreview(firstId, secondId),
+                scope,
+                onValue = { preview = it },
+                onError = { preview = null },
+            )
+        onDispose { subscription.stop() }
+    }
+    return preview
+}
+
 /** What the merge dialog says and offers; the shots draw it in place. */
 @Composable
-internal fun artistMergeParts(
-    artistName: String,
+internal fun personMergeParts(
+    personName: String,
     otherName: String,
+    preview: BridgeMergePreview?,
     kept: BridgeKeptName,
     onKeep: (BridgeKeptName) -> Unit,
     onMerge: () -> Unit,
     onDismiss: () -> Unit,
 ): DialogParts =
     DialogParts(
-        title = stringResource(R.string.artist_merge_confirm_title, artistName, otherName),
+        title = stringResource(R.string.artist_merge_confirm_title, personName, otherName),
         message = stringResource(R.string.artist_merge_confirm_message),
-        width = WIDE_DIALOG_WIDTH,
+        width = MERGE_DIALOG_WIDTH,
         action = DialogAction(stringResource(R.string.artist_merge_action), onMerge),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
         content = {
             Column(
                 modifier = Modifier.padding(vertical = ThemeSpace.related),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
             ) {
-                AndroidRadio(artistName, kept == BridgeKeptName.THIS, onClick = { onKeep(BridgeKeptName.THIS) })
+                preview?.let { MergePreviewOf(it, if (kept == BridgeKeptName.THIS) it.first else it.second) }
+                AndroidRadio(personName, kept == BridgeKeptName.THIS, onClick = { onKeep(BridgeKeptName.THIS) })
                 AndroidRadio(otherName, kept == BridgeKeptName.OTHER, onClick = { onKeep(BridgeKeptName.OTHER) })
             }
         },
     )
+
+/** The preview card trio for [preview], the merged page named as [keeps] names it. */
+@Composable
+private fun MergePreviewOf(
+    preview: BridgeMergePreview,
+    keeps: BridgePersonHead,
+) {
+    val context = LocalContext.current
+    val merged = preview.sections.map { context.sectionTitle(it) }
+    MergePreview(
+        first = MergeCardShown(preview.first.name, preview.first.picture, emptyList()),
+        second = MergeCardShown(preview.second.name, preview.second.picture, emptyList()),
+        merged = MergeCardShown(keeps.name, keeps.picture, merged),
+    )
+}
