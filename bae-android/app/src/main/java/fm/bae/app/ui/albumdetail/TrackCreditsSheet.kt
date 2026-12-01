@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
@@ -53,7 +54,7 @@ internal fun TrackCreditsSheet(
     val credits = (query as? LiveQueryState.Answered)?.value
     AndroidSheet(
         onDismiss = onDismiss,
-        heading = AndroidSheetHeading(target.title, context.getString(R.string.track_one, target.position)),
+        heading = AndroidSheetHeading(target.title, stringResource(R.string.track_one, target.position)),
     ) {
         when {
             credits != null -> {
