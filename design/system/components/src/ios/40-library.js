@@ -101,7 +101,7 @@
 
   // An album's tile: one button that opens the album, its cover over its title and line. `unplayable`: only another device holds the album's files, so its cover and words show dimmed; the tile still opens the album.
   function IosAlbumTile(props) {
-    return h('button', { type: 'button', className: cx('bae-plainbtn', 'bae-i-tile', props.unplayable && 'bae-tile-unplayable') },
+    return h('button', { type: 'button', className: cx('bae-plainbtn', 'bae-i-tile', props.unplayable && 'bae-tile-unplayable'), 'aria-label': props.title + ', ' + props.line },
       h(Artwork, { title: props.title, missing: props.noCover, radius: 'radius-cover', dimmed: props.unplayable }),
       h('div', { className: 'bae-i-tile-title' }, props.title),
       h('div', { className: 'bae-i-tile-line' }, props.line));
@@ -110,7 +110,7 @@
   // An artist's heading across the grouped grid: the artist's round picture, name and album count. `pinned`: the heading the grid holds under the bar while that artist's albums scroll, smaller and on the screen's colour.
   function IosArtistGroupHeading(props) {
     if (props.pinned) return h('div', { className: 'bae-i-artisthead-pinned' }, h(Artwork, { title: props.name, size: 32, round: true, missing: props.noImage }), h('div', { className: 'bae-i-artisthead-name' }, props.name));
-    return h('div', { className: 'bae-i-artisthead' }, h(Artwork, { title: props.name, size: 'size-row-artwork-ios', round: true, missing: props.noImage }),
+    return h('div', { className: 'bae-i-artisthead', role: 'button', 'aria-label': props.name + ', ' + props.count }, h(Artwork, { title: props.name, size: 'size-row-artwork-ios', round: true, missing: props.noImage }),
       h('div', null, h('div', { className: 'bae-i-artisthead-name' }, props.name), h('div', { className: 'bae-i-artisthead-count' }, props.count)));
   }
 
