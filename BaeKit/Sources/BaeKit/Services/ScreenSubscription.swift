@@ -168,6 +168,8 @@ extension AlbumSelectionSubscription: PulledSubscription {}
 extension LibrarySearchSubscription: PulledSubscription {}
 extension AlbumDetailSubscription: PulledSubscription {}
 extension ReleaseDetailSubscription: PulledSubscription {}
+extension ReleaseDetailsSubscription: PulledSubscription {}
+extension TrackCreditsSubscription: PulledSubscription {}
 extension ArtistDetailSubscription: PulledSubscription {}
 extension ComposerDetailSubscription: PulledSubscription {}
 extension WorkDetailSubscription: PulledSubscription {}
