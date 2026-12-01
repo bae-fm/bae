@@ -724,7 +724,8 @@ every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
 now, and each source shows a spinner until it answers. Picking a source fills
 the field with its value, and a source with nothing for the field shows dimmed.
 A linked Discogs record asks nothing without a stored Discogs key, and the
-menu shows Discogs as needing the key. Offline, the menu only says bae can't
+menu shows Discogs as needing the key; a phone stores no key, so on a phone
+Discogs always needs it. Offline, the menu only says bae can't
 reach the sources, and the field stays as it is. The editor has no *Edited* choice and no note that a source has changed.
 The write holds only what the person changed, so a field they left alone stays
 as the library holds it. A bio keeps its source unless the person picks another
