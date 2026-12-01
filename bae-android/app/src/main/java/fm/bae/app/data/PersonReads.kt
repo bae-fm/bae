@@ -9,9 +9,12 @@ import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgePersonShownText
 
-/** The sections the page of [artistId] has, with their counts. */
+/** How many tiles fit in a row of a phone's page: its tiles are rows. */
+private const val PHONE_TILES_PER_ROW = 1UL
+
+/** The sections the page of [artistId] has, with their counts and how many rows the page shows of each. */
 internal fun Library.personSections(artistId: String): PulledSubscription<BridgePersonSections> =
-    handle.subscribePersonSections(artistId).let { pulled(it::next, it::cancel) }
+    handle.subscribePersonSections(artistId, PHONE_TILES_PER_ROW).let { pulled(it::next, it::cancel) }
 
 /** The work a Works section row names; the section lists works only, so another kind of row is a bug. */
 private fun workRow(row: BridgeComposerDetailRow): PersonRow.Work =

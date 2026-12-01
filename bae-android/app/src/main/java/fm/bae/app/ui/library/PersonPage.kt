@@ -135,7 +135,7 @@ private fun PersonHeader(head: BridgePersonHead) {
     ) {
         PersonPicture(picture = head.picture, size = PERSON_HEAD_PICTURE)
         Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline)) {
-            Text(text = head.name, style = ThemeText.androidTitle.style)
+            Text(text = head.name, style = ThemeText.title.style)
             head.alsoCreditedAs?.let { names ->
                 Text(
                     text =
