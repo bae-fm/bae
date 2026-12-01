@@ -170,53 +170,6 @@ internal class PersonMergePageStore(
     override fun open(parameter: PersonMergeSearch) = library.personMergeList(parameter.artistId, parameter.text)
 }
 
-internal class ComposerPageStore(
-    private val library: Library,
-    appContext: Context,
-    errors: ErrorDisplays,
-    scope: CoroutineScope,
-) : ListBrowserPageStore<BridgeComposerSortCriterion, BridgeComposerSummary>(
-        appContext,
-        errors,
-        scope,
-    ) {
-    override fun open(parameter: BridgeComposerSortCriterion) = library.composerList(parameter)
-}
-
-/** The download queue as the Downloads screen draws it: its entries in the order queued. */
-internal class DownloadPageStore(
-    private val library: Library,
-    appContext: Context,
-    errors: ErrorDisplays,
-    scope: CoroutineScope,
-) : ListBrowserPageStore<Unit, BridgeDownloadOp>(
-        appContext,
-        errors,
-        scope,
-        loadFailed = R.string.pinning_load_failed,
-    ) {
-    override fun open(parameter: Unit): ListReads<BridgeDownloadOp> = library.downloadList()
-}
-
-/** Whose plays History lists: everyone's with a null [person], else those of the person with that member id. */
-internal data class HistoryOf(
-    val person: String?,
-)
-
-/** History's plays, newest first, under the days they were played. */
-internal class HistoryPageStore(
-    private val library: Library,
-    appContext: Context,
-    errors: ErrorDisplays,
-    scope: CoroutineScope,
-) : ListBrowserPageStore<HistoryOf, BridgeHistoryPlay>(
-        appContext,
-        errors,
-        scope,
-    ) {
-    override fun open(parameter: HistoryOf): ListReads<BridgeHistoryPlay> = library.historyList(parameter.person)
-}
-
 /** Which section of whose page a [PersonSectionPageStore] lists. */
 internal data class PersonSectionRequest(
     val artistId: String,
