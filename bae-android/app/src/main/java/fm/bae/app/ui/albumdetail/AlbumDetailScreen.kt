@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
-import fm.bae.app.audioLineText
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
@@ -59,19 +58,23 @@ import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeCatalog
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgePersonLink
 import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeStars
-import uniffi.bae_bridge.bridgeAudioChannelsKey
-import uniffi.bae_bridge.bridgeCatalogName
 
 internal data class AlbumPlaybackState(
     val currentTrackId: String?,
     val isPlaying: Boolean,
+)
+
+/** What the album page opens: another release, the shown release's Details and a track's Credits. */
+internal class AlbumPageOpens(
+    val release: (String) -> Unit,
+    val details: () -> Unit,
+    val trackCredits: (TrackCreditsTarget) -> Unit,
 )
 
 internal data class AlbumDetailCallbacks(
@@ -85,6 +88,8 @@ internal data class AlbumDetailCallbacks(
     val onPlayTrackNext: (String) -> Unit,
     val onAddTrackToQueue: (String) -> Unit,
     val onRateAlbum: (BridgeStars?) -> Unit,
+    /** Opens the Details page of the shown release. */
+    val onShowDetails: () -> Unit,
     /** Opens the Credits sheet of a track. */
     val onShowTrackCredits: (TrackCreditsTarget) -> Unit,
     /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
@@ -104,6 +109,7 @@ fun AlbumDetailScreen(
     backLabel: String,
     onOpenWork: (String) -> Unit,
     onOpenPerson: (BridgePersonLink) -> Unit,
+    onShowDetails: (BridgeAlbum, String) -> Unit,
 ) {
     val query by session.libraryQueries.album.state
         .collectAsState()
@@ -125,16 +131,13 @@ fun AlbumDetailScreen(
     ActivateAlbumQuery(session, albumId, selectedReleaseId)
 
     val loadError = (query as? LiveQueryState.Failed)?.error?.let(LocalContext.current::displayError)
-    val loaded =
-        detail?.let {
-            LoadedAlbum(
-                it,
-                buildAlbumDetailCallbacks(session, it.shownRelease, adding, { creditsFor = it }) {
-                    selectedReleaseId = it
-                },
-                heart.rememberShownRating(it.rating),
-            )
-        }
+    val pageOpens =
+        AlbumPageOpens(
+            release = { selectedReleaseId = it },
+            details = { detail?.let { onShowDetails(it.album, it.shownRelease.id) } },
+            trackCredits = { creditsFor = it },
+        )
+    val loaded = detail?.let { loadedAlbum(session, it, heart, adding, pageOpens) }
     AndroidDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
@@ -162,6 +165,20 @@ fun AlbumDetailScreen(
         AlbumPageBody(session, loaded, albumDetailPlaceholder(query, loadError))
     }
 }
+
+/** [detail] with the commands its page runs and the rating it shows. */
+@Composable
+private fun loadedAlbum(
+    session: OpenLibrary,
+    detail: BridgeAlbumDetail,
+    heart: AlbumHeartChoice,
+    adding: TrackPlaylistAdd,
+    opens: AlbumPageOpens,
+) = LoadedAlbum(
+    detail,
+    buildAlbumDetailCallbacks(session, detail.shownRelease, adding, opens),
+    heart.rememberShownRating(detail.rating),
+)
 
 /** The album page below its bar: the [loaded] album, or the [placeholder] while there is none. */
 @Composable
@@ -238,8 +255,7 @@ private fun buildAlbumDetailCallbacks(
     session: OpenLibrary,
     release: BridgeRelease,
     addToPlaylist: TrackPlaylistAdd,
-    onShowTrackCredits: (TrackCreditsTarget) -> Unit,
-    onSelectRelease: (String) -> Unit,
+    opens: AlbumPageOpens,
 ): AlbumDetailCallbacks {
     fun runPlayReleaseCommand(
         operation: (BridgeRelease) -> String,
@@ -262,8 +278,9 @@ private fun buildAlbumDetailCallbacks(
     }
 
     return AlbumDetailCallbacks(
-        onSelectRelease = onSelectRelease,
-        onShowTrackCredits = onShowTrackCredits,
+        onSelectRelease = opens.release,
+        onShowDetails = opens.details,
+        onShowTrackCredits = opens.trackCredits,
         onTogglePlayPause = { session.playback.togglePlayPause() },
         onPlayTrack = { trackId ->
             runPlayReleaseCommand(
@@ -316,8 +333,6 @@ internal fun AlbumDetailPage(
     callbacks: AlbumDetailCallbacks,
     releaseDownloadControl: @Composable (BridgeRelease) -> Unit,
     shownRating: () -> BridgeAlbumRating,
-    catalogName: (BridgeCatalog) -> String = ::bridgeCatalogName,
-    audioChannelsKey: (Long) -> String? = ::bridgeAudioChannelsKey,
 ) {
     val context = LocalContext.current
     val shown = detail.shownRelease
@@ -351,6 +366,7 @@ internal fun AlbumDetailPage(
                 galleryItemCount = shown.galleryItemCount,
                 onShowGallery = { showGallery = true },
                 onShowWhere = { showWhere = true },
+                onShowDetails = callbacks.onShowDetails,
                 shownRating = shownRating,
                 actions = {
                     AndroidButton(onClick = callbacks.onPlayRelease) { Text(stringResource(R.string.play)) }
@@ -362,21 +378,10 @@ internal fun AlbumDetailPage(
             block { AndroidReleasePicker(detail, onSelect = callbacks.onSelectRelease) }
         }
 
-        if (shown.hasRecords) {
-            block { AndroidRecordLinks(shown.records, catalogName) }
-        }
-
         if (shown.showsTransferLines) {
             block { releaseDownloadControl(shown) }
         }
         albumTrackGroups(shown, positionColumnWidth, playback, callbacks, context)
-        albumCredits(shown)
-        if (shown.hasOtherFiles) {
-            item { AndroidReleaseFiles(shown.otherFiles) }
-        }
-        shown.audioLineText(context, audioChannelsKey).takeIf { it.isNotEmpty() }?.let {
-            item { AndroidAlbumAudio(it) }
-        }
     }
 }
 

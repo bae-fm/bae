@@ -18,21 +18,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
-import fm.bae.app.copyLineText
 import fm.bae.app.creditLineText
-import fm.bae.app.editionLineText
 import fm.bae.app.factSeparator
-import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.Artwork
+import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.Heart
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.Stars
@@ -55,9 +53,9 @@ private val STARS_MARK_DROP = 0.83.dp
 private val HEART_MARK_DROP = STARS_MARK_DROP + 2.dp
 
 /**
- * The album page's head: the cover, then the title, the artist, the year with the person's rating after it, the
- * release's edition and copy lines. Under them, [actions] supplies Play, or [onShowWhere] opens the device
- * sheet for a release held elsewhere.
+ * The album page's head: the cover, then the title, the artist and the year with the person's rating after it.
+ * Under them, [actions] supplies Play, or [onShowWhere] opens the device sheet for a release held elsewhere, and
+ * Details opens [onShowDetails].
  */
 @Composable
 internal fun AndroidAlbumHeader(
@@ -66,6 +64,7 @@ internal fun AndroidAlbumHeader(
     galleryItemCount: UInt,
     onShowGallery: () -> Unit,
     onShowWhere: () -> Unit,
+    onShowDetails: () -> Unit,
     shownRating: () -> BridgeAlbumRating,
     actions: @Composable () -> Unit = {},
 ) {
@@ -90,34 +89,23 @@ internal fun AndroidAlbumHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             YearAndRating(album.year?.let(context::yearText), shownRating)
-            val release = detail.shownRelease
-            release.editionLineText(context).takeIf { it.isNotEmpty() }?.let {
-                Spacer(modifier = Modifier.height(ThemeSpace.line))
-                ReleaseLine(it)
-            }
-            release.copyLineText(context).takeIf { it.isNotEmpty() }?.let { ReleaseLine(it) }
             Spacer(modifier = Modifier.weight(1f))
-            Box(modifier = Modifier.padding(top = ThemeSpace.compact)) {
-                if (release.playability is BridgeReleasePlayability.OnOtherDevice) {
+            Row(
+                modifier = Modifier.padding(top = ThemeSpace.compact),
+                horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (detail.shownRelease.playability is BridgeReleasePlayability.OnOtherDevice) {
                     NotOnThisDevice(onShowWhere)
                 } else {
                     actions()
                 }
+                AndroidButton(onClick = onShowDetails, kind = ButtonKind.OUTLINED) {
+                    Text(stringResource(R.string.details))
+                }
             }
         }
     }
-}
-
-/** One of the release's lines, in the tertiary colour, on one line. */
-@Composable
-private fun ReleaseLine(text: String) {
-    Text(
-        text = text,
-        style = ThemeText.detail.style,
-        color = BaeTheme.colors.textTertiary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 /** The year, followed by the person's rating as the library's system shows it. */

@@ -182,6 +182,7 @@ private fun CatalogDestinationScreen(
                 backLabel = backLabel,
                 onOpenWork = pushWork,
                 onOpenPerson = pushPerson,
+                onShowDetails = { album, releaseId -> onPush(LibraryDestination.ReleaseDetails(album, releaseId)) },
             )
         }
 

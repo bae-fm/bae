@@ -79,6 +79,7 @@ private fun Header(
         galleryItemCount = 0u,
         onShowGallery = {},
         onShowWhere = {},
+        onShowDetails = {},
         shownRating = { detail.rating },
         actions = actions,
     )

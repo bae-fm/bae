@@ -54,7 +54,7 @@ import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackSpan
 
-/** The shots of the album page's boards: the page with its rating, its works and credits, its catalog links and files. */
+/** The shots of the album page's boards: the page with its rating and its Play and Details buttons. */
 class AlbumBoardShots : BaeBoardShot() {
     @Test
     fun androidAlbumMenu() =
@@ -114,32 +114,6 @@ class AlbumBoardShots : BaeBoardShot() {
         }
 
     @Test
-    fun androidAlbumCredits() =
-        shot("android.album.credits", TALL_BOARD) {
-            val detail = boardAlbum()
-            val release = detail.releases[0]
-            val groups = release.trackGroups
-            val credits =
-                listOf("Producer" to "Ines Varga", "Engineer" to "Pell Marsh", "Arranger" to "Ada Lindqvist").map { (role, name) ->
-                    BridgeCreditRow(
-                        role = BridgeCreditRole(BridgeTermLabel.Verbatim(role), emptyList()),
-                        artists = creditLineNamed(name),
-                        tracks = emptyList(),
-                    )
-                }
-            val flac =
-                BridgeAudioFormat(codec = "FLAC", sampleRateHz = 44_100, bitsPerSample = 16, bitrateKbps = null, channels = 2)
-            val credited =
-                release.copy(
-                    trackGroups = groups,
-                    tracks = groups.flatMap { it.tracks },
-                    credits = credits,
-                    sourceAudio = BridgeSourceAudioSummary.Uniform(BridgeSourceAudioDescriptor(BridgeSourceAudioLayout.FILE, flac)),
-                )
-            AlbumPage(detail.copy(releases = listOf(credited), shownRelease = credited))
-        }
-
-    @Test
     fun androidAlbumPageOnAnotherDevice() =
         shot("android.album.page.on-another-device") {
             ScreenScene { UnavailableAlbumPage() }
@@ -154,7 +128,7 @@ class AlbumBoardShots : BaeBoardShot() {
 }
 
 /** The height of the boards whose screens hold the ten tracks and what follows them, in dp. */
-private val TALL_BOARD = 1160.dp
+internal val TALL_BOARD = 1160.dp
 
 private val ALBUM_MENU_TOP = 48.dp
 
@@ -237,7 +211,7 @@ internal val playingNorthbound =
 
 @Composable
 private fun UnavailableAlbumPage() {
-    AlbumPageContent(onAnotherDevice, playingNorthbound, catalogName = { it.name }) {
+    AlbumPageContent(onAnotherDevice, playingNorthbound) {
         AlbumOptionsMenu(
             AlbumMenuActions(
                 play = null,
@@ -301,7 +275,7 @@ private fun AlbumPageWithMenu(
         )
     ScreenScene {
         Box {
-            AlbumPageContent(detail, playingLowTideHours, { it.name }) { AlbumOptionsMenu(menu) }
+            AlbumPageContent(detail, playingLowTideHours) { AlbumOptionsMenu(menu) }
             OpenMenu(top = ALBUM_MENU_TOP, end = ThemeSpace.related) { AndroidMenuItemStyle { AlbumMenuItems(menu, close = {}) } }
         }
     }
@@ -312,16 +286,14 @@ private fun AlbumPageWithMenu(
 internal fun AlbumPage(
     detail: BridgeAlbumDetail,
     playback: AlbumPlaybackState = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
-    catalogName: (BridgeCatalog) -> String = { it.name },
 ) {
-    ScreenScene { AlbumPageContent(detail, playingLowTideHours, catalogName, playback) { AlbumOptionsMenu(boardMenu) } }
+    ScreenScene { AlbumPageContent(detail, playingLowTideHours, playback) { AlbumOptionsMenu(boardMenu) } }
 }
 
 @Composable
 private fun AlbumPageContent(
     detail: BridgeAlbumDetail,
     bar: PlayerStaging,
-    catalogName: (BridgeCatalog) -> String,
     playback: AlbumPlaybackState = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
     actions: @Composable RowScope.() -> Unit,
 ) {
@@ -340,8 +312,6 @@ private fun AlbumPageContent(
                     callbacks = noAlbumCallbacks,
                     releaseDownloadControl = {},
                     shownRating = { detail.rating },
-                    catalogName = catalogName,
-                    audioChannelsKey = { "core.audio.channels.stereo" },
                 )
             }
         }
@@ -361,5 +331,6 @@ internal val noAlbumCallbacks =
         onPlayTrackNext = {},
         onAddTrackToQueue = {},
         onRateAlbum = {},
+        onShowDetails = {},
         onShowTrackCredits = {},
     )
