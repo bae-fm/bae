@@ -2,8 +2,8 @@ import BaeKit
 import SwiftUI
 
 /// The open album's head: title, artist and year, the release picker when the
-/// album has several releases, the release's facts, why this Mac can't play
-/// it, then Play and ⋯ with the person's rating after it: when only another
+/// album has several releases, then Play, Details and ⋯ with the person's
+/// rating after it: when only another
 /// device holds the release's files, the words Not on this device stand where
 /// Play stood, and their help tag names the device. Under Stars the
 /// number and one star, under Heart a filled heart when the person hearted
@@ -17,6 +17,8 @@ struct MacAlbumHeader: View {
     /// picker.
     let onSelectRelease: (String) -> Void
     let onPlay: () -> Void
+    /// Open the release's Details sheet.
+    let onShowDetails: () -> Void
     /// The album's rating under the library's rating system, which the
     /// heart the person just chose can replace.
     let rating: BridgeAlbumRating
@@ -25,27 +27,24 @@ struct MacAlbumHeader: View {
     /// Draw the help tag of Not on this device, which a shot cannot get from
     /// the system.
     let showsUnplayableHelp: Bool
-    /// Draw the hover plate of the catalog links' button, which a shot
-    /// cannot get from the pointer.
-    let showsRecordsHover: Bool
 
     init(
         detail: AlbumDetail,
         currentReleaseId: String?,
         onSelectRelease: @escaping (String) -> Void,
         onPlay: @escaping () -> Void,
+        onShowDetails: @escaping () -> Void,
         rating: BridgeAlbumRating,
         showsUnplayableHelp: Bool = false,
-        showsRecordsHover: Bool = false,
         @MacMenuBuilder menu: @escaping () -> [MacMenuEntry]
     ) {
         self.detail = detail
         self.currentReleaseId = currentReleaseId
         self.onSelectRelease = onSelectRelease
         self.onPlay = onPlay
+        self.onShowDetails = onShowDetails
         self.rating = rating
         self.showsUnplayableHelp = showsUnplayableHelp
-        self.showsRecordsHover = showsRecordsHover
         self.menu = menu
     }
 
@@ -82,15 +81,9 @@ struct MacAlbumHeader: View {
                 .padding(.top, ThemeSpace.inline)
                 .padding(.bottom, ThemeSpace.line)
             }
-            ReleaseFactsLine(
-                editionLine: selectedRelease.editionLine,
-                copyLine: selectedRelease.copyLine,
-                records: selectedRelease.records,
-                hasRecords: selectedRelease.hasRecords,
-                showsHover: showsRecordsHover
-            )
             HStack(spacing: ThemeSpace.related) {
                 playOrWhy
+                MacButton("Details", action: onShowDetails)
                 MacMoreMenu(
                     look: .boxed,
                     label: Text("Album options"),

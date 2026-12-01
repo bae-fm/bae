@@ -7,7 +7,7 @@ import SwiftUI
 extension ShotScene {
     /// `MacAlbumPanel` for "Low Tide Hours", the first track playing: at
     /// rest, with a CD and an LP, rated by the person and by Ana, rated under the Heart and None systems, on another
-    /// Mac's disk, with no cover, and with its catalog links open.
+    /// Mac's disk, and with no cover.
     static let macAlbumPanelScenes: [ShotScene] = [
         albumPanel("mac.component.album-panel.resting", detail: panelDetail()),
         albumPanel(
@@ -41,12 +41,6 @@ extension ShotScene {
             detail: panelDetail(covered: false)
         ),
     ]
-
-    /// The seven catalogs the album facts' previews name, MusicBrainz to
-    /// Genius.
-    static var catalogLinkRecords: [BridgeReleaseRecord] {
-        Array(PreviewData.releaseRecordsEveryCatalog.prefix(7))
-    }
 
     /// The album the panel and the track list draw: "Low Tide Hours" on a
     /// release named `name`, one track.
@@ -110,9 +104,7 @@ extension ShotScene {
         rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
         playability: BridgeReleasePlayability = .playable,
         year: Int32? = 1992,
-        covered: Bool = true,
-        reissueYear: Int32? = nil,
-        records: [BridgeReleaseRecord] = []
+        covered: Bool = true
     ) -> AlbumDetail {
         var detail = PreviewData.boardAlbumDetail()
         // The tracks follow the album's system: one system for both.
@@ -132,11 +124,6 @@ extension ShotScene {
                     playability: playability
                 )
             }
-        releases[0].distinctYear = reissueYear
-        for index in releases.indices {
-            releases[index].records = records
-            releases[index].hasRecords = !records.isEmpty
-        }
         for index in releases.indices {
             for track in releases[index].tracks.indices {
                 releases[index].tracks[track].rating = tracksRating
@@ -163,8 +150,7 @@ extension ShotScene {
         _ id: String,
         detail: AlbumDetail,
         height: CGFloat = 480,
-        showsUnplayableHelp: Bool = false,
-        popoverOpen: Bool = false
+        showsUnplayableHelp: Bool = false
     ) -> ShotScene {
         component(
             id,
@@ -181,6 +167,7 @@ extension ShotScene {
                 isPlaying: true,
                 onClose: {},
                 onPlay: {},
+                onShowDetails: {},
                 onShuffle: {},
                 onPlayFromTrack: { _ in },
                 onTogglePlayPause: {},
@@ -196,7 +183,6 @@ extension ShotScene {
                 onDeleteRelease: {},
                 onDeleteAlbum: {},
                 onExportTrack: { _ in },
-                onOpenWork: { _ in },
                 onRateAlbum: { _ in },
                 onRateTrack: { _, _ in },
                 onSetAlbumHearted: { _ in },

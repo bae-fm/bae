@@ -5,11 +5,37 @@ import SwiftUI
 /// it where the modal has one, and `buttons` at the trailing edge, with a
 /// divider under them.
 struct MacModalHeader<Buttons: View>: View {
-    let title: LocalizedStringKey
+    let title: Text
     var subtitle: String?
     var large = false
     @ViewBuilder
     var buttons: () -> Buttons
+
+    init(
+        title: LocalizedStringKey,
+        subtitle: String? = nil,
+        large: Bool = false,
+        @ViewBuilder buttons: @escaping () -> Buttons
+    ) {
+        self.title = Text(title)
+        self.subtitle = subtitle
+        self.large = large
+        self.buttons = buttons
+    }
+
+    /// A header titled with words that are not the app's own, such as an
+    /// album's title.
+    init(
+        verbatim title: String,
+        subtitle: String? = nil,
+        large: Bool = false,
+        @ViewBuilder buttons: @escaping () -> Buttons
+    ) {
+        self.title = Text(verbatim: title)
+        self.subtitle = subtitle
+        self.large = large
+        self.buttons = buttons
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,7 +49,7 @@ struct MacModalHeader<Buttons: View>: View {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
                 // VoiceOver reads the title and the line under it before the
                 // buttons, which sit level with the title's middle.
-                Text(title)
+                title
                     .themeText(large ? .title : .heading)
                     .accessibilitySortPriority(1)
                 if let subtitle {

@@ -53,9 +53,7 @@ extension ShotScene {
         _ detail: AlbumDetail,
         height: CGFloat = 250,
         optionsOpen: Bool = false,
-        showsUnplayableHelp: Bool = false,
-        showsRecordsHover: Bool = false,
-        popoverOpen: Bool = false
+        showsUnplayableHelp: Bool = false
     ) -> ShotScene {
         component(id, width: 540, height: height) {
             MacAlbumHeader(
@@ -63,9 +61,9 @@ extension ShotScene {
                 currentReleaseId: nil,
                 onSelectRelease: { _ in },
                 onPlay: {},
+                onShowDetails: {},
                 rating: detail.rating,
-                showsUnplayableHelp: showsUnplayableHelp,
-                showsRecordsHover: showsRecordsHover
+                showsUnplayableHelp: showsUnplayableHelp
             ) {
                 MacMenuItem("Edit…") {}
                 MacMenuItem("Change cover…") {}

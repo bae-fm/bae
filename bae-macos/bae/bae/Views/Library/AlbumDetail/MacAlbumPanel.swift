@@ -17,6 +17,8 @@ struct MacAlbumPanel: View {
     let isPlaying: Bool
     let onClose: () -> Void
     let onPlay: () -> Void
+    /// Open the release's Details sheet.
+    let onShowDetails: () -> Void
     let onShuffle: () -> Void
     let onPlayFromTrack: (String) -> Void
     let onTogglePlayPause: () -> Void
@@ -33,8 +35,6 @@ struct MacAlbumPanel: View {
     let onDeleteRelease: () -> Void
     let onDeleteAlbum: () -> Void
     let onExportTrack: (String) -> Void
-    /// Opens the work's page.
-    let onOpenWork: (String) -> Void
     /// Rate the album with these stars, or clear its rating with none.
     let onRateAlbum: (BridgeStars?) -> Void
     /// Rate a track with these stars, or clear its rating with none.
@@ -89,58 +89,28 @@ struct MacAlbumPanel: View {
                         currentReleaseId: currentReleaseId,
                         onSelectRelease: onSelectRelease,
                         onPlay: onPlay,
+                        onShowDetails: onShowDetails,
                         rating: shownRating,
                         showsUnplayableHelp: showsUnplayableHelp
                     ) {
                         albumMenuItems
                     }
-                    // The board puts the credits and works inside the
-                    // tracks' block, so no gap of the column's sits between
-                    // the tracks and them.
-                    VStack(alignment: .leading, spacing: 0) {
-                        MacTrackColumns(
-                            release: selectedRelease,
-                            isCompilation: album.isCompilation,
-                            currentTrackId: currentTrackId,
-                            isPlaying: isPlaying,
-                            onPlayFromTrack: onPlayFromTrack,
-                            onTogglePlayPause: onTogglePlayPause,
-                            onAddNext: onAddNext,
-                            onAddToQueue: onAddToQueue,
-                            onExportTrack: onExportTrack,
-                            onRateTrack: onRateTrack,
-                            onSetTrackHearted: onSetTrackHearted,
-                            playlists: playlists,
-                            picking: picking
-                        )
-                        if selectedRelease.hasCredits
-                            || selectedRelease.performsWorks
-                        {
-                            VStack(
-                                alignment: .leading,
-                                spacing: ThemeSpace.related
-                            ) {
-                                if selectedRelease.hasCredits {
-                                    MacAlbumCredits(
-                                        credits: selectedRelease.credits
-                                    )
-                                }
-                                if selectedRelease.performsWorks {
-                                    MacAlbumWorks(
-                                        tracks: selectedRelease.tracks,
-                                        onOpenWork: onOpenWork
-                                    )
-                                }
-                            }
-                            .padding(.top, ThemeSpace.edge)
-                            .padding(.bottom, ThemeSpace.related)
-                        }
-                    }
+                    MacTrackColumns(
+                        release: selectedRelease,
+                        isCompilation: album.isCompilation,
+                        currentTrackId: currentTrackId,
+                        isPlaying: isPlaying,
+                        onPlayFromTrack: onPlayFromTrack,
+                        onTogglePlayPause: onTogglePlayPause,
+                        onAddNext: onAddNext,
+                        onAddToQueue: onAddToQueue,
+                        onExportTrack: onExportTrack,
+                        onRateTrack: onRateTrack,
+                        onSetTrackHearted: onSetTrackHearted,
+                        playlists: playlists,
+                        picking: picking
+                    )
                     .padding(.top, ThemeSpace.edge)
-                    if let sourceAudio = selectedRelease.sourceAudio {
-                        SourceAudioLine(sourceAudio: sourceAudio)
-                            .padding(.top, ThemeSpace.related)
-                    }
                 }
             }
         }
@@ -207,78 +177,5 @@ struct MacAlbumPanel: View {
             pointSize: Self.coverSize,
             cornerRadius: nil
         )
-    }
-}
-
-/// The release's edition line and copy line, each cut short on its own. When a
-/// catalog describes the release, an arrow beside the first line marks them
-/// and a click opens a popover of the catalogs' links.
-struct ReleaseFactsLine: View {
-    let editionLine: String
-    let copyLine: String
-    let records: [BridgeReleaseRecord]
-    /// Whether any catalog describes the release, so the line offers the
-    /// popover of them.
-    let hasRecords: Bool
-    /// Draw the hover plate as if the pointer were on the button, which a
-    /// shot cannot do.
-    var showsHover = false
-
-    @State
-    private var isHovering = false
-    @State
-    private var isShowingPopover = false
-
-    var body: some View {
-        if !hasRecords {
-            factsText
-        }
-        else {
-            Button {
-                isShowingPopover = true
-            } label: {
-                HStack(
-                    alignment: .firstTextBaseline,
-                    spacing: ThemeSpace.inline
-                ) {
-                    factsText
-                    Image(systemName: "arrow.up.right")
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                        .allowsHitTesting(false)
-                        .accessibilityLabel(
-                            localizedCoreString("core.identity.identified")
-                        )
-                }
-                .hoverPlate(
-                    isHovering || showsHover,
-                    cornerRadius: ThemeRadius.chip
-                )
-            }
-            .buttonStyle(.accentPlain)
-            .onHover { isHovering = $0 }
-            .accessibilityIdentifier("release-facts")
-            .macPopover(isPresented: $isShowingPopover, arrowEdge: .bottom) {
-                ReleaseRecordsCard(records: records)
-                    .accessibilityIdentifier("release-facts-card")
-            }
-        }
-    }
-
-    /// The lines the release states, each on one line of its own.
-    var shownLines: [String] {
-        [editionLine, copyLine].filter { !$0.isEmpty }
-    }
-
-    private var factsText: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.line) {
-            ForEach(Array(shownLines.enumerated()), id: \.offset) { _, line in
-                // Each line is a detail line of its own, as the board's are.
-                Text(line)
-                    .themeText(.detail)
-                    .cutLine(.prose)
-            }
-        }
-        .foregroundStyle(Theme.textTertiary)
     }
 }

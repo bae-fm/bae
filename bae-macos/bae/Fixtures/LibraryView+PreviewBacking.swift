@@ -13,6 +13,7 @@ import SwiftUI
 struct LibraryBacking {
     let library: Library
     var storageReads = StorageReads()
+    var albumDetailsReads = AlbumDetailsReads()
     let session: LibraryBrowseSession
 }
 
@@ -21,6 +22,7 @@ extension View {
     func libraryEnvironment(_ backing: LibraryBacking) -> some View {
         environment(backing.library)
             .environment(backing.storageReads)
+            .environment(backing.albumDetailsReads)
             .environment(backing.session)
     }
 }

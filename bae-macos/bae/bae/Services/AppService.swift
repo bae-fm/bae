@@ -58,6 +58,8 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     /// The Storage Manager inspector's and the Storage sheet's reads of a
     /// release's files.
     private let storageReads: StorageReads
+    /// The Details sheet's and the track Credits popover's reads.
+    private let albumDetailsReads: AlbumDetailsReads
     private let releaseEditor: ReleaseEditor
     private let artistEditor: ArtistEditor
     private let importer: Importer
@@ -141,6 +143,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         )
         previewAudio = PreviewAudio(handle: appHandle)
         storageReads = StorageReads(handle: appHandle)
+        albumDetailsReads = AlbumDetailsReads(handle: appHandle)
         releaseEditor = ReleaseEditor(
             handle: appHandle,
             bugReporter: bugReports
@@ -262,6 +265,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
             .environment(deviceStorageStore)
             .environment(previewAudio)
             .environment(storageReads)
+            .environment(albumDetailsReads)
             .environment(releaseEditor)
             .environment(artistEditor)
             .environment(importer)

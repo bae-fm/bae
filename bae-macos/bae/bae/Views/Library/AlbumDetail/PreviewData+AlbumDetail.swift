@@ -105,6 +105,7 @@
                 .environment(Queue.stub())
                 .environment(PreviewData.albumDetailLibrary())
                 .environment(PreviewData.albumDetailStorageReads())
+                .environment(AlbumDetailsReads())
                 .environment(
                     LibraryProjectionStore(
                         library: PreviewData.albumDetailLibrary()

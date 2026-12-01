@@ -83,6 +83,9 @@ struct AlbumDetailView: View {
                     onPlay: {
                         playback.playRelease(selectedReleaseId, nil, false)
                     },
+                    onShowDetails: {
+                        presentDetails(detail)
+                    },
                     onShuffle: {
                         playback.playRelease(selectedReleaseId, nil, true)
                     },
@@ -134,9 +137,6 @@ struct AlbumDetailView: View {
                     },
                     onExportTrack: { trackId in
                         exportTrack(trackId: trackId)
-                    },
-                    onOpenWork: { workId in
-                        uiStore.navigateToWork(workId)
                     },
                     onRateAlbum: { stars in
                         rate(.album(id: albumId), stars)
@@ -355,6 +355,25 @@ extension AlbumDetailView {
             catch {
                 uiStore.showError(error)
             }
+        }
+    }
+
+    /// The shown release's Details, in a sheet that follows its own read.
+    private func presentDetails(_ detail: AlbumDetail) {
+        let releaseId = detail.shownRelease.id
+        let title = detail.album.title
+        let artist = detail.album.artistLine.text
+        let year = detail.album.year
+        uiStore.presentModal {
+            MacReleaseDetails(
+                releaseId: releaseId,
+                albumTitle: title,
+                artist: artist,
+                albumYear: year,
+                onDone: { uiStore.dismissModal() }
+            )
+            .frame(width: 1100, height: 820)
+            .background(Theme.surfaceElevated)
         }
     }
 
