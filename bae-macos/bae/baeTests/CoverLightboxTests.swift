@@ -296,12 +296,32 @@ extension CoverLightboxTests {
             LightboxGroup(title: "Release files", items: files),
         ]
         .filter { !$0.items.isEmpty }
-        let keys = groups.flatMap(\.items).map(\.id)
+        let pictures = groups.flatMap(\.items)
         return { focus in
             GalleryContent(
                 groups: groups,
                 catalogLinked: true,
-                shown: BridgeGalleryShown.of(keys, focus: focus, initial: nil)
+                isWaiting: false,
+                shown:
+                    Shown.of(
+                        pictures,
+                        key: \.id,
+                        focus: focus,
+                        initial: nil
+                    )
+                    .map {
+                        GalleryShown(
+                            picture: $0.picture,
+                            position: Int($0.position),
+                            total: Int($0.total),
+                            neighbors: $0.neighbours.map {
+                                LightboxNeighbors(
+                                    previous: $0.previous,
+                                    next: $0.next
+                                )
+                            }
+                        )
+                    }
             )
         }
     }

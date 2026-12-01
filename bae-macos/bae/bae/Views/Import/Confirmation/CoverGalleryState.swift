@@ -136,7 +136,7 @@ final class CoverGalleryState {
             report(
                 DisplayError(
                     line: String(
-                        localized: "The release is no longer in the library."
+                        localized: "This release is no longer in the library."
                     )
                 )
             )

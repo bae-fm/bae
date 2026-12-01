@@ -10,11 +10,21 @@ extension BridgeReleaseGallery {
     func shown(focus: BridgeCoverKey?) -> BridgeReleaseGallery {
         let pictures = groups.flatMap(\.pictures)
         var gallery = self
-        gallery.shown = BridgeGalleryShown.of(
-            pictures.map(\.key),
-            focus: focus,
-            initial: pictures.first(where: \.isCover)?.key
-        )
+        gallery.shown =
+            Shown.of(
+                pictures,
+                key: \.key,
+                focus: focus,
+                initial: pictures.first(where: \.isCover)?.key
+            )
+            .map {
+                BridgeReleaseShown(
+                    picture: $0.picture,
+                    position: $0.position,
+                    total: $0.total,
+                    neighbours: $0.neighbours
+                )
+            }
         return gallery
     }
 }
@@ -23,22 +33,39 @@ extension BridgeCoverGallery {
     /// The gallery as core answers a request that focuses `focus`.
     func shown(focus: BridgeCoverKey?) -> BridgeCoverGallery {
         var gallery = self
-        gallery.shown = BridgeGalleryShown.of(
-            groups.flatMap(\.pictures).map(\.key),
-            focus: focus,
-            initial: nil
-        )
+        gallery.shown =
+            Shown.of(
+                groups.flatMap(\.pictures),
+                key: \.key,
+                focus: focus,
+                initial: nil
+            )
+            .map {
+                BridgeCoverShown(
+                    picture: $0.picture,
+                    position: $0.position,
+                    total: $0.total,
+                    neighbours: $0.neighbours
+                )
+            }
         return gallery
     }
 }
 
-extension BridgeGalleryShown {
-    /// The picture shown among `keys`, as core works it out.
+/// The picture shown among pictures, as core works it out.
+struct Shown<Picture> {
+    let picture: Picture
+    let position: UInt32
+    let total: UInt32
+    let neighbours: BridgeGalleryNeighbours?
+
     static func of(
-        _ keys: [BridgeCoverKey],
+        _ pictures: [Picture],
+        key: (Picture) -> BridgeCoverKey,
         focus: BridgeCoverKey?,
         initial: BridgeCoverKey?
-    ) -> BridgeGalleryShown? {
+    ) -> Shown? {
+        let keys = pictures.map(key)
         func place(_ wanted: BridgeCoverKey?) -> Int? {
             wanted.flatMap { keys.firstIndex(of: $0) }
         }
@@ -46,8 +73,8 @@ extension BridgeGalleryShown {
             let index = place(focus) ?? place(initial)
                 ?? (keys.isEmpty ? nil : 0)
         else { return nil }
-        return BridgeGalleryShown(
-            key: keys[index],
+        return Shown(
+            picture: pictures[index],
             position: UInt32(index),
             total: UInt32(keys.count),
             neighbours: keys.count < 2

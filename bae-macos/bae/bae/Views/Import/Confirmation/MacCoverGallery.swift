@@ -34,7 +34,7 @@ struct MacCoverGallery: View {
     @FocusState
     private var previewFocused: Bool
 
-    private var shown: GalleryPicture? { content.shownPicture }
+    private var shown: GalleryPicture? { content.shown?.picture }
 
     private var gallery: some View {
         VStack(spacing: 0) {
@@ -64,7 +64,9 @@ struct MacCoverGallery: View {
             ) {
                 // A catalog whose list is still to arrive has no section to
                 // draw: the fetching line stands in its place.
-                ForEach(content.groups.filter { !$0.items.isEmpty }) { group in
+                ForEach(
+                    content.groups.filter { !($0.waiting && $0.count == 0) }
+                ) { group in
                     Section {
                         CoverSectionFlow(
                             spacing: ThemeSpace.edge,
@@ -79,7 +81,7 @@ struct MacCoverGallery: View {
                     } header: {
                         MacCoverSectionHeading(
                             title: group.title,
-                            count: group.items.count
+                            count: group.count
                         )
                     }
                 }
@@ -100,7 +102,7 @@ struct MacCoverGallery: View {
                 picture: shown,
                 position: Int(content.shown?.position ?? 0),
                 count: Int(content.shown?.total ?? 0),
-                neighbors: content.neighbors,
+                neighbors: content.shown?.neighbors,
                 canUse: canUse,
                 isSaving: isSaving,
                 previewFocused: $previewFocused,
@@ -166,12 +168,12 @@ struct MacCoverGallery: View {
             }
             .onKeyPress(.leftArrow) {
                 guard !showsLightbox else { return .ignored }
-                focus(content.neighbors?.previous)
+                focus(content.shown?.neighbors?.previous)
                 return .handled
             }
             .onKeyPress(.rightArrow) {
                 guard !showsLightbox else { return .ignored }
-                focus(content.neighbors?.next)
+                focus(content.shown?.neighbors?.next)
                 return .handled
             }
     }

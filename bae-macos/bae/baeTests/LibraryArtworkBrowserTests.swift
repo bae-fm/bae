@@ -186,7 +186,7 @@ extension LibraryArtworkBrowserTests {
                 shown: nil
             )
         )
-        .pictures[0]
+        .groups[0].items[0]
     }
 
     private func savedPicture(version: String = "v1") -> BridgeReleasePicture {

@@ -16,8 +16,8 @@ where Id == GalleryRequest<Data>, Value == BridgeCoverGallery {
             values: PulledValues(subscription) { snapshot in
                 KeyedDetailDelivery(
                     id: GalleryRequest(
-                        snapshot.candidateKey,
-                        focus: snapshot.focus
+                        snapshot.request.candidateKey,
+                        focus: snapshot.request.focus
                     ),
                     value: snapshot.gallery
                 )

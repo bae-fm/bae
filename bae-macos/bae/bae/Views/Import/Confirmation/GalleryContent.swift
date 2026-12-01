@@ -28,6 +28,16 @@ struct GalleryPicture: LightboxImage {
     }
 }
 
+/// The picture a gallery shows, with its place among all its pictures
+/// counted from zero, how many there are, and the pictures around it, as
+/// core's read returns them.
+struct GalleryShown: Equatable {
+    let picture: GalleryPicture
+    let position: Int
+    let total: Int
+    let neighbors: LightboxNeighbors<BridgeCoverKey>?
+}
+
 /// What a gallery draws, as core's read returns it: each source's pictures in
 /// the order the sheet, the strip and the arrows walk them, and the picture
 /// shown with its place.
@@ -37,36 +47,27 @@ struct GalleryContent: Equatable {
     var groups: [LightboxGroup<GalleryPicture>]
     /// Whether a catalog links the release or candidate.
     var catalogLinked: Bool
-    var shown: BridgeGalleryShown?
+    /// Whether a catalog's list of pictures is still to arrive.
+    var isWaiting: Bool
+    var shown: GalleryShown?
 
     static var empty: GalleryContent {
-        GalleryContent(groups: [], catalogLinked: true, shown: nil)
-    }
-
-    /// Every picture, in the order the groups list them.
-    var pictures: [GalleryPicture] { groups.flatMap(\.items) }
-
-    /// Whether a catalog's list is still to arrive.
-    var isWaiting: Bool { groups.contains(where: \.waiting) }
-
-    /// The picture core says the gallery shows.
-    var shownPicture: GalleryPicture? {
-        guard let shown else { return nil }
-        return pictures.first { $0.id == shown.key }
-    }
-
-    /// The pictures before and after the shown one.
-    var neighbors: LightboxNeighbors<BridgeCoverKey>? {
-        shown?.neighbours
-            .map {
-                LightboxNeighbors(previous: $0.previous, next: $0.next)
-            }
+        GalleryContent(
+            groups: [],
+            catalogLinked: true,
+            isWaiting: false,
+            shown: nil
+        )
     }
 
     /// Where the lightbox stands, or nothing while the gallery shows none.
     var place: LightboxPlace<GalleryPicture>? {
-        shownPicture.map {
-            LightboxPlace(groups: groups, current: $0, neighbors: neighbors)
+        shown.map {
+            LightboxPlace(
+                groups: groups,
+                current: $0.picture,
+                neighbors: $0.neighbors
+            )
         }
     }
 }
@@ -93,6 +94,12 @@ private func embeddedWords(
     )
 }
 
+private func neighbors(
+    _ around: BridgeGalleryNeighbours?
+) -> LightboxNeighbors<BridgeCoverKey>? {
+    around.map { LightboxNeighbors(previous: $0.previous, next: $0.next) }
+}
+
 extension GalleryContent {
     /// A library release's gallery as core read it.
     init(_ gallery: BridgeReleaseGallery) {
@@ -109,12 +116,40 @@ extension GalleryContent {
                 return LightboxGroup(
                     title: title,
                     items: group.pictures.map { Self.picture($0, in: source) },
-                    waiting: group.waiting
+                    waiting: group.waiting,
+                    count: Int(group.count)
                 )
             },
             catalogLinked: gallery.catalogLinked,
-            shown: gallery.shown
+            isWaiting: gallery.waiting,
+            shown: gallery.shown.map { shown in
+                // The shown picture is in the group named after its source.
+                GalleryShown(
+                    picture: Self.picture(
+                        shown.picture,
+                        in: Self.source(
+                            of: shown.picture.key,
+                            in: gallery.groups
+                        )
+                    ),
+                    position: Int(shown.position),
+                    total: Int(shown.total),
+                    neighbors: neighbors(shown.neighbours)
+                )
+            }
         )
+    }
+
+    /// The name of the group that holds the picture `key` names.
+    private static func source(
+        of key: BridgeCoverKey,
+        in groups: [BridgeReleasePictureGroup]
+    ) -> String {
+        let group = groups.first { $0.pictures.contains { $0.key == key } }
+        return group.map { group in
+            if case .cover = group.kind { return String(localized: "Library") }
+            return groupTitle(group.kind)
+        } ?? ""
     }
 
     private static func picture(
@@ -152,11 +187,29 @@ extension GalleryContent {
                 let title = groupTitle(group.kind)
                 return LightboxGroup(
                     title: title,
-                    items: group.pictures.map { Self.picture($0, in: title) }
+                    items: group.pictures.map { Self.picture($0, in: title) },
+                    count: Int(group.count)
                 )
             },
             catalogLinked: gallery.fetch != .unlinked,
-            shown: gallery.shown
+            isWaiting: false,
+            shown: gallery.shown.map { shown in
+                GalleryShown(
+                    picture: Self.picture(
+                        shown.picture,
+                        in: gallery.groups
+                            .first {
+                                $0.pictures.contains {
+                                    $0.key == shown.picture.key
+                                }
+                            }
+                            .map { groupTitle($0.kind) } ?? ""
+                    ),
+                    position: Int(shown.position),
+                    total: Int(shown.total),
+                    neighbors: neighbors(shown.neighbours)
+                )
+            }
         )
     }
 

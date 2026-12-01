@@ -21,6 +21,7 @@ struct CoverPickerEmptyStateTests {
         let unlinked = GalleryContent(
             groups: [],
             catalogLinked: false,
+            isWaiting: false,
             shown: nil
         )
         #expect(try await spinners(content: unlinked) == resting)
@@ -34,7 +35,7 @@ struct CoverPickerEmptyStateTests {
 
     /// A catalog whose list this device has not stored spins in its own
     /// section, so the lookup adds no spinner of its own beside it.
-    @Test("A waiting catalog's section spins in place of its pictures")
+    @Test("A waiting catalog spins once, in the status line")
     func waitingSectionSpins() async throws {
         let resting = try await spinners()
         let waiting = GalleryContent(
@@ -42,6 +43,7 @@ struct CoverPickerEmptyStateTests {
                 LightboxGroup(title: "Discogs", items: [], waiting: true)
             ],
             catalogLinked: true,
+            isWaiting: true,
             shown: nil
         )
         #expect(

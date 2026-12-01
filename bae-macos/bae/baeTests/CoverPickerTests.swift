@@ -227,7 +227,7 @@ struct CoverPickerTests {
                 == [remote.sourceName, String(localized: "Release files")]
         )
         #expect(
-            content.pictures.map { $0.sourceLabel }
+            content.groups.flatMap(\.items).map { $0.sourceLabel }
                 == [remote.sourceName, String(localized: "Release files")]
         )
     }
