@@ -3870,14 +3870,15 @@ visible to everyone, as the rating systems are. A new library has English. An
 admin's change replaces the whole list in the order they give, never leaves
 it empty, and names no language twice. bae keeps every text field of a
 person, their bio and links, in each of them, so a page reads offline in each
-language. A device set to another language fetches the text in its own language
-from the sources when the page opens, and keeps nothing. A language an admin
-removes keeps its text, which shows again when an admin adds the language back.
-A person's page shows the bio and links of the device's language when it is a
-library language: the library language with the same tag, else the first one
-with the same primary subtag (`en` for a device set to `en-US`). Otherwise it
-shows those of the library's first language. A person with no text in that
-language shows no bio and no links.
+language. A language an admin removes keeps its text, which shows again when
+an admin adds the language back. A person's page shows the bio and links of the
+device's language when it is a library language: the library language with the
+same tag, else the first one with the same primary subtag (`en` for a device
+set to `en-US`). A device set to another language shows the text the sources
+give in its language, fetched when the page opens and kept nowhere; while that
+fetch runs, offline, or when the sources have none, the page shows the bio and
+links of the library's first language. A person with no text in the language
+the page shows has no bio and no links.
 
 On macOS an album's options menu, beside Play, offers *Shuffle*, *Play next*
 and *Add to queue*, then *Rate*, then the release's own items, and last
