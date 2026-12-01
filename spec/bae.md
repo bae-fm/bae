@@ -2543,15 +2543,17 @@ and the one before takes its turn among the others again. A read under way goes
 on.
 
 A library release's picker and a candidate's each show, in sections, one for each
-source: a library release's saved cover, unless the cover is made from one of
-the release's image files or embedded pictures, which then shows once, as that
-file or picture, or from a catalog image that the last fetch stored on this
-device, which then shows once, as that catalog's entry; the picker focuses that
-entry, and shows the saved cover when the fetch stored no such entry; the covers its
-catalogs offered when this device last fetched them; and the images a cover can be made from, the release's
-files or the folder's images in a format bae can store, and the embedded
-pictures, which come after the release's files and show only while there are
-any. The lightbox's strip and the arrows follow the order of the sections. Each section shows its
+source. A library release's sections come in this order: its saved cover, unless
+the cover is made from one of the release's image files or embedded pictures,
+which then shows once, as that file or picture, or from a catalog image that the
+last fetch stored on this device, which then shows once, as that catalog's
+entry (the picker focuses that entry, and shows the saved cover when the fetch
+stored no such entry); the release's files in a format bae can store; the
+embedded pictures, which show only while there are any; and the covers its
+catalogs offered when this device last fetched them. A candidate's sections come
+in this order: the covers its catalogs offered when this device last fetched
+them; the folder's images in a format bae can store; and the embedded pictures,
+which show only while there are any. The lightbox's strip and the arrows follow the order of the sections. Each section shows its
 count, and the picker its total. The picker's preview and its lightbox focus
 the cover the person last moved to; otherwise the release's saved cover or the
 candidate's chosen cover; otherwise its first cover. The preview shows where the focused cover
