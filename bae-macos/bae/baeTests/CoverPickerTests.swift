@@ -192,8 +192,8 @@ struct CoverPickerTests {
             image: remote.coverChoice.image,
             label: .remote(
                 sourceName: remote.sourceName,
-                name: remote.label,
-                chosen: remote.coverChoice.selection
+                label: remote.label,
+                selection: remote.coverChoice.selection
             )
         )
         let fileCover = BridgeGalleryCover(
@@ -201,7 +201,7 @@ struct CoverPickerTests {
             image: .local(file: PreviewData.previewArtFile("front.png")),
             label: .file(
                 name: "front.png",
-                chosen: .releaseImage(fileId: "front.png")
+                selection: .releaseImage(fileId: "front.png")
             )
         )
         let content = GalleryContent(
@@ -223,11 +223,11 @@ struct CoverPickerTests {
             )
         )
         #expect(
-            content.groups.map(\.title)
+            content.groups.map { $0.title }
                 == [remote.sourceName, String(localized: "Release files")]
         )
         #expect(
-            content.pictures.map(\.sourceLabel)
+            content.pictures.map { $0.sourceLabel }
                 == [remote.sourceName, String(localized: "Release files")]
         )
     }

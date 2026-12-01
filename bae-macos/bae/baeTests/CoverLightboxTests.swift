@@ -309,7 +309,7 @@ extension CoverLightboxTests {
     func releaseFile(_ file: BridgeFileVersion) -> GalleryPicture {
         GalleryPicture(
             id: .file(fileId: "scan-file"),
-            image: .local(file: file),
+            image: .localFile(file),
             label: "scans/booklet.png",
             countLine: nil,
             selection: .releaseImage(fileId: "scan-file"),
@@ -331,7 +331,7 @@ extension CoverLightboxTests {
         let choice = PreviewData.catalogCoverChoice(image, source: .discogs)
         return GalleryPicture(
             id: .remote(url: image.url),
-            image: choice.image,
+            image: ImageContent(bridge: choice.image),
             label: name,
             countLine: nil,
             selection: choice.selection,
