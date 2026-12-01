@@ -12,43 +12,35 @@ struct LoudnessSection: View {
     /// settings.
     let showError: @MainActor (any Error) -> Void
 
+    @State
+    private var write: Task<Void, Never>?
+
     var body: some View {
         MacSection("Loudness") {
             ForEach(Self.choices, id: \.loudness) { choice in
-                Button {
+                MacRadioRow(
+                    title: choice.title,
+                    note: choice.note,
+                    accessibilityLabel: choice.accessibilityLabel,
+                    checked: configStore.config.loudness == choice.loudness
+                ) {
                     choose(choice.loudness)
-                } label: {
-                    MacRadio(
-                        title: choice.title,
-                        note: choice.note,
-                        checked: configStore.config.loudness == choice.loudness
-                    )
-                    .placedInRow(RowMetrics.placement)
                 }
-                .buttonStyle(.accentPlain)
-                // The row is one radio button as tall and wide as the row, as
-                // the board draws it, and says so to VoiceOver.
-                .accessibilityHidden(true)
-                .overlay {
-                    MacRadioAccessibility(
-                        label: choice.accessibilityLabel,
-                        selected: configStore.config.loudness == choice.loudness
-                    ) {
-                        choose(choice.loudness)
-                    }
-                }
-                .containerValue(\.placesItselfInRow, true)
             }
         }
     }
 
+    /// A choice replaces the write still running for the one before it, so
+    /// quick clicks land the last one clicked.
     private func choose(_ loudness: BridgeLoudness) {
-        Task {
+        write?.cancel()
+        write = Task {
             do {
                 try await setLoudness(loudness)
             }
             catch {
-                showError(error)
+                // A later choice replaced this write; it says what failed.
+                if !Task.isCancelled { showError(error) }
             }
         }
     }

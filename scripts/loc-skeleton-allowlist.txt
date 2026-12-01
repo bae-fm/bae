@@ -251,3 +251,9 @@ fr	file_kind_pdf
 nl	file_kind_pdf
 ro	file_kind_pdf
 da	file_kind_rip_log
+
+# "Per album" is the ordinary phrase in these languages.
+it	Per album
+nl	Per album
+sv	Per album
+nb	Per album

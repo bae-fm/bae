@@ -144,31 +144,15 @@ struct SyncSetupWizard: View {
             Form {
                 MacSection {
                     ForEach(providerOptions, id: \.self) { provider in
-                        Button {
+                        MacRadioRow(
+                            title: Text(provider.displayName),
+                            note: Text(provider.setupSummary),
+                            accessibilityLabel:
+                                "\(provider.displayName) \(provider.setupSummary)",
+                            checked: provider == choice
+                        ) {
                             choice = provider
-                        } label: {
-                            MacRadio(
-                                title: Text(provider.displayName),
-                                note: Text(provider.setupSummary),
-                                checked: provider == choice
-                            )
-                            .placedInRow(RowMetrics.placement)
                         }
-                        .buttonStyle(.accentPlain)
-                        // The row is one radio button as tall and wide as the
-                        // row, as the board draws it, and says so to
-                        // VoiceOver.
-                        .accessibilityHidden(true)
-                        .overlay {
-                            MacRadioAccessibility(
-                                label:
-                                    "\(provider.displayName) \(provider.setupSummary)",
-                                selected: provider == choice
-                            ) {
-                                choice = provider
-                            }
-                        }
-                        .containerValue(\.placesItselfInRow, true)
                     }
                 }
             }
