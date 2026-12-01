@@ -26,7 +26,7 @@ body{margin:0;background:var(--background)}
 </helmet>
 <x-import component-from-global-scope="Bae.MacWelcomeWindow">
   <x-import component-from-global-scope="Bae.MacWelcomeHome"></x-import>
-  <x-import component-from-global-scope="Bae.MacAlert" title="Could not remove Home music" message="Could not reach the cloud. Check your connection and try again.">
+  <x-import component-from-global-scope="Bae.MacAlert" title="Could not remove Home music" message="Could not reach the cloud. Check your connection.">
     <x-import component-from-global-scope="Bae.MacButton" kind="primary" size="alert">Retry</x-import>
     <x-import component-from-global-scope="Bae.MacButton" size="alert">Cancel</x-import>
   </x-import>

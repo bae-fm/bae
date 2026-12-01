@@ -8184,7 +8184,7 @@
   "welcome-removing-steps": {
    "fill": "blue",
    "page": "welcome",
-   "text": "The removing row\u2019s second line is the step the removal is on, from core\u2019s catalog (core.library.closing_step.*):\n- Stopping playback\u2026\n- Stopping sync\u2026\n- Finishing background work\u2026\n- Closing the library\u2026\n- Leaving the library\u2026\n- Deleting this device\u2019s files\u2026\nA library that has to open first, to count what it hasn\u2019t sent, can show (core.library.open_step.*):\n- Updating the library\u2026\n- Rebuilding the library\u2019s indexes\u2026\nIf the removal fails, the alert\u2019s text is the error\u2019s own line from core (core.error.category.*), such as \u201cCouldn\u2019t reach the cloud. Check your connection and try again.\u201d",
+   "text": "The removing row\u2019s second line is the step the removal is on, from core\u2019s catalog (core.library.closing_step.*):\n- Stopping playback\u2026\n- Stopping sync\u2026\n- Finishing background work\u2026\n- Closing the library\u2026\n- Leaving the library\u2026\n- Deleting this device\u2019s files\u2026\nA library that has to open first, to count what it hasn\u2019t sent, can show (core.library.open_step.*):\n- Updating the library\u2026\n- Rebuilding the library\u2019s indexes\u2026\nIf the removal fails, the alert\u2019s text is the error\u2019s own line from core (core.error.category.*), such as \u201cCouldn\u2019t reach the cloud. Check your connection.\u201d",
    "w": 412,
    "x": 2952,
    "y": 5404
