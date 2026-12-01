@@ -306,3 +306,19 @@ fn a_large_sideways_jpeg_is_stored_upright_with_its_colour_profile() {
     assert_eq!(decoder.icc_profile().unwrap(), b"first-second");
     assert_eq!(crate::jpeg_metadata::orientation(&stored).unwrap(), None);
 }
+
+#[test]
+fn a_png_keeps_its_colour_profile() {
+    let mut png = Vec::new();
+    let mut encoder = image::codecs::png::PngEncoder::new(&mut png);
+    image::ImageEncoder::set_icc_profile(&mut encoder, b"a profile".to_vec()).unwrap();
+    image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(8, 8, image::Rgb([1, 2, 3])))
+        .write_with_encoder(encoder)
+        .unwrap();
+
+    let stored = stored_jpeg(&png).unwrap();
+
+    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(&stored));
+    decoder.read_info().unwrap();
+    assert_eq!(decoder.icc_profile().unwrap(), b"a profile");
+}

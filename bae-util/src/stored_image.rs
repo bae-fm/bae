@@ -97,6 +97,8 @@ struct Decoded {
     content_type: ContentType,
     /// What only a JPEG source has.
     jpeg: Option<JpegSource>,
+    /// The colour profile of the source, when it has one.
+    icc_profile: Option<Vec<u8>>,
 }
 
 /// What a JPEG source has besides its pixels.
@@ -104,12 +106,10 @@ struct JpegSource {
     /// Whether the JPEG is in greyscale or RGB, which every device's decoder
     /// reads, so it can be stored as it is.
     storable_as_written: bool,
-    /// Its colour profile, when it has one.
-    icc_profile: Option<Vec<u8>>,
 }
 
 fn decode(data: &[u8]) -> Result<Decoded, String> {
-    let mut reader = ImageReader::new(Cursor::new(data))
+    let reader = ImageReader::new(Cursor::new(data))
         .with_guessed_format()
         .map_err(|e| format!("Failed to read image: {}", e))?;
     let format = reader.format().ok_or_else(|| "Unrecognized image format".to_string())?;
@@ -119,10 +119,11 @@ fn decode(data: &[u8]) -> Result<Decoded, String> {
     }
 
     if format == image::ImageFormat::Jpeg {
-        return decode_jpeg_scaled(data).map(|(image, jpeg)| Decoded {
+        return decode_jpeg_scaled(data).map(|(image, jpeg, icc_profile)| Decoded {
             image,
             content_type,
             jpeg: Some(jpeg),
+            icc_profile,
         });
     }
 
@@ -130,16 +131,27 @@ fn decode(data: &[u8]) -> Result<Decoded, String> {
     limits.max_image_width = Some(MAX_DECODE_DIMENSION);
     limits.max_image_height = Some(MAX_DECODE_DIMENSION);
     limits.max_alloc = Some(MAX_DECODE_ALLOC_BYTES);
-    reader.limits(limits);
-
-    let image = reader.decode().map_err(|e| format!("Failed to decode image: {}", e))?;
-    Ok(Decoded { image, content_type, jpeg: None })
+    let failed = |e: image::ImageError| format!("Failed to decode image: {}", e);
+    let mut decoder = reader.into_decoder().map_err(failed)?;
+    image::ImageDecoder::set_limits(&mut decoder, limits).map_err(failed)?;
+    // The decoder's limits cover the dimensions; the allocation is checked here,
+    // before the pixels are read.
+    if image::ImageDecoder::total_bytes(&decoder) > MAX_DECODE_ALLOC_BYTES {
+        return Err(failed(image::ImageError::Limits(image::error::LimitError::from_kind(
+            image::error::LimitErrorKind::InsufficientMemory,
+        ))));
+    }
+    let icc_profile = image::ImageDecoder::icc_profile(&mut decoder).map_err(failed)?;
+    let image = image::DynamicImage::from_decoder(decoder).map_err(failed)?;
+    Ok(Decoded { image, content_type, jpeg: None, icc_profile })
 }
 
 /// Decode a JPEG with the decoder's scaled decode, which skips the inverse
 /// transform's detail for the scale instead of decoding every pixel and
 /// shrinking afterward. The dimension limit applies to the photo's own size.
-fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, JpegSource), String> {
+fn decode_jpeg_scaled(
+    data: &[u8],
+) -> Result<(image::DynamicImage, JpegSource, Option<Vec<u8>>), String> {
     let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(data));
     decoder.read_info().map_err(|e| format!("Failed to decode image: {}", e))?;
     let info =
@@ -190,7 +202,7 @@ fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, JpegSource), 
                 .ok_or_else(bad_buffer)
         }
     }?;
-    Ok((image, JpegSource { storable_as_written, icc_profile: decoder.icc_profile() }))
+    Ok((image, JpegSource { storable_as_written }, decoder.icc_profile()))
 }
 
 /// The JPEG bae stores for `data`. A JPEG within 600 pixels on each side that
@@ -198,11 +210,10 @@ fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, JpegSource), 
 /// comment segments (see [`crate::jpeg_metadata`]), so a small JPEG loses no
 /// quality. Any other image is decoded, turned upright by its JPEG's
 /// orientation, downscaled to fit within 600 pixels on each side, never
-/// upscaled, and encoded once as a JPEG that keeps the source's colour profile.
+/// upscaled, and encoded once as a JPEG that keeps the source's colour profile, whatever its format.
 /// A CMYK JPEG is always encoded again, as RGB, which every device's decoder reads.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
-    let Decoded { mut image, jpeg, .. } = decode(data)?;
-    let mut icc_profile = None;
+    let Decoded { mut image, jpeg, icc_profile, .. } = decode(data)?;
     if let Some(jpeg) = jpeg {
         if jpeg.storable_as_written && longer_side(data)? <= STORED_MAX_EDGE {
             return crate::jpeg_metadata::without_metadata(data);
@@ -213,7 +224,6 @@ pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
         if let Some(orientation) = orientation {
             image.apply_orientation(orientation);
         }
-        icc_profile = jpeg.icc_profile;
     }
     let (w, h) = (image.width(), image.height());
 

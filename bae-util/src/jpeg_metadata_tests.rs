@@ -98,3 +98,15 @@ fn the_orientation_is_read_from_the_first_exif_segment() {
     assert_eq!(orientation(&jpeg(&[exif(&tiff(true, ORIENTATION_TAG, 1))])).unwrap(), None);
     assert!(orientation(b"not a jpeg").is_err());
 }
+
+#[test]
+fn stray_bytes_and_fill_bytes_before_a_marker_are_skipped() {
+    let mut source = vec![MARKER_START, SOI, 0, 0, MARKER_START, MARKER_START];
+    source.extend_from_slice(&segment(COM, b"note")[1..]);
+    source.extend_from_slice(SCAN);
+    assert_eq!(without_metadata(&source).unwrap(), jpeg(&[]));
+    let mut with_fill = vec![MARKER_START, SOI, MARKER_START];
+    with_fill.extend_from_slice(&exif(&tiff(true, ORIENTATION_TAG, 6)));
+    with_fill.extend_from_slice(SCAN);
+    assert_eq!(orientation(&with_fill).unwrap(), Some(6));
+}

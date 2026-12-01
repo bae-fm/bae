@@ -49,11 +49,11 @@ fn header_segments(jpeg: &[u8]) -> Result<(Vec<Segment>, usize), String> {
     let mut segments = Vec::new();
     let mut at = 2;
     loop {
-        let (marker, end) = segment_at(jpeg, at)?;
+        let (marker, start, end) = segment_at(jpeg, at)?;
         if marker == SOS {
-            return Ok((segments, at));
+            return Ok((segments, start));
         }
-        segments.push(Segment { marker, start: at, end });
+        segments.push(Segment { marker, start, end });
         at = end;
     }
 }
@@ -103,12 +103,14 @@ pub fn orientation(jpeg: &[u8]) -> Result<Option<u16>, String> {
         .and_then(|exif| exif_orientation(&exif.payload(jpeg)[EXIF_HEADER.len()..])))
 }
 
-/// The marker at `at` and where its segment ends, which is the marker's own end
-/// for a marker with no length.
-fn segment_at(jpeg: &[u8], mut at: usize) -> Result<(u8, usize), String> {
+/// The marker found from `from`, as its code, where its segment starts and
+/// where it ends, which is the marker's own end for a marker with no length.
+/// Bytes before the marker's 0xFF are skipped, as the decoder skips them.
+fn segment_at(jpeg: &[u8], from: usize) -> Result<(u8, usize, usize), String> {
     let truncated = || "The JPEG is cut off inside its headers".to_string();
-    if *jpeg.get(at).ok_or_else(truncated)? != MARKER_START {
-        return Err("The JPEG has bytes where a marker belongs".to_string());
+    let mut at = from;
+    while *jpeg.get(at).ok_or_else(truncated)? != MARKER_START {
+        at += 1;
     }
     // Any number of 0xFF fill bytes may precede a marker's code.
     while *jpeg.get(at + 1).ok_or_else(truncated)? == MARKER_START {
@@ -116,18 +118,18 @@ fn segment_at(jpeg: &[u8], mut at: usize) -> Result<(u8, usize), String> {
     }
     let marker = jpeg[at + 1];
     if marker == SOS {
-        return Ok((marker, at));
+        return Ok((marker, at, at));
     }
     // Markers without a length: TEM, the restart markers, SOI and EOI.
     if marker == 0x01 || (0xD0..=0xD9).contains(&marker) {
-        return Ok((marker, at + 2));
+        return Ok((marker, at, at + 2));
     }
     let length = jpeg.get(at + 2..at + 4).ok_or_else(truncated)?;
     let length = usize::from(u16::from_be_bytes([length[0], length[1]]));
     if length < 2 || at + 2 + length > jpeg.len() {
         return Err(truncated());
     }
-    Ok((marker, at + 2 + length))
+    Ok((marker, at, at + 2 + length))
 }
 
 /// The orientation of the TIFF structure `tiff`, when it is a value from 2 to 8:
