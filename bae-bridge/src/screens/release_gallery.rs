@@ -16,15 +16,19 @@ pulled_read! {
 #[uniffi::export]
 impl ReleaseGallerySubscription {
     /// Read the gallery of `release_id` from now on, shown on the picture
-    /// `focus` names while the release has it; `None` reads nothing.
+    /// `focus` names while the release has it; `None` reads nothing. A device
+    /// that downloads no catalog pictures, as a phone, passes false for
+    /// `downloads_catalogs` and gets no catalog group.
     pub fn set_release(
         &self,
         release_id: Option<String>,
         focus: Option<crate::types::BridgeCoverKey>,
+        downloads_catalogs: bool,
     ) -> Result<(), BridgeError> {
         let request = release_id.map(|release_id| bae_views::ReleaseGalleryRequest {
             release_id,
             focus: focus.map(crate::types::BridgeCoverKey::into_picture),
+            downloads_catalogs,
         });
         self.inner.set(request).map(|_revision| ()).map_err(BridgeError::from)
     }

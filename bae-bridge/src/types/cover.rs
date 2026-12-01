@@ -37,6 +37,7 @@ pub enum BridgeCoverItemLabel {
     Remote {
         source_name: String,
         label: super::BridgeCoverLabel,
+        types: Vec<super::BridgeCoverImageType>,
         selection: super::BridgeCoverSelection,
     },
 }
@@ -92,6 +93,8 @@ pub struct BridgeCoverShown {
 pub struct BridgeCoverGallery {
     pub fetch: BridgeCoverFetch,
     pub groups: Vec<BridgeCoverGroup>,
+    /// Whether the lightbox shows its strip.
+    pub shows_strip: bool,
     pub shown: Option<BridgeCoverShown>,
 }
 
@@ -112,6 +115,7 @@ impl BridgeCoverGallery {
     pub(crate) fn from_core(gallery: bae_import::CoverGallery) -> Self {
         Self {
             fetch: BridgeCoverFetch::from_core(gallery.fetch),
+            shows_strip: gallery.shows_strip,
             groups: gallery
                 .groups
                 .into_iter()
@@ -158,6 +162,11 @@ impl BridgeGalleryCover {
                 bae_import::GalleryLabel::Remote { label, source, selection } => {
                     BridgeCoverItemLabel::Remote {
                         source_name: source.cover_source_name().to_string(),
+                        types: label
+                            .image_types()
+                            .into_iter()
+                            .map(super::BridgeCoverImageType::from_core)
+                            .collect(),
                         label: super::BridgeCoverLabel::from_core(label),
                         selection: super::BridgeCoverSelection::from_core(selection),
                     }

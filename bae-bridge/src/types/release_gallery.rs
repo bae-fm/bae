@@ -17,7 +17,7 @@ pub enum BridgePictureName {
     /// hold it.
     Embedded { picture_type: BridgeCoverImageType, file_count: u32 },
     /// A picture a catalog offered, by what it shows.
-    Catalog { label: BridgeCoverLabel },
+    Catalog { label: BridgeCoverLabel, types: Vec<BridgeCoverImageType> },
 }
 
 /// One picture of a release's gallery. `key` identifies it among the gallery's
@@ -73,6 +73,11 @@ pub struct BridgeReleaseGallery {
     /// *No linked release* when it does not.
     pub catalog_linked: bool,
     pub waiting: bool,
+    /// The key of the picture that is the release's saved cover, when the
+    /// gallery has one.
+    pub cover: Option<BridgeCoverKey>,
+    /// Whether the lightbox shows its strip.
+    pub shows_strip: bool,
     pub shown: Option<BridgeReleaseShown>,
 }
 
@@ -82,6 +87,8 @@ pub struct BridgeReleaseGallery {
 pub struct BridgeReleaseGalleryRequest {
     pub release_id: String,
     pub focus: Option<BridgeCoverKey>,
+    /// Whether this device downloads catalog pictures, which phones do not.
+    pub downloads_catalogs: bool,
 }
 
 /// One value the read delivered: the request it answered, and its gallery, or
@@ -153,7 +160,15 @@ impl BridgeReleasePicture {
                 BridgeCoverImageSource::Remote {
                     image: BridgeRemoteImageSet::from_core(cover.image.clone()),
                 },
-                BridgePictureName::Catalog { label: BridgeCoverLabel::from_core(cover.label) },
+                BridgePictureName::Catalog {
+                    types: cover
+                        .label
+                        .image_types()
+                        .into_iter()
+                        .map(BridgeCoverImageType::from_core)
+                        .collect(),
+                    label: BridgeCoverLabel::from_core(cover.label),
+                },
                 Some(BridgeCoverSelection::RemoteCover {
                     selection: BridgeRemoteCoverSelection {
                         image: BridgeRemoteImageSet::from_core(cover.image),
@@ -183,6 +198,8 @@ impl BridgeReleaseGallery {
             pending: gallery.pending,
             catalog_linked: gallery.catalog_linked,
             waiting: gallery.waiting,
+            cover: gallery.cover.map(BridgeCoverKey::of_picture),
+            shows_strip: gallery.shows_strip,
             shown: gallery.shown.map(|shown| BridgeReleaseShown {
                 picture: picture(shown.picture),
                 group: BridgeGalleryGroupKind::from_core(shown.group),
@@ -205,6 +222,7 @@ impl BridgeReleaseGallerySnapshot {
             request: BridgeReleaseGalleryRequest {
                 release_id: request.release_id,
                 focus: request.focus.map(BridgeCoverKey::of_picture),
+                downloads_catalogs: request.downloads_catalogs,
             },
         }
     }

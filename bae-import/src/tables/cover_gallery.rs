@@ -85,6 +85,9 @@ pub struct CoverGallery {
     pub fetch: CoverFetch,
     pub groups: Vec<GalleryGroup<GalleryCover>>,
     pub chosen: Option<CoverKey>,
+    /// Whether the lightbox shows its strip: the picker has more than one
+    /// cover.
+    pub shows_strip: bool,
     /// The cover the picker shows: the one the request focused while the
     /// picker has it, otherwise the candidate's own cover, otherwise the
     /// first.

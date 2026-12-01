@@ -79,6 +79,12 @@ pub struct ReleaseGallery {
     /// name a catalog that offers pictures. A release no catalog links has
     /// no catalog pictures to wait for.
     pub catalog_linked: bool,
+    /// The key of the picture that is the release's saved cover, when the
+    /// gallery has one.
+    pub cover: Option<PictureKey>,
+    /// Whether the lightbox shows its strip: the gallery has more than one
+    /// picture, or a catalog's list is still to arrive.
+    pub shows_strip: bool,
     /// The picture the gallery shows: the one the request focused while the
     /// gallery has it, otherwise the saved cover, otherwise the first.
     pub shown: Option<GalleryShown<ReleasePicture, PictureKey>>,
@@ -96,6 +102,8 @@ impl ReleaseGallery {
             pictures.iter().find(|(_, picture)| picture.is_cover).map(|(_, p)| p.kind.key());
         self.shown =
             GalleryShown::of(&pictures, total, |picture| picture.kind.key(), focus, cover.as_ref());
+        self.cover = cover;
+        self.shows_strip = total > 1 || self.waiting;
         self
     }
 }
@@ -106,6 +114,9 @@ impl ReleaseGallery {
 pub struct ReleaseGalleryRequest {
     pub release_id: String,
     pub focus: Option<PictureKey>,
+    /// Whether this device downloads catalog pictures, which phones do not:
+    /// the gallery then has no catalog group and awaits no list.
+    pub downloads_catalogs: bool,
 }
 
 /// What a read of a release's gallery delivered: the request it answered,
@@ -139,9 +150,12 @@ pub struct ReleaseGallerySnapshot {
 // - `total`: how many pictures the gallery has.
 // - `catalog_linked`: whether a catalog links the release.
 //
+// A device that does not download catalog pictures (`:catalogs` false) has no
+// catalog entry, no catalog group and no awaited list.
+//
 // Each entry names whether it is the release's saved cover.
 coven::read!(
-    writer ReleaseGalleryRead(release: String) {
+    writer ReleaseGalleryRead(release: String, catalogs: bool) {
         cover: Option<String>,
         files: Option<String>,
         file_count: i64,
@@ -171,7 +185,7 @@ coven::read!(
                          AND made.original_url = json_extract(entry.cover, '$.image.url'))
                    AS is_cover
         FROM @bae_records::release_cover_lists::ReleaseCoverEntry AS entry
-        WHERE entry.release_id = :release),
+        WHERE entry.release_id = :release AND :catalogs),
     -- The saved cover is the first entry of its own catalog's group while no
     -- fetch stored a list.
     grouped_cover AS (
@@ -179,6 +193,7 @@ coven::read!(
         FROM made
         WHERE made.source_file IS NULL AND made.embedded_picture IS NULL
           AND made.original_catalog IS NOT NULL
+          AND :catalogs
           AND NOT EXISTS (SELECT 1 FROM stored)),
     pictures(catalog, pos, item) AS (
         SELECT offers.source, offers.position,
@@ -196,7 +211,8 @@ coven::read!(
         SELECT json_extract(record.value, '$.catalog'), 0, record.key
         FROM @bae_records::records::fragments::ReleaseRecords AS records,
              json_each(records.records) AS record
-        WHERE records.records_release_id = :release AND NOT EXISTS (SELECT 1 FROM stored)
+        WHERE records.records_release_id = :release AND :catalogs
+          AND NOT EXISTS (SELECT 1 FROM stored)
           AND json_extract(record.value, '$.catalog') IN (
               SELECT listable.catalog
               FROM @bae_records::release_cover_lists::CoverListCatalogs AS listable)
@@ -416,26 +432,28 @@ fn release_gallery(release_id: &str, row: GalleryRow) -> Result<(ReleaseGallery,
         pending: pending.iter().map(|catalog| source_name(catalog)).collect::<Result<_, _>>()?,
         waiting: row.waiting,
         catalog_linked: row.catalog_linked,
+        cover: None,
+        shows_strip: false,
         shown: None,
     };
     Ok((gallery, bae_store::query::to_u32(row.total, "a gallery's total")?))
 }
 
 /// The read of the gallery of the release `release_id` names.
-fn release_gallery_read(release_id: &str) -> coven::ReadAs<GalleryRow> {
-    coven::ReadAs::new(ReleaseGalleryReadParams { release: release_id.to_owned() }, |row| {
-        GalleryRow {
-            cover: row.cover,
-            files: row.files,
-            file_count: row.file_count,
-            embedded: row.embedded,
-            embedded_count: row.embedded_count,
-            catalogs: row.catalogs,
-            pending: row.pending,
-            waiting: row.waiting,
-            total: row.total,
-            catalog_linked: row.catalog_linked,
-        }
+fn release_gallery_read(release_id: &str, downloads_catalogs: bool) -> coven::ReadAs<GalleryRow> {
+    let params =
+        ReleaseGalleryReadParams { release: release_id.to_owned(), catalogs: downloads_catalogs };
+    coven::ReadAs::new(params, |row| GalleryRow {
+        cover: row.cover,
+        files: row.files,
+        file_count: row.file_count,
+        embedded: row.embedded,
+        embedded_count: row.embedded_count,
+        catalogs: row.catalogs,
+        pending: row.pending,
+        waiting: row.waiting,
+        total: row.total,
+        catalog_linked: row.catalog_linked,
     })
 }
 
@@ -456,7 +474,7 @@ impl LibraryViews {
         self.store
             .subscribe_reconfigurable(initial, |request| {
                 Ok(coven::Maybe::new(request.clone(), |request: &ReleaseGalleryRequest| {
-                    release_gallery_read(&request.release_id)
+                    release_gallery_read(&request.release_id, request.downloads_catalogs)
                 }))
             })
             .process(|_, rows| {

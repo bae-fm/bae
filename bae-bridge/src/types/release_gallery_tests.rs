@@ -51,6 +51,8 @@ fn the_bridge_passes_the_reads_groups_counts_and_waiting_through() {
         pending: vec!["Discogs".to_string()],
         waiting: true,
         catalog_linked: true,
+        cover: None,
+        shows_strip: true,
         shown: None,
     };
 
@@ -105,6 +107,8 @@ fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
         pending: vec![],
         waiting: false,
         catalog_linked: true,
+        cover: None,
+        shows_strip: true,
         shown: None,
     };
     let file_picture = gallery.groups[0].pictures[0].clone();
@@ -119,6 +123,7 @@ fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
         request: bae_views::ReleaseGalleryRequest {
             release_id: "release-1".to_string(),
             focus: None,
+            downloads_catalogs: true,
         },
         gallery: Some(gallery),
     });
@@ -171,6 +176,7 @@ fn a_snapshot_for_a_lost_release_has_no_gallery() {
         request: bae_views::ReleaseGalleryRequest {
             release_id: "release-1".to_string(),
             focus: None,
+            downloads_catalogs: true,
         },
         gallery: None,
     });

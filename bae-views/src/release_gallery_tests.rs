@@ -99,7 +99,7 @@ type Gallery = coven::ReconfigurableLiveQuery<
 
 /// The request for `release`, focused on nothing.
 fn request(release: &str) -> ReleaseGalleryRequest {
-    ReleaseGalleryRequest { release_id: release.to_string(), focus: None }
+    ReleaseGalleryRequest { release_id: release.to_string(), focus: None, downloads_catalogs: true }
 }
 
 /// The first gallery the read gives for `release` that `accept` takes.
@@ -272,6 +272,8 @@ async fn a_release_with_nothing_has_empty_groups_and_a_missing_release_none() {
             pending: vec![],
             waiting: false,
             catalog_linked: false,
+            cover: None,
+            shows_strip: false,
             shown: None,
         }
     );
@@ -491,6 +493,7 @@ async fn the_gallery_shows_the_focused_picture_else_the_cover_else_the_first() {
         LibraryViews::new(db.clone()).subscribe_release_gallery(Some(ReleaseGalleryRequest {
             release_id: RELEASE_ID.to_string(),
             focus: Some(first.clone()),
+            downloads_catalogs: true,
         }));
     let shown = gallery_until(&mut gallery, RELEASE_ID, |_| true)
         .await
@@ -499,4 +502,45 @@ async fn the_gallery_shows_the_focused_picture_else_the_cover_else_the_first() {
     assert_eq!((shown.picture.kind.key(), shown.position), (first, 0));
     let around = shown.neighbours.expect("the gallery has several pictures");
     assert_ne!(around.previous, around.next);
+}
+
+/// The gallery tells the saved cover's key, and shows its strip when it has
+/// several pictures or waits for a list.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_gallery_names_the_cover_and_says_whether_the_strip_shows() {
+    let (db, _temp, _files) = seeded().await;
+    let gallery = read(&db).await;
+    assert_eq!(gallery.cover, Some(PictureKey::Saved));
+    assert!(gallery.shows_strip, "several pictures");
+
+    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    records(&db)
+        .insert_release_records(RELEASE_ID, &[pressing(Catalog::Discogs, "d-1")])
+        .await
+        .unwrap();
+    let waiting = read(&db).await;
+    assert!(waiting.shows_strip, "a lone catalog still to arrive shows the strip");
+
+    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    let files = bae_util::test_files::TestFolder::new();
+    let only = image_file(&db, &files, "front.png", ContentType::Png).await;
+    cover_from(&db, bae_records::NewCoverPicture::ReleaseFile { file_id: only }).await;
+    let lone = read(&db).await;
+    assert!(!lone.shows_strip, "one picture and nothing awaited");
+}
+
+/// A device that does not download catalog pictures has no catalog group and
+/// awaits no list, and a cover kept from a catalog's image is its own entry.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_that_downloads_no_catalog_pictures_has_none() {
+    let (db, _temp, _files) = seeded().await;
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/2").await;
+    let request = ReleaseGalleryRequest { downloads_catalogs: false, ..request(RELEASE_ID) };
+    let mut read = LibraryViews::new(db.clone()).subscribe_release_gallery(Some(request));
+
+    let gallery = gallery_until(&mut read, RELEASE_ID, |_| true).await.unwrap();
+
+    assert_eq!(catalogs(&gallery), vec![]);
+    assert!(!gallery.waiting && gallery.pending.is_empty());
+    assert_eq!(names(&cover_entry(&gallery)), ["saved"]);
 }

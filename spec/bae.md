@@ -2568,8 +2568,11 @@ section with its count, the catalogs whose list is still to arrive and that have
 no picture (only the lightbox's strip names them), whether a catalog's list is
 still to arrive, and the picture shown with the section it is in, its place among
 all the pictures and the pictures before and after it, all counted and grouped by
-the read's statement; the focused picture is part of the read's request, so the app counts
-and searches nothing. A picker whose release has left the library shows
+the read's statement; the focused picture and whether the device downloads catalog pictures (phones
+do not, and then the read has no catalog section) are part of the read's request,
+and the read also hands over the saved cover's key, whether the lightbox shows its
+strip (more than one picture, or a catalog's list still to arrive) and each catalog
+picture's type, so the app counts and searches nothing. A picker whose release has left the library shows
 "This release is no longer in the library." A scan of other folders, and the drafts and
 links bae stores for them, write none of the rows a candidate's picker reads,
 so coven reruns the picker's read for none of them. bae stores a candidate's

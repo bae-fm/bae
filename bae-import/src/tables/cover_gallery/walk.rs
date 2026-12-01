@@ -216,6 +216,12 @@ impl PickerWalk {
             .collect();
         let shown =
             GalleryShown::of(&covers, total, |cover| cover.key.clone(), focus, chosen.as_ref());
-        Ok(CoverGallery { fetch: CoverFetch::of_column(fetched), groups, chosen, shown })
+        Ok(CoverGallery {
+            fetch: CoverFetch::of_column(fetched),
+            groups,
+            chosen,
+            shows_strip: total > 1,
+            shown,
+        })
     }
 }

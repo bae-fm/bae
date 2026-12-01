@@ -55,6 +55,17 @@ pub enum CoverLabel {
     },
 }
 
+impl CoverLabel {
+    /// What the image shows: a lead image is the front, and a gallery image
+    /// shows what its catalog lists, which can be nothing.
+    pub fn image_types(&self) -> Vec<CoverImageType> {
+        match self {
+            Self::Lead { .. } => vec![CoverImageType::Front],
+            Self::Gallery { types, .. } => types.clone(),
+        }
+    }
+}
+
 /// What a Cover Art Archive image shows, by the archive's own vocabulary.
 /// A name the archive adds later reads as `Other` until bae lists it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
