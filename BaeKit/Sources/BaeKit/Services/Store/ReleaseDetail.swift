@@ -27,11 +27,6 @@ public struct ReleaseDetail: Identifiable, Sendable {
     /// Who did what on the release and its tracks, by role and artist, as
     /// core groups them.
     public var credits: [BridgeCreditRow]
-    /// Whether the release has any credit, so its page shows a Credits
-    /// section.
-    public var hasCredits: Bool
-    /// Whether any track of the release performs a work.
-    public var performsWorks: Bool
     public var imageFiles: [BridgeFile]
     public var galleryItems: [BridgeGalleryItem]
     /// Every catalog that describes this release, in the order core lists
@@ -82,8 +77,6 @@ public struct ReleaseDetail: Identifiable, Sendable {
         tracks = bridge.tracks.map(Track.init(from:))
         trackGroups = bridge.trackGroups.map(TrackGroup.init(from:))
         credits = bridge.credits
-        hasCredits = bridge.hasCredits
-        performsWorks = bridge.performsWorks
         imageFiles = bridge.imageFiles
         galleryItems = bridge.galleryItems
         records = bridge.records
