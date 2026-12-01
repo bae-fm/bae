@@ -62,7 +62,7 @@ extension ShotScene {
         ShotScene(id: "ios.album.page.on-another-device") {
             albumPage(
                 BoardAlbum.lowTideHours.changingRelease { release in
-                    release.playability = .onOtherDevice(device: .active(name: "Ana's Mac"))
+                    release.playability = .onOtherDevice(device: .active(name: "Ana’s Mac"))
                     release.offersPlayback = false
                 }
             )
@@ -108,7 +108,7 @@ extension ShotScene {
         ShotScene(id: "ios.album.on-another-device-sheet", taps: "Show where it is") {
             albumPage(
                 BoardAlbum.lowTideHours.changingRelease { release in
-                    release.playability = .onOtherDevice(device: .active(name: "Ana's Mac"))
+                    release.playability = .onOtherDevice(device: .active(name: "Ana’s Mac"))
                     release.offersPlayback = false
                 }
             )
