@@ -841,7 +841,7 @@ sections follow one another in this order. On macOS they are two columns, with
 
 A section with nothing in it is left out. A credit row shows the name, the
 role, and the tracks it covers only when it covers fewer than every track
-(*Tracks 1, 3 and 7*, *Tracks 1 to 6*, *Track 10*): core gives the covered
+(*Tracks 1, 3, and 7*, *Tracks 1 to 6*, *Track 10*): core gives the covered
 tracks as runs of consecutive tracks, and the apps word them. On a phone the
 role is under the name and the tracks are at the row's end. The rows of each
 section keep the order and grouping of the rules above. A name opens the
