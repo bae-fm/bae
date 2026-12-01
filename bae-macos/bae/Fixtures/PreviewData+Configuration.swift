@@ -24,7 +24,7 @@ extension PreviewData {
             ),
             BridgeStandingCredit(
                 credited: artistCredit("New Artist Name"),
-                standing: .new
+                standing: .new(suggested: [])
             ),
         ]
     )
@@ -100,11 +100,11 @@ extension PreviewData {
             } + [
                 BridgeStandingCredit(
                     credited: artistCredit("New Artist One"),
-                    standing: .new
+                    standing: .new(suggested: [])
                 ),
                 BridgeStandingCredit(
                     credited: artistCredit("New Artist Two"),
-                    standing: .new
+                    standing: .new(suggested: [])
                 ),
             ]
     )

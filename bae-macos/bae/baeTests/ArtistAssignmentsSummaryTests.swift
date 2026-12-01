@@ -42,7 +42,7 @@ struct ArtistAssignmentsSummaryTests {
                             credited: PreviewData.artistCredit(
                                 "New Artist Name"
                             ),
-                            standing: .new
+                            standing: .new(suggested: [])
                         )
                     ]
                 )
@@ -52,28 +52,6 @@ struct ArtistAssignmentsSummaryTests {
         #expect(summary.names == "New Artist Name")
         #expect(
             summary.identityBadge == ArtistsBadge(label: "New", tone: .accent)
-        )
-    }
-
-    @Test("a credit several library artists could be counts them")
-    func ambiguousCreditSummary() throws {
-        let summary = try #require(
-            ArtistAssignmentsSummary(
-                field: BridgeArtistField(
-                    standing: .choose(choices: 2),
-                    credits: [
-                        BridgeStandingCredit(
-                            credited: PreviewData.artistCredit("Artist Name"),
-                            standing: .choose(choices: [])
-                        )
-                    ]
-                )
-            )
-        )
-
-        #expect(
-            summary.identityBadge
-                == ArtistsBadge(label: "2 in library", tone: .neutral)
         )
     }
 
@@ -91,11 +69,11 @@ struct ArtistAssignmentsSummaryTests {
                         ),
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit(names[1]),
-                            standing: .new
+                            standing: .new(suggested: [])
                         ),
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit(names[2]),
-                            standing: .new
+                            standing: .new(suggested: [])
                         ),
                     ]
                 )
@@ -108,32 +86,6 @@ struct ArtistAssignmentsSummaryTests {
         #expect(
             summary.identityBadge
                 == ArtistsBadge(label: "2 new", tone: .neutral)
-        )
-    }
-
-    @Test("artists left to choose are counted")
-    func artistsToChooseSummary() throws {
-        let summary = try #require(
-            ArtistAssignmentsSummary(
-                field: BridgeArtistField(
-                    standing: .someToChoose(count: 1),
-                    credits: [
-                        BridgeStandingCredit(
-                            credited: PreviewData.artistCredit("First Artist"),
-                            standing: .choose(choices: [])
-                        ),
-                        BridgeStandingCredit(
-                            credited: PreviewData.artistCredit("Second Artist"),
-                            standing: .library
-                        ),
-                    ]
-                )
-            )
-        )
-
-        #expect(
-            summary.identityBadge
-                == ArtistsBadge(label: "1 to choose", tone: .neutral)
         )
     }
 
@@ -165,7 +117,7 @@ struct ArtistAssignmentsSummaryTests {
                         ),
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit("Second Artist"),
-                            standing: .new
+                            standing: .new(suggested: [])
                         ),
                     ]
                 )

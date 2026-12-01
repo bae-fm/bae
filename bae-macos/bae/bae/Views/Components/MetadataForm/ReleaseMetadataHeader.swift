@@ -154,8 +154,6 @@ extension BridgeArtistStanding {
         switch self {
         case .library: String(localized: "Library")
         case .new: String(localized: "New")
-        case .choose(let choices):
-            String(localized: "\(choices.count) in library")
         }
     }
 }
@@ -177,16 +175,6 @@ extension BridgeArtistsStanding {
         case .someNew(let count):
             ArtistsBadge(
                 label: String(localized: "\(Int(count)) new"),
-                tone: .neutral
-            )
-        case .choose(let choices):
-            ArtistsBadge(
-                label: String(localized: "\(Int(choices)) in library"),
-                tone: .neutral
-            )
-        case .someToChoose(let count):
-            ArtistsBadge(
-                label: String(localized: "\(Int(count)) to choose"),
                 tone: .neutral
             )
         }

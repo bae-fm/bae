@@ -376,7 +376,7 @@ extension ShotScene {
         credits: [
             BridgeStandingCredit(
                 credited: PreviewData.artistCredit("Mara Quill"),
-                standing: .new
+                standing: .new(suggested: [])
             )
         ]
     )

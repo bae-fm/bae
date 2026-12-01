@@ -169,9 +169,6 @@ private struct ArtistAssignmentsEditor: View {
                         .buttonStyle(.accentBorderless)
                         .accessibilityLabel(Text("Remove"))
                     }
-                    if case .choose(let choices) = credit.standing {
-                        choicesList(choices, replacing: index)
-                    }
                 }
             }
             HStack(spacing: ThemeSpace.related) {
@@ -222,32 +219,6 @@ private struct ArtistAssignmentsEditor: View {
             }
         }
         .frame(maxHeight: Self.resultsHeight)
-    }
-
-    /// The library artists a credit could be; picking one replaces the credit.
-    private func choicesList(
-        _ choices: [BridgeExistingArtist],
-        replacing index: Int
-    ) -> some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.line) {
-            Text("Which one?")
-                .themeText(.detail)
-                .foregroundStyle(Theme.textSecondary)
-            ForEach(choices, id: \.artistId) { choice in
-                Button {
-                    var next = assignments
-                    next[index] = BridgeCredited(
-                        artist: .picked(artist: choice, creditName: nil),
-                        join: next[index].join
-                    )
-                    onChange(next)
-                } label: {
-                    ArtistSearchResultLabel(artist: choice)
-                }
-                .buttonStyle(.accentPlain)
-            }
-        }
-        .padding(.leading, ThemeSpace.group)
     }
 
     private var trimmedQuery: String {
