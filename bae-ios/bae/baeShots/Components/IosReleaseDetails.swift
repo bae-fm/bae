@@ -9,8 +9,20 @@ extension ShotScene {
     /// taller than the screen, so the album boards (`ios.album.credits`) show
     /// them.
     static let iosReleaseDetailsScenes: [ShotScene] = [
-        component("ios.component.release-details.sections-left-out") {
-            details(releaseStatingLittle)
+        // The board draws the page as the screen under the back bar, over
+        // the bar playing the boards' track.
+        ShotScene(id: "ios.component.release-details.sections-left-out", frame: .component) {
+            let images = BoardArtwork.store()
+            return try ShotStage(
+                asScreen: IosDetailScreen(back: Text("Low Tide Hours")) {
+                } content: {
+                    details(releaseStatingLittle)
+                } nowPlaying: {
+                    nowPlayingBar(.boardTrack())
+                }
+                .environment(images),
+                isReady: { images.unansweredImages == 0 }
+            )
         }
     ]
 
@@ -18,11 +30,17 @@ extension ShotScene {
     /// musician and one producer.
     private static var releaseStatingLittle: BridgeReleaseDetails {
         var release = BoardDetails.releaseDetails()
-        release.releaseSections = [
-            .release(
-                facts: [.released(year: 1992), .length(duration: .minutesOnly(minutes: 52))]
+        release.releaseSections = release.releaseSections.compactMap { section in
+            guard case .release(let facts) = section else { return nil }
+            return .release(
+                facts: facts.filter {
+                    switch $0 {
+                    case .released, .medium, .length, .audio: true
+                    default: false
+                    }
+                }
             )
-        ]
+        }
         release.creditSections = [
             .musicians(credits: [BoardDetails.credit("Juno Vale", "Piano")]),
             .production(credits: [BoardDetails.credit("Ines Varga", "Producer")]),
