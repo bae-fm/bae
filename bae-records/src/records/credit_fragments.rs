@@ -149,9 +149,9 @@ coven::fragment!(
 // the order of their first line, and rows go in the order of their first line.
 // A row whose role covers every placed track lists no tracks; any other lists
 // the places it covers ([`CoveredPlaces`](super::place_fragments::CoveredPlaces)). Each row names
-// the section of Details its role is listed under, its artists by name, and
-// each of those artists with the page `pages` gives it, none when it has no
-// row there.
+// the section of Details its role is listed under and its people, each with
+// the id and printed name of the artist and the page `pages` gives it, none
+// when it has no row there.
 coven::fragment!(
     GroupedCredits
     with lines(
@@ -193,7 +193,6 @@ coven::fragment!(
         GROUP BY n.role, n.role_words, n.qualifiers, n.artist_id),
     grouped AS (
         SELECT role, role_words, qualifiers, MIN(ord) AS first_ord,
-               json_group_array(printed ORDER BY ord) AS artists,
                json_group_array(json_object('id', artist_id, 'name', printed, 'page', page)
                                 ORDER BY ord) AS people,
                tracks
@@ -203,7 +202,7 @@ coven::fragment!(
                'role', role, 'role_words', role_words, 'qualifiers', qualifiers,
                'section', (SELECT sections.section FROM credit_role_sections AS sections
                            WHERE sections.role = grouped.role),
-               'artists', json(artists), 'people', json(people),
+               'people', json(people),
                'tracks', json(tracks)) ORDER BY first_ord)
            AS credit_rows
     FROM grouped

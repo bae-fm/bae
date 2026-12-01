@@ -218,8 +218,8 @@ UNION ALL SELECT 'scriptwriter'
 UNION ALL SELECT 'reconstructor';
 
 -- The part of an album's Details each stored credit role is listed under
--- (`bae_types::credit_role::CreditSection::stored_role_keys`), as the `role`
--- column of a credit holds it.
+-- (`bae_types::credit_role::CreditSection`), as the `role` column of a credit
+-- holds it.
 CREATE VIEW IF NOT EXISTS credit_role_sections AS
 SELECT 'performer' AS role, 'musicians' AS section
 UNION ALL SELECT 'instrument', 'musicians'
