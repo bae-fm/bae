@@ -102,7 +102,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         let downloadStore = DownloadStore()
         let castStore = CastStore()
         let outboxStore = OutboxStore(uploadsPaused: seed.uploadsPaused)
-        let library = Library(handle: appHandle)
+        let library = Library(handle: appHandle, downloadsCatalogs: true)
         let playback = Playback(
             handle: appHandle,
             show: { uiStore.showError($0) }

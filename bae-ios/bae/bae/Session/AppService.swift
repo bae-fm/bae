@@ -48,7 +48,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
             downloadStore: DownloadStore(),
             castStore: CastStore(),
             outboxStore: OutboxStore(uploadsPaused: seed.uploadsPaused),
-            library: Library(handle: appHandle),
+            library: Library(handle: appHandle, downloadsCatalogs: false),
             playback: Playback(
                 handle: appHandle,
                 show: { messages.show($0) }

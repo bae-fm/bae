@@ -309,8 +309,12 @@ extension Library {
     // The desktop import surfaces reach the import service through `Importer`,
     // not here; this `handle`-wiring convenience initializer covers the reads
     // every app's library makes. The desktop's reads of a release's files are
-    // `StorageReads`.
-    public convenience init(handle: any AppHandleProtocol) {
+    // `StorageReads`. `downloadsCatalogs` is whether the app's device downloads
+    // catalog pictures, which its gallery then shows.
+    public convenience init(
+        handle: any AppHandleProtocol,
+        downloadsCatalogs: Bool
+    ) {
         self.init(
             albumList: Self.albumList(handle),
             albumPlaceReads: Self.albumPlaceReads(handle),
@@ -323,11 +327,10 @@ extension Library {
             },
             albumDetail: Self.albumDetail(handle),
             releaseDetail: { DetailQuery(handle.subscribeReleaseDetail()) },
-            // A phone downloads no catalog pictures, so core sends it no catalog group.
             releaseGallery: {
                 KeyedDetailQuery(
                     handle.subscribeReleaseGallery(),
-                    downloadsCatalogs: false
+                    downloadsCatalogs: downloadsCatalogs
                 )
             },
             artistDetail: { DetailQuery(handle.subscribeArtistDetail()) },
