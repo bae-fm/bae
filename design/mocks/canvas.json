@@ -522,14 +522,6 @@
    "x": 0,
    "y": 11600
   },
-  "mac.settings.playback.loudness.dc.html": {
-   "h": 600,
-   "page": "settings",
-   "title": "Loudness in Playback settings",
-   "w": 690,
-   "x": 0,
-   "y": 8336
-  },
   "mac.playlists.new-playlist.dc.html": {
    "h": 760,
    "page": "playlists",
@@ -8829,7 +8821,6 @@
   "android.playlists.playlist.dc.html",
   "mac.album.play-picked-tracks.dc.html",
   "mac.playback.queue.these-tracks.dc.html",
-  "mac.settings.playback.loudness.dc.html",
   "android.settings.playback.loudness.dc.html",
   "mac.album.credits.dc.html",
   "mac.album.credits.none.dc.html",

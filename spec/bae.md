@@ -5697,7 +5697,17 @@ The gain is worked out at play time from the loudness stored at import
 - with the chosen measurement missing, the other is used; with neither, or
   off, the track plays unchanged.
 
-The default is off.
+The default is per album.
+
+**Loudness in the Playback settings.** Every app's Playback settings have a
+Loudness section. On the Mac it sits below the pause and restore settings and
+above Play on other devices. It offers Off, Per track and Per album, with Per album chosen by
+default. Per album keeps an album's quiet and loud songs as the artist set them
+and evens out one album against another; Per track evens out every track, for
+shuffle and playlists; Off plays every file as it is. The Mac draws the choices
+as radio buttons, each with its own sentence under it. The phones draw a list of
+options with one checked and one note under it, which says what Per album and
+Per track do.
 
 ### 7.6 Where the audio comes from
 
@@ -7198,7 +7208,7 @@ Replay gain has no control in the apps.
 | Setting | Default | What it decides |
 |---|---|---|
 | `discogs_key` | none | the stored Discogs key's state: unvalidated (checked while offline), valid or rejected; the key is in the keyring |
-| `replay_gain_mode` | off | loudness: off, track or album (§7.5) |
+| `replay_gain_mode` | album | loudness: off, track or album (§7.5) |
 | `save_preset` rows | FLAC (the source's depth), MP3 (320 kbps) | the save formats (§4.6), in order |
 | `last_save_preset` | FLAC | which format a save starts with: the one last used; deleting that format makes the first format left the one last used |
 | `save_filename_token` rows | track number, “ ”, title | the file name pattern (§4.6) |
