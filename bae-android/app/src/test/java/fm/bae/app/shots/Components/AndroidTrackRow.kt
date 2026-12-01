@@ -35,7 +35,7 @@ class AndroidTrackRowShots : BaeBoardShot() {
         }
 }
 
-private val callbacks = TrackRowCallbacks(onClick = {}, onPlayNext = {}, onAddToQueue = {})
+private val callbacks = TrackRowCallbacks(onClick = {}, onPlayNext = {}, onAddToQueue = {}, onShowCredits = {})
 
 @Composable
 private fun TrackRowShot(data: TrackRowData) = AndroidTrackRow(data, callbacks, positionColumnWidth = 40.dp)

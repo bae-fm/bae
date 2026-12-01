@@ -106,13 +106,13 @@ internal fun AndroidTrackCredits(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(ThemeSpace.edge))
+            Spacer(modifier = Modifier.height(ThemeSpace.section))
         }
         if (credits.musicians.isNotEmpty()) {
             DetailsSection(stringResource(R.string.release_details_musicians)) {
                 DetailsCredits(credits.musicians, opens, showsTracks = false)
             }
-            Spacer(modifier = Modifier.height(ThemeSpace.edge))
+            Spacer(modifier = Modifier.height(ThemeSpace.section))
         }
         if (credits.production.isNotEmpty()) {
             DetailsSection(stringResource(R.string.release_details_production)) {

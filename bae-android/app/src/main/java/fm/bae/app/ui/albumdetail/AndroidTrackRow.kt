@@ -65,7 +65,7 @@ internal data class TrackRowCallbacks(
     /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
     val onAddToPlaylist: (() -> Unit)? = null,
     /** Opens the track's Credits sheet. */
-    val onShowCredits: (() -> Unit)? = null,
+    val onShowCredits: () -> Unit,
 )
 
 /** A track's row: its lead, title and artists, length and ⋮. */

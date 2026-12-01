@@ -37,7 +37,7 @@ class AndroidTrackRowTest {
             TestTheme {
                 AndroidTrackRow(
                     TrackRowData("4", "Low Tide Hours", null, "5:03", isCurrent = true, isPlaying = true),
-                    TrackRowCallbacks(onClick = {}, onPlayNext = {}, onAddToQueue = {}),
+                    TrackRowCallbacks(onClick = {}, onPlayNext = {}, onAddToQueue = {}, onShowCredits = {}),
                     positionColumnWidth = 40.dp,
                 )
             }
@@ -58,7 +58,7 @@ class AndroidTrackRowTest {
                         Text("Album title")
                         AndroidTrackRow(
                             TrackRowData("4", "Low Tide Hours", null, "5:03", isCurrent = true, isPlaying = true),
-                            TrackRowCallbacks(onClick = {}, onPlayNext = {}, onAddToQueue = {}),
+                            TrackRowCallbacks(onClick = {}, onPlayNext = {}, onAddToQueue = {}, onShowCredits = {}),
                             positionColumnWidth = 40.dp,
                         )
                     }

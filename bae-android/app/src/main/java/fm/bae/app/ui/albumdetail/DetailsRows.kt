@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import fm.bae.app.R
 import fm.bae.app.creditRoleText
 import fm.bae.app.currentLocale
+import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDivider
@@ -123,7 +124,7 @@ internal fun DetailsRow(
             }
         }
         tracks?.let {
-            Text(text = it, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text = it, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
         }
     }
 }
@@ -187,7 +188,7 @@ internal fun linkedNames(
             var from = 0
             for (person in names) {
                 val start = text.indexOf(person.name, from)
-                if (start < 0) continue
+                check(start >= 0) { "${person.name} is not in $text, which lists it" }
                 from = start + person.name.length
                 person.link?.let { link ->
                     addLink(
