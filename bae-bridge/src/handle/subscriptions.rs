@@ -92,13 +92,16 @@ impl AppHandle {
         crate::screens::list_page(live, self.runtime.clone())
     }
 
-    /// The sections the page of the person `artist_id` has, with their counts.
+    /// The sections the page of the person `artist_id` has, with their counts
+    /// and how many of their tiles or rows the page shows, for a page that
+    /// fits `tiles_per_row` tiles in a row.
     pub fn subscribe_person_sections(
         &self,
         artist_id: String,
+        tiles_per_row: u64,
     ) -> Arc<crate::PersonSectionsSubscription> {
         crate::screens::person_sections(
-            self.services.subscribe_person_sections(&artist_id),
+            self.services.subscribe_person_sections(&artist_id, tiles_per_row),
             self.runtime.clone(),
         )
     }

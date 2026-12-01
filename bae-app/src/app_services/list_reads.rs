@@ -220,13 +220,18 @@ impl AppServices {
             .values_until_closed(self.inner.views.subscribe_composer_detail_page(artist_id, page))
     }
 
-    /// The sections the page of `artist_id` has, each with its count.
+    /// The sections the page of `artist_id` has, each with its count and how
+    /// many of its tiles or rows the page shows, for a page that fits
+    /// `tiles_per_row` tiles in a row.
     pub fn subscribe_person_sections(
         &self,
         artist_id: &str,
+        tiles_per_row: u64,
     ) -> bae_store::live_query::LiveValues<Vec<bae_views::person_page::PersonSection>> {
         let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_person_sections(artist_id))
+        manager.values_until_closed(
+            self.inner.views.subscribe_person_sections(artist_id, tiles_per_row),
+        )
     }
 
     /// The pictures kept for the person `artist_id`, in the order they were kept.
@@ -529,10 +534,10 @@ impl AppServices {
         kind: &bae_views::person_page::PersonSectionKind,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         match kind {
-            bae_views::person_page::PersonSectionKind::Works => self.subscribe_composer_page_count(
-                artist_id,
-                bae_views::composer_detail::PageParts::WorksOnly,
-            ),
+            bae_views::person_page::PersonSectionKind::Works => self
+                .inner
+                .manager
+                .values_until_closed(self.inner.views.subscribe_person_works_count(artist_id)),
             _ => list_rows(
                 &self.inner.manager,
                 self.inner.views.subscribe_person_album_count(artist_id, kind),

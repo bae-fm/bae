@@ -63,7 +63,7 @@ pub(crate) async fn seeded() -> (Store, bae_util::test_files::TestFolder) {
 
 async fn sections(db: &Store, artist: &str) -> Vec<PersonSection> {
     LibraryViews::new(db.clone())
-        .subscribe_person_sections(artist)
+        .subscribe_person_sections(artist, 3)
         .next_inline()
         .await
         .expect("the query stays open")
@@ -74,12 +74,18 @@ async fn sections(db: &Store, artist: &str) -> Vec<PersonSection> {
 async fn a_page_lists_its_sections_with_their_counts_in_order() {
     let (db, _tmp) = seeded().await;
     let found = sections(&db, PERSON).await;
-    let role = |kind: PersonSectionKind, count: u64| PersonSection { kind, count };
+    let role = |kind: PersonSectionKind, count: u64| PersonSection {
+        kind,
+        count,
+        shown: count,
+        shows_see_all: false,
+    };
+    // The Works section counts the work, not the part beneath it.
     assert_eq!(
         found,
         vec![
             role(PersonSectionKind::Albums, 2),
-            role(PersonSectionKind::Works, 2),
+            role(PersonSectionKind::Works, 1),
             role(PersonSectionKind::Role(CreditRole::Performer(None)), 2),
             role(PersonSectionKind::Role(CreditRole::Kind(CreditRoleKind::Producer)), 1),
         ]
@@ -422,4 +428,47 @@ async fn the_head_lists_the_names_the_person_is_also_credited_as() {
     let mut names = head.also_credited_as.expect("two other names");
     names.sort();
     assert_eq!(names, ["Alias One", "Alias Two"]);
+}
+
+/// A section shows two rows of tiles, and **See all** when it lists more;
+/// the page's width sets how many tiles a row holds.
+#[tokio::test]
+async fn a_section_shows_two_rows_of_tiles_and_offers_see_all_past_them() {
+    let (db, _tmp) = seeded().await;
+    let views = LibraryViews::new(db.clone());
+
+    let first = |tiles_per_row| {
+        let views = views.clone();
+        async move {
+            views
+                .subscribe_person_sections(PERSON, tiles_per_row)
+                .next_inline()
+                .await
+                .unwrap()
+                .unwrap()
+                .remove(0)
+        }
+    };
+    // Two albums fill one row of one tile twice over.
+    let one = first(1).await;
+    assert_eq!(
+        (one.kind, one.count, one.shown, one.shows_see_all),
+        (PersonSectionKind::Albums, 2, 2, false)
+    );
+    let zero = first(0).await;
+    assert_eq!((zero.shown, zero.shows_see_all), (0, true));
+}
+
+/// The Works list counts works as its items, not the parts beneath them.
+#[tokio::test]
+async fn the_works_list_counts_works_as_its_items() {
+    let (db, _tmp) = seeded().await;
+    let count = LibraryViews::new(db.clone())
+        .subscribe_person_works_count(PERSON)
+        .next_inline()
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert_eq!((count.rows, count.items), (2, 1));
 }

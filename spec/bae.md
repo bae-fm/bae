@@ -625,8 +625,8 @@ is what the Works section lists. The role sections go in the order of Details'
 parts: musicians (performers, instruments, voices), then production roles, then
 any other role, each part by its roles' keys, and an album holding a role on
 several credits is listed once.
-Each section heading shows how many tiles or rows the section lists, and
-nothing else shows a count. A section shows two rows of tiles or five rows, and
+Each section heading shows how many tiles or rows the section lists (*Works*
+counts works, not the parts beneath them), and nothing else shows a count. A section shows two rows of tiles or five rows, and
 when it lists more, **See all** in its heading opens the whole list. A person
 or band in *Members* or *Member of* is a row with the picture, the name and what
 the person plays there; a person bae has no picture of gets an empty picture. A

@@ -47,7 +47,10 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
         edit: BridgePersonEdit,
     ) = unfaked("editPerson")
 
-    override fun subscribePersonSections(artistId: String): PersonSectionsSubscription = FakePersonSectionsSubscription()
+    override fun subscribePersonSections(
+        artistId: String,
+        tilesPerRow: ULong,
+    ): PersonSectionsSubscription = FakePersonSectionsSubscription()
 
     override suspend fun keepPersonPicture(
         artistId: String,

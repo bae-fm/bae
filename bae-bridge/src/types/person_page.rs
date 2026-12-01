@@ -107,7 +107,12 @@ impl BridgePersonSectionKind {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonSection {
     pub kind: BridgePersonSectionKind,
+    /// How many albums (works, for *Works*) the section lists.
     pub count: u64,
+    /// How many of them the page shows before **See all**: the first ones.
+    pub shown: u64,
+    /// Whether the section's heading offers **See all**.
+    pub shows_see_all: bool,
 }
 
 /// The sections a person's page has, in the page's order.
@@ -124,6 +129,8 @@ impl BridgePersonSections {
                 .map(|section| BridgePersonSection {
                     kind: BridgePersonSectionKind::from_core(section.kind),
                     count: section.count,
+                    shown: section.shown,
+                    shows_see_all: section.shows_see_all,
                 })
                 .collect(),
         }

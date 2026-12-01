@@ -117,7 +117,7 @@ async fn the_merged_page_lists_the_albums_of_both() {
     test_records(&db).merge_artists(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
 
     let sections = LibraryViews::new(db.clone())
-        .subscribe_person_sections(OTHER)
+        .subscribe_person_sections(OTHER, 3)
         .next_inline()
         .await
         .unwrap()
