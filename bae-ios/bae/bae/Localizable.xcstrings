@@ -24620,6 +24620,179 @@
         }
       }
     },
+    "Loudness" : {
+      "comment" : "Settings › Playback: the title of the section that sets how playback evens out loudness.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مستوى الصوت"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сила на звука"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlasitost"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lydstyrke"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ένταση ήχου"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loudness"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volumen"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Äänenvoimakkuus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume sonore"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוצמת שמע"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glasnoća"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangerő"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ラウドネス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음량 균일화"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lydstyrke"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luidheid"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Głośność"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volum"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlasitosť"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ljudstyrka"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses düzeyi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гучність"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "响度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "響度"
+          }
+        }
+      }
+    },
     "Making a code for your new device…" : {
       "comment" : "Add a device sheet: while bae makes the pairing code.",
       "localizations" : {
@@ -30671,6 +30844,525 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PDF document"
+          }
+        }
+      }
+    },
+    "Per album" : {
+      "comment" : "Settings › Playback › Loudness: the choice that keeps an album’s tracks loud and quiet relative to each other.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لكل ألبوم"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За всеки албум"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podle alba"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pr. album"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro Album"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ανά άλμπουμ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per album"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por álbum"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albumeittain"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par album"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לפי אלבום"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po albumu"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albumonként"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per album"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アルバムごと"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범별"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per album"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per album"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dla każdego albumu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por álbum"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por álbum"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe album"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podľa albumu"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per album"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albüm başına"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За альбомом"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按专辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依專輯"
+          }
+        }
+      }
+    },
+    "Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another. Per track evens out every track; use it for shuffle and playlists." : {
+      "comment" : "Settings › Playback › Loudness: the note under the choices, which says what Per album and Per track do.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحافظ «لكل ألبوم» على الأغاني الهادئة والعالية في الألبوم كما ضبطها الفنان، ويوازن بين ألبوم وآخر. أما «لكل مقطوعة» فيوازن بين كل المقطوعات؛ استخدمه مع التشغيل العشوائي وقوائم التشغيل."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„За всеки албум“ запазва тихите и силните песни в албума така, както ги е задал изпълнителят, и изравнява един албум спрямо друг. „За всяка песен“ изравнява всяка песен; ползвайте го при разбъркано възпроизвеждане и плейлисти."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Podle alba“ zachová tiché a hlasité skladby alba tak, jak je nastavil interpret, a vyrovná jedno album s druhým. „Podle skladby“ vyrovná každou skladbu; hodí se pro náhodné přehrávání a playlisty."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Pr. album“ bevarer et albums stille og høje sange, som kunstneren har indstillet dem, og udjævner forskellen mellem albums. „Pr. nummer“ udjævner hvert nummer; brug det til blandet afspilning og playlister."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Pro Album“ lässt die leisen und lauten Titel eines Albums so, wie die Künstlerin oder der Künstler sie abgestimmt hat, und gleicht ein Album an das andere an. „Pro Titel“ gleicht jeden Titel an; nutze es für Zufallswiedergabe und Playlists."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το «Ανά άλμπουμ» διατηρεί τα χαμηλά και τα δυνατά τραγούδια ενός άλμπουμ όπως τα όρισε ο καλλιτέχνης και εξισώνει ένα άλμπουμ με τα υπόλοιπα. Το «Ανά κομμάτι» εξισώνει κάθε κομμάτι· χρησιμοποιήστε το για τυχαία αναπαραγωγή και λίστες αναπαραγωγής."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another. Per track evens out every track; use it for shuffle and playlists."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Por álbum» mantiene las canciones suaves y fuertes de un álbum como las fijó el artista y equilibra un álbum con otro. «Por pista» equilibra cada pista; úsalo para la reproducción aleatoria y las listas."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Albumeittain” säilyttää albumin hiljaiset ja kovat kappaleet sellaisina kuin artisti ne asetti ja tasaa albumit toisiinsa nähden. ”Kappaleittain” tasaa jokaisen kappaleen; käytä sitä sekoitettuun toistoon ja soittolistoihin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Par album » garde les morceaux calmes et forts d’un album tels que l’artiste les a réglés et équilibre un album par rapport à un autre. « Par piste » équilibre chaque piste ; utilisez-le pour la lecture aléatoire et les listes de lecture."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„לפי אלבום“ משאיר את השירים השקטים והחזקים באלבום כפי שהאמן קבע אותם, ומאזן בין אלבום אחד לאחר. „לפי רצועה“ מאזן כל רצועה; מומלץ לנגינה אקראית ולרשימות השמעה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Po albumu“ zadržava tihe i glasne pjesme albuma onako kako ih je postavio izvođač i ujednačuje jedan album s drugim. „Po skladbi“ ujednačuje svaku skladbu; koristite ga za nasumičnu reprodukciju i popise za slušanje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az „Albumonként” megtartja egy album halk és hangos számait úgy, ahogy az előadó beállította őket, és kiegyenlíti az albumokat egymással. A „Számonként” minden számot kiegyenlít; kevert lejátszáshoz és lejátszási listákhoz használd."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Per album» mantiene i brani piano e forti di un album come li ha impostati l’artista e uniforma un album rispetto a un altro. «Per brano» uniforma ogni brano; usalo per la riproduzione casuale e le playlist."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「アルバムごと」は、アルバム内の小さい曲と大きい曲をアーティストの設定どおりに保ち、アルバム同士の音量をそろえます。「トラックごと」はすべてのトラックの音量をそろえます。シャッフル再生やプレイリストに向いています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘앨범별’은 앨범 안의 조용한 곡과 큰 곡을 아티스트가 정한 그대로 유지하고, 앨범끼리의 음량을 맞춥니다. ‘트랙별’은 모든 트랙의 음량을 맞춥니다. 셔플 재생이나 재생목록에 사용하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Per album» beholder de stille og høye sangene på et album slik artisten har satt dem, og jevner ut ett album mot et annet. «Per spor» jevner ut hvert spor; bruk det til tilfeldig avspilling og spillelister."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘Per album’ laat de zachte en luide nummers van een album zoals de artiest ze heeft ingesteld en gelijkt het ene album aan met het andere. ‘Per nummer’ gelijkt elk nummer aan; gebruik het voor willekeurig afspelen en afspeellijsten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Dla każdego albumu” zachowuje ciche i głośne utwory albumu tak, jak ustawił je wykonawca, i wyrównuje jeden album względem drugiego. „Dla każdego utworu” wyrównuje każdy utwór; użyj go przy odtwarzaniu losowym i na playlistach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Por álbum” mantém as músicas baixas e altas de um álbum como o artista as definiu e equilibra um álbum em relação a outro. “Por faixa” equilibra todas as faixas; use para reprodução aleatória e playlists."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Por álbum” mantém as músicas baixas e altas de um álbum como o artista as definiu e equilibra um álbum em relação a outro. “Por faixa” equilibra todas as faixas; use-o para reprodução aleatória e listas de reprodução."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Pe album” păstrează piesele încete și tari ale unui album așa cum le-a setat artistul și egalizează un album față de altul. „Pe piesă” egalizează fiecare piesă; folosește-l pentru redarea aleatorie și listele de redare."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Podľa albumu“ zachová tiché a hlasné skladby albumu tak, ako ich nastavil interpret, a vyrovná jedno album s druhým. „Podľa skladby“ vyrovná každú skladbu; hodí sa na náhodné prehrávanie a zoznamy skladieb."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Per album” behåller ett albums tysta och höga låtar som artisten har ställt in dem och jämnar ut ett album mot ett annat. ”Per spår” jämnar ut varje spår; använd det för blandad uppspelning och spellistor."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Albüm başına”, bir albümdeki sessiz ve yüksek şarkıları sanatçının ayarladığı gibi korur ve bir albümü diğerleriyle dengeler. “Parça başına” her parçayı dengeler; karışık çalma ve çalma listeleri için kullanın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«За альбомом» зберігає тихі й гучні пісні альбому так, як їх налаштував виконавець, і вирівнює один альбом відносно іншого. «За треком» вирівнює кожен трек; користуйтеся ним для випадкового відтворення й плейлистів."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“按专辑”会保留专辑内轻柔与响亮歌曲原有的相对音量，并让不同专辑之间的响度保持一致。“按曲目”会让每首曲目的响度保持一致，适合随机播放和播放列表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「依專輯」會保留專輯內輕柔與響亮歌曲原有的相對音量，並讓不同專輯之間的響度一致。「依曲目」會讓每首曲目的響度一致，適合隨機播放和播放清單。"
+          }
+        }
+      }
+    },
+    "Per track" : {
+      "comment" : "Settings › Playback › Loudness: the choice that evens out every track.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لكل مقطوعة"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За всяка песен"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podle skladby"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pr. nummer"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro Titel"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ανά κομμάτι"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per track"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por pista"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kappaleittain"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par piste"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לפי רצועה"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po skladbi"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Számonként"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per brano"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラックごと"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "트랙별"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per spor"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per nummer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dla każdego utworu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por faixa"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por faixa"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe piesă"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podľa skladby"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per spår"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parça başına"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За треком"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按曲目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依曲目"
           }
         }
       }

@@ -52,6 +52,9 @@ extension ShotScene {
         ShotScene(id: "ios.settings.playback") {
             playbackPage(castEnabled: false)
         },
+        ShotScene(id: "ios.settings.playback.loudness") {
+            playbackPage(castEnabled: false)
+        },
         ShotScene(id: "ios.settings.playback.receivers-looking") {
             playbackPage(castEnabled: true)
         },

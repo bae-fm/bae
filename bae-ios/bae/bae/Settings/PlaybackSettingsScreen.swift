@@ -2,7 +2,8 @@ import BaeKit
 import SwiftUI
 
 /// Playback: pausing between sides and discs, how a pause ends, whether the
-/// app restores the last session on launch, and Play on other devices with,
+/// app restores the last session on launch, how playback evens out loudness,
+/// and Play on other devices with,
 /// while it is on, the receivers on the network and what a track a receiver
 /// can't play is converted to. The page searches for receivers while it
 /// shows with Play on other devices on, and only while the app is active.
@@ -61,6 +62,21 @@ struct PlaybackSettingsScreen: View {
                         }
                     }
                 }
+                IosSection(Text("Loudness"), note: loudnessNote) {
+                    IosList {
+                        ForEach(BridgeLoudness.offered, id: \.self) { loudness in
+                            IosRow(
+                                loudness.title,
+                                press: .chooses(isChosen: loudness == config.loudness) {
+                                    guard loudness != config.loudness else { return }
+                                    messages.perform("set loudness") {
+                                        try await playback.setLoudness(loudness)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
                 IosSection(
                     note: Text("Scan for Cast, AirPlay, and UPnP receivers on your network.")
                 ) {
@@ -115,6 +131,12 @@ struct PlaybackSettingsScreen: View {
     }
 
     private var config: Config { configStore.config }
+
+    private var loudnessNote: Text {
+        Text(
+            "Per album keeps an album’s quiet and loud songs as the artist set them and evens out one album against another. Per track evens out every track; use it for shuffle and playlists."
+        )
+    }
 
     private var transcodeNote: Text {
         Text(
@@ -212,6 +234,20 @@ struct PlaybackSettingsScreen: View {
 private enum PlaybackChoice: Hashable {
     case countdown
     case transcodeFormat
+}
+
+extension BridgeLoudness {
+    /// The choices in the order Settings lists them.
+    fileprivate static let offered: [BridgeLoudness] = [.off, .track, .album]
+
+    /// The choice as the page names it.
+    fileprivate var title: Text {
+        switch self {
+        case .off: Text("Off")
+        case .track: Text("Per track")
+        case .album: Text("Per album")
+        }
+    }
 }
 
 extension BridgeCastTranscodeFormat {

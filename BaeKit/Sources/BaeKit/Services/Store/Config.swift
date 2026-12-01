@@ -17,6 +17,8 @@ public struct Config: Equatable {
     /// (a stored key that isn't rejected); the UI reads this, not the status.
     public let discogsUsable: Bool
     public let pauseBetweenSides: Bool
+    /// How this device's playback evens out loudness.
+    public let loudness: BridgeLoudness
     /// Whether a side or disc pause ends on its own after a countdown, and how
     /// long. Settings show it only while `pauseBetweenSides` is on.
     public let sidePauseCountdown: BridgeSidePauseCountdown
@@ -94,6 +96,7 @@ public struct Config: Equatable {
         discogsTokenStatus = bridge.discogsTokenStatus
         discogsUsable = bridge.discogsUsable
         pauseBetweenSides = bridge.pauseBetweenSides
+        loudness = bridge.loudness
         sidePauseCountdown = bridge.sidePauseCountdown
         maxConcurrentUploads = bridge.maxConcurrentUploads
         maxConcurrentDownloads = bridge.maxConcurrentDownloads

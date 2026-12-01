@@ -55,6 +55,10 @@ public final class Playback: Sendable, Observable {
         @Sendable (_ enabled: Bool) async throws -> Void
     public let setSidePauseCountdown:
         @Sendable (_ countdown: BridgeSidePauseCountdown) async throws -> Void
+    /// How this device's playback evens out loudness. The track playing and
+    /// the one staged after it change gain at once.
+    public let setLoudness:
+        @Sendable (_ loudness: BridgeLoudness) async throws -> Void
     /// Whether the seek bar's leading label counts down the time remaining.
     /// A per-device preference, a column of this device's `preferences` row,
     /// so the bar writes it here rather than to a local store, and reads it
@@ -100,6 +104,8 @@ public final class Playback: Sendable, Observable {
             {
                 _ in
             },
+        setLoudness: @escaping @Sendable (BridgeLoudness) async throws -> Void =
+            { _ in },
         setShowRemainingTime: @escaping @Sendable (Bool) async throws -> Void =
             {
                 _ in
@@ -123,6 +129,7 @@ public final class Playback: Sendable, Observable {
         self.playLibraryShuffled = playLibraryShuffled
         self.setPauseBetweenSides = setPauseBetweenSides
         self.setSidePauseCountdown = setSidePauseCountdown
+        self.setLoudness = setLoudness
         self.setShowRemainingTime = setShowRemainingTime
         self.dismissFailure = dismissFailure
     }
@@ -184,6 +191,9 @@ public final class Playback: Sendable, Observable {
             },
             setSidePauseCountdown: {
                 try await handle.setSidePauseCountdown(countdown: $0)
+            },
+            setLoudness: {
+                try await handle.setLoudness(loudness: $0)
             },
             setShowRemainingTime: {
                 try await handle.setShowRemainingTime(enabled: $0)
