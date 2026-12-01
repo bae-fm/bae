@@ -134,7 +134,7 @@ extension LibraryView {
                     )
                 },
             tracks: (0..<4)
-                .map { (index: Int) -> BridgeWorkTrackSummary in
+                .map { (index: Int) -> BridgeListedTrack in
                     BridgeListedTrack(
                         trackId: "track-\(index)",
                         releaseId: "release-0",

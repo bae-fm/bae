@@ -121,16 +121,6 @@ impl ListedTracks {
 }
 
 impl DisplayedTrack {
-    /// The track's id.
-    pub fn track_id(&self) -> &str {
-        &self.display_track_id
-    }
-
-    /// How long the track plays, in milliseconds.
-    pub fn duration_ms(&self) -> u64 {
-        self.duration_ms
-    }
-
     /// The track's display. A track's release and its credits are always
     /// there to read, so a missing one fails.
     pub fn into_display(self) -> Result<TrackDisplay, DbError> {
