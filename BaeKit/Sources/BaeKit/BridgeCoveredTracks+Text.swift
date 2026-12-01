@@ -4,7 +4,7 @@ import Foundation
 extension BridgeCoveredTracks {
     /// The tracks a row covers, worded: "Track 10", "Tracks 1 to 6", or a
     /// list of runs such as "Tracks 1, 3, and 7".
-    var text: String {
+    public var text: String {
         switch self {
         case .one(let position):
             String(localized: "Track \(position)")
