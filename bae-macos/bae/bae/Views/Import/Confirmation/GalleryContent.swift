@@ -39,11 +39,9 @@ struct GalleryContent: Equatable {
     var catalogLinked: Bool
     var shown: BridgeGalleryShown?
 
-    static let empty = GalleryContent(
-        groups: [],
-        catalogLinked: true,
-        shown: nil
-    )
+    static var empty: GalleryContent {
+        GalleryContent(groups: [], catalogLinked: true, shown: nil)
+    }
 
     /// Every picture, in the order the groups list them.
     var pictures: [GalleryPicture] { groups.flatMap(\.items) }
