@@ -340,14 +340,14 @@ fn release_labels_leaves_out_empty_and_repeated_entries() {
 /// One connection per response: the stream is dropped once the body is written,
 /// and the response says `Connection: close`, so the client opens a fresh
 /// connection for its next request and the accept count is the request count.
-pub(super) async fn mb_response_server(
+pub(crate) async fn mb_response_server(
     responses: Vec<(u16, String)>,
 ) -> (String, Arc<AtomicUsize>) {
     let (url, count, _) = mb_recording_server(responses).await;
     (url, count)
 }
 
-pub(super) async fn mb_recording_server(
+pub(crate) async fn mb_recording_server(
     responses: Vec<(u16, String)>,
 ) -> (String, Arc<AtomicUsize>, Arc<Mutex<Vec<String>>>) {
     mb_raw_server(

@@ -25,6 +25,11 @@ use bae_util::http::{is_cacheable, CachedResponse, Http, TransportFailure};
 use bae_util::retry::{Repeat, RetryPolicy};
 use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
 
+mod person;
+mod summary;
+pub use person::{parse_person_entity, PersonEntity};
+pub use summary::WikipediaSummary;
+
 /// Where every Wikidata request goes.
 const BASE_URL: &str = "https://www.wikidata.org";
 

@@ -675,4 +675,4 @@ impl MusicBrainz {
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]
-mod tests;
+pub(crate) mod tests;
