@@ -347,7 +347,7 @@ pub(super) async fn mb_response_server(
     (url, count)
 }
 
-async fn mb_recording_server(
+pub(super) async fn mb_recording_server(
     responses: Vec<(u16, String)>,
 ) -> (String, Arc<AtomicUsize>, Arc<Mutex<Vec<String>>>) {
     mb_raw_server(

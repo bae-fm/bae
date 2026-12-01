@@ -1137,6 +1137,13 @@ count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
+path = "bae-catalogs/src/musicbrainz/artist.rs"
+item = "MusicBrainz::search_artists"
+gate = "SQL text call"
+count = 1
+reason = "adds the URL's query parameters with the request builder's `query`"
+
+[[capabilities.allowed]]
 path = "bae-catalogs/src/musicbrainz/mod.rs"
 item = "MusicBrainz::search_recordings_once"
 gate = "SQL text call"

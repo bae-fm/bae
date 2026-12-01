@@ -20,9 +20,11 @@ use bae_util::session_cache::{SessionCache, PROVIDER_RESPONSE_CAPACITY};
 use thiserror::Error;
 use tracing::{debug, warn};
 
+mod artist;
 pub mod pressing;
 mod rate;
 mod types;
+pub use artist::{MbArtist, MbArtistLink, MbArtistMatch};
 use rate::{mb_rate_answer, RATE_WINDOW, RATE_ZONE, REQUEST_INTERVAL};
 pub use types::*;
 
