@@ -7,9 +7,10 @@ import Foundation
 /// `front.jpg`), and the design system draws it as Low Tide Hours' scan of
 /// that name.
 enum BoardGallery {
-    /// The sample release the lightbox's board draws.
+    /// The sample release the lightbox's board draws: a phone downloads no
+    /// catalog's pictures, so it has release files and embedded pictures.
     static let sample =
-        "Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Discogs:Front,Back,Booklet;Cover Art Archive:Front,Back"
+        "Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back"
 
     private static let files = "Release files"
     private static let embedded = "Embedded"

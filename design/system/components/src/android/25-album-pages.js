@@ -55,22 +55,22 @@
   function AndroidGalleryCaption(props) {
     return h('div', { className: 'bae-a-gallery-caption' }, props.label);
   }
-  // The strip of every picture of the release, grouped by source, under the caption (`groups`, `selected`, `cover`, `album`, `unknown` and `loading` as AndroidLightbox takes them). Each thumbnail is a button, 44px tall in its picture's own shape.
+  // The strip of every picture of the release, grouped by source, under the caption (`groups`, `selected`, `cover` and `album` as AndroidLightbox takes them). Each thumbnail is a button, 44px tall in its picture's own shape.
   function AndroidGalleryStrip(props) {
-    return h(GalleryStrip, { platform: 'android', model: galleryModel(props), height: 44, spinner: function () { return h(AndroidSpinner, { onfill: true }); } });
+    return h(GalleryStrip, { platform: 'android', model: galleryModel(props), height: 44 });
   }
 
   // A release's pictures, full screen on the backdrop, as GalleryDialog draws them: close at the top end, the shown picture in its own shape fitted to the width (`album` is the release whose art the cover stands in for), and at the foot its name over the strip of every picture grouped by source. The person swipes between pictures or taps a thumbnail; tapping anywhere that is not the picture, a thumbnail or Close closes the gallery, and so does swiping down. A lone picture goes without the strip.
-  // `groups` (`Source:picture,picture;Other source:picture`), `selected` (`Source:name`), `cover`, `unknown` (sources with no stored list) and `loading` are the strip's. `state`: `loading`, a spinner over Loading the image… in the picture's place; `failed`, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it, such as a zoom whose tiles core could not read, and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
+  // `groups` (`Source:picture,picture;Other source:picture`), `selected` (`Source:name`), `cover` are the strip's: a phone shows only the release's own files and embedded pictures, never a catalog's. `state`: `loading`, a spinner over Loading the image… in the picture's place; `failed`, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it, such as a zoom whose tiles core could not read, and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
   function AndroidLightbox(props) {
-    var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds, unknown: props.unknown, loading: props.loading });
+    var model = galleryModel({ groups: props.groups || PHONE_GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds });
     var shown = model.shown;
     return h('div', { className: 'bae-a-screen bae-a-lightbox', role: 'dialog', 'aria-label': shown.name },
       h('span', { className: 'bae-a-lightbox-close' }, h(AndroidIconButton, { icon: 'close', label: 'Close', tone: 'onfill' })),
       props.state === 'loading' ? h('div', { className: 'bae-a-lightbox-wait' }, h(AndroidSpinner, { onfill: true }), h('span', { className: 'bae-a-lightbox-secondary' }, 'Loading the image…'))
         : props.state === 'failed' ? h(AndroidNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load image', secondary: props.details ? 'Details' : null, action: props.final ? null : 'Retry' })
         : h('div', { style: { width: 412, height: 412 / shown.ratio } }, h(Artwork, { title: shown.image, label: shown.name, className: 'bae-gs-fill', radius: 0 })),
-      h('div', { className: 'bae-a-lightbox-foot' }, h(AndroidGalleryCaption, { label: shown.name }), model.count < 2 ? null : h(GalleryStrip, { platform: 'android', model: model, height: 44, spinner: function () { return h(AndroidSpinner, { onfill: true }); } })));
+      h('div', { className: 'bae-a-lightbox-foot' }, h(AndroidGalleryCaption, { label: shown.name }), model.count < 2 ? null : h(GalleryStrip, { platform: 'android', model: model, height: 44 })));
   }
 
   // The dialog when playback pauses at the end of a side or disc, as MacSidePause: `kind` side or disc, `label` its name; `countdown`, the seconds until the next one starts; `unchecked` draws the box cleared, with where to turn the pause back on.

@@ -36,11 +36,9 @@ import uniffi.bae_bridge.BridgeReleaseShown
 private const val GALLERY_ALBUM = "Low Tide Hours"
 private const val GALLERY_RELEASE = "rel-1"
 
-/** The pictures the design system's gallery draws when a board names none: the Change cover sheet's sample release. */
-internal const val GALLERY_SAMPLE =
-    "Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;" +
-        "Discogs:Front,Back,Booklet,Booklet,Booklet;" +
-        "Cover Art Archive:Front,Back,Booklet,Booklet,Medium,Tray,Spine,Liner"
+/** The pictures the design system's gallery draws when a board names none: a phone downloads no catalog's pictures, so
+ *  its release files and embedded pictures. */
+internal const val GALLERY_SAMPLE = "Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back"
 
 /**
  * A release's gallery as core hands it over for a board's `groups` (`Source:picture,picture;Other source:picture`, in

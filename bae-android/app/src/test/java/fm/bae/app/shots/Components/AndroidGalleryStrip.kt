@@ -24,25 +24,7 @@ class AndroidGalleryStripShots : BaeBoardShot() {
     @Test
     fun androidComponentGalleryStripSpreadShown() =
         component("android.component.gallery-strip.spread-shown") { Strip("Release files:booklet.jpg") }
-
-    @Test
-    fun androidComponentGalleryStripCoverFromACatalog() =
-        component("android.component.gallery-strip.cover-from-a-catalog") { Strip("Cover Art Archive:Front") }
-
-    @Test
-    fun androidComponentGalleryStripPicturesLoading() =
-        component("android.component.gallery-strip.pictures-loading") {
-            Strip("Cover Art Archive:Front", downloading = setOf("Discogs", "Cover Art Archive"))
-        }
-
-    @Test
-    fun androidComponentGalleryStripNoStoredList() =
-        component("android.component.gallery-strip.no-stored-list") {
-            Strip(FIRST, groups = NO_STORED_LIST, unlisted = setOf("Discogs", "Cover Art Archive"))
-        }
 }
-
-private const val NO_STORED_LIST = "Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Discogs:;Cover Art Archive:"
 
 /** The strip of a board's pictures on the gallery's backdrop, with the picture [shown] named as `Source:name`. */
 @Composable

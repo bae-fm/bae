@@ -42,5 +42,6 @@
             g.unknown ? h('span', { className: 'bae-gs-spin', style: { width: height, height: height } }, props.spinner()) : null));
       })));
   }
-  // The pictures the lightboxes draw when a board names none: the Change cover sheet's sample release.
+  // The pictures the lightboxes draw when a board names none: the Change cover sheet's sample release on the Mac, and on a phone, which downloads no catalog's pictures, its release files and embedded pictures.
+  var PHONE_GALLERY_SAMPLE = 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back';
   var GALLERY_SAMPLE = 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Cover Art Archive:Front,Back,Booklet,Booklet,Medium,Tray,Spine,Liner;Discogs:Front,Back,Booklet,Booklet,Booklet';

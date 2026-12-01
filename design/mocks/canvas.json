@@ -6146,22 +6146,6 @@
    "x": 15360,
    "y": 8404
   },
-  "android.album.gallery.catalogs-loading.dc.html": {
-   "h": 916,
-   "page": "album",
-   "title": "The gallery from a catalog cover, catalogs loading",
-   "w": 412,
-   "x": 4476,
-   "y": 4532
-  },
-  "android.album.gallery.no-stored-list.dc.html": {
-   "h": 916,
-   "page": "album",
-   "title": "The gallery from a catalog cover, no stored list",
-   "w": 412,
-   "x": 4968,
-   "y": 4532
-  },
   "mac.library.person.band.dc.html": {
    "h": 1140,
    "page": "home",
@@ -9336,8 +9320,6 @@
   "android.album.gallery.dc.html",
   "android.album.gallery.loading.dc.html",
   "android.album.gallery.zoom-failed.dc.html",
-  "android.album.gallery.catalogs-loading.dc.html",
-  "android.album.gallery.no-stored-list.dc.html",
   "mac.album.edit.dc.html",
   "mac.album.storage.dc.html",
   "mac.album.storage.uploading.dc.html",

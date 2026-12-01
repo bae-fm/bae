@@ -36,14 +36,14 @@
   }
   IosTrackCredits.iosOverlay = true;
 
-  // The strip of every picture of the release, grouped by source, under the caption (`groups`, `selected`, `cover`, `album`, `unknown` and `loading` as IosLightbox takes them). Each thumbnail is a button, 44 points tall in its picture's own shape.
+  // The strip of every picture of the release, grouped by source, under the caption (`groups`, `selected`, `cover` and `album` as IosLightbox takes them). Each thumbnail is a button, 44 points tall in its picture's own shape.
   function IosGalleryStrip(props) {
-    return h(GalleryStrip, { platform: 'ios', model: galleryModel(props), height: 44, spinner: function () { return h(IosSpinner); } });
+    return h(GalleryStrip, { platform: 'ios', model: galleryModel(props), height: 44 });
   }
   // A release's pictures, full screen on the backdrop: Close at the top end, the shown picture in its own shape fitted to the width (`album` is the release whose art the cover stands in for), and at the foot its name over the strip of every picture grouped by source. The person swipes between pictures or taps a thumbnail; tapping anywhere that is not the picture, a thumbnail or Close closes the gallery, and so does swiping down. A lone picture goes without the strip.
-  // `groups` (`Source:picture,picture;Other source:picture`), `selected` (`Source:name`), `cover`, `unknown` (sources with no stored list) and `loading` are the strip's. `state`: loading, a spinner over Loading the image… in the picture's place; failed, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
+  // `groups` (`Source:picture,picture;Other source:picture`), `selected` (`Source:name`), `cover` are the strip's: a phone shows only the release's own files and embedded pictures, never a catalog's. `state`: loading, a spinner over Loading the image… in the picture's place; failed, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
   function IosLightbox(props) {
-    var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds, unknown: props.unknown, loading: props.loading });
+    var model = galleryModel({ groups: props.groups || PHONE_GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds });
     var shown = model.shown, width = Number(props.width || 402);
     var body = props.state === 'loading' ? h('div', { className: 'bae-i-lightbox-wait' }, h(IosSpinner), h('span', { className: 'bae-i-lightbox-secondary' }, 'Loading the image…'))
       : props.state === 'failed' ? h(IosNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load image', secondary: props.details ? 'Details' : null, action: props.final ? null : 'Retry' })
@@ -51,7 +51,7 @@
     return h('div', { className: 'bae-i-screen bae-i-lightbox', role: 'dialog', 'aria-label': shown.name, style: { width: width, height: Number(props.height || 874) } },
       h('button', { type: 'button', className: 'bae-i-lightbox-close', 'aria-label': 'Close' }, iosGlyph('close', 'icon-medium')),
       body,
-      h('div', { className: 'bae-i-lightbox-foot' }, h('div', { className: 'bae-i-lightbox-caption' }, shown.name), model.count < 2 ? null : h(GalleryStrip, { platform: 'ios', model: model, height: 44, spinner: function () { return h(IosSpinner); } })));
+      h('div', { className: 'bae-i-lightbox-foot' }, h('div', { className: 'bae-i-lightbox-caption' }, shown.name), model.count < 2 ? null : h(GalleryStrip, { platform: 'ios', model: model, height: 44 })));
   }
 
   // A playlist page's head, laid out as the album page's: its 150-point picture (`covers`) beside a column of its name, the owner on a line of their own (`owner`), the facts line (`count` and `length`), and Play at the column's foot. `sharing`: on the person's own playlist, who sees it, as a lock (Only me) or people (Everyone) glyph at the facts line's end; a playlist someone else shared shows nothing about sharing. The playlist's options are in the bar's More menu.

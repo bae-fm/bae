@@ -4,27 +4,13 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// `IosGalleryStrip` on the image viewer's black: on the first picture,
-    /// on a booklet spread, on a catalog's cover, with the catalogs'
-    /// pictures still downloading, and with the catalogs' lists not stored.
+    /// `IosGalleryStrip` on the image viewer's black: on the first picture
+    /// and on a booklet spread.
     static let iosGalleryStripScenes: [ShotScene] = [
         strip("ios.component.gallery-strip.first"),
         strip(
             "ios.component.gallery-strip.spread-shown",
             shown: "Release files:booklet.jpg"
-        ),
-        strip(
-            "ios.component.gallery-strip.cover-from-a-catalog",
-            shown: "Cover Art Archive:Front"
-        ),
-        strip(
-            "ios.component.gallery-strip.pictures-loading",
-            shown: "Cover Art Archive:Front",
-            stalling: ["Discogs", "Cover Art Archive"]
-        ),
-        strip(
-            "ios.component.gallery-strip.no-stored-list",
-            unlisted: ["Discogs", "Cover Art Archive"]
         ),
     ]
 

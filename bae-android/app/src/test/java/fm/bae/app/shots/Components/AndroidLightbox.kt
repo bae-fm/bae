@@ -6,9 +6,7 @@ import org.junit.Test
 
 private const val FRONT = "Release files:front.jpg"
 private const val OPENS_SPREAD = "Release files:booklet.jpg"
-private const val CATALOG_COVER = "Cover Art Archive:Front"
 private const val EMBEDDED_COVER = "Embedded:Front"
-private const val NO_LIST = "Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Discogs:;Cover Art Archive:"
 
 /** The component shots of `AndroidLightbox`, one for each row of its preview. */
 class AndroidLightboxShots : BaeBoardShot() {
@@ -19,26 +17,7 @@ class AndroidLightboxShots : BaeBoardShot() {
     fun androidComponentLightboxSpreadShown() = shot("android.component.lightbox.spread-shown") { Opened(OPENS_SPREAD) }
 
     @Test
-    fun androidComponentLightboxCatalogCoverCatalogsLoading() =
-        shot("android.component.lightbox.catalog-cover-catalogs-loading") {
-            Opened(CATALOG_COVER, downloading = setOf("Discogs", "Cover Art Archive"))
-        }
-
-    @Test
-    fun androidComponentLightboxEmbeddedCoverNoStoredList() =
-        shot("android.component.lightbox.embedded-cover-no-stored-list") {
-            Opened(EMBEDDED_COVER, groups = NO_LIST, unlisted = setOf("Discogs", "Cover Art Archive"))
-        }
-
-    @Test
-    fun androidComponentLightboxCatalogCoverNoStoredList() =
-        shot("android.component.lightbox.catalog-cover-no-stored-list") {
-            Opened(
-                CATALOG_COVER,
-                groups = NO_LIST.removeSuffix("Cover Art Archive:") + "Cover Art Archive:Front",
-                unlisted = setOf("Discogs", "Cover Art Archive"),
-            )
-        }
+    fun androidComponentLightboxEmbeddedCover() = shot("android.component.lightbox.embedded-cover") { Opened(EMBEDDED_COVER) }
 
     @Test
     fun androidComponentLightboxLoading() = shot("android.component.lightbox.loading") { Opened(FRONT, never = setOf(FRONT)) }
