@@ -50,21 +50,23 @@ internal class DetailsOpens(
 )
 
 /**
- * The tracks a row covers as the person reads them: `Track 10`, `Tracks 1 to 6`, `Tracks 1, 3 and 7`. Core gives a
+ * The tracks a row covers as the person reads them: `Track 10`, `Tracks 1 to 6`, `Tracks 1, 3, and 7`. Core gives a
  * row that covers every track no tracks at all, so a row that has them says them.
  */
-internal fun Context.trackRunsText(tracks: BridgeCoveredTracks): String {
-    val runs = tracks.runs
-    val parts =
-        runs.map { run ->
-            if (run.count == 1u) run.first else getString(R.string.track_run_span, run.first, run.last)
+internal fun Context.trackRunsText(tracks: BridgeCoveredTracks): String =
+    when (tracks) {
+        is BridgeCoveredTracks.One -> {
+            getString(R.string.track_one, tracks.position)
         }
-    return if (runs.size == 1 && runs[0].count == 1u) {
-        getString(R.string.track_one, runs[0].first)
-    } else {
-        getString(R.string.track_many, ListFormatter.getInstance(currentLocale()).format(parts))
+
+        is BridgeCoveredTracks.Runs -> {
+            val parts =
+                tracks.runs.map { run ->
+                    if (run.count == 1u) run.first else getString(R.string.track_run_span, run.first, run.last)
+                }
+            getString(R.string.track_many, ListFormatter.getInstance(currentLocale()).format(parts))
+        }
     }
-}
 
 /** A section of Details, named by its [title]: its heading over its rows. */
 @Composable

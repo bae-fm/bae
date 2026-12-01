@@ -32,21 +32,19 @@ class DetailsRowsTest {
         last: Int = first,
     ) = BridgeTrackRun(first.toString(), last.toString(), (last - first + 1).toUInt())
 
-    private fun covered(vararg runs: BridgeTrackRun) = BridgeCoveredTracks(runs.toList())
-
     @Test
     fun oneTrackIsNamedByItsNumber() {
-        assertEquals("Track 10", context.trackRunsText(covered(run(10))))
+        assertEquals("Track 10", context.trackRunsText(BridgeCoveredTracks.One("10")))
     }
 
     @Test
     fun aLongerRunNamesItsFirstAndLast() {
-        assertEquals("Tracks 1 to 6", context.trackRunsText(covered(run(1, 6))))
+        assertEquals("Tracks 1 to 6", context.trackRunsText(BridgeCoveredTracks.Runs(listOf(run(1, 6)))))
     }
 
     @Test
     fun severalRunsAreListed() {
-        assertEquals("Tracks 1, 3, and 7", context.trackRunsText(covered(run(1), run(3), run(7))))
+        assertEquals("Tracks 1, 3, and 7", context.trackRunsText(BridgeCoveredTracks.Runs(listOf(run(1), run(3), run(7)))))
     }
 
     @Test

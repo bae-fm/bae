@@ -100,7 +100,12 @@ private fun run(
     last: Int = first,
 ) = BridgeTrackRun(first.toString(), last.toString(), (last - first + 1).toUInt())
 
-private fun covered(vararg runs: BridgeTrackRun) = if (runs.isEmpty()) null else BridgeCoveredTracks(runs.toList())
+private fun covered(vararg runs: BridgeTrackRun) =
+    when {
+        runs.isEmpty() -> null
+        runs.size == 1 && runs[0].count == 1u -> BridgeCoveredTracks.One(runs[0].first)
+        else -> BridgeCoveredTracks.Runs(runs.toList())
+    }
 
 private fun credit(
     role: String,
