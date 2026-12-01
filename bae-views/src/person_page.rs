@@ -73,6 +73,17 @@ coven::read!(
 "#
 );
 
+// The bios and links kept for the artist `artist` shows as, one entry for
+// each language.
+coven::read!(
+    writer PersonTexts(artist: String),
+    r#"
+    SELECT shown.*
+    FROM @bae_records::records::person_edit::ShownArtistTexts AS shown
+    WHERE shown.texts_asked_artist = :artist
+"#
+);
+
 // The artist `artist` shows as, any artist the library holds, with its
 // other printed names and the version of its picture; no row for an artist
 // the library doesn't hold.
@@ -171,6 +182,20 @@ impl LibraryViews {
         self.store
             .subscribe(PersonPicturesParams { artist: artist.to_string() })
             .process(|rows| Ok(rows.into_iter().map(|row| row.kept.into_picture()).collect()))
+    }
+
+    /// Follow the bio and links `artist`'s page shows, one entry for each
+    /// language the person keeps text in.
+    pub fn subscribe_person_texts(
+        &self,
+        artist: &str,
+    ) -> coven::LiveQuery<Vec<bae_records::PersonText>, bae_store::DbError> {
+        self.store.subscribe(PersonTextsParams { artist: artist.to_string() }).process(|rows| {
+            rows.into_iter()
+                .flat_map(|row| row.shown.into_languages())
+                .map(bae_records::LanguageText::into_text)
+                .collect()
+        })
     }
 
     /// Follow one window of the albums of the section of `artist`'s page that

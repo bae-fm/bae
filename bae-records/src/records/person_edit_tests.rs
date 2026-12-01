@@ -220,3 +220,27 @@ async fn the_texts_of_two_people_stay_apart() {
         .unwrap();
     assert!(stored(&records, "2b000000-0000-4000-8000-000000000002").await.is_empty());
 }
+
+/// A page shows each link with the site it goes to, in the order given.
+#[tokio::test]
+async fn a_page_reads_each_link_with_its_site() {
+    use bae_types::person_link::LinkSite;
+    let (records, _temp) = person().await;
+    records
+        .edit_person(
+            PERSON,
+            edit(vec![text(
+                "en",
+                Some(("A bio.", PersonSource::Discogs)),
+                &["https://example.com/a", "https://en.wikipedia.org/wiki/X"],
+            )]),
+        )
+        .await
+        .unwrap();
+
+    let read = stored(&records, PERSON).await.remove(0).into_text().unwrap();
+
+    assert_eq!(read.bio.unwrap().source, PersonSource::Discogs);
+    let sites: Vec<_> = read.links.into_iter().map(|link| link.site).collect();
+    assert_eq!(sites, [LinkSite::Other("example.com".to_string()), LinkSite::Wikipedia]);
+}

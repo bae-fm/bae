@@ -243,3 +243,55 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
         .expect("a head");
     assert_eq!(head.picture.map(|picture| picture.id), Some(PERSON.to_string()));
 }
+
+fn english_bio() -> bae_records::LanguageTextEdit {
+    bae_records::LanguageTextEdit {
+        language: "en".to_string(),
+        bio: Some(bae_records::PersonBio {
+            text: "A bio.".to_string(),
+            source: bae_records::PersonSource::Wikipedia,
+        }),
+        links: vec!["https://en.wikipedia.org/wiki/X".to_string()],
+    }
+}
+
+fn edit_with(texts: Vec<bae_records::LanguageTextEdit>) -> bae_records::PersonEdit {
+    bae_records::PersonEdit {
+        name: bae_store::EnteredName::parse("Person Name").unwrap(),
+        other_names: Vec::new(),
+        texts,
+    }
+}
+
+/// The page reads what the person kept in each language, with each link's
+/// site, and a person with nothing kept has no text.
+#[tokio::test]
+async fn the_texts_list_each_language_with_its_links() {
+    let (db, _tmp) = seeded().await;
+    let views = LibraryViews::new(db.clone());
+    let none = views.subscribe_person_texts(PERSON).next_inline().await.unwrap().unwrap();
+    assert!(none.is_empty());
+
+    test_records(&db).edit_person(PERSON, edit_with(vec![english_bio()])).await.unwrap();
+
+    let texts = views.subscribe_person_texts(PERSON).next_inline().await.unwrap().unwrap();
+    let [english] = texts.as_slice() else { panic!("one language, got {texts:?}") };
+    assert_eq!(english.language, "en");
+    assert_eq!(english.bio.as_ref().unwrap().text, "A bio.");
+    assert!(english.links[0].site.opens_at_once());
+}
+
+/// The page of an artist merged away shows the texts of the artist it shows
+/// as.
+#[tokio::test]
+async fn the_texts_of_a_merged_away_artist_are_the_survivors() {
+    let (db, _tmp) = seeded().await;
+    let records = test_records(&db);
+    records.edit_person(PERSON, edit_with(vec![english_bio()])).await.unwrap();
+    records.merge_artists(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
+
+    let views = LibraryViews::new(db.clone());
+    let texts = views.subscribe_person_texts(OTHER).next_inline().await.unwrap().unwrap();
+
+    assert_eq!(texts.len(), 1);
+}

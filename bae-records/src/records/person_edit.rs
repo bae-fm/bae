@@ -101,6 +101,62 @@ coven::fragment!(
 "#
 );
 
+// The texts ([`ArtistTexts`]) of the artist each artist shows as, which is
+// the artist whose page shows them.
+coven::fragment!(
+    ShownArtistTexts,
+    r#"
+    SELECT asked.artist_id AS texts_asked_artist,
+           @crate::records::person_edit::ArtistTexts(parent: shown) AS texts
+    FROM @crate::records::browse_fragments::ShownArtist AS asked
+    JOIN artists AS shown ON shown.id = asked.shown_artist_id
+"#
+);
+
+impl ShownArtistTexts {
+    /// The texts, one for each language.
+    pub fn into_languages(self) -> Vec<LanguageText> {
+        self.texts.texts
+    }
+}
+
+/// What a person keeps in one language, as their page shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PersonText {
+    pub language: String,
+    pub bio: Option<PersonBio>,
+    /// The links in the order the person gave them, each with its site.
+    pub links: Vec<PersonLink>,
+}
+
+impl LanguageText {
+    /// The text as a page shows it. A stored source or link that no write
+    /// of bae makes is unreadable.
+    pub fn into_text(self) -> Result<PersonText, DbError> {
+        let bio = match (self.bio, self.bio_source) {
+            (Some(text), Some(source)) => {
+                Some(PersonBio { text, source: PersonSource::from_key(&source)? })
+            }
+            (None, None) => None,
+            _ => {
+                return Err(DbError::unreadable(
+                    "a person's bio",
+                    "the bio and its source are not both there",
+                ))
+            }
+        };
+        let links = self
+            .links
+            .iter()
+            .map(|link| {
+                PersonLink::parse(link)
+                    .map_err(|error| DbError::unreadable("a person's link", error))
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(PersonText { language: self.language, bio, links })
+    }
+}
+
 // [`ArtistTexts`] of the artist `artist`, which a test reads.
 #[cfg(test)]
 coven::read!(
