@@ -42,7 +42,7 @@ struct ArtistAssignmentsSummaryTests {
                             credited: PreviewData.artistCredit(
                                 "New Artist Name"
                             ),
-                            standing: .new(suggested: [])
+                            standing: .new(suggested: nil)
                         )
                     ]
                 )
@@ -69,11 +69,11 @@ struct ArtistAssignmentsSummaryTests {
                         ),
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit(names[1]),
-                            standing: .new(suggested: [])
+                            standing: .new(suggested: nil)
                         ),
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit(names[2]),
-                            standing: .new(suggested: [])
+                            standing: .new(suggested: nil)
                         ),
                     ]
                 )
@@ -117,7 +117,7 @@ struct ArtistAssignmentsSummaryTests {
                         ),
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit("Second Artist"),
-                            standing: .new(suggested: [])
+                            standing: .new(suggested: nil)
                         ),
                     ]
                 )

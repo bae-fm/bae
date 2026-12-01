@@ -43,7 +43,7 @@ impl ArtistFieldJson {
             .map(|credit| {
                 let standing = match (credit.kind.as_str(), credit.suggested) {
                     ("library", None) => ArtistStanding::Library,
-                    ("new", Some(suggested)) => ArtistStanding::New { suggested },
+                    ("new", suggested) => ArtistStanding::New { suggested },
                     (kind, suggested) => {
                         return Err(unreadable(format!(
                             "an artist standing {kind} {} suggestions",

@@ -377,7 +377,7 @@ extension ImportMappingTracksLayoutTests {
             credits: [
                 BridgeStandingCredit(
                     credited: MappingFixtures.artistCredit("Artist Name"),
-                    standing: .new(suggested: [])
+                    standing: .new(suggested: nil)
                 )
             ]
         )

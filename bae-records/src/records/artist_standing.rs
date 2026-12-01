@@ -25,15 +25,15 @@ coven::fragment!(
             JOIN artists AS suggested ON suggested.id = goes_by.artist_id
             ), placed_standing AS (
             SELECT part, track_id, position, credit, kind,
-                CASE WHEN kind = 'new' THEN COALESCE((
-                    SELECT json_group_array(json_object(
+                CASE WHEN kind = 'new' THEN (
+                    SELECT NULLIF(json_group_array(json_object(
                         'artist_id', suggestion.id, 'name', suggestion.name,
                         'sort_name', suggestion.sort_name,
                         'musicbrainz_artist_id', suggestion.musicbrainz_artist_id,
                         'discogs_artist_id', suggestion.discogs_artist_id)
-                        ORDER BY suggestion.name, suggestion.id)
+                        ORDER BY suggestion.name, suggestion.id), '[]')
                     FROM suggestion
-                    WHERE suggestion.name_key = bae_artist_name_key(credit_name)), '[]')
+                    WHERE suggestion.name_key = bae_artist_name_key(credit_name))
                 END AS suggested
                 FROM (
                 SELECT assignment.part, assignment.track_id, assignment.position,

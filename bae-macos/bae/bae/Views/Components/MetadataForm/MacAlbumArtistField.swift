@@ -169,9 +169,7 @@ private struct ArtistAssignmentsEditor: View {
                         .buttonStyle(.accentBorderless)
                         .accessibilityLabel(Text("Remove"))
                     }
-                    if case .new(let suggested) = credit.standing,
-                        !suggested.isEmpty
-                    {
+                    if case .new(let suggested?) = credit.standing {
                         suggestedList(suggested, replacing: index)
                     }
                 }

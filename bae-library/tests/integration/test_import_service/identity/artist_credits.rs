@@ -312,7 +312,7 @@ async fn an_open_pane_suggests_a_library_artist_of_its_name_when_another_import_
     let (tagged_key, mut pane) = open_tagged_pane(&f, &tagged_dir).await;
 
     next_standing(&mut pane, |standing| {
-        *standing == bae_import::ArtistStanding::New { suggested: vec![] }
+        *standing == bae_import::ArtistStanding::New { suggested: None }
     })
     .await;
 
@@ -320,11 +320,11 @@ async fn an_open_pane_suggests_a_library_artist_of_its_name_when_another_import_
     let catalog_artist = album_artist_id(&f, &catalog_album).await;
 
     let standing = next_standing(&mut pane, |standing| {
-        matches!(standing, bae_import::ArtistStanding::New { suggested } if !suggested.is_empty())
+        matches!(standing, bae_import::ArtistStanding::New { suggested } if suggested.is_some())
     })
     .await;
-    let bae_import::ArtistStanding::New { suggested } = standing else {
-        unreachable!("the wait accepts only a new credit")
+    let bae_import::ArtistStanding::New { suggested: Some(suggested) } = standing else {
+        unreachable!("the wait accepts only a new credit with suggestions")
     };
     assert_eq!(
         suggested.iter().map(|artist| artist.artist_id.as_str()).collect::<Vec<_>>(),
@@ -357,8 +357,8 @@ async fn a_pane_suggests_the_library_artists_of_a_credit_s_name() {
 
     let standing = next_standing(&mut pane, |_| true).await;
 
-    let bae_import::ArtistStanding::New { suggested } = standing else {
-        panic!("expected the credit to be new, got {standing:?}");
+    let bae_import::ArtistStanding::New { suggested: Some(suggested) } = standing else {
+        panic!("expected the credit to be new, with suggestions, got {standing:?}");
     };
     let mut offered: Vec<_> = suggested.into_iter().map(|artist| artist.artist_id).collect();
     offered.sort();

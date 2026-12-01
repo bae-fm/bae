@@ -87,20 +87,21 @@ async fn each_field_counts_how_its_artists_stand() {
         })
     };
     let suggest = |ids: &[&str]| ArtistStanding::New {
-        suggested: ids
-            .iter()
-            .map(|id| ExistingArtist {
-                artist_id: id.to_string(),
-                name: if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
-                    .to_string(),
-                sort_name: id.len().is_multiple_of(2).then_some(format!(
-                    "{}, sorted",
-                    if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
-                )),
-                musicbrainz_artist_id: None,
-                discogs_artist_id: None,
-            })
-            .collect(),
+        suggested: (!ids.is_empty()).then(|| {
+            ids.iter()
+                .map(|id| ExistingArtist {
+                    artist_id: id.to_string(),
+                    name: if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
+                        .to_string(),
+                    sort_name: id.len().is_multiple_of(2).then_some(format!(
+                        "{}, sorted",
+                        if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
+                    )),
+                    musicbrainz_artist_id: None,
+                    discogs_artist_id: None,
+                })
+                .collect()
+        }),
     };
     let new = || suggest(&[]);
 
@@ -162,7 +163,7 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
         album,
         Some(field_of(
             ArtistsStanding::New,
-            vec![(named("Album Artist"), ArtistStanding::New { suggested: vec![] })]
+            vec![(named("Album Artist"), ArtistStanding::New { suggested: None })]
         ))
     );
     assert_eq!(
@@ -170,8 +171,8 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
         Some(field_of(
             ArtistsStanding::New,
             vec![
-                (named("Guest One"), ArtistStanding::New { suggested: vec![] }),
-                (named("Guest Two"), ArtistStanding::New { suggested: vec![] })
+                (named("Guest One"), ArtistStanding::New { suggested: None }),
+                (named("Guest Two"), ArtistStanding::New { suggested: None })
             ]
         ))
     );

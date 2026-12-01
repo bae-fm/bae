@@ -72,7 +72,7 @@ async fn draft_until(
 
 /// A credit that is new, with the library artists of its name that it suggests.
 fn new_suggesting(suggested: Vec<bae_records::ExistingArtist>) -> bae_import::ArtistStanding {
-    bae_import::ArtistStanding::New { suggested }
+    bae_import::ArtistStanding::New { suggested: (!suggested.is_empty()).then_some(suggested) }
 }
 
 /// The live draft of `form`.

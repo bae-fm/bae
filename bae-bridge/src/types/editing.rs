@@ -147,9 +147,9 @@ pub struct BridgeArtistCredit {
 pub enum BridgeArtistStanding {
     Library,
     /// A new artist; `suggested` are the library artists that go by its name,
-    /// which the person may pick instead.
+    /// which the person may pick instead, none when no library artist does.
     New {
-        suggested: Vec<BridgeExistingArtist>,
+        suggested: Option<Vec<BridgeExistingArtist>>,
     },
 }
 

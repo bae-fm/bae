@@ -38,7 +38,7 @@ struct MacAlbumArtistFieldTests {
                     credits: [
                         BridgeStandingCredit(
                             credited: credited,
-                            standing: .new(suggested: [])
+                            standing: .new(suggested: nil)
                         )
                     ]
                 )

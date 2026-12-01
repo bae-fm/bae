@@ -29,7 +29,7 @@ mirror_enum! {
     from_core: fn,
     variants: {
         Library,
-        New { suggested: (each BridgeExistingArtist) },
+        New { suggested: (opt each BridgeExistingArtist) },
     },
 }
 

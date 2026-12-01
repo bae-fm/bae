@@ -108,8 +108,8 @@ pub enum ArtistStanding {
     /// Committing creates the artist, even where library artists go by its
     /// name: only a catalog id names a library artist for a credit.
     /// `suggested` are the library artists that go by its name, which the
-    /// person may pick instead.
-    New { suggested: Vec<ExistingArtist> },
+    /// person may pick instead; none when no library artist does.
+    New { suggested: Option<Vec<ExistingArtist>> },
 }
 
 /// One artist field (an album's artists, or a track's own) as the read that
