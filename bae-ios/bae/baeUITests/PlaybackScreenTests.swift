@@ -82,7 +82,7 @@ final class PlaybackScreenTests: XCTestCase {
     /// Tap the mini player's track to open the full player, and return it.
     @MainActor
     private func openFullPlayer(in app: XCUIApplication) -> XCUIElement {
-        let track = app.buttons.starting(with: "First Track")
+        let track = app.buttons.starting(with: "Now playing, First Track")
         XCTAssertTrue(track.waitForExistence(timeout: 30))
         track.tap()
         let player = app.otherElements["Now playing"]
