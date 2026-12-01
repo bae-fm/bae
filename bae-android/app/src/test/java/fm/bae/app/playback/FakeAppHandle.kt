@@ -98,6 +98,8 @@ import uniffi.bae_bridge.ListViewSubscription
 import uniffi.bae_bridge.MembersSubscription
 import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PeopleSubscription
+import uniffi.bae_bridge.PersonHeadSubscription
+import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
@@ -323,6 +325,10 @@ internal open class FakeAppHandle(
         FakeAlbumDetailSubscription(FakeDetailRead { albumDetails[it.albumId] }).also(albumDetailSubscriptions::add)
 
     override fun subscribeComposerDetail(): ComposerDetailSubscription = FakeComposerDetailSubscription(FakeDetailRead { null })
+
+    override fun subscribePersonHead(): PersonHeadSubscription = FakePersonHeadSubscription(FakeDetailRead { null })
+
+    override fun subscribePersonSections(artistId: String): PersonSectionsSubscription = FakePersonSectionsSubscription()
 
     override fun subscribeWorkDetail(): WorkDetailSubscription = FakeWorkDetailSubscription(FakeDetailRead { null })
 
