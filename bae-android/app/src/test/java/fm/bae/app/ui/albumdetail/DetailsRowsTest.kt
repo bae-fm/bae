@@ -49,7 +49,7 @@ class DetailsRowsTest {
 
     @Test
     fun severalRunsAreListed() {
-        assertEquals("Tracks 1, 3 and 7", context.trackRunsText(listOf(run(1), run(3), run(7))))
+        assertEquals("Tracks 1, 3, and 7", context.trackRunsText(listOf(run(1), run(3), run(7))))
     }
 
     @Test
