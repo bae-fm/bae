@@ -31027,13 +31027,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لكل ألبوم يُبقي الأغاني الهادئة والعالية في الألبوم كما ضبطها الفنان ويوازن بين ألبوم وآخر، ولكل مقطع يوازن كل مقطع، وهو مناسب للتشغيل العشوائي وقوائم التشغيل."
+            "value" : "يحافظ «لكل ألبوم» على الأغاني الهادئة والعالية في الألبوم كما ضبطها الفنان، ويوازن بين ألبوم وآخر؛ و«لكل مقطوعة» يوازن بين كل المقطوعات، للتشغيل العشوائي وقوائم التشغيل."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "По албум запазва тихите и силните песни в албума, както ги е задал изпълнителят, и изравнява един албум спрямо друг, а по песен изравнява всяка песен, за разбъркано възпроизвеждане и плейлисти."
+            "value" : "„За всеки албум“ запазва тихите и силните песни в албума така, както ги е задал изпълнителят, и изравнява един албум спрямо друг; „за всяка песен“ изравнява всяка песен, за разбъркано възпроизвеждане и плейлисти."
           }
         },
         "cs" : {
@@ -31093,7 +31093,7 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Po albumu zadržava tihe i glasne pjesme albuma onako kako ih je postavio izvođač i izjednačuje jedan album s drugim, a po pjesmi izjednačuje svaku pjesmu, za nasumično reproduciranje i popise za reprodukciju."
+            "value" : "„Po albumu“ zadržava tihe i glasne pjesme albuma onako kako ih je postavio izvođač i ujednačuje jedan album s drugim; „po skladbi“ ujednačuje svaku skladbu, za nasumičnu reprodukciju i popise za slušanje."
           }
         },
         "hu" : {
@@ -31105,7 +31105,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In base all’album mantiene i brani piano e forte di un album come li ha impostati l’artista e uniforma un album rispetto a un altro, e in base alla traccia uniforma ogni traccia, per la riproduzione casuale e le playlist."
+            "value" : "«Per album» mantiene i brani piano e forti di un album come li ha impostati l’artista e uniforma un album rispetto a un altro; «per brano» uniforma ogni brano, per la riproduzione casuale e le playlist."
           }
         },
         "ja" : {
@@ -31123,19 +31123,19 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Albumvis beholder de stille og høye sangene på et album slik artisten satte dem, og jevner ut ett album mot et annet, og sporvis jevner ut hvert spor, for tilfeldig avspilling og spillelister."
+            "value" : "«Per album» beholder de stille og høye sangene på et album slik artisten har satt dem, og jevner ut ett album mot et annet; «per spor» jevner ut hvert spor, for tilfeldig avspilling og spillelister."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Op album houdt de zachte en luide nummers van een album zoals de artiest ze heeft ingesteld en maakt het ene album gelijk aan het andere, en op nummer maakt elk nummer gelijk, voor willekeurige weergave en afspeellijsten."
+            "value" : "‘Per album’ laat de zachte en luide nummers van een album zoals de artiest ze heeft ingesteld en gelijkt het ene album aan met het andere; ‘per nummer’ gelijkt elk nummer aan, voor willekeurig afspelen en afspeellijsten."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Według albumu zachowuje ciche i głośne utwory albumu tak, jak ustawił je artysta, i wyrównuje jeden album względem drugiego, a według utworu wyrównuje każdy utwór, przy odtwarzaniu losowym i na playlistach."
+            "value" : "„Dla każdego albumu” zachowuje ciche i głośne utwory albumu tak, jak ustawił je wykonawca, i wyrównuje jeden album względem drugiego; „dla każdego utworu” wyrównuje każdy utwór, przy odtwarzaniu losowym i na playlistach."
           }
         },
         "pt-BR" : {
@@ -31165,7 +31165,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Albumvis behåller ett albums tysta och höga låtar som artisten ställde in dem och jämnar ut ett album mot ett annat, och spårvis jämnar ut varje spår, för blandad uppspelning och spellistor."
+            "value" : "”Per album” behåller ett albums tysta och höga låtar som artisten har ställt in dem och jämnar ut ett album mot ett annat; ”per spår” jämnar ut varje spår, för blandad uppspelning och spellistor."
           }
         },
         "tr" : {
