@@ -201,13 +201,15 @@ struct ModalFocusTests {
         let booklet = tests.remote("Booklet")
         return MacLayer(id: "change cover") {
             MacModal(onDismiss: {}) {
-                FocusedGallery { focusedCover in
+                FocusedGallery(
+                    content: tests.gallery(
+                        remote: [front, booklet],
+                        files: []
+                    )
+                ) { content, onFocus in
                     MacCoverGallery(
-                        content: tests.gallery(
-                            remote: [front, booklet],
-                            files: []
-                        ),
-                        focusedCover: focusedCover,
+                        content: content,
+                        onFocus: onFocus,
                         selectedCover: front.selection,
                         lightboxLoad: LightboxImageLoad(),
                         opensOnLightbox: opensOnLightbox,

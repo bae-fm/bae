@@ -37,10 +37,12 @@ struct CoverLightboxTests {
         let moved = opening == .thumbnail ? file : booklet
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
-            FocusedGallery { focusedCover in
+            FocusedGallery(
+                content: gallery(remote: [front, booklet], files: [file])
+            ) { content, onFocus in
                 MacCoverGallery(
-                    content: gallery(remote: [front, booklet], files: [file]),
-                    focusedCover: focusedCover,
+                    content: content,
+                    onFocus: onFocus,
                     selectedCover: front.selection,
                     lightboxLoad: lightbox,
                     onSelect: { selected = $0 },
@@ -129,10 +131,12 @@ struct CoverLightboxTests {
         var selected: BridgeCoverSelection?
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
-            FocusedGallery { focusedCover in
+            FocusedGallery(
+                content: gallery(remote: [front, booklet], files: [])
+            ) { content, onFocus in
                 MacCoverGallery(
-                    content: gallery(remote: [front, booklet], files: []),
-                    focusedCover: focusedCover,
+                    content: content,
+                    onFocus: onFocus,
                     selectedCover: front.selection,
                     lightboxLoad: LightboxImageLoad(),
                     onSelect: { selected = $0 },
@@ -280,21 +284,26 @@ extension CoverLightboxTests {
         )
     }
 
-    /// The gallery that core returns: a Discogs section holding `remote` and
-    /// a release files section holding `files`.
+    /// The gallery that core returns for each focus: a Discogs section
+    /// holding `remote` and a release files section holding `files`, shown on
+    /// the focused picture, else the first.
     func gallery(
         remote: [GalleryPicture],
         files: [GalleryPicture]
-    ) -> GalleryContent {
-        GalleryContent(
-            groups: [
-                LightboxGroup(title: "Discogs", items: remote),
-                LightboxGroup(title: "Release files", items: files),
-            ]
-            .filter { !$0.items.isEmpty },
-            catalogLinked: true,
-            cover: nil
-        )
+    ) -> (BridgeCoverKey?) -> GalleryContent {
+        let groups = [
+            LightboxGroup(title: "Discogs", items: remote),
+            LightboxGroup(title: "Release files", items: files),
+        ]
+        .filter { !$0.items.isEmpty }
+        let keys = groups.flatMap(\.items).map(\.id)
+        return { focus in
+            GalleryContent(
+                groups: groups,
+                catalogLinked: true,
+                shown: BridgeGalleryShown.of(keys, focus: focus, initial: nil)
+            )
+        }
     }
 
     func releaseFile(_ file: BridgeFileVersion) -> GalleryPicture {
@@ -332,15 +341,19 @@ extension CoverLightboxTests {
     }
 }
 
-/// A gallery view that keeps the picture the person focuses, as the sheet
-/// does, for the view `gallery` builds over that binding.
+/// A gallery view that keeps the picture the person focuses, as the sheet's
+/// state does, and answers each focus with `content`: the view `gallery`
+/// builds over the content and the call that focuses a picture.
 struct FocusedGallery: View {
-    let gallery: (Binding<BridgeCoverKey?>) -> MacCoverGallery
+    let content: (BridgeCoverKey?) -> GalleryContent
+    let gallery:
+        (GalleryContent, @escaping (BridgeCoverKey) -> Void) ->
+            MacCoverGallery
 
     @State
-    private var focusedCover: BridgeCoverKey?
+    private var focused: BridgeCoverKey?
 
     var body: some View {
-        gallery($focusedCover)
+        gallery(content(focused)) { focused = $0 }
     }
 }

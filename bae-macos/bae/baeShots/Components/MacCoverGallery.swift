@@ -76,8 +76,8 @@ extension ShotScene {
         lookupFailure: DisplayError? = nil
     ) -> some View {
         MacCoverGallery(
-            content: GalleryContent(gallery),
-            focusedCover: .constant(nil),
+            content: GalleryContent(gallery.shown(focus: nil)),
+            onFocus: { _ in },
             selectedCover: nil,
             lightboxLoad: LightboxImageLoad(),
             isLookingUp: isLookingUp,

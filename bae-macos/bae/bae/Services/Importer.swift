@@ -38,7 +38,10 @@ private struct ImportOperations: Sendable {
         @Sendable (Data) -> CandidateRuntimeSubscription?
     /// `nil` where no bridge is behind the importer: a shot or a test.
     let folderImages: @Sendable () -> FolderImagesQuery?
-    let coverGallery: @Sendable () -> KeyedDetailQuery<BridgeCoverGallery, Data>
+    let coverGallery:
+        @Sendable () -> KeyedDetailQuery<
+            BridgeCoverGallery, GalleryRequest<Data>
+        >
     let editCandidateLookupChoices:
         @Sendable (Data, BridgeLookupChoiceEdit) async throws ->
             BridgePaneOutcome
@@ -340,7 +343,9 @@ final class Importer: Sendable, Observable {
             },
         folderImages: @escaping @Sendable () -> FolderImagesQuery? = { nil },
         coverGallery:
-            @escaping @Sendable () -> KeyedDetailQuery<BridgeCoverGallery, Data> =
+            @escaping @Sendable () -> KeyedDetailQuery<
+                BridgeCoverGallery, GalleryRequest<Data>
+            > =
             {
                 fatalError("The importer's cover gallery is not installed")
             },
@@ -609,7 +614,9 @@ extension Importer {
 
     /// Open the live read of a candidate's cover picker, which shows nothing
     /// until a request names the candidate.
-    func coverGallery() -> KeyedDetailQuery<BridgeCoverGallery, Data> {
+    func coverGallery() -> KeyedDetailQuery<
+        BridgeCoverGallery, GalleryRequest<Data>
+    > {
         operations.coverGallery()
     }
 

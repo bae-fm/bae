@@ -53,10 +53,12 @@ extension CoverLightboxTests {
         let lightbox = LightboxImageLoad()
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
-            FocusedGallery { focusedCover in
+            FocusedGallery(
+                content: gallery(remote: [front, booklet], files: [])
+            ) { content, onFocus in
                 MacCoverGallery(
-                    content: gallery(remote: [front, booklet], files: []),
-                    focusedCover: focusedCover,
+                    content: content,
+                    onFocus: onFocus,
                     selectedCover: front.selection,
                     lightboxLoad: lightbox,
                     onSelect: { _ in },

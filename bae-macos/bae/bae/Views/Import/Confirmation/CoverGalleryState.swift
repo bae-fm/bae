@@ -5,54 +5,84 @@ import SwiftUI
 enum CoverGalleryOwner {
     case release(
         id: String,
-        open: () -> KeyedDetailQuery<BridgeReleaseGallery, String>
+        open: () -> KeyedDetailQuery<
+            BridgeReleaseGallery, GalleryRequest<String>
+        >
     )
     case candidate(
         key: Data,
-        open: () -> KeyedDetailQuery<BridgeCoverGallery, Data>
+        open: () -> KeyedDetailQuery<BridgeCoverGallery, GalleryRequest<Data>>
     )
 }
 
 /// Holds the gallery that core's live query returns for a library release or
 /// a candidate, the picture the person focused, and the state of the lookup
 /// of the catalogs' pictures. A lookup, or a change to the pictures the
-/// gallery can show, writes the library, so the query delivers a new value.
+/// gallery can show, writes the library, so the query delivers a new value;
+/// focusing another picture is a new request on the same query, which answers
+/// with the picture it shows and its place.
 @MainActor
 @Observable
 final class CoverGalleryState {
-    /// The picture the person focused last. Until they focus one, this is nil
-    /// and the gallery shows the owner's own cover.
-    var focusedCover: BridgeCoverKey?
     private(set) var content = GalleryContent.empty
     private(set) var isRefreshing = true
     /// Why the last lookup of the catalogs' pictures failed.
     private(set) var failure: DisplayError?
     /// Why the live read failed.
     private(set) var readFailure: DisplayError?
+    /// The picture the person focused last; none until they focus one, which
+    /// core answers with the owner's own cover.
+    private var focused: BridgeCoverKey?
     private let owner: CoverGalleryOwner
     private let refreshCovers: () async throws -> Void
-    /// Ends the live read while the gallery is open.
-    private var stopReading: (() -> Void)?
+    /// Where a failure goes besides this state, for a screen that has no
+    /// notice of its own.
+    private let onFailure: ((DisplayError) -> Void)?
+    /// Shows the request for the focused picture on the live read while the
+    /// gallery is open, and ends the read.
+    private var reading: Reading?
     private var refreshTask: Task<Void, Never>?
+
+    private struct Reading {
+        let show: () -> Void
+        let stop: () -> Void
+    }
 
     init(
         owner: CoverGalleryOwner,
+        focus: BridgeCoverKey? = nil,
+        onFailure: ((DisplayError) -> Void)? = nil,
         refresh: @escaping () async throws -> Void
     ) {
         self.owner = owner
+        focused = focus
+        self.onFailure = onFailure
         refreshCovers = refresh
     }
 
     /// Follow the owner's gallery, then look the catalogs up again.
     func open() async {
-        if stopReading == nil { follow() }
+        if reading == nil { follow() }
         await refresh()
+    }
+
+    /// Follow the owner's gallery and look the catalogs up, for a screen that
+    /// has no view task to do it in.
+    func start() {
+        refreshTask = Task { await open() }
     }
 
     func cancel() {
         refreshTask?.cancel()
-        stopReading?()
-        stopReading = nil
+        reading?.stop()
+        reading = nil
+    }
+
+    /// Show the picture `key` names.
+    func focus(_ key: BridgeCoverKey) {
+        guard key != focused else { return }
+        focused = key
+        reading?.show()
     }
 
     /// Look the catalogs up again, after a lookup failed.
@@ -64,35 +94,62 @@ final class CoverGalleryState {
     private func follow() {
         switch owner {
         case .release(let id, let open):
-            let reader = KeyedDetailReader<BridgeReleaseGallery, String>(
-                open: open,
-                onValue: { [weak self] _, gallery in
-                    self?.receive(gallery.map(GalleryContent.init))
-                },
-                onError: { [weak self] _, error in
-                    self?.readFailure = DisplayError(error)
-                }
-            )
-            reader.show(id)
-            stopReading = { reader.close() }
+            let reader =
+                KeyedDetailReader<BridgeReleaseGallery, GalleryRequest<String>>(
+                    open: open,
+                    onValue: { [weak self] _, gallery in
+                        self?.receive(gallery.map(GalleryContent.init))
+                    },
+                    onError: { [weak self] _, error in self?.fail(read: error) }
+                )
+            let show = { [weak self] in
+                reader.show(GalleryRequest(id, focus: self?.focused))
+            }
+            show()
+            reading = Reading(show: show, stop: { reader.close() })
         case .candidate(let key, let open):
-            let reader = KeyedDetailReader<BridgeCoverGallery, Data>(
-                open: open,
-                onValue: { [weak self] _, gallery in
-                    self?.receive(gallery.map(GalleryContent.init))
-                },
-                onError: { [weak self] _, error in
-                    self?.readFailure = DisplayError(error)
-                }
-            )
-            reader.show(key)
-            stopReading = { reader.close() }
+            let reader =
+                KeyedDetailReader<BridgeCoverGallery, GalleryRequest<Data>>(
+                    open: open,
+                    onValue: { [weak self] _, gallery in
+                        self?.receive(gallery.map(GalleryContent.init))
+                    },
+                    onError: { [weak self] _, error in self?.fail(read: error) }
+                )
+            let show = { [weak self] in
+                reader.show(GalleryRequest(key, focus: self?.focused))
+            }
+            show()
+            reading = Reading(show: show, stop: { reader.close() })
         }
     }
 
+    /// Take the gallery core read; none means the owner is gone, which the
+    /// person is told.
     private func receive(_ content: GalleryContent?) {
-        self.content = content ?? .empty
-        readFailure = nil
+        if let content {
+            self.content = content
+            readFailure = nil
+        }
+        else {
+            self.content = .empty
+            report(
+                DisplayError(
+                    line: String(
+                        localized: "The release is no longer in the library."
+                    )
+                )
+            )
+        }
+    }
+
+    private func fail(read error: any Error) {
+        report(DisplayError(error))
+    }
+
+    private func report(_ failure: DisplayError?) {
+        readFailure = failure
+        if let failure { onFailure?(failure) }
     }
 
     private func refresh() async {
@@ -108,6 +165,7 @@ final class CoverGalleryState {
                 .rewording {
                     String(localized: "Failed to load covers: \($0)")
                 }
+            if let failure { onFailure?(failure) }
         }
         isRefreshing = false
     }

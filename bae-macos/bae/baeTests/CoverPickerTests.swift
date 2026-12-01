@@ -44,11 +44,7 @@ struct CoverPickerTests {
             CoverSheetView(
                 owner: .release(
                     id: release.id,
-                    open: {
-                        .fixed(answers: UnansweredCount()) { _ in
-                            gallery(of: release)
-                        }
-                    }
+                    open: { .fixedGallery(gallery(of: release)) }
                 ),
                 lightboxLoad: LightboxImageLoad(),
                 refreshCovers: {},
@@ -89,11 +85,16 @@ struct CoverPickerTests {
             )
         }
         return BridgeReleaseGallery(
-            cover: nil,
-            files: files,
-            embedded: [],
-            catalogs: [],
-            catalogLinked: true
+            groups: [
+                BridgeReleasePictureGroup(
+                    kind: .releaseFiles,
+                    count: UInt32(files.count),
+                    waiting: false,
+                    pictures: files
+                )
+            ],
+            catalogLinked: true,
+            shown: nil
         )
     }
 
@@ -183,7 +184,7 @@ struct CoverPickerTests {
     /// Each picture names its source: the group it is in. The
     /// `cover-picker-wide` shot checks how the sections look.
     @MainActor
-    @Test("Import cover picker groups external sources and release files")
+    @Test("Import cover picker groups each catalog and the release files")
     func sourceSections() throws {
         let remote = try #require(PreviewData.remoteCovers.first)
         let remoteCover = BridgeGalleryCover(
@@ -206,25 +207,28 @@ struct CoverPickerTests {
         let content = GalleryContent(
             BridgeCoverGallery(
                 fetch: .linked,
-                remote: [remoteCover],
-                files: [fileCover],
-                embedded: [],
-                chosen: nil
+                groups: [
+                    BridgeCoverGroup(
+                        kind: .catalog(sourceName: remote.sourceName),
+                        count: 1,
+                        pictures: [remoteCover]
+                    ),
+                    BridgeCoverGroup(
+                        kind: .releaseFiles,
+                        count: 1,
+                        pictures: [fileCover]
+                    ),
+                ],
+                shown: nil
             )
         )
         #expect(
             content.groups.map(\.title)
-                == [
-                    String(localized: "Remote sources"),
-                    String(localized: "Release files"),
-                ]
+                == [remote.sourceName, String(localized: "Release files")]
         )
         #expect(
             content.pictures.map(\.sourceLabel)
-                == [
-                    String(localized: "Remote sources"),
-                    String(localized: "Release files"),
-                ]
+                == [remote.sourceName, String(localized: "Release files")]
         )
     }
 }

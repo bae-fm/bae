@@ -51,7 +51,7 @@ extension ShotScene {
                     owner: .release(
                         id: "rel-board-0",
                         open: {
-                            .fixed(answers: UnansweredCount()) { _ in gallery }
+                            .fixedGallery(gallery)
                         }
                     ),
                     lightboxLoad: lightboxLoad,
@@ -128,29 +128,39 @@ extension ShotScene {
         linked: Bool = true,
         listed: Bool = true
     ) -> BridgeReleaseGallery {
-        BridgeReleaseGallery(
-            cover: nil,
-            files: fileNames.map {
-                boardPicture(
-                    file: $0,
-                    releaseId: releaseId,
-                    isCover: cover == .file(fileId: $0)
-                )
-            },
-            embedded: [],
-            catalogs: remoteCovers.isEmpty && listed
-                ? []
-                : [
-                    BridgeCatalogPictures(
-                        catalog: .discogs,
-                        sourceName: "Discogs",
-                        listed: listed,
-                        pictures: remoteCovers.map {
-                            boardPicture($0, cover: cover)
-                        }
-                    )
-                ],
-            catalogLinked: linked
+        let files = fileNames.map {
+            boardPicture(
+                file: $0,
+                releaseId: releaseId,
+                isCover: cover == .file(fileId: $0)
+            )
+        }
+        let catalog = remoteCovers.map { boardPicture($0, cover: cover) }
+        func group(
+            _ kind: BridgeGalleryGroupKind,
+            _ pictures: [BridgeReleasePicture],
+            waiting: Bool = false
+        ) -> BridgeReleasePictureGroup {
+            BridgeReleasePictureGroup(
+                kind: kind,
+                count: UInt32(pictures.count),
+                waiting: waiting,
+                pictures: pictures
+            )
+        }
+        return BridgeReleaseGallery(
+            groups: [group(.releaseFiles, files)]
+                + (catalog.isEmpty && listed
+                    ? []
+                    : [
+                        group(
+                            .catalog(sourceName: "Discogs"),
+                            catalog,
+                            waiting: !listed
+                        )
+                    ]),
+            catalogLinked: linked,
+            shown: nil
         )
     }
 

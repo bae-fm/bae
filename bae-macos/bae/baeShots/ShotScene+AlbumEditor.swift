@@ -398,8 +398,8 @@ extension ShotScene {
         uiStore.presentSizedModal { host in
             CoverGalleryFrame(host: host) {
                 MacCoverGallery(
-                    content: GalleryContent(gallery),
-                    focusedCover: .constant(nil),
+                    content: GalleryContent(gallery.shown(focus: nil)),
+                    onFocus: { _ in },
                     selectedCover: nil,
                     lightboxLoad: LightboxImageLoad(),
                     onRetry: {},

@@ -100,14 +100,16 @@ extension ShotScene {
             cover: cover.key,
             listed: false
         )
-        gallery.catalogs = [
-            BridgeCatalogPictures(
-                catalog: .discogs,
-                sourceName: "Discogs",
-                listed: false,
-                pictures: [boardPicture(cover, cover: cover.key)]
+        gallery.groups = [gallery.groups[0]]
+        let picture = boardPicture(cover, cover: cover.key)
+        gallery.groups.append(
+            BridgeReleasePictureGroup(
+                kind: .catalog(sourceName: "Discogs"),
+                count: 1,
+                waiting: true,
+                pictures: [picture]
             )
-        ]
+        )
         return gallery
     }
 
@@ -125,19 +127,17 @@ extension ShotScene {
         )
         let images = lightboxCoverImages(state)
         let load = LightboxImageLoad()
-        uiStore.presentLightbox(
-            .release(
-                ReleaseLightbox(
-                    releaseId: "rel-board-0",
-                    focusedImage: picture,
-                    open: {
-                        .fixed(answers: UnansweredCount()) { _ in gallery }
-                    },
-                    refreshCovers: {},
-                    onError: { uiStore.showError($0) }
-                )
-            )
+        let state = CoverGalleryState(
+            owner: .release(
+                id: "rel-board-0",
+                open: { .fixedGallery(gallery) }
+            ),
+            focus: picture,
+            onFailure: { uiStore.showError($0) },
+            refresh: {}
         )
+        uiStore.presentLightbox(.release(state))
+        state.start()
         return ShotStage(
             ShotScenes.libraryWindow(
                 uiStore: uiStore,

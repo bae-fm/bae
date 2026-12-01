@@ -7,10 +7,8 @@ import SwiftUI
 /// where it sits among the pictures.
 struct MacCoverGallery: View {
     let content: GalleryContent
-    /// The picture the person focused last, which the gallery shows while the
-    /// content has it.
-    @Binding
-    var focusedCover: BridgeCoverKey?
+    /// Show the picture `key` names: a new request on the gallery's read.
+    let onFocus: (BridgeCoverKey) -> Void
     /// The cover the owner has now, which the sheet can't pick again; `nil`
     /// where the gallery shows the saved cover itself.
     let selectedCover: BridgeCoverSelection?
@@ -36,7 +34,7 @@ struct MacCoverGallery: View {
     @FocusState
     private var previewFocused: Bool
 
-    private var shown: GalleryPicture? { content.shown(focusedCover) }
+    private var shown: GalleryPicture? { content.shownPicture }
 
     private var gallery: some View {
         VStack(spacing: 0) {
@@ -61,11 +59,12 @@ struct MacCoverGallery: View {
         ScrollView {
             LazyVStack(
                 alignment: .leading,
-                spacing: ThemeSpace.section,
+                spacing: 0,
                 pinnedViews: [.sectionHeaders]
             ) {
-                if !content.catalogLinked { unlinked }
-                ForEach(content.groups) { group in
+                // A catalog whose list is still to arrive has no section to
+                // draw: the fetching line stands in its place.
+                ForEach(content.groups.filter { !$0.items.isEmpty }) { group in
                     Section {
                         CoverSectionFlow(
                             spacing: ThemeSpace.edge,
@@ -74,15 +73,9 @@ struct MacCoverGallery: View {
                             ForEach(group.items) { picture in
                                 tile(for: picture)
                             }
-                            if group.waiting {
-                                MacSpinner("Fetching covers…")
-                                    .frame(
-                                        width: MacCoverTileLayout.pictureHeight,
-                                        height: MacCoverTileLayout.pictureHeight
-                                    )
-                            }
                         }
                         .padding(.horizontal, ThemeSpace.section)
+                        .padding(.top, ThemeSpace.inline)
                     } header: {
                         MacCoverSectionHeading(
                             title: group.title,
@@ -90,8 +83,9 @@ struct MacCoverGallery: View {
                         )
                     }
                 }
-                lookupStatus
+                catalogStatus
                     .padding(.horizontal, ThemeSpace.section)
+                    .padding(.top, ThemeSpace.section)
             }
             .padding(.bottom, ThemeSpace.section)
         }
@@ -104,9 +98,9 @@ struct MacCoverGallery: View {
         VStack(spacing: ThemeSpace.related) {
             MacCoverPreview(
                 picture: shown,
-                position: shown.flatMap { content.position(of: $0) } ?? 0,
-                count: content.pictures.count,
-                neighbors: shown.flatMap { content.neighbors(of: $0) },
+                position: Int(content.shown?.position ?? 0),
+                count: Int(content.shown?.total ?? 0),
+                neighbors: content.neighbors,
                 canUse: canUse,
                 isSaving: isSaving,
                 previewFocused: $previewFocused,
@@ -172,12 +166,12 @@ struct MacCoverGallery: View {
             }
             .onKeyPress(.leftArrow) {
                 guard !showsLightbox else { return .ignored }
-                focus(shown.flatMap { content.neighbors(of: $0) }?.previous)
+                focus(content.neighbors?.previous)
                 return .handled
             }
             .onKeyPress(.rightArrow) {
                 guard !showsLightbox else { return .ignored }
-                focus(shown.flatMap { content.neighbors(of: $0) }?.next)
+                focus(content.neighbors?.next)
                 return .handled
             }
     }
@@ -191,11 +185,11 @@ struct MacCoverGallery: View {
 
     @ViewBuilder
     private var lightbox: some View {
-        if let place = content.place(shown: focusedCover) {
+        if let place = content.place {
             MacLightbox(
                 place: place,
                 load: lightboxLoad,
-                onSelect: { focusedCover = $0 },
+                onSelect: onFocus,
                 onDismiss: { showsLightbox = false }
             )
         }
@@ -214,14 +208,14 @@ struct MacCoverGallery: View {
 
     /// Focus the picture `key` names, if any.
     private func focus(_ key: BridgeCoverKey?) {
-        if let key { focusedCover = key }
+        if let key { onFocus(key) }
     }
 
     private func tile(for picture: GalleryPicture) -> some View {
         MacCoverTile(
             picture: picture,
             selected: shown?.id == picture.id,
-            onFocus: { focusedCover = picture.id },
+            onFocus: { onFocus(picture.id) },
             onOpenLightbox: { showsLightbox = true }
         )
         .disabled(isSaving)
@@ -229,31 +223,27 @@ struct MacCoverGallery: View {
 }
 
 extension MacCoverGallery {
-    /// The block that takes the place of the catalogs' sections for a release
-    /// no catalog links.
-    private var unlinked: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.related) {
-            Text("No linked release")
-                .themeText(.heading)
-            Text(
-                "Link a Discogs or MusicBrainz release to browse its artwork."
-            )
-            .foregroundStyle(Theme.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-            if let onFindRelease {
-                MacButton("Find release…", action: onFindRelease)
-                    .disabled(isSaving)
+    /// What stands in the place of the catalogs' sections: the block that says
+    /// no catalog links the release, the failed lookup with its retry, or the
+    /// line that says the lookup runs.
+    @ViewBuilder
+    private var catalogStatus: some View {
+        if !content.catalogLinked {
+            VStack(alignment: .leading, spacing: ThemeSpace.related) {
+                Text("No linked release")
+                    .themeText(.heading)
+                Text(
+                    "Link a Discogs or MusicBrainz release to browse its artwork."
+                )
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if let onFindRelease {
+                    MacButton("Find release…", action: onFindRelease)
+                        .disabled(isSaving)
+                }
             }
         }
-        .padding(.horizontal, ThemeSpace.section)
-        .padding(.top, ThemeSpace.section)
-    }
-
-    /// The lookup's spinner while it runs and no section shows one, and its
-    /// failure with the retry.
-    @ViewBuilder
-    private var lookupStatus: some View {
-        if let lookupFailure {
+        else if let lookupFailure {
             MacNotice(
                 error: lookupFailure,
                 action: onRetry.flatMap {
@@ -261,14 +251,8 @@ extension MacCoverGallery {
                 }
             )
         }
-        else if isLookingUp, content.catalogLinked,
-            !content.groups.contains(where: \.waiting)
-        {
-            HStack(spacing: ThemeSpace.related) {
-                MacSpinner("Fetching pictures…")
-                Text("Fetching pictures…")
-                    .foregroundStyle(Theme.textSecondary)
-            }
+        else if isLookingUp || content.isWaiting {
+            MacSpinner("Fetching pictures…")
         }
     }
 }
@@ -300,7 +284,8 @@ private struct MacCoverSectionHeading: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, ThemeSpace.section)
-            .padding(.vertical, ThemeSpace.related)
+            .padding(.top, ThemeSpace.section)
+            .padding(.bottom, ThemeSpace.related)
             MacHairline()
                 .opacity(stuck ? 1 : 0)
         }

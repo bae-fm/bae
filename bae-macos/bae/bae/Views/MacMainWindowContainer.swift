@@ -280,12 +280,12 @@ private struct LightboxLayer: View {
                     onDismiss: onDismiss
                 )
             }
-        case .release(let lightbox):
-            if let place = lightbox.place {
+        case .release(let gallery):
+            if let place = gallery.content.place {
                 MacLightbox(
                     place: place,
                     load: load,
-                    onSelect: { lightbox.focus($0) },
+                    onSelect: { gallery.focus($0) },
                     onDismiss: onDismiss
                 )
             }

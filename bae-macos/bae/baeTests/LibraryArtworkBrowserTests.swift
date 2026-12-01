@@ -129,9 +129,7 @@ extension LibraryArtworkBrowserTests {
                 CoverSheetView(
                     owner: .release(
                         id: releaseId,
-                        open: {
-                            .fixed(answers: UnansweredCount()) { _ in gallery }
-                        }
+                        open: { .fixedGallery(gallery) }
                     ),
                     lightboxLoad: lightbox,
                     refreshCovers: calls.lookup,
@@ -176,11 +174,16 @@ extension LibraryArtworkBrowserTests {
     private func savedCover(version: String = "v1") -> GalleryPicture {
         GalleryContent(
             BridgeReleaseGallery(
-                cover: savedPicture(version: version),
-                files: [],
-                embedded: [],
-                catalogs: [],
-                catalogLinked: true
+                groups: [
+                    BridgeReleasePictureGroup(
+                        kind: .cover,
+                        count: 1,
+                        waiting: false,
+                        pictures: [savedPicture(version: version)]
+                    )
+                ],
+                catalogLinked: true,
+                shown: nil
             )
         )
         .pictures[0]
@@ -226,18 +229,22 @@ extension LibraryArtworkBrowserTests {
         -> BridgeReleaseGallery
     {
         BridgeReleaseGallery(
-            cover: savedPicture(),
-            files: [],
-            embedded: [],
-            catalogs: [
-                BridgeCatalogPictures(
-                    catalog: .discogs,
-                    sourceName: "Discogs",
-                    listed: true,
+            groups: [
+                BridgeReleasePictureGroup(
+                    kind: .cover,
+                    count: 1,
+                    waiting: false,
+                    pictures: [savedPicture()]
+                ),
+                BridgeReleasePictureGroup(
+                    kind: .catalog(sourceName: "Discogs"),
+                    count: UInt32(covers.count),
+                    waiting: false,
                     pictures: covers.map(picture)
-                )
+                ),
             ],
-            catalogLinked: true
+            catalogLinked: true,
+            shown: nil
         )
     }
 }

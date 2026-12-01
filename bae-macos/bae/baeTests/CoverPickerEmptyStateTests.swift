@@ -21,7 +21,7 @@ struct CoverPickerEmptyStateTests {
         let unlinked = GalleryContent(
             groups: [],
             catalogLinked: false,
-            cover: nil
+            shown: nil
         )
         #expect(try await spinners(content: unlinked) == resting)
         #expect(
@@ -42,7 +42,7 @@ struct CoverPickerEmptyStateTests {
                 LightboxGroup(title: "Discogs", items: [], waiting: true)
             ],
             catalogLinked: true,
-            cover: nil
+            shown: nil
         )
         #expect(
             try await spinners(content: waiting, isLookingUp: true)
@@ -59,7 +59,7 @@ struct CoverPickerEmptyStateTests {
         return try await SnapshotTestSupport.withHostedWindow(
             MacCoverGallery(
                 content: content,
-                focusedCover: .constant(nil),
+                onFocus: { _ in },
                 selectedCover: nil,
                 lightboxLoad: LightboxImageLoad(),
                 isLookingUp: isLookingUp,

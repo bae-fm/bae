@@ -293,18 +293,13 @@ extension AlbumDetailView {
         let releaseId = release.id
         let releaseEditor = releaseEditor
         let uiStore = uiStore
-        uiStore.presentLightbox(
-            .release(
-                ReleaseLightbox(
-                    releaseId: releaseId,
-                    open: releaseEditor.releaseGallery,
-                    refreshCovers: {
-                        try await releaseEditor.refreshReleaseCovers(releaseId)
-                    },
-                    onError: { uiStore.showError($0) }
-                )
-            )
+        let gallery = CoverGalleryState(
+            owner: .release(id: releaseId, open: releaseEditor.releaseGallery),
+            onFailure: { uiStore.showError($0) },
+            refresh: { try await releaseEditor.refreshReleaseCovers(releaseId) }
         )
+        uiStore.presentLightbox(.release(gallery))
+        gallery.start()
     }
 
     /// Open the one release editor on `release`, as the library holds it.

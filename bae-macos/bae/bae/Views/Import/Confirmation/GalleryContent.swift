@@ -8,8 +8,7 @@ struct GalleryPicture: LightboxImage {
     /// Identifies the picture among the gallery's pictures.
     let id: BridgeCoverKey
     let image: ImageContent
-    /// What the picture shows, or for an import's catalog cover its service,
-    /// number and what it shows.
+    /// What the picture shows.
     let label: String
     /// The line under the name of an embedded picture: how many audio files
     /// hold it. Other pictures have none.
@@ -19,8 +18,8 @@ struct GalleryPicture: LightboxImage {
     let selection: BridgeCoverSelection?
     /// Whether this picture is the release's saved cover.
     let isCover: Bool
-    /// The name of the group the picture is in, which the preview and the
-    /// lightbox say it comes from.
+    /// The name of the group the picture is in, which the preview says it
+    /// comes from.
     let sourceLabel: String
 
     static func == (lhs: GalleryPicture, rhs: GalleryPicture) -> Bool {
@@ -30,84 +29,97 @@ struct GalleryPicture: LightboxImage {
 }
 
 /// What a gallery draws, as core's read returns it: each source's pictures in
-/// the order the sheet, the strip and the arrows walk them.
+/// the order the sheet, the strip and the arrows walk them, and the picture
+/// shown with its place.
 struct GalleryContent: Equatable {
-    /// Each source's pictures, in the order the sheet, the strip and the
-    /// arrows walk them. A catalog's group is `waiting` while this device has
-    /// no stored list of the catalog's pictures: it holds at most the saved
-    /// cover, and the screen shows the catalog's name with a spinner in place
-    /// of the pictures that have yet to arrive.
+    /// A group is `waiting` while this device has no stored list of the
+    /// catalog's pictures: it holds at most the saved cover.
     var groups: [LightboxGroup<GalleryPicture>]
     /// Whether a catalog links the release or candidate.
     var catalogLinked: Bool
-    /// The picture to show first: the saved cover, or the candidate's chosen
-    /// cover. The first picture when none.
-    var cover: BridgeCoverKey?
+    var shown: BridgeGalleryShown?
 
     static let empty = GalleryContent(
         groups: [],
         catalogLinked: true,
-        cover: nil
+        shown: nil
     )
 
     /// Every picture, in the order the groups list them.
     var pictures: [GalleryPicture] { groups.flatMap(\.items) }
 
-    /// The picture `key` names, if the gallery has it.
-    func picture(_ key: BridgeCoverKey?) -> GalleryPicture? {
-        guard let key else { return nil }
-        return pictures.first { $0.id == key }
+    /// Whether a catalog's list is still to arrive.
+    var isWaiting: Bool { groups.contains(where: \.waiting) }
+
+    /// The picture core says the gallery shows.
+    var shownPicture: GalleryPicture? {
+        guard let shown else { return nil }
+        return pictures.first { $0.id == shown.key }
     }
 
-    /// The picture a gallery that the person has not moved shows: the saved
-    /// cover, else the first picture.
-    var initial: GalleryPicture? {
-        picture(cover) ?? pictures.first
+    /// The pictures before and after the shown one.
+    var neighbors: LightboxNeighbors<BridgeCoverKey>? {
+        shown?.neighbours
+            .map {
+                LightboxNeighbors(previous: $0.previous, next: $0.next)
+            }
     }
 
-    /// The picture that the person is on, `focused` unless the gallery no
-    /// longer has it.
-    func shown(_ focused: BridgeCoverKey?) -> GalleryPicture? {
-        picture(focused) ?? initial
-    }
-
-    /// Where `picture` sits among all pictures, from zero.
-    func position(of picture: GalleryPicture) -> Int? {
-        pictures.firstIndex { $0.id == picture.id }
-    }
-
-    /// The pictures before and after `picture`, wrapping around the ends;
-    /// none for a lone picture.
-    func neighbors(of picture: GalleryPicture) -> LightboxNeighbors<
-        BridgeCoverKey
-    >? {
-        let all = pictures
-        guard all.count > 1, let index = position(of: picture) else {
-            return nil
+    /// Where the lightbox stands, or nothing while the gallery shows none.
+    var place: LightboxPlace<GalleryPicture>? {
+        shownPicture.map {
+            LightboxPlace(groups: groups, current: $0, neighbors: neighbors)
         }
-        return LightboxNeighbors(
-            previous: all[(index + all.count - 1) % all.count].id,
-            next: all[(index + 1) % all.count].id
-        )
-    }
-
-    /// Where the lightbox stands with `focused` shown, or nothing while the
-    /// gallery has no picture.
-    func place(shown focused: BridgeCoverKey?) -> LightboxPlace<GalleryPicture>?
-    {
-        guard let current = shown(focused) else { return nil }
-        return LightboxPlace(
-            groups: groups,
-            current: current,
-            neighbors: neighbors(of: current)
-        )
     }
 }
 
+/// The words for a gallery group's kind: the sheet's section heading.
+private func groupTitle(_ kind: BridgeGalleryGroupKind) -> String {
+    switch kind {
+    case .cover: String(localized: "Cover")
+    case .releaseFiles: String(localized: "Release files")
+    case .embedded: String(localized: "Embedded")
+    case .catalog(let sourceName): sourceName
+    }
+}
+
+/// The name of an embedded picture, and the line that says how many audio
+/// files hold it.
+private func embeddedWords(
+    _ pictureType: BridgeCoverImageType,
+    fileCount: UInt32
+) -> (label: String, countLine: String) {
+    (
+        localizedCoreString(bridgeCoverImageTypeKey(imageType: pictureType)),
+        localizedCoreString("core.cover.embedded.files", Int(fileCount))
+    )
+}
+
 extension GalleryContent {
-    /// The picture a release gallery's `picture` is, in the group named
-    /// `source`.
-    fileprivate static func picture(
+    /// A library release's gallery as core read it.
+    init(_ gallery: BridgeReleaseGallery) {
+        self.init(
+            groups: gallery.groups.map { group in
+                let title = groupTitle(group.kind)
+                // The saved cover that no listed picture matches comes from
+                // the library's own copy.
+                let source: String =
+                    if case .cover = group.kind {
+                        String(localized: "Library")
+                    }
+                    else { title }
+                return LightboxGroup(
+                    title: title,
+                    items: group.pictures.map { Self.picture($0, in: source) },
+                    waiting: group.waiting
+                )
+            },
+            catalogLinked: gallery.catalogLinked,
+            shown: gallery.shown
+        )
+    }
+
+    private static func picture(
         _ picture: BridgeReleasePicture,
         in source: String
     ) -> GalleryPicture {
@@ -117,12 +129,9 @@ extension GalleryContent {
         case .cover: label = String(localized: "Picture")
         case .file(let name): label = name
         case .embedded(let pictureType, let fileCount):
-            label = localizedCoreString(
-                bridgeCoverImageTypeKey(imageType: pictureType)
-            )
-            countLine = localizedCoreString(
-                "core.cover.embedded.files",
-                Int(fileCount)
+            (label, countLine) = embeddedWords(
+                pictureType,
+                fileCount: fileCount
             )
         case .catalog(let name): label = coverPictureName(label: name)
         }
@@ -137,106 +146,51 @@ extension GalleryContent {
         )
     }
 
-    /// A library release's gallery as core read it.
-    init(_ gallery: BridgeReleaseGallery) {
-        func group(
-            _ title: String,
-            _ pictures: [BridgeReleasePicture],
-            source: String? = nil,
-            waiting: Bool = false
-        ) -> LightboxGroup<GalleryPicture>? {
-            guard !pictures.isEmpty || waiting else { return nil }
-            return LightboxGroup(
-                title: title,
-                items: pictures.map { Self.picture($0, in: source ?? title) },
-                waiting: waiting
-            )
-        }
-        let saved = gallery.cover.map { [$0] } ?? []
-        let groups =
-            [
-                group(
-                    String(localized: "Cover"),
-                    saved,
-                    source: String(localized: "Library")
-                ),
-                group(String(localized: "Release files"), gallery.files),
-                group(String(localized: "Embedded"), gallery.embedded),
-            ]
-            .compactMap { $0 }
-            + gallery.catalogs.compactMap {
-                group($0.sourceName, $0.pictures, waiting: !$0.listed)
-            }
-        let all = gallery.cover.map { [$0] } ?? []
-        let cover =
-            (all + gallery.files + gallery.embedded
-            + gallery.catalogs.flatMap(\.pictures))
-            .first(where: \.isCover)?
-            .key
+    /// An import candidate's gallery as core read it: a group for each
+    /// catalog, then the folder's images and the embedded pictures.
+    init(_ gallery: BridgeCoverGallery) {
         self.init(
-            groups: groups,
-            catalogLinked: gallery.catalogLinked,
-            cover: cover
+            groups: gallery.groups.map { group in
+                let title = groupTitle(group.kind)
+                return LightboxGroup(
+                    title: title,
+                    items: group.pictures.map { Self.picture($0, in: title) }
+                )
+            },
+            catalogLinked: gallery.fetch != .unlinked,
+            shown: gallery.shown
         )
     }
 
-    /// An import candidate's gallery as core read it: the catalogs' covers in
-    /// one group, each named by its service, number and what it shows, the
-    /// folder's images and the embedded pictures.
-    init(_ gallery: BridgeCoverGallery) {
-        func pictures(
-            _ covers: [BridgeGalleryCover],
-            in source: String
-        ) -> [GalleryPicture] {
-            covers.map { cover in
-                var countLine: String?
-                let label: String
-                let selection: BridgeCoverSelection
-                switch cover.label {
-                case .file(let name, let chosen):
-                    label = name
-                    selection = chosen
-                case .embedded(let pictureType, let fileCount, let chosen):
-                    label = localizedCoreString(
-                        bridgeCoverImageTypeKey(imageType: pictureType)
-                    )
-                    countLine = localizedCoreString(
-                        "core.cover.embedded.files",
-                        Int(fileCount)
-                    )
-                    selection = chosen
-                case .remote(let sourceName, let name, let chosen):
-                    label = coverLabelText(sourceName: sourceName, label: name)
-                    selection = chosen
-                }
-                return GalleryPicture(
-                    id: cover.key,
-                    image: ImageContent(bridge: cover.image),
-                    label: label,
-                    countLine: countLine,
-                    selection: selection,
-                    isCover: false,
-                    sourceLabel: source
-                )
-            }
+    private static func picture(
+        _ cover: BridgeGalleryCover,
+        in source: String
+    ) -> GalleryPicture {
+        var countLine: String?
+        let label: String
+        let selection: BridgeCoverSelection
+        switch cover.label {
+        case .file(let name, let chosen):
+            label = name
+            selection = chosen
+        case .embedded(let pictureType, let fileCount, let chosen):
+            (label, countLine) = embeddedWords(
+                pictureType,
+                fileCount: fileCount
+            )
+            selection = chosen
+        case .remote(_, let name, let chosen):
+            label = coverPictureName(label: name)
+            selection = chosen
         }
-        let groups = [
-            (String(localized: "Remote sources"), gallery.remote),
-            (String(localized: "Release files"), gallery.files),
-            (String(localized: "Embedded"), gallery.embedded),
-        ]
-        .compactMap { title, covers in
-            covers.isEmpty
-                ? nil
-                : LightboxGroup(
-                    title: title,
-                    items: pictures(covers, in: title)
-                )
-        }
-        self.init(
-            groups: groups,
-            catalogLinked: gallery.fetch != .unlinked,
-            cover: gallery.chosen
+        return GalleryPicture(
+            id: cover.key,
+            image: ImageContent(bridge: cover.image),
+            label: label,
+            countLine: countLine,
+            selection: selection,
+            isCover: false,
+            sourceLabel: source
         )
     }
 }

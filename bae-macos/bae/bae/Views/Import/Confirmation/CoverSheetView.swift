@@ -37,17 +37,18 @@ struct CoverSheetView: View {
         self.onSelect = onSelect
         self.onDone = onDone
         opensOnLightbox = focus != nil
-        let covers = CoverGalleryState(owner: owner, refresh: refreshCovers)
-        covers.focusedCover = focus
+        let covers = CoverGalleryState(
+            owner: owner,
+            focus: focus,
+            refresh: refreshCovers
+        )
         _covers = State(initialValue: covers)
     }
 
     var body: some View {
-        @Bindable
-        var covers = covers
         MacCoverGallery(
             content: covers.content,
-            focusedCover: $covers.focusedCover,
+            onFocus: { covers.focus($0) },
             selectedCover: selectedCover,
             lightboxLoad: lightboxLoad,
             opensOnLightbox: opensOnLightbox,

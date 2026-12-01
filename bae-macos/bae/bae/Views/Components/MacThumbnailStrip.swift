@@ -80,18 +80,12 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                         .id(item.id)
                 }
                 if group.waiting {
-                    MacSpinner(
-                        Text(
-                            "Fetching covers…",
-                            comment:
-                                "Lightbox, in place of a source's thumbnails while bae looks up the source's pictures."
+                    MacSpinner()
+                        .frame(
+                            width: MacThumbnailStripLayout.thumbnailHeight,
+                            height: MacThumbnailStripLayout.thumbnailHeight
                         )
-                    )
-                    .frame(
-                        width: MacThumbnailStripLayout.thumbnailHeight,
-                        height: MacThumbnailStripLayout.thumbnailHeight
-                    )
-                    .foregroundStyle(Theme.onFillSecondary)
+                        .foregroundStyle(Theme.onFillSecondary)
                 }
             }
         }
