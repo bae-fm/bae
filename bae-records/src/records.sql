@@ -120,9 +120,9 @@ END;
 
 -- The pictures kept for an artist, any number each. `id` is the picture's
 -- own id. `file` is the picture's coven file (`coven_files`). `origin_url`
--- is the address of the source picture a Keep copied, NULL for a picture
--- the person added from a file; a source picture is kept once its address is
--- here.
+-- is the address of the source picture a Keep or an import copied, NULL for
+-- a picture the person added from a file; a source picture is kept once its
+-- address is here.
 CREATE TABLE IF NOT EXISTS artist_images (
     id TEXT PRIMARY KEY,
     artist_id TEXT NOT NULL,

@@ -2328,7 +2328,9 @@ Ana clicks Import. bae:
    again.
 2. **Fetches the new artists' pictures**: Discogs' picture of each Discogs
    artist the release credits that the library doesn't hold yet. An artist
-   the library holds keeps its own picture, so none is fetched for it. A
+   the library holds keeps its own picture, so none is fetched for it. The
+   picture becomes the artist's main picture and names the address Discogs
+   served it from, so the artist's Pictures sheet shows it as kept. A
    picture that can't be fetched fails the import with why, and importing
    again fetches it again. While it fetches, the import's progress says
    "Fetching artist pictures…"; an import that creates no Discogs artist
@@ -6973,7 +6975,7 @@ All sync.
 | `artist_merges` | artist absorbed into another (§2.3); the view `merged_artist_survivors` follows each chain to the artist it shows as |
 | `labels` | record label: name, name key, MusicBrainz and Discogs ids (§2.3) |
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |
-| `artist_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
+| `artist_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep or an import copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
 | `artist_main_pictures` | the one kept picture an artist's page shows, keyed by the artist. Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
 | `album_artists` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |

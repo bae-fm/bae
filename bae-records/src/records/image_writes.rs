@@ -55,8 +55,8 @@ coven::read!(
 );
 
 /// Keep a picture for the artist `image.artist_id`, in the coven file its
-/// write staged, naming the source picture it copies when it copies one. The artist's first picture is its main picture. Returns the
-/// picture's id.
+/// write staged, under the id `id`, naming the source picture it copies
+/// when it copies one. The artist's first picture is its main picture.
 pub fn keep_artist_picture_row(
     conn: &WriteContext<'_>,
     id: &str,
