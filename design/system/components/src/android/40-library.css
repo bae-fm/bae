@@ -53,7 +53,7 @@
 .bae-a-track { display: flex; align-items: center; padding: var(--space-related) 0; }
 .bae-a-track-lead { width: var(--size-android-track-position); flex: none; display: flex; }
 .bae-a-track-pos { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
-.bae-a-track-lead-time { width: calc(var(--size-android-track-position) * 1.5); white-space: nowrap; }
+.bae-a-track-lead-time { width: calc(var(--size-android-track-position) * 1.5); white-space: nowrap; justify-content: flex-end; padding-right: var(--space-related); box-sizing: border-box; }
 .bae-a-track-listed { gap: var(--space-group); padding: var(--space-related) var(--space-inline) var(--space-related) var(--space-edge); font-family: var(--font-android); }
 .bae-a-track-listed .bae-a-track-time { padding-left: 0; }
 .bae-a-track-dragging { position: relative; z-index: 1; background: var(--elevated); box-shadow: 0 6px 18px var(--shadow); border-radius: var(--radius-card); }
