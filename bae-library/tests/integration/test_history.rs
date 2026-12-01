@@ -197,7 +197,9 @@ async fn history_lists_plays_newest_first_under_their_days() {
     let rows: Vec<_> = everyone
         .rows
         .iter()
-        .map(|(row, _)| (row.track.title.as_str(), row.played_on.to_string(), row.opens_day))
+        .map(|(row, _)| {
+            (row.track.display.title.as_str(), row.played_on.to_string(), row.opens_day)
+        })
         .collect();
     assert_eq!(
         rows,

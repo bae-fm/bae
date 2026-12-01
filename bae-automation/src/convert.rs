@@ -776,11 +776,11 @@ impl AutomationTrackSearchResult {
     pub(crate) fn from_core(track: bae_views::album_detail::ListedTrack) -> Self {
         Self {
             id: track.track_id,
-            title: track.title,
+            title: track.display.title,
             duration_ms: track.duration_ms,
-            album_id: track.album_id,
-            album_title: track.album_title,
-            artist_name: track.artist_line.plain_text(),
+            album_id: track.display.album_id,
+            album_title: track.display.album_title,
+            artist_name: track.display.artist_line.plain_text(),
         }
     }
 }

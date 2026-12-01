@@ -884,7 +884,7 @@ async fn a_works_page_lists_its_albums_by_title_without_case_each_album_whole() 
         in_order
     );
     assert_eq!(
-        detail.tracks.iter().map(|track| track.release_id.as_str()).collect::<Vec<_>>(),
+        detail.tracks.iter().map(|track| track.display.release_id.as_str()).collect::<Vec<_>>(),
         in_order
     );
     assert_eq!(

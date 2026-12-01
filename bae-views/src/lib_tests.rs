@@ -77,7 +77,7 @@ async fn a_track_search_row_names_its_own_credits_else_its_albums() {
     let tracks: Vec<(&str, String)> = results
         .tracks
         .iter()
-        .map(|track| (track.title.as_str(), track.artist_line.plain_text()))
+        .map(|track| (track.display.title.as_str(), track.display.artist_line.plain_text()))
         .collect();
     assert_eq!(
         tracks,

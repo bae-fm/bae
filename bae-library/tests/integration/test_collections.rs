@@ -576,17 +576,21 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     let shown = detail_matching(&mut detail, |detail| detail.is_some()).await.unwrap();
     assert_eq!(shown.summary, *summary);
     assert_eq!(
-        shown.entries.iter().map(|entry| entry.track.title.as_str()).collect::<Vec<_>>(),
+        shown.entries.iter().map(|entry| entry.track.display.title.as_str()).collect::<Vec<_>>(),
         vec!["Second", "First"]
     );
     assert_eq!(
-        shown.entries.iter().map(|entry| entry.track.artist_line.plain_text()).collect::<Vec<_>>(),
+        shown
+            .entries
+            .iter()
+            .map(|entry| entry.track.display.artist_line.plain_text())
+            .collect::<Vec<_>>(),
         vec!["Artist Name Track", "Artist Name Album"],
         "each entry prints its track's own credits, else its album's"
     );
-    assert!(shown.entries.iter().all(|entry| entry.track.album_title == "Reads"
-        && entry.track.album_id == album
-        && entry.track.release_id == release));
+    assert!(shown.entries.iter().all(|entry| entry.track.display.album_title == "Reads"
+        && entry.track.display.album_id == album
+        && entry.track.display.release_id == release));
 
     // The playlist, search and the queue hand the apps one record of a track,
     // with this person's rating of it.

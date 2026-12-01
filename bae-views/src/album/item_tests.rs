@@ -49,8 +49,8 @@ async fn a_release_track_is_read_by_its_ids() {
     let picked = views.find_release_track(PLAYABLE_RELEASE, PICKED_TRACK).await.unwrap();
     assert_eq!(
         picked.as_ref().map(|track| (
-            track.artist_line.clone(),
-            track.cover.as_ref().map(|cover| cover.id.clone()),
+            track.display.artist_line.clone(),
+            track.display.cover_image.as_ref().map(|cover| cover.id.clone()),
         )),
         Some((
             bae_types::credits::CreditLine::of_name("Paged Artist"),
@@ -58,7 +58,7 @@ async fn a_release_track_is_read_by_its_ids() {
         ))
     );
     assert_eq!(
-        picked.map(|track| (track.track_id, track.title, track.release_id)),
+        picked.map(|track| (track.track_id, track.display.title, track.display.release_id)),
         Some((PICKED_TRACK.to_string(), "Picked".to_string(), PLAYABLE_RELEASE.to_string(),))
     );
     assert!(views.find_release_track(EMPTY_RELEASE, PICKED_TRACK).await.unwrap().is_none());

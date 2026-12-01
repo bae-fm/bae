@@ -52,25 +52,22 @@ pub struct ListedTrackDocument {
     pub track_id: String,
     /// The release the track is on, which may be any of its album's releases.
     pub release_id: String,
-    pub album_id: String,
     pub title: String,
     /// The credits the track shows: its own, else its album's.
     pub artist_line: super::read::CreditListLine,
-    pub album_title: String,
-    /// The version of the cover of the track's own release; `None` when that
-    /// release has none.
-    pub cover_version: Option<String>,
+    /// The track's album and the version of its own release's cover.
+    pub release: ShownReleaseDocument,
     pub duration_ms: u64,
     /// The stars the person using this device gave the track, as stored.
     pub my_stars: Option<i64>,
 }
 
 // Each track as a list shows it, as one JSON object ([`ListedTrackDocument`])
-// beside its id as `listed_track_id`: its ids, title, shown credits, album
-// title, cover version, length and the stars `stars` gives it. Every read of a
+// beside its id as `listed_track_id`: its ids, title, shown credits, release
+// ([`ShownRelease`]), length and the stars `stars` gives it. Every read of a
 // list of tracks joins it, so each list hands the apps the same fields. Like
-// [`DisplayedTrack`], it reads `tracks` alone and finds the rest in subqueries,
-// so that SQLite flattens it where a read puts it on the right of a LEFT JOIN.
+// [`DisplayedTrack`], it reads `tracks` alone, so that SQLite flattens it where
+// a read puts it on the right of a LEFT JOIN.
 coven::fragment!(
     ListedTracks with stars(track_id TEXT, stars INTEGER) {
         listed: json<ListedTrackDocument>
@@ -78,18 +75,9 @@ coven::fragment!(
     r#"
     SELECT track.id AS listed_track_id,
            json_object(
-               'track_id', track.id, 'release_id', track.release_id,
-               'album_id', (SELECT filed.album_id FROM releases AS filed
-                            WHERE filed.id = track.release_id),
-               'title', track.title,
+               'track_id', track.id, 'release_id', track.release_id, 'title', track.title,
                'artist_line', json(@crate::records::credit_fragments::TrackCredits(parent: track)),
-               'album_title', (SELECT album.title
-                               FROM releases AS filed
-                               JOIN albums AS album ON album.id = filed.album_id
-                               WHERE filed.id = track.release_id),
-               'cover_version', (SELECT cover.version
-                                 FROM @crate::records::files::CoverVersion AS cover
-                                 WHERE cover.id = track.release_id),
+               'release', json(@crate::records::track_display::ShownRelease(parent: track)),
                'duration_ms', track.duration_ms,
                'my_stars', (SELECT seen.stars FROM stars AS seen WHERE seen.track_id = track.id))
                AS listed
@@ -97,21 +85,37 @@ coven::fragment!(
 "#
 );
 
-// Each track as playback shows it: its id as `display_track_id`, its length,
-// its title, its release and place in that release's playing order, the credits it shows and the release as it shows it.
+// Each track as playback shows it: its id as `display_track_id`, its title, its release and place in that release's playing order, the credits it shows and the release as it shows it.
 // The fragment reads `tracks` alone, so that SQLite flattens it where a read
 // puts it on the right of a LEFT JOIN: a subquery that is itself a join would
 // be built there for every track in the library.
 coven::fragment!(
-    DisplayedTrack { duration_ms: u64 },
+    DisplayedTrack,
     r#"
-    SELECT track.id AS display_track_id, track.duration_ms, track.title, track.release_id,
+    SELECT track.id AS display_track_id, track.title, track.release_id,
            track.position AS playing_position,
            @crate::records::credit_fragments::TrackCredits(parent: track) AS credits,
            @crate::records::track_display::ShownRelease(parent: track) AS release
     FROM tracks AS track
 "#
 );
+
+impl ListedTrackDocument {
+    /// The track's id, what playback displays of it, its length and the
+    /// stars this person gave it, as stored.
+    pub fn into_parts(self) -> (String, TrackDisplay, u64, Option<i64>) {
+        let display = TrackDisplay {
+            title: self.title,
+            artist_line: self.artist_line.into_line(),
+            // A release's cover image is keyed by the release's id.
+            cover_image: crate::cover_ref(&self.release_id, self.release.cover_version),
+            album_id: self.release.album_id,
+            release_id: self.release_id,
+            album_title: self.release.album_title,
+        };
+        (self.track_id, display, self.duration_ms, self.my_stars)
+    }
+}
 
 impl ListedTracks {
     /// The track's document.

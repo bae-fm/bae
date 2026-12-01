@@ -223,11 +223,11 @@ impl crate::types::BridgeBrowseTrack {
     pub(crate) fn from_core(t: bae_people::people::ListedTrack) -> Self {
         Self {
             id: t.track_id,
-            title: t.title,
+            title: t.display.title,
             duration_ms: t.duration_ms,
-            release_id: t.release_id,
-            artist_line: crate::types::BridgeCreditLine::from_core(t.artist_line),
-            cover: t.cover.map(crate::types::BridgeImageRef::from_core),
+            release_id: t.display.release_id,
+            artist_line: crate::types::BridgeCreditLine::from_core(t.display.artist_line),
+            cover: t.display.cover_image.map(crate::types::BridgeImageRef::from_core),
         }
     }
 }

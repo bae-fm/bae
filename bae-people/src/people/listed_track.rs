@@ -35,16 +35,9 @@ impl TrackRating {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ListedTrack {
     pub track_id: String,
-    /// The release the track is on, which may be any of its album's releases:
-    /// what playing the track from the list starts.
-    pub release_id: String,
-    pub album_id: String,
-    pub title: String,
-    /// The track's credit line: its own credits, else its album's (§2.3).
-    pub artist_line: bae_types::credits::CreditLine,
-    pub album_title: String,
-    /// The cover of the release the track is on.
-    pub cover: Option<bae_records::ImageRef>,
+    /// What playback shows of the track: its title, its credit line (§2.3), its
+    /// album and release, and the cover of its release.
+    pub display: bae_records::TrackDisplay,
     pub duration_ms: u64,
     /// This person's rating of the track under the library's rating system
     /// for tracks.
@@ -77,17 +70,7 @@ impl ListedTrack {
     /// The track `document` writes, its rating shown under `system`, the
     /// library's rating system for tracks.
     pub fn of(document: ListedTrackDocument, system: RatingSystem) -> Result<Self, DbError> {
-        let ListedTrackDocument {
-            track_id,
-            release_id,
-            album_id,
-            title,
-            artist_line,
-            album_title,
-            cover_version,
-            duration_ms,
-            my_stars,
-        } = document;
+        let (track_id, display, duration_ms, my_stars) = document.into_parts();
         let stars = my_stars
             .map(|stored| {
                 Stars::from_stored(stored).ok_or_else(|| {
@@ -95,16 +78,6 @@ impl ListedTrack {
                 })
             })
             .transpose()?;
-        Ok(Self {
-            cover: bae_records::cover_ref(&release_id, cover_version),
-            track_id,
-            release_id,
-            album_id,
-            title,
-            artist_line: artist_line.into_line(),
-            album_title,
-            duration_ms,
-            rating: TrackRating::of(system, stars),
-        })
+        Ok(Self { track_id, display, duration_ms, rating: TrackRating::of(system, stars) })
     }
 }

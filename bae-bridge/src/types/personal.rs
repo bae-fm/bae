@@ -303,17 +303,15 @@ pub struct BridgeListedTrack {
 
 impl BridgeListedTrack {
     pub(crate) fn from_core(track: bae_people::people::ListedTrack) -> Self {
-        let bae_people::people::ListedTrack {
-            track_id,
-            release_id,
-            album_id,
+        let bae_people::people::ListedTrack { track_id, display, duration_ms, rating } = track;
+        let bae_playback::TrackDisplay {
             title,
             artist_line,
+            album_id,
+            release_id,
             album_title,
-            cover,
-            duration_ms,
-            rating,
-        } = track;
+            cover_image: cover,
+        } = display;
         Self {
             track_id,
             release_id,

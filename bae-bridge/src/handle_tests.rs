@@ -70,12 +70,14 @@ fn track_precomputes_duration_clock() {
 fn listed_track(duration_ms: u64) -> bae_people::people::ListedTrack {
     bae_people::people::ListedTrack {
         track_id: "track-1".to_string(),
-        release_id: "release-1".to_string(),
-        album_id: "album-1".to_string(),
-        title: "Track".to_string(),
-        artist_line: bae_types::credits::CreditLine::of_name("Artist"),
-        album_title: "Album".to_string(),
-        cover: None,
+        display: bae_playback::TrackDisplay {
+            title: "Track".to_string(),
+            artist_line: bae_types::credits::CreditLine::of_name("Artist"),
+            album_id: "album-1".to_string(),
+            release_id: "release-1".to_string(),
+            album_title: "Album".to_string(),
+            cover_image: None,
+        },
         duration_ms,
         rating: bae_people::people::TrackRating::Hidden,
     }

@@ -11,7 +11,7 @@ async fn queue_items_order_track_artist_names_inside_the_aggregate() {
 
     assert_eq!(items.len(), 1);
     assert_eq!(
-        items[0].track.artist_line.plain_text(),
+        items[0].track.display.artist_line.plain_text(),
         "Track Artist Name First, Track Artist Name Second"
     );
 }
@@ -34,7 +34,7 @@ async fn a_queue_longer_than_one_in_clause_reads_every_track() {
     let resolved: Vec<&str> = items.iter().map(|item| item.track.track_id.as_str()).collect();
     let expected: Vec<&str> = track_ids.iter().map(String::as_str).collect();
     assert_eq!(resolved, expected);
-    assert!(items.iter().all(|item| item.track.album_title == "Album Title A"));
+    assert!(items.iter().all(|item| item.track.display.album_title == "Album Title A"));
 }
 
 /// Play `RELEASE_A`'s `tracks` from the second, shuffled when `shuffled`, and

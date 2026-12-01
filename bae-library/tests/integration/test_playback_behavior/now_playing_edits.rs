@@ -111,7 +111,7 @@ async fn a_changed_cover_reaches_the_paused_track_and_the_queue() {
         let mut queue = first_upcoming(&fixture.library);
         let before =
             now_playing_until(&values, &track_id, "the paused track", |_| true).await.cover_image;
-        first_upcoming_until(&mut queue, |item| item.track.cover == before).await;
+        first_upcoming_until(&mut queue, |item| item.track.display.cover_image == before).await;
 
         let image_dir = bae_util::test_files::TestFolder::new();
         let image_path = image_dir.path().join("front.gif");
@@ -147,8 +147,9 @@ async fn a_changed_cover_reaches_the_paused_track_and_the_queue() {
         })
         .await
         .cover_image;
-        let upcoming = first_upcoming_until(&mut queue, |item| changed(&item.track.cover)).await;
-        assert_eq!(upcoming.track.cover, after, "the queue shows the same cover");
+        let upcoming =
+            first_upcoming_until(&mut queue, |item| changed(&item.track.display.cover_image)).await;
+        assert_eq!(upcoming.track.display.cover_image, after, "the queue shows the same cover");
     })
     .await;
 }
@@ -184,7 +185,8 @@ async fn renamed_titles_reach_the_paused_track_and_the_queue() {
         })
         .await;
         first_upcoming_until(&mut queue, |item| {
-            item.track.title == "Renamed Second Track" && item.track.album_title == "Renamed Album"
+            item.track.display.title == "Renamed Second Track"
+                && item.track.display.album_title == "Renamed Album"
         })
         .await;
     })
