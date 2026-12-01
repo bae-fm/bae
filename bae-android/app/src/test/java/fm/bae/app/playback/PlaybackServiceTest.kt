@@ -16,8 +16,6 @@ import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.data.SyncStatusStore
 import fm.bae.app.plainCreditText
 import fm.bae.app.testStartSubscriptions
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,7 +41,6 @@ import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonHeadSnapshot
-import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetailSnapshot
 import uniffi.bae_bridge.BridgeReleaseDetails
@@ -57,7 +54,6 @@ import uniffi.bae_bridge.ComposerDetailSubscription
 import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PersonHeadSubscription
-import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.ReleaseDetailSubscription
 import uniffi.bae_bridge.ReleaseDetailsSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
@@ -230,24 +226,6 @@ internal class FakePersonHeadSubscription(
     override suspend fun cancel() = read.cancel()
 
     override fun close() = read.cancel()
-}
-
-/** A person page's sections that never deliver, which no test reads. */
-internal class FakePersonSectionsSubscription : PersonSectionsSubscription(NoHandle) {
-    private val cancelled = CompletableDeferred<Unit>()
-
-    override suspend fun next(): BridgePersonSections {
-        cancelled.await()
-        throw CancellationException("cancelled")
-    }
-
-    override suspend fun cancel() {
-        cancelled.complete(Unit)
-    }
-
-    override fun close() {
-        cancelled.complete(Unit)
-    }
 }
 
 internal class FakeReleaseDetailsSubscription(
