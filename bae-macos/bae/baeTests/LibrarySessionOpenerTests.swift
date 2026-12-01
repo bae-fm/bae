@@ -203,6 +203,7 @@ extension LibrarySessionOpenerTests {
             storage: nil,
             storageAccess: nil,
             pauseBetweenSides: false,
+            loudness: .album,
             sidePauseCountdown: .off,
             maxConcurrentUploads: 3,
             maxConcurrentDownloads: 3,

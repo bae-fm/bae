@@ -88,6 +88,7 @@
                         storage: storage,
                         storageAccess: storageAccess,
                         pauseBetweenSides: pauseBetweenSides,
+                        loudness: .album,
                         sidePauseCountdown: .off,
                         maxConcurrentUploads: 3,
                         maxConcurrentDownloads: 3,

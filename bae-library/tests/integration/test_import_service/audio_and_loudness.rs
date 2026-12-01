@@ -346,10 +346,11 @@ async fn loudness_measured_at_import_drives_playback_gain() {
     let loud_audio =
         bae_records::ResolvedTrackAudio::resolve(f.library.records(), &loud.id).await.unwrap();
 
-    let quiet_gain = bae_playback::replay_gain_linear(&quiet_audio, ReplayGainMode::Track);
-    let loud_gain = bae_playback::replay_gain_linear(&loud_audio, ReplayGainMode::Track);
+    let quiet_gain =
+        bae_playback::TrackLoudness::of(&quiet_audio).gain_linear(ReplayGainMode::Track);
+    let loud_gain = bae_playback::TrackLoudness::of(&loud_audio).gain_linear(ReplayGainMode::Track);
 
-    assert_eq!(bae_playback::replay_gain_linear(&quiet_audio, ReplayGainMode::Off), 1.0);
+    assert_eq!(bae_playback::TrackLoudness::of(&quiet_audio).gain_linear(ReplayGainMode::Off), 1.0);
 
     assert!(
         quiet_gain > loud_gain,

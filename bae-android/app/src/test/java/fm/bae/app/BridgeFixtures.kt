@@ -26,6 +26,7 @@ import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeLookupCatalogSetting
+import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeMcpConfig
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgePersonRef
@@ -374,6 +375,7 @@ object BridgeFixtures {
             storage = BridgeStorageLocation.S3("music", "us-east-1", null, null),
             storageAccess = BridgeMemberAccess.S3AccessKey("AKIA4EXAMPLEOLD"),
             pauseBetweenSides = false,
+            loudness = BridgeLoudness.ALBUM,
             sidePauseCountdown = BridgeSidePauseCountdown.OFF,
             maxConcurrentUploads = 3u,
             maxConcurrentDownloads = 3u,

@@ -209,6 +209,7 @@ struct SyncStatusStoreTests {
             storage: storage,
             storageAccess: nil,
             pauseBetweenSides: false,
+            loudness: .album,
             sidePauseCountdown: .off,
             maxConcurrentUploads: 1,
             maxConcurrentDownloads: 1,

@@ -75,11 +75,6 @@ impl TrackLoudness {
     }
 }
 
-/// Linear playback gain for `audio` under `mode`. `1.0` = no change.
-pub fn replay_gain_linear(audio: &ResolvedTrackAudio, mode: ReplayGainMode) -> f32 {
-    TrackLoudness::of(audio).gain_linear(mode)
-}
-
 /// The device's loudness setting as playback follows it: one value, shared by
 /// the handle that sets it and the source that plays, so a change applies to
 /// the track already playing and to the one staged after it.
