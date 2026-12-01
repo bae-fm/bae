@@ -34,7 +34,7 @@ pub struct BridgeReleasePicture {
 }
 
 /// The pictures of one catalog. `source_name` is the service's proper name
-/// (*Discogs*, *Cover Art Archive*). `listed` is false while this device has no
+/// (*Cover Art Archive*, *Discogs*). `listed` is false while this device has no
 /// stored list of the release's catalog pictures: the group then holds at most
 /// the saved cover, and the app shows the name with its spinner until the
 /// list arrives.

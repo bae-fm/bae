@@ -2465,8 +2465,8 @@ heading that shows the section's count and stays at the top of the list, on the
 sheet's background with a hairline rule under it, while the section's pictures
 scroll under it. The sections come in this order: *Release files*; *Embedded*,
 only when the release has embedded pictures; then one section for each catalog
-that offered pictures, named as the app names the catalog (*Discogs*, *Cover Art
-Archive*). Each tile shows its picture in the picture's own shape at a fixed
+that offered pictures, named as the app names the catalog (*Cover Art Archive*,
+*Discogs*). Each tile shows its picture in the picture's own shape at a fixed
 height, with its name under it. The name says only what the picture shows: a
 catalog's picture by what it shows (*Front*, *Back*, *Booklet* and the archive's
 other types), a release file by its filename, and an embedded picture by its

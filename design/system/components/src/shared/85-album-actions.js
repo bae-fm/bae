@@ -43,4 +43,4 @@
       })));
   }
   // The pictures the lightboxes draw when a board names none: the Change cover sheet's sample release.
-  var GALLERY_SAMPLE = 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Discogs:Front,Back,Booklet,Booklet,Booklet;Cover Art Archive:Front,Back,Booklet,Booklet,Medium,Tray,Spine,Liner';
+  var GALLERY_SAMPLE = 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;Cover Art Archive:Front,Back,Booklet,Booklet,Medium,Tray,Spine,Liner;Discogs:Front,Back,Booklet,Booklet,Booklet';

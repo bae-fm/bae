@@ -37,7 +37,7 @@
     var files = list(props.files == null ? 'front.jpg,back.jpg,booklet.jpg,disc.jpg' : props.files);
     var embedded = list(props.embedded == null ? 'Front/8,Back/1' : props.embedded).map(function (e) { var p = e.split('/'); return { name: p[0], detail: p[1] + (p[1] === '1' ? ' file' : ' files') }; });
     var remote = props.remote;
-    var catalogs = remote ? [] : String(props.catalogs == null ? 'Discogs:Front,Back,Booklet,Booklet,Booklet;Cover Art Archive:Front,Back,Booklet,Booklet,Medium,Tray,Spine,Liner' : props.catalogs).split(';').map(function (c) { var p = c.split(':'); return { name: p[0].trim(), pictures: list(p[1]) }; }).filter(function (c) { return c.name; });
+    var catalogs = remote ? [] : String(props.catalogs == null ? 'Cover Art Archive:Front,Back,Booklet,Booklet,Medium,Tray,Spine,Liner;Discogs:Front,Back,Booklet,Booklet,Booklet' : props.catalogs).split(';').map(function (c) { var p = c.split(':'); return { name: p[0].trim(), pictures: list(p[1]) }; }).filter(function (c) { return c.name; });
     var orphan = props.cover === 'orphan';
     var cover = orphan ? 'Cover:Picture' : props.cover || 'Release files:' + files[0];
     var sections = [];
