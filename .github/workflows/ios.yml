@@ -34,6 +34,9 @@ jobs:
     - name: Setup Rust environment
       uses: ./.github/actions/setup-rust
 
+    # test.sh writes builds' shots harness, which the test bundles compile.
+    - uses: ./.github/actions/install-builds
+
     - name: Resolve edition (cargo feature set)
       # build-ios.sh and the clippy step below read BAE_BRIDGE_FEATURES to pick the
       # edition. build-ios.sh's default-when-UNSET is the full set; casting ships
