@@ -652,7 +652,9 @@ macOS, the back button of a person's page opened from the artists or composers
 list is named *Back to artists* or *Back to composers*, and on a Mac it clears the selected artist or composer; on iOS it shows the
 list's title. A page opened from an album or a credit goes back there. A person
 or band in *Members* or *Member of* is a row with the picture, the name and what
-the person plays there; a person bae has no picture of gets an empty picture. A
+the person plays there, listed by name; a person bae has no picture of gets an
+empty picture. Each section counts and lists the people at the other end of the
+page's person's memberships. A
 section heading stays pinned under the bar while its rows scroll, on a Mac at
 the top of the card. On a Mac the links run down a sidebar at the top right of
 the page, with the sections beside it, and on a phone they come last, as rows.

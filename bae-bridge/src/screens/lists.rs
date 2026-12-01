@@ -178,6 +178,9 @@ impl BridgeListRows {
                     .map(crate::types::BridgeComposerDetailRow::from_core)
                     .collect(),
             },
+            bae_views::ListRows::PersonMembers(rows) => BridgeListRows::PersonMembers {
+                rows: rows.into_iter().map(crate::types::BridgePersonMember::from_core).collect(),
+            },
             bae_views::ListRows::Downloads(rows) => BridgeListRows::Downloads {
                 rows: rows.into_iter().map(crate::types::BridgeDownloadOp::from_core).collect(),
             },

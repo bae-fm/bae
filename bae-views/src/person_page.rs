@@ -36,6 +36,10 @@ pub struct PersonHead {
 pub enum PersonSectionKind {
     Albums,
     Works,
+    /// The members of the band.
+    Members,
+    /// The bands the person is a member of.
+    MemberOf,
     /// The albums the person holds this role on.
     Role(CreditRole),
 }
@@ -49,7 +53,7 @@ impl PersonSectionKind {
                 let columns = CreditedAs { role: role.clone(), qualifiers: Vec::new() }.columns();
                 (Some(columns.role.to_string()), columns.role_words)
             }
-            Self::Albums | Self::Works => (None, None),
+            Self::Albums | Self::Works | Self::Members | Self::MemberOf => (None, None),
         }
     }
 }
@@ -59,7 +63,8 @@ impl PersonSectionKind {
 pub struct PersonSection {
     pub kind: PersonSectionKind,
     /// How many tiles or rows the section lists: albums for an *Albums* or a
-    /// role section, works (not their parts) for *Works*.
+    /// role section, works (not their parts) for *Works*, people for *Members*
+    /// and *Member of*.
     pub count: u64,
     /// How many of them the page shows before **See all**: the first of them.
     pub shown: u64,
@@ -70,7 +75,7 @@ pub struct PersonSection {
 
 /// How many rows of tiles an *Albums* or a role section shows.
 const TILE_ROWS_SHOWN: u64 = 2;
-/// How many rows the *Works* section shows.
+/// How many rows the *Works*, *Members* and *Member of* sections show.
 const WORK_ROWS_SHOWN: u64 = 5;
 
 // The pictures kept for the artist `artist` shows as, in the order they were
@@ -158,10 +163,10 @@ coven::read!(
 );
 
 // Each section of each person's page, one row for each: its holder, its kind
-// ('albums', 'works' or 'role'), the role of a role section, how many albums
-// or rows it lists and where it comes in the page's order (albums, works,
-// then each role, musicians before production before the rest). A section
-// with nothing is no row.
+// ('albums', 'works', 'members', 'member_of' or 'role'), the role of a role
+// section, how many albums, rows or people it lists and where it comes in the
+// page's order (albums, works, members, member of, then each role, musicians
+// before production before the rest). A section with nothing is no row.
 coven::fragment!(
     PersonSectionRow {
         section_holder: String,
@@ -182,8 +187,16 @@ coven::fragment!(
     WHERE listing.section = 0 AND listing.place = 0
     GROUP BY listing.artist_id
     UNION ALL
+    SELECT edge.shown_band, 'members', NULL, NULL, COUNT(DISTINCT edge.shown_member), 2
+    FROM @bae_records::records::artist_members::ShownMembership AS edge
+    GROUP BY edge.shown_band
+    UNION ALL
+    SELECT edge.shown_member, 'member_of', NULL, NULL, COUNT(DISTINCT edge.shown_band), 3
+    FROM @bae_records::records::artist_members::ShownMembership AS edge
+    GROUP BY edge.shown_member
+    UNION ALL
     SELECT held.holder_id, 'role', held.held_role, held.held_role_words,
-           COUNT(DISTINCT held.held_album), 2 + held.held_rank
+           COUNT(DISTINCT held.held_album), 4 + held.held_rank
     FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
     JOIN album_listing AS listing ON listing.album_id = held.held_album
     GROUP BY held.holder_id, held.held_role, held.held_role_words
@@ -512,7 +525,9 @@ pub(crate) fn person_section_of(
     let kind = section_kind_of(&entry)?;
     let count = list_count(entry.entries)?;
     let limit = match kind {
-        PersonSectionKind::Works => WORK_ROWS_SHOWN,
+        PersonSectionKind::Works | PersonSectionKind::Members | PersonSectionKind::MemberOf => {
+            WORK_ROWS_SHOWN
+        }
         PersonSectionKind::Albums | PersonSectionKind::Role(_) => {
             TILE_ROWS_SHOWN.saturating_mul(tiles_per_row)
         }
@@ -534,6 +549,8 @@ pub(crate) fn section_kind_from(
     Ok(match (kind, role) {
         ("albums", None) => PersonSectionKind::Albums,
         ("works", None) => PersonSectionKind::Works,
+        ("members", None) => PersonSectionKind::Members,
+        ("member_of", None) => PersonSectionKind::MemberOf,
         ("role", Some(role)) => {
             let credited = CreditedAs::from_columns(role, role_words.map(str::to_owned), "[]")
                 .map_err(|error| DbError::unreadable("a person page's role", error))?;

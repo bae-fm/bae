@@ -98,6 +98,30 @@ impl AppServices {
             bae_views::person_page::PersonSectionKind::Works => {
                 self.composer_page_list(artist_id, bae_views::composer_detail::PageParts::WorksOnly)
             }
+            bae_views::person_page::PersonSectionKind::Members
+            | bae_views::person_page::PersonSectionKind::MemberOf => {
+                let side = membership_side(&kind);
+                let (key_side, position_side) = (side, side);
+                list_reads(
+                    self,
+                    move |services, window| {
+                        services.subscribe_person_member_window(&window_id, side, window)
+                    },
+                    move |services, key| {
+                        services.subscribe_person_member_position(&position_id, position_side, key)
+                    },
+                    move |services, position| {
+                        let artist_id = artist_id.clone();
+                        async move {
+                            services
+                                .inner
+                                .views
+                                .person_member_key_at(&artist_id, key_side, position)
+                                .await
+                        }
+                    },
+                )
+            }
             _ => list_reads(
                 self,
                 move |services, window| {
@@ -513,6 +537,34 @@ impl AppServices {
         )
     }
 
+    /// One window of a membership section of the person `artist_id`'s page.
+    pub fn subscribe_person_member_window(
+        &self,
+        artist_id: &str,
+        side: bae_views::person_members::MembershipSide,
+        window: bae_store::ListWindow,
+    ) -> bae_views::LiveListWindow {
+        list_window(
+            &self.inner.manager,
+            self.inner.views.subscribe_person_member_window(artist_id, side, window),
+            bae_views::person_members::resolve_person_member_window,
+        )
+    }
+
+    /// How many people come before the row at `key` in a membership section
+    /// of the person `artist_id`'s page.
+    pub fn subscribe_person_member_position(
+        &self,
+        artist_id: &str,
+        side: bae_views::person_members::MembershipSide,
+        key: bae_store::list_windows::OrderKey,
+    ) -> bae_views::LiveListPosition {
+        list_position(
+            &self.inner.manager,
+            self.inner.views.subscribe_person_member_position(artist_id, side, key),
+        )
+    }
+
     /// How many albums come before the row at `key` in a section of the
     /// person `artist_id`'s page.
     pub fn subscribe_person_album_position(
@@ -538,6 +590,11 @@ impl AppServices {
                 .inner
                 .manager
                 .values_until_closed(self.inner.views.subscribe_person_works_count(artist_id)),
+            bae_views::person_page::PersonSectionKind::Members
+            | bae_views::person_page::PersonSectionKind::MemberOf => list_rows(
+                &self.inner.manager,
+                self.inner.views.subscribe_person_member_count(artist_id, membership_side(kind)),
+            ),
             _ => list_rows(
                 &self.inner.manager,
                 self.inner.views.subscribe_person_album_count(artist_id, kind),
@@ -661,4 +718,16 @@ pub(super) fn list_position(
     bae_views::LiveListPosition::new(manager.until_closed(query), |read, rows_before| {
         Some(bae_views::ListPosition { key: read.request.clone(), rows_before })
     })
+}
+
+/// The side of a person's page a membership section lists.
+fn membership_side(
+    kind: &bae_views::person_page::PersonSectionKind,
+) -> bae_views::person_members::MembershipSide {
+    match kind {
+        bae_views::person_page::PersonSectionKind::MemberOf => {
+            bae_views::person_members::MembershipSide::MemberOf
+        }
+        _ => bae_views::person_members::MembershipSide::Members,
+    }
 }

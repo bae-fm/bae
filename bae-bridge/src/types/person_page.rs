@@ -64,6 +64,10 @@ pub enum BridgePersonSectionKind {
     Albums,
     /// The works the person wrote, each with its parts beneath.
     Works,
+    /// The people who are members of the band.
+    Members,
+    /// The bands the person is a member of.
+    MemberOf,
     /// The albums the person holds a role on, headed by the role.
     Role { heading: crate::types::BridgeCreditRole, role: BridgePersonRoleKey },
 }
@@ -73,6 +77,8 @@ impl BridgePersonSectionKind {
         match kind {
             bae_views::person_page::PersonSectionKind::Albums => Self::Albums,
             bae_views::person_page::PersonSectionKind::Works => Self::Works,
+            bae_views::person_page::PersonSectionKind::Members => Self::Members,
+            bae_views::person_page::PersonSectionKind::MemberOf => Self::MemberOf,
             bae_views::person_page::PersonSectionKind::Role(role) => {
                 let credited = CreditedAs { role, qualifiers: Vec::new() };
                 let columns = credited.columns();
@@ -94,6 +100,8 @@ impl BridgePersonSectionKind {
         Ok(match self {
             Self::Albums => bae_views::person_page::PersonSectionKind::Albums,
             Self::Works => bae_views::person_page::PersonSectionKind::Works,
+            Self::Members => bae_views::person_page::PersonSectionKind::Members,
+            Self::MemberOf => bae_views::person_page::PersonSectionKind::MemberOf,
             Self::Role { role, heading: _ } => bae_views::person_page::PersonSectionKind::Role(
                 CreditedAs::from_columns(&role.role, role.role_words, "[]")
                     .map_err(crate::types::BridgeError::config)?
@@ -107,7 +115,8 @@ impl BridgePersonSectionKind {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonSection {
     pub kind: BridgePersonSectionKind,
-    /// How many albums (works, for *Works*) the section lists.
+    /// How many albums (works, for *Works*; people, for *Members* and
+    /// *Member of*) the section lists.
     pub count: u64,
     /// How many of them the page shows before **See all**: the first ones.
     pub shown: u64,
@@ -133,6 +142,30 @@ impl BridgePersonSections {
                     shows_see_all: section.shows_see_all,
                 })
                 .collect(),
+        }
+    }
+}
+
+/// One row of a *Members* or *Member of* section: a person, or a band, with
+/// what the member plays there.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgePersonMember {
+    pub artist_id: String,
+    pub name: String,
+    /// The main picture; none when the person has none, which the row draws
+    /// as an empty picture.
+    pub picture: Option<crate::types::BridgeImageRef>,
+    /// What the member plays in the band, none when no catalog says.
+    pub instruments: Vec<String>,
+}
+
+impl BridgePersonMember {
+    pub(crate) fn from_core(member: bae_views::person_members::PersonMember) -> Self {
+        Self {
+            artist_id: member.artist.id,
+            name: member.artist.name,
+            picture: member.picture.map(crate::types::BridgeImageRef::from_core),
+            instruments: member.instruments,
         }
     }
 }
