@@ -211,12 +211,9 @@ fn decode_jpeg_scaled(
 /// A CMYK JPEG is always encoded again, as RGB, which every device's decoder reads.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
     let decoded = decode(data)?;
-    if decoded.jpeg.is_some() {
-        let longer_side = longer_side(data)?;
-        if longer_side <= STORED_MAX_EDGE {
-            if let Some(jpeg) = written_from(data, &decoded, longer_side)? {
-                return Ok(jpeg.bytes);
-            }
+    if decoded.jpeg.is_some() && longer_side(data)? <= STORED_MAX_EDGE {
+        if let Some(jpeg) = written_from(data, &decoded)? {
+            return Ok(jpeg.bytes);
         }
     }
     let Decoded { mut image, jpeg, icc_profile, .. } = decoded;
@@ -254,8 +251,9 @@ pub struct JpegAsWritten {
     /// The source's bytes without its EXIF, XMP and comment segments (see
     /// [`crate::jpeg_metadata`]).
     pub bytes: Vec<u8>,
-    /// The longer side of the picture, in pixels.
-    pub longer_side: u32,
+    /// Whether the picture shows the right way up as it is: its EXIF gives no
+    /// orientation to turn it by.
+    pub upright: bool,
 }
 
 /// `data` as a JPEG that is stored as the source wrote it, or none when `data`
@@ -266,23 +264,19 @@ pub fn jpeg_as_written(data: &[u8], max_edge: u32) -> Result<Option<JpegAsWritte
     if !data.starts_with(&[0xFF, 0xD8]) {
         return Ok(None);
     }
-    let longer_side = longer_side(data)?;
-    if longer_side > max_edge {
+    if longer_side(data)? > max_edge {
         return Ok(None);
     }
-    written_from(data, &decode(data)?, longer_side)
+    written_from(data, &decode(data)?)
 }
 
 /// `data` as a JPEG stored as written, from its decode, when it is one.
-fn written_from(
-    data: &[u8],
-    decoded: &Decoded,
-    longer_side: u32,
-) -> Result<Option<JpegAsWritten>, String> {
+fn written_from(data: &[u8], decoded: &Decoded) -> Result<Option<JpegAsWritten>, String> {
     match &decoded.jpeg {
         Some(jpeg) if jpeg.storable_as_written => {
             let bytes = crate::jpeg_metadata::without_metadata(data)?;
-            Ok(Some(JpegAsWritten { bytes, longer_side }))
+            let upright = crate::jpeg_metadata::orientation(data)?.is_none();
+            Ok(Some(JpegAsWritten { bytes, upright }))
         }
         _ => Ok(None),
     }

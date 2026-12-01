@@ -1,7 +1,6 @@
 use std::io::Cursor;
-use std::sync::Arc;
 
-use crate::{make_copy, CopyFormat, PictureCopy, PictureStep};
+use crate::{make_copy_of_bytes, CopyFormat, PictureCopy, PictureStep};
 
 /// A JPEG of a gradient, `width` by `height`.
 fn jpeg_source(width: u32, height: u32) -> Vec<u8> {
@@ -33,7 +32,7 @@ fn exif(orientation: u8) -> Vec<u8> {
 }
 
 fn copy_at(bytes: &[u8], step: PictureStep) -> PictureCopy {
-    make_copy(Cursor::new(bytes.to_vec()), Arc::new(|| false), step).unwrap()
+    make_copy_of_bytes(bytes.to_vec(), step).unwrap()
 }
 
 fn dimensions(copy: &PictureCopy) -> (u32, u32) {

@@ -2450,10 +2450,12 @@ The Mac shows a candidate's folder images and the pictures embedded in its tags 
 copies that core makes, and its app never reads those files. A screen asks core
 for a picture at a pixel size, and core rounds the size up to the next step: 192,
 384, 768 or 1536 pixels on the longer side. It reads the original once, in
-chunks, turns it upright by its orientation flag, converts its colours to sRGB
-and shrinks it, as a JPEG, or as a PNG when the picture has transparency. A
-JPEG that already fits the step, is upright and is in greyscale or RGB is its own
-copy, without its EXIF, XMP and comment segments.
+chunks (a JPEG no larger than the step's limit on a copy's bytes is first read
+whole, to see whether it is its own copy), turns it upright by its orientation
+flag, converts its colours to sRGB and shrinks it, as a JPEG, or as a PNG when the picture has transparency. A
+JPEG that already fits the step, is upright, is in greyscale or RGB and takes at
+most the step's limit on a copy's bytes is its own copy, without its EXIF, XMP
+and comment segments.
 Requests for one picture and size share one read, and the read stops between two
 chunks when no request wants the picture any more. A disk is read a few pictures
 at a time, a network share fewer. The candidate keeps each copy on this device

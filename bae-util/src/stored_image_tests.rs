@@ -327,7 +327,8 @@ fn a_png_keeps_its_colour_profile() {
 fn a_jpeg_is_stored_as_written_when_its_longer_side_is_within_the_edge() {
     let source = jpeg_source(700, 500);
     let written = jpeg_as_written(&source, 700).unwrap().unwrap();
-    assert_eq!((written.bytes, written.longer_side), (source.clone(), 700));
+    assert_eq!(written.bytes, source);
+    assert!(written.upright);
     assert!(jpeg_as_written(&source, 699).unwrap().is_none());
 }
 

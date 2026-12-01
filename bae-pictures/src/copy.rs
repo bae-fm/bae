@@ -52,7 +52,7 @@ pub fn make_copy(
     cancelled: IsCancelled,
     step: PictureStep,
 ) -> Result<PictureCopy, PicturesError> {
-    match copy_as_written(&mut origin, step)? {
+    match copy_as_written(&mut origin, &cancelled, step)? {
         Some(copy) => Ok(copy),
         None => make_copy_with_libvips(origin, cancelled, step),
     }
@@ -64,14 +64,14 @@ pub fn make_copy(
 /// JPEG that does not decode is left to libvips, which reports why.
 fn copy_as_written(
     origin: &mut impl PictureOrigin,
+    cancelled: &IsCancelled,
     step: PictureStep,
 ) -> Result<Option<PictureCopy>, PicturesError> {
     use std::io::{Read, SeekFrom};
 
-    let limit = step.byte_limit();
     let length = origin.seek(SeekFrom::End(0)).map_err(PicturesError::Read)?;
     origin.seek(SeekFrom::Start(0)).map_err(PicturesError::Read)?;
-    if length > limit {
+    if length > step.byte_limit() {
         return Ok(None);
     }
     let mut bytes = Vec::new();
@@ -80,6 +80,9 @@ fn copy_as_written(
         origin.read_to_end(&mut bytes).map_err(PicturesError::Read)?;
     }
     origin.seek(SeekFrom::Start(0)).map_err(PicturesError::Read)?;
+    if cancelled() {
+        return Err(PicturesError::Cancelled);
+    }
     let jpeg = match bae_util::stored_image::jpeg_as_written(&bytes, u32::from(step.edge())) {
         Ok(Some(jpeg)) => jpeg,
         Ok(None) => return Ok(None),
@@ -88,10 +91,7 @@ fn copy_as_written(
             return Ok(None);
         }
     };
-    let upright =
-        bae_util::jpeg_metadata::orientation(&jpeg.bytes).is_ok_and(|turn| turn.is_none());
-    let fits = u64::try_from(jpeg.bytes.len()).is_ok_and(|size| size <= limit);
-    Ok((upright && fits).then_some(PictureCopy { format: CopyFormat::Jpeg, bytes: jpeg.bytes }))
+    Ok(jpeg.upright.then_some(PictureCopy { format: CopyFormat::Jpeg, bytes: jpeg.bytes }))
 }
 
 #[cfg(libvips)]
