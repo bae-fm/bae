@@ -2,7 +2,7 @@
     MacSearchCard: MacSearchCard, MacSearchSection: MacSearchSection, MacLibraryRow: MacLibraryRow, MacQueuePanel: MacQueuePanel, MacQueueSection: MacQueueSection, MacQueuePlaceholderRow: MacQueuePlaceholderRow,
     MacQueueInsertLine: MacQueueInsertLine, MacSidePause: MacSidePause, MacCastPopover: MacCastPopover, MacCastRow: MacCastRow, MacMainWindow: MacMainWindow, MacPersonPage: MacPersonPage, MacSourceField: MacSourceField, MacEditForm: MacEditForm, MacEditSection: MacEditSection, MacKeptPictures: MacKeptPictures, MacOtherNames: MacOtherNames, MacLinkedRecords: MacLinkedRecords, MacCatalogMatches: MacCatalogMatches, MacPictureGallery: MacPictureGallery, MacNowPlayingBar: MacNowPlayingBar,
     MacSeekBar: MacSeekBar, MacPlayPause: MacPlayPause, MacIconButton: MacIconButton, MacLibraryHeading: MacLibraryHeading, MacAlbumGrid: MacAlbumGrid, MacAlbumTile: MacAlbumTile,
-    MacTrackRow: MacTrackRow, MacEyebrow: MacEyebrow, MacDetailHeader: MacDetailHeader, MacBackButton: MacBackButton, MacPlaylistPage: MacPlaylistPage, MacQueueRow: MacQueueRow,
+    MacTrackRow: MacTrackRow, MacEyebrow: MacEyebrow, MacDetailHeader: MacDetailHeader, MacBackButton: MacBackButton, MacPlaylistPage: MacPlaylistPage,
     MacAlbumPanel: MacAlbumPanel, MacTrackColumns: MacTrackColumns, MacBrowseSplit: MacBrowseSplit, MacArtistAlbumTile: MacArtistAlbumTile, MacSortCriteria: MacSortCriteria, MacCheckbox: MacCheckbox,
     MacArtistGroupHeading: MacArtistGroupHeading, MacWindow: MacWindow, MacWelcomeWindow: MacWelcomeWindow, MacCloseButton: MacCloseButton, MacMoreMenu: MacMoreMenu, MacRecordLinks: MacRecordLinks,
     MacProgressLine: MacProgressLine, MacStep: MacStep, MacStepActions: MacStepActions, MacAlert: MacAlert, MacSettingsWindow: MacSettingsWindow, MacSection: MacSection,
@@ -28,6 +28,6 @@
     MacReleaseDetails: MacReleaseDetails, MacTrackCredits: MacTrackCredits, MacSortPill: MacSortPill, MacPersonTag: MacPersonTag, MacPlaylistHeader: MacPlaylistHeader, MacArtistAlbumGrid: MacArtistAlbumGrid,
     MacArtistOtherNames: MacArtistOtherNames, MacCoverTile: MacCoverTile, MacCoverPreview: MacCoverPreview, MacThumbnailStrip: MacThumbnailStrip, MacStorageState: MacStorageState, MacPlaceholderLine: MacPlaceholderLine,
     MacSettingsSidebar: MacSettingsSidebar, MacPageHeading: MacPageHeading, MacToken: MacToken, MacErrorLine: MacErrorLine, MacTransferLine: MacTransferLine, MacReleaseFileTable: MacReleaseFileTable,
-    MacFactsGrid: MacFactsGrid, MacQueueRate: MacQueueRate, MacStorageToolbar: MacStorageToolbar, MacUsageKey: MacUsageKey, MacSidePaneHeader: MacSidePaneHeader, MacListRow: MacListRow,
+    MacFactsGrid: MacFactsGrid, MacQueueRate: MacQueueRate, MacStorageToolbar: MacStorageToolbar, MacUsageKey: MacUsageKey, MacSidePaneHeader: MacSidePaneHeader,
     MacStorageUsage: MacStorageUsage
   });

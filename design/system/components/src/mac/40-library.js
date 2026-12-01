@@ -139,19 +139,39 @@
       h(Glyph, { set: 'mac', name: 'speaker', size: 'small', className: cx('bae-accent', off('speaker')), label: 'Now playing' }));
   }
 
-  // One track of an album's list. `picked`: among the tracks picked together, on the soft accent, and marked selected, as the app marks the row's texts. `rating`: the row of an album's list, which keeps a slot for the track's stars after the row (0 leaves the slot empty, as the app does for a track nobody rated). `ratingSystem`: the library's system for tracks; `heart` fills the slot with a heart when the stars are three or more, `none` draws no slot.
+  // The row every Mac track list draws, configured by place: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings.
+  // Lead: `position` on the album page (MacTrackLead); `number`, a playlist's number, or `time`, when History's play started, hung right-aligned in a column left of the cover (20pt and 56pt), so the covers start at the list's edge; none elsewhere.
+  // `cover` (the album's title): the 40pt cover, in every list but the album page, whose header shows it. The title over the credit line, `artist` and `album` joined by a comma; the album page gives the artist on a compilation only, and no album.
+  // `who` (History) names the listener before `duration`. `current`: the playing track, its title in the accent, and on the album page the speaker in its lead. `hover` tints the row; with `remove` (the queue's Remove from queue) it shows that button at the row's end.
+  // `picked`: among the tracks picked together, on the soft accent, and marked selected, as the app marks the row's texts. `lifted` fades the row a move left in its place, and `dragging` raises the copy under the pointer.
+  // A row with a cover sits inside its list's inset; `bleed` lines its cover up with a page's edge instead (a work's recordings), its fill reaching 8pt past, as the album page's rows do.
+  // `rating`: the slot for the track's stars, beside the row on the album page and after the length in a list (0 leaves the slot empty, as the app does for a track nobody rated). `ratingSystem`: the library's system for tracks; `heart` fills the slot with a heart when the stars are three or more, `none` draws no slot.
   function MacTrackRow(props) {
-    var row = h('div', { className: cx('bae-m-track', props.picked ? 'bae-m-track-picked' : props.hover && 'bae-m-track-hover', props.artist && 'bae-m-track-two'), 'aria-selected': props.picked ? 'true' : null },
-      h(MacTrackLead, { position: props.position, hover: props.hover, current: props.current, playing: props.playing }),
+    var listed = props.cover != null;
+    var line = [props.artist, props.album].filter(Boolean).join(', ');
+    var hang = props.number != null ? 20 : props.time != null ? 56 : null;
+    var lead = props.position != null ? h(MacTrackLead, { position: props.position, hover: props.hover, current: props.current, playing: props.playing })
+      : hang != null ? h('span', { className: 'bae-m-track-hang', style: { width: hang } }, props.number != null ? props.number : props.time) : null;
+    // Every track list keeps a slot for the track's stars, empty when you gave it none, so every row's length lines up: in a list after the length, under the row's fill.
+    var n = Number(props.rating || 0), heart = props.ratingSystem === 'heart', shown = heart ? n >= 3 : n > 0;
+    var stars = props.ratingSystem === 'none' ? null : h('span', { className: cx('bae-m-track-stars', !shown && 'bae-m-track-stars-none'), 'aria-hidden': !shown || null }, heart ? h(Heart, { set: 'mac', on: true, size: 10 }) : h(Stars, { value: n, size: 10 }));
+    var row = h('div', {
+      className: cx('bae-m-track', listed && 'bae-m-track-listed', listed && props.bleed && 'bae-m-track-bleed', hang != null && 'bae-m-track-hanging', !listed && line && 'bae-m-track-two',
+        props.picked ? 'bae-m-track-picked' : props.hover && 'bae-m-track-hover', props.lifted && 'bae-m-track-lifted', props.dragging && 'bae-m-track-dragging'),
+      style: hang != null ? { marginLeft: 'calc(-1 * (' + hang + 'px + var(--space-group)))' } : null,
+      'aria-selected': props.picked ? 'true' : null },
+      lead,
+      listed ? h(Artwork, { title: props.cover, size: 40, radius: 'radius-artwork' }) : null,
       h('div', { className: 'bae-m-track-text' },
         h('div', { className: cx('bae-m-track-title', props.current && 'bae-accent') }, props.title),
-        props.artist ? h('div', { className: 'bae-m-track-artist' }, props.artist) : null),
-      h('span', { className: 'bae-m-track-time' }, props.duration));
-    // Every album list keeps a slot for the track's stars after the row, empty when you gave it none, so every row's duration lines up.
-    if (props.ratingSystem === 'none') return row;
-    var n = Number(props.rating || 0), heart = props.ratingSystem === 'heart', shown = heart ? n >= 3 : n > 0;
-    return h('div', { className: 'bae-m-track-rated' }, h('div', { className: 'bae-m-track-rated-row' }, row),
-      h('span', { className: cx('bae-m-track-stars', !shown && 'bae-m-track-stars-none'), 'aria-hidden': !shown || null }, heart ? h(Heart, { set: 'mac', on: true, size: 10 }) : h(Stars, { value: n, size: 10 })));
+        line ? h('div', { className: 'bae-m-track-artist' }, line) : null),
+      props.who ? h(MacPersonTag, { name: props.who }) : null,
+      h('span', { className: 'bae-m-track-time' }, props.duration),
+      listed ? stars : null,
+      props.remove && props.hover ? h(MacIconButton, { icon: 'close', size: 'small', small: true, label: props.remove }) : null);
+    // The album page keeps the slot beside the row, outside its fill, as the app's album list draws it.
+    if (listed || !stars) return row;
+    return h('div', { className: 'bae-m-track-rated' }, h('div', { className: 'bae-m-track-rated-row' }, row), stars);
   }
 
   // The eyebrow has no space of its own: each place that shows one spaces it, as the app's places do.
@@ -179,18 +199,12 @@
           h(MacMoreMenu, { boxed: true, label: 'Playlist options', items: ['Shuffle'].concat(list(props.options)).join(','), open: props.optionsOpen, highlighted: props.highlighted }))));
   }
 
-  // A playlist's page inside the side pane's Playlists tab, whose head shows the back button to the list (`MacQueuePanel`'s `back`): its header (`MacPlaylistHeader`, which takes the same props), then its tracks as children, `MacListRow`s.
+  // A playlist's page inside the side pane's Playlists tab, whose head shows the back button to the list (`MacQueuePanel`'s `back`): its header (`MacPlaylistHeader`, which takes the same props), then its tracks as children, `MacTrackRow`s.
   function MacPlaylistPage(props) {
     return h('section', { className: 'bae-m-plpage' },
       h(MacPlaylistHeader, { name: props.name, owner: props.owner, covers: props.covers, count: props.count, length: props.length, sharing: props.sharing, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted }),
       h('div', { className: 'bae-m-plpage-tracks' }, props.children));
   }
-
-  // A queued track: the playlist page's row, the cover beside the title over the artists, the length at the end; under the pointer (`hover`) the row tints and Remove from queue joins the end.
-  function MacQueueRow(props) {
-    return h(MacListRow, { cover: 40, title: props.title, sub: props.artist, album: props.album, duration: props.duration, hover: props.hover, remove: 'Remove from queue' });
-  }
-
 
   // The close control of a docked pane and of an open album: an × in a round, quiet fill.
   function MacCloseButton(props) {

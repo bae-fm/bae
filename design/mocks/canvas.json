@@ -6777,6 +6777,54 @@
    "w": 412,
    "x": 3936,
    "y": 4272
+  },
+  "mac.playback.queue.track-menu.dc.html": {
+   "h": 760,
+   "page": "loading",
+   "title": "MacOS: the queue, a track\u2019s menu",
+   "w": 1200,
+   "x": 16640,
+   "y": 7064
+  },
+  "mac.playback.side-history.track-menu.dc.html": {
+   "h": 760,
+   "page": "loading",
+   "title": "MacOS: History, a track\u2019s menu",
+   "w": 1200,
+   "x": 17890,
+   "y": 7064
+  },
+  "mac.search.track-menu.dc.html": {
+   "h": 760,
+   "page": "search",
+   "title": "MacOS: search, a track\u2019s menu",
+   "w": 1200,
+   "x": 3840,
+   "y": 3032
+  },
+  "mac.library.work.track-menu.dc.html": {
+   "h": 900,
+   "page": "home",
+   "title": "MacOS: a work\u2019s recordings, a track\u2019s menu",
+   "w": 1200,
+   "x": 6400,
+   "y": 17976
+  },
+  "mac.playback.bar.track-menu.dc.html": {
+   "h": 760,
+   "page": "home",
+   "title": "MacOS: the now-playing bar, the track\u2019s menu",
+   "w": 1200,
+   "x": 8960,
+   "y": 3032
+  },
+  "mac.playback.queue.now-playing-menu.dc.html": {
+   "h": 760,
+   "page": "loading",
+   "title": "MacOS: the queue\u2019s now-playing card, the track\u2019s menu",
+   "w": 1200,
+   "x": 19200,
+   "y": 7064
   }
  },
  "createdOnFiles": {
@@ -9104,6 +9152,7 @@
   "android.library.albums.not-on-this-device.dc.html",
   "android.album.page.dc.html",
   "mac.library.albums.dc.html",
+  "mac.playback.bar.track-menu.dc.html",
   "mac.library.albums.album-open.dc.html",
   "mac.library.albums.album-not-on-this-device.dc.html",
   "mac.library.artists.dc.html",
@@ -9138,6 +9187,7 @@
   "android.search.results.none.dc.html",
   "android.search.results.failed.dc.html",
   "mac.search.results.dc.html",
+  "mac.search.track-menu.dc.html",
   "mac.search.results.none.dc.html",
   "android.playback.bar.waiting-on-cloud.dc.html",
   "android.playback.casting.dc.html",
@@ -9152,6 +9202,8 @@
   "android.playback.cast-picker.dc.html",
   "android.playback.bar.side-ended.dc.html",
   "mac.playback.queue.dc.html",
+  "mac.playback.queue.now-playing-menu.dc.html",
+  "mac.playback.queue.track-menu.dc.html",
   "mac.playback.queue.nothing-up-next.dc.html",
   "mac.playback.queue.dropping.dc.html",
   "mac.playback.cast-picker.dc.html",
@@ -9163,6 +9215,7 @@
   "android.library.composers.empty.dc.html",
   "mac.library.composers.dc.html",
   "mac.library.work.dc.html",
+  "mac.library.work.track-menu.dc.html",
   "mac.library.composers.none.dc.html",
   "mac.storage.window.dc.html",
   "mac.storage.window.uploading-inspector.dc.html",
@@ -9734,7 +9787,8 @@
   "android.library.person.link.dc.html",
   "android.library.person.merge.dc.html",
   "android.library.person.merge-confirm.dc.html",
-  "android.library.person.merged.dc.html"
+  "android.library.person.merged.dc.html",
+  "mac.playback.side-history.track-menu.dc.html"
  ],
  "pages": [
   {

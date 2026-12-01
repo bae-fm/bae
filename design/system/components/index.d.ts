@@ -241,18 +241,16 @@ export interface MacAlbumGridProps { children?: React.ReactNode }
 export declare function MacAlbumGrid(props: MacAlbumGridProps): React.ReactElement;
 export interface MacAlbumTileProps { /** Only another device holds the album's files: its cover and words show dimmed, and the tile still opens it. */ unplayable?: boolean; title: string; /** The credit line; with none, the tile draws no credit line. */ artist?: string; year?: string; noCover?: boolean; hover?: boolean; open?: boolean; selected?: boolean }
 export declare function MacAlbumTile(props: MacAlbumTileProps): React.ReactElement;
-export interface MacTrackRowProps { position?: string; title: string; artist?: string; duration?: string; current?: boolean; playing?: boolean; hover?: boolean; /** Among the tracks picked together. */ picked?: boolean; /** The stars you gave the track, 1 to 5; the row keeps their slot after it, empty without them. */ rating?: number | string; /** The library's system for tracks: `heart` puts a heart in the slot at three stars or more, `none` draws no slot. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
+export interface MacTrackRowProps { /** The album page's lead: the track's number, Play under the pointer, the speaker on the current track. */ position?: string; /** A playlist's number, hung left of the cover. */ number?: string; /** When History's play started, hung left of the cover. */ time?: string; /** The album's title: its 40pt cover, in every list but the album page. */ cover?: string; title: string; artist?: string; /** Joined to the artist with a comma on the credit line. */ album?: string; /** History's listener. */ who?: string; duration?: string; current?: boolean; playing?: boolean; hover?: boolean; /** The label of the button that takes the row out of its list (Remove from queue), shown while `hover`. */ remove?: string; /** Among the tracks picked together. */ picked?: boolean; /** A row with a cover on a page: the cover lines up with the page's edge, the fill reaching past it. */ bleed?: boolean; /** The row a move left in its place, faded. */ lifted?: boolean; /** The copy under the pointer while a move drags it. */ dragging?: boolean; /** The stars you gave the track, 1 to 5; the row keeps their slot after it, empty without them. */ rating?: number | string; /** The library's system for tracks: `heart` puts a heart in the slot at three stars or more, `none` draws no slot. */ ratingSystem?: 'stars' | 'heart' | 'none'; }
 export declare function MacTrackRow(props: MacTrackRowProps): React.ReactElement;
 export declare function MacEyebrow(props: { children?: React.ReactNode }): React.ReactElement;
 export interface MacDetailHeaderProps { name: string; count?: string; noImage?: boolean }
 export declare function MacDetailHeader(props: MacDetailHeaderProps): React.ReactElement;
-/** A playlist's page inside the side pane's Playlists tab (the pane's back button returns to the list), its header laid out as the album page's: the picture beside the name (two lines at most), the owner, the facts line (count, length), then Play and the ⋯ under the text; the ⋯ menu offers Shuffle, then the owner's options. sharing: on the person's own playlist, who sees it, as a lock or people glyph; none on a playlist someone else shared. Its tracks (MacListRow) are its children. */
+/** A playlist's page inside the side pane's Playlists tab (the pane's back button returns to the list), its header laid out as the album page's: the picture beside the name (two lines at most), the owner, the facts line (count, length), then Play and the ⋯ under the text; the ⋯ menu offers Shuffle, then the owner's options. sharing: on the person's own playlist, who sees it, as a lock or people glyph; none on a playlist someone else shared. Its tracks (MacTrackRow) are its children. */
 export interface MacPlaylistPageProps { name: string; covers?: string; owner: string; count: string; length: string; sharing?: 'Only me' | 'Everyone'; options?: string; optionsOpen?: boolean; highlighted?: string; children?: React.ReactNode }
 export declare function MacPlaylistPage(props: MacPlaylistPageProps): React.ReactElement;
 /** The round back button before a page's heading, named Back to and where it goes (to). */
 export declare function MacBackButton(props: { to: string }): React.ReactElement;
-export interface MacQueueRowProps { title: string; artist?: string; album?: string; duration?: string; hover?: boolean }
-export declare function MacQueueRow(props: MacQueueRowProps): React.ReactElement;
 export interface AndroidLibraryScreenProps extends NowPlayingProps { view?: 'Albums' | 'Artists' | 'Composers'; collapsed?: boolean; searching?: boolean; search?: string; sync?: 'moving' | 'attention' | 'paused'; width?: number; height?: number; children?: React.ReactNode }
 export declare function AndroidLibraryScreen(props: AndroidLibraryScreenProps): React.ReactElement;
 export interface AndroidDetailScreenProps extends NowPlayingProps { back?: string; menu?: boolean; menuLabel?: string; width?: number; height?: number; children?: React.ReactNode }
@@ -307,7 +305,7 @@ export declare function MacSearchCard(props: MacSearchCardProps): React.ReactEle
 export declare function MacSearchSection(props: { title: string }): React.ReactElement;
 /** part (Android) indents a work under its group's heading work; inset (Android) is the composer and work pages' rows today, whose text carries a second 16dp padding inside the row's own. */
 /** One row of a library list on the Mac: Search's results, the artist and composer lists, the composer and work pages' rows. */
-export interface MacLibraryRowProps { title?: string; subtitle?: string; trailing?: string; art?: string; missing?: boolean; hover?: boolean; selected?: boolean; loading?: boolean; credit?: boolean; bleed?: boolean; part?: boolean; top?: number }
+export interface MacLibraryRowProps { title?: string; subtitle?: string; art?: string; missing?: boolean; hover?: boolean; selected?: boolean; loading?: boolean; credit?: boolean; bleed?: boolean; part?: boolean; top?: number }
 export declare function MacLibraryRow(props: MacLibraryRowProps): React.ReactElement;
 export declare function AndroidSearchSection(props: { title: string }): React.ReactElement;
 /** One row of a library list: Search's results, the artist and composer lists, the composer and work pages' rows. */
@@ -402,7 +400,6 @@ export declare function Stars(props: { value?: number; size?: number; who?: stri
 /** A rating under the Heart system, read-only: filled when `on` (three stars or more). */
 export declare function Heart(props: { /** macOS draws the SF Symbol, Android the Material one. */ set?: 'mac'; on?: boolean; size?: number }): React.ReactElement;
 export declare function Avatar(props: { name: string; image?: string; size?: number; android?: boolean }): React.ReactElement;
-export declare function MacListRow(props: { /** the cover's size, 32pt unless given */ cover?: number; lead?: string; title: string; sub?: string; album?: string; who?: string; duration?: string; wide?: boolean; hanging?: boolean; leadWidth?: number; hover?: boolean; remove?: string; lifted?: boolean; dragging?: boolean }): React.ReactElement;
 export declare function AndroidListRow(props: { title: string; sub?: string; album?: string; trailing?: string }): React.ReactElement;
 
 // ---- Logo and app icons ----

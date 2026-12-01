@@ -4,20 +4,13 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    /// `MacLibraryRow`'s states: a search album and track, an artist at rest,
+    /// `MacLibraryRow`'s states: a search album, an artist at rest,
     /// hovered, selected and loading, on a page, and a credit.
     static let macLibraryRowScenes: [ShotScene] = [
         libraryRow(
             "mac.component.library-row.search-album",
             title: "Low Tide Hours",
             subtitle: "Mara Quill (1992)"
-        ),
-        libraryRow(
-            "mac.component.library-row.search-track",
-            title: "Harbor Lights",
-            subtitle: "Mara Quill - Low Tide Hours",
-            trailing: "4:32",
-            art: "Low Tide Hours"
         ),
         libraryRow(
             "mac.component.library-row.hover",
@@ -84,7 +77,6 @@ extension ShotScene {
         _ id: String,
         title: String? = nil,
         subtitle: String? = nil,
-        trailing: String? = nil,
         art: String? = nil,
         hover: Bool = false,
         selected: Bool = false,
@@ -103,7 +95,6 @@ extension ShotScene {
                         picture: picture,
                         title: title,
                         subtitle: subtitle,
-                        trailing: trailing,
                         credit: true
                     )
                 }
@@ -112,7 +103,6 @@ extension ShotScene {
                         picture: picture,
                         title: title,
                         subtitle: subtitle,
-                        trailing: trailing,
                         selected: selected,
                         loading: loading,
                         bleed: bleed,

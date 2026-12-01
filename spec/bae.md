@@ -256,6 +256,14 @@ order in one write: when the library lacks any of the tracks, Add to playlist
 adds none of them. New playlist starts a playlist holding the tracks the library
 holds.
 
+The other Mac track lists (a playlist, the queue, History, search and a work's
+recordings) pick tracks the same way, and their menus act on the picks the same
+way. There a shift-click picks the rows from the last pick to the one clicked,
+and each action takes the picked tracks in the list's order. In search a plain
+click reveals the track in its album, so only cmd-click and shift-click pick.
+The person drags the picked tracks, or the track under the pointer, out of any
+Mac track list to the queue or a playlist.
+
 On macOS the person picks several albums in the album grid the same way:
 cmd-click picks or unpicks an album, shift-click picks the albums of the cards
 from the last pick's card to the one clicked, and a plain click clears the
@@ -3987,7 +3995,8 @@ that also holds Queue and Playlists; on Android and iOS it is a screen of its
 own, with Back. Every app shows the selected filter,
 *Everyone* or the person's name. The menu lists *Everyone* first, then this
 device's person and the other people by name. Each play shows its time,
-cover, track title, artist and listener. With no plays to show, History
+cover, track title, artist and listener, and on Android and macOS its album and
+length. With no plays to show, History
 says *No plays yet*, or *No plays from* and the person's name if the filter
 names one person. The filter remains available when there are no plays.
 
@@ -4040,7 +4049,7 @@ releases its entries are on. A playlist on fewer than four releases uses
 its first entry's cover. A playlist with no entries has no cover. A
 playlist's page shows its owner, count, length and who sees it (on a Mac,
 only on the person's own playlist), then its tracks in order, each with
-its credit line (§2.3) and release cover, and on Android its album too.
+its credit line (§2.3) and release cover, and on Android and macOS its album too.
 On Android one track row draws every track list: an album's tracks, a
 playlist's, the queue's, History's, search's and a work's recordings. Each row
 but the album page's shows the release cover, the title, the credit line and
@@ -4053,6 +4062,25 @@ leads with the time it played and ends with who played it. The menu offers
 playing track), each under a line. The queue's row ends in the length, the ⋮
 and the drag handle. The full player's More offers the same menu without *Play*
 and *Remove*, and is absent while the playing track is removed from the library.
+On macOS one track row draws every track list too: an album's tracks, a
+playlist's, the queue's, History's, search's and a work's recordings. Each row
+but the album page's shows the release cover, the title, the credit line and the
+album joined by a comma, the length and the person's rating of the track under
+the library's system. The album page shows the track number in place of the
+cover and the album. A playlist's row shows its number, and History's row the
+time the play started, left of the cover. History's row also shows who played
+the track, before the length. Every list but History shows the playing track's
+title in the accent. The row's context menu offers *Play*, *Play next* and *Add
+to queue*; then *Rate* (or *Add heart* or *Remove heart*), *Add to playlist*,
+*Credits* and *Save as…*; then *Go to album* on every list but the album page. A
+playlist the person owns adds *Remove from playlist* and the queue adds *Remove
+from queue*, each under a line. The now-playing bar and the queue's now-playing
+card offer the same menu as a context menu without *Play* and *Remove*, and
+offer none while the playing track is removed from the library. A double-click
+plays within its list: the release from the track on the album page, the
+playlist from the entry, a skip to the entry in the queue. In History and a
+work's recordings a double-click opens the track's album at the track, as a
+click on a search result does.
 On macOS each track also shows its playlist number, starting at 1. The
 numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist
@@ -5669,8 +5697,8 @@ card, the full player on Android and iOS and the system's media controls show it
 title, artists and cover, so the app shows a track at every moment of a track
 change.
 The album's track list identifies the track loading, and Go to Now Playing
-opens its album. On a Mac each queued track shows its cover, title, artists
-and length, with no number. Remove from queue appears while the pointer is
+opens its album. On a Mac each queued track shows its cover, title, artists,
+album and length, with no number. Remove from queue appears while the pointer is
 over its row.
 
 What's playing from is a release, several releases in the order chosen, a
@@ -6667,8 +6695,8 @@ or the group no longer holds the album. A write that moves the entry, such as
 a new title under a title sort, keeps the detail with it. Revealing an album
 opens it and scrolls to the associated entry. A write that moves the entry while
 the reveal waits sends the reveal to its new place. Revealing a track from
-search or Go to Now Playing also scrolls that track into view within the album
-and calls attention to it.
+search, Go to album or Go to Now Playing also scrolls that track into view
+within the album and calls attention to it.
 
 The artist picker's search puts the artists whose id or name the text matches
 exactly first, then those whose name starts with it, then the rest, by name
