@@ -47,15 +47,13 @@ CREATE INDEX IF NOT EXISTS import_credit_resolution_by_various_artists
 -- The library artist an answer names, with the fields the rule gave it: an artist that one catalog id names on several artists
 -- holds the ids and sort name it takes from the others.
 CREATE TABLE IF NOT EXISTS import_credit_resolution_artist (
-    resolution            INTEGER NOT NULL
+    resolution            INTEGER NOT NULL PRIMARY KEY
         REFERENCES import_credit_resolution (id) ON DELETE CASCADE,
-    position              INTEGER NOT NULL CHECK (position >= 0),
     artist_id             TEXT NOT NULL,
     name                  TEXT NOT NULL,
     sort_name             TEXT,
     musicbrainz_artist_id TEXT,
-    discogs_artist_id     TEXT,
-    PRIMARY KEY (resolution, position)
+    discogs_artist_id     TEXT
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS import_credit_resolution_artist_by_artist

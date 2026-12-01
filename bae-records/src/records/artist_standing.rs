@@ -11,7 +11,7 @@ coven::fragment!(
     ArtistFieldStanding with raw(part INTEGER, track_id TEXT, position INTEGER, assignment_kind TEXT,
         artist_id TEXT, name TEXT, sort_name TEXT, musicbrainz_artist_id TEXT,
         discogs_artist_id TEXT, credit_key TEXT, credited_as TEXT, join_phrase TEXT),
-        credit_answer(name_key TEXT, mb TEXT, dg TEXT, artists TEXT)
+        credit_answer(name_key TEXT, mb TEXT, dg TEXT, artist TEXT)
     { part: i64, track_id: Option<String>, field: String },
     r#"
     WITH suggestion AS MATERIALIZED (
@@ -50,9 +50,8 @@ coven::fragment!(
                     END, 'credit_key', picked_credit.name_key, 'credit_name',
                     picked_credit.name, 'credited_as', assignment.credited_as, 'join_phrase',
                     assignment.join_phrase) AS credit, CASE WHEN assignment.assignment_kind =
-                    'picked' THEN 'library' WHEN answer.name_key IS NULL THEN NULL ELSE CASE
-                    json_array_length(answer.artists) WHEN 0 THEN 'new' ELSE 'library' END
-                    END AS kind
+                    'picked' THEN 'library' WHEN answer.name_key IS NULL THEN NULL
+                    WHEN answer.artist IS NULL THEN 'new' ELSE 'library' END AS kind
                 FROM raw AS assignment
                 LEFT JOIN artists AS picked ON picked.id = assignment.artist_id
                 LEFT JOIN artist_credits AS picked_credit ON picked_credit.artist_id =

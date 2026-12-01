@@ -50,12 +50,12 @@ coven::read!(
        AND r.musicbrainz_artist_id IS fresh.musicbrainz_artist_id
        AND r.discogs_artist_id IS fresh.discogs_artist_id
     WHERE r.id IS NULL
-       OR (SELECT json_group_array(json_object(
+       OR (SELECT json_object(
                       'artist_id', a.artist_id, 'name', a.name, 'sort_name', a.sort_name,
                       'musicbrainz_artist_id', a.musicbrainz_artist_id,
-                      'discogs_artist_id', a.discogs_artist_id) ORDER BY a.position)
+                      'discogs_artist_id', a.discogs_artist_id)
            FROM import_credit_resolution_artist AS a
-           WHERE a.resolution = r.id) IS NOT fresh.artists
+           WHERE a.resolution = r.id) IS NOT fresh.artist
 "#
 );
 
@@ -88,21 +88,20 @@ coven::read!(
 );
 
 coven::write!(
-    DeleteCreditAnswerArtists(resolution: i64),
+    DeleteCreditAnswerArtist(resolution: i64),
     r#"DELETE FROM import_credit_resolution_artist WHERE resolution = :resolution"#
 );
 
-// The artists of the JSON array `:artists`, as the answer `:resolution`'s.
+// The artist of the JSON object `:artist`, as the answer `:resolution`'s.
 coven::write!(
-    InsertCreditAnswerArtists(resolution: i64, artists: &'p str),
+    InsertCreditAnswerArtist(resolution: i64, artist: &'p str),
     r#"
     INSERT INTO import_credit_resolution_artist (
-        resolution, position, artist_id, name, sort_name, musicbrainz_artist_id,
-        discogs_artist_id)
-    SELECT :resolution, j.key, j.value ->> 'artist_id', j.value ->> 'name',
+        resolution, artist_id, name, sort_name, musicbrainz_artist_id, discogs_artist_id)
+    SELECT :resolution, j.value ->> 'artist_id', j.value ->> 'name',
         j.value ->> 'sort_name', j.value ->> 'musicbrainz_artist_id',
         j.value ->> 'discogs_artist_id'
-    FROM json_each(:artists) AS j
+    FROM json_each(json_array(json(:artist))) AS j
 "#
 );
 
@@ -135,7 +134,7 @@ pub(crate) fn answer_due_credits(sql: &bae_store::CommitContext<'_>) -> Result<(
     let request = ChangedCreditAnswerParams { credits: serde_json::Value::Array(held).to_string() };
     let changed: Vec<_> =
         statement_rows(sql, &request)?.into_iter().map(|row| row.fresh.into_columns()).collect();
-    for (name_key, musicbrainz, discogs, artists) in &changed {
+    for (name_key, musicbrainz, discogs, artist) in &changed {
         let stored = CreditAnswerIdParams {
             name_key: name_key.clone(),
             musicbrainz: musicbrainz.clone(),
@@ -144,7 +143,7 @@ pub(crate) fn answer_due_credits(sql: &bae_store::CommitContext<'_>) -> Result<(
         // The table's unique index keeps one answer per credit.
         let resolution = match statement_rows(sql, &stored)?.into_iter().next() {
             Some(stored) => {
-                sql.run(&DeleteCreditAnswerArtistsParams { resolution: stored.id })?;
+                sql.run(&DeleteCreditAnswerArtistParams { resolution: stored.id })?;
                 stored.id
             }
             None => {
@@ -161,7 +160,9 @@ pub(crate) fn answer_due_credits(sql: &bae_store::CommitContext<'_>) -> Result<(
                 .id
             }
         };
-        sql.run(&InsertCreditAnswerArtistsParams { resolution, artists })?;
+        if let Some(artist) = artist {
+            sql.run(&InsertCreditAnswerArtistParams { resolution, artist })?;
+        }
     }
     sql.run(&DeleteDueCreditsParams {})?;
     Ok(())
@@ -180,13 +181,13 @@ coven::read!(
 "#
 );
 
-// Every stored answer, with its artists as a JSON array in order.
+// Every stored answer, with its artist as JSON.
 #[cfg(test)]
 coven::read!(
-    writer EveryCreditAnswer { artists: String },
+    writer EveryCreditAnswer { artist: Option<String> },
     r#"
     SELECT answer.name_key, answer.musicbrainz_artist_id, answer.discogs_artist_id,
-           answer.artists
+           answer.artist
     FROM @crate::tables::credit_resolutions::row_fragments::StoredCreditAnswers AS answer
 "#
 );

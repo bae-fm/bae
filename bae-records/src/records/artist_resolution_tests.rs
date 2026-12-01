@@ -503,7 +503,7 @@ async fn read_credit(
     db: &bae_store::Store,
     name: &str,
     discogs_artist_id: Option<&str>,
-) -> Vec<crate::ExistingArtist> {
+) -> Option<crate::ExistingArtist> {
     let credit = bae_catalogs::credits::ArtistCredit {
         credited_as: None,
         name: name.to_string(),
@@ -514,19 +514,19 @@ async fn read_credit(
     db.read(move |sql| credit_artists_checked_on(&sql, &credit)).await.unwrap()
 }
 
-fn artist_ids(artists: &[crate::ExistingArtist]) -> Vec<&str> {
-    artists.iter().map(|artist| artist.artist_id.as_str()).collect()
+fn artist_id(artist: &Option<crate::ExistingArtist>) -> Option<&str> {
+    artist.as_ref().map(|artist| artist.artist_id.as_str())
 }
 
 #[tokio::test]
 async fn a_read_credit_is_new_until_the_library_holds_an_artist_with_its_id() {
     let (db, _tmp) = library().await;
-    assert_eq!(read_credit(&db, "Artist Name", Some("discogs-1")).await, []);
+    assert_eq!(read_credit(&db, "Artist Name", Some("discogs-1")).await, None);
 
     add_artist(&db, "library-artist", "Ärtist Name", Some("discogs-1"), None).await;
 
     let named = read_credit(&db, "another name", Some("discogs-1")).await;
-    assert_eq!(artist_ids(&named), ["library-artist"], "the id names the library artist");
+    assert_eq!(artist_id(&named), Some("library-artist"), "the id names the library artist");
 }
 
 #[tokio::test]
@@ -535,7 +535,7 @@ async fn a_read_credit_with_no_id_is_new_beside_library_artists_of_its_name() {
     add_artist(&db, "first", "Artist Name", None, None).await;
     add_artist(&db, "second", "Artist Name", None, Some("mb-2")).await;
 
-    assert_eq!(read_credit(&db, "Artist Name", None).await, []);
+    assert_eq!(read_credit(&db, "Artist Name", None).await, None);
 }
 
 #[tokio::test]
@@ -543,7 +543,7 @@ async fn a_read_credit_with_another_catalog_id_than_the_named_artist_is_new() {
     let (db, _tmp) = library().await;
     add_artist(&db, "library-artist", "Artist Name", Some("discogs-x"), None).await;
 
-    assert_eq!(read_credit(&db, "Artist Name", Some("discogs-y")).await, []);
+    assert_eq!(read_credit(&db, "Artist Name", Some("discogs-y")).await, None);
 }
 
 /// A read of a credit whose two ids name two artists names the MusicBrainz
@@ -563,7 +563,7 @@ async fn a_read_credit_whose_ids_name_two_artists_is_the_musicbrainz_one() {
     };
     let named = db.read(move |sql| credit_artists_checked_on(&sql, &credit)).await.unwrap();
 
-    assert_eq!(artist_ids(&named), ["by-musicbrainz"], "the MusicBrainz id names the artist");
+    assert_eq!(artist_id(&named), Some("by-musicbrainz"), "the MusicBrainz id names the artist");
 }
 
 /// A credit naming Various Artists by one catalog's id, which no artist
@@ -575,8 +575,12 @@ async fn a_read_credit_naming_various_artists_by_one_id_names_the_other_holder()
     add_artist(&db, "various", "Various Artists", None, Some(va.musicbrainz)).await;
 
     let named = read_credit(&db, "Various", Some(va.discogs)).await;
-    assert_eq!(artist_ids(&named), ["various"]);
-    assert_eq!(named[0].discogs_artist_id, None, "the read fills in nothing");
+    assert_eq!(artist_id(&named), Some("various"));
+    assert_eq!(
+        named.as_ref().expect("the id names an artist").discogs_artist_id,
+        None,
+        "the read fills in nothing"
+    );
 }
 
 /// A credit whose Discogs id names an artist holding another MusicBrainz id
@@ -595,7 +599,7 @@ async fn a_read_credit_whose_ids_disagree_goes_by_its_musicbrainz_id_alone() {
     };
     let named = db.read(move |sql| credit_artists_checked_on(&sql, &credit)).await.unwrap();
 
-    assert_eq!(artist_ids(&named), [] as [&str; 0], "no artist holds its MusicBrainz id");
+    assert_eq!(artist_id(&named), None, "no artist holds its MusicBrainz id");
 }
 
 /// An artist holding a credit's id takes the ids and sort name it lacks
@@ -612,9 +616,15 @@ async fn a_read_credit_whose_id_several_artists_hold_names_them_as_one() {
     records.insert_artist(&second).await.unwrap();
 
     let named = read_credit(&db, "Artist Name", Some("discogs-1")).await;
-    assert_eq!(artist_ids(&named), ["first"]);
-    assert_eq!(named[0].musicbrainz_artist_id.as_deref(), Some("mb-2"));
-    assert_eq!(named[0].sort_name.as_deref(), Some("Two, Artist"));
+    assert_eq!(artist_id(&named), Some("first"));
+    assert_eq!(
+        named.as_ref().expect("the id names an artist").musicbrainz_artist_id.as_deref(),
+        Some("mb-2")
+    );
+    assert_eq!(
+        named.as_ref().expect("the id names an artist").sort_name.as_deref(),
+        Some("Two, Artist")
+    );
 }
 
 /// A read of a credit whose id two library artists hold names the one the
@@ -626,7 +636,7 @@ async fn a_read_credit_whose_id_two_artists_hold_is_the_smaller_one() {
     add_artist(&db, "second", "Artist Two", Some("discogs-1"), None).await;
 
     let named = read_credit(&db, "Artist Name", Some("discogs-1")).await;
-    assert_eq!(artist_ids(&named), ["first"], "one id names one artist");
+    assert_eq!(artist_id(&named), Some("first"), "one id names one artist");
 }
 
 fn make_artist(name: &str, discogs_id: Option<&str>, mb_id: Option<&str>) -> DbArtist {
@@ -941,7 +951,7 @@ async fn check_two_devices_give_one_artist_id(devices: &bae_store::test_devices:
     for device in [devices.a(), devices.b()] {
         let read = read.clone();
         let named = device.read(move |sql| credit_artists_checked_on(&sql, &read)).await.unwrap();
-        assert_eq!(artist_ids(&named), ["artist-a"], "the id names one artist");
+        assert_eq!(artist_id(&named), Some("artist-a"), "the id names one artist");
     }
 }
 

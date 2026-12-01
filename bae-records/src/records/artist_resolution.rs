@@ -364,24 +364,30 @@ coven::read!(
 "#
 );
 
-/// The library artists [`super::credit_rule::CreditAnswers`] names for `credit`
-/// (none or one), after checking that a write committing the credit alone
+/// The library artist [`super::credit_rule::CreditAnswers`] names for `credit`,
+/// if any, after checking that a write committing the credit alone
 /// decides as they say: it links the one artist they name, and makes a new
 /// artist when they name none. Tests read the rule's answers through it.
 #[cfg(any(test, feature = "test-utils"))]
 pub fn credit_artists_checked_on(
     sql: &impl bae_store::WriterRead,
     credit: &bae_catalogs::credits::ArtistCredit,
-) -> Result<Vec<crate::ExistingArtist>, DbError> {
+) -> Result<Option<crate::ExistingArtist>, DbError> {
     let request = CreditUnderTestParams {
         name: credit.name.clone(),
         musicbrainz: credit.musicbrainz_artist_id.clone(),
         discogs: credit.discogs_artist_id.clone(),
     };
     // The rule answers the one credit it is given.
-    let json = bae_store::statement_row(sql, &request)?.answer.artists;
-    let named: Vec<crate::ExistingArtist> = serde_json::from_str(&json)
-        .map_err(|error| DbError::unreadable_json("the rule's answer for a credit", json, error))?;
+    let named: Option<crate::ExistingArtist> = bae_store::statement_row(sql, &request)?
+        .answer
+        .artist
+        .map(|json| {
+            serde_json::from_str(&json).map_err(|error| {
+                DbError::unreadable_json("the rule's answer for a credit", json, error)
+            })
+        })
+        .transpose()?;
     let written = DbArtist {
         id: "credit-under-test".to_string(),
         name: credit.name.clone(),
@@ -392,13 +398,13 @@ pub fn credit_artists_checked_on(
     };
     let resolved = resolve_artists_on(sql, &[written], &HashSet::new(), GonePicked::Refuse)
         .expect("a credit alone resolves against the library");
-    match named.as_slice() {
-        [one] => assert_eq!(
+    match &named {
+        Some(one) => assert_eq!(
             (resolved.ids.as_slice(), resolved.inserts.len()),
             ([one.artist_id.clone()].as_slice(), 0),
             "the write links the one artist the rule's SQL names for {credit:?}"
         ),
-        _ => assert_eq!(
+        None => assert_eq!(
             resolved.inserts.iter().map(|new| &new.id).collect::<Vec<_>>(),
             resolved.ids.iter().collect::<Vec<_>>(),
             "the write makes a new artist where the rule's SQL names none for {credit:?}"

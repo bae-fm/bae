@@ -52,7 +52,7 @@ coven::fragment!(
             raw: (SELECT * FROM form_raw),
             credit_answer: (
                 SELECT answer.name_key, answer.musicbrainz_artist_id, answer.discogs_artist_id,
-                       answer.artists
+                       answer.artist
                 FROM @bae_records::records::credit_rule::CreditAnswers(credits: (
                     SELECT DISTINCT bae_artist_name_key(named.name) AS name_key,
                            named.musicbrainz_artist_id, named.discogs_artist_id

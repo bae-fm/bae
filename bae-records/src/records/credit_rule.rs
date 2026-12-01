@@ -12,7 +12,7 @@ coven::fragment!(
             name_key: Option<String>,
             musicbrainz_artist_id: Option<String>,
             discogs_artist_id: Option<String>,
-            artists: String
+            artist: Option<String>
         },
     r#"
     WITH rule_credit AS MATERIALIZED (
@@ -114,21 +114,21 @@ coven::fragment!(
             ON step.kind = 'disagrees' AND alone.mb IS step.step_mb AND alone.dg IS NULL
     )
     SELECT c.name_key, c.musicbrainz_artist_id, c.discogs_artist_id,
-           CASE WHEN r.id IS NULL THEN '[]' ELSE json_array(json_object(
+           CASE WHEN r.id IS NOT NULL THEN json_object(
                'artist_id', r.id, 'name', r.name, 'sort_name', r.sort_name,
-               'musicbrainz_artist_id', r.artist_mb, 'discogs_artist_id', r.artist_dg))
-           END AS artists
+               'musicbrainz_artist_id', r.artist_mb, 'discogs_artist_id', r.artist_dg)
+           END AS artist
     FROM (SELECT DISTINCT name_key, musicbrainz_artist_id, discogs_artist_id FROM credits) AS c
     LEFT JOIN rule_settled AS r
         ON r.name_key = c.name_key AND r.mb IS c.musicbrainz_artist_id AND r.dg IS c.discogs_artist_id
 "#);
 
 impl CreditAnswers {
-    /// The credit's folded name and catalog ids, and the JSON array of the
-    /// artist the rule names for it: empty for a credit no library artist
-    /// holds an id of, else one artist.
-    pub fn into_columns(self) -> (Option<String>, Option<String>, Option<String>, String) {
-        (self.name_key, self.musicbrainz_artist_id, self.discogs_artist_id, self.artists)
+    /// The credit's folded name and catalog ids, and the JSON of the artist
+    /// the rule names for it: none for a credit no library artist holds an id
+    /// of.
+    pub fn into_columns(self) -> (Option<String>, Option<String>, Option<String>, Option<String>) {
+        (self.name_key, self.musicbrainz_artist_id, self.discogs_artist_id, self.artist)
     }
 }
 

@@ -70,11 +70,10 @@ enum CreditResolution {
     New,
 }
 
-fn resolution_of(mut artists: Vec<ExistingArtist>) -> CreditResolution {
-    match artists.len() {
-        0 => CreditResolution::New,
-        1 => CreditResolution::Library { artist: artists.remove(0) },
-        several => panic!("the rule names at most one artist for a credit, not {several}"),
+fn resolution_of(artist: Option<ExistingArtist>) -> CreditResolution {
+    match artist {
+        None => CreditResolution::New,
+        Some(artist) => CreditResolution::Library { artist },
     }
 }
 
@@ -101,8 +100,9 @@ async fn stored_answers(db: &Store) -> Answers {
                     musicbrainz_artist_id: answer.musicbrainz_artist_id,
                     discogs_artist_id: answer.discogs_artist_id,
                 };
-                let artists: Vec<ExistingArtist> = serde_json::from_str(&answer.artists).unwrap();
-                (key, resolution_of(artists))
+                let artist: Option<ExistingArtist> =
+                    answer.artist.map(|json| serde_json::from_str(&json).unwrap());
+                (key, resolution_of(artist))
             })
             .collect();
         let due = bae_store::statement_row(&sql, &super::DueCreditCountParams {})?.waiting;
