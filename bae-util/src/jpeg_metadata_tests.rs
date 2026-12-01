@@ -89,3 +89,23 @@ fn bytes_that_are_not_segments_are_refused() {
     assert!(without_metadata(&[MARKER_START, SOI, MARKER_START, 0xE1, 0xFF, 0xFF]).is_err());
     assert!(without_metadata(&[MARKER_START, SOI]).is_err());
 }
+
+#[test]
+fn the_orientation_is_read_from_the_first_exif_segment() {
+    let source =
+        jpeg(&[exif(&tiff(false, ORIENTATION_TAG, 8)), exif(&tiff(true, ORIENTATION_TAG, 3))]);
+    assert_eq!(orientation(&source), Some(8));
+    assert_eq!(orientation(&jpeg(&[exif(&tiff(true, ORIENTATION_TAG, 1))])), None);
+    assert_eq!(orientation(b"not a jpeg"), None);
+}
+
+#[test]
+fn a_colour_profile_is_joined_from_its_pieces_in_order() {
+    let piece = |number: u8, count: u8, data: &[u8]| {
+        segment(0xE2, &[b"ICC_PROFILE\0".as_slice(), &[number, count], data].concat())
+    };
+    let source = jpeg(&[piece(2, 3, b"bb"), piece(1, 3, b"a"), piece(3, 3, b"c")]);
+    assert_eq!(icc_profile(&source).unwrap(), b"abbc");
+    assert_eq!(icc_profile(&jpeg(&[piece(1, 2, b"a")])), None);
+    assert_eq!(icc_profile(&jpeg(&[])), None);
+}

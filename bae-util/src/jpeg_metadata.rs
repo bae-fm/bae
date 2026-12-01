@@ -11,8 +11,10 @@ const MARKER_START: u8 = 0xFF;
 const SOI: u8 = 0xD8;
 const SOS: u8 = 0xDA;
 const APP1: u8 = 0xE1;
+const APP2: u8 = 0xE2;
 const COM: u8 = 0xFE;
 
+const ICC_HEADER: &[u8] = b"ICC_PROFILE\0";
 const EXIF_HEADER: &[u8] = b"Exif\0\0";
 const XMP_HEADER: &[u8] = b"http://ns.adobe.com/xap/1.0/\0";
 const EXTENDED_XMP_HEADER: &[u8] = b"http://ns.adobe.com/xmp/extension/\0";
@@ -21,32 +23,59 @@ const EXTENDED_XMP_HEADER: &[u8] = b"http://ns.adobe.com/xmp/extension/\0";
 const ORIENTATION_TAG: u16 = 0x0112;
 const SHORT_TYPE: u16 = 3;
 
+/// A segment of a JPEG's headers: its marker, and where its bytes, marker
+/// included, start and end.
+struct Segment {
+    marker: u8,
+    start: usize,
+    end: usize,
+}
+
+impl Segment {
+    /// The bytes after the marker and the two length bytes.
+    fn payload<'a>(&self, jpeg: &'a [u8]) -> &'a [u8] {
+        jpeg.get(self.start + 4..self.end).unwrap_or_default()
+    }
+
+    fn is_exif(&self, jpeg: &[u8]) -> bool {
+        self.marker == APP1 && self.payload(jpeg).starts_with(EXIF_HEADER)
+    }
+}
+
+/// The segments of `jpeg` before its image data, and where the image data
+/// starts. A file whose headers do not parse as JPEG segments is refused.
+fn header_segments(jpeg: &[u8]) -> Result<(Vec<Segment>, usize), String> {
+    if jpeg.get(..2) != Some(&[MARKER_START, SOI]) {
+        return Err("The JPEG does not start with its start marker".to_string());
+    }
+    let mut segments = Vec::new();
+    let mut at = 2;
+    loop {
+        let (marker, end) = segment_at(jpeg, at)?;
+        if marker == SOS {
+            return Ok((segments, at));
+        }
+        segments.push(Segment { marker, start: at, end });
+        at = end;
+    }
+}
+
 /// `jpeg` without its EXIF, XMP and comment segments, except that a file whose
 /// EXIF gives an orientation other than the upright default gets a new EXIF
 /// segment with that field alone, in the place of the first EXIF segment. Every
 /// other byte is copied unchanged. A file whose headers do not parse as JPEG
 /// segments is refused.
 pub fn without_metadata(jpeg: &[u8]) -> Result<Vec<u8>, String> {
-    if jpeg.get(..2) != Some(&[MARKER_START, SOI]) {
-        return Err("The JPEG does not start with its start marker".to_string());
-    }
+    let (segments, scan_start) = header_segments(jpeg)?;
     let mut out = Vec::with_capacity(jpeg.len());
     out.extend_from_slice(&jpeg[..2]);
     let mut exif_seen = false;
-    let mut at = 2;
-    loop {
-        let (marker, segment_end) = segment_at(jpeg, at)?;
-        if marker == SOS {
-            out.extend_from_slice(&jpeg[at..]);
-            return Ok(out);
-        }
-        let segment = &jpeg[at..segment_end];
-        // Past the marker and the two length bytes.
-        let payload = segment.get(4..).unwrap_or_default();
-        let is_exif = marker == APP1 && payload.starts_with(EXIF_HEADER);
-        let dropped = marker == COM
+    for segment in &segments {
+        let payload = segment.payload(jpeg);
+        let is_exif = segment.is_exif(jpeg);
+        let dropped = segment.marker == COM
             || is_exif
-            || (marker == APP1
+            || (segment.marker == APP1
                 && (payload.starts_with(XMP_HEADER) || payload.starts_with(EXTENDED_XMP_HEADER)));
         if is_exif && !exif_seen {
             exif_seen = true;
@@ -57,10 +86,42 @@ pub fn without_metadata(jpeg: &[u8]) -> Result<Vec<u8>, String> {
             }
         }
         if !dropped {
-            out.extend_from_slice(segment);
+            out.extend_from_slice(&jpeg[segment.start..segment.end]);
         }
-        at = segment_end;
     }
+    out.extend_from_slice(&jpeg[scan_start..]);
+    Ok(out)
+}
+
+/// The orientation, from 2 to 8, that the first EXIF segment of `jpeg` gives.
+/// Absent for an upright picture, a file with no EXIF and one whose headers or
+/// EXIF do not parse.
+pub fn orientation(jpeg: &[u8]) -> Option<u16> {
+    let (segments, _) = header_segments(jpeg).ok()?;
+    let exif = segments.iter().find(|segment| segment.is_exif(jpeg))?;
+    exif_orientation(&exif.payload(jpeg)[EXIF_HEADER.len()..])
+}
+
+/// The colour profile of `jpeg`, joined from the numbered pieces its APP2
+/// segments carry. Absent when the file has none or its pieces are incomplete.
+pub fn icc_profile(jpeg: &[u8]) -> Option<Vec<u8>> {
+    let (segments, _) = header_segments(jpeg).ok()?;
+    let mut pieces: Vec<(u8, u8, &[u8])> = segments
+        .iter()
+        .filter(|segment| segment.marker == APP2)
+        .filter_map(|segment| {
+            let rest = segment.payload(jpeg).strip_prefix(ICC_HEADER)?;
+            let (&[number, count], data) = rest.split_first_chunk::<2>()?;
+            Some((number, count, data))
+        })
+        .collect();
+    pieces.sort_by_key(|piece| piece.0);
+    let count = usize::from(pieces.first()?.1);
+    let complete = pieces.len() == count
+        && pieces.iter().enumerate().all(|(index, piece)| {
+            usize::from(piece.0) == index + 1 && usize::from(piece.1) == count
+        });
+    complete.then(|| pieces.into_iter().flat_map(|piece| piece.2.iter().copied()).collect())
 }
 
 /// The marker at `at` and where its segment ends, which is the marker's own end

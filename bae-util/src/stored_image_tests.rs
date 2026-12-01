@@ -282,3 +282,25 @@ fn a_jpeg_that_does_not_decode_is_refused() {
     // Its image data cut short: the header is whole, the scan is not.
     assert!(stored_jpeg(&source[..source.len() / 2]).is_err());
 }
+
+/// An APP2 segment carrying one numbered piece of a colour profile.
+fn profile_piece(number: u8, count: u8, data: &[u8]) -> Vec<u8> {
+    [b"ICC_PROFILE\0".as_slice(), &[number, count], data].concat()
+}
+
+#[test]
+fn a_large_sideways_jpeg_is_stored_upright_with_its_colour_profile() {
+    let plain = jpeg_source(900, 300);
+    let mut exif = b"Exif\0\0MM\0*\0\0\0\x08\0\x01".to_vec();
+    exif.extend_from_slice(&[0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]);
+    let tagged = with_segment(&plain, 0xE1, &exif);
+    let tagged = with_segment(&tagged, 0xE2, &profile_piece(2, 2, b"-second"));
+    let tagged = with_segment(&tagged, 0xE2, &profile_piece(1, 2, b"first"));
+
+    let stored = stored_jpeg(&tagged).unwrap();
+
+    // Orientation 6 turns the picture a quarter turn, so its sides swap.
+    assert_eq!(decoded_dims(&stored), (200, 600));
+    assert_eq!(crate::jpeg_metadata::icc_profile(&stored).unwrap(), b"first-second");
+    assert_eq!(crate::jpeg_metadata::orientation(&stored), None);
+}

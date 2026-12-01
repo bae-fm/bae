@@ -88,6 +88,20 @@ fn has_its_end(content_type: &ContentType, data: &[u8]) -> bool {
 /// pixels, so the decoded size, and the memory it takes, depend on the stored
 /// size and not on the photo's size.
 pub fn decode_image(data: &[u8]) -> Result<(image::DynamicImage, ContentType), String> {
+    decode(data).map(|decoded| (decoded.image, decoded.content_type))
+}
+
+/// A decoded image, and whether it came from a JPEG whose encoding some
+/// device's decoder may not read.
+struct Decoded {
+    image: image::DynamicImage,
+    content_type: ContentType,
+    /// Whether the source is a JPEG in greyscale or RGB, which every device's
+    /// decoder reads, so it can be stored as it is.
+    storable_as_written: bool,
+}
+
+fn decode(data: &[u8]) -> Result<Decoded, String> {
     let mut reader = ImageReader::new(Cursor::new(data))
         .with_guessed_format()
         .map_err(|e| format!("Failed to read image: {}", e))?;
@@ -98,7 +112,11 @@ pub fn decode_image(data: &[u8]) -> Result<(image::DynamicImage, ContentType), S
     }
 
     if format == image::ImageFormat::Jpeg {
-        return decode_jpeg_scaled(data).map(|img| (img, content_type));
+        return decode_jpeg_scaled(data).map(|(image, storable_as_written)| Decoded {
+            image,
+            content_type,
+            storable_as_written,
+        });
     }
 
     let mut limits = image::Limits::default();
@@ -107,14 +125,14 @@ pub fn decode_image(data: &[u8]) -> Result<(image::DynamicImage, ContentType), S
     limits.max_alloc = Some(MAX_DECODE_ALLOC_BYTES);
     reader.limits(limits);
 
-    let img = reader.decode().map_err(|e| format!("Failed to decode image: {}", e))?;
-    Ok((img, content_type))
+    let image = reader.decode().map_err(|e| format!("Failed to decode image: {}", e))?;
+    Ok(Decoded { image, content_type, storable_as_written: false })
 }
 
 /// Decode a JPEG with the decoder's scaled decode, which skips the inverse
 /// transform's detail for the scale instead of decoding every pixel and
 /// shrinking afterward. The dimension limit applies to the photo's own size.
-fn decode_jpeg_scaled(data: &[u8]) -> Result<image::DynamicImage, String> {
+fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, bool), String> {
     let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(data));
     decoder.read_info().map_err(|e| format!("Failed to decode image: {}", e))?;
     let info =
@@ -135,7 +153,11 @@ fn decode_jpeg_scaled(data: &[u8]) -> Result<image::DynamicImage, String> {
     let (width, height) = (u32::from(width), u32::from(height));
     let bad_buffer =
         || "Failed to decode image: the decoded pixels do not fit their size".to_string();
-    match info.pixel_format {
+    let storable_as_written = matches!(
+        info.pixel_format,
+        jpeg_decoder::PixelFormat::L8 | jpeg_decoder::PixelFormat::RGB24
+    );
+    let image = match info.pixel_format {
         jpeg_decoder::PixelFormat::L8 => image::GrayImage::from_raw(width, height, pixels)
             .map(image::DynamicImage::ImageLuma8)
             .ok_or_else(bad_buffer),
@@ -160,49 +182,56 @@ fn decode_jpeg_scaled(data: &[u8]) -> Result<image::DynamicImage, String> {
                 .map(image::DynamicImage::ImageRgb8)
                 .ok_or_else(bad_buffer)
         }
-    }
+    }?;
+    Ok((image, storable_as_written))
 }
 
 /// The JPEG bae stores for `data`. A JPEG within 600 pixels on each side that
 /// the decoder reads in full is stored as it is, minus its EXIF, XMP and
 /// comment segments (see [`crate::jpeg_metadata`]), so a small JPEG loses no
-/// quality. Any other image is decoded, downscaled to fit within 600 pixels on
-/// each side, never upscaled, and encoded once as a JPEG.
+/// quality. Any other image is decoded, turned upright by its JPEG's
+/// orientation, downscaled to fit within 600 pixels on each side, never
+/// upscaled, and encoded once as a JPEG that keeps the source's colour profile.
+/// A CMYK JPEG is encoded again as RGB, which every device's decoder reads.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
-    let (img, content_type) = decode_image(data)?;
-    if content_type == ContentType::Jpeg
-        && longer_side(data)? <= STORED_MAX_EDGE
-        && is_stored_as_written(data)?
-    {
+    let Decoded { mut image, content_type, storable_as_written } = decode(data)?;
+    let is_jpeg = content_type == ContentType::Jpeg;
+    if is_jpeg && storable_as_written && longer_side(data)? <= STORED_MAX_EDGE {
         return crate::jpeg_metadata::without_metadata(data);
     }
-    let (w, h) = (img.width(), img.height());
+    let mut profile = None;
+    if is_jpeg {
+        let orientation = crate::jpeg_metadata::orientation(data)
+            .and_then(|value| u8::try_from(value).ok())
+            .and_then(image::metadata::Orientation::from_exif);
+        if let Some(orientation) = orientation {
+            image.apply_orientation(orientation);
+        }
+        profile = crate::jpeg_metadata::icc_profile(data);
+    }
+    let (w, h) = (image.width(), image.height());
 
-    let img = if w > STORED_MAX_EDGE || h > STORED_MAX_EDGE {
+    let image = if w > STORED_MAX_EDGE || h > STORED_MAX_EDGE {
         debug!("Resizing image from {}x{} to fit {}x{}", w, h, STORED_MAX_EDGE, STORED_MAX_EDGE);
-        img.resize(STORED_MAX_EDGE, STORED_MAX_EDGE, image::imageops::FilterType::Lanczos3)
+        image.resize(STORED_MAX_EDGE, STORED_MAX_EDGE, image::imageops::FilterType::Lanczos3)
     } else {
-        img
+        image
     };
 
-    let mut buf = std::io::Cursor::new(Vec::new());
-    img.write_to(&mut buf, image::ImageFormat::Jpeg)
+    let mut buf = Vec::new();
+    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, ENCODE_QUALITY);
+    if let Some(profile) = profile {
+        image::ImageEncoder::set_icc_profile(&mut encoder, profile)
+            .map_err(|e| format!("Failed to encode image as JPEG: {}", e))?;
+    }
+    image
+        .write_with_encoder(encoder)
         .map_err(|e| format!("Failed to encode image as JPEG: {}", e))?;
-    Ok(buf.into_inner())
+    Ok(buf)
 }
 
-/// Whether the JPEG in `data` is in a form every device's decoder reads:
-/// greyscale or RGB. A CMYK JPEG is encoded again as RGB.
-fn is_stored_as_written(data: &[u8]) -> Result<bool, String> {
-    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(data));
-    decoder.read_info().map_err(|e| format!("Failed to decode image: {}", e))?;
-    let info =
-        decoder.info().ok_or_else(|| "Failed to decode image: no JPEG header".to_string())?;
-    Ok(matches!(
-        info.pixel_format,
-        jpeg_decoder::PixelFormat::L8 | jpeg_decoder::PixelFormat::RGB24
-    ))
-}
+/// The JPEG quality of an image bae encodes.
+const ENCODE_QUALITY: u8 = 75;
 
 #[cfg(test)]
 #[path = "stored_image_tests.rs"]
