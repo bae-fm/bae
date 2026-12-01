@@ -25,6 +25,7 @@ import fm.bae.app.ui.library.openLinkParts
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeComposerDetailItem
+import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgePersonBio
@@ -201,7 +202,7 @@ private fun head(
         artistId = name,
         name = name,
         picture = PreviewData.imageRef(name),
-        alsoCreditedAs = otherNames,
+        alsoCreditedAs = otherNames?.map { BridgeCreditName(key = it.lowercase(), name = it) },
         linked = emptyList(),
     )
 
