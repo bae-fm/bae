@@ -33,8 +33,6 @@ import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.data.answer
-import fm.bae.app.data.personSections
-import fm.bae.app.data.personShownText
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDialog
