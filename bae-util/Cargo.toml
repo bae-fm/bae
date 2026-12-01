@@ -45,7 +45,10 @@ lru = { workspace = true }
 # Natural, case-insensitive name order (src/natural_order.rs).
 natord = { workspace = true }
 # The sort keys names are ordered by, in the viewer's language (src/name_key.rs).
+icu_casemap = { workspace = true }
 icu_collator = { workspace = true }
+# A language's name in its own language (src/language_name.rs).
+icu_experimental = { workspace = true }
 icu_locale_core = { workspace = true }
 sha2 = { workspace = true }
 hex = { workspace = true }

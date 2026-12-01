@@ -12,6 +12,7 @@ pub mod error_text;
 pub mod fs;
 pub mod http;
 pub mod jpeg_metadata;
+pub mod language_name;
 pub mod logging;
 pub mod name_key;
 pub mod natural_order;

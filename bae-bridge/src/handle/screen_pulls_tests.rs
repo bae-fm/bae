@@ -98,9 +98,12 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     );
     // The library starts with English, and its creator, an admin, sets its
     // languages in an order of their own.
-    use crate::types::BridgeLibraryLanguages;
+    use crate::types::{BridgeLibraryLanguage, BridgeLibraryLanguages};
     let languages = handle.subscribe_library_languages();
-    let english = BridgeLibraryLanguages { languages: vec!["en".into()], can_change: true };
+    let english = BridgeLibraryLanguages {
+        languages: vec![BridgeLibraryLanguage { tag: "en".into(), name: "English".into() }],
+        can_change: true,
+    };
     assert_eq!(pull_until(&handle, || Box::pin(languages.clone().next()), |_| true), english);
     handle
         .runtime
@@ -109,7 +112,11 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     pull_until(
         &handle,
         || Box::pin(languages.clone().next()),
-        |shown| shown.languages == ["ru", "en"],
+        |shown| {
+            let tags: Vec<_> =
+                shown.languages.iter().map(|language| language.tag.as_str()).collect();
+            tags == ["ru", "en"]
+        },
     );
     // A person's page shows the bio and links of the device's language, and
     // nothing for a person who keeps none; a tag that is no language fails.

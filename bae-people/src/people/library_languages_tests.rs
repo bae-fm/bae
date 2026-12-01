@@ -13,7 +13,7 @@ async fn next_languages(
 }
 
 fn codes(settings: &LibraryLanguagesSettings) -> Vec<&str> {
-    settings.languages.iter().map(String::as_str).collect()
+    settings.languages.iter().map(|language| language.tag.as_str()).collect()
 }
 
 /// A library starts with English, which its first write sets.
@@ -27,6 +27,25 @@ async fn a_new_library_has_english() {
 
     assert_eq!(codes(&settings), ["en"]);
     assert!(settings.can_change);
+}
+
+/// Each language comes with its name in its own language.
+#[tokio::test]
+async fn each_language_is_named_in_itself() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let people = People::new(db, coven::FileBudget::for_test());
+    let mut languages = people.subscribe_library_languages();
+    next_languages(&mut languages).await;
+
+    people.set_library_languages(vec!["sv".into(), "en".into()]).await.unwrap();
+
+    let names: Vec<_> = next_languages(&mut languages)
+        .await
+        .languages
+        .into_iter()
+        .map(|language| language.name)
+        .collect();
+    assert_eq!(names, ["Svenska", "English"]);
 }
 
 /// An admin's write replaces the whole list, in the order given.

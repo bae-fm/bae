@@ -12,9 +12,18 @@ const FIRST_LANGUAGE: &str = "en";
 /// member.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LibraryLanguagesSettings {
-    /// Language tags in their canonical form, in the admin's order.
-    pub languages: Vec<String>,
+    /// The languages in the admin's order.
+    pub languages: Vec<LibraryLanguageName>,
     pub can_change: bool,
+}
+
+/// A library language: its tag, and its name in its own language, which a
+/// language menu lists ("Svenska").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LibraryLanguageName {
+    /// The language tag, in its canonical form.
+    pub tag: String,
+    pub name: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -114,7 +123,15 @@ impl People {
                 return Err(DbError::unreadable("the library's languages", "no language"));
             };
             let can_change = first.viewer.self_is_admin;
-            let languages = rows.into_iter().map(|row| row.code).collect();
+            let languages = rows
+                .into_iter()
+                .map(|row| {
+                    let name = bae_util::language_name::own_name(&row.code).map_err(|error| {
+                        DbError::unreadable("a library language", error.to_string())
+                    })?;
+                    Ok(LibraryLanguageName { tag: row.code, name })
+                })
+                .collect::<Result<_, DbError>>()?;
             Ok(LibraryLanguagesSettings { languages, can_change })
         })
     }
