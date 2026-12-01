@@ -1,6 +1,5 @@
 package fm.bae.app.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
@@ -44,7 +44,8 @@ internal fun AndroidScreen(
 /**
  * A screen's bar, as the design draws it: 64 dp on the page's own colour, the back button, whose accessibility label
  * is [backLabel], then the [title] if the screen has one, or the [titleContent] a page draws in its place, and at
- * the end the screen's own [actions]. A [tinted] bar takes the tint Material gives a bar once content is under it.
+ * the end the screen's own [actions]. A [tinted] bar takes the tint Material gives a bar once content is under it;
+ * the bar reads [tinted] only when it draws.
  */
 @Composable
 internal fun AndroidTopBar(
@@ -52,15 +53,16 @@ internal fun AndroidTopBar(
     title: String? = null,
     backLabel: String = stringResource(R.string.back),
     titleContent: (@Composable () -> Unit)? = null,
-    tinted: Boolean = false,
+    tinted: () -> Boolean = { false },
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val tint = if (tinted) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.background
+    val tint = MaterialTheme.colorScheme.surfaceContainer
+    val page = MaterialTheme.colorScheme.background
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(tint)
+                .drawBehind { drawRect(if (tinted()) tint else page) }
                 .height(64.dp)
                 .padding(horizontal = ThemeSpace.inline),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline),

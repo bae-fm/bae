@@ -569,4 +569,15 @@
     <string name="album_remove_heart">移除红心</string>
     <string name="album_hearted_by">%1$s 标了红心</string>
     <string name="heart_on">已标红心</string>
+    <string name="artist_options">艺人选项</string>
+    <string name="artist_edit">编辑艺人…</string>
+    <string name="artist_merge">合并艺人…</string>
+    <string name="artist_edit_title">编辑艺人</string>
+    <string name="artist_change_picture">更改图片…</string>
+    <string name="artist_name">名称</string>
+    <string name="artist_merge_title">将 %1$s 合并到</string>
+    <string name="artist_merge_field">艺人</string>
+    <string name="artist_merge_confirm_title">要合并 %1$s 和 %2$s 吗？</string>
+    <string name="artist_merge_confirm_message">二者的专辑、曲目和署名将显示在同一位艺人下。请选择保留的名称。</string>
+    <string name="artist_merge_action">合并</string>
 </resources>

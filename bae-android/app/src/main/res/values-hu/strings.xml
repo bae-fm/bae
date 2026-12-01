@@ -576,4 +576,15 @@
     <string name="album_remove_heart">Szív eltávolítása</string>
     <string name="album_hearted_by">%1$s szívet adott neki</string>
     <string name="heart_on">Szívvel</string>
+    <string name="artist_options">Előadó beállításai</string>
+    <string name="artist_edit">Előadó szerkesztése…</string>
+    <string name="artist_merge">Előadó összevonása…</string>
+    <string name="artist_edit_title">Előadó szerkesztése</string>
+    <string name="artist_change_picture">Kép módosítása…</string>
+    <string name="artist_name">Név</string>
+    <string name="artist_merge_title">%1$s összevonása ezzel:</string>
+    <string name="artist_merge_field">Előadó</string>
+    <string name="artist_merge_confirm_title">Összevonja ezeket: %1$s és %2$s?</string>
+    <string name="artist_merge_confirm_message">Albumaik, számaik és közreműködéseik egy előadó alatt jelennek meg. Válassza ki a megmaradó nevet.</string>
+    <string name="artist_merge_action">Összevonás</string>
 </resources>

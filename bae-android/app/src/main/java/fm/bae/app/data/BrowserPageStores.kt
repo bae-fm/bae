@@ -14,7 +14,6 @@ import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHistoryPlay
-import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgeSortCriterion
 
@@ -150,6 +149,26 @@ internal class HistoryPageStore(
     override fun open(parameter: HistoryOf): ListReads<BridgeHistoryPlay> = library.historyList(parameter.person)
 }
 
+/** What a merge's picker searches: the artists [text] finds, every one but [artistId]. */
+internal data class ArtistMergeSearch(
+    val artistId: String,
+    val text: String,
+)
+
+/** The artists a merge's picker finds; this store opens a new read for each text. */
+internal class ArtistMergePageStore(
+    private val library: Library,
+    appContext: Context,
+    errors: ErrorDisplays,
+    scope: CoroutineScope,
+) : ListBrowserPageStore<ArtistMergeSearch, BridgeArtistSummary>(
+        appContext,
+        errors,
+        scope,
+    ) {
+    override fun open(parameter: ArtistMergeSearch) = library.artistMergeList(parameter.artistId, parameter.text)
+}
+
 /** Which section of whose page a [PersonSectionPageStore] lists. */
 internal data class PersonSectionRequest(
     val artistId: String,
@@ -181,17 +200,9 @@ internal class BrowserPageStores(
     /** A store for one section of a person's page, which its page deactivates when it leaves. */
     fun personSection() = PersonSectionPageStore(library, appContext, errors, scope)
 
-    /** The read of the sections a person's page has, which its page deactivates when it leaves. */
-    fun personSections() = LiveReadStore(scope, library::personSections)
-
-    /** The read of the library's languages, which its screen deactivates when it leaves. */
-    fun libraryLanguages() = LiveReadStore<Unit, BridgeLibraryLanguages>(scope) { library.libraryLanguages() }
-
-    /** The read of the bio and links a person keeps, which its page deactivates when it leaves. */
-    fun personTexts() = LiveReadStore(scope, library::personTexts)
-
     val albums = AlbumPageStore(library, appContext, errors, scope)
     val artists = ArtistPageStore(library, appContext, errors, scope)
+    val artistMerge = ArtistMergePageStore(library, appContext, errors, scope)
     val composers = ComposerPageStore(library, appContext, errors, scope)
     val downloads = DownloadPageStore(library, appContext, errors, scope)
     val history = HistoryPageStore(library, appContext, errors, scope)

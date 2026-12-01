@@ -596,4 +596,15 @@
     <string name="album_remove_heart">Odebrat srdce</string>
     <string name="album_hearted_by">Srdce od osoby %1$s</string>
     <string name="heart_on">Se srdcem</string>
+    <string name="artist_options">Možnosti interpreta</string>
+    <string name="artist_edit">Upravit interpreta…</string>
+    <string name="artist_merge">Sloučit interpreta…</string>
+    <string name="artist_edit_title">Upravit interpreta</string>
+    <string name="artist_change_picture">Změnit obrázek…</string>
+    <string name="artist_name">Název</string>
+    <string name="artist_merge_title">Sloučit %1$s s</string>
+    <string name="artist_merge_field">Interpret</string>
+    <string name="artist_merge_confirm_title">Sloučit %1$s a %2$s?</string>
+    <string name="artist_merge_confirm_message">Jejich alba, skladby a uvedení se zobrazí u jednoho interpreta. Vyberte, který název zůstane.</string>
+    <string name="artist_merge_action">Sloučit</string>
 </resources>

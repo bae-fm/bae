@@ -585,4 +585,15 @@
     <string name="album_remove_heart">Rimuovi cuore</string>
     <string name="album_hearted_by">%1$s gli ha dato un cuore</string>
     <string name="heart_on">Con il cuore</string>
+    <string name="artist_options">Opzioni artista</string>
+    <string name="artist_edit">Modifica artista…</string>
+    <string name="artist_merge">Unisci artista…</string>
+    <string name="artist_edit_title">Modifica artista</string>
+    <string name="artist_change_picture">Cambia immagine…</string>
+    <string name="artist_name">Nome</string>
+    <string name="artist_merge_title">Unisci %1$s con</string>
+    <string name="artist_merge_field">Artista</string>
+    <string name="artist_merge_confirm_title">Unire %1$s e %2$s?</string>
+    <string name="artist_merge_confirm_message">Album, brani e crediti di entrambi appariranno sotto un solo artista. Scegli il nome da mantenere.</string>
+    <string name="artist_merge_action">Unisci</string>
 </resources>

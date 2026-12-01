@@ -29,22 +29,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.creditLineText
+import fm.bae.app.data.PageError
 import fm.bae.app.data.PersonRow
 import fm.bae.app.namesLine
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.Artwork
+import fm.bae.app.ui.components.NoticeLook
+import fm.bae.app.ui.components.retryAction
 import fm.bae.app.yearText
-import uniffi.bae_bridge.BridgeComposerDetailItem
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgePersonBio
@@ -65,6 +67,8 @@ internal class PersonSectionShown(
     val kind: BridgePersonSectionKind,
     val title: String,
     val count: Int,
+    /** Why the section's rows could not be read, while a read of them stands failed. */
+    val failure: PageError?,
     /** The row at a place, or null while the section's read has not delivered it. */
     val rowAt: (Int) -> PersonRow?,
 ) {
@@ -104,6 +108,16 @@ internal fun PersonPageContent(
                     )
                 }
             }
+            section.failure?.let { failure ->
+                item(key = "failure-${section.title}") {
+                    AndroidNotice(
+                        error = failure.error,
+                        modifier = Modifier.padding(horizontal = ThemeSpace.edge),
+                        action = failure.error.retryAction(onClick = failure.onRetry),
+                        look = NoticeLook.QUIET,
+                    )
+                }
+            }
             items(
                 count = section.listed,
                 key = { index -> section.rowAt(index)?.key ?: "${section.title}-slot-$index" },
@@ -119,31 +133,28 @@ internal fun PersonPageContent(
     }
 }
 
-/** The header: the round picture, the name and, under it, the other names the person's credits print. */
+/** The header: the round picture, and beside it the name and, under the name, the other names the credits print. */
 @Composable
 private fun PersonHeader(head: BridgePersonHead) {
-    Column(
+    Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         PersonPicture(picture = head.picture, size = PERSON_HEAD_PICTURE)
-        Text(
-            text = head.name,
-            style = ThemeText.hero.style,
-            textAlign = TextAlign.Center,
-        )
-        if (head.otherNames.isNotEmpty()) {
-            Text(
-                text =
-                    stringResource(
-                        R.string.person_also_credited_as,
-                        LocalContext.current.namesLine(head.otherNames.map { it.credit.name }),
-                    ),
-                style = ThemeText.detail.style,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline)) {
+            Text(text = head.name, style = ThemeText.androidTitle.style)
+            if (head.otherNames.isNotEmpty()) {
+                Text(
+                    text =
+                        stringResource(
+                            R.string.person_also_credited_as,
+                            LocalContext.current.namesLine(head.otherNames.map { it.credit.name }),
+                        ),
+                    style = ThemeText.detail.style,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -232,21 +243,14 @@ internal fun PersonRowContent(
         }
 
         is PersonRow.Work -> {
-            when (val item = row.row.item) {
-                is BridgeComposerDetailItem.Work -> {
-                    AndroidLibraryRow(
-                        title = item.work.title,
-                        subtitle = item.work.composerNames,
-                        art = item.work.representativeCover,
-                        part = item.part,
-                        inset = true,
-                        onClick = { onSelectWork(item.work.workId) },
-                    )
-                }
-
-                // The Works section lists works only.
-                is BridgeComposerDetailItem.ReleaseCredit, is BridgeComposerDetailItem.TrackCredit -> {}
-            }
+            AndroidLibraryRow(
+                title = row.work.title,
+                subtitle = row.work.composerNames,
+                art = row.work.representativeCover,
+                part = row.part,
+                inset = true,
+                onClick = { onSelectWork(row.work.workId) },
+            )
         }
     }
 }

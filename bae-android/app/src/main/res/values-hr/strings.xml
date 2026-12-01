@@ -587,4 +587,15 @@
     <string name="album_remove_heart">Ukloni srce</string>
     <string name="album_hearted_by">%1$s je dodao srce</string>
     <string name="heart_on">Sa srcem</string>
+    <string name="artist_options">Mogućnosti izvođača</string>
+    <string name="artist_edit">Uredi izvođača…</string>
+    <string name="artist_merge">Spoji izvođača…</string>
+    <string name="artist_edit_title">Uredi izvođača</string>
+    <string name="artist_change_picture">Promijeni sliku…</string>
+    <string name="artist_name">Ime</string>
+    <string name="artist_merge_title">Spoji %1$s s</string>
+    <string name="artist_merge_field">Izvođač</string>
+    <string name="artist_merge_confirm_title">Spojiti %1$s i %2$s?</string>
+    <string name="artist_merge_confirm_message">Njihovi albumi, pjesme i zasluge prikazat će se pod jednim izvođačem. Odaberite ime koje ostaje.</string>
+    <string name="artist_merge_action">Spoji</string>
 </resources>

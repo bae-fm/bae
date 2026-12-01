@@ -614,4 +614,15 @@
     <string name="album_remove_heart">إزالة القلب</string>
     <string name="album_hearted_by">وضع %1$s قلبًا عليه</string>
     <string name="heart_on">بقلب</string>
+    <string name="artist_options">خيارات الفنان</string>
+    <string name="artist_edit">تعديل الفنان…</string>
+    <string name="artist_merge">دمج الفنان…</string>
+    <string name="artist_edit_title">تعديل الفنان</string>
+    <string name="artist_change_picture">تغيير الصورة…</string>
+    <string name="artist_name">الاسم</string>
+    <string name="artist_merge_title">دمج %1$s مع</string>
+    <string name="artist_merge_field">الفنان</string>
+    <string name="artist_merge_confirm_title">هل تريد دمج %1$s و%2$s؟</string>
+    <string name="artist_merge_confirm_message">ستظهر ألبوماتهما ومقاطعهما وإشاداتهما تحت فنان واحد. اختر الاسم الذي يحتفظ به.</string>
+    <string name="artist_merge_action">دمج</string>
 </resources>

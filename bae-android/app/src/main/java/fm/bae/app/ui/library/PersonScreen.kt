@@ -28,18 +28,27 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.creditRoleText
+import fm.bae.app.data.Library
+import fm.bae.app.data.ListPageState
+import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.data.answer
+import fm.bae.app.data.libraryLanguages
+import fm.bae.app.data.personSections
+import fm.bae.app.data.personTexts
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
+import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.settings.ReadFailure
+import fm.bae.app.ui.settings.SettingsRead
+import fm.bae.screensubscription.PulledSubscription
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSection
 import uniffi.bae_bridge.BridgePersonSectionKind
-import uniffi.bae_bridge.BridgePersonText
 import uniffi.bae_bridge.BridgeWebLink
 import java.util.Locale
 
@@ -48,8 +57,7 @@ private val BAR_PICTURE = 28.dp
 
 /** A section whose whole list the person opened with See all, with the words that title the screen. */
 internal data class PersonSeeAll(
-    val artistId: String,
-    val section: BridgePersonSectionKind,
+    val request: PersonSectionRequest,
     val title: String,
 )
 
@@ -75,13 +83,32 @@ internal fun PersonScreen(
     }
     val listState = rememberLazyListState()
     val head = query.answer
+    var task by remember(artistId) { mutableStateOf<ArtistTask>(ArtistTask.None) }
+    if (head != null && task == ArtistTask.PickingMerge) {
+        ArtistMergeScreen(
+            session = session,
+            artist = head,
+            onPick = { task = ArtistTask.ConfirmingMerge(it) },
+            onBack = { task = ArtistTask.None },
+        )
+        return
+    }
     AndroidDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
         titleContent = head?.let { shown -> { PersonBarTitle(shown, rememberHeaderGone(listState)) } },
-        tinted = listState.canScrollBackward,
+        tinted = { listState.canScrollBackward },
+        actions = {
+            if (head != null) {
+                ArtistOptionsMenu(
+                    onEdit = { task = ArtistTask.Editing },
+                    onMerge = { task = ArtistTask.PickingMerge },
+                )
+            }
+        },
     ) {
+        if (head != null) PersonTaskDialogs(session, head, task, onDone = { task = ArtistTask.None })
         DetailAnswer(
             query = query,
             loadFailed = R.string.person_load_failed,
@@ -90,6 +117,45 @@ internal fun PersonScreen(
         ) { shown ->
             PersonPageOf(session, shown, listState, onSelectAlbum, onSelectWork, onSeeAll)
         }
+    }
+}
+
+/** The dialog the page's [task] opens over it: the person's edit, or the name a merge keeps. */
+@Composable
+private fun PersonTaskDialogs(
+    session: OpenLibrary,
+    person: BridgePersonHead,
+    task: ArtistTask,
+    onDone: () -> Unit,
+) {
+    when (task) {
+        ArtistTask.Editing -> {
+            ArtistEditDialog(
+                artist = person,
+                onSave = { name, picture ->
+                    session.messages.perform("edit artist ${person.artistId}") {
+                        session.appHandle.editArtist(person.artistId, name, picture)
+                    }
+                },
+                onDismiss = onDone,
+                onUnreadablePicture = session.messages::show,
+            )
+        }
+
+        is ArtistTask.ConfirmingMerge -> {
+            ArtistMergeDialog(
+                artist = person,
+                other = task.other,
+                onMerge = { kept ->
+                    session.messages.perform("merge artist ${person.artistId} with ${task.other.artistId}") {
+                        session.appHandle.mergeArtists(person.artistId, task.other.artistId, kept)
+                    }
+                },
+                onDismiss = onDone,
+            )
+        }
+
+        ArtistTask.None, ArtistTask.PickingMerge -> {}
     }
 }
 
@@ -106,16 +172,31 @@ private fun PersonPageOf(
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     var asking by remember(head.artistId) { mutableStateOf<BridgeWebLink?>(null) }
+    val id = head.artistId
+    val sections = rememberPersonRead(session, id, "a person's sections") { it.personSections(id) }
+    val texts = rememberPersonRead(session, id, "a person's texts") { it.personTexts(id) }
+    val languages = rememberPersonRead(session, id, "the library's languages") { it.libraryLanguages() }
+    val failure = listOf(sections, texts, languages).firstNotNullOfOrNull { it.state as? LiveValue.Failed }
+    if (failure != null) {
+        ReadFailure(error = failure.error, onRetry = { listOf(sections, texts, languages).forEach { it.watch() } })
+        return
+    }
+    val shown = rememberSectionsShown(session, id, sections.value?.sections.orEmpty())
     PersonPageContent(
         head = head,
-        text = rememberPersonText(session, head.artistId),
-        sections = rememberPersonSections(session, head.artistId),
+        text =
+            pickPersonText(
+                texts = texts.value?.texts.orEmpty(),
+                libraryLanguages = languages.value?.languages.orEmpty(),
+                deviceLanguage = Locale.getDefault(),
+            ),
+        sections = shown,
         state = listState,
         onSelectAlbum = onSelectAlbum,
         onSelectWork = onSelectWork,
         onSeeAll = { section ->
             val title = context.getString(R.string.person_see_all_title, section.title, head.name)
-            onSeeAll(PersonSeeAll(head.artistId, section.kind, title))
+            onSeeAll(PersonSeeAll(PersonSectionRequest(head.artistId, section.kind), title))
         },
         onOpenLink = { link -> if (link.opensAtOnce) uriHandler.openUri(link.url) else asking = link },
     )
@@ -136,52 +217,39 @@ private fun PersonPageOf(
     }
 }
 
-/** The sections [artistId]'s page has, each with the read of its rows, open while the page shows them. */
+/** One live read of [artistId]'s page, open while the page shows, with Retry when it fails. */
 @Composable
-private fun rememberPersonSections(
+private fun <Value> rememberPersonRead(
     session: OpenLibrary,
     artistId: String,
-): List<PersonSectionShown> {
-    val sections = remember(session) { session.browserPages.personSections() }
-    DisposableEffect(artistId, sections) {
-        sections.activate(artistId)
-        onDispose { sections.deactivate() }
+    what: String,
+    subscribe: (Library) -> PulledSubscription<Value>,
+): SettingsRead<Value> {
+    val scope = rememberScreenScope()
+    val read =
+        remember(session, scope, artistId) {
+            SettingsRead(what, session.errors, scope) { subscribe(session.library) }
+        }
+    DisposableEffect(read) {
+        read.watch()
+        onDispose { read.stop() }
     }
+    return read
+}
+
+/** The sections [sections] lists, each with the read of its rows, open while the page shows them. */
+@Composable
+private fun rememberSectionsShown(
+    session: OpenLibrary,
+    artistId: String,
+    sections: List<BridgePersonSection>,
+): List<PersonSectionShown> {
     val context = LocalContext.current
-    return sections.state.answer?.sections.orEmpty().map { section ->
+    return sections.map { section ->
         key(section.kind) {
             rememberSectionShown(session, artistId, section, context.sectionTitle(section.kind))
         }
     }
-}
-
-/** The bio and links of [artistId] in the language the page shows, open while the page shows them. */
-@Composable
-private fun rememberPersonText(
-    session: OpenLibrary,
-    artistId: String,
-): BridgePersonText? {
-    val texts = remember(session) { session.browserPages.personTexts() }
-    val languages = remember(session) { session.browserPages.libraryLanguages() }
-    DisposableEffect(artistId, texts, languages) {
-        texts.activate(artistId)
-        languages.activate(Unit)
-        onDispose {
-            texts.deactivate()
-            languages.deactivate()
-        }
-    }
-    return pickPersonText(
-        texts =
-            texts.state.answer
-                ?.texts
-                .orEmpty(),
-        libraryLanguages =
-            languages.state.answer
-                ?.languages
-                .orEmpty(),
-        deviceLanguage = Locale.getDefault(),
-    )
 }
 
 /** The words of the heading over a section. */
@@ -207,7 +275,8 @@ private fun rememberSectionShown(
         store.reportVisibleRange(0, PERSON_SECTION_ROWS - 1)
         onDispose { store.deactivate() }
     }
-    return PersonSectionShown(section.kind, title, section.count.toInt(), store::rowAt)
+    val failure = (store.state as? ListPageState.Failed)?.error
+    return PersonSectionShown(section.kind, title, section.count.toInt(), failure, store::rowAt)
 }
 
 /**

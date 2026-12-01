@@ -21,7 +21,7 @@ internal fun AndroidDetailScreen(
     nowPlayingBar: @Composable () -> Unit,
     modifier: Modifier = Modifier.fillMaxSize(),
     titleContent: (@Composable () -> Unit)? = null,
-    tinted: Boolean = false,
+    tinted: () -> Boolean = { false },
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {

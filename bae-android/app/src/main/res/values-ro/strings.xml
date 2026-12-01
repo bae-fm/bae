@@ -585,4 +585,15 @@
     <string name="album_remove_heart">Elimină inima</string>
     <string name="album_hearted_by">%1$s a pus o inimă</string>
     <string name="heart_on">Cu inimă</string>
+    <string name="artist_options">Opțiuni pentru artist</string>
+    <string name="artist_edit">Editează artistul…</string>
+    <string name="artist_merge">Unește artistul…</string>
+    <string name="artist_edit_title">Editează artistul</string>
+    <string name="artist_change_picture">Schimbă imaginea…</string>
+    <string name="artist_name">Nume</string>
+    <string name="artist_merge_title">Unește %1$s cu</string>
+    <string name="artist_merge_field">Artist</string>
+    <string name="artist_merge_confirm_title">Unești %1$s și %2$s?</string>
+    <string name="artist_merge_confirm_message">Albumele, piesele și mențiunile lor apar sub un singur artist. Alege numele care rămâne.</string>
+    <string name="artist_merge_action">Unește</string>
 </resources>

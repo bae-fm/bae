@@ -13,7 +13,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import fm.bae.app.OpenLibrary
 import fm.bae.app.data.ListPageState
-import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
@@ -36,10 +35,9 @@ internal fun PersonSeeAllScreen(
 ) {
     val rows = remember(session) { session.browserPages.personSection() }
     val screenRows = rememberScreenRows()
-    val request = PersonSectionRequest(seeAll.artistId, seeAll.section)
-    DisposableEffect(rows, request) {
+    DisposableEffect(rows, seeAll.request) {
         rows.screenRows = screenRows
-        rows.activate(request)
+        rows.activate(seeAll.request)
         onDispose { rows.deactivate() }
     }
     val listState = rememberLazyListState()

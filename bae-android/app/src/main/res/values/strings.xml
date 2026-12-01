@@ -653,4 +653,15 @@
     <string name="album_remove_heart">Remove heart</string>
     <string name="album_hearted_by">%1$s hearted it</string>
     <string name="heart_on">Hearted</string>
+    <string name="artist_options">Artist options</string>
+    <string name="artist_edit">Edit artist…</string>
+    <string name="artist_merge">Merge artist…</string>
+    <string name="artist_edit_title">Edit artist</string>
+    <string name="artist_change_picture">Change picture…</string>
+    <string name="artist_name">Name</string>
+    <string name="artist_merge_title">Merge %1$s with</string>
+    <string name="artist_merge_field">Artist</string>
+    <string name="artist_merge_confirm_title">Merge %1$s and %2$s?</string>
+    <string name="artist_merge_confirm_message">Their albums, tracks and credits show under one artist. Choose the name it keeps.</string>
+    <string name="artist_merge_action">Merge</string>
 </resources>

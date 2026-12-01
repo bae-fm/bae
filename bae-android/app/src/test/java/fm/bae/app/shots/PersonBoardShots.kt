@@ -17,6 +17,7 @@ import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.library.AndroidDetailScreen
+import fm.bae.app.ui.library.ArtistOptionsMenu
 import fm.bae.app.ui.library.PersonBarTitle
 import fm.bae.app.ui.library.PersonPageContent
 import fm.bae.app.ui.library.PersonSectionShown
@@ -24,8 +25,6 @@ import fm.bae.app.ui.library.openLinkParts
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeArtistCreditName
-import uniffi.bae_bridge.BridgeComposerDetailItem
-import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
@@ -47,7 +46,7 @@ class PersonBoardShots : BaeBoardShot() {
     @Composable
     private fun Page(
         person: PersonFixture,
-        back: String = "Artists",
+        back: Int = R.string.back_to_artists,
         scrolled: Int = 0,
         strength: Float = 0f,
     ) {
@@ -57,10 +56,11 @@ class PersonBoardShots : BaeBoardShot() {
             val shown = remember { mutableFloatStateOf(strength) }
             AndroidDetailScreen(
                 onBack = {},
-                backLabel = "Back to $back",
+                backLabel = stringResource(back),
                 nowPlayingBar = { Bar(playingGlassWeather) },
                 titleContent = if (scrolled > 0) ({ PersonBarTitle(person.head, shown) }) else null,
-                tinted = scrolled > 0,
+                tinted = { scrolled > 0 },
+                actions = { ArtistOptionsMenu(onEdit = {}, onMerge = {}) },
             ) {
                 PersonPageContent(
                     head = person.head,
@@ -103,7 +103,7 @@ class PersonBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonComposer() =
         shot("android.library.person.composer", PERSON_BOARD) {
-            ScreenScene { Page(adaLindqvist, back = "Composers") }
+            ScreenScene { Page(adaLindqvist, back = R.string.back_to_composers) }
         }
 
     /** The question a link to another site asks before it opens. */
@@ -122,7 +122,7 @@ class PersonBoardShots : BaeBoardShot() {
             ScreenScene {
                 AndroidDetailScreen(
                     onBack = {},
-                    backLabel = "Back to Artists",
+                    backLabel = stringResource(R.string.back_to_artists),
                     nowPlayingBar = { Bar(playingGlassWeather) },
                 ) {
                     val error = DisplayError("Could not load this person", "SqliteFailure(DatabaseBusy)")
@@ -231,20 +231,12 @@ private fun works(
 ): List<PersonRow?> =
     titles.mapIndexed { index, (title, part) ->
         PersonRow.Work(
-            BridgeComposerDetailRow(
-                id = index.toLong(),
-                heading = null,
-                item =
-                    BridgeComposerDetailItem.Work(
-                        work =
-                            PreviewData
-                                .workSummary(
-                                    workId = "$title-$index",
-                                    title = title,
-                                ).copy(composerNames = composer, representativeCover = PreviewData.imageRef(cover)),
-                        part = part,
-                    ),
-            ),
+            work =
+                PreviewData
+                    .workSummary(workId = "$title-$index", title = title)
+                    .copy(composerNames = composer, representativeCover = PreviewData.imageRef(cover)),
+            part = part,
+            rowId = index.toLong(),
         )
     }
 
@@ -253,7 +245,7 @@ private fun section(
     title: String,
     rows: List<PersonRow?>,
     count: Int = rows.size,
-) = PersonSectionShown(kind, title, count) { rows.getOrNull(it) }
+) = PersonSectionShown(kind, title, count, failure = null) { rows.getOrNull(it) }
 
 private val roleAlbums = BridgePersonSectionKind.Albums
 
