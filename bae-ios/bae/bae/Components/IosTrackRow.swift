@@ -9,19 +9,20 @@ struct IosTrackRowActions {
     /// Opens the playlists the track can go into; nil while the person can
     /// make no playlist.
     var addToPlaylist: (() -> Void)?
+    /// Opens the track's credits.
+    let credits: () -> Void
 }
 
 /// One track of an album: its lead (the track's number, or on the current
 /// track the speaker while it plays and play while it is paused), its title,
 /// in the accent on the current track, over the artist when it differs from
-/// the album's and the work it records, its length, and More with Play next,
-/// Add to queue and, while the person can make playlists, Add to playlist…. A tap on the row plays from the track. A hairline runs
+/// the album's, its length, and More with Play next, Add to queue, while the
+/// person can make playlists Add to playlist…, and Credits. A tap on the row plays from the track. A hairline runs
 /// above the row from its text unless it is `first` in its run.
 struct IosTrackRow: View {
     private let position: String
     private let title: String
     private let artist: String?
-    private let work: String?
     private let duration: String
     private let isCurrent: Bool
     private let isPlaying: Bool
@@ -32,7 +33,6 @@ struct IosTrackRow: View {
         position: String,
         title: String,
         artist: String?,
-        work: String?,
         duration: String,
         current: Bool,
         playing: Bool,
@@ -42,7 +42,6 @@ struct IosTrackRow: View {
         self.position = position
         self.title = title
         self.artist = artist
-        self.work = work
         self.duration = duration
         self.isCurrent = current
         self.isPlaying = playing
@@ -61,11 +60,6 @@ struct IosTrackRow: View {
                             .foregroundStyle(isCurrent ? Theme.accent : Theme.textPrimary)
                         if let artist {
                             Text(verbatim: artist)
-                                .themeText(.detail)
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        if let work {
-                            Text(verbatim: work)
                                 .themeText(.detail)
                                 .foregroundStyle(Theme.textSecondary)
                         }
@@ -88,6 +82,7 @@ struct IosTrackRow: View {
                 if let addToPlaylist = actions.addToPlaylist {
                     Button(action: addToPlaylist) { Text("Add to playlist…") }
                 }
+                Button(action: actions.credits) { Text("Credits") }
             } label: {
                 Image(systemName: "ellipsis")
                     .themeIcon(.medium)

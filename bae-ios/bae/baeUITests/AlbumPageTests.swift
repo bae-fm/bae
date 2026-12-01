@@ -71,4 +71,25 @@ final class AlbumPageTests: XCTestCase {
         )
         XCTAssertFalse(app.buttons["Low Tide Hours, Mara Quill"].exists)
     }
+
+    @MainActor
+    func testDetailsOpensAPageAndBackReturnsToTheTracks() throws {
+        let app = try launchApp(library: library)
+        openAlbum(app, "Low Tide Hours", by: "Mara Quill")
+        app.buttons["Details"].tap()
+        XCTAssertTrue(app.staticTexts["Release"].waitForExistence(timeout: 30))
+        app.buttons["Back to Low Tide Hours"].tap()
+        XCTAssertTrue(app.buttons["Details"].waitForExistence(timeout: 30))
+    }
+
+    @MainActor
+    func testATracksMenuOpensItsCreditsSheet() throws {
+        let app = try launchApp(library: library)
+        openAlbum(app, "Low Tide Hours", by: "Mara Quill")
+        app.buttons["Options for Second Floor"].tap()
+        app.buttons["Credits"].tap()
+        XCTAssertTrue(app.staticTexts["Track 2"].waitForExistence(timeout: 30))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Details"].waitForExistence(timeout: 30))
+    }
 }

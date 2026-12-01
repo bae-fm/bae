@@ -3,19 +3,19 @@ import SwiftUI
 
 /// The album page's head: the cover beside a column as tall as it, of the
 /// title, the artist, the year and the person's rating as the library's
-/// system shows it (`rating`), the edition and copy lines, and the page's
-/// actions, such as Play, at the column's foot. `onCover`: the cover opens
-/// the release's images. `unplayable`: only another device holds the files,
-/// so Not on this device and the button that says where it is, which runs
-/// `unplayable`, stand where the actions stood.
+/// system shows it (`rating`), and the page's actions at the column's foot:
+/// the ones the page gives, such as Play, then Details, which runs
+/// `onDetails`. `onCover`: the cover opens the release's images.
+/// `unplayable`: only another device holds the files, so Not on this device
+/// and the button that says where it is, which runs `unplayable`, stand
+/// where the page's actions stood, before Details.
 struct IosAlbumHeader<Actions: View>: View {
     private let title: String
     private let artist: String
     private let year: String?
-    private let edition: String
-    private let copy: String
     private let rating: BridgeAlbumRating
     private let cover: ImageContent?
+    private let onDetails: () -> Void
     private let onCover: (() -> Void)?
     private let unplayable: (() -> Void)?
     private let actions: Actions
@@ -29,10 +29,9 @@ struct IosAlbumHeader<Actions: View>: View {
         title: String,
         artist: String,
         year: String?,
-        edition: String,
-        copy: String,
         rating: BridgeAlbumRating,
         cover: ImageContent?,
+        onDetails: @escaping () -> Void,
         onCover: (() -> Void)? = nil,
         unplayable: (() -> Void)? = nil,
         @ViewBuilder actions: () -> Actions
@@ -40,10 +39,9 @@ struct IosAlbumHeader<Actions: View>: View {
         self.title = title
         self.artist = artist
         self.year = year
-        self.edition = edition
-        self.copy = copy
         self.rating = rating
         self.cover = cover
+        self.onDetails = onDetails
         self.onCover = onCover
         self.unplayable = unplayable
         self.actions = actions()
@@ -62,39 +60,15 @@ struct IosAlbumHeader<Actions: View>: View {
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)
                 yearAndRating
-                if !edition.isEmpty {
-                    fact(edition, color: Theme.textTertiary)
-                        .padding(.top, ThemeSpace.line)
-                }
-                if !copy.isEmpty {
-                    fact(copy, color: Theme.textTertiary)
-                }
                 Spacer(minLength: ThemeSpace.compact)
-                if let unplayable {
-                    HStack(spacing: 0) {
-                        Text("Not on this device")
-                            .themeText(.body)
-                            .foregroundStyle(Theme.textSecondary)
-                            // The button's hit area starts above the words,
-                            // which VoiceOver still reads first.
-                            .accessibilitySortPriority(1)
-                        Button(action: unplayable) {
-                            Image(systemName: "info.circle")
-                                .themeIcon(.medium)
-                                .frame(
-                                    minWidth: ThemeSize.hitTarget,
-                                    minHeight: ThemeSize.hitTarget
-                                )
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Theme.accent)
-                        .accessibilityLabel(Text("Show where it is"))
+                HStack(spacing: ThemeSpace.related) {
+                    if let unplayable {
+                        notOnThisDevice(unplayable)
                     }
-                    .accessibilityElement(children: .contain)
-                }
-                else {
-                    HStack(spacing: ThemeSpace.related) { actions }
+                    else {
+                        actions
+                    }
+                    IosButton(Text("Details"), kind: .plain, action: onDetails)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: Self.coverSide, alignment: .topLeading)
@@ -102,6 +76,31 @@ struct IosAlbumHeader<Actions: View>: View {
         .padding(.top, ThemeSpace.related)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.section)
+    }
+
+    /// Not on this device, and the button that says where it is.
+    private func notOnThisDevice(_ show: @escaping () -> Void) -> some View {
+        HStack(spacing: 0) {
+            Text("Not on this device")
+                .themeText(.body)
+                .foregroundStyle(Theme.textSecondary)
+                // The button's hit area starts above the words,
+                // which VoiceOver still reads first.
+                .accessibilitySortPriority(1)
+            Button(action: show) {
+                Image(systemName: "info.circle")
+                    .themeIcon(.medium)
+                    .frame(
+                        minWidth: ThemeSize.hitTarget,
+                        minHeight: ThemeSize.hitTarget
+                    )
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.accent)
+            .accessibilityLabel(Text("Show where it is"))
+        }
+        .accessibilityElement(children: .contain)
     }
 
     /// The cover, which opens the release's images when there are any.

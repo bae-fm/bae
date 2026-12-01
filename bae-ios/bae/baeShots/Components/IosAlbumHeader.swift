@@ -20,10 +20,9 @@ extension ShotScene {
                 title: "Low Tide Hours",
                 artist: "Mara Quill",
                 year: "1992",
-                edition: "Harbor Records · HR-1042 · US",
-                copy: "CD · 52 min",
                 rating: .stars(mine: nil, raters: nil),
                 cover: picture("Low Tide Hours"),
+                onDetails: {},
                 unplayable: {}
             ) {
                 EmptyView()
@@ -42,10 +41,9 @@ extension ShotScene {
                 title: "Low Tide Hours",
                 artist: "Mara Quill",
                 year: "1992",
-                edition: "Harbor Records · HR-1042 · US",
-                copy: "CD · 52 min",
                 rating: rating,
-                cover: cover ? picture("Low Tide Hours") : nil
+                cover: cover ? picture("Low Tide Hours") : nil,
+                onDetails: {}
             ) {
                 PreviewSlot("Actions")
             }

@@ -20,28 +20,13 @@ extension ShotScene {
             return albumPage(detail)
         },
         ShotScene(id: "ios.album.credits") {
-            albumPage(
-                BoardAlbum.lowTideHours.changingRelease { release in
-                    release.credits = [
-                        credit("Producer", "Ines Varga"),
-                        credit("Engineer", "Pell Marsh"),
-                        credit("Arranger", "Ada Lindqvist"),
-                    ]
-                    release.hasCredits = true
-                    release.sourceAudio = .uniform(
-                        descriptor: BridgeSourceAudioDescriptor(
-                            layout: .file,
-                            format: BridgeAudioFormat(
-                                codec: "FLAC",
-                                sampleRateHz: 44_100,
-                                bitsPerSample: 16,
-                                bitrateKbps: nil,
-                                channels: 2
-                            )
-                        )
-                    )
-                }
-            )
+            detailsPage(BoardDetails.releaseDetails())
+        },
+        ShotScene(id: "ios.album.credits.none") {
+            detailsPage(BoardDetails.releaseDetails(credits: false))
+        },
+        ShotScene(id: "ios.album.track-credits", taps: ["Options for Low Tide Hours", "Credits"]) {
+            albumPage(BoardAlbum.lowTideHours)
         },
         ShotScene(id: "ios.album.page.pin-queued") {
             albumPage(BoardAlbum.lowTideHours.pinning(.queued))
@@ -222,29 +207,41 @@ extension ShotScene {
                 if let deleteFailure { throw deleteFailure }
             }
         )
+        shot.albumDetailsReads = albumDetailsReads(shot)
         shot.playing()
         return shot.stage(AlbumPageContainer(albumId: detail.album.id, back: Text("Albums")))
     }
 
-    private static func credit(_ role: String, _ name: String) -> BridgeCreditRow {
-        BridgeCreditRow(
-            role: BridgeCreditRole(role: .verbatim(text: role), qualifiers: []),
-            artists: .named(name),
-            tracks: []
-        )
+    /// The boards' Details of Low Tide Hours and Credits of its fourth
+    /// track, as the reads of the album page answer them.
+    private static func albumDetailsReads(_ shot: ShotLibrary) -> AlbumDetailsReads {
+        // Neither read is awaited: the page asks for them only when a scene
+        // taps Details or Credits, and the query counts its request then.
+        let release = KeyedDetailQuery.fixed(answers: shot.answers) {
+            (id: String) in
+            id == BoardAlbum.lowTideHours.shownRelease.id ? BoardDetails.releaseDetails() : nil
+        }
+        let track = KeyedDetailQuery.fixed(answers: shot.answers) {
+            (id: String) in
+            id == BoardAlbum.playingTrackId ? BoardDetails.trackCredits() : nil
+        }
+        return AlbumDetailsReads(releaseDetails: { release }, trackCredits: { track })
     }
 
-    private static func file(_ name: String, kind: BridgeFileKind) -> BridgeFile {
-        BridgeFile(
-            id: BoardLibrary.id(name),
-            originalFilename: name,
-            name: name,
-            folder: nil,
-            kind: kind,
-            fileSize: 4_000,
-            contentType: "application/octet-stream",
-            isImage: false,
-            audioFormat: nil
+    /// The Details page of the album, as opened from its page, over the
+    /// reads that answer with `details`.
+    private static func detailsPage(_ details: BridgeReleaseDetails) -> ShotStage {
+        let shot = ShotLibrary()
+        let read = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (id: String) in
+                id == details.releaseId ? details : nil
+            }
+        )
+        shot.albumDetailsReads = AlbumDetailsReads(releaseDetails: { read })
+        shot.playing()
+        return shot.stage(
+            ReleaseDetailsContainer(releaseId: details.releaseId)
         )
     }
 }

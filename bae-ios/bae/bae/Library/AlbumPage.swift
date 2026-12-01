@@ -2,11 +2,10 @@ import BaeKit
 import SwiftUI
 
 /// The album page below its bar, for the release it shows: its head with
-/// Play, then each block core gives it, in order: the release picker, the
-/// catalog links, the transfer lines, the tracks under each side's or
-/// disc's heading, the credits, the other files and the audio line. The
-/// cover opens the release's images, and a release only another device
-/// holds names the device in a sheet.
+/// Play and Details, then the release picker, the transfer lines and the
+/// tracks under each side's or disc's heading. The cover opens the release's
+/// images, a track's Credits opens a sheet, and a release only another
+/// device holds names the device in a sheet.
 struct AlbumPage: View {
     let detail: BridgeAlbumDetail
     /// The person's rating as the page shows it: a heart they chose shows
@@ -14,18 +13,21 @@ struct AlbumPage: View {
     let rating: BridgeAlbumRating
     /// Show the release `releaseId` names.
     let onPickRelease: (_ releaseId: String) -> Void
+    /// Open the Details page of the shown release.
+    let onDetails: () -> Void
     /// Open the playlists a track can go into; nil while the person can
     /// make no playlist.
     let onAddToPlaylist: ((_ trackId: String) -> Void)?
 
     @Environment(Playback.self)
     private var playback
-    @Environment(\.openURL)
-    private var openURL
     @State
     private var showsGallery = false
     @State
     private var showsWhere = false
+    /// The track whose Credits sheet shows, with its number.
+    @State
+    private var credits: CreditsTrack?
 
     var body: some View {
         let shown = detail.shownRelease
@@ -35,10 +37,9 @@ struct AlbumPage: View {
                 title: detail.album.title,
                 artist: detail.album.artistLine.text,
                 year: detail.album.year.map { PressingText.year($0) },
-                edition: release.editionLine,
-                copy: release.copyLine,
                 rating: rating,
                 cover: shown.cover.map(ImageContent.libraryImage),
+                onDetails: onDetails,
                 onCover: shown.galleryItems.isEmpty ? nil : { showsGallery = true },
                 unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
             ) {
@@ -54,9 +55,6 @@ struct AlbumPage: View {
                     onPickRelease(detail.releases[index].id)
                 }
             }
-            if shown.hasRecords {
-                IosRecordLinks(shown.records, open: openRecord)
-            }
             if shown.showsTransferLines {
                 ReleaseTransferLines(release: shown)
             }
@@ -70,24 +68,12 @@ struct AlbumPage: View {
                         track: track,
                         releaseId: shown.id,
                         first: index == 0,
-                        onAddToPlaylist: onAddToPlaylist
+                        onAddToPlaylist: onAddToPlaylist,
+                        onCredits: {
+                            credits = CreditsTrack(id: track.id, position: track.positionText)
+                        }
                     )
                 }
-            }
-            if !release.credits.isEmpty {
-                IosAlbumCredits(
-                    release.credits.map {
-                        IosAlbumCredit(role: $0.role.text, names: $0.artists.text)
-                    }
-                )
-            }
-            if shown.hasOtherFiles {
-                IosReleaseFiles(
-                    shown.otherFiles.map { IosReleaseFile(name: $0.name, kind: $0.kind.text) }
-                )
-            }
-            if let audio = release.sourceAudio {
-                IosAlbumAudio(audio.text, spoken: audio.spokenText)
             }
         }
         .sheet(
@@ -96,6 +82,9 @@ struct AlbumPage: View {
                 set: { showsWhere = $0 != nil }
             )
         ) { $0 }
+        .sheet(item: $credits) { track in
+            TrackCreditsContainer(trackId: track.id, position: track.position)
+        }
         .fullScreenCover(
             isPresented: Binding(
                 get: { showsGallery && !shown.galleryItems.isEmpty },
@@ -110,12 +99,12 @@ struct AlbumPage: View {
             )
         }
     }
+}
 
-    /// Open a catalog's page in the browser, at the parsed address core
-    /// gives each record.
-    private func openRecord(_ record: BridgeReleaseRecord) {
-        openURL(record.url)
-    }
+/// A track whose Credits sheet shows: its id and its number on the page.
+private struct CreditsTrack: Identifiable {
+    let id: String
+    let position: String
 }
 
 /// Where a release only another device holds is: a sheet titled "Not on
@@ -141,6 +130,7 @@ private struct AlbumTrackRowContainer: View {
     let releaseId: String
     let first: Bool
     let onAddToPlaylist: ((_ trackId: String) -> Void)?
+    let onCredits: () -> Void
 
     @Environment(Playback.self)
     private var playback
@@ -156,7 +146,6 @@ private struct AlbumTrackRowContainer: View {
             position: track.positionText,
             title: track.title,
             artist: track.displayArtist?.text,
-            work: track.works.first.map(workLine),
             duration: track.durationLabel,
             current: isCurrent,
             playing: isCurrent && nowPlaying.isPlaying,
@@ -172,14 +161,9 @@ private struct AlbumTrackRowContainer: View {
                 },
                 playNext: { queue.addNext([track.id]) },
                 addToQueue: { queue.addToQueue([track.id]) },
-                addToPlaylist: onAddToPlaylist.map { add in { add(track.id) } }
+                addToPlaylist: onAddToPlaylist.map { add in { add(track.id) } },
+                credits: onCredits
             )
         )
-    }
-
-    /// The work a track records, with its composers.
-    private func workLine(_ work: BridgeTrackWork) -> String {
-        guard let composers = work.composerNames else { return work.title }
-        return FactList.joined([work.title, composers])
     }
 }

@@ -33,12 +33,11 @@ extension ShotScene {
             position: "4",
             title: "Low Tide Hours",
             artist: artist,
-            work: nil,
             duration: "5:03",
             current: current,
             playing: playing,
             first: first,
-            actions: IosTrackRowActions(play: {}, playNext: {}, addToQueue: {})
+            actions: IosTrackRowActions(play: {}, playNext: {}, addToQueue: {}, credits: {})
         )
     }
 }

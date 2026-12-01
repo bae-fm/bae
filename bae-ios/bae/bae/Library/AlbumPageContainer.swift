@@ -79,6 +79,9 @@ private struct AlbumScreen: View {
     /// The track whose Add to playlist sheet shows.
     @State
     private var adding: String?
+    /// The release whose Details page shows over the album's.
+    @State
+    private var detailsRelease: String?
 
     var body: some View {
         IosDetailScreen(back: back) {
@@ -118,11 +121,15 @@ private struct AlbumScreen: View {
                     detail: detail,
                     rating: shownRating(detail.rating),
                     onPickRelease: onPickRelease,
+                    onDetails: { detailsRelease = detail.shownRelease.id },
                     onAddToPlaylist: playlists.offersAddToPlaylist ? { adding = $0 } : nil
                 )
             }
         } nowPlaying: {
             IosNowPlayingBarContainer()
+        }
+        .navigationDestination(item: $detailsRelease) {
+            ReleaseDetailsContainer(releaseId: $0)
         }
         .sheet(
             item: Binding(
