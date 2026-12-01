@@ -1301,6 +1301,8 @@ tables = [
     "artist_shown_as",
     "artist_images",
     "artist_main_pictures",
+    "artist_texts",
+    "artist_links",
     "albums",
     "album_artists",
     "works",

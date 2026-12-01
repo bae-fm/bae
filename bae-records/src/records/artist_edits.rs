@@ -19,6 +19,12 @@ pub enum ArtistEditRefusal {
     /// opened the page.
     #[error("artist {artist} keeps no picture {picture}")]
     PictureMissing { artist: String, picture: String },
+    /// An edit named a link that is no web address.
+    #[error("{0:?} is not a web address")]
+    InvalidLink(String),
+    /// An edit named a tag that is no language, or one language twice.
+    #[error("{0:?} is not a language the edit names once")]
+    InvalidLanguage(String),
 }
 
 /// Why a person's change to an artist did not commit.
@@ -95,7 +101,7 @@ coven::write!(
 /// Give the artist `artist` the name `name`, sorted as `sort_name`. A printed
 /// name of it, or of an artist merged into it, that folds to the new name is
 /// no other name any more: its credits print the artist's own name.
-fn name_artist_on(
+pub(super) fn name_artist_on(
     conn: &WriteContext<'_>,
     artist: &str,
     name: &CreditName,

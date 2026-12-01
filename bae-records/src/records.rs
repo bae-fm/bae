@@ -18,6 +18,7 @@ pub mod artist_standing;
 pub(crate) mod catalog_rank;
 pub mod credit_rule;
 pub(crate) mod lengths_disagree;
+pub mod person_edit;
 use artist_credit_names::settle_credit_name;
 pub mod artist_resolution;
 mod catalog_match;

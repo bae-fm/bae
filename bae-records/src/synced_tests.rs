@@ -42,6 +42,8 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "release_embedded_picture_files",
             "artist_images",
             "artist_main_pictures",
+            "artist_texts",
+            "artist_links",
         ])
     );
     for table in &tables {
@@ -60,6 +62,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
                 | "covers"
                 | "release_file_previews"
                 | "artist_main_pictures"
+                | "artist_texts"
         );
         assert_eq!(
             table.identity(),
@@ -67,6 +70,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
         );
         let keys: &[&str] = match table.name() {
             "artist_credits" => &["artist_id", "name_key"],
+            "artist_texts" => &["artist_id", "language"],
             "audio_segment_scrub_points" => &["audio_format_segment_id"],
             "carved_tracks" => &["track_id"],
             "release_embedded_picture_files" => &["picture_id", "release_file_id"],

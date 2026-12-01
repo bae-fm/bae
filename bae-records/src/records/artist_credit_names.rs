@@ -246,6 +246,41 @@ coven::write!(
     "DELETE FROM artist_credits WHERE artist_id = :artist_id AND name_key = :name_key"
 );
 
+/// Rename `artist_id`'s credit name `key` to `renamed`, for an artist whose
+/// own name's key is `own`: its links follow it. A new spelling of the same
+/// folded name rewrites the name; a name another of the artist's names
+/// already is joins that one; the artist's own name leaves the links printing
+/// it, and the credit name goes.
+pub(super) fn rename_credit_name_beside(
+    conn: &WriteContext<'_>,
+    artist_id: &str,
+    own: &str,
+    key: &str,
+    renamed: &CreditName,
+    now: &str,
+) -> Result<(), DbError> {
+    if renamed.key == key {
+        conn.run(&SpellCreditNameParams { artist_id, name_key: key, name: &renamed.name })?;
+        return Ok(());
+    }
+    let to = settle_credit_name_beside(conn, artist_id, own, renamed, now)?;
+    relink_credit_name(conn, artist_id, key, to.as_deref())?;
+    conn.run(&DeleteCreditNameParams { artist_id, name_key: key })?;
+    Ok(())
+}
+
+/// Remove `artist_id`'s credit name `key`: its links print the artist's own
+/// name from then on.
+pub(super) fn remove_credit_name_on(
+    conn: &WriteContext<'_>,
+    artist_id: &str,
+    key: &str,
+) -> Result<(), DbError> {
+    relink_credit_name(conn, artist_id, key, None)?;
+    conn.run(&DeleteCreditNameParams { artist_id, name_key: key })?;
+    Ok(())
+}
+
 impl Records {
     /// Give `artist_id` the other printed name `name`. A name that folds to
     /// the artist's own, or to one it already goes by, adds nothing: the
@@ -294,18 +329,7 @@ impl Records {
                 let Some(own) = own_name_key_on(&sql, &artist)? else {
                     return Ok(false);
                 };
-                let renamed = CreditName::of(&name);
-                if renamed.key == key {
-                    sql.run(&SpellCreditNameParams {
-                        artist_id: &artist,
-                        name_key: &key,
-                        name: &renamed.name,
-                    })?;
-                    return Ok(true);
-                }
-                let to = settle_credit_name_beside(&sql, &artist, &own, &renamed, &now)?;
-                relink_credit_name(&sql, &artist, &key, to.as_deref())?;
-                sql.run(&DeleteCreditNameParams { artist_id: &artist, name_key: &key })?;
+                rename_credit_name_beside(&sql, &artist, &own, &key, &CreditName::of(&name), &now)?;
                 Ok(true)
             })
             .await?;
@@ -323,13 +347,7 @@ impl Records {
         key: &str,
     ) -> Result<(), DbError> {
         let (artist_id, key) = (artist_id.to_string(), key.to_string());
-        self.store
-            .call_sql(move |sql| {
-                relink_credit_name(&sql, &artist_id, &key, None)?;
-                sql.run(&DeleteCreditNameParams { artist_id: &artist_id, name_key: &key })?;
-                Ok(())
-            })
-            .await
+        self.store.call_sql(move |sql| remove_credit_name_on(&sql, &artist_id, &key)).await
     }
 }
 

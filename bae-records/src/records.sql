@@ -153,6 +153,36 @@ CREATE TABLE IF NOT EXISTS artist_main_pictures (
 -- A main picture by its picture, which a removed picture's cascade finds.
 CREATE INDEX IF NOT EXISTS idx_artist_main_pictures_picture ON artist_main_pictures (picture_id);
 
+-- An artist's bio in one language (§2.3, §5.3): the text, and the source it
+-- came from ('wikipedia', 'discogs' or 'musicbrainz'). A row exists for a
+-- language only while the artist keeps a bio or a link in it. `language` is a
+-- canonical language tag; a language the library no longer lists keeps its
+-- row, which shows again when the library lists it again.
+CREATE TABLE IF NOT EXISTS artist_texts (
+    artist_id TEXT NOT NULL,
+    language TEXT NOT NULL CHECK (length(trim(language)) > 0),
+    bio TEXT CHECK (bio IS NULL OR bio <> ''),
+    bio_source TEXT CHECK (bio_source IN ('wikipedia', 'discogs', 'musicbrainz')),
+    CHECK ((bio IS NULL) = (bio_source IS NULL)),
+    PRIMARY KEY (artist_id, language),
+    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE
+) STRICT;
+
+-- An artist's links in one language, from position 0 in the order the person
+-- gave them. Each is a web address (`bae_types::person_link`).
+CREATE TABLE IF NOT EXISTS artist_links (
+    id TEXT PRIMARY KEY,
+    artist_id TEXT NOT NULL,
+    language TEXT NOT NULL,
+    url TEXT NOT NULL CHECK (url <> ''),
+    position INTEGER NOT NULL CHECK (position >= 0),
+    FOREIGN KEY (artist_id, language) REFERENCES artist_texts (artist_id, language)
+        ON DELETE CASCADE
+) STRICT;
+
+-- An artist's links in one language in their order.
+CREATE INDEX IF NOT EXISTS idx_artist_links_text ON artist_links (artist_id, language, position, id);
+
 -- An album groups releases; each pressing's own facts are on its `releases`
 -- row.
 CREATE TABLE IF NOT EXISTS albums (

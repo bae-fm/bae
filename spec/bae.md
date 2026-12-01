@@ -3856,7 +3856,8 @@ admin's change replaces the whole list in the order they give, never leaves
 it empty, and names no language twice. bae keeps every text field of a
 person, their bio and links, in each of them, so a page reads offline in each
 language. A device set to another language fetches the text in its own language
-from the sources when the page opens, and keeps nothing.
+from the sources when the page opens, and keeps nothing. A language an admin
+removes keeps its text, which shows again when an admin adds the language back.
 
 On macOS an album's options menu, beside Play, offers *Shuffle*, *Play next*
 and *Add to queue*, then *Rate*, then the release's own items, and last
@@ -6979,6 +6980,8 @@ All sync.
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |
 | `artist_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep or an import copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
 | `artist_main_pictures` | the one kept picture an artist's page shows, keyed by the artist. Owned by the records domain |
+| `artist_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
+| `artist_links` | an artist's links in one language, each a web address with its position. Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
 | `album_artists` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
 | `works` | MusicBrainz work |
@@ -7289,6 +7292,8 @@ transfer queues (A.9), so they never sync.
 | `release_file_previews` | shared key: the release file | store | | `file`, bound, in `release_previews`: bae's own; read on first use |
 | `artist_images` | independent | store | | `file`, bound, in `artist_images`: bae's own; read on first use; a merge moves the absorbed artist's pictures to the survivor, their rows naming the same files |
 | `artist_main_pictures` | shared key: the artist | store | | |
+| `artist_texts` | shared key: the artist and the language | store | | |
+| `artist_links` | independent | store | | |
 | `people` | shared key: the person's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
 | `ratings` | shared key: the person, and the album or track | store | yes | |
 | `rating_systems` | shared key: the library's one row | store | admins only | |
