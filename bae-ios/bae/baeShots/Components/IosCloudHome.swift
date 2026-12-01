@@ -24,7 +24,18 @@ extension ShotScene {
             cloudHome(BoardSync.dropbox)
         },
         component("ios.component.cloud-home.onedrive") {
-            cloudHome(BoardSync.oneDrive)
+            // The preview names the folder Music.
+            cloudHome(
+                .oneDrive(
+                    driveId: "drive-1",
+                    folderId: "folder-1",
+                    accountLabel: "name@example.com",
+                    folderLabel: BridgeFolderLabel(
+                        name: "Music",
+                        webUrl: "https://onedrive.live.com/?id=folder-1"
+                    )
+                )
+            )
         },
         component("ios.component.cloud-home.icloud") {
             cloudHome(BoardSync.iCloud)
