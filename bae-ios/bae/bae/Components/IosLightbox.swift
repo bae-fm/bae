@@ -70,7 +70,9 @@ struct IosLightbox<Content: View, Strip: View>: View {
                 strip
             }
         }
+        // The board measures the foot's padding from the screen's edge.
         .padding(.bottom, ThemeSpace.section + ThemeSpace.fieldInset)
+        .ignoresSafeArea(.container, edges: .bottom)
         .contentShape(Rectangle())
         .onTapGesture(perform: onClose)
     }
