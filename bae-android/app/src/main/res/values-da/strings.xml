@@ -160,7 +160,7 @@
     <string name="settings_loudness_off">Fra</string>
     <string name="settings_loudness_track">Pr. nummer</string>
     <string name="settings_loudness_album">Pr. album</string>
-    <string name="settings_loudness_help">Pr; album bevarer et albums stille og høje sange, som kunstneren har sat dem, og udjævner ét album i forhold til et andet; Pr; nummer udjævner hvert nummer; brug det til shuffle og playlister.</string>
+    <string name="settings_loudness_help">Pr. album bevarer et albums stille og høje sange, som kunstneren har sat dem, og udjævner ét album i forhold til et andet, og pr. nummer udjævner hvert nummer, til shuffle og playlister.</string>
     <string name="settings_restore_on_launch">Gendan ved start</string>
     <string name="settings_restore_on_launch_help">Gendanner sporet, positionen, køen og lydstyrken fra sidste session, når appen åbnes.</string>
     <string name="settings_playback">Afspilning</string>

@@ -160,7 +160,7 @@
     <string name="settings_loudness_off">Av</string>
     <string name="settings_loudness_track">Spårvis</string>
     <string name="settings_loudness_album">Albumvis</string>
-    <string name="settings_loudness_help">Albumvis behåller ett albums tysta och höga låtar som artisten ställde in dem och jämnar ut ett album mot ett annat; spårvis jämnar ut varje spår; använd det för blandad uppspelning och spellistor.</string>
+    <string name="settings_loudness_help">Albumvis behåller ett albums tysta och höga låtar som artisten ställde in dem och jämnar ut ett album mot ett annat, och spårvis jämnar ut varje spår, för blandad uppspelning och spellistor.</string>
     <string name="settings_restore_on_launch">Återställ vid start</string>
     <string name="settings_restore_on_launch_help">Återställer den senaste sessionens spår, position, kö och volym när appen öppnas.</string>
     <string name="settings_playback">Uppspelning</string>

@@ -160,7 +160,7 @@
     <string name="settings_loudness_off">Pois</string>
     <string name="settings_loudness_track">Kappaleittain</string>
     <string name="settings_loudness_album">Albumeittain</string>
-    <string name="settings_loudness_help">Albumeittain säilyttää albumin hiljaiset ja kovat kappaleet sellaisina kuin artisti ne asetti ja tasaa albumit toisiinsa nähden; kappaleittain tasaa jokaisen kappaleen; käytä sitä satunnaistoistossa ja soittolistoissa.</string>
+    <string name="settings_loudness_help">Albumeittain säilyttää albumin hiljaiset ja kovat kappaleet sellaisina kuin artisti ne asetti ja tasaa albumit toisiinsa nähden, ja kappaleittain tasaa jokaisen kappaleen satunnaistoistoa ja soittolistoja varten.</string>
     <string name="settings_restore_on_launch">Palauta käynnistyksessä</string>
     <string name="settings_restore_on_launch_help">Palauttaa edellisen istunnon raidan, kohdan, jonon ja äänenvoimakkuuden, kun ohjelma avataan.</string>
     <string name="settings_playback">Toisto</string>

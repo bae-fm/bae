@@ -168,7 +168,7 @@
     <string name="settings_loudness_off">إيقاف</string>
     <string name="settings_loudness_track">لكل مقطع</string>
     <string name="settings_loudness_album">لكل ألبوم</string>
-    <string name="settings_loudness_help">لكل ألبوم يُبقي الأغاني الهادئة والعالية في الألبوم كما ضبطها الفنان ويوازن بين ألبوم وآخر; لكل مقطع يوازن كل مقطع؛ استخدمه مع التشغيل العشوائي وقوائم التشغيل.</string>
+    <string name="settings_loudness_help">لكل ألبوم يُبقي الأغاني الهادئة والعالية في الألبوم كما ضبطها الفنان ويوازن بين ألبوم وآخر، ولكل مقطع يوازن كل مقطع، وهو مناسب للتشغيل العشوائي وقوائم التشغيل.</string>
     <string name="settings_restore_on_launch">الاستعادة عند التشغيل</string>
     <string name="settings_restore_on_launch_help">يستعيد المقطع والموضع وقائمة الانتظار ومستوى الصوت من الجلسة الأخيرة عند فتح التطبيق.</string>
     <string name="settings_playback">التشغيل</string>
