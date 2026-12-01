@@ -47,6 +47,8 @@ bae-util = { workspace = true, features = ["test-utils"] }
 bae-store = { workspace = true, features = ["test-utils"] }
 # Decodes the thumbnail a test makes, to read its pixels.
 jpeg-decoder = { workspace = true }
+# Encodes the JPEGs a test makes copies of.
+image = { workspace = true, features = ["jpeg", "png"] }
 # Writes the large test picture one row at a time.
 png = { workspace = true }
 

@@ -81,17 +81,10 @@ impl ImportCover {
                 let file_id = release_file_id(release_file_ids, file, &path)?;
                 let picture = crate::ImportPicture::Folder { file: file.version.clone() };
                 let turn = bae_pictures::AskedTurn::unchanging(bae_pictures::PictureTurn::Visible);
-                let written = if file.version.size <= CoverCopy::Large.limit() {
-                    jpeg_as_written(pictures.open_original(picture.clone()).await?, diagnostics)
-                        .await?
-                } else {
-                    None
-                };
-                let copy_of = |copy: CoverCopy| {
-                    folder_copy(pictures, &picture, written.as_ref(), copy, turn.clone())
-                };
-                let (browse, large) =
-                    (copy_of(CoverCopy::Browse).await?, copy_of(CoverCopy::Large).await?);
+                let browse = pictures
+                    .read_copy(picture.clone(), CoverCopy::Browse.step(), turn.clone())
+                    .await?;
+                let large = pictures.read_copy(picture, CoverCopy::Large.step(), turn).await?;
                 (NewCoverPicture::ReleaseFile { file_id }, crate::cover_copies_of(browse, large)?)
             }
             Self::Embedded { hash } => {
@@ -112,51 +105,6 @@ impl ImportCover {
             }
         };
         Ok(NewCover { release_id: release_id.to_string(), picture, copies })
-    }
-}
-
-/// The folder's picture as a JPEG stored as written, when it is one: a file of
-/// another format is not read past its first two bytes.
-async fn jpeg_as_written(
-    mut origin: Box<dyn bae_pictures::PictureOrigin>,
-    diagnostics: &bae_diagnostics::Diagnostics,
-) -> Result<Option<bae_util::stored_image::JpegAsWritten>, ImportError> {
-    let bytes = diagnostics
-        .blocking("read a cover's original", move || {
-            use std::io::Read;
-            let mut bytes = Vec::new();
-            (&mut origin).take(2).read_to_end(&mut bytes)?;
-            if bytes != [0xFF, 0xD8] {
-                return Ok(None);
-            }
-            origin.read_to_end(&mut bytes)?;
-            Ok(Some(bytes))
-        })
-        .await?
-        .map_err(|error: std::io::Error| ImportError::CoverArt {
-            detail: format!("Failed to read the cover picture: {error}"),
-        })?;
-    match bytes {
-        Some(bytes) => crate::cover_copies::jpeg_as_written(&bytes),
-        None => Ok(None),
-    }
-}
-
-/// The cover's `copy` of the folder's `picture`: the picture as written when
-/// `written` is its own copy, else the copy its candidate keeps, read from the
-/// folder only when none exists.
-async fn folder_copy(
-    pictures: &crate::pictures::ImportPictures,
-    picture: &crate::ImportPicture,
-    written: Option<&bae_util::stored_image::JpegAsWritten>,
-    copy: CoverCopy,
-    turn: bae_pictures::AskedTurn,
-) -> Result<bae_pictures::PictureCopy, ImportError> {
-    let as_written =
-        written.map(|jpeg| crate::cover_copies::copy_as_written(jpeg, copy)).transpose()?.flatten();
-    match as_written {
-        Some(made) => Ok(made),
-        None => pictures.read_copy(picture.clone(), copy.step(), turn).await,
     }
 }
 

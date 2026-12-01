@@ -54,6 +54,8 @@ pub enum PicturesError {
     Cancelled,
 }
 
+#[cfg(all(test, libvips))]
+mod as_written_tests;
 #[cfg(test)]
 mod flights_tests;
 #[cfg(test)]

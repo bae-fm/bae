@@ -1225,6 +1225,7 @@ dependencies = [
  "bae-types",
  "bae-util",
  "coven",
+ "image",
  "jpeg-decoder",
  "libc",
  "png",

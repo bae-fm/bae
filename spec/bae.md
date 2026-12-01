@@ -2451,7 +2451,9 @@ copies that core makes, and its app never reads those files. A screen asks core
 for a picture at a pixel size, and core rounds the size up to the next step: 192,
 384, 768 or 1536 pixels on the longer side. It reads the original once, in
 chunks, turns it upright by its orientation flag, converts its colours to sRGB
-and shrinks it, as a JPEG, or as a PNG when the picture has transparency.
+and shrinks it, as a JPEG, or as a PNG when the picture has transparency. A
+JPEG that already fits the step, is upright and is in greyscale or RGB is its own
+copy, without its EXIF, XMP and comment segments.
 Requests for one picture and size share one read, and the read stops between two
 chunks when no request wants the picture any more. A disk is read a few pictures
 at a time, a network share fewer. The candidate keeps each copy on this device
@@ -2928,8 +2930,8 @@ the picture. A picture with transparency makes two PNGs, any other two JPEGs,
 and the cover's row names the format of both. A copy of a JPEG picture that
 already fits the copy's size, is upright and is in greyscale or RGB, and whose
 bytes stay under the copy's limit, is the picture's bytes as written, minus the
-EXIF, XMP and comment segments, as an artist image is: a small JPEG is both
-copies, and a JPEG that fits only the large copy is made once for the browse
+EXIF, XMP and comment segments, as an artist image is, whichever way the cover
+is made: a small JPEG is both copies, and a JPEG that fits only the large copy is made once for the browse
 copy. Any other copy is made once, upright and in sRGB. A slot asks for the copy that
 covers its size in pixels, and the apps decode no more than that copy. The
 viewer opens the picture itself, at full quality: the release's image file,

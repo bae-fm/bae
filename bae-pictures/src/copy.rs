@@ -1,6 +1,7 @@
-//! Making a copy of a picture at a step: libvips reads the original once,
-//! top to bottom, shrinking as the rows arrive, turns it upright by its
-//! orientation flag and converts its colours to sRGB.
+//! Making a copy of a picture at a step: a JPEG that is its own copy is kept as
+//! written; for any other picture libvips reads the original once, top to
+//! bottom, shrinking as the rows arrive, turns it upright by its orientation
+//! flag and converts its colours to sRGB.
 
 use crate::{IsCancelled, PictureOrigin, PictureStep, PicturesError};
 
@@ -39,11 +40,62 @@ pub struct PictureCopy {
 
 /// The copy of the picture `origin` holds at `step`: it fits a square of the
 /// step's edge, and is never larger than the picture. A copy of a picture
-/// with transparency is a PNG, any other a JPEG. `origin` is read in chunks,
+/// with transparency is a PNG, any other a JPEG. A JPEG that fits the step's
+/// edge, is upright, is in greyscale or RGB and takes at most the step's byte
+/// limit is its own copy, as written but for its EXIF, XMP and comment
+/// segments (see [`bae_util::stored_image::jpeg_as_written`]); libvips makes
+/// every other copy. `origin` is read in chunks,
 /// and `cancelled` is asked before each, so a cancelled copy ends with
 /// [`PicturesError::Cancelled`] at the next one.
-#[cfg(libvips)]
 pub fn make_copy(
+    mut origin: impl PictureOrigin,
+    cancelled: IsCancelled,
+    step: PictureStep,
+) -> Result<PictureCopy, PicturesError> {
+    match copy_as_written(&mut origin, step)? {
+        Some(copy) => Ok(copy),
+        None => make_copy_with_libvips(origin, cancelled, step),
+    }
+}
+
+/// The picture `origin` holds as its own copy at `step`, when it is one. The
+/// origin is read to its end only when it is no larger than the step's byte
+/// limit and starts as a JPEG, and is read from its start again afterwards. A
+/// JPEG that does not decode is left to libvips, which reports why.
+fn copy_as_written(
+    origin: &mut impl PictureOrigin,
+    step: PictureStep,
+) -> Result<Option<PictureCopy>, PicturesError> {
+    use std::io::{Read, SeekFrom};
+
+    let limit = step.byte_limit();
+    let length = origin.seek(SeekFrom::End(0)).map_err(PicturesError::Read)?;
+    origin.seek(SeekFrom::Start(0)).map_err(PicturesError::Read)?;
+    if length > limit {
+        return Ok(None);
+    }
+    let mut bytes = Vec::new();
+    (&mut *origin).take(2).read_to_end(&mut bytes).map_err(PicturesError::Read)?;
+    if bytes == [0xFF, 0xD8] {
+        origin.read_to_end(&mut bytes).map_err(PicturesError::Read)?;
+    }
+    origin.seek(SeekFrom::Start(0)).map_err(PicturesError::Read)?;
+    let jpeg = match bae_util::stored_image::jpeg_as_written(&bytes, u32::from(step.edge())) {
+        Ok(Some(jpeg)) => jpeg,
+        Ok(None) => return Ok(None),
+        Err(reason) => {
+            tracing::debug!("A JPEG is not its own copy, and libvips will read it: {reason}");
+            return Ok(None);
+        }
+    };
+    let upright =
+        bae_util::jpeg_metadata::orientation(&jpeg.bytes).is_ok_and(|turn| turn.is_none());
+    let fits = u64::try_from(jpeg.bytes.len()).is_ok_and(|size| size <= limit);
+    Ok((upright && fits).then_some(PictureCopy { format: CopyFormat::Jpeg, bytes: jpeg.bytes }))
+}
+
+#[cfg(libvips)]
+fn make_copy_with_libvips(
     origin: impl PictureOrigin,
     cancelled: IsCancelled,
     step: PictureStep,
@@ -62,7 +114,7 @@ pub fn make_copy_of_bytes(bytes: Vec<u8>, step: PictureStep) -> Result<PictureCo
 
 /// Without libvips there is no copy to make: see `build.rs`.
 #[cfg(not(libvips))]
-pub fn make_copy(
+fn make_copy_with_libvips(
     _origin: impl PictureOrigin,
     _cancelled: IsCancelled,
     _step: PictureStep,

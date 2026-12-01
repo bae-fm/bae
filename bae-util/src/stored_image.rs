@@ -210,10 +210,16 @@ fn decode_jpeg_scaled(
 /// upscaled, and encoded once as a JPEG that keeps the source's colour profile, whatever its format.
 /// A CMYK JPEG is always encoded again, as RGB, which every device's decoder reads.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
-    if let Some(jpeg) = jpeg_as_written(data, STORED_MAX_EDGE)? {
-        return Ok(jpeg.bytes);
+    let decoded = decode(data)?;
+    if decoded.jpeg.is_some() {
+        let longer_side = longer_side(data)?;
+        if longer_side <= STORED_MAX_EDGE {
+            if let Some(jpeg) = written_from(data, &decoded, longer_side)? {
+                return Ok(jpeg.bytes);
+            }
+        }
     }
-    let Decoded { mut image, jpeg, icc_profile, .. } = decode(data)?;
+    let Decoded { mut image, jpeg, icc_profile, .. } = decoded;
     if jpeg.is_some() {
         let orientation = crate::jpeg_metadata::orientation(data)?
             .and_then(|value| u8::try_from(value).ok())
@@ -264,7 +270,16 @@ pub fn jpeg_as_written(data: &[u8], max_edge: u32) -> Result<Option<JpegAsWritte
     if longer_side > max_edge {
         return Ok(None);
     }
-    match decode(data)?.jpeg {
+    written_from(data, &decode(data)?, longer_side)
+}
+
+/// `data` as a JPEG stored as written, from its decode, when it is one.
+fn written_from(
+    data: &[u8],
+    decoded: &Decoded,
+    longer_side: u32,
+) -> Result<Option<JpegAsWritten>, String> {
+    match &decoded.jpeg {
         Some(jpeg) if jpeg.storable_as_written => {
             let bytes = crate::jpeg_metadata::without_metadata(data)?;
             Ok(Some(JpegAsWritten { bytes, longer_side }))
