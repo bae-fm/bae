@@ -128,7 +128,9 @@ struct IosAlbumHeader<Actions: View>: View {
                     fact(year, color: Theme.textSecondary)
                 }
                 if year != nil, mark != nil {
+                    // The board lists the year and the stars, not the dot.
                     fact(FactList.separator, color: Theme.textSecondary)
+                        .accessibilityHidden(true)
                 }
                 switch mark {
                 case .stars(let stars):
