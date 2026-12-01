@@ -82,12 +82,14 @@ struct LibraryRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // The words are read before the spinner, whose box is taller.
+            .accessibilitySortPriority(1)
             IosSpinner()
                 .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
         }
         .padding(.vertical, ThemeSpace.fieldInset)
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
