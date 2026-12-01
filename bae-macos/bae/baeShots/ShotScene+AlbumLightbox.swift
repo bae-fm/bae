@@ -127,7 +127,7 @@ extension ShotScene {
         )
         let images = lightboxCoverImages(state)
         let load = LightboxImageLoad()
-        let state = CoverGalleryState(
+        let galleryState = CoverGalleryState(
             owner: .release(
                 id: "rel-board-0",
                 open: { .fixedGallery(gallery) }
@@ -136,8 +136,8 @@ extension ShotScene {
             onFailure: { uiStore.showError($0) },
             refresh: {}
         )
-        uiStore.presentLightbox(.release(state))
-        state.start()
+        uiStore.presentLightbox(.release(galleryState))
+        galleryState.start()
         return ShotStage(
             ShotScenes.libraryWindow(
                 uiStore: uiStore,
