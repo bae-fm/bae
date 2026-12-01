@@ -88,13 +88,7 @@ shots mac builds shots run --app mac --windows --select {select}
 shots android builds shots run --app android --select {select}
 shots ios builds shots run --app ios --select {select}
 
-limit macos 20m
-limit macos-tests 20m
-limit macos-shots-tests 20m
 limit macos-tests-run 10m
-limit ios-tests 20m
-limit ios-shots-tests 20m
-limit android-bridge 15m
 limit android 15m
 limit android-tests 10m
 
