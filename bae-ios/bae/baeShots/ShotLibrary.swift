@@ -193,6 +193,7 @@ final class ShotLibrary {
             NavigationStack { screen }
                 .environment(\.openLibraryRoute, { _ in })
                 .defaultAppStorage(defaults)
+                .accessibilityHidden(covering != nil)
                 .overlay { covering }
                 .overlay {
                     IosSidePauseContainer()

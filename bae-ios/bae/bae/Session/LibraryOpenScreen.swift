@@ -27,6 +27,7 @@ struct LibraryOpenScreen: View {
             .environment(\.openLibraryRoute, { path.append($0) })
             .readsPeople(while: path)
             .castCodeSheet(shown: !playbackScreens.isFullPlayerOpen)
+            .accessibilityHidden(playbackScreens.isFullPlayerOpen)
             .overlay {
                 if playbackScreens.isFullPlayerOpen {
                     IosFullPlayerContainer()
