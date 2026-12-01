@@ -28,6 +28,16 @@ coven::fragment!(
 "#
 );
 
+// The catalogs whose pictures a list can hold: the catalogs that answer
+// lookups, as the entries' `source` column allows.
+coven::fragment!(
+    CoverListCatalogs { catalog: String },
+    r#"
+    SELECT 'musicbrainz' AS catalog
+    UNION ALL SELECT 'discogs'
+"#
+);
+
 coven::write!(
     DeleteReleaseCoverFetch(release: &'p str),
     r#"DELETE FROM release_cover_fetch WHERE release_id = :release"#

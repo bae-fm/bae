@@ -140,6 +140,9 @@ coven::read!(
         FROM @bae_records::records::fragments::ReleaseRecords AS records,
              json_each(records.records) AS record
         WHERE records.records_release_id = :release AND NOT EXISTS (SELECT 1 FROM stored)
+          AND json_extract(record.value, '$.catalog') IN (
+              SELECT listable.catalog
+              FROM @bae_records::release_cover_lists::CoverListCatalogs AS listable)
         UNION ALL
         SELECT grouped_cover.catalog, 0, 1000000 FROM grouped_cover)
     SELECT
@@ -229,8 +232,11 @@ impl PictureJson {
     fn picture(self, release_id: &str) -> Result<ReleasePicture, DbError> {
         let (kind, is_cover) = match self {
             Self::Saved { version, is_cover } => {
-                let image = bae_records::cover_ref(release_id, Some(version))
-                    .ok_or_else(|| DbError::unreadable("a release's saved cover", release_id))?;
+                let image = ImageRef {
+                    id: release_id.to_string(),
+                    version,
+                    image_type: bae_records::LibraryImageType::Cover,
+                };
                 (ReleasePictureKind::Saved { image }, is_cover)
             }
             Self::File { file_id, name, is_cover } => {
@@ -286,11 +292,7 @@ fn release_gallery(
                 .collect::<Result<_, _>>()?;
             Ok(CatalogPictures { catalog, listed: group.listed, pictures })
         })
-        .collect::<Result<Vec<_>, DbError>>()?
-        .into_iter()
-        // A catalog that answers no lookup offers no pictures to wait for.
-        .filter(|group| group.catalog.lookup().is_some())
-        .collect();
+        .collect::<Result<_, DbError>>()?;
     Ok(ReleaseGallery {
         cover,
         files: pictures(&files, release_id)?,
