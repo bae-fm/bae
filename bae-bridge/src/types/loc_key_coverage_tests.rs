@@ -24,7 +24,6 @@ const DIRECT_KEYS: &[&str] = &[
     // A release gallery's cover slot, and the parts of a cover picker label
     // the surface composes (the image types are `bridge_cover_image_type_key`).
     "core.gallery.cover",
-    "core.cover.label.separator",
     "core.cover.label.release_group",
     // The count line under an embedded picture: the audio files that hold it.
     "core.cover.embedded.files",

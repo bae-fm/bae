@@ -9,14 +9,8 @@ pub enum BridgeCoverLabel {
     /// image of the release group the album belongs to; `picture_type` is what
     /// the lead image shows.
     Lead { release_group: bool, picture_type: BridgeCoverImageType },
-    /// One image of the catalog's own gallery of an entity, numbered from 1.
-    Gallery {
-        /// How the catalog refers to the entity (a Discogs release `r123`).
-        reference: Option<String>,
-        position: u32,
-        types: Vec<BridgeCoverImageType>,
-        comment: String,
-    },
+    /// One image of the catalog's own gallery of an entity.
+    Gallery { types: Vec<BridgeCoverImageType>, comment: String },
 }
 
 impl BridgeCoverLabel {
@@ -27,9 +21,7 @@ impl BridgeCoverLabel {
                 release_group,
                 picture_type: BridgeCoverImageType::from_core(CoverLabel::LEAD_TYPE),
             },
-            CoverLabel::Gallery { reference, position, types, comment } => Self::Gallery {
-                reference,
-                position,
+            CoverLabel::Gallery { types, comment } => Self::Gallery {
                 types: types.into_iter().map(BridgeCoverImageType::from_core).collect(),
                 comment,
             },

@@ -151,12 +151,7 @@ fn release_images_keep_order_and_normalize_missing_urls() {
     );
     assert_eq!(
         release.covers[0].label,
-        CoverLabel::Gallery {
-            reference: Some("r123".to_string()),
-            position: 1,
-            types: Vec::new(),
-            comment: String::new(),
-        }
+        CoverLabel::Gallery { types: Vec::new(), comment: String::new() }
     );
 }
 
@@ -173,15 +168,7 @@ fn master_images_keep_secondary_artwork() {
     )
     .expect("master images parse");
     assert_eq!(covers.len(), 2);
-    assert_eq!(
-        covers[1].label,
-        CoverLabel::Gallery {
-            reference: Some("m456".to_string()),
-            position: 2,
-            types: Vec::new(),
-            comment: String::new(),
-        }
-    );
+    assert_eq!(covers[1].label, CoverLabel::Gallery { types: Vec::new(), comment: String::new() });
     assert_eq!(covers[1].image.url, "https://images.example/booklet.jpg");
 }
 

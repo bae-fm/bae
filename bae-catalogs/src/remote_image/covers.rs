@@ -42,17 +42,8 @@ pub enum CoverLabel {
     /// image, a MusicBrainz release's front image, or (`release_group`) the
     /// front image of the release group the album belongs to.
     Lead { release_group: bool },
-    /// One image of the catalog's own gallery of an entity, numbered from 1
-    /// in the order the catalog lists them.
-    Gallery {
-        /// How the catalog refers to the entity the gallery belongs to: a
-        /// Discogs release `r123` or master `m456`. `None` for the Cover Art
-        /// Archive, which a cover's `source` MusicBrainz already names.
-        reference: Option<String>,
-        position: u32,
-        types: Vec<CoverImageType>,
-        comment: String,
-    },
+    /// One image of the catalog's own gallery of an entity.
+    Gallery { types: Vec<CoverImageType>, comment: String },
 }
 
 impl CoverLabel {

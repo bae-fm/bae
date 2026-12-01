@@ -65,8 +65,6 @@ fn archive_gallery_keeps_all_image_types_and_front_first() {
     assert_eq!(
         covers[1].label,
         CoverLabel::Gallery {
-            reference: None,
-            position: 2,
             types: vec![CoverImageType::Back],
             comment: "liner notes".to_string(),
         }

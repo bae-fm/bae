@@ -13,7 +13,7 @@ public func coverPictureName(label: BridgeCoverLabel) -> String {
         let shows = word(pictureType)
         guard releaseGroup else { return shows }
         return localizedCoreString("core.cover.label.release_group", shows)
-    case .gallery(_, _, let types, let comment):
+    case .gallery(let types, let comment):
         if !types.isEmpty {
             return ListFormatter.localizedString(byJoining: types.map(word))
         }

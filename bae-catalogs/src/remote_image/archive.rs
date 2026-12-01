@@ -65,7 +65,7 @@ fn parse_gallery(bytes: &[u8]) -> Result<Vec<RemoteCover>, RemoteImageError> {
     })?;
     gallery.images.sort_by_key(|image| !image.front);
     let mut covers = Vec::new();
-    for (index, image) in gallery.images.into_iter().enumerate() {
+    for image in gallery.images {
         let copies = downscaled_copies(&image.thumbnails);
         if copies.is_empty() {
             tracing::debug!(url = %image.image, "Archive image lists no downscaled copies; every slot reads its original");
@@ -74,12 +74,7 @@ fn parse_gallery(bytes: &[u8]) -> Result<Vec<RemoteCover>, RemoteImageError> {
             &mut covers,
             RemoteCover {
                 image: RemoteImageSet::with_copies(image.image, copies),
-                label: CoverLabel::Gallery {
-                    reference: None,
-                    position: index as u32 + 1,
-                    types: image.types,
-                    comment: image.comment,
-                },
+                label: CoverLabel::Gallery { types: image.types, comment: image.comment },
                 source: Catalog::MusicBrainz,
                 // The archive's own listing of what it holds.
                 standing: CoverStanding::Stated,

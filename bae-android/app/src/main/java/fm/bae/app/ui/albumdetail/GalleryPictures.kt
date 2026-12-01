@@ -5,7 +5,6 @@ import android.icu.text.ListFormatter
 import fm.bae.app.BugReports
 import fm.bae.app.R
 import fm.bae.app.coreString
-import fm.bae.app.countText
 import fm.bae.app.data.ImageContent
 import uniffi.bae_bridge.BridgeCoverImageSource
 import uniffi.bae_bridge.BridgeCoverImageType
@@ -97,7 +96,8 @@ internal fun Context.pictureNameText(
         is BridgePictureName.Catalog -> catalogLabelText(name.label, typeKey)
     }
 
-/** A catalog picture by what it shows: its types, else its comment, else its number in the catalog's gallery. */
+/** A catalog picture by what it shows: its types, else its comment, else "Other". The group above it names the
+ *  catalog. */
 private fun Context.catalogLabelText(
     label: BridgeCoverLabel,
     typeKey: (BridgeCoverImageType) -> String,
@@ -118,7 +118,7 @@ private fun Context.catalogLabelText(
                 }
 
                 else -> {
-                    countText(label.position)
+                    coreString(typeKey(BridgeCoverImageType.OTHER))
                 }
             }
         }

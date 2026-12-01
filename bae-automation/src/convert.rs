@@ -404,7 +404,7 @@ mirror_enum! {
     from_core: pub(crate) fn,
     variants: {
         Lead { release_group },
-        Gallery { reference, position, types: (each AutomationCoverImageType), comment },
+        Gallery { types: (each AutomationCoverImageType), comment },
     },
 }
 

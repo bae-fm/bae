@@ -259,8 +259,6 @@ extension PreviewData {
             url: "https://example.com/cover2.jpg",
             downscaledUrl: "https://example.com/cover2-250.jpg",
             label: .gallery(
-                reference: nil,
-                position: 2,
                 types: [.back],
                 comment: ""
             )

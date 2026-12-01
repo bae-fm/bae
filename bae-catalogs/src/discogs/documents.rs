@@ -109,16 +109,11 @@ fn image_covers(images: Option<Vec<Image>>, entity: &str, id: u64) -> Vec<Remote
     let mut images: Vec<Image> = images.into_iter().flatten().collect();
     images.sort_by_key(|image| image.image_type != "primary");
     let mut covers = Vec::new();
-    for (index, image) in images.into_iter().enumerate() {
+    for image in images {
         if let Some(mut cover) =
             remote_cover_from_urls(image.uri.as_deref(), image.uri150.as_deref(), entity, id)
         {
-            cover.label = CoverLabel::Gallery {
-                reference: Some(format!("{entity}{id}")),
-                position: index as u32 + 1,
-                types: Vec::new(),
-                comment: String::new(),
-            };
+            cover.label = CoverLabel::Gallery { types: Vec::new(), comment: String::new() };
             crate::remote_image::push_unique_cover(&mut covers, cover);
         }
     }

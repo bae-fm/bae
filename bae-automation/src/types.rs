@@ -451,13 +451,8 @@ pub enum AutomationCoverLabel {
     /// The catalog's lead image of one entity, or (`release_group`) the front
     /// image of the release group the album belongs to.
     Lead { release_group: bool },
-    /// One image of the catalog's own gallery of an entity, numbered from 1.
-    Gallery {
-        reference: Option<String>,
-        position: u32,
-        types: Vec<AutomationCoverImageType>,
-        comment: String,
-    },
+    /// One image of the catalog's own gallery of an entity.
+    Gallery { types: Vec<AutomationCoverImageType>, comment: String },
 }
 
 /// What an image shows, by the Cover Art Archive's vocabulary.

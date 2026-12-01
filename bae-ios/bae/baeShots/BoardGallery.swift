@@ -59,15 +59,13 @@ enum BoardGallery {
             cover.map { $0.replacingOccurrences(of: ":", with: "/") }
             ?? sources.first(where: { !$0.pictures.isEmpty }).map { id($0.name, $0.pictures[0]) }
         func pictures(_ source: (name: String, pictures: [String])) -> [BridgeReleasePicture] {
-            source.pictures.enumerated()
-                .map { index, name in
-                    picture(
-                        source: source.name,
-                        name: name,
-                        position: index + 1,
-                        isCover: id(source.name, name) == coverId
-                    )
-                }
+            source.pictures.map { name in
+                picture(
+                    source: source.name,
+                    name: name,
+                    isCover: id(source.name, name) == coverId
+                )
+            }
         }
         func kind(_ source: String) -> BridgeGalleryGroupKind {
             switch source {
@@ -105,7 +103,6 @@ enum BoardGallery {
     private static func picture(
         source: String,
         name: String,
-        position: Int,
         isCover: Bool
     ) -> BridgeReleasePicture {
         let id = id(source, name)
@@ -136,8 +133,6 @@ enum BoardGallery {
                 image: image(.releaseFile(fileId: id)),
                 name: .catalog(
                     label: .gallery(
-                        reference: nil,
-                        position: UInt32(position),
                         types: [type(of: name)],
                         comment: ""
                     )

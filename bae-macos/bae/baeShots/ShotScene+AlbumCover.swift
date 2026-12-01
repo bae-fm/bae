@@ -182,10 +182,7 @@ extension ShotScene {
             key: .remote(url: image.url),
             image: choice.image,
             name: .catalog(
-                sourceName: "Discogs",
                 label: .gallery(
-                    reference: nil,
-                    position: cover.position,
                     types: [cover.type],
                     comment: ""
                 )
