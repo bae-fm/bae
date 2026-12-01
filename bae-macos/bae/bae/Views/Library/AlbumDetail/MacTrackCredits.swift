@@ -28,7 +28,9 @@ struct MacTrackCredits: View {
     private var reader: DetailReader<BridgeTrackCredits>?
 
     var body: some View {
-        Group {
+        // A stack, so the popover has a view for the read to start from
+        // before the first value arrives.
+        VStack(alignment: .leading, spacing: 0) {
             if let error {
                 MacNotice(error: error, look: .centered)
             }
