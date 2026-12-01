@@ -166,7 +166,7 @@ extension ShotScene {
     private static func boardFile(
         _ name: String,
         _ kind: BridgeFileKind,
-        size: Int64
+        size: UInt64
     ) -> BridgeFile {
         BridgeFile(
             id: "file-\(name)",
