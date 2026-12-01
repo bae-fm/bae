@@ -8,12 +8,12 @@ class AndroidArtistOtherNamesShots : BaeBoardShot() {
     @Test
     fun androidComponentArtistOtherNamesOneName() =
         component("android.component.artist-other-names.one-name") {
-            InsideScreenEdges { AndroidArtistOtherNames(listOf("Slow Orchards")) }
+            InsideScreenEdges { AndroidArtistOtherNames(listOf("Cold Assassins")) }
         }
 
     @Test
     fun androidComponentArtistOtherNamesTwoNames() =
         component("android.component.artist-other-names.two-names") {
-            InsideScreenEdges { AndroidArtistOtherNames(listOf("Slow Orchards", "The Slow Orchards Band")) }
+            InsideScreenEdges { AndroidArtistOtherNames(listOf("Cold Assassins", "The Cold Assassins Band")) }
         }
 }

@@ -6,7 +6,7 @@ extension ShotScene {
     /// `IosArtistOtherNames` with two names.
     static let iosArtistOtherNamesScenes: [ShotScene] = [
         component("ios.component.artist-other-names.default") {
-            IosArtistOtherNames(["Slow Orchards", "The Slow Orchards Band"])
+            IosArtistOtherNames(["Cold Assassins", "The Cold Assassins Band"])
         }
     ]
 }

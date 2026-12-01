@@ -15,7 +15,7 @@ extension PreviewData {
     enum BoardFolder {
         case fieldRecordings, fieldRecordingsDisc2, lowTideHours, copperSky
         case untitled07, smallHours, winterKitchen, northbound
-        case saltAndCedar, paperLanterns
+        case blueKnife, paperLanterns
         case driftwood, glassHarbor, lateArrivals
         case emptyFolder, harborWaltz
 
@@ -31,11 +31,11 @@ extension PreviewData {
             case .smallHours: "Tomas Brell - Small Hours"
             case .winterKitchen: "Odile Fen - Winter Kitchen"
             case .northbound: "Mara Quill - Northbound (1974)"
-            case .saltAndCedar: "The Slow Orchards - Salt and Cedar"
-            case .paperLanterns: "The Slow Orchards - Paper Lanterns"
+            case .blueKnife: "The Cold Assassins - Blue Knife"
+            case .paperLanterns: "The Cold Assassins - Paper Lanterns"
             case .driftwood: "Mara Quill - Driftwood"
             case .glassHarbor: "Ines Varga Trio - Glass Harbor"
-            case .lateArrivals: "The Slow Orchards - Late Arrivals"
+            case .lateArrivals: "The Cold Assassins - Late Arrivals"
             case .emptyFolder: "old/empty folder"
             case .harborWaltz: "Ada Lindqvist - Harbor Waltz"
             }
@@ -180,14 +180,14 @@ extension PreviewData {
         let fieldRecordings: BridgeCoverChoice
         let lookup: LookupBoardImages
         let northbound: BridgeMappingImage
-        let saltAndCedar: BridgeFileVersion
+        let blueKnife: BridgeFileVersion
         let paperLanterns: BridgeFileVersion
 
         init() throws {
             fieldRecordings = try fieldRecordingsCatalogCover()
             lookup = try LookupBoardImages()
             northbound = try northboundCover()
-            saltAndCedar = try BoardArtwork.scannedFile(named: "Salt and Cedar")
+            blueKnife = try BoardArtwork.scannedFile(named: "Blue Knife")
             paperLanterns = try BoardArtwork.scannedFile(
                 named: "Paper Lanterns"
             )
@@ -210,7 +210,7 @@ extension PreviewData {
     {
         NorthboundImages(
             cover: cover,
-            back: try boardImage("back.jpg", art: "Northbound back")
+            back: try boardImage("back.jpg", art: "Low Tide Hours back")
         )
     }
 

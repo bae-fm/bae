@@ -121,7 +121,7 @@ class ArtistBoardShots : BaeBoardShot() {
 
     /** A page whose artist's tracks credit them by other names, which it lists under the artist's row. */
     @Test
-    fun androidLibraryArtistOtherNames() = shot("android.library.artist.other-names") { ScreenScene { Page(slowOrchards) } }
+    fun androidLibraryArtistOtherNames() = shot("android.library.artist.other-names") { ScreenScene { Page(coldAssassins) } }
 }
 
 /** Where the open menu's top sits: under the ⋮ button it opens from, as the album page's menu sits. */
@@ -167,11 +167,11 @@ private val maraQuill =
     )
 
 /** The artist the other-names board shows, whose tracks credit them by two other names. */
-private val slowOrchards =
+private val coldAssassins =
     artistPage(
-        artist("The Slow Orchards", 3),
-        otherNames = listOf("Slow Orchards", "The Slow Orchards Band"),
-        albums = listOf("Paper Lanterns" to 1971, "Late Arrivals" to 1974, "Salt and Cedar" to 1976),
+        artist("The Cold Assassins", 3),
+        otherNames = listOf("Cold Assassins", "The Cold Assassins Band"),
+        albums = listOf("Paper Lanterns" to 1971, "Late Arrivals" to 1974, "Blue Knife" to 1976),
     )
 
 /** The artists the merge board's field finds for "Mara". */

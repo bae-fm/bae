@@ -4,7 +4,7 @@ final class LibraryScreenTests: XCTestCase {
     private let library = LibraryFixture(albums: [
         .init(
             title: "Paper Lanterns",
-            artists: ["The Slow Orchards"],
+            artists: ["The Cold Assassins"],
             tracks: ["First Light", "Lantern Song"]
         ),
         .init(
@@ -71,7 +71,7 @@ final class LibraryScreenTests: XCTestCase {
         let app = try launchApp(library: library)
         app.buttons["More"].tap()
         app.buttons["Group by artist"].tap()
-        let heading = app.buttons.starting(with: "The Slow Orchards")
+        let heading = app.buttons.starting(with: "The Cold Assassins")
         XCTAssertTrue(heading.waitForExistence(timeout: 30))
         heading.tap()
         XCTAssertTrue(app.buttons.starting(with: "Paper Lanterns").waitForExistence(timeout: 30))

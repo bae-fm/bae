@@ -10,9 +10,9 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    N('First', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', source: 'Release files', position: 1, count: 6 }))),
-    N('Booklet spread', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', source: 'Release files', ratio: 2, position: 1, count: 6 }))),
-    N('Saved cover', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', source: 'Release files', position: 1, count: 6, saved: true })))));
+    N('First', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours', source: 'Release files', position: 1, count: 6 }))),
+    N('Booklet spread', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours', source: 'Release files', ratio: 2, position: 1, count: 6 }))),
+    N('Saved cover', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours', source: 'Release files', position: 1, count: 6, saved: true })))));
 </script>
 </body>
 </html>

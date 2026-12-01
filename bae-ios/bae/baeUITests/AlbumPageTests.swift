@@ -4,7 +4,7 @@ final class AlbumPageTests: XCTestCase {
     private let library = LibraryFixture(albums: [
         .init(
             title: "Paper Lanterns",
-            artists: ["The Slow Orchards"],
+            artists: ["The Cold Assassins"],
             tracks: ["First Light", "Lantern Song"]
         ),
         .init(
@@ -67,7 +67,7 @@ final class AlbumPageTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Delete this album?"].waitForExistence(timeout: 30))
         app.buttons["Delete"].tap()
         XCTAssertTrue(
-            app.buttons["Paper Lanterns, The Slow Orchards"].waitForExistence(timeout: 30)
+            app.buttons["Paper Lanterns, The Cold Assassins"].waitForExistence(timeout: 30)
         )
         XCTAssertFalse(app.buttons["Low Tide Hours, Mara Quill"].exists)
     }

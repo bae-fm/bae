@@ -237,7 +237,7 @@ extension PreviewData {
             Set(
                 [
                     BoardFolder.lowTideHours, .copperSky, .smallHours,
-                    .winterKitchen, .saltAndCedar,
+                    .winterKitchen, .blueKnife,
                 ]
                 .map(\.key)
             )
@@ -329,7 +329,7 @@ extension PreviewData {
             try imported(
                 .lateArrivals,
                 title: "Late Arrivals",
-                artist: "The Slow Orchards"
+                artist: "The Cold Assassins"
             ),
         ]
         let northbound = importedBoardItem(

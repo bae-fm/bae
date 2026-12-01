@@ -52,14 +52,13 @@ enum BoardPlayback {
 
     // MARK: The queue
 
-    /// The tracks in Up next: Margins of Northbound and Night Ferry of Quiet
-    /// Engines.
+    /// The tracks in Up next: Margins of Northbound and Night Ferry of Driftwood.
     static let upNext = [
         entry("up-next-margins", "Margins", album: "Northbound", minutes: 4, seconds: 55),
         entry(
             "up-next-night-ferry",
             "Night Ferry",
-            album: "Quiet Engines",
+            album: "Driftwood",
             minutes: 4,
             seconds: 36
         ),

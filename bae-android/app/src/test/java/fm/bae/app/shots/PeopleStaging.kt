@@ -72,7 +72,7 @@ internal fun avatarStore() =
     )
 
 /** The names the boards seed their avatars' pictures with, by person. */
-private val avatarSeeds = mapOf(ANA_ID to "Ana", BEN_ID to "Ben", "ana" to "Ana", "mara" to "Mara")
+private val avatarSeeds = mapOf(ANA_ID to "Ines Hart", BEN_ID to "Oren Lusk", "ana" to "Ines Hart", "mara" to "Mara Quill")
 
 /** [person]'s page, as an admin sees it, with the [adminChanges] this phone asked for. */
 @Composable

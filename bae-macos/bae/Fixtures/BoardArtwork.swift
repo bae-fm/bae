@@ -43,6 +43,14 @@ final class BoardArtwork {
         return try requireURL(name, extension: "jpg")
     }
 
+    /// The picture of the set that the boards draw for a person, as the set has no pictures named for people.
+    static func personData(named name: String) throws -> Data {
+        let pictures = [
+            "Ana": "Ines Hart", "Ben": "Oren Lusk", "Mara": "Mara Quill",
+        ]
+        return try data(named: pictures[name] ?? name)
+    }
+
     static func data(named name: String) throws -> Data {
         if let file = try bundledURL(named: name) {
             return try Data(contentsOf: file)

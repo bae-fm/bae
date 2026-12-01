@@ -11,14 +11,14 @@ enum BoardLibrary {
     /// its artist.
     static let albums: [BridgeAlbumAppearance] = [
         album("Low Tide Hours", "Mara Quill", 1992),
-        album("Paper Lanterns", "The Slow Orchards", 1971),
+        album("Paper Lanterns", "The Cold Assassins", 1971),
         album("Glass Harbor", "Ines Varga Trio", 1959),
         album("Copper Sky", "Odile Fen", 1972),
-        album("Salt and Cedar", "The Slow Orchards", 1976),
+        album("Blue Knife", "The Cold Assassins", 1976),
         album("Field Recordings", "Mara Quill", 1979),
         album("Winter Kitchen", "Odile Fen", 1971),
         album("Small Hours", "Tomas Brell", 1965),
-        album("Late Arrivals", "The Slow Orchards", 1974),
+        album("Late Arrivals", "The Cold Assassins", 1974),
         album("Northbound", "Mara Quill", 1974),
     ]
 
@@ -90,21 +90,21 @@ enum BoardLibrary {
         albumCount: 4
     )
 
-    /// The Slow Orchards' page: three albums, and the two other names their
+    /// The Cold Assassins' page: three albums, and the two other names their
     /// tracks credit them by.
-    static let slowOrchards = BridgeArtistDetail(
-        artist: artist("The Slow Orchards", albums: 3),
-        creditNames: ["Slow Orchards", "The Slow Orchards Band"]
+    static let coldAssassins = BridgeArtistDetail(
+        artist: artist("The Cold Assassins", albums: 3),
+        creditNames: ["Cold Assassins", "The Cold Assassins Band"]
             .map {
                 BridgeArtistCreditName(
-                    artistId: id("The Slow Orchards"),
+                    artistId: id("The Cold Assassins"),
                     credit: BridgeCreditName(key: $0, name: $0)
                 )
             },
         albums: [
-            album("Paper Lanterns", "The Slow Orchards", 1971),
-            album("Late Arrivals", "The Slow Orchards", 1974),
-            album("Salt and Cedar", "The Slow Orchards", 1976),
+            album("Paper Lanterns", "The Cold Assassins", 1971),
+            album("Late Arrivals", "The Cold Assassins", 1974),
+            album("Blue Knife", "The Cold Assassins", 1976),
         ],
         creditNameCount: 2,
         albumCount: 3

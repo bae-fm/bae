@@ -132,8 +132,8 @@ extension ShotScene {
     private static func longEdit() -> BridgeRawReleaseEdit {
         PreviewData.boardEdit(
             title:
-                "Songs for the Slow Orchards, Recorded Live at the Harbor Hall",
-            artist: "The Slow Orchards and the Ines Varga Trio",
+                "Songs for the Cold Assassins, Recorded Live at the Harbor Hall",
+            artist: "The Cold Assassins and the Ines Varga Trio",
             year: "1974",
             pressing: BridgeRawPressingEdit(
                 year: "1974",

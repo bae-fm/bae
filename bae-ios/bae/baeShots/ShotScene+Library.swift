@@ -54,13 +54,13 @@ extension ShotScene {
             albumsScreen(
                 albumsLibrary(
                     [
-                        BoardLibrary.groupedAlbum("Paper Lanterns", "The Slow Orchards", 1971),
-                        BoardLibrary.groupedAlbum("Salt and Cedar", "The Slow Orchards", 1976),
-                        BoardLibrary.groupedAlbum("Late Arrivals", "The Slow Orchards", 1974),
+                        BoardLibrary.groupedAlbum("Paper Lanterns", "The Cold Assassins", 1971),
+                        BoardLibrary.groupedAlbum("Blue Knife", "The Cold Assassins", 1976),
+                        BoardLibrary.groupedAlbum("Late Arrivals", "The Cold Assassins", 1974),
                         BoardLibrary.groupedAlbum("Small Hours", "Tomas Brell", 1965),
                     ],
                     groups: [
-                        BoardLibrary.group("The Slow Orchards", first: 0, albums: 3),
+                        BoardLibrary.group("The Cold Assassins", first: 0, albums: 3),
                         BoardLibrary.group("Tomas Brell", first: 3, albums: 1),
                     ]
                 ),

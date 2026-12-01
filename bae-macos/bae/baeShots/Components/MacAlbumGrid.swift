@@ -22,7 +22,7 @@ extension ShotScene {
                             gridAlbum("Low Tide Hours", "Mara Quill", 1992),
                             gridAlbum(
                                 "Paper Lanterns",
-                                "The Slow Orchards",
+                                "The Cold Assassins",
                                 1971
                             ),
                             gridAlbum("Glass Harbor", "Ines Varga Trio", 1959),

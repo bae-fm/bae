@@ -117,7 +117,7 @@ extension ShotScene {
             hour: 22,
             minute: 8,
             title: "Paper Lanterns",
-            artists: "The Slow Orchards",
+            artists: "The Cold Assassins",
             album: "Paper Lanterns",
             ana: true
         ),

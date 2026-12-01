@@ -19,7 +19,7 @@ extension ShotScene {
     private static let boardRows: [BoardRow] = [
         BoardRow(
             title: "Blue Room Sessions",
-            artist: "Ada Lindqvist",
+            artist: "Ines Varga Trio",
             media: PreviewData.media(.cd),
             state: .inStorage(pinned: false),
             status: .inStorage,
@@ -69,7 +69,7 @@ extension ShotScene {
         ),
         BoardRow(
             title: "Late Arrivals",
-            artist: "The Slow Orchards",
+            artist: "The Cold Assassins",
             media: PreviewData.media(.cd),
             state: .inStorage(pinned: false),
             status: .pinning(step: .running),
@@ -99,7 +99,7 @@ extension ShotScene {
         ),
         BoardRow(
             title: "Paper Lanterns",
-            artist: "The Slow Orchards",
+            artist: "The Cold Assassins",
             media: PreviewData.media(.vinyl),
             state: .inStorage(pinned: false),
             status: .inStorage,
@@ -108,8 +108,8 @@ extension ShotScene {
             added: "2026-06-03"
         ),
         BoardRow(
-            title: "Salt and Cedar",
-            artist: "The Slow Orchards",
+            title: "Blue Knife",
+            artist: "The Cold Assassins",
             media: PreviewData.media(.cd),
             state: .inStorage(pinned: true),
             status: .pinned,

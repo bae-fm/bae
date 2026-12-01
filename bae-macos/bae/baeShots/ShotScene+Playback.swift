@@ -112,7 +112,7 @@ extension ShotScene {
 
     private static let manualQueue = [
         queueEntry("Margins", album: "Northbound", duration: 295_000),
-        queueEntry("Night Ferry", album: "Quiet Engines", duration: 276_000),
+        queueEntry("Night Ferry", album: "Driftwood", duration: 276_000),
     ]
 
     private static let boardUpcoming = [

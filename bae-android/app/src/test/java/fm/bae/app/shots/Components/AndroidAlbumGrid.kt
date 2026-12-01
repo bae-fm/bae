@@ -46,10 +46,10 @@ internal class BoardAlbum(
 internal val boardAlbumFacts =
     listOf(
         BoardAlbum("Low Tide Hours", "Mara Quill"),
-        BoardAlbum("Paper Lanterns", "The Slow Orchards"),
+        BoardAlbum("Paper Lanterns", "The Cold Assassins"),
         BoardAlbum("Glass Harbor", "Ines Varga Trio"),
         BoardAlbum("Copper Sky", "Odile Fen"),
-        BoardAlbum("Salt and Cedar", "The Slow Orchards"),
+        BoardAlbum("Blue Knife", "The Cold Assassins"),
         BoardAlbum("Field Recordings", "Mara Quill"),
         BoardAlbum("Winter Kitchen", "Odile Fen"),
         BoardAlbum("Small Hours", "Tomas Brell"),

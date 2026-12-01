@@ -46,7 +46,7 @@
     if (embedded.length) sections.push({ title: 'Embedded', tiles: embedded });
     catalogs.forEach(function (c) { sections.push({ title: c.name, tiles: c.pictures.map(function (n) { return { name: n }; }) }); });
     var all = [];
-    sections.forEach(function (sec) { sec.tiles.forEach(function (t) { t.section = sec.title; t.key = sec.title + ':' + t.name; t.isCover = t.key === cover; t.ratio = /booklet/i.test(t.name) ? 2 : 1; t.image = t.isCover ? album : sec.title + ' ' + t.name; all.push(t); }); });
+    sections.forEach(function (sec) { sec.tiles.forEach(function (t) { t.section = sec.title; t.key = sec.title + ':' + t.name; t.isCover = t.key === cover; t.ratio = /booklet/i.test(t.name) ? 2 : 1; t.image = t.isCover ? album : scanPicture(album, t.name); all.push(t); }); });
     var sel = all.filter(function (t) { return t.key === (props.selected || cover); })[0] || all[0];
     var heading = function (sec, stuck) { return h('div', { className: cx('bae-m-cgal-head', stuck && 'bae-m-cgal-stuck') }, sec.title, h('span', { className: 'bae-muted', style: { fontWeight: 'var(--type-body-weight)' } }, String(sec.tiles.length))); };
     var scroller = React.useRef(null);

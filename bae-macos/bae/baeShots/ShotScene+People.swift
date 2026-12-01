@@ -514,7 +514,7 @@ extension ShotScene {
                 .environment(membership)
                 .environment(
                     ImageStore(fetchAvatarBytes: {
-                        try BoardArtwork.data(named: names[$0] ?? $0)
+                        try BoardArtwork.personData(named: names[$0] ?? $0)
                     })
                 )
         )

@@ -37,9 +37,9 @@ extension ShotScene {
         frame: .window(title: "bae", titleBar: .hidden)
     ) {
         let rows = [
-            gridAlbum("Paper Lanterns", "The Slow Orchards", 1971),
-            gridAlbum("Salt and Cedar", "The Slow Orchards", 1976),
-            gridAlbum("Late Arrivals", "The Slow Orchards", 1974),
+            gridAlbum("Paper Lanterns", "The Cold Assassins", 1971),
+            gridAlbum("Blue Knife", "The Cold Assassins", 1976),
+            gridAlbum("Late Arrivals", "The Cold Assassins", 1974),
             gridAlbum("Small Hours", "Tomas Brell", 1965),
         ]
         .map {
@@ -51,9 +51,9 @@ extension ShotScene {
         }
         let sections = [
             BridgeLibraryBrowseSection(
-                id: "artist-slow-orchards",
-                title: "The Slow Orchards",
-                image: cover("The Slow Orchards"),
+                id: "artist-cold-assassins",
+                title: "The Cold Assassins",
+                image: cover("The Cold Assassins"),
                 firstPosition: 0,
                 albumCount: 3,
                 artistLines: [false, false, false],
@@ -117,10 +117,10 @@ extension ShotScene {
                 first?.title ?? "Low Tide Hours", "Mara Quill",
                 first?.year ?? 1992
             ),
-            ("Paper Lanterns", "The Slow Orchards", 1971),
+            ("Paper Lanterns", "The Cold Assassins", 1971),
             ("Glass Harbor", "Ines Varga Trio", 1959),
             ("Copper Sky", "Odile Fen", 1972),
-            ("Salt and Cedar", "The Slow Orchards", 1976),
+            ("Blue Knife", "The Cold Assassins", 1976),
             ("Field Recordings", "Mara Quill", 1979),
             ("Winter Kitchen", "Odile Fen", 1971),
             ("Small Hours", "Tomas Brell", 1965),

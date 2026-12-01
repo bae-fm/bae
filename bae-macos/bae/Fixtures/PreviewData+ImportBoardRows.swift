@@ -243,13 +243,13 @@ extension PreviewData {
             candidateItem(northboundRow),
             candidateItem(
                 boardRow(
-                    .saltAndCedar,
+                    .blueKnife,
                     summary: BridgeAlbumLine.titleAndArtists(
-                        title: "Salt and Cedar",
-                        artistLine: .named("The Slow Orchards")
+                        title: "Blue Knife",
+                        artistLine: .named("The Cold Assassins")
                     ),
-                    record: "board-salt-and-cedar",
-                    cover: .local(file: images.saltAndCedar),
+                    record: "board-blue-knife",
+                    cover: .local(file: images.blueKnife),
                     live: triageLive([], status: .queuedToImport)
                 )
             ),
@@ -264,7 +264,7 @@ extension PreviewData {
             .paperLanterns,
             summary: BridgeAlbumLine.titleAndArtists(
                 title: "Paper Lanterns",
-                artistLine: .named("The Slow Orchards")
+                artistLine: .named("The Cold Assassins")
             ),
             cover: .local(file: cover),
             placement: .failed,

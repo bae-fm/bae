@@ -10,13 +10,13 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    N('Resting', h(B.MacCoverTile, { name: 'front.jpg' })),
-    N('Selected', h(B.MacCoverTile, { name: 'front.jpg', selected: true })),
-    N('Booklet spread', h(B.MacCoverTile, { name: 'front.jpg', ratio: 2 })),
-    N('Cover chip', h(B.MacCoverTile, { name: 'front.jpg', cover: true })),
-    N('Second line', h(B.MacCoverTile, { name: 'front.jpg', detail: '8 files' })),
-    N('Long name', h(B.MacCoverTile, { name: 'cover-front-scan-600dpi.jpg', image: 'front.jpg' })),
-    N('Long name with chip', h(B.MacCoverTile, { name: 'cover-front-scan-600dpi.jpg', image: 'front.jpg', cover: true }))));
+    N('Resting', h(B.MacCoverTile, { name: 'front.jpg', image: 'Low Tide Hours' })),
+    N('Selected', h(B.MacCoverTile, { name: 'front.jpg', image: 'Low Tide Hours', selected: true })),
+    N('Booklet spread', h(B.MacCoverTile, { name: 'front.jpg', image: 'Low Tide Hours', ratio: 2 })),
+    N('Cover chip', h(B.MacCoverTile, { name: 'front.jpg', image: 'Low Tide Hours', cover: true })),
+    N('Second line', h(B.MacCoverTile, { name: 'front.jpg', image: 'Low Tide Hours', detail: '8 files' })),
+    N('Long name', h(B.MacCoverTile, { name: 'cover-front-scan-600dpi.jpg', image: 'Low Tide Hours' })),
+    N('Long name with chip', h(B.MacCoverTile, { name: 'cover-front-scan-600dpi.jpg', image: 'Low Tide Hours', cover: true }))));
 </script>
 </body>
 </html>

@@ -39,7 +39,7 @@ extension ShotScene {
                 MacFact("Folder") {
                     Text(
                         verbatim:
-                            "The Slow Orchards/Songs for the Slow Orchards, Recorded Live at the Harbor Hall/Disc 2"
+                            "The Cold Assassins/Songs for the Cold Assassins, Recorded Live at the Harbor Hall/Disc 2"
                     )
                 }
                 MacFact("Size") { Text(verbatim: "98.4 MB").monospacedDigit() }

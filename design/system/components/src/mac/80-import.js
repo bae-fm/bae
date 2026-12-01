@@ -394,17 +394,17 @@
       kinds.length ? h('div', { className: 'bae-m-ptable-kinds' }, kinds.map(function (k, i) { return h('span', { key: k, className: 'bae-m-ptable-kind', style: { gridColumn: 7 + i } }, k); })) : null,
       h('div', { className: 'bae-m-ptable-groups' }, props.children)));
   }
-  // A found album's header on the table's grid: its cover at 40pt, as wide as the year's column at its least, then its title over its artist, starting where the label does, on a rule.
+  // A found album's header on the table's grid: its cover at 40pt (the picture `cover` names when the title is not the album's name, as a title that joins two releases' titles), as wide as the year's column at its least, then its title over its artist, starting where the label does, on a rule.
   function MacReleaseCard(props) {
     return h('div', { className: 'bae-m-rcard' },
       h('div', { className: 'bae-m-rcard-head' },
-        h('span', { className: 'bae-m-rcard-cover' }, h(Artwork, { title: props.title, size: 40, radius: 'radius-artwork' })),
+        h('span', { className: 'bae-m-rcard-cover' }, h(Artwork, { title: props.cover || props.title, size: 40, radius: 'radius-artwork' })),
         h('div', { className: 'bae-m-rcard-text' }, h('span', { className: 'bae-strong bae-ellipsis' }, props.title), props.artist ? h('span', { className: 'bae-muted bae-ellipsis' }, props.artist) : null)),
       h('div', { className: 'bae-m-rcard-rule' }));
   }
   // A found album in MacPressingTable: its header (MacReleaseCard: `title`, `artist`), then its pressings, the children (MacPressingRows).
   function MacReleaseGroup(props) {
-    return h('div', { className: 'bae-m-rgroup' }, h(MacReleaseCard, { title: props.title, artist: props.artist }), props.children);
+    return h('div', { className: 'bae-m-rgroup' }, h(MacReleaseCard, { title: props.title, artist: props.artist, cover: props.cover }), props.children);
   }
   // A fact about a pressing. A fact the pressing's records state differently is every record's value, each followed by its catalog's name: "1992 MusicBrainz / 1993 Discogs", written `value` "1992:MusicBrainz|1993:Discogs". A fact one record states alone is shown as stated. It draws in the type of the text around it.
   function MacSourcedValue(props) {

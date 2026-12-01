@@ -9,7 +9,7 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function box(w, c) { return h('div', { style: { width: w } }, c); }
   function card(title) {
-    return box(900, h(B.MacPressingTable, null, h(B.MacReleaseCard, { title: title, artist: 'Mara Quill' })));
+    return box(900, h(B.MacPressingTable, null, h(B.MacReleaseCard, { title: title, artist: 'Mara Quill', cover: 'Low Tide Hours' })));
   }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Default', card('Low Tide Hours')),

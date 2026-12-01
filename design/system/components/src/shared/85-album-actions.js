@@ -1,6 +1,12 @@
   // ==== part: album ====
   // The gallery's pictures grouped by source, which the Mac lightbox and the Android and iOS galleries draw. `groups`: `Source:picture,picture;Other source:picture`, in the order the Change cover sheet lists its sections; a picture is its name (Front, front.jpg), and a name with "booklet" is a 2:1 spread. `selected`: the shown picture as `Source:name` (the first picture unless given). `cover`: the picture that is the release's cover, as `selected` names one; the board draws it as artwork seeded by `album`, and every other picture as artwork seeded by its source and name, unless `seeds` names each picture's seed in order (a board whose other lists draw the same files under their own seeds). `unknown`: sources whose picture list this device has not stored, each drawn as its name and a spinner, and the shown picture first when it is in one. `loading`: sources whose pictures are still downloading, each picture but the shown one a grey tile that pulses.
+  // The picture a scan or a catalog's image of `album` draws: the album's own back, disc or booklet when the set has it, and its cover when it does not.
+  function scanPicture(album, name) {
+    var kind = /booklet|liner/i.test(name) ? ' booklet' : /disc|medium/i.test(name) ? ' disc' : /back|tray|spine|inlay/i.test(name) ? ' back' : '';
+    return Object.hasOwn(boardArtwork, album + kind) ? album + kind : album;
+  }
   function galleryModel(props) {
+    var album = props.album || 'Low Tide Hours';
     var unknown = list(props.unknown), loading = list(props.loading);
     var groups = String(props.groups).split(';').map(function (g) {
       var at = g.indexOf(':'), name = g.slice(0, at).trim();
@@ -12,12 +18,7 @@
     groups.forEach(function (g) { g.pictures.forEach(function (p) { all.push(p); }); });
     var shown = all.filter(function (p) { return p.key === (props.selected || (first && first.key)); })[0] || all[0];
     var seeds = list(props.seeds);
-    // The album's other pictures (`<album> back`, `<album> disc`, `<album> booklet`) are drawn when the board has them and the first source names such a file.
-    function albumPicture(p) {
-      var seed = props.album + ' ' + p.name.replace(/\.\w+$/, '').toLowerCase();
-      return p.group === groups[0] && Object.hasOwn(boardArtwork, seed) ? seed : null;
-    }
-    all.forEach(function (p, i) { p.image = seeds[i] || (p.key === (props.cover || (first && first.key)) ? props.album : albumPicture(p) || p.group.name + ' ' + p.name); });
+    all.forEach(function (p, i) { p.image = seeds[i] || (p.key === (props.cover || (first && first.key)) ? album : scanPicture(album, p.name)); });
     return { groups: groups, shown: shown, count: all.filter(function (p) { return !p.group.unknown || p === shown; }).length + groups.filter(function (g) { return g.unknown; }).length };
   }
   // The strip under the shown picture: each source's name in secondary text over its thumbnails, the sources `space-section` apart and the thumbnails `space-compact`, each thumbnail `height` tall in its picture's shape, the shown one with the accent ring. The strip scrolls so the shown thumbnail is at its centre. `platform` (android or ios) sets the label's type, the Mac's when absent. `spinner()` draws the platform's spinner.

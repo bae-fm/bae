@@ -4,7 +4,7 @@ final class SearchTests: XCTestCase {
     private let library = LibraryFixture(albums: [
         .init(
             title: "Paper Lanterns",
-            artists: ["The Slow Orchards"],
+            artists: ["The Cold Assassins"],
             tracks: ["First Light", "Lantern Song"]
         ),
         .init(

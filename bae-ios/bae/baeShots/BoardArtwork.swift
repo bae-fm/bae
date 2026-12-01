@@ -33,8 +33,15 @@ enum BoardArtwork {
                     try data(named: fileId)
                 }
             },
-            fetchAvatarBytes: { person in try data(named: person) }
+            fetchAvatarBytes: { person in
+                try data(named: personPicture(named: person))
+            }
         )
+    }
+
+    /// The picture of the set that the boards draw for a person, as the set has no pictures named for people.
+    static func personPicture(named name: String) -> String {
+        ["Ana": "Ines Hart", "Ben": "Oren Lusk", "Mara": "Mara Quill"][name] ?? name
     }
 
     /// The library image the board draws for `name`.

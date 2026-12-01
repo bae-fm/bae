@@ -13,7 +13,7 @@ extension ShotScene {
             artistPage(BoardLibrary.maraQuill)
         },
         ShotScene(id: "ios.library.artist.other-names") {
-            artistPage(BoardLibrary.slowOrchards)
+            artistPage(BoardLibrary.coldAssassins)
         },
         ShotScene(id: "ios.library.artist.menu", taps: "More") {
             artistPage(BoardLibrary.maraQuill)

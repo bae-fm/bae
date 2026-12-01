@@ -302,7 +302,7 @@ extension ShotScene {
         BoardEntry("Small Hours", "Tomas Brell", "Small Hours", 6, 10),
         BoardEntry(
             "Paper Lanterns",
-            "The Slow Orchards",
+            "The Cold Assassins",
             "Paper Lanterns",
             5,
             1
@@ -311,7 +311,7 @@ extension ShotScene {
         BoardEntry("Harbor Wall", "Ines Varga Trio", "Glass Harbor", 3, 12),
         BoardEntry(
             "Lantern Walk",
-            "The Slow Orchards",
+            "The Cold Assassins",
             "Paper Lanterns",
             2,
             58

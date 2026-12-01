@@ -48,7 +48,7 @@ extension ShotScene {
     /// The store whose avatar is the picture the board draws for Ana.
     static var anaPictureStore: ImageStore {
         ImageStore(fetchAvatarBytes: { _ in
-            try BoardArtwork.data(named: "Ana")
+            try BoardArtwork.personData(named: "Ana")
         })
     }
 }

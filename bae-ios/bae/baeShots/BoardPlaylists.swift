@@ -58,7 +58,7 @@ enum BoardPlaylists {
             ),
             Entry(
                 title: "Paper Lanterns",
-                artist: "The Slow Orchards",
+                artist: "The Cold Assassins",
                 album: "Paper Lanterns",
                 minutes: 5,
                 seconds: 1
@@ -79,7 +79,7 @@ enum BoardPlaylists {
             ),
             Entry(
                 title: "Lantern Walk",
-                artist: "The Slow Orchards",
+                artist: "The Cold Assassins",
                 album: "Paper Lanterns",
                 minutes: 2,
                 seconds: 58
@@ -162,7 +162,7 @@ enum BoardPlaylists {
         tracks: 9,
         minutes: 38,
         sharing: .private,
-        covers: ["Glass Harbor", "Salt and Cedar"]
+        covers: ["Glass Harbor", "Blue Knife"]
     )
 
     /// Ana's playlist `name`, with `covers` in its picture: one cover alone,
