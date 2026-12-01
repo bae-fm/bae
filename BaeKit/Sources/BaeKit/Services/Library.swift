@@ -312,10 +312,7 @@ extension Library {
     // not here; this `handle`-wiring convenience initializer covers the reads
     // every app's library makes. The desktop's reads of a release's files are
     // `StorageReads`.
-    public convenience init(
-        handle: any AppHandleProtocol,
-        downloadsCatalogs: Bool
-    ) {
+    public convenience init(handle: any AppHandleProtocol) {
         self.init(
             albumList: Self.albumList(handle),
             albumPlaceReads: Self.albumPlaceReads(handle),
