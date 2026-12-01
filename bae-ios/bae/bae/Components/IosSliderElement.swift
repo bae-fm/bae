@@ -30,11 +30,6 @@ final class IosSliderElementView: UISlider {
         false
     }
 
-    override var accessibilityValue: String? {
-        get { String(Int((value * 100).rounded())) }
-        set {}
-    }
-
     override func accessibilityIncrement() {
         onIncrement()
     }
@@ -48,6 +43,7 @@ final class IosSliderElementView: UISlider {
 struct IosSliderElement: UIViewRepresentable {
     let label: String
     let value: Float
+    let spoken: String
     let onIncrement: () -> Void
     let onDecrement: () -> Void
 
@@ -57,6 +53,7 @@ struct IosSliderElement: UIViewRepresentable {
 
     func updateUIView(_ view: IosSliderElementView, context _: Context) {
         view.value = value
+        view.accessibilityValue = spoken
         view.onIncrement = onIncrement
         view.onDecrement = onDecrement
     }

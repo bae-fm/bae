@@ -263,6 +263,7 @@ private struct IosVolumeLine: View {
             IosSliderElement(
                 label: String(localized: "Volume"),
                 value: dragged ?? level,
+                spoken: (dragged ?? level).formatted(.percent.precision(.fractionLength(0))),
                 onIncrement: { set(min(1, (dragged ?? level) + Self.adjustStep)) },
                 onDecrement: { set(max(0, (dragged ?? level) - Self.adjustStep)) }
             )

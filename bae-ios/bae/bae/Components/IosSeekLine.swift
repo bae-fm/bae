@@ -186,6 +186,7 @@ final class IosSeekLineView: UIView {
             elapsed.text = ""
             left.text = ""
             slider.value = 0
+            slider.accessibilityValue = nil
             return
         }
         let drawn = dropped ?? position
@@ -204,6 +205,7 @@ final class IosSeekLineView: UIView {
         elapsed.text = played.leading
         left.text = position.durationMs == nil ? "" : remaining.leading
         slider.value = Float(line.share ?? 0)
+        slider.accessibilityValue = played.leading
     }
 
     /// The time under the finger while it drags.
