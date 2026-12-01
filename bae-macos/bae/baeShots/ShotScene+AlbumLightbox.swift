@@ -102,6 +102,7 @@ extension ShotScene {
         )
         gallery.groups = [gallery.groups[0]]
         let picture = boardPicture(cover, cover: cover.key)
+        gallery.pending = []
         gallery.groups.append(
             BridgeReleasePictureGroup(
                 kind: .catalog(sourceName: "Discogs"),

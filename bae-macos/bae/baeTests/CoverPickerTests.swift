@@ -93,7 +93,9 @@ struct CoverPickerTests {
                     pictures: files
                 )
             ],
+            pending: [],
             catalogLinked: true,
+            waiting: false,
             shown: nil
         )
     }

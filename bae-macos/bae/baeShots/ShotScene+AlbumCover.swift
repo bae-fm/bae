@@ -150,7 +150,7 @@ extension ShotScene {
         }
         return BridgeReleaseGallery(
             groups: [group(.releaseFiles, files)]
-                + (catalog.isEmpty && listed
+                + (catalog.isEmpty
                     ? []
                     : [
                         group(
@@ -159,7 +159,9 @@ extension ShotScene {
                             waiting: !listed
                         )
                     ]),
+            pending: catalog.isEmpty && !listed ? ["Discogs"] : [],
             catalogLinked: linked,
+            waiting: !listed,
             shown: nil
         )
     }

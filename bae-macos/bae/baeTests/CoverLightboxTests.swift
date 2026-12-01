@@ -292,8 +292,16 @@ extension CoverLightboxTests {
         files: [GalleryPicture]
     ) -> (BridgeCoverKey?) -> GalleryContent {
         let groups = [
-            LightboxGroup(title: "Discogs", items: remote),
-            LightboxGroup(title: "Release files", items: files),
+            GallerySection(
+                title: "Discogs",
+                items: remote,
+                count: remote.count
+            ),
+            GallerySection(
+                title: "Release files",
+                items: files,
+                count: files.count
+            ),
         ]
         .filter { !$0.items.isEmpty }
         let pictures = groups.flatMap(\.items)

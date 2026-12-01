@@ -62,11 +62,9 @@ struct MacCoverGallery: View {
                 spacing: 0,
                 pinnedViews: [.sectionHeaders]
             ) {
-                // A catalog whose list is still to arrive has no section to
-                // draw: the fetching line stands in its place.
-                ForEach(
-                    content.groups.filter { !($0.waiting && $0.count == 0) }
-                ) { group in
+                // A catalog whose list is still to arrive and that has no
+                // picture is no group: the fetching line stands in its place.
+                ForEach(content.groups) { group in
                     Section {
                         CoverSectionFlow(
                             spacing: ThemeSpace.edge,

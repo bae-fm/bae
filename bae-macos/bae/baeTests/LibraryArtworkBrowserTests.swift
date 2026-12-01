@@ -182,7 +182,9 @@ extension LibraryArtworkBrowserTests {
                         pictures: [savedPicture(version: version)]
                     )
                 ],
+                pending: [],
                 catalogLinked: true,
+                waiting: false,
                 shown: nil
             )
         )
@@ -243,7 +245,9 @@ extension LibraryArtworkBrowserTests {
                     pictures: covers.map(picture)
                 ),
             ],
+            pending: [],
             catalogLinked: true,
+            waiting: false,
             shown: nil
         )
     }

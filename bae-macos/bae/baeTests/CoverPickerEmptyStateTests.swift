@@ -40,7 +40,12 @@ struct CoverPickerEmptyStateTests {
         let resting = try await spinners()
         let waiting = GalleryContent(
             groups: [
-                LightboxGroup(title: "Discogs", items: [], waiting: true)
+                GallerySection(
+                    title: "Discogs",
+                    items: [],
+                    count: 0,
+                    waiting: true
+                )
             ],
             catalogLinked: true,
             isWaiting: true,

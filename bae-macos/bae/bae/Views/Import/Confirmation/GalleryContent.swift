@@ -38,13 +38,27 @@ struct GalleryShown: Equatable {
     let neighbors: LightboxNeighbors<BridgeCoverKey>?
 }
 
+/// One section of the Change cover sheet: the pictures of one source under its
+/// name, with the count core's read gave it. A section `waits` while this
+/// device has no stored list of the catalog's pictures: it holds at most the
+/// saved cover.
+struct GallerySection: Equatable, Identifiable {
+    let title: String
+    let items: [GalleryPicture]
+    let count: Int
+    var waiting = false
+
+    var id: String { title }
+}
+
 /// What a gallery draws, as core's read returns it: each source's pictures in
 /// the order the sheet, the strip and the arrows walk them, and the picture
 /// shown with its place.
 struct GalleryContent: Equatable {
-    /// A group is `waiting` while this device has no stored list of the
-    /// catalog's pictures: it holds at most the saved cover.
-    var groups: [LightboxGroup<GalleryPicture>]
+    var groups: [GallerySection]
+    /// The catalogs whose list is still to arrive and that have no picture,
+    /// which only the lightbox's strip names, each with a spinner.
+    var pending: [String] = []
     /// Whether a catalog links the release or candidate.
     var catalogLinked: Bool
     /// Whether a catalog's list of pictures is still to arrive.
@@ -64,7 +78,16 @@ struct GalleryContent: Equatable {
     var place: LightboxPlace<GalleryPicture>? {
         shown.map {
             LightboxPlace(
-                groups: groups,
+                groups: groups.map {
+                    LightboxGroup(
+                        title: $0.title,
+                        items: $0.items,
+                        waiting: $0.waiting
+                    )
+                }
+                    + pending.map {
+                        LightboxGroup(title: $0, items: [], waiting: true)
+                    },
                 current: $0.picture,
                 neighbors: $0.neighbors
             )
@@ -94,6 +117,14 @@ private func embeddedWords(
     )
 }
 
+/// The words for the source a picture comes from, which the preview says: the
+/// saved cover that no listed picture matches comes from the library's own
+/// copy.
+private func sourceLabel(_ kind: BridgeGalleryGroupKind) -> String {
+    if case .cover = kind { return String(localized: "Library") }
+    return groupTitle(kind)
+}
+
 private func neighbors(
     _ around: BridgeGalleryNeighbours?
 ) -> LightboxNeighbors<BridgeCoverKey>? {
@@ -105,32 +136,23 @@ extension GalleryContent {
     init(_ gallery: BridgeReleaseGallery) {
         self.init(
             groups: gallery.groups.map { group in
-                let title = groupTitle(group.kind)
-                // The saved cover that no listed picture matches comes from
-                // the library's own copy.
-                let source: String =
-                    if case .cover = group.kind {
-                        String(localized: "Library")
-                    }
-                    else { title }
-                return LightboxGroup(
-                    title: title,
-                    items: group.pictures.map { Self.picture($0, in: source) },
-                    waiting: group.waiting,
-                    count: Int(group.count)
+                GallerySection(
+                    title: groupTitle(group.kind),
+                    items: group.pictures.map {
+                        Self.picture($0, in: sourceLabel(group.kind))
+                    },
+                    count: Int(group.count),
+                    waiting: group.waiting
                 )
             },
+            pending: gallery.pending,
             catalogLinked: gallery.catalogLinked,
             isWaiting: gallery.waiting,
             shown: gallery.shown.map { shown in
-                // The shown picture is in the group named after its source.
                 GalleryShown(
                     picture: Self.picture(
                         shown.picture,
-                        in: Self.source(
-                            of: shown.picture.key,
-                            in: gallery.groups
-                        )
+                        in: sourceLabel(shown.group)
                     ),
                     position: Int(shown.position),
                     total: Int(shown.total),
@@ -138,18 +160,6 @@ extension GalleryContent {
                 )
             }
         )
-    }
-
-    /// The name of the group that holds the picture `key` names.
-    private static func source(
-        of key: BridgeCoverKey,
-        in groups: [BridgeReleasePictureGroup]
-    ) -> String {
-        let group = groups.first { $0.pictures.contains { $0.key == key } }
-        return group.map { group in
-            if case .cover = group.kind { return String(localized: "Library") }
-            return groupTitle(group.kind)
-        } ?? ""
     }
 
     private static func picture(
@@ -185,7 +195,7 @@ extension GalleryContent {
         self.init(
             groups: gallery.groups.map { group in
                 let title = groupTitle(group.kind)
-                return LightboxGroup(
+                return GallerySection(
                     title: title,
                     items: group.pictures.map { Self.picture($0, in: title) },
                     count: Int(group.count)
@@ -197,13 +207,7 @@ extension GalleryContent {
                 GalleryShown(
                     picture: Self.picture(
                         shown.picture,
-                        in: gallery.groups
-                            .first {
-                                $0.pictures.contains {
-                                    $0.key == shown.picture.key
-                                }
-                            }
-                            .map { groupTitle($0.kind) } ?? ""
+                        in: sourceLabel(shown.group)
                     ),
                     position: Int(shown.position),
                     total: Int(shown.total),

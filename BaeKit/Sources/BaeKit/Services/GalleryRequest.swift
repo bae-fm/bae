@@ -26,9 +26,10 @@ where Id == GalleryRequest<String>, Value == BridgeReleaseGallery {
             },
             values: PulledValues(subscription) { snapshot in
                 KeyedDetailDelivery(
-                    id: snapshot.request.map {
-                        GalleryRequest($0.releaseId, focus: $0.focus)
-                    },
+                    id: GalleryRequest(
+                        snapshot.request.releaseId,
+                        focus: snapshot.request.focus
+                    ),
                     value: snapshot.gallery
                 )
             }
