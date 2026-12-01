@@ -6,7 +6,8 @@ use super::*;
 use crate::live_reads;
 use bae_library::LiveDetail;
 use bae_views::album_detail::{
-    AlbumDetail, AlbumDetailRequest, ArtistDetail, ComposerDetail, ReleaseDetail, WorkDetail,
+    AlbumDetail, AlbumDetailRequest, ArtistDetail, ComposerDetail, ReleaseDetail, ReleaseDetails,
+    TrackCredits, WorkDetail,
 };
 
 impl AppServices {
@@ -20,6 +21,18 @@ impl AppServices {
     /// [`live_reads::subscribe_release_detail`].
     pub fn subscribe_release_detail(&self) -> LiveDetail<ReleaseDetail> {
         live_reads::subscribe_release_detail(&self.inner.manager, &self.inner.views)
+    }
+
+    /// An album's Details as they change; see
+    /// [`live_reads::subscribe_release_details`].
+    pub fn subscribe_release_details(&self) -> LiveDetail<ReleaseDetails> {
+        live_reads::subscribe_release_details(&self.inner.manager, &self.inner.views)
+    }
+
+    /// A track's Credits as they change; see
+    /// [`live_reads::subscribe_track_credits`].
+    pub fn subscribe_track_credits(&self) -> LiveDetail<TrackCredits> {
+        live_reads::subscribe_track_credits(&self.inner.manager, &self.inner.views)
     }
 
     /// The artist detail view's artist as it changes; see

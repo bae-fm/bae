@@ -79,7 +79,10 @@ pub fn resolve_release_detail_projection(
 }
 
 /// The release's detail as its view shows it.
-fn resolve_release_detail(release_id: &str, context: ReleaseDetailContext) -> ReleaseDetail {
+pub(crate) fn resolve_release_detail(
+    release_id: &str,
+    context: ReleaseDetailContext,
+) -> ReleaseDetail {
     let ReleaseDetailContext {
         detail,
         download,
@@ -170,7 +173,7 @@ pub(crate) fn album_releases_of(rows: Vec<ViewedAlbumReleasesRow>) -> Vec<Releas
 
 /// One release's [`ViewedRelease`] row.
 #[derive(Clone, PartialEq)]
-pub(crate) struct ReleaseDetailRows(ViewedRelease);
+pub(crate) struct ReleaseDetailRows(pub(crate) ViewedRelease);
 
 impl ReleaseDetailRows {
     /// The rows read into the release's values.

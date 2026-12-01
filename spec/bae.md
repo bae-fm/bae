@@ -824,26 +824,35 @@ sections follow one another in this order. On macOS they are two columns, with
   *Open on Discogs* and *Open on MusicBrainz*. A link opens the catalog's page.
 - *Files*: each file no track plays from, with its kind and size. A file opens
   in the document viewer.
-- *Musicians*: performer credits.
+- *Musicians*: performer credits, whether of an instrument, a voice or
+  neither.
 - *Works*: each work the tracks perform, with its composers, and a work's parts
-  indented under it. A work opens its work page.
+  indented under it, in the work's order. A work performed by fewer than every
+  track names those tracks as a credit row does. The works go in the playing
+  order of the first track that performs one of them, a work under every work
+  it is part of. A work opens its work page.
 - *Production*: producer, engineer, mixer, arranger and mastering.
 - *Other*: roles the catalog names in its own words, such as liner notes,
-  photography and design.
+  photography and design, and a writing role that the release or one of its
+  tracks states (a work's writing credits are its composers, shown with the
+  work).
 
 A section with nothing in it is left out. A credit row shows the name, the
 role, and the tracks it covers only when it covers fewer than every track
-(*Tracks 1, 3 and 7*, *Tracks 1 to 6*, *Track 10*). On a phone the role is
-under the name and the tracks are at the row's end. The rows of each section
-keep the order and grouping of the rules above. A name opens the artist's page
-or the composer's page when the library has a page for them, and is plain text
-otherwise. A link draws in its row's own text colour and underlines under the
+(*Tracks 1, 3 and 7*, *Tracks 1 to 6*, *Track 10*): core gives the covered
+tracks as runs of consecutive tracks, and the apps word them. On a phone the
+role is under the name and the tracks are at the row's end. The rows of each
+section keep the order and grouping of the rules above. A name opens the
+artist's page when the artist list shows the artist, else the composer's page
+when the composer list shows them, and is plain text when neither does. A link draws in its row's own text colour and underlines under the
 pointer.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
 a sheet on Android and iOS, titled with the track's title and its number
-(*Track 4*). It lists the work the track performs with its composers, then the
-Musicians and Production credits that cover the track. It has no Other section
+(*Track 4*). It lists the works the track performs, in the track's order, each with its
+composers, then the Musicians and Production credits that cover the track:
+the release's, the track's own and those of the works it performs, grouped as
+in Details. It has no Other section
 and no tracks column.
 On Android the album's menu offers *Set as primary release* above *Delete
 album…* when the album holds more than one release and the release in view is

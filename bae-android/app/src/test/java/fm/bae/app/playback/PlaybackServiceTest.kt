@@ -41,13 +41,19 @@ import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetailSnapshot
+import uniffi.bae_bridge.BridgeReleaseDetails
+import uniffi.bae_bridge.BridgeReleaseDetailsSnapshot
 import uniffi.bae_bridge.BridgeSearchResults
+import uniffi.bae_bridge.BridgeTrackCredits
+import uniffi.bae_bridge.BridgeTrackCreditsSnapshot
 import uniffi.bae_bridge.BridgeWorkDetail
 import uniffi.bae_bridge.BridgeWorkDetailSnapshot
 import uniffi.bae_bridge.ComposerDetailSubscription
 import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.ReleaseDetailSubscription
+import uniffi.bae_bridge.ReleaseDetailsSubscription
+import uniffi.bae_bridge.TrackCreditsSubscription
 import uniffi.bae_bridge.WorkDetailSubscription
 
 @RunWith(BaeRobolectricTestRunner::class)
@@ -201,6 +207,30 @@ internal class FakeComposerDetailSubscription(
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeComposerDetailSnapshot = read.next().let { (id, value) -> BridgeComposerDetailSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeReleaseDetailsSubscription(
+    val read: FakeDetailRead<String, BridgeReleaseDetails>,
+) : ReleaseDetailsSubscription(NoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeReleaseDetailsSnapshot = read.next().let { (id, value) -> BridgeReleaseDetailsSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeTrackCreditsSubscription(
+    val read: FakeDetailRead<String, BridgeTrackCredits>,
+) : TrackCreditsSubscription(NoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeTrackCreditsSnapshot = read.next().let { (id, value) -> BridgeTrackCreditsSnapshot(id, value) }
 
     override suspend fun cancel() = read.cancel()
 

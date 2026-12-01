@@ -35,6 +35,7 @@ mod models;
 mod name_keys;
 pub mod playlists;
 pub mod release;
+pub mod release_details;
 #[cfg(desktop)]
 mod release_files;
 mod search;

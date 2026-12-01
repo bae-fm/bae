@@ -210,6 +210,19 @@ impl AppHandle {
         )
     }
 
+    /// An album's Details read, showing nothing until `set_id` names a release.
+    pub fn subscribe_release_details(&self) -> Arc<crate::ReleaseDetailsSubscription> {
+        crate::screens::release_details(
+            self.services.subscribe_release_details(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// A track's Credits read, showing nothing until `set_id` names a track.
+    pub fn subscribe_track_credits(&self) -> Arc<crate::TrackCreditsSubscription> {
+        crate::screens::track_credits(self.services.subscribe_track_credits(), self.runtime.clone())
+    }
+
     /// The artist detail view's read, showing nothing until `set_id`.
     pub fn subscribe_playlist_detail(&self) -> Arc<crate::PlaylistDetailSubscription> {
         crate::screens::playlist_detail(

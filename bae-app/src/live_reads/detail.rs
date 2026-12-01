@@ -47,6 +47,43 @@ pub fn subscribe_release_detail(
     })
 }
 
+/// An album's Details as they change, read for the release id the
+/// subscription is set to: the release's facts, files and catalogs beside its
+/// credits by section and its works.
+#[expect(
+    clippy::read_filter,
+    reason = "kept finding: the release detail's gallery leaves the cover's own file out of the release's image files"
+)]
+pub fn subscribe_release_details(
+    library: &LibraryManager,
+    library_views: &LibraryViews,
+) -> bae_library::LiveDetail<bae_views::album_detail::ReleaseDetails> {
+    follow_request(library, library_views.subscribe_release_details(None), |id, projection| {
+        bae_library::DetailSnapshot {
+            id: id.clone(),
+            value: id.as_ref().and_then(|release_id| {
+                bae_views::release_details::resolve_release_details_projection(
+                    release_id, projection,
+                )
+            }),
+        }
+    })
+}
+
+/// A track's Credits as they change, read for the track id the subscription
+/// is set to.
+pub fn subscribe_track_credits(
+    library: &LibraryManager,
+    library_views: &LibraryViews,
+) -> bae_library::LiveDetail<bae_views::album_detail::TrackCredits> {
+    follow_request(library, library_views.subscribe_track_credits(None), |id, projection| {
+        bae_library::DetailSnapshot {
+            id: id.clone(),
+            value: bae_views::release_details::resolve_track_credits_projection(projection),
+        }
+    })
+}
+
 /// The artist detail view's artist as it changes; another artist is a
 /// new id on the same read.
 pub fn subscribe_artist_detail(
