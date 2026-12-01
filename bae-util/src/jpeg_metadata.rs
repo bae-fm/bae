@@ -11,10 +11,8 @@ const MARKER_START: u8 = 0xFF;
 const SOI: u8 = 0xD8;
 const SOS: u8 = 0xDA;
 const APP1: u8 = 0xE1;
-const APP2: u8 = 0xE2;
 const COM: u8 = 0xFE;
 
-const ICC_HEADER: &[u8] = b"ICC_PROFILE\0";
 const EXIF_HEADER: &[u8] = b"Exif\0\0";
 const XMP_HEADER: &[u8] = b"http://ns.adobe.com/xap/1.0/\0";
 const EXTENDED_XMP_HEADER: &[u8] = b"http://ns.adobe.com/xmp/extension/\0";
@@ -94,34 +92,15 @@ pub fn without_metadata(jpeg: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// The orientation, from 2 to 8, that the first EXIF segment of `jpeg` gives.
-/// Absent for an upright picture, a file with no EXIF and one whose headers or
-/// EXIF do not parse.
-pub fn orientation(jpeg: &[u8]) -> Option<u16> {
-    let (segments, _) = header_segments(jpeg).ok()?;
-    let exif = segments.iter().find(|segment| segment.is_exif(jpeg))?;
-    exif_orientation(&exif.payload(jpeg)[EXIF_HEADER.len()..])
-}
-
-/// The colour profile of `jpeg`, joined from the numbered pieces its APP2
-/// segments carry. Absent when the file has none or its pieces are incomplete.
-pub fn icc_profile(jpeg: &[u8]) -> Option<Vec<u8>> {
-    let (segments, _) = header_segments(jpeg).ok()?;
-    let mut pieces: Vec<(u8, u8, &[u8])> = segments
+/// Absent for an upright picture, a file with no EXIF and one whose EXIF does
+/// not give a readable orientation. A file whose headers do not parse is
+/// refused.
+pub fn orientation(jpeg: &[u8]) -> Result<Option<u16>, String> {
+    let (segments, _) = header_segments(jpeg)?;
+    Ok(segments
         .iter()
-        .filter(|segment| segment.marker == APP2)
-        .filter_map(|segment| {
-            let rest = segment.payload(jpeg).strip_prefix(ICC_HEADER)?;
-            let (&[number, count], data) = rest.split_first_chunk::<2>()?;
-            Some((number, count, data))
-        })
-        .collect();
-    pieces.sort_by_key(|piece| piece.0);
-    let count = usize::from(pieces.first()?.1);
-    let complete = pieces.len() == count
-        && pieces.iter().enumerate().all(|(index, piece)| {
-            usize::from(piece.0) == index + 1 && usize::from(piece.1) == count
-        });
-    complete.then(|| pieces.into_iter().flat_map(|piece| piece.2.iter().copied()).collect())
+        .find(|segment| segment.is_exif(jpeg))
+        .and_then(|exif| exif_orientation(&exif.payload(jpeg)[EXIF_HEADER.len()..])))
 }
 
 /// The marker at `at` and where its segment ends, which is the marker's own end

@@ -99,6 +99,8 @@ struct Decoded {
     /// Whether the source is a JPEG in greyscale or RGB, which every device's
     /// decoder reads, so it can be stored as it is.
     storable_as_written: bool,
+    /// The colour profile of a JPEG source that has one.
+    icc_profile: Option<Vec<u8>>,
 }
 
 fn decode(data: &[u8]) -> Result<Decoded, String> {
@@ -112,10 +114,11 @@ fn decode(data: &[u8]) -> Result<Decoded, String> {
     }
 
     if format == image::ImageFormat::Jpeg {
-        return decode_jpeg_scaled(data).map(|(image, storable_as_written)| Decoded {
+        return decode_jpeg_scaled(data).map(|(image, storable_as_written, icc_profile)| Decoded {
             image,
             content_type,
             storable_as_written,
+            icc_profile,
         });
     }
 
@@ -126,13 +129,13 @@ fn decode(data: &[u8]) -> Result<Decoded, String> {
     reader.limits(limits);
 
     let image = reader.decode().map_err(|e| format!("Failed to decode image: {}", e))?;
-    Ok(Decoded { image, content_type, storable_as_written: false })
+    Ok(Decoded { image, content_type, storable_as_written: false, icc_profile: None })
 }
 
 /// Decode a JPEG with the decoder's scaled decode, which skips the inverse
 /// transform's detail for the scale instead of decoding every pixel and
 /// shrinking afterward. The dimension limit applies to the photo's own size.
-fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, bool), String> {
+fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, bool, Option<Vec<u8>>), String> {
     let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(data));
     decoder.read_info().map_err(|e| format!("Failed to decode image: {}", e))?;
     let info =
@@ -183,7 +186,7 @@ fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, bool), String
                 .ok_or_else(bad_buffer)
         }
     }?;
-    Ok((image, storable_as_written))
+    Ok((image, storable_as_written, decoder.icc_profile()))
 }
 
 /// The JPEG bae stores for `data`. A JPEG within 600 pixels on each side that
@@ -194,20 +197,18 @@ fn decode_jpeg_scaled(data: &[u8]) -> Result<(image::DynamicImage, bool), String
 /// upscaled, and encoded once as a JPEG that keeps the source's colour profile.
 /// A CMYK JPEG is encoded again as RGB, which every device's decoder reads.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
-    let Decoded { mut image, content_type, storable_as_written } = decode(data)?;
+    let Decoded { mut image, content_type, storable_as_written, icc_profile } = decode(data)?;
     let is_jpeg = content_type == ContentType::Jpeg;
     if is_jpeg && storable_as_written && longer_side(data)? <= STORED_MAX_EDGE {
         return crate::jpeg_metadata::without_metadata(data);
     }
-    let mut profile = None;
     if is_jpeg {
-        let orientation = crate::jpeg_metadata::orientation(data)
+        let orientation = crate::jpeg_metadata::orientation(data)?
             .and_then(|value| u8::try_from(value).ok())
             .and_then(image::metadata::Orientation::from_exif);
         if let Some(orientation) = orientation {
             image.apply_orientation(orientation);
         }
-        profile = crate::jpeg_metadata::icc_profile(data);
     }
     let (w, h) = (image.width(), image.height());
 
@@ -220,7 +221,7 @@ pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
 
     let mut buf = Vec::new();
     let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, ENCODE_QUALITY);
-    if let Some(profile) = profile {
+    if let Some(profile) = icc_profile {
         image::ImageEncoder::set_icc_profile(&mut encoder, profile)
             .map_err(|e| format!("Failed to encode image as JPEG: {}", e))?;
     }

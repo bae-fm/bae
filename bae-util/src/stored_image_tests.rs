@@ -301,6 +301,8 @@ fn a_large_sideways_jpeg_is_stored_upright_with_its_colour_profile() {
 
     // Orientation 6 turns the picture a quarter turn, so its sides swap.
     assert_eq!(decoded_dims(&stored), (200, 600));
-    assert_eq!(crate::jpeg_metadata::icc_profile(&stored).unwrap(), b"first-second");
-    assert_eq!(crate::jpeg_metadata::orientation(&stored), None);
+    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(&stored));
+    decoder.read_info().unwrap();
+    assert_eq!(decoder.icc_profile().unwrap(), b"first-second");
+    assert_eq!(crate::jpeg_metadata::orientation(&stored).unwrap(), None);
 }
