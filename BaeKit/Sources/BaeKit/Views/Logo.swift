@@ -78,10 +78,9 @@ public struct Logo: View {
                     }
                     .overlay {
                         // The word names the logo; the sheep is decoration.
-                        Image("Sheep", bundle: .module)
+                        Image(decorative: "Sheep", bundle: .module)
                             .resizable()
                             .scaledToFit()
-                            .accessibilityHidden(true)
                             .modifier(
                                 Bob(
                                     reduced: still,
@@ -126,11 +125,13 @@ public struct Logo: View {
     }
 
     private func wordImage(_ color: some ShapeStyle) -> some View {
-        Image("LogoWord", bundle: .module)
+        // Decorative: a picture with no description of its own is no element
+        // however its screen is hosted, where hiding a described one leaves
+        // an image named "LogoWord" on a screen that is not a scroll view.
+        Image(decorative: "LogoWord", bundle: .module)
             .resizable()
             .scaledToFit()
             .foregroundStyle(color)
-            .accessibilityHidden(true)
     }
 
     /// The disc of light centred 65% down the sheep and the pool under it,
