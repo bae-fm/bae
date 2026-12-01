@@ -322,3 +322,17 @@ fn a_png_keeps_its_colour_profile() {
     decoder.read_info().unwrap();
     assert_eq!(decoder.icc_profile().unwrap(), b"a profile");
 }
+
+#[test]
+fn a_jpeg_fits_an_edge_when_its_longer_side_is_within_it() {
+    let source = jpeg_source(700, 500);
+    assert_eq!(fitting_jpeg(&source, 700).unwrap(), Some(source.clone()));
+    assert_eq!(fitting_jpeg(&source, 699).unwrap(), None);
+}
+
+#[test]
+fn only_a_jpeg_that_decodes_fits_an_edge() {
+    assert_eq!(fitting_jpeg(&png_source(10, 10), 768).unwrap(), None);
+    let source = jpeg_source(500, 300);
+    assert!(fitting_jpeg(&source[..source.len() / 2], 768).is_err());
+}

@@ -23,9 +23,9 @@ pub const EMBEDDED_PICTURES_NAMESPACE: &str = "embedded_pictures";
 pub const ARTIST_IMAGES_NAMESPACE: &str = "artist_images";
 
 /// The largest browse copy a cover row names, in bytes.
-const COVER_BROWSE_LIMIT: u64 = 4 * 1024 * 1024;
+pub const COVER_BROWSE_LIMIT: u64 = 4 * 1024 * 1024;
 /// The largest large copy a cover row names, in bytes.
-const COVER_LARGE_LIMIT: u64 = 16 * 1024 * 1024;
+pub const COVER_LARGE_LIMIT: u64 = 16 * 1024 * 1024;
 
 /// The kinds of file records keep, each with this device's cache budget in
 /// bytes. Each namespace evicts against its own budget, so audio pressure

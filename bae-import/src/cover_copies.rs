@@ -8,22 +8,38 @@ use bae_records::CoverCopies;
 
 use crate::ImportError;
 
-/// The copies of the picture `bytes` hold, made on a blocking thread:
-/// libvips decodes and shrinks them, CPU work.
+/// The copies of the picture `bytes` hold, made on a blocking thread: a JPEG
+/// that fits a copy's size, is upright and is in greyscale or RGB is that
+/// copy as written, and libvips decodes and shrinks the others, CPU work.
 pub async fn make_cover_copies(
     bytes: Vec<u8>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<CoverCopies, ImportError> {
     let (browse, large) = diagnostics
         .blocking("make a cover's copies", move || {
-            Ok::<_, bae_pictures::PicturesError>((
-                bae_pictures::make_copy_of_bytes(bytes.clone(), PictureStep::S768)?,
-                bae_pictures::make_copy_of_bytes(bytes, PictureStep::S1536)?,
+            Ok::<_, ImportError>((
+                make_copy(&bytes, PictureStep::S768, bae_records::synced::COVER_BROWSE_LIMIT)?,
+                make_copy(&bytes, PictureStep::S1536, bae_records::synced::COVER_LARGE_LIMIT)?,
             ))
         })
-        .await?
-        .map_err(|error| ImportError::CoverArt { detail: error.to_string() })?;
+        .await??;
     cover_copies_of(browse, large)
+}
+
+/// The copy of `bytes` at `step`, at most `limit` bytes when it is the picture
+/// as written.
+fn make_copy(bytes: &[u8], step: PictureStep, limit: u64) -> Result<PictureCopy, ImportError> {
+    let cover_art = |detail: String| ImportError::CoverArt { detail };
+    if let Some(jpeg) =
+        bae_util::stored_image::fitting_jpeg(bytes, u32::from(step.edge())).map_err(cover_art)?
+    {
+        let upright = bae_util::jpeg_metadata::orientation(&jpeg).map_err(cover_art)?.is_none();
+        if upright && u64::try_from(jpeg.len()).is_ok_and(|length| length <= limit) {
+            return Ok(PictureCopy { format: CopyFormat::Jpeg, bytes: jpeg });
+        }
+    }
+    bae_pictures::make_copy_of_bytes(bytes.to_vec(), step)
+        .map_err(|error| ImportError::CoverArt { detail: error.to_string() })
 }
 
 /// The cover's copies from the two copies of its picture, which share a
@@ -51,3 +67,7 @@ pub fn content_type_of(format: CopyFormat) -> ContentType {
         CopyFormat::Png => ContentType::Png,
     }
 }
+
+#[cfg(test)]
+#[path = "cover_copies_tests.rs"]
+mod tests;

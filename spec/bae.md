@@ -2925,7 +2925,12 @@ the cover is set: a browse copy that fits 768 pixels, which grids and rows
 draw, and a large copy that fits 1536, which the Mac's album panel, Android's
 full player and Now Playing draw. Each fits its size and is never larger than
 the picture. A picture with transparency makes two PNGs, any other two JPEGs,
-and the cover's row names the format of both. A slot asks for the copy that
+and the cover's row names the format of both. A copy of a JPEG picture that
+already fits the copy's size, is upright and is in greyscale or RGB, and whose
+bytes stay under the copy's limit, is the picture's bytes as written, minus the
+EXIF, XMP and comment segments, as an artist image is: a small JPEG is both
+copies, and a JPEG that fits only the large copy is made once for the browse
+copy. Any other copy is made once, upright and in sRGB. A slot asks for the copy that
 covers its size in pixels, and the apps decode no more than that copy. The
 viewer opens the picture itself, at full quality: the release's image file,
 the embedded picture's original, or the cover's original. Every writer of a cover makes the

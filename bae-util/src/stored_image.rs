@@ -210,11 +210,11 @@ fn decode_jpeg_scaled(
 /// upscaled, and encoded once as a JPEG that keeps the source's colour profile, whatever its format.
 /// A CMYK JPEG is always encoded again, as RGB, which every device's decoder reads.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
+    if let Some(jpeg) = fitting_jpeg(data, STORED_MAX_EDGE)? {
+        return Ok(jpeg);
+    }
     let Decoded { mut image, jpeg, icc_profile, .. } = decode(data)?;
-    if let Some(jpeg) = jpeg {
-        if jpeg.storable_as_written && longer_side(data)? <= STORED_MAX_EDGE {
-            return crate::jpeg_metadata::without_metadata(data);
-        }
+    if jpeg.is_some() {
         let orientation = crate::jpeg_metadata::orientation(data)?
             .and_then(|value| u8::try_from(value).ok())
             .and_then(image::metadata::Orientation::from_exif);
@@ -241,6 +241,23 @@ pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
         .write_with_encoder(encoder)
         .map_err(|e| format!("Failed to encode image as JPEG: {}", e))?;
     Ok(buf)
+}
+
+/// `data` as a JPEG that fits `edge` pixels on its longer side and is stored
+/// as the source wrote it, without its EXIF, XMP and comment segments (see
+/// [`crate::jpeg_metadata`]), or none when `data` is another format, is longer
+/// than `edge`, or is a JPEG that is not greyscale or RGB. A JPEG that does
+/// not decode in full is refused.
+pub fn fitting_jpeg(data: &[u8], edge: u32) -> Result<Option<Vec<u8>>, String> {
+    if !data.starts_with(&[0xFF, 0xD8]) || longer_side(data)? > edge {
+        return Ok(None);
+    }
+    match decode(data)?.jpeg {
+        Some(jpeg) if jpeg.storable_as_written => {
+            crate::jpeg_metadata::without_metadata(data).map(Some)
+        }
+        _ => Ok(None),
+    }
 }
 
 /// The JPEG quality of an image bae encodes.
