@@ -5843,7 +5843,8 @@ title bar, then its content, then the side pane when it is open, then the
 player. While a modal, the document viewer or a lightbox is open, VoiceOver
 reads only the one opened last (§9.6), as it does for an alert. In the player it reads the track, the transport, the
 seek bar, then Play on, Queue, Mute and Volume when those controls are present.
-VoiceOver reads Volume as a slider.
+VoiceOver reads Volume as a slider. On iOS it reads the volume's value as a
+percent and the seek bar's as a slider whose value is the time played.
 In the queue's now-playing card, VoiceOver reads Now playing, the title and
 the artist, then Play or Pause, then the position strip.
 On iOS and Android, screen readers read the mini player's track as *Now
