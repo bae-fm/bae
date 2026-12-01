@@ -763,6 +763,7 @@ task_types = [
 "bae-people/src/membership.rs" = ["Membership::new"]
 "bae-people/src/people.rs" = ["People::new"]
 "bae-preferences/src/row.rs" = ["PreferencesRow::new"]
+"bae-records/src/release_cover_lists.rs" = ["ReleaseCoverLists::new"]
 "bae-sync-status/src/sync_status.rs" = ["SyncStatus::new"]
 "bae-views/src/lib.rs" = ["LibraryViews::new"]
 # Patterns compiled on first use and kept for the process: the process is
@@ -1340,7 +1341,7 @@ tables = [
 
 [[database.domains]]
 name = "release cover lists"
-owner = "bae_records::records::Records"
+owner = "bae_records::release_cover_lists::ReleaseCoverLists"
 homes = ["bae-records/src/release_cover_lists.rs", "bae-records/src/release_cover_lists.sql"]
 tables = ["release_cover_fetch", "release_cover_entry"]
 

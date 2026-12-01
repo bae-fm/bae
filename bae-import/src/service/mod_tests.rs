@@ -58,6 +58,7 @@ impl TestService {
             event_tx,
             store: self.db.clone(),
             records: bae_records::test_fixtures::test_records(&self.db),
+            cover_lists: bae_records::test_fixtures::test_cover_lists(&self.db),
             tables: service.tables.clone(),
             catalogs: service.catalogs.clone(),
             remote_images: service.remote_images.clone(),

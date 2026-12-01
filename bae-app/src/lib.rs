@@ -645,6 +645,8 @@ fn open_library(
         .map_err(classify_open_error)?;
     let preferences = bae_preferences::PreferencesRow::new(store.clone());
     let records = bae_records::Records::new(store.clone(), ids.clone());
+    #[cfg(desktop)]
+    let cover_lists = bae_records::ReleaseCoverLists::new(store.clone());
     let people = bae_people::People::new(store.clone(), files.clone());
     let membership = bae_people::Membership::new(store.clone());
     let sync_status = bae_sync_status::SyncStatus::new(store.clone());
@@ -781,6 +783,8 @@ fn open_library(
                     library_manager,
                     store,
                     records,
+                    #[cfg(desktop)]
+                    cover_lists,
                     people,
                     membership,
                     sync_status,

@@ -54,9 +54,9 @@ impl ImportServiceHandle {
     pub async fn refresh_release_covers(&self, release_id: &str) -> Result<(), crate::ImportError> {
         // Every opening of a picker or lightbox refreshes, so the opening is
         // recorded first: a fetch that fails still opened the release.
-        self.services.records.mark_release_covers_opened(release_id).await?;
+        self.services.cover_lists.mark_opened(release_id).await?;
         let covers = self.release_covers(release_id).await?;
-        self.services.records.replace_release_covers(release_id, covers).await?;
+        self.services.cover_lists.replace(release_id, covers).await?;
         Ok(())
     }
 

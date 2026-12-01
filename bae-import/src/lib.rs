@@ -159,6 +159,9 @@ pub(crate) struct ImportServices {
     /// The library's records, which import reads where it links a candidate to
     /// the library.
     records: bae_records::Records,
+    /// The lists of the pictures the catalogs offered each library release,
+    /// which import fetches and stores.
+    cover_lists: bae_records::ReleaseCoverLists,
     /// Import's own tables in that store, and the one writer of candidates'
     /// stored state.
     tables: tables::ImportTables,
@@ -198,6 +201,7 @@ impl ImportServices {
         event_tx: ImportEventBus,
         store: bae_store::Store,
         records: bae_records::Records,
+        cover_lists: bae_records::ReleaseCoverLists,
         catalogs: CatalogSessions,
         remote_images: bae_catalogs::remote_image::RemoteImageCache,
         tables: tables::ImportTables,
@@ -213,6 +217,7 @@ impl ImportServices {
             tables,
             store,
             records,
+            cover_lists,
             catalogs,
             remote_images,
             clock,

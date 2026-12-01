@@ -11,6 +11,11 @@ pub fn test_records(store: &bae_store::Store) -> crate::Records {
     crate::Records::new(store.clone(), std::sync::Arc::new(coven::UuidIds))
 }
 
+/// The release cover lists over `store`.
+pub fn test_cover_lists(store: &bae_store::Store) -> crate::ReleaseCoverLists {
+    crate::ReleaseCoverLists::new(store.clone())
+}
+
 // Fixture row ids, UUIDs because coven refuses any other synced primary key.
 pub const ALBUM_A: &str = "a67c03ad-425f-45e9-8279-0144c852aaa5";
 pub const ARTIST_A: &str = "d7d8141f-54ff-467d-8b60-4f34a4d2e528";

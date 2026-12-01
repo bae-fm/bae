@@ -261,10 +261,8 @@ async fn unlinked_cover_gallery_for_library_release() {
     let (_album, release) = insert_library_release(&records, &artist.id, "Album Title").await;
     let handle = parts.start().await.unwrap();
     handle.refresh_release_covers(&release.id).await.unwrap();
-    let fetched = bae_records::test_fixtures::test_records(&records)
-        .release_covers_fetched(&release.id)
-        .await
-        .unwrap();
+    let fetched =
+        bae_records::test_fixtures::test_cover_lists(&records).fetched(&release.id).await.unwrap();
     shut_down(handle).await;
     assert_eq!(fetched, Some(false), "the fetch stored that no catalog links the release");
 }
@@ -291,10 +289,8 @@ async fn cover_gallery_reports_unconfigured_discogs_as_failure() {
         .unwrap();
     let handle = parts.start().await.unwrap();
     let result = handle.refresh_release_covers(&release.id).await;
-    let fetched = bae_records::test_fixtures::test_records(&records)
-        .release_covers_fetched(&release.id)
-        .await
-        .unwrap();
+    let fetched =
+        bae_records::test_fixtures::test_cover_lists(&records).fetched(&release.id).await.unwrap();
     shut_down(handle).await;
     assert!(matches!(
         result,

@@ -66,7 +66,7 @@ async fn embedded(db: &Store, hash: &str, position: u32, picture_type: CoverImag
 }
 
 async fn fetched(db: &Store, covers: Option<Vec<RemoteCover>>) {
-    records(db).replace_release_covers(RELEASE_ID, covers).await.unwrap();
+    bae_records::test_fixtures::test_cover_lists(db).replace(RELEASE_ID, covers).await.unwrap();
 }
 
 async fn cover_from(db: &Store, picture: bae_records::NewCoverPicture) {

@@ -21,6 +21,7 @@ pub async fn start_services_on(
         bae_library::LibraryManager::clone(library.manager()),
         library.store().clone(),
         library.records().clone(),
+        library.cover_lists().clone(),
         library.people().clone(),
         library.membership().clone(),
         library.sync_status().clone(),

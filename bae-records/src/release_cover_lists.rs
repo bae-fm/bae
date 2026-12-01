@@ -4,7 +4,27 @@
 //! a release's gallery reads it through the fragments below.
 
 use bae_catalogs::remote_image::RemoteCover;
-use bae_store::DbError;
+use bae_store::{DbError, Store, WriteStatements as _};
+
+/// The lists of the pictures each release's catalogs offered, over the store:
+/// the one owner of the `release_cover_fetch` and `release_cover_entry` tables.
+#[derive(Clone)]
+pub struct ReleaseCoverLists {
+    /// The store every read and write of the lists runs through.
+    store: Store,
+}
+
+impl std::fmt::Debug for ReleaseCoverLists {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReleaseCoverLists").finish_non_exhaustive()
+    }
+}
+
+impl ReleaseCoverLists {
+    pub fn new(store: Store) -> Self {
+        Self { store }
+    }
+}
 
 /// How many releases keep the pictures their catalogs offered.
 const KEPT_COVER_LISTS: i64 = 100;
@@ -49,20 +69,6 @@ coven::read!(
     WHERE fetched.release_id = :release
 "#
 );
-
-/// What the last fetch stored for `release_id`: whether a catalog links it,
-/// or `None` before any fetch.
-#[cfg(any(test, feature = "test-utils"))]
-pub(crate) fn answer_on(
-    sql: &impl bae_store::WriterRead,
-    release_id: &str,
-) -> Result<Option<bool>, DbError> {
-    let row = bae_store::statement_optional(
-        sql,
-        &ReleaseCoverAnswerParams { release: release_id.to_string() },
-    )?;
-    Ok(row.map(|row| row.linked))
-}
 
 coven::write!(
     DeleteReleaseCoverFetch(release: &'p str),
@@ -122,38 +128,67 @@ coven::read!(
 "#
 );
 
-/// Record that a gallery of the release opened, which makes the list it
-/// keeps, if any, the one opened last.
-pub(crate) fn mark_opened_on(
-    sql: &impl bae_store::WriteStatements,
-    release_id: &str,
-) -> Result<(), DbError> {
-    sql.run(&MarkReleaseCoversOpenedParams { release: release_id })?;
-    Ok(())
-}
-
-/// Store what the catalogs offered `release_id`'s gallery, in the order
-/// offered, in place of what the last fetch stored; `None` when the release
-/// names no catalog release. The release is then the one opened last, and the
-/// lists of all but the 100 releases opened last go in the same write.
-pub(crate) fn replace_on(
-    sql: &impl bae_store::WriteStatements,
-    release_id: &str,
-    covers: Option<&[RemoteCover]>,
-) -> Result<(), DbError> {
-    sql.run(&DeleteReleaseCoverFetchParams { release: release_id })?;
-    sql.run(&InsertReleaseCoverFetchParams { release: release_id, linked: covers.is_some() })?;
-    for (position, cover) in covers.into_iter().flatten().enumerate() {
-        sql.run(&InsertReleaseCoverEntryParams {
-            release: release_id,
-            position: position as i64,
-            source: cover.source.as_str(),
-            cover: &serde_json::to_string(cover)
-                .map_err(|error| DbError::encode("a gallery cover", error))?,
-        })?;
+impl ReleaseCoverLists {
+    /// Record that a gallery of the release opened, which makes the list it
+    /// keeps, if any, the one opened last.
+    pub async fn mark_opened(&self, release_id: &str) -> Result<(), DbError> {
+        let release_id = release_id.to_string();
+        self.store
+            .write(move |sql| {
+                sql.run(&MarkReleaseCoversOpenedParams { release: &release_id })?;
+                Ok(())
+            })
+            .await
     }
-    sql.run(&DeleteLeastRecentlyOpenedReleaseCoversParams { kept: KEPT_COVER_LISTS })?;
-    Ok(())
+
+    /// Store what the catalogs offered `release_id`'s gallery, in the order
+    /// offered, in place of what the last fetch stored; `None` when the
+    /// release names no catalog release. The release is then the one opened
+    /// last, and the lists of all but the 100 releases opened last go in the
+    /// same write.
+    pub async fn replace(
+        &self,
+        release_id: &str,
+        covers: Option<Vec<RemoteCover>>,
+    ) -> Result<(), DbError> {
+        let release_id = release_id.to_string();
+        self.store
+            .write(move |sql| {
+                sql.run(&DeleteReleaseCoverFetchParams { release: &release_id })?;
+                sql.run(&InsertReleaseCoverFetchParams {
+                    release: &release_id,
+                    linked: covers.is_some(),
+                })?;
+                for (position, cover) in covers.iter().flatten().enumerate() {
+                    sql.run(&InsertReleaseCoverEntryParams {
+                        release: &release_id,
+                        position: position as i64,
+                        source: cover.source.as_str(),
+                        cover: &serde_json::to_string(cover)
+                            .map_err(|error| DbError::encode("a gallery cover", error))?,
+                    })?;
+                }
+                sql.run(&DeleteLeastRecentlyOpenedReleaseCoversParams { kept: KEPT_COVER_LISTS })?;
+                Ok(())
+            })
+            .await
+    }
+
+    /// What the last fetch stored for `release_id`: whether a catalog links
+    /// it, or `None` before any fetch.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn fetched(&self, release_id: &str) -> Result<Option<bool>, DbError> {
+        let release_id = release_id.to_string();
+        self.store
+            .read(move |sql| {
+                let row = bae_store::statement_optional(
+                    &sql,
+                    &ReleaseCoverAnswerParams { release: release_id },
+                )?;
+                Ok(row.map(|row| row.linked))
+            })
+            .await
+    }
 }
 
 #[cfg(test)]

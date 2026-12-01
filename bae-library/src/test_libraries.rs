@@ -44,6 +44,7 @@ pub struct TestLibrary {
     manager: LibraryManager,
     store: Store,
     records: bae_records::Records,
+    cover_lists: bae_records::ReleaseCoverLists,
     people: bae_people::People,
     membership: bae_people::Membership,
     sync_status: SyncStatus,
@@ -91,6 +92,7 @@ impl TestLibrary {
         let remote_images = RemoteImageCache::for_test(http, store.clone(), diagnostics.clone());
         let preferences = bae_preferences::PreferencesRow::new(store.clone());
         let records = bae_records::Records::new(store.clone(), ids.clone());
+        let cover_lists = bae_records::ReleaseCoverLists::new(store.clone());
         let people = bae_people::People::new(store.clone(), store.test_sources().files().clone());
         let membership = bae_people::Membership::new(store.clone());
         let sync_status = SyncStatus::new(store.clone());
@@ -134,6 +136,7 @@ impl TestLibrary {
             manager,
             store,
             records,
+            cover_lists,
             people,
             membership,
             sync_status,
@@ -161,6 +164,11 @@ impl TestLibrary {
     /// The library's records.
     pub fn records(&self) -> &bae_records::Records {
         &self.records
+    }
+
+    /// The library's lists of catalog pictures.
+    pub fn cover_lists(&self) -> &bae_records::ReleaseCoverLists {
+        &self.cover_lists
     }
 
     /// The library's people.
@@ -241,6 +249,7 @@ impl TestLibrary {
             tokio::runtime::Handle::current(),
             self.store.clone(),
             self.records.clone(),
+            self.cover_lists.clone(),
             self.catalogs.clone(),
             self.remote_images.clone(),
             self.diagnostics.clone(),
