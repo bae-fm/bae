@@ -165,7 +165,8 @@ private fun GalleryThumbnail(
         mutableStateOf(store.firstFrameState(picture.content, decodeSize))
     }
     LaunchedEffect(picture.content, decodeSize) {
-        if (state !is SlotState.Loaded) state = store.loadedState(picture.content, decodeSize)
+        val content = picture.content
+        if (content != null && state !is SlotState.Loaded) state = store.loadedState(content, decodeSize)
     }
     val shape = RoundedCornerShape(ThemeRadius.artwork)
     val shown = (state as? SlotState.Loaded)?.bitmap

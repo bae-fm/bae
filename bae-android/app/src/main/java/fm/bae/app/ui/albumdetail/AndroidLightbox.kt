@@ -247,7 +247,19 @@ private fun BoxScope.GalleryPager(
             // The page shown is the picture the person looks at, ahead of one a swipe brings in.
             val turn = if (page == pagerState.currentPage) BridgePictureTurn.FOCUSED else BridgePictureTurn.VISIBLE
             val picture = pictures.pictures[page]
-            GalleryImage(content = picture.content, label = picture.name, title = title, turn = turn)
+            val content = picture.content
+            if (content == null) {
+                // The bug is reported where the pictures are made; the page says it did not load.
+                AndroidNotice(
+                    title = stringResource(R.string.image_load_failed),
+                    advice = null,
+                    error = null,
+                    look = NoticeLook.STAGE,
+                    action = null,
+                )
+            } else {
+                GalleryImage(content = content, label = picture.name, title = title, turn = turn)
+            }
         }
     }
     GalleryFoot(

@@ -17,11 +17,11 @@ import uniffi.bae_bridge.BridgeReleaseGallery
 import uniffi.bae_bridge.BridgeReleasePicture
 
 /** One picture the gallery draws: [key] identifies it among the gallery's pictures, [name] says what it shows, and
- *  [content] says where its bytes come from. */
+ *  [content] says where its bytes come from, none when it has none to draw. */
 internal class GalleryPicture(
     val key: BridgeCoverKey,
     val name: String,
-    val content: ImageContent,
+    val content: ImageContent?,
 )
 
 /** One source's pictures under its [name], then a spinner while core waits for the rest of them. */
@@ -51,7 +51,7 @@ internal fun Context.galleryPictures(
         gallery.groups.map { group ->
             GalleryGroup(
                 name = groupName(group.kind),
-                pictures = group.pictures.mapNotNull { picture(it, typeKey, bugs) },
+                pictures = group.pictures.map { picture(it, typeKey, bugs) },
                 waiting = group.waiting,
             )
         } + gallery.pending.map { GalleryGroup(name = it, pictures = emptyList(), waiting = true) }
@@ -62,18 +62,17 @@ private fun Context.picture(
     picture: BridgeReleasePicture,
     typeKey: (BridgeCoverImageType) -> String,
     bugs: BugReports,
-): GalleryPicture? {
+): GalleryPicture {
     // A phone downloads no catalog picture, so core gives it release images only: another is core's bug, which is
-    // reported, and the picture has no bytes to draw.
+    // reported, and the picture stays in its place with no bytes, drawn as a picture that failed to load.
     val image = picture.image as? BridgeCoverImageSource.ReleaseImage
     if (image == null) {
         bugs.report(
             "draw a phone's gallery",
             IllegalStateException("a phone's gallery has a picture that is no release image: ${picture.image}"),
         )
-        return null
     }
-    val content = ImageContent.ReleaseImage(image.releaseId, image.source)
+    val content = image?.let { ImageContent.ReleaseImage(it.releaseId, it.source) }
     return GalleryPicture(picture.key, pictureNameText(picture.name, typeKey), content)
 }
 

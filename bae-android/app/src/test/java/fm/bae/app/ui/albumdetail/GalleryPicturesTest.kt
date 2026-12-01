@@ -56,12 +56,15 @@ class GalleryPicturesTest {
     }
 
     @Test
-    fun aPictureThatIsNoReleaseImageIsReportedAndLeftOut() {
+    fun aPictureThatIsNoReleaseImageIsReportedAndKeptWithNoBytes() {
         val gallery = boardGallery("Release files:front.jpg")
         val first = gallery.groups.first()
         val remote = BridgeCoverImageSource.Remote(BridgeRemoteImageSet(url = "https://example.test/a.jpg", downscaled = emptyList()))
         val broken = gallery.copy(groups = listOf(first.copy(pictures = listOf(first.pictures.first().copy(image = remote)))))
 
-        assertTrue(context.galleryPictures(broken, ::lowercaseTypeKey, BugReports()).pictures.isEmpty())
+        val pictures = context.galleryPictures(broken, ::lowercaseTypeKey, BugReports()).pictures
+
+        assertEquals(listOf(null), pictures.map { it.content })
+        assertEquals(listOf("front.jpg"), pictures.map { it.name })
     }
 }
