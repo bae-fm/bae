@@ -217,6 +217,28 @@ UNION ALL SELECT 'reviser'
 UNION ALL SELECT 'scriptwriter'
 UNION ALL SELECT 'reconstructor';
 
+-- The part of an album's Details each stored credit role is listed under
+-- (`bae_types::credit_role::CreditSection::stored_role_keys`), as the `role`
+-- column of a credit holds it.
+CREATE VIEW IF NOT EXISTS credit_role_sections AS
+SELECT 'performer' AS role, 'musicians' AS section
+UNION ALL SELECT 'instrument', 'musicians'
+UNION ALL SELECT 'voice', 'musicians'
+UNION ALL SELECT 'arranger', 'production'
+UNION ALL SELECT 'producer', 'production'
+UNION ALL SELECT 'engineer', 'production'
+UNION ALL SELECT 'mixer', 'production'
+UNION ALL SELECT 'mastering', 'production'
+UNION ALL SELECT 'stated', 'other'
+UNION ALL SELECT 'writer', 'other'
+UNION ALL SELECT 'composer', 'other'
+UNION ALL SELECT 'lyricist', 'other'
+UNION ALL SELECT 'librettist', 'other'
+UNION ALL SELECT 'translator', 'other'
+UNION ALL SELECT 'reviser', 'other'
+UNION ALL SELECT 'scriptwriter', 'other'
+UNION ALL SELECT 'reconstructor', 'other';
+
 CREATE INDEX IF NOT EXISTS idx_work_artists_work ON work_artists(work_id);
 
 CREATE INDEX IF NOT EXISTS idx_work_artists_artist ON work_artists(artist_id);

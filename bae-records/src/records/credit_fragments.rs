@@ -141,44 +141,36 @@ coven::fragment!(
 "#
 );
 
-// The credits the release's detail lists, as a JSON array of rows. The rows
-// follow the order the release lists its credits in: the release's, in the
-// order the catalog stated them; then for each track in playing order, its own
-// credits, then those of the works it performs, each work in the order the
-// track performs it. An artist holds a role (with its qualifiers) over the
-// tracks its credits sit on, all of them for a credit of the release; artists
-// holding a role over the same tracks are one row, in the order of their first
-// credit, and rows go in the order of their first credit. A row whose role
-// covers every track lists no tracks.
+// The credit rows of `lines`, as a JSON array. A line is one artist's credit
+// with the place it sits on, in the shape [`ReleaseCreditLines`] gives; `placed`
+// holds the release's tracks by playing position. An artist holds a role (with
+// its qualifiers) over the tracks its lines sit on, all of them for a line
+// with no track; artists holding a role over the same tracks are one row, in
+// the order of their first line, and rows go in the order of their first line.
+// A row whose role covers every placed track lists no tracks; any other lists
+// each track it covers with its rank among the placed tracks. Each row names
+// the section of Details its role is listed under, its artists by name, and
+// each of those artists with the page `pages` gives it, none when it has no
+// row there.
 coven::fragment!(
-    ReleaseCredits on releases { credit_rows: String },
+    GroupedCredits
+    with lines(
+        part INTEGER, track_id TEXT, track_position INTEGER, kind INTEGER,
+        first_position INTEGER, second_position INTEGER, credit_id TEXT, artist_id TEXT,
+        printed TEXT, role TEXT, role_words TEXT, qualifiers TEXT
+    ), placed(
+        id TEXT, position INTEGER, number INTEGER, side_kind TEXT, side_ordinal INTEGER
+    ), pages(artist_id TEXT, page TEXT)
+    { credit_rows: String },
     r#"
-    WITH own_mediums AS (
-        SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count
-        FROM release_mediums AS medium
-        WHERE medium.release_id = @parent.id),
-    own_places AS (
-        SELECT held.id, held.release_id, held.medium_id, held.side, held.track_number,
-               held.stated_length_ms, held.position
-        FROM tracks AS held
-        WHERE held.release_id = @parent.id),
-    placed AS MATERIALIZED (
-        SELECT place.track_id AS id, place.position, place.number, place.side_kind,
-               place.side_ordinal
-        FROM @crate::records::place_fragments::TrackPlaces(
-            mediums: (SELECT * FROM own_mediums),
-            places: (SELECT * FROM own_places)) AS place),
-    listed AS (
-        SELECT line.part, line.track_id, line.track_position, line.kind,
-               line.first_position, line.second_position, line.credit_id, line.artist_id,
-               line.printed, line.role, line.role_words, line.qualifiers
-        FROM @crate::records::credit_fragments::ReleaseCreditLines AS line
-        WHERE line.release_id = @parent.id),
+    WITH ranked AS (
+        SELECT placed.*, ROW_NUMBER() OVER (ORDER BY placed.position) AS rank
+        FROM placed),
     ordered AS (
-        SELECT listed.*,
+        SELECT lines.*,
                ROW_NUMBER() OVER (ORDER BY part, track_position, kind, first_position,
                                            second_position, credit_id) AS ord
-        FROM listed),
+        FROM lines),
     named AS (
         SELECT ordered.*,
                FIRST_VALUE(printed) OVER (PARTITION BY role, role_words, qualifiers,
@@ -187,13 +179,14 @@ coven::fragment!(
     held AS (
         SELECT n.role, n.role_words, n.qualifiers, n.artist_id, MIN(n.ord) AS ord,
                MIN(n.held_printed) AS printed,
+               (SELECT page.page FROM pages AS page WHERE page.artist_id = n.artist_id) AS page,
                CASE WHEN MAX(n.track_id IS NULL) = 1
                       OR COUNT(DISTINCT n.track_id) = (SELECT COUNT(*) FROM placed)
                     THEN NULL
                     ELSE (SELECT json_group_array(json_object(
                               'kind', p.side_kind, 'ordinal', p.side_ordinal,
-                              'number', p.number) ORDER BY p.position)
-                          FROM placed AS p
+                              'number', p.number, 'rank', p.rank) ORDER BY p.position)
+                          FROM ranked AS p
                           WHERE p.id IN (SELECT same.track_id FROM named AS same
                                          WHERE same.role = n.role
                                            AND same.role_words IS n.role_words
@@ -204,14 +197,76 @@ coven::fragment!(
         GROUP BY n.role, n.role_words, n.qualifiers, n.artist_id),
     grouped AS (
         SELECT role, role_words, qualifiers, MIN(ord) AS first_ord,
-               json_group_array(printed ORDER BY ord) AS artists, tracks
+               json_group_array(printed ORDER BY ord) AS artists,
+               json_group_array(json_object('id', artist_id, 'name', printed, 'page', page)
+                                ORDER BY ord) AS people,
+               tracks
         FROM held
         GROUP BY role, role_words, qualifiers, tracks)
     SELECT json_group_array(json_object(
                'role', role, 'role_words', role_words, 'qualifiers', qualifiers,
-               'artists', json(artists), 'tracks', json(tracks)) ORDER BY first_ord)
+               'section', (SELECT sections.section FROM credit_role_sections AS sections
+                           WHERE sections.role = grouped.role),
+               'artists', json(artists), 'people', json(people),
+               'tracks', json(tracks)) ORDER BY first_ord)
            AS credit_rows
     FROM grouped
+"#
+);
+
+// The credits the release's detail lists, as a JSON array of rows
+// ([`GroupedCredits`]): the release's own lines, in the order the catalog
+// stated them; then for each track in playing order, its own, then those of
+// the works it performs, each work in the order the track performs it
+// ([`ReleaseCreditLines`]). The pages of the artists are `pages`'.
+coven::fragment!(
+    ReleaseCredits on releases with pages(artist_id TEXT, page TEXT) { credit_rows: String },
+    r#"
+    WITH shown AS (SELECT @parent.id AS id),
+    own_mediums AS (
+        SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count
+        FROM release_mediums AS medium
+        WHERE medium.release_id = (SELECT id FROM shown)),
+    own_places AS (
+        SELECT held.id, held.release_id, held.medium_id, held.side, held.track_number,
+               held.stated_length_ms, held.position
+        FROM tracks AS held
+        WHERE held.release_id = (SELECT id FROM shown))
+    SELECT COALESCE(MAX(grouped.credit_rows), '[]') AS credit_rows
+    FROM @crate::records::credit_fragments::GroupedCredits(
+        lines: (SELECT line.part, line.track_id, line.track_position, line.kind,
+                       line.first_position, line.second_position, line.credit_id,
+                       line.artist_id, line.printed, line.role, line.role_words,
+                       line.qualifiers
+                FROM @crate::records::credit_fragments::ReleaseCreditLines AS line
+                WHERE line.release_id = (SELECT id FROM shown)),
+        placed: (SELECT place.track_id, place.position, place.number, place.side_kind,
+                        place.side_ordinal
+                 FROM @crate::records::place_fragments::TrackPlaces(
+                     mediums: (SELECT * FROM own_mediums),
+                     places: (SELECT * FROM own_places)) AS place),
+        pages: (SELECT * FROM pages)) AS grouped
+"#
+);
+
+// The credits that cover one track, as a JSON array of rows ([`GroupedCredits`]):
+// the release's own lines, the track's own, and those of the works it performs.
+// Each row names no tracks, because every row covers this track.
+coven::fragment!(
+    TrackCreditsCovering on tracks with pages(artist_id TEXT, page TEXT) { credit_rows: String },
+    r#"
+    WITH shown AS (SELECT @parent.id AS id, @parent.release_id AS release_id)
+    SELECT COALESCE(MAX(grouped.credit_rows), '[]') AS credit_rows
+    FROM @crate::records::credit_fragments::GroupedCredits(
+        lines: (SELECT line.part, NULL, line.track_position, line.kind,
+                       line.first_position, line.second_position, line.credit_id,
+                       line.artist_id, line.printed, line.role, line.role_words,
+                       line.qualifiers
+                FROM @crate::records::credit_fragments::ReleaseCreditLines AS line
+                WHERE line.release_id = (SELECT release_id FROM shown)
+                  AND (line.track_id IS NULL OR line.track_id = (SELECT id FROM shown))),
+        placed: (SELECT NULL, NULL, NULL, NULL, NULL WHERE 0),
+        pages: (SELECT * FROM pages)) AS grouped
 "#
 );
 

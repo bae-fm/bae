@@ -23,6 +23,16 @@ coven::read!(
 "#
 );
 
+// Each stored credit role with the section of Details it is listed under.
+#[cfg(test)]
+coven::read!(
+    EveryCreditRoleSection { role: String, section: String },
+    r#"
+    SELECT sections.role AS role, sections.section AS section
+    FROM credit_role_sections AS sections
+"#
+);
+
 // How many of the files waiting in this device's upload queue release files
 // reference.
 coven::read!(

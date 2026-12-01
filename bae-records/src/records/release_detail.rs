@@ -22,7 +22,8 @@ coven::fragment!(
                AS total_duration,
            @crate::records::track_group_fragments::TrackGroups(
                parent: rel, stars: (SELECT * FROM stars)) AS groups,
-           @crate::records::credit_fragments::ReleaseCredits(parent: rel) AS credits,
+           @crate::records::credit_fragments::ReleaseCredits(
+               parent: rel, pages: (SELECT NULL, NULL WHERE 0)) AS credits,
            @crate::records::credit_fragments::ReleaseHasCredits(parent: rel) AS credit_presence,
            @crate::records::track_group_fragments::PerformsWorks(parent: rel) AS work_presence,
            @crate::records::file_fragments::ReleaseFiles(

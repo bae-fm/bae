@@ -130,3 +130,69 @@ fn columns_that_contradict_each_other_are_refused() {
         Err(CreditColumnsError::Qualifiers(..))
     ));
 }
+
+#[test]
+fn a_credit_sorts_into_musicians_production_or_other() {
+    let section = |credit: CreditedAs| credit.section();
+    for performer in [
+        CreditRole::Performer(None),
+        CreditRole::Performer(Some(Part::Words("kazoo".to_string()))),
+        CreditRole::Performer(Some(Part::Instrument(Instrument::all().next().unwrap()))),
+    ] {
+        assert_eq!(
+            section(CreditedAs { role: performer.clone(), qualifiers: vec![] }),
+            CreditSection::Musicians,
+            "{performer:?}"
+        );
+    }
+    for kind in [
+        CreditRoleKind::Producer,
+        CreditRoleKind::Engineer,
+        CreditRoleKind::Mixer,
+        CreditRoleKind::Arranger,
+        CreditRoleKind::Mastering,
+    ] {
+        assert_eq!(section(CreditedAs::of(kind)), CreditSection::Production, "{kind:?}");
+    }
+    // The catalog's own words, and the writing roles a release or track
+    // states, which no work names its composers by.
+    assert_eq!(
+        section(CreditedAs {
+            role: CreditRole::Stated("liner notes".to_string()),
+            qualifiers: vec![]
+        }),
+        CreditSection::Other
+    );
+    for kind in CreditRoleKind::writing() {
+        assert_eq!(section(CreditedAs::of(kind)), CreditSection::Other, "{kind:?}");
+    }
+}
+
+#[test]
+fn a_section_names_the_stored_role_keys_it_holds() {
+    let mut keys = Vec::new();
+    for section in CreditSection::ALL {
+        keys.extend(section.stored_role_keys().into_iter().map(|key| (key, section)));
+    }
+    let every_key = CreditRoleKind::ALL.iter().map(|kind| kind.key()).chain([
+        PERFORMER_ROLE_KEY,
+        INSTRUMENT_ROLE_KEY,
+        VOICE_ROLE_KEY,
+        STATED_ROLE_KEY,
+    ]);
+    for key in every_key {
+        let held: Vec<_> = keys.iter().filter(|(held, _)| *held == key).collect();
+        assert_eq!(held.len(), 1, "{key} is in one section: {held:?}");
+    }
+    // Each key sorts as the credit it stands for does.
+    for (key, section) in &keys {
+        let words =
+            matches!(*key, "performer" | "instrument" | "voice" | "stated").then(|| match *key {
+                "instrument" => Instrument::all().next().unwrap().id().to_string(),
+                "voice" => Voice::general().id().to_string(),
+                _ => "words".to_string(),
+            });
+        let credited = CreditedAs::from_columns(key, words, "[]").unwrap();
+        assert_eq!(credited.section(), *section, "{key}");
+    }
+}

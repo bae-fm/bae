@@ -1,0 +1,209 @@
+//! The lists an album's Details and a track's Credits show, as
+//! [`ReleaseSections`](super::work_fragments::ReleaseSections) and
+//! [`TrackSections`](super::work_fragments::TrackSections) write them in JSON:
+//! credit rows by section, works with their composers, and the tracks each
+//! covers.
+
+use super::*;
+use bae_types::credit_role::{CreditSection, CreditedAs};
+use bae_types::mediums::TrackPosition;
+
+/// The page bae has for a name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DbPersonPage {
+    /// The artist's page.
+    Artist,
+    /// The composer's page, for a name with no artist page.
+    Composer,
+}
+
+/// A name a list shows, with the id of the artist it names and the page the
+/// library has for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DbPerson {
+    pub artist_id: String,
+    pub name: String,
+    /// `None` when the library has no page for the artist.
+    pub page: Option<DbPersonPage>,
+}
+
+/// Consecutive tracks of a release, in playing order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DbTrackRun {
+    pub first: TrackPosition,
+    pub last: TrackPosition,
+    /// How many tracks the run holds.
+    pub count: u32,
+}
+
+/// One row of a release's Details credits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DbDetailsCredit {
+    pub role: CreditedAs,
+    pub section: CreditSection,
+    pub people: Vec<DbPerson>,
+    /// The tracks the row covers, in playing order; empty for a row covering
+    /// every track.
+    pub tracks: Vec<DbTrackRun>,
+}
+
+/// One row of a release's Details works.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DbDetailsWork {
+    pub work_id: String,
+    pub title: String,
+    /// How many works it is a part of, among those listed.
+    pub depth: u32,
+    pub composers: Vec<DbPerson>,
+    /// The tracks that perform it, in playing order; empty when they are
+    /// every track.
+    pub tracks: Vec<DbTrackRun>,
+}
+
+/// One work a track performs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DbTrackWork {
+    pub work_id: String,
+    pub title: String,
+    pub composers: Vec<DbPerson>,
+}
+
+#[derive(serde::Deserialize)]
+struct PersonJson {
+    id: String,
+    name: String,
+    page: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct PlaceJson {
+    kind: String,
+    ordinal: u32,
+    number: u32,
+    rank: u32,
+}
+
+#[derive(serde::Deserialize)]
+struct CreditJson {
+    role: String,
+    role_words: Option<String>,
+    qualifiers: String,
+    section: String,
+    people: Vec<PersonJson>,
+    tracks: Option<Vec<PlaceJson>>,
+}
+
+#[derive(serde::Deserialize)]
+struct WorkJson {
+    work_id: String,
+    title: String,
+    depth: u32,
+    composers: Vec<PersonJson>,
+    tracks: Vec<PlaceJson>,
+}
+
+#[derive(serde::Deserialize)]
+struct TrackWorkJson {
+    work_id: String,
+    title: String,
+    composers: Vec<PersonJson>,
+}
+
+fn persons_of(document: &str, people: Vec<PersonJson>) -> Result<Vec<DbPerson>, DbError> {
+    people
+        .into_iter()
+        .map(|person| {
+            Ok(DbPerson {
+                artist_id: person.id,
+                name: person.name,
+                page: match person.page.as_deref() {
+                    None => None,
+                    Some("artist") => Some(DbPersonPage::Artist),
+                    Some("composer") => Some(DbPersonPage::Composer),
+                    Some(other) => {
+                        return Err(DbError::unreadable(
+                            document,
+                            format!("unknown page kind {other:?}"),
+                        ))
+                    }
+                },
+            })
+        })
+        .collect()
+}
+
+/// The runs of consecutive ranks among `places`, which are in playing order.
+fn runs_of(document: &str, places: Vec<PlaceJson>) -> Result<Vec<DbTrackRun>, DbError> {
+    let mut runs: Vec<(DbTrackRun, u32)> = Vec::new();
+    for place in places {
+        let position =
+            super::release_tracks::track_position_of(&place.kind, place.ordinal, place.number)
+                .map_err(|reason| DbError::unreadable(document, reason))?;
+        match runs.last_mut() {
+            Some((run, rank)) if *rank + 1 == place.rank => {
+                run.last = position;
+                run.count += 1;
+                *rank = place.rank;
+            }
+            _ => runs.push((
+                DbTrackRun { first: position.clone(), last: position, count: 1 },
+                place.rank,
+            )),
+        }
+    }
+    Ok(runs.into_iter().map(|(run, _)| run).collect())
+}
+
+/// The credit rows of a release's or a track's document `json`, in its order.
+pub fn details_credits_of_json(json: &str) -> Result<Vec<DbDetailsCredit>, DbError> {
+    const DOCUMENT: &str = "the credits of a release's details";
+    let rows: Vec<CreditJson> = serde_json::from_str(json)
+        .map_err(|error| DbError::unreadable_json(DOCUMENT, json, error))?;
+    rows.into_iter()
+        .map(|credit| {
+            Ok(DbDetailsCredit {
+                role: CreditedAs::from_columns(&credit.role, credit.role_words, &credit.qualifiers)
+                    .map_err(|error| DbError::unreadable(DOCUMENT, error.to_string()))?,
+                section: CreditSection::from_key(&credit.section).ok_or_else(|| {
+                    DbError::unreadable(DOCUMENT, format!("unknown section {:?}", credit.section))
+                })?,
+                people: persons_of(DOCUMENT, credit.people)?,
+                tracks: runs_of(DOCUMENT, credit.tracks.unwrap_or_default())?,
+            })
+        })
+        .collect()
+}
+
+/// The work rows of a release's document `json`, in its order.
+pub fn details_works_of_json(json: &str) -> Result<Vec<DbDetailsWork>, DbError> {
+    const DOCUMENT: &str = "the works of a release's details";
+    let rows: Vec<WorkJson> = serde_json::from_str(json)
+        .map_err(|error| DbError::unreadable_json(DOCUMENT, json, error))?;
+    rows.into_iter()
+        .map(|work| {
+            Ok(DbDetailsWork {
+                work_id: work.work_id,
+                title: work.title,
+                depth: work.depth,
+                composers: persons_of(DOCUMENT, work.composers)?,
+                tracks: runs_of(DOCUMENT, work.tracks)?,
+            })
+        })
+        .collect()
+}
+
+/// The works of a track's document `json`, in the order the track performs them.
+pub fn track_works_of_json(json: &str) -> Result<Vec<DbTrackWork>, DbError> {
+    const DOCUMENT: &str = "the works of a track's credits";
+    let rows: Vec<TrackWorkJson> = serde_json::from_str(json)
+        .map_err(|error| DbError::unreadable_json(DOCUMENT, json, error))?;
+    rows.into_iter()
+        .map(|work| {
+            Ok(DbTrackWork {
+                work_id: work.work_id,
+                title: work.title,
+                composers: persons_of(DOCUMENT, work.composers)?,
+            })
+        })
+        .collect()
+}

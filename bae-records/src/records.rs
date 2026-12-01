@@ -75,12 +75,14 @@ pub use editor_tracks::draft_release_edit_tracks_on;
 pub mod release_edit_rows;
 #[cfg(desktop)]
 pub use release_edit_rows::{editor_release_on, release_to_edit_on, ReleaseToEdit};
+pub mod details_rows;
 pub mod file_fragments;
 pub mod place_fragments;
 mod release_credits;
 mod release_deletion;
 pub mod release_detail;
 pub mod track_group_fragments;
+pub mod work_fragments;
 #[cfg(all(desktop, test))]
 pub use editor_files::EditorReleaseFilesParams;
 #[cfg(desktop)]
@@ -129,6 +131,10 @@ mod tests;
 #[cfg(test)]
 #[path = "records/covers_tests.rs"]
 mod covers_tests;
+
+#[cfg(test)]
+#[path = "records/credit_sections_tests.rs"]
+mod credit_sections_tests;
 
 // A debug build's library fixture writes release files on every device.
 #[cfg(any(test, feature = "test-utils", debug_assertions, desktop))]
