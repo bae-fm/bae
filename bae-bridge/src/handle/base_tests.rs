@@ -222,5 +222,24 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
             crate::types::BridgeArtistPictureChange::Keep,
         ))
         .expect("rename the artist");
-    assert_eq!(artists(), [(survivor, "Renamed Artist".to_string())]);
+    assert_eq!(artists(), [(survivor.clone(), "Renamed Artist".to_string())]);
+
+    let edit = |name: &str| crate::types::BridgePersonEdit {
+        name: name.to_string(),
+        other_names: Vec::new(),
+        texts: vec![crate::types::BridgeLanguageTextEdit {
+            language: "en".to_string(),
+            bio: Some(crate::types::BridgePersonBio {
+                text: "A bio.".to_string(),
+                source: crate::types::BridgePersonSource::Wikipedia,
+            }),
+            links: vec!["https://en.wikipedia.org/wiki/X".to_string()],
+        }],
+    };
+    runtime
+        .block_on(Arc::clone(handle.handle()).edit_person(survivor.clone(), edit("Edited Person")))
+        .expect("edit the person");
+    assert_eq!(artists(), [(survivor.clone(), "Edited Person".to_string())]);
+    let blank = runtime.block_on(Arc::clone(handle.handle()).edit_person(survivor, edit("  ")));
+    assert!(blank.is_err(), "a blank name is refused");
 }

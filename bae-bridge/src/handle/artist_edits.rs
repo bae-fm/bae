@@ -11,6 +11,11 @@ forward! { async this => {
         Ok(this.services.edit_artist(&artist_id, &name, picture.into_core()).await?)
     }
 
+    /// Change the person `artist_id` in one write: their name, other names and, for each language `edit` names, the whole bio and links.
+    fn edit_person(artist_id: String, edit: crate::types::BridgePersonEdit) -> () {
+        Ok(this.services.edit_person(&artist_id, edit.into_core()?).await?)
+    }
+
     /// Keep a picture for the person `artist_id`: the image in `bytes`, in any
     /// format bae reads. `origin_url` is the address of the source picture a
     /// Keep copied, none for a picked file. The person's first picture is

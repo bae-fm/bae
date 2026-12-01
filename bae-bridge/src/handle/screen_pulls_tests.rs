@@ -96,6 +96,21 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
             shown.tracks == BridgeRatingSystem::Heart && shown.albums == BridgeRatingSystem::Stars
         },
     );
+    // The library starts with English, and its creator, an admin, sets its
+    // languages in an order of their own.
+    use crate::types::BridgeLibraryLanguages;
+    let languages = handle.subscribe_library_languages();
+    let english = BridgeLibraryLanguages { languages: vec!["en".into()], can_change: true };
+    assert_eq!(pull_until(&handle, || Box::pin(languages.clone().next()), |_| true), english);
+    handle
+        .runtime
+        .block_on(handle.clone().set_library_languages(vec!["ru".into(), "en".into()]))
+        .unwrap();
+    pull_until(
+        &handle,
+        || Box::pin(languages.clone().next()),
+        |shown| shown.languages == ["ru", "en"],
+    );
     // The creator's own page follows them by member id.
     let page = handle.subscribe_person(creator.membership.id.clone()).unwrap();
     let shown = pull_until(&handle, || Box::pin(page.clone().next()), Option::is_some).unwrap();

@@ -76,6 +76,16 @@ impl LibraryManager {
         Ok(self.records.edit_artist(artist_id, &name, picture).await?)
     }
 
+    /// Change the person `artist_id` as `edit` says, in one write: their
+    /// name, other names and the bio and links of each language it names.
+    pub async fn edit_person(
+        &self,
+        artist_id: &str,
+        edit: bae_records::PersonEdit,
+    ) -> Result<(), LibraryError> {
+        Ok(self.records.edit_person(artist_id, edit).await?)
+    }
+
     /// Keep a picture for the artist `artist_id`: the image in `bytes`, in any
     /// format bae reads, downscaled to the JPEG bae stores. `origin_url` is
     /// the address of the source picture a Keep copied, `None` for a picked

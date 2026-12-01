@@ -225,6 +225,15 @@ impl AppServices {
         manager.values_until_closed(self.inner.views.subscribe_person_pictures(artist_id))
     }
 
+    /// The bio and links the person `artist_id` keeps in each language.
+    pub fn subscribe_person_texts(
+        &self,
+        artist_id: &str,
+    ) -> bae_store::live_query::LiveValues<Vec<bae_records::PersonText>> {
+        let manager = &self.inner.manager;
+        manager.values_until_closed(self.inner.views.subscribe_person_texts(artist_id))
+    }
+
     /// One page of the album `album_id`'s tracks.
     pub fn subscribe_album_track_page(
         &self,

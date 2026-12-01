@@ -17,6 +17,13 @@ impl AppServices {
     delegate_values!(subscribe_person => subscribe_person(member: coven::MemberId) -> Option<bae_people::people::Person>);
     delegate_async!(people, set_rating => set_rating(target: RatingTarget, stars: Option<Stars>) -> Result<(), CollectionError>);
     delegate_async!(people, set_hearted => set_hearted(target: RatingTarget, hearted: bool) -> Result<(), CollectionError>);
+    /// The library's languages in order, now and after each change.
+    pub fn subscribe_library_languages(
+        &self,
+    ) -> bae_store::live_query::LiveValues<bae_people::people::LibraryLanguagesSettings> {
+        self.inner.manager.values_until_closed(self.inner.people.subscribe_library_languages())
+    }
+    delegate_async!(people, set_library_languages => set_library_languages(languages: Vec<String>) -> Result<(), bae_people::people::LibraryLanguageError>);
     delegate_async!(people, set_rating_system => set_rating_system(items: bae_people::people::RatedItems, system: bae_people::people::RatingSystem) -> Result<(), bae_people::people::RatingSystemError>);
     /// How the library shows ratings, now and after each change.
     pub fn subscribe_rating_systems(

@@ -111,6 +111,14 @@ impl AppHandle {
         )
     }
 
+    /// The bio and links the person `artist_id` keeps in each language.
+    pub fn subscribe_person_texts(&self, artist_id: String) -> Arc<crate::PersonTextsSubscription> {
+        crate::screens::person_texts(
+            self.services.subscribe_person_texts(&artist_id),
+            self.runtime.clone(),
+        )
+    }
+
     /// The person page's header read, showing nothing until `set_id`.
     pub fn subscribe_person_head(&self) -> Arc<crate::PersonHeadSubscription> {
         crate::screens::person_head(self.services.subscribe_person_head(), self.runtime.clone())

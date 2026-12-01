@@ -6,14 +6,17 @@ import uniffi.bae_bridge.BridgeAddDeviceStatus
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeInvite
+import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeMembership
 import uniffi.bae_bridge.BridgePeople
 import uniffi.bae_bridge.BridgePerson
 import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSections
+import uniffi.bae_bridge.BridgePersonTexts
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.DownloadCountsSubscription
+import uniffi.bae_bridge.LibraryLanguagesSubscription
 import uniffi.bae_bridge.LibraryNameSubscription
 import uniffi.bae_bridge.MembersSubscription
 import uniffi.bae_bridge.NoHandle
@@ -22,6 +25,7 @@ import uniffi.bae_bridge.PeopleSubscription
 import uniffi.bae_bridge.PersonPicturesSubscription
 import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonSubscription
+import uniffi.bae_bridge.PersonTextsSubscription
 import uniffi.bae_bridge.QueueSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
 import uniffi.bae_bridge.UnmeteredOnlySubscription
@@ -84,6 +88,28 @@ internal class FakePersonPicturesSubscription : PersonPicturesSubscription(NoHan
     val pulls = PullChannel<BridgePersonPictures>()
 
     override suspend fun next(): BridgePersonPictures = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** The bio and links a person keeps in each language, which a test hands the app. */
+internal class FakePersonTextsSubscription : PersonTextsSubscription(NoHandle) {
+    val pulls = PullChannel<BridgePersonTexts>()
+
+    override suspend fun next(): BridgePersonTexts = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** The library's languages, which a test hands the app. */
+internal class FakeLibraryLanguagesSubscription : LibraryLanguagesSubscription(NoHandle) {
+    val pulls = PullChannel<BridgeLibraryLanguages>()
+
+    override suspend fun next(): BridgeLibraryLanguages = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

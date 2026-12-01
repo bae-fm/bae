@@ -68,6 +68,15 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// The bio and links a person keeps in each language, read live.
+    PersonTextsSubscription:
+        bae_store::live_query::LiveValues<Vec<bae_records::PersonText>>
+            => crate::types::BridgePersonTexts,
+    converted by crate::types::BridgePersonTexts::from_core,
+    built by person_texts
+}
+
+pulled_read! {
     /// Read live how many rows a list has, with the values its count carries
     /// (`BridgeListCountExtra`).
     ListCountSubscription:

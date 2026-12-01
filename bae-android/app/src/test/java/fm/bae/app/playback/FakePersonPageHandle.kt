@@ -1,8 +1,11 @@
 package fm.bae.app.playback
 
+import uniffi.bae_bridge.BridgePersonEdit
+import uniffi.bae_bridge.LibraryLanguagesSubscription
 import uniffi.bae_bridge.PersonHeadSubscription
 import uniffi.bae_bridge.PersonPicturesSubscription
 import uniffi.bae_bridge.PersonSectionsSubscription
+import uniffi.bae_bridge.PersonTextsSubscription
 
 /**
  * The person page's calls of the bridge handle the Android tests run against:
@@ -13,6 +16,17 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
     override fun subscribePersonHead(): PersonHeadSubscription = FakePersonHeadSubscription(FakeDetailRead { null })
 
     override fun subscribePersonPictures(artistId: String): PersonPicturesSubscription = FakePersonPicturesSubscription()
+
+    override fun subscribePersonTexts(artistId: String): PersonTextsSubscription = FakePersonTextsSubscription()
+
+    override fun subscribeLibraryLanguages(): LibraryLanguagesSubscription = FakeLibraryLanguagesSubscription()
+
+    override suspend fun setLibraryLanguages(languages: List<String>) = unfaked("setLibraryLanguages")
+
+    override suspend fun editPerson(
+        artistId: String,
+        edit: BridgePersonEdit,
+    ) = unfaked("editPerson")
 
     override fun subscribePersonSections(artistId: String): PersonSectionsSubscription = FakePersonSectionsSubscription()
 

@@ -10,6 +10,8 @@ forward! { async this => {
     /// Turn this person's heart on an album or a track on or off: a heart is five stars and no heart is no rating.
     fn set_hearted(target: BridgeRatingTarget, hearted: bool) -> () { Ok(this.services.set_hearted(target.into_core(), hearted).await?) }
     /// Show the ratings of `items` with `system`, for everyone in the library. Only an admin can: coven refuses anyone else's change.
+    /// Make `languages` the library's languages, in that order, for everyone. Only an admin can: coven refuses anyone else's change.
+    fn set_library_languages(languages: Vec<String>) -> () { Ok(this.services.set_library_languages(languages).await?) }
     fn set_rating_system(items: BridgeRatedItems, system: BridgeRatingSystem) -> () { Ok(this.services.set_rating_system(items.into_core(), system.into_core()).await?) }
     fn create_playlist(name: String, sharing: BridgeSharing, track_ids: Vec<String>) -> String { Ok(this.services.create_playlist(&name,sharing.into_core(),track_ids.into()).await?.to_string()) }
     /// Make a playlist holding the tracks a person picked, in the order their release lists them. A pick the library lacks is left out.
@@ -48,6 +50,16 @@ impl AppHandle {
     pub fn subscribe_rating_systems(&self) -> std::sync::Arc<crate::RatingSystemsSubscription> {
         crate::screens::rating_systems(
             self.services.subscribe_rating_systems(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The library's languages in order, now and after each change.
+    pub fn subscribe_library_languages(
+        &self,
+    ) -> std::sync::Arc<crate::LibraryLanguagesSubscription> {
+        crate::screens::library_languages(
+            self.services.subscribe_library_languages(),
             self.runtime.clone(),
         )
     }

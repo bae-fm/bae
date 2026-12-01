@@ -556,6 +556,11 @@ impl From<bae_library::people::AvatarError> for BridgeError {
         Self::categorized(error.category(), error)
     }
 }
+impl From<bae_people::people::LibraryLanguageError> for BridgeError {
+    fn from(error: bae_people::people::LibraryLanguageError) -> Self {
+        Self::categorized(error.category(), error)
+    }
+}
 impl From<bae_people::people::RatingSystemError> for BridgeError {
     fn from(error: bae_people::people::RatingSystemError) -> Self {
         Self::categorized(error.category(), error)
