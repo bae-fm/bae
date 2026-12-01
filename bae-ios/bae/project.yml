@@ -185,6 +185,11 @@ targets:
         optional: true
       - path: shots-harness/shared
         optional: true
+      # The mapping from a scan's name to its picture, shared with the Mac's
+      # shots.
+      - path: ../../BaeKit/UITestSupport
+        includes:
+          - BoardScan.swift
       # The covers and pictures the boards draw by name (BoardArtwork).
       - path: "../../design/system/assets/Artwork"
         type: folder

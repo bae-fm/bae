@@ -219,6 +219,11 @@ targets:
           - ShotLog.swift
           - Wait.swift
       - Fixtures
+      # The mapping from a scan's name to its picture, shared with the iPhone's
+      # shots.
+      - path: ../../BaeKit/UITestSupport
+        includes:
+          - BoardScan.swift
       - path: "../../design/system/assets/Artwork"
         type: folder
         buildPhase: resources
@@ -286,6 +291,11 @@ targets:
         optional: true
       - baeTestSupport
       - Fixtures
+      # The mapping from a scan's name to its picture, shared with the iPhone's
+      # shots.
+      - path: ../../BaeKit/UITestSupport
+        includes:
+          - BoardScan.swift
       - path: "../../design/system/assets/Artwork"
         type: folder
         buildPhase: resources

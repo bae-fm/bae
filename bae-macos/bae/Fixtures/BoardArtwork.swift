@@ -52,31 +52,15 @@ final class BoardArtwork {
     }
 
     /// The picture of the set that a scan or a catalog image named `name` of
-    /// `album` draws, as the design system's gallery draws it: the album's
-    /// own back, disc or booklet when the set has one, and its cover when it
-    /// has none.
+    /// `album` draws, as the design system's gallery draws it.
     static func scanData(named name: String, of album: String) throws -> Data {
-        let words = name.lowercased()
-        let kind =
-            if words.contains("booklet") || words.contains("liner") {
-                " booklet"
-            }
-            else if words.contains("disc") || words.contains("medium") {
-                " disc"
-            }
-            else if ["back", "tray", "spine", "inlay"]
-                .contains(
-                    where: words.contains
-                )
-            {
-                " back"
-            }
-            else {
-                ""
-            }
-        let scan =
-            try titles.get().contains(album + kind) ? album + kind : album
-        return try data(named: scan)
+        try data(
+            named: BoardScan.picture(
+                named: name,
+                of: album,
+                in: titles.get()
+            )
+        )
     }
 
     static func data(named name: String) throws -> Data {
