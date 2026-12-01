@@ -28,6 +28,9 @@ impl AppHandle {
                 services.composer_list(BridgeList::composer_sort(sort))
             }
             BridgeList::ComposerPage { artist_id } => services.composer_page_list(artist_id),
+            BridgeList::PersonSection { artist_id, section } => {
+                services.person_section_list(artist_id, section.into_core()?)
+            }
             BridgeList::Downloads => services.download_list(),
             BridgeList::Upcoming { shuffled } => services.upcoming_list(shuffled),
             BridgeList::Storage { sort, filter, search } => {
@@ -95,22 +98,6 @@ impl AppHandle {
         )
     }
 
-    /// Read live the `limit` rows of one section of the page of the person
-    /// `artist_id`, from row `offset`: the section's tiles or rows, as
-    /// `subscribe_list_page` delivers a list's.
-    pub fn subscribe_person_section_rows(
-        &self,
-        artist_id: String,
-        section: crate::types::BridgePersonSectionKind,
-        offset: u64,
-        limit: u64,
-    ) -> Arc<crate::ListPageSubscription> {
-        let page = bae_store::ListPage { offset, limit };
-        let live =
-            self.services.subscribe_person_section_rows(&artist_id, section.into_core(), page);
-        crate::screens::list_page(live, self.runtime.clone())
-    }
-
     /// The person page's header read, showing nothing until `set_id`.
     pub fn subscribe_person_head(&self) -> Arc<crate::PersonHeadSubscription> {
         crate::screens::person_head(self.services.subscribe_person_head(), self.runtime.clone())
@@ -157,6 +144,9 @@ impl AppHandle {
             BridgeList::Composers { .. } => self.services.subscribe_composer_count(),
             BridgeList::ComposerPage { artist_id } => {
                 self.services.subscribe_composer_page_count(&artist_id)
+            }
+            BridgeList::PersonSection { artist_id, section } => {
+                self.services.subscribe_person_section_count(&artist_id, &section.into_core()?)
             }
             BridgeList::Downloads => self.services.subscribe_download_count(),
             BridgeList::Upcoming { shuffled } => self.services.subscribe_upcoming_count(shuffled),

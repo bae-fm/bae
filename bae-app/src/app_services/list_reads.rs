@@ -76,6 +76,42 @@ impl AppServices {
         )
     }
 
+    /// The reads of one section of the page of the person `artist_id`.
+    pub fn person_section_list(
+        &self,
+        artist_id: String,
+        kind: bae_views::person_page::PersonSectionKind,
+    ) -> ListReads {
+        let (window_id, position_id) = (artist_id.clone(), artist_id.clone());
+        let (window_kind, position_kind) = (kind.clone(), kind.clone());
+        match kind {
+            bae_views::person_page::PersonSectionKind::Works => list_reads(
+                self,
+                move |services, window| services.subscribe_person_work_window(&window_id, window),
+                move |services, key| services.subscribe_person_work_position(&position_id, key),
+                move |services, position| {
+                    let artist_id = artist_id.clone();
+                    async move { services.inner.views.person_work_key_at(&artist_id, position).await }
+                },
+            ),
+            _ => list_reads(
+                self,
+                move |services, window| {
+                    services.subscribe_person_album_window(&window_id, &window_kind, window)
+                },
+                move |services, key| {
+                    services.subscribe_person_album_position(&position_id, &position_kind, key)
+                },
+                move |services, position| {
+                    let (artist_id, kind) = (artist_id.clone(), kind.clone());
+                    async move {
+                        services.inner.views.person_album_key_at(&artist_id, &kind, position).await
+                    }
+                },
+            ),
+        }
+    }
+
     /// The reads of the artists the picker's `query` finds; a blank text
     /// (`None`) finds none.
     pub fn artist_search_list(&self, query: Option<bae_views::LibrarySearchQuery>) -> ListReads {
@@ -173,19 +209,6 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<Vec<bae_views::person_page::PersonSection>> {
         let manager = &self.inner.manager;
         manager.values_until_closed(self.inner.views.subscribe_person_sections(artist_id))
-    }
-
-    /// One page of the rows of a section of `artist_id`'s person page.
-    pub fn subscribe_person_section_rows(
-        &self,
-        artist_id: &str,
-        kind: bae_views::person_page::PersonSectionKind,
-        page: bae_store::ListPage,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
-        let manager = &self.inner.manager;
-        manager.values_until_closed(
-            self.inner.views.subscribe_person_section_rows(artist_id, kind, page),
-        )
     }
 
     /// One page of the album `album_id`'s tracks.
@@ -410,6 +433,78 @@ impl AppServices {
             &self.inner.manager,
             self.inner.views.subscribe_composer_detail_position(artist_id, key),
         )
+    }
+
+    /// One window of a section of the person `artist_id`'s page.
+    pub fn subscribe_person_album_window(
+        &self,
+        artist_id: &str,
+        kind: &bae_views::person_page::PersonSectionKind,
+        window: bae_store::ListWindow,
+    ) -> bae_views::LiveListWindow {
+        list_window(
+            &self.inner.manager,
+            self.inner.views.subscribe_person_album_window(artist_id, kind, window),
+            bae_views::person_page::resolve_person_album_window,
+        )
+    }
+
+    /// One window of the *Works* section of the person `artist_id`'s page.
+    pub fn subscribe_person_work_window(
+        &self,
+        artist_id: &str,
+        window: bae_store::ListWindow,
+    ) -> bae_views::LiveListWindow {
+        list_window(
+            &self.inner.manager,
+            self.inner.views.subscribe_person_work_window(artist_id, window),
+            bae_views::person_page::resolve_person_work_window,
+        )
+    }
+
+    /// How many albums come before the row at `key` in a section of the
+    /// person `artist_id`'s page.
+    pub fn subscribe_person_album_position(
+        &self,
+        artist_id: &str,
+        kind: &bae_views::person_page::PersonSectionKind,
+        key: bae_store::list_windows::OrderKey,
+    ) -> bae_views::LiveListPosition {
+        list_position(
+            &self.inner.manager,
+            self.inner.views.subscribe_person_album_position(artist_id, kind, key),
+        )
+    }
+
+    /// How many rows come before the row at `key` in the *Works* section of
+    /// the person `artist_id`'s page.
+    pub fn subscribe_person_work_position(
+        &self,
+        artist_id: &str,
+        key: bae_store::list_windows::OrderKey,
+    ) -> bae_views::LiveListPosition {
+        list_position(
+            &self.inner.manager,
+            self.inner.views.subscribe_person_work_position(artist_id, key),
+        )
+    }
+
+    /// How many rows a section of the person `artist_id`'s page lists.
+    pub fn subscribe_person_section_count(
+        &self,
+        artist_id: &str,
+        kind: &bae_views::person_page::PersonSectionKind,
+    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+        match kind {
+            bae_views::person_page::PersonSectionKind::Works => list_rows(
+                &self.inner.manager,
+                self.inner.views.subscribe_person_work_count(artist_id),
+            ),
+            _ => list_rows(
+                &self.inner.manager,
+                self.inner.views.subscribe_person_album_count(artist_id, kind),
+            ),
+        }
     }
 
     /// How many artists the picker's `query` finds.

@@ -1,6 +1,8 @@
 //! A person's page: its header, the sections it has with their counts, and
 //! the names of the section whose rows a screen reads.
 
+use bae_types::credit_role::CreditedAs;
+
 /// What a person's page shows above its sections.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonHead {
@@ -28,10 +30,10 @@ impl BridgePersonHead {
     }
 }
 
-/// A credit's role: `role` is a role key (such as producer, or performer,
-/// instrument, voice and stated), and `role_words` what the last four say.
+/// A role as a person page's section request names it: the stored role and
+/// its words, which the app hands back unchanged to open the section.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePersonRole {
+pub struct BridgePersonRoleKey {
     pub role: String,
     pub role_words: Option<String>,
 }
@@ -44,7 +46,7 @@ pub enum BridgePersonSectionKind {
     /// The works the person wrote, each with its parts beneath.
     Works,
     /// The albums the person holds a role on.
-    Role { role: BridgePersonRole },
+    Role { role: BridgePersonRoleKey },
 }
 
 impl BridgePersonSectionKind {
@@ -52,20 +54,31 @@ impl BridgePersonSectionKind {
         match kind {
             bae_views::person_page::PersonSectionKind::Albums => Self::Albums,
             bae_views::person_page::PersonSectionKind::Works => Self::Works,
-            bae_views::person_page::PersonSectionKind::Role(role) => Self::Role {
-                role: BridgePersonRole { role: role.role, role_words: role.role_words },
-            },
+            bae_views::person_page::PersonSectionKind::Role(role) => {
+                let columns = CreditedAs { role, qualifiers: Vec::new() }.columns();
+                Self::Role {
+                    role: BridgePersonRoleKey {
+                        role: columns.role.to_string(),
+                        role_words: columns.role_words,
+                    },
+                }
+            }
         }
     }
 
-    pub(crate) fn into_core(self) -> bae_views::person_page::PersonSectionKind {
-        match self {
+    /// The section named, refused when a role key names no role.
+    pub(crate) fn into_core(
+        self,
+    ) -> Result<bae_views::person_page::PersonSectionKind, crate::types::BridgeError> {
+        Ok(match self {
             Self::Albums => bae_views::person_page::PersonSectionKind::Albums,
             Self::Works => bae_views::person_page::PersonSectionKind::Works,
             Self::Role { role } => bae_views::person_page::PersonSectionKind::Role(
-                bae_views::person_page::PersonRole { role: role.role, role_words: role.role_words },
+                CreditedAs::from_columns(&role.role, role.role_words, "[]")
+                    .map_err(crate::types::BridgeError::config)?
+                    .role,
             ),
-        }
+        })
     }
 }
 
@@ -73,6 +86,9 @@ impl BridgePersonSectionKind {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonSection {
     pub kind: BridgePersonSectionKind,
+    /// A role section's heading: the role as the apps word it. None for the
+    /// sections that are no role.
+    pub heading: Option<crate::types::BridgeCreditRole>,
     pub count: u64,
 }
 
@@ -88,6 +104,15 @@ impl BridgePersonSections {
             sections: sections
                 .into_iter()
                 .map(|section| BridgePersonSection {
+                    heading: match &section.kind {
+                        bae_views::person_page::PersonSectionKind::Role(role) => {
+                            Some(crate::types::BridgeCreditRole::from_core(CreditedAs {
+                                role: role.clone(),
+                                qualifiers: Vec::new(),
+                            }))
+                        }
+                        _ => None,
+                    },
                     kind: BridgePersonSectionKind::from_core(section.kind),
                     count: section.count,
                 })

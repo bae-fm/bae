@@ -619,7 +619,12 @@ have some ("Also credited as"). Under it come the bio, in secondary text with
 its source ("From Wikipedia"), then the sections that apply, in this order:
 *Albums* when they made albums, *Works* when they wrote any, *Members* for a
 band or *Member of* for a person in bands, then one section for each other role
-(*Piano*, *Producer*, *Guitar*), which lists the albums they hold the role on.
+(*Piano*, *Producer*, *Guitar*), which lists the albums they hold the role on, on a
+release's credit or on a track's. A writing role (Appendix H) is no section: it
+is what the Works section lists. The role sections go in the order of Details'
+parts: musicians (performers, instruments, voices), then production roles, then
+any other role, each part by its roles' keys, and an album holding a role on
+several credits is listed once.
 Each section heading shows how many tiles or rows the section lists, and
 nothing else shows a count. A section shows two rows of tiles or five rows, and
 when it lists more, **See all** in its heading opens the whole list. A person

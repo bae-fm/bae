@@ -1,8 +1,7 @@
 //! A person's page's reads: the header, the sections the page has with their
 //! counts, and each section's window of rows.
 
-use crate::album_detail::ComposerDetailItem;
-use crate::person_page::{PersonRole, PersonSection, PersonSectionKind};
+use crate::person_page::{PersonSection, PersonSectionKind};
 use crate::*;
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -80,14 +79,8 @@ async fn a_page_lists_its_sections_with_their_counts_in_order() {
         vec![
             role(PersonSectionKind::Albums, 2),
             role(PersonSectionKind::Works, 2),
-            role(
-                PersonSectionKind::Role(PersonRole { role: "performer".into(), role_words: None }),
-                2
-            ),
-            role(
-                PersonSectionKind::Role(PersonRole { role: "producer".into(), role_words: None }),
-                1
-            ),
+            role(PersonSectionKind::Role(CreditRole::Performer(None)), 2),
+            role(PersonSectionKind::Role(CreditRole::Kind(CreditRoleKind::Producer)), 1),
         ]
     );
 }
@@ -117,64 +110,90 @@ async fn the_head_names_the_person_even_when_no_album_lists_them() {
     assert!(head.other_names.is_empty());
 }
 
+/// The albums of a section from its top, at most `limit`, by id.
+async fn album_ids(db: &Store, kind: &PersonSectionKind, limit: u64) -> Vec<String> {
+    let views = LibraryViews::new(db.clone());
+    let read = views
+        .subscribe_person_album_window(PERSON, kind, ListWindow { from: None, limit })
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    read.rows.into_iter().map(|(album, _key)| album.album.id).collect()
+}
+
 #[tokio::test]
 async fn the_albums_window_runs_by_year_and_cuts_at_its_limit() {
     let (db, _tmp) = seeded().await;
+    assert_eq!(album_ids(&db, &PersonSectionKind::Albums, 1).await, [ALBUM_OLD]);
+    assert_eq!(album_ids(&db, &PersonSectionKind::Albums, 5).await, [ALBUM_OLD, ALBUM_NEW]);
     let views = LibraryViews::new(db.clone());
-    let rows = views
-        .subscribe_person_albums(PERSON, ListPage { offset: 0, limit: 1 })
+    let count = views
+        .subscribe_person_album_count(PERSON, &PersonSectionKind::Albums)
         .next_inline()
         .await
         .unwrap()
         .unwrap();
-    let ListRows::Albums(albums) = rows else { panic!("album rows") };
-    assert_eq!(albums.len(), 1);
-    assert_eq!(albums[0].album.id, ALBUM_OLD);
-    let rows = views
-        .subscribe_person_albums(PERSON, ListPage { offset: 1, limit: 5 })
+    assert_eq!(count, 2);
+}
+
+#[tokio::test]
+async fn a_window_from_a_key_and_the_position_of_a_key_agree() {
+    let (db, _tmp) = seeded().await;
+    let views = LibraryViews::new(db.clone());
+    let kind = PersonSectionKind::Albums;
+    let key = views.person_album_key_at(PERSON, &kind, 1).await.unwrap().expect("a key");
+    let read = views
+        .subscribe_person_album_window(
+            PERSON,
+            &kind,
+            ListWindow { from: Some(key.clone()), limit: 5 },
+        )
         .next_inline()
         .await
         .unwrap()
+        .result
         .unwrap();
-    let ListRows::Albums(albums) = rows else { panic!("album rows") };
-    assert_eq!(albums.iter().map(|album| album.album.id.as_str()).collect::<Vec<_>>(), [ALBUM_NEW]);
+    let ids: Vec<_> = read.rows.into_iter().map(|(album, _)| album.album.id).collect();
+    assert_eq!(ids, [ALBUM_NEW]);
+    let before = views
+        .subscribe_person_album_position(PERSON, &kind, key)
+        .next_inline()
+        .await
+        .unwrap()
+        .result
+        .unwrap();
+    assert_eq!(before, 1);
 }
 
 #[tokio::test]
 async fn a_role_section_lists_each_album_once_whichever_credit_holds_the_role() {
     let (db, _tmp) = seeded().await;
-    let views = LibraryViews::new(db.clone());
-    let piano = PersonRole { role: "performer".into(), role_words: None };
-    let rows = views
-        .subscribe_person_role_albums(PERSON, piano, ListPage { offset: 0, limit: 5 })
-        .next_inline()
-        .await
-        .unwrap()
-        .unwrap();
-    let ListRows::Albums(albums) = rows else { panic!("album rows") };
-    assert_eq!(
-        albums.iter().map(|album| album.album.id.as_str()).collect::<Vec<_>>(),
-        [ALBUM_GUEST, ALBUM_NEW]
-    );
+    let piano = PersonSectionKind::Role(CreditRole::Performer(None));
+    assert_eq!(album_ids(&db, &piano, 5).await, [ALBUM_GUEST, ALBUM_NEW]);
 }
 
 #[tokio::test]
 async fn the_works_window_lists_each_work_with_its_parts_beneath() {
     let (db, _tmp) = seeded().await;
     let views = LibraryViews::new(db.clone());
-    let rows = views
-        .subscribe_person_works(PERSON, ListPage { offset: 0, limit: 5 })
+    let read = views
+        .subscribe_person_work_window(PERSON, ListWindow { from: None, limit: 5 })
         .next_inline()
         .await
         .unwrap()
+        .result
         .unwrap();
-    let ListRows::ComposerPage(rows) = rows else { panic!("work rows") };
-    let works: Vec<_> = rows
-        .iter()
-        .map(|row| match &row.item {
-            ComposerDetailItem::Work { work, part } => (work.work.id.clone(), *part),
+    let works: Vec<_> = read
+        .rows
+        .into_iter()
+        .map(|(row, _key)| match row.item {
+            DbComposerDetailItem::Work { work, part } => (work.work.id, part),
             _ => panic!("only works"),
         })
         .collect();
     assert_eq!(works, [(WORK.to_string(), false), (PART.to_string(), true)]);
+    let count = views.subscribe_person_work_count(PERSON).next_inline().await.unwrap().unwrap();
+    assert_eq!(count, 2);
 }

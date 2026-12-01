@@ -3,6 +3,7 @@
 
 use super::*;
 use bae_records::records::query::AlbumSummaryRow;
+use bae_store::list_windows::SortValue;
 use bae_store::statement_optional;
 use bae_types::credits::CreditLine;
 
@@ -39,49 +40,134 @@ coven::read!(
 "#
 );
 
-// The cards of the albums the credits of the artist `artist` shows as list,
-// at the places from `offset`, at most `limit`, by year with an unknown year
-// last, then title and id.
-coven::read!(
-    writer PersonAlbums(artist: String, offset: i64, limit: i64),
+// The albums of one section of a person's page, for the artist `artist` shows
+// as: with no `role`, the albums its credits list (`album_artist_link`), else
+// the albums it holds `role` with `role_words` on. The section's order is the
+// album grid's by year, an unknown year last, then title and id. Each arm
+// reads only when its `role` test holds.
+coven::fragment!(
+    PersonSectionAlbum(artist: String, role: Option<String>, role_words: Option<String>) {
+        member_album: String
+    },
     r#"
-    SELECT card.*
+    SELECT link.album_id AS member_album
     FROM album_artist_link AS link
-    CROSS JOIN @crate::album::card::AlbumCardRow AS card ON card.summary_album_id = link.album_id
-    WHERE link.artist_id = (
-        SELECT shown.shown_artist_id
-        FROM @bae_records::records::browse_fragments::ShownArtist AS shown
-        WHERE shown.artist_id = :artist)
-    ORDER BY link.sort_year, link.title_sort_key, link.album_id
-    LIMIT :limit OFFSET :offset
+    WHERE :role IS NULL
+      AND link.artist_id = (
+          SELECT shown.shown_artist_id
+          FROM @bae_records::records::browse_fragments::ShownArtist AS shown
+          WHERE shown.artist_id = :artist)
+    UNION ALL
+    SELECT held.held_album
+    FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
+    WHERE :role IS NOT NULL
+      AND held.holder_id = (
+          SELECT shown.shown_artist_id
+          FROM @bae_records::records::browse_fragments::ShownArtist AS shown
+          WHERE shown.artist_id = :artist)
+      AND held.held_role = :role
+      AND held.held_role_words IS :role_words
 "#
 );
 
-// The cards of the albums the artist `artist` shows as holds the role `role`
-// with `role_words` on, at the places from `offset`, at most `limit`, in the
-// order of [`PersonAlbums`].
+// The cards of a person's section at or after a key of its order, at most
+// `limit`, each with its key.
 coven::read!(
-    writer PersonRoleAlbums(
+    writer PersonAlbumWindow(
         artist: String,
-        role: String,
+        role: Option<String>,
         role_words: Option<String>,
-        offset: i64,
+        order_key_0: SortValue,
+        order_key_1: SortValue,
+        order_key_2: SortValue,
         limit: i64
-    ),
+    ) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue },
     r#"
-    SELECT card.*
-    FROM (SELECT DISTINCT held.held_album
-          FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
-          WHERE held.holder_id = (
-                    SELECT shown.shown_artist_id
-                    FROM @bae_records::records::browse_fragments::ShownArtist AS shown
-                    WHERE shown.artist_id = :artist)
-            AND held.held_role = :role
-            AND held.held_role_words IS :role_words) AS held
-    JOIN album_listing AS listing ON listing.album_id = held.held_album
+    SELECT listing.sort_year AS order_key_0,
+           listing.title_sort_key AS order_key_1,
+           listing.album_id AS order_key_2,
+           card.*
+    FROM @crate::album::card::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
+    JOIN album_listing AS listing ON listing.album_id = member.member_album
+    CROSS JOIN @crate::album::card::AlbumCardRow AS card ON card.summary_album_id = listing.album_id
+    WHERE (listing.sort_year, listing.title_sort_key, listing.album_id)
+          >= (:order_key_0, :order_key_1, :order_key_2)
+    ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
+    LIMIT :limit
+"#
+);
+
+// [`PersonAlbumWindow`] from the section's top.
+coven::read!(
+    writer PersonAlbumTop(
+        artist: String,
+        role: Option<String>,
+        role_words: Option<String>,
+        limit: i64
+    ) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue },
+    r#"
+    SELECT listing.sort_year AS order_key_0,
+           listing.title_sort_key AS order_key_1,
+           listing.album_id AS order_key_2,
+           card.*
+    FROM @crate::album::card::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
+    JOIN album_listing AS listing ON listing.album_id = member.member_album
     CROSS JOIN @crate::album::card::AlbumCardRow AS card ON card.summary_album_id = listing.album_id
     ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
-    LIMIT :limit OFFSET :offset
+    LIMIT :limit
+"#
+);
+
+// How many albums a person's section lists.
+coven::read!(
+    writer PersonAlbumCount(artist: String, role: Option<String>, role_words: Option<String>) { entries: i64 },
+    r#"
+    SELECT COUNT(*) AS entries
+    FROM @crate::album::card::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
+    JOIN album_listing AS listing ON listing.album_id = member.member_album
+"#
+);
+
+// How many albums of a person's section come before a key of its order.
+coven::read!(
+    writer PersonAlbumsBefore(
+        artist: String,
+        role: Option<String>,
+        role_words: Option<String>,
+        order_key_0: SortValue,
+        order_key_1: SortValue,
+        order_key_2: SortValue
+    ) { entries: i64 },
+    r#"
+    SELECT COUNT(*) AS entries
+    FROM @crate::album::card::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
+    JOIN album_listing AS listing ON listing.album_id = member.member_album
+    WHERE (listing.sort_year, listing.title_sort_key, listing.album_id)
+          < (:order_key_0, :order_key_1, :order_key_2)
+"#
+);
+
+// The key of the album at the place `index` of a person's section, or of its
+// last when the section ends before it.
+coven::read!(
+    writer PersonAlbumKeyAt(
+        artist: String,
+        role: Option<String>,
+        role_words: Option<String>,
+        index: i64
+    ) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue },
+    r#"
+    SELECT listing.sort_year AS order_key_0,
+           listing.title_sort_key AS order_key_1,
+           listing.album_id AS order_key_2
+    FROM @crate::album::card::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
+    JOIN album_listing AS listing ON listing.album_id = member.member_album
+    ORDER BY listing.sort_year, listing.title_sort_key, listing.album_id
+    LIMIT 1 OFFSET min(
+        :index,
+        (SELECT COUNT(*)
+         FROM @crate::album::card::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS counted
+         JOIN album_listing AS listed ON listed.album_id = counted.member_album) - 1)
 "#
 );
 

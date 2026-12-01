@@ -7,7 +7,8 @@ use super::*;
 use bae_records::records::track_display::DisplayedTrack;
 pub(crate) use card::{
     artist_albums_of, AlbumAppearanceRow, AlbumCardRow, ArtistAlbumsParams, ArtistAlbumsRow,
-    PersonAlbumsParams, PersonRoleAlbumsParams,
+    PersonAlbumCountParams, PersonAlbumKeyAtParams, PersonAlbumTopParams, PersonAlbumWindowParams,
+    PersonAlbumsBeforeParams,
 };
 #[cfg(test)]
 pub(crate) use listing::albums_before_on;

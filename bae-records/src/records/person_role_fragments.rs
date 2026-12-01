@@ -17,22 +17,21 @@ coven::fragment!(
     r#"
     SELECT shown.shown_artist_id AS holder_id, release.album_id AS held_album,
            credit.role AS held_role, credit.role_words AS held_role_words,
-           COALESCE((SELECT CASE section.section WHEN 'musicians' THEN 0 WHEN 'production' THEN 1 ELSE 2 END
-                     FROM credit_role_sections AS section
-                     WHERE section.role = credit.role), 2) AS held_rank
+           CASE section.section WHEN 'musicians' THEN 0 WHEN 'production' THEN 1 ELSE 2 END
+               AS held_rank
     FROM release_artist_roles AS credit
     JOIN artist_shown_as AS shown ON shown.artist_id = credit.artist_id
     JOIN releases AS release ON release.id = credit.release_id
+    JOIN credit_role_sections AS section ON section.role = credit.role
     WHERE credit.role NOT IN (SELECT role FROM writing_credit_roles)
     UNION
     SELECT shown.shown_artist_id, release.album_id, credit.role, credit.role_words,
-           COALESCE((SELECT CASE section.section WHEN 'musicians' THEN 0 WHEN 'production' THEN 1 ELSE 2 END
-                     FROM credit_role_sections AS section
-                     WHERE section.role = credit.role), 2)
+           CASE section.section WHEN 'musicians' THEN 0 WHEN 'production' THEN 1 ELSE 2 END
     FROM track_artist_roles AS credit
     JOIN artist_shown_as AS shown ON shown.artist_id = credit.artist_id
     JOIN tracks AS track ON track.id = credit.track_id
     JOIN releases AS release ON release.id = track.release_id
+    JOIN credit_role_sections AS section ON section.role = credit.role
     WHERE credit.role NOT IN (SELECT role FROM writing_credit_roles)
 "#
 );

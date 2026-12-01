@@ -69,6 +69,8 @@ pub enum BridgeList {
     Composers { sort: Vec<crate::types::BridgeComposerSortCriterion> },
     /// The rows of a composer's page.
     ComposerPage { artist_id: String },
+    /// The tiles or rows of one section of a person's page.
+    PersonSection { artist_id: String, section: crate::types::BridgePersonSectionKind },
     /// The download queue, in the order queued.
     Downloads,
     /// The context's tracks after the playing one, in the context lane's
