@@ -1,5 +1,10 @@
 use super::*;
 
+/// The cover's copy of `bytes`, as a cover's copies are made.
+fn make_copy(bytes: &[u8], copy: CoverCopy) -> Result<PictureCopy, ImportError> {
+    super::make_copy(bytes, jpeg_as_written(bytes)?.as_ref(), copy)
+}
+
 /// A JPEG of a gradient, `width` by `height`.
 fn jpeg_source(width: u32, height: u32) -> Vec<u8> {
     let picture = image::RgbImage::from_fn(width, height, |x, y| {

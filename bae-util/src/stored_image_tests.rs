@@ -324,15 +324,16 @@ fn a_png_keeps_its_colour_profile() {
 }
 
 #[test]
-fn a_jpeg_fits_an_edge_when_its_longer_side_is_within_it() {
+fn a_jpeg_is_stored_as_written_when_its_longer_side_is_within_the_edge() {
     let source = jpeg_source(700, 500);
-    assert_eq!(fitting_jpeg(&source, 700).unwrap(), Some(source.clone()));
-    assert_eq!(fitting_jpeg(&source, 699).unwrap(), None);
+    let written = jpeg_as_written(&source, 700).unwrap().unwrap();
+    assert_eq!((written.bytes, written.longer_side), (source.clone(), 700));
+    assert!(jpeg_as_written(&source, 699).unwrap().is_none());
 }
 
 #[test]
-fn only_a_jpeg_that_decodes_fits_an_edge() {
-    assert_eq!(fitting_jpeg(&png_source(10, 10), 768).unwrap(), None);
+fn only_a_jpeg_that_decodes_is_stored_as_written() {
+    assert!(jpeg_as_written(&png_source(10, 10), 768).unwrap().is_none());
     let source = jpeg_source(500, 300);
-    assert!(fitting_jpeg(&source[..source.len() / 2], 768).is_err());
+    assert!(jpeg_as_written(&source[..source.len() / 2], 768).is_err());
 }

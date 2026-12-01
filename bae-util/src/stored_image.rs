@@ -210,8 +210,8 @@ fn decode_jpeg_scaled(
 /// upscaled, and encoded once as a JPEG that keeps the source's colour profile, whatever its format.
 /// A CMYK JPEG is always encoded again, as RGB, which every device's decoder reads.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
-    if let Some(jpeg) = fitting_jpeg(data, STORED_MAX_EDGE)? {
-        return Ok(jpeg);
+    if let Some(jpeg) = jpeg_as_written(data, STORED_MAX_EDGE)? {
+        return Ok(jpeg.bytes);
     }
     let Decoded { mut image, jpeg, icc_profile, .. } = decode(data)?;
     if jpeg.is_some() {
@@ -243,18 +243,31 @@ pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
     Ok(buf)
 }
 
-/// `data` as a JPEG that fits `edge` pixels on its longer side and is stored
-/// as the source wrote it, without its EXIF, XMP and comment segments (see
-/// [`crate::jpeg_metadata`]), or none when `data` is another format, is longer
-/// than `edge`, or is a JPEG that is not greyscale or RGB. A JPEG that does
-/// not decode in full is refused.
-pub fn fitting_jpeg(data: &[u8], edge: u32) -> Result<Option<Vec<u8>>, String> {
-    if !data.starts_with(&[0xFF, 0xD8]) || longer_side(data)? > edge {
+/// A JPEG stored as the source wrote it.
+pub struct JpegAsWritten {
+    /// The source's bytes without its EXIF, XMP and comment segments (see
+    /// [`crate::jpeg_metadata`]).
+    pub bytes: Vec<u8>,
+    /// The longer side of the picture, in pixels.
+    pub longer_side: u32,
+}
+
+/// `data` as a JPEG that is stored as the source wrote it, or none when `data`
+/// is another format, is longer than `max_edge` pixels on its longer side, or
+/// is a JPEG that is not greyscale or RGB. A JPEG that does not decode in full
+/// is refused.
+pub fn jpeg_as_written(data: &[u8], max_edge: u32) -> Result<Option<JpegAsWritten>, String> {
+    if !data.starts_with(&[0xFF, 0xD8]) {
+        return Ok(None);
+    }
+    let longer_side = longer_side(data)?;
+    if longer_side > max_edge {
         return Ok(None);
     }
     match decode(data)?.jpeg {
         Some(jpeg) if jpeg.storable_as_written => {
-            crate::jpeg_metadata::without_metadata(data).map(Some)
+            let bytes = crate::jpeg_metadata::without_metadata(data)?;
+            Ok(Some(JpegAsWritten { bytes, longer_side }))
         }
         _ => Ok(None),
     }
