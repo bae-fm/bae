@@ -6,6 +6,7 @@ use crate::file_tag_snapshot::FileTagSnapshot;
 use crate::folder_scanner::CandidateFile;
 use crate::make_cover_copies;
 use crate::ImportError;
+use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::RemoteImage;
 use bae_records::{CoverCopy, NewCover, NewCoverPicture, NewEmbeddedPicture};
 
@@ -14,9 +15,10 @@ use bae_records::{CoverCopy, NewCover, NewCoverPicture, NewEmbeddedPicture};
 /// chose, the one its identification fetched, or the folder's own cover the
 /// scan stored for it.
 pub(super) enum ImportCover {
-    /// A catalog's image, its exact bytes as the draft's cover holds them.
-    /// The import never fetches it.
-    Remote(Vec<u8>),
+    /// A catalog's image, its exact bytes as the draft's cover holds them,
+    /// with the catalog and the address it came from. The import never
+    /// fetches it.
+    Remote { bytes: Vec<u8>, catalog: Catalog, url: String },
     /// An image file in the folder, by its path under the candidate's folder,
     /// read when the release is written.
     Local(String),
@@ -36,9 +38,11 @@ impl ImportCover {
         snapshot: &FileTagSnapshot,
     ) -> Result<Option<Self>, ImportError> {
         match cover {
-            Some(PreparedCover::Remote { fetched, .. }) => {
-                Ok(Some(Self::Remote(downloaded_cover(fetched)?)))
-            }
+            Some(PreparedCover::Remote { image, source, fetched }) => Ok(Some(Self::Remote {
+                bytes: downloaded_cover(fetched)?,
+                catalog: source,
+                url: image.url,
+            })),
             Some(PreparedCover::Local(path)) => Ok(Some(Self::Local(path))),
             Some(PreparedCover::Embedded(hash)) => {
                 if !snapshot.holds_picture(&hash) {
@@ -95,9 +99,9 @@ impl ImportCover {
                 let copies = copies_of_bytes(picture.original.clone(), diagnostics).await?;
                 (NewCoverPicture::Embedded { picture_id: picture.id.clone() }, copies)
             }
-            Self::Remote(bytes) => {
+            Self::Remote { bytes, catalog, url } => {
                 let copies = copies_of_bytes(bytes.clone(), diagnostics).await?;
-                (NewCoverPicture::Original { bytes }, copies)
+                (NewCoverPicture::Original { bytes, catalog, url }, copies)
             }
         };
         Ok(NewCover { release_id: release_id.to_string(), picture, copies })

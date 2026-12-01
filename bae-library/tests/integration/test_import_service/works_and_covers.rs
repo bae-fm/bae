@@ -191,6 +191,47 @@ async fn import_with_cover_art() {
     assert_cover_row_describes_stored_bytes(&f, &release_id).await;
 }
 
+/// An import whose draft holds a catalog's cover writes the cover with that
+/// catalog and the image's address.
+#[tokio::test]
+async fn an_import_keeps_the_catalog_and_address_of_a_catalog_cover() {
+    bae_util::test_logs::install();
+
+    let f = ImportFixture::new().await;
+    let release = discogs_release("Catalog Cover Album", &["Track"]);
+    let release_id_key = f.fakes.seed_discogs_test_release(release);
+    let url =
+        f.images.serve_image("/discogs/front.png", bae_catalogs::test_image_host::cover_png());
+
+    let album_dir = f.temp.path().join("album");
+    f.temp.create_folder(&album_dir);
+    generate_album_with_cover(&f.temp, &album_dir, &["01 Track.flac"]);
+
+    let import_id = coven::IdSource::new_id(&coven::UuidIds).to_string();
+    f.handle
+        .send_command(ImportCommand {
+            selected_cover: Some(CoverSelection::Remote(
+                bae_catalogs::remote_image::RemoteImageSet::original(url.clone()),
+                bae_catalogs::catalog::Catalog::Discogs,
+            )),
+            ..bae_import::test_imports::folder_import(
+                &import_id,
+                album_dir,
+                bae_import::test_imports::discogs_release(release_id_key),
+            )
+        })
+        .await
+        .unwrap();
+    let mut progress_rx = f.handle.subscribe_import(import_id);
+    let (release_id, _) =
+        bae_import::test_imports::wait_for_import_complete(&mut progress_rx).await;
+
+    assert_eq!(
+        f.library.records().cover_catalog_image_for_test(&release_id).await.unwrap(),
+        Some(("discogs".to_string(), url))
+    );
+}
+
 /// A cover picked from the folder's images names that image's release file as
 /// its source and keeps no original of its own, and every image file of the
 /// release has a preview that fits 384 pixels.

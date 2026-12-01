@@ -29,11 +29,16 @@ pub const TRACK_ROLE_A: &str = "fa0c8483-f09a-4b69-8903-b1ebcdc31322";
 pub const TRACK_WORK_A: &str = "d410a973-6a19-4ad3-87d8-b0c8c13d6015";
 pub const WORK_A: &str = "432c8996-8af0-43dc-868a-822a256f65c4";
 
-/// The cover of `release` whose original and both copies hold `bytes`.
+/// The cover of `release` whose original and both copies hold `bytes`, kept
+/// from a Cover Art Archive image at a fixed address.
 pub fn test_cover(release: &str, bytes: &[u8]) -> crate::NewCover {
     crate::NewCover {
         release_id: release.to_string(),
-        picture: crate::NewCoverPicture::Original { bytes: bytes.to_vec() },
+        picture: crate::NewCoverPicture::Original {
+            bytes: bytes.to_vec(),
+            catalog: bae_catalogs::catalog::Catalog::MusicBrainz,
+            url: "https://coverartarchive.org/release/test/front".to_string(),
+        },
         copies: crate::CoverCopies {
             browse: bytes.to_vec(),
             large: bytes.to_vec(),

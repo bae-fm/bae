@@ -197,6 +197,7 @@ forward! {
                 // The library stores the original; its copies are for drawing.
                 BridgeCoverSelection::RemoteCover { selection } => CoverSelection::RemoteCover {
                     url: selection.image.url,
+                    catalog: selection.source.into_core(),
                 },
                 BridgeCoverSelection::EmbeddedCover { hash } => CoverSelection::Embedded { hash },
             };

@@ -144,13 +144,13 @@ pub struct CoverGallery {
 }
 
 // The gallery of the library release `:release` under one filter: its saved
-// cover only under all and only when the cover is made from no image file and
-// no embedded picture of the release (one made from either is that entry),
-// catalog covers under all or their catalog, image files under all or the
-// release's files, each file in name order, and the release's embedded
-// pictures in their order under the same two. The release focuses its saved
-// cover, or the file or picture the cover is made from, unless the request
-// names another.
+// cover only under all and only when the cover is made from no image file, no
+// embedded picture of the release and no catalog image the last fetch stored
+// (one made from any of them is that entry), catalog covers under all or their
+// catalog, image files under all or the release's files, each file in name
+// order, and the release's embedded pictures in their order under the same
+// two. The release focuses its saved cover, or the file, picture or catalog
+// cover the cover is made from, unless the request names another.
 coven::read!(
     writer ReleaseGallery(
         release: String,
@@ -171,8 +171,18 @@ coven::read!(
             WHERE saved.id = :release AND :filter = 'all'
               AND saved.version IS NOT NULL AND saved.source_file IS NULL
               AND saved.embedded_picture IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM release_cover_entry AS offered
+                  WHERE offered.release_id = :release
+                    AND offered.source = saved.original_catalog
+                    AND json_extract(offered.cover, '$.image.url') = saved.original_url)
             UNION ALL
-            SELECT 1, entry.position, 'remote', json_extract(entry.cover, '$.image.url'), 0,
+            SELECT 1, entry.position, 'remote', json_extract(entry.cover, '$.image.url'),
+                   COALESCE((
+                       SELECT made.original_catalog = entry.source
+                          AND made.original_url = json_extract(entry.cover, '$.image.url')
+                       FROM @bae_records::records::files::CoverVersion AS made
+                       WHERE made.id = :release), 0),
                    json_object('kind', 'remote', 'cover', json(entry.cover))
             FROM release_cover_entry AS entry
             WHERE entry.release_id = :release AND :filter IN ('all', entry.source)

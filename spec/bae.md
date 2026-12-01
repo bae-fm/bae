@@ -2469,7 +2469,9 @@ on.
 A library release's picker and a candidate's each show, in sections, one for each
 source: a library release's saved cover, unless the cover is made from one of
 the release's image files or embedded pictures, which then shows once, as that
-file or picture; the covers its
+file or picture, or from a catalog image that the last fetch stored on this
+device, which then shows once, as that catalog's entry; the picker focuses that
+entry, and shows the saved cover when the fetch stored no such entry; the covers its
 catalogs offered when this device last fetched them; and the images a cover can be made from, the release's
 files or the folder's images in a format bae can store, and the embedded
 pictures, which come after the release's files and show only while there are
@@ -2894,7 +2896,9 @@ Two kinds of file, matching coven's
 **A cover is a choice of a picture.** A release's cover names the picture it is
 made from: one of the release's image files, one of the release's embedded
 pictures, or the catalog image the person picked, which the cover
-keeps as a picture of its own. The cover keeps two copies of that picture, made when
+keeps as a picture of its own, with the catalog and the image's address there
+that it came from; the address names the image, not its place in the catalog's
+gallery, since a catalog can reorder its images. The cover keeps two copies of that picture, made when
 the cover is set: a browse copy that fits 768 pixels, which grids and rows
 draw, and a large copy that fits 1536, which the Mac's album panel, Android's
 full player and Now Playing draw. Each fits its size and is never larger than
@@ -6853,7 +6857,7 @@ All sync.
 | `release_barcodes` | a release's barcodes: each at its position in the list (§2.1) |
 | `release_media` | a release's media: each carrier with its count, at its position in the list (§2.1) |
 | `release_discogs_details` | a release's Discogs details: each at its position in the list, each detail once (§2.1) |
-| `covers` | release's cover, keyed by the release: the picture it is made from, exactly one of: one of the release's image files (`source_file`), one of the release's embedded pictures (`embedded_picture`), or a coven file of its own holding a catalog image (`original_file`); its browse copy and large copy, each a coven file it references (`browse_file`, `large_file`), with an index by each file; and the type of both copies |
+| `covers` | release's cover, keyed by the release: the picture it is made from, exactly one of: one of the release's image files (`source_file`), one of the release's embedded pictures (`embedded_picture`), or a coven file of its own holding a catalog image (`original_file`), which comes with the image's catalog and address (`original_catalog`, `original_url`), set exactly when it is; its browse copy and large copy, each a coven file it references (`browse_file`, `large_file`), with an index by each file; and the type of both copies |
 | `release_embedded_pictures` | distinct picture embedded in the tags of a release's audio files, once per set of identical bytes (`hash`, the SHA-256 of the bytes, unique for the release), in its place in the picker's order (`position`, unique for the release), with what the first tag that holds it says it shows (`picture_type`: front, back, booklet, medium or other): its original, a coven file (`original_file`) and its content type, and its preview, a coven file (`preview_file`, the original's own file when the original already fits) and its content type, with an index by each file; deleting the release deletes it |
 | `release_embedded_picture_files` | audio file of the release whose tags hold an embedded picture, keyed by the picture and the release file, with an index by the file; deleting either deletes it |
 | `release_file_previews` | preview of an image file of a release, keyed by the release file: the coven file it references (`file`), with an index by it, and its type; deleting the file deletes it |

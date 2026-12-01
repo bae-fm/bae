@@ -227,14 +227,14 @@ impl LibraryManager {
                     .await?;
                 (NewCoverPicture::Embedded { picture_id }, bytes)
             }
-            CoverSelection::RemoteCover { url } => {
+            CoverSelection::RemoteCover { url, catalog } => {
                 let bytes = self
                     .remote_images
                     .fetch_required(&url)
                     .await
                     .map_err(bae_import::ImportError::from)?
                     .bytes;
-                (NewCoverPicture::Original { bytes: bytes.clone() }, bytes)
+                (NewCoverPicture::Original { bytes: bytes.clone(), catalog, url }, bytes)
             }
         };
 

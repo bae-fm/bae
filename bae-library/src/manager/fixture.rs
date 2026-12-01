@@ -43,8 +43,9 @@ pub struct FixtureAlbum {
     /// Who the album is credited to, in credit order: at least one.
     pub artists: Vec<String>,
     pub tracks: Vec<String>,
-    /// An image file the release shows as its cover, stored as an import
-    /// stores the cover it reads from a folder.
+    /// An image file the release shows as its cover, stored as a catalog's
+    /// image: the Cover Art Archive's front image of the release, which no
+    /// fetch in a UI test returns, so the picker shows it as the saved cover.
     pub cover: Option<PathBuf>,
 }
 
@@ -251,7 +252,11 @@ impl LibraryManager {
             .map_err(failed)?;
         Ok(NewCover {
             release_id: release_id.to_string(),
-            picture: NewCoverPicture::Original { bytes: bytes.clone() },
+            picture: NewCoverPicture::Original {
+                bytes: bytes.clone(),
+                catalog: bae_catalogs::catalog::Catalog::MusicBrainz,
+                url: format!("{}/release/{release_id}/front", bae_catalogs::remote_image::ARCHIVE),
+            },
             copies: bae_records::CoverCopies {
                 browse: bytes.clone(),
                 large: bytes,

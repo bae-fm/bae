@@ -255,6 +255,20 @@ impl Records {
         Ok(Some(self.store.file_ref(file).await?))
     }
 
+    /// The catalog and address of the catalog image the release's cover keeps;
+    /// `None` when the release has no cover or the cover is made from one of
+    /// the release's own pictures.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn cover_catalog_image_for_test(
+        &self,
+        release_id: &str,
+    ) -> Result<Option<(String, String)>, DbError> {
+        let statement = CoverCatalogImageParams { release: release_id.to_string() };
+        let row =
+            self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
+        Ok(row.and_then(|row| row.original_catalog.zip(row.original_url)))
+    }
+
     /// The coven file of the preview of the release file `file_id`, as this
     /// device reads it now; `None` when the file has no preview.
     pub async fn release_preview_file(
@@ -428,11 +442,14 @@ coven::read!(
 // Each cover's version, by the release it is the cover of: the version of its
 // browse copy. `source_file` is the release file the cover is made from, NULL
 // for a cover made from no file of the release, and `embedded_picture` the
-// embedded picture it is made from, NULL for a cover made from none.
+// embedded picture it is made from, NULL for a cover made from none, and
+// `original_catalog` and `original_url` the catalog image it keeps, NULL for a
+// cover that keeps none.
 coven::fragment!(
     CoverVersion { version: Option<String> },
     r#"
     SELECT cover.id, cover.source_file, cover.embedded_picture,
+           cover.original_catalog, cover.original_url,
            (SELECT stored.version
             FROM @bae_store::file_version::StoredFileVersion AS stored
             WHERE stored.file = cover.browse_file) AS version
@@ -525,6 +542,22 @@ coven::read!(
     writer CoverOriginal(release: String) { original_file: Option<coven::FileId> },
     r#"
     SELECT cover.original_file
+    FROM covers AS cover
+    WHERE cover.id = :release
+"#
+);
+
+// The catalog and address of the catalog image the release's cover keeps; no
+// row for a release with no cover, NULL columns for a cover made from one of
+// the release's own pictures.
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    writer CoverCatalogImage(release: String) {
+        original_catalog: Option<String>,
+        original_url: Option<String>,
+    },
+    r#"
+    SELECT cover.original_catalog, cover.original_url
     FROM covers AS cover
     WHERE cover.id = :release
 "#

@@ -452,6 +452,74 @@ async fn a_cover_made_from_an_image_file_shows_once_as_that_file() {
     assert_eq!(focus_of(&gallery).0, file_key("file-back"));
 }
 
+/// Make the release's cover a copy of the image `url` of `catalog`.
+async fn cover_from_catalog_image(db: &Store, catalog: Catalog, url: &str) {
+    bae_records::test_fixtures::test_records(db)
+        .write_cover(bae_records::NewCover {
+            picture: bae_records::NewCoverPicture::Original {
+                bytes: b"copy".to_vec(),
+                catalog,
+                url: url.to_string(),
+            },
+            ..bae_records::test_fixtures::test_cover(RELEASE_ID, b"copy")
+        })
+        .await
+        .unwrap();
+}
+
+/// A cover kept from a catalog image the last fetch stored is that catalog's
+/// entry: the picker shows the picture once and focuses it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_kept_from_an_offered_catalog_image_shows_once_as_that_entry() {
+    let (tables, db, _temp, _files) = seeded().await;
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/1").await;
+
+    let gallery = read_focused(&tables, CoverFilter::All, None).await;
+
+    assert!(gallery.current.is_none(), "no second entry for the picture");
+    assert_eq!(gallery.total, 5);
+    let focus = focus_of(&gallery);
+    assert_eq!((focus.0, focus.1), (remote_key("https://discogs.example/1"), 1));
+}
+
+/// When the catalogs no longer offer the image, the saved entry shows first
+/// and the picker focuses it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_kept_from_an_image_no_catalog_offers_shows_as_the_saved_cover() {
+    let (tables, db, _temp, _files) = seeded().await;
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/gone").await;
+
+    let gallery = read_focused(&tables, CoverFilter::All, None).await;
+
+    assert!(gallery.current.is_some());
+    assert_eq!(gallery.total, 6);
+    assert_eq!(focus_of(&gallery).0, CoverKey::Saved);
+}
+
+/// The same address under another catalog is another image.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_same_address_under_another_catalog_is_not_the_cover() {
+    let (tables, db, _temp, _files) = seeded().await;
+    cover_from_catalog_image(&db, Catalog::MusicBrainz, "https://discogs.example/1").await;
+
+    let gallery = read_focused(&tables, CoverFilter::All, None).await;
+
+    assert!(gallery.current.is_some());
+    assert_eq!(gallery.total, 6);
+}
+
+/// With no fetch stored there is no entry to match, so the saved entry shows.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_kept_from_a_catalog_image_shows_as_saved_while_nothing_is_fetched() {
+    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
+    cover_from_catalog_image(&db, Catalog::Discogs, "https://discogs.example/1").await;
+
+    let gallery = read_focused(&ImportTables::new(db), CoverFilter::All, None).await;
+
+    assert!(gallery.current.is_some());
+    assert_eq!(gallery.fetch, CoverFetch::NotFetched);
+}
+
 /// Write the embedded picture `hash` of the release, held by the audio files
 /// `holders`, at `position` in the picker.
 async fn embedded(

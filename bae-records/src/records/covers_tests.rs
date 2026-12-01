@@ -4,6 +4,7 @@
 use super::*;
 use crate::test_fixtures::storage_listing::insert_file;
 use crate::test_fixtures::{ALBUM_A, RELEASE_A};
+use bae_catalogs::catalog::Catalog;
 use bae_util::content_type::ContentType;
 
 const IMAGE_FILE: &str = "5b0e2f47-83a1-4d63-9f4e-0c7d6a1b2e93";
@@ -43,6 +44,10 @@ fn cover(picture: NewCoverPicture, browse: &str, large: &str) -> NewCover {
             content_type: ContentType::Jpeg,
         },
     }
+}
+
+fn catalog_image(bytes: &[u8], catalog: Catalog, url: &str) -> NewCoverPicture {
+    NewCoverPicture::Original { bytes: bytes.to_vec(), catalog, url: url.to_string() }
 }
 
 async fn read(db: &bae_store::Store, file: Option<coven::FileRef>) -> Option<Vec<u8>> {
@@ -150,7 +155,7 @@ async fn a_cover_with_a_picture_of_its_own_keeps_it_as_its_original() {
 
     records
         .write_cover(cover(
-            NewCoverPicture::Original { bytes: b"original".to_vec() },
+            catalog_image(b"original", Catalog::Discogs, "https://images.example/front.jpg"),
             "browse",
             "large",
         ))
@@ -161,6 +166,27 @@ async fn a_cover_with_a_picture_of_its_own_keeps_it_as_its_original() {
     assert_eq!(row, CoverSource::Original);
     let original = records.cover_original_file_for_test(RELEASE_A).await.unwrap();
     assert_eq!(read(&db, original).await.unwrap(), b"original");
+    assert_eq!(
+        records.cover_catalog_image_for_test(RELEASE_A).await.unwrap(),
+        Some(("discogs".to_string(), "https://images.example/front.jpg".to_string()))
+    );
+}
+
+#[tokio::test]
+async fn a_cover_made_from_a_release_picture_names_no_catalog_image() {
+    let (db, _folder) = library().await;
+    let records = crate::test_fixtures::test_records(&db);
+
+    records
+        .write_cover(cover(
+            NewCoverPicture::ReleaseFile { file_id: IMAGE_FILE.to_string() },
+            "browse",
+            "large",
+        ))
+        .await
+        .unwrap();
+
+    assert_eq!(records.cover_catalog_image_for_test(RELEASE_A).await.unwrap(), None);
 }
 
 #[tokio::test]
@@ -169,7 +195,7 @@ async fn a_new_cover_replaces_the_source_and_both_copies() {
     let records = crate::test_fixtures::test_records(&db);
     records
         .write_cover(cover(
-            NewCoverPicture::Original { bytes: b"old original".to_vec() },
+            catalog_image(b"old original", Catalog::MusicBrainz, "https://archive.example/old"),
             "old browse",
             "old large",
         ))

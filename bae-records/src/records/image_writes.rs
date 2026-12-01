@@ -66,7 +66,7 @@ pub fn stage_cover(w: &mut coven::WriteBatch<'_>, cover: &NewCover) -> StagedCov
     );
     let original = match &cover.picture {
         NewCoverPicture::ReleaseFile { .. } | NewCoverPicture::Embedded { .. } => None,
-        NewCoverPicture::Original { bytes } => Some(w.put_file(
+        NewCoverPicture::Original { bytes, .. } => Some(w.put_file(
             crate::synced::COVER_ORIGINALS_NAMESPACE,
             bytes.clone(),
             coven::Place::Cloud,
@@ -81,20 +81,25 @@ coven::write!(
         source_file: Option<&'p str>,
         embedded_picture: Option<&'p str>,
         original_file: Option<&'p coven::FileId>,
+        original_catalog: Option<&'static str>,
+        original_url: Option<&'p str>,
         browse_file: &'p coven::FileId,
         large_file: &'p coven::FileId,
         content_type: &'p str,
     ),
     r#"
     INSERT INTO covers
-        (id, source_file, embedded_picture, original_file, browse_file, large_file, content_type)
+        (id, source_file, embedded_picture, original_file, original_catalog, original_url,
+         browse_file, large_file, content_type)
     VALUES
-        (:release_id, :source_file, :embedded_picture, :original_file, :browse_file, :large_file,
-         :content_type)
+        (:release_id, :source_file, :embedded_picture, :original_file, :original_catalog,
+         :original_url, :browse_file, :large_file, :content_type)
     ON CONFLICT (id) DO UPDATE SET
         source_file = excluded.source_file,
         embedded_picture = excluded.embedded_picture,
         original_file = excluded.original_file,
+        original_catalog = excluded.original_catalog,
+        original_url = excluded.original_url,
         browse_file = excluded.browse_file,
         large_file = excluded.large_file,
         content_type = excluded.content_type
@@ -107,16 +112,20 @@ pub fn upsert_cover_row(
     cover: &NewCover,
     staged: &StagedCover,
 ) -> Result<(), DbError> {
-    let (source_file, embedded_picture) = match &cover.picture {
-        NewCoverPicture::ReleaseFile { file_id } => (Some(file_id.as_str()), None),
-        NewCoverPicture::Embedded { picture_id } => (None, Some(picture_id.as_str())),
-        NewCoverPicture::Original { .. } => (None, None),
+    let (source_file, embedded_picture, original) = match &cover.picture {
+        NewCoverPicture::ReleaseFile { file_id } => (Some(file_id.as_str()), None, None),
+        NewCoverPicture::Embedded { picture_id } => (None, Some(picture_id.as_str()), None),
+        NewCoverPicture::Original { catalog, url, .. } => {
+            (None, None, Some((catalog.as_str(), url.as_str())))
+        }
     };
     conn.run(&UpsertCoverParams {
         release_id: &cover.release_id,
         source_file,
         embedded_picture,
         original_file: staged.original.as_ref(),
+        original_catalog: original.map(|(catalog, _)| catalog),
+        original_url: original.map(|(_, url)| url),
         browse_file: &staged.browse,
         large_file: &staged.large,
         content_type: cover.copies.content_type.as_str(),

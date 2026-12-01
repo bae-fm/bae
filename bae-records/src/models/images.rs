@@ -184,8 +184,9 @@ pub enum NewCoverPicture {
     ReleaseFile { file_id: String },
     /// One of the release's embedded pictures, by its id.
     Embedded { picture_id: String },
-    /// A catalog image the cover keeps as its own original: these bytes.
-    Original { bytes: Vec<u8> },
+    /// A catalog image the cover keeps as its own original: these bytes, the
+    /// catalog the image came from and its address there.
+    Original { bytes: Vec<u8>, catalog: bae_catalogs::catalog::Catalog, url: String },
 }
 
 /// A preview of one image file of a release, as the import writes it: the

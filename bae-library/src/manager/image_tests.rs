@@ -34,6 +34,41 @@ async fn change_cover_stores_gif_and_webp_as_jpeg_without_replacing_source() {
     }
 }
 
+/// Picking a catalog's image keeps the catalog and the address it came from
+/// beside the image's bytes.
+#[tokio::test]
+async fn change_cover_to_a_catalog_image_stores_its_catalog_and_address() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let album = create_test_album();
+    let release = create_test_release(&album.id);
+    manager.records.insert_album(&album).await.unwrap();
+    insert_release(manager, &release).await;
+    let url = "https://images.example/front.jpg";
+    let image = ::image::RgbImage::from_pixel(40, 30, ::image::Rgb([20, 160, 90]));
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    ::image::DynamicImage::ImageRgb8(image)
+        .write_to(&mut bytes, ::image::ImageFormat::Jpeg)
+        .unwrap();
+    test.library.remote_images().put_for_test(url, &bytes.into_inner()).await;
+
+    manager
+        .change_cover(
+            &release.id,
+            CoverSelection::RemoteCover {
+                url: url.to_string(),
+                catalog: bae_catalogs::catalog::Catalog::Discogs,
+            },
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        manager.records.cover_catalog_image_for_test(&release.id).await.unwrap(),
+        Some(("discogs".to_string(), url.to_string()))
+    );
+}
+
 /// A picked image that doesn't decode is refused as artwork that couldn't be
 /// read, the class the import gives the same failure, and stores nothing.
 #[tokio::test]

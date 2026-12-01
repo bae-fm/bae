@@ -858,8 +858,9 @@ impl ResolvedSaveTags {
 pub enum CoverSelection {
     /// Use an image file already in the library.
     ReleaseImage { file_id: String },
-    /// Download from a remote URL.
-    RemoteCover { url: String },
+    /// Download a catalog's image from its address, and keep which catalog it
+    /// came from.
+    RemoteCover { url: String, catalog: bae_catalogs::catalog::Catalog },
     /// Use one of the release's embedded pictures, by the hash of its bytes.
     Embedded { hash: String },
 }

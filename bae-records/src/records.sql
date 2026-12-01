@@ -476,7 +476,10 @@ CREATE TABLE IF NOT EXISTS release_discogs_details (
 -- release's image files (`source_file`), one of the release's embedded
 -- pictures (`embedded_picture`), or the catalog image the person picked,
 -- which the cover keeps as its own original (`original_file`, in
--- `cover_originals`). The viewer opens that picture. The
+-- `cover_originals`) with the catalog it came from (`original_catalog`) and
+-- its address there (`original_url`), the image's identity, which the picker
+-- matches against the covers the catalogs offer. The viewer opens that
+-- picture. The
 -- grids and the album panel draw two copies made from it, a browse copy at
 -- 768 pixels (`browse_file`) and a large copy at 1536 (`large_file`). A new
 -- cover replaces the row; each file is a coven file (`coven_files`).
@@ -485,6 +488,8 @@ CREATE TABLE IF NOT EXISTS covers (
     source_file TEXT,
     embedded_picture TEXT,
     original_file TEXT,
+    original_catalog TEXT CHECK (original_catalog IN ('musicbrainz', 'discogs')),
+    original_url TEXT CHECK (original_url <> ''),
     browse_file TEXT NOT NULL,
     large_file TEXT NOT NULL,
     -- The format of both copies: they come from one picture, so a picture
@@ -492,6 +497,10 @@ CREATE TABLE IF NOT EXISTS covers (
     content_type TEXT NOT NULL,
     CHECK (
         (source_file IS NOT NULL) + (embedded_picture IS NOT NULL) + (original_file IS NOT NULL) = 1
+    ),
+    CHECK (
+        (original_file IS NOT NULL) = (original_catalog IS NOT NULL)
+        AND (original_file IS NOT NULL) = (original_url IS NOT NULL)
     ),
     FOREIGN KEY (id) REFERENCES releases (id) ON DELETE CASCADE,
     FOREIGN KEY (source_file) REFERENCES release_files (id) ON DELETE CASCADE,
