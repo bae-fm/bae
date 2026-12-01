@@ -74,6 +74,12 @@ forward! { async this => {
         Ok(this.services.set_pause_between_sides(enabled).await?)
     }
 
+    /// Set how this device's playback evens out loudness. The track playing
+    /// and the one staged after it change gain at once.
+    fn set_loudness(loudness: crate::types::BridgeLoudness) -> () {
+        Ok(this.services.set_replay_gain_mode(loudness.into_core()).await?)
+    }
+
     fn set_side_pause_countdown(countdown: crate::types::BridgeSidePauseCountdown) -> () {
         Ok(this
             .services

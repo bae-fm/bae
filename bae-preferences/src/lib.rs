@@ -102,7 +102,8 @@ impl DiscogsValidation {
 ///
 /// The gain is derived at playback from the stored loudness measurements and a
 /// constant target; this only selects which measurement (track vs album) drives
-/// it. Defaults to `Off`. No settings screen offers it.
+/// it. Defaults to `Album`. Every app's Playback settings offer it as
+/// Loudness.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ReplayGainMode {
     Off,
@@ -278,7 +279,8 @@ pub struct Preferences {
     /// configured. `Some` doubles as the hint that a key is in the keyring, so
     /// settings render without a keyring read.
     pub discogs: Option<DiscogsValidation>,
-    /// How loudness normalization is applied at playback. Defaults to `Off`.
+    /// How loudness normalization is applied at playback: the Loudness setting.
+    /// Defaults to `Album`.
     pub replay_gain_mode: ReplayGainMode,
     /// Configured export presets offered by release and track export.
     pub save_presets: Vec<SavePreset>,
@@ -355,7 +357,7 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             discogs: None,
-            replay_gain_mode: ReplayGainMode::Off,
+            replay_gain_mode: ReplayGainMode::Album,
             save_presets: default_save_presets(),
             save_filename_pattern: SaveFilenamePattern::default(),
             save_folder_pattern: SaveFolderPattern::default(),

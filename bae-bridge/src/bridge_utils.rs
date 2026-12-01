@@ -2,11 +2,11 @@
 use crate::types::BridgeOutputKind;
 use crate::types::{
     BridgeCastTranscodeFormat, BridgeConfig, BridgeDiscogsTokenStatus, BridgeImportDestination,
-    BridgeLookupCatalog, BridgeLookupCatalogSetting, BridgeMcpConfig, BridgeMemberAccess,
-    BridgeNamePatternError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras,
-    BridgeSaveFilenamePiece, BridgeSaveFilenameValue, BridgeSaveFolderPiece, BridgeSaveFolderValue,
-    BridgeSavePreset, BridgeSidePauseCountdown, BridgeSourceAvailability, BridgeStorageLocation,
-    BridgeSubsonicConfig, BridgeSubsonicNetwork,
+    BridgeLookupCatalog, BridgeLookupCatalogSetting, BridgeLoudness, BridgeMcpConfig,
+    BridgeMemberAccess, BridgeNamePatternError, BridgeSaveBitDepth, BridgeSaveCodec,
+    BridgeSaveExtras, BridgeSaveFilenamePiece, BridgeSaveFilenameValue, BridgeSaveFolderPiece,
+    BridgeSaveFolderValue, BridgeSavePreset, BridgeSidePauseCountdown, BridgeSourceAvailability,
+    BridgeStorageLocation, BridgeSubsonicConfig, BridgeSubsonicNetwork,
 };
 
 mirror_enum! {
@@ -213,8 +213,7 @@ impl BridgeConfig {
         let bae_preferences::Preferences {
             // Read via the derived `discogs_token_status()` above.
             discogs: _,
-            // Playback loudness policy; not surfaced on the config screen.
-            replay_gain_mode: _,
+            replay_gain_mode,
             save_presets,
             save_filename_pattern,
             save_folder_pattern,
@@ -259,6 +258,7 @@ impl BridgeConfig {
             storage: config.storage.clone().map(BridgeStorageLocation::from_core),
             storage_access: config.storage_access.clone().map(BridgeMemberAccess::from_core),
             pause_between_sides: *pause_between_sides,
+            loudness: BridgeLoudness::from_core(*replay_gain_mode),
             side_pause_countdown: BridgeSidePauseCountdown::from_core(*side_pause_countdown),
             max_concurrent_uploads: max_concurrent_uploads.get(),
             max_concurrent_downloads: max_concurrent_downloads.get(),

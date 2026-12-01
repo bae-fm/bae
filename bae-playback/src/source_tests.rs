@@ -2,8 +2,19 @@ use super::*;
 use crate::audio_output::audio_event_channel;
 use bae_audio::track_stream::create_track_stream_pair;
 
-fn fmt_gain(track_id: &str, replay_gain_linear: f32) -> TrackFmt {
-    TrackFmt { replay_gain_linear, ..TrackFmt::for_test(track_id) }
+/// A track whose track loudness gives `gain` under the per-track setting:
+/// measured at the target loudness less the gain in dB, with a peak that
+/// never caps it.
+fn fmt_gain(track_id: &str, gain: f32) -> TrackFmt {
+    let lufs = -18.0 - 20.0 * f64::from(gain).log10();
+    TrackFmt {
+        loudness: crate::TrackLoudness::new(Some((lufs, 0.01)), None),
+        ..TrackFmt::for_test(track_id)
+    }
+}
+
+fn assert_gain(actual: f32, expected: f32) {
+    assert!((actual - expected).abs() < 1e-4, "gain {actual}, expected {expected}");
 }
 
 /// A staged next track plays immediately after the current one: a single
@@ -144,19 +155,43 @@ fn replay_gain_flips_at_the_gapless_boundary() {
 
     let (mut audio_tx, _audio_rx) =
         audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
+    let mode = crate::ReplayGainModeCell::new(bae_preferences::ReplayGainMode::Track);
     let mut source =
-        PlaybackSource::new(src1, fmt_gain("08c7ff07-b56a-4e16-8df6-ae2967fa0806", 0.5));
+        PlaybackSource::new(src1, fmt_gain("08c7ff07-b56a-4e16-8df6-ae2967fa0806", 0.5))
+            .following(mode.clone());
     source.stage_next(src2, fmt_gain("08c7fe07-b56a-4c63-8df6-ad2967fa0653", 2.0));
 
     // Before the crossing the callback reads the current track's gain.
-    assert_eq!(source.current_replay_gain_linear(), 0.5);
+    assert_gain(source.current_replay_gain_linear(), 0.5);
 
     // One pull spans the boundary into t2.
     let mut out = [0.0f32; 8];
     assert_eq!(source.pull_samples(&mut out, &mut audio_tx), 3);
 
     // After the crossing the incoming track's gain takes effect.
-    assert_eq!(source.current_replay_gain_linear(), 2.0);
+    assert_gain(source.current_replay_gain_linear(), 2.0);
+}
+
+/// The setting is one value for the playing track and the staged one: turning
+/// loudness off levels neither, and turning it back on levels both again.
+#[test]
+fn the_playing_and_the_staged_track_follow_the_loudness_setting() {
+    let (_sink1, src1, _r1) = create_track_stream_pair(44100, 1);
+    let (_sink2, src2, _r2) = create_track_stream_pair(44100, 1);
+    let mode = crate::ReplayGainModeCell::new(bae_preferences::ReplayGainMode::Track);
+    let mut source =
+        PlaybackSource::new(src1, fmt_gain("08c7ff07-b56a-4e16-8df6-ae2967fa0806", 0.5))
+            .following(mode.clone());
+    source.stage_next(src2, fmt_gain("08c7fe07-b56a-4c63-8df6-ad2967fa0653", 2.0));
+    assert_gain(source.current_replay_gain_linear(), 0.5);
+
+    mode.set(bae_preferences::ReplayGainMode::Off);
+    assert_eq!(source.current_replay_gain_linear(), 1.0);
+    assert!(source.promote_staged_next());
+    assert_eq!(source.current_replay_gain_linear(), 1.0);
+
+    mode.set(bae_preferences::ReplayGainMode::Track);
+    assert_gain(source.current_replay_gain_linear(), 2.0);
 }
 
 /// `cancel` stops both the current decoder and the staged-next decoder, so a

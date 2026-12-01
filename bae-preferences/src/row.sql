@@ -121,5 +121,5 @@ INSERT OR IGNORE INTO preferences (
     cast_transcode_format, mcp_enabled, mcp_port, subsonic_enabled, subsonic_port,
     subsonic_username, subsonic_network, subsonic_network_interface)
 VALUES (
-    1, NULL, 'off', 'flac', 1, 1, 1, 1, NULL, 3, 3, 0, 0, 1, 'cloud', 1, 0, 1, 1, 0, 'mp3', 0,
+    1, NULL, 'album', 'flac', 1, 1, 1, 1, NULL, 3, 3, 0, 0, 1, 'cloud', 1, 0, 1, 1, 0, 'mp3', 0,
     47777, 0, 4533, '', 'this_machine', NULL);

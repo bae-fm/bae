@@ -656,12 +656,7 @@ impl PlaybackService {
                 return;
             }
         };
-        let prepared = finalize_playback_track(
-            track_id.to_string(),
-            &resolved,
-            Vec::new(),
-            prefs.replay_gain_mode,
-        );
+        let prepared = finalize_playback_track(track_id.to_string(), &resolved, Vec::new());
 
         let Renderer::Remote(remote) = &self.renderer else {
             // Raced out of remote playback before the resolve returned.

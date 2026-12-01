@@ -200,7 +200,6 @@ impl FileBuffers {
 /// buffers onward into the slot, and an owner hands its retained state to no
 /// caller. Kept in this module so the only reach into the cache stays here.
 pub(super) async fn prepare_track_for_playback(
-    store: &bae_store::Store,
     records: &bae_records::Records,
     diagnostics: &Diagnostics,
     track_id: &str,
@@ -217,12 +216,6 @@ pub(super) async fn prepare_track_for_playback(
         resolved.segments.iter().map(|segment| segment.file_id.as_str()).collect();
     file_buffers.release_retired(&incoming_files);
     let lease = file_buffers.lease().await?;
-    // Read the replay-gain mode once, here, and pass it down — rather than a
-    // preferences read buried inside `finalize_playback_track`. Read before
-    // any buffer is made, so nothing fails between caching a buffer and
-    // starting its fill.
-    let replay_gain_mode = bae_preferences::preferences(store).await?.replay_gain_mode;
-
     let mut prepared_segments = Vec::with_capacity(resolved.segments.len());
     // The fresh buffers, each with the file its fill reads.
     let mut fresh = Vec::new();
@@ -246,12 +239,7 @@ pub(super) async fn prepare_track_for_playback(
         prepared_segments.push(PreparedAudioSegment::of(segment, buffer));
     }
 
-    let prepared = finalize_playback_track(
-        track_id.to_string(),
-        &resolved,
-        prepared_segments,
-        replay_gain_mode,
-    );
+    let prepared = finalize_playback_track(track_id.to_string(), &resolved, prepared_segments);
     let decode = prepared.decode_from(start);
     let is_ape = resolved.content_type == bae_util::content_type::ContentType::Ape;
     for (file, buffer) in fresh {

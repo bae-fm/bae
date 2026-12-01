@@ -539,7 +539,7 @@ impl PreviewPlayer {
             track_id: coven::path_text(source.target.path()),
             timeline: source.timeline(),
             starts_at: seek_to.unwrap_or(StreamPosition::START),
-            replay_gain_linear: 1.0,
+            loudness: crate::TrackLoudness::unmeasured(),
         };
 
         let progress_tx = self.progress_tx.clone();

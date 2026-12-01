@@ -640,7 +640,9 @@ impl PlaybackService {
     /// how the platform shares the speaker, asked before every start. Playback
     /// changes the queue through `queue_tables`, writes what it is doing
     /// and where it is into `now_row` and `timeline_row`, and lets go of a
-    /// track it holds once the library no longer holds it.
+    /// track it holds once the library no longer holds it. Tracks play by
+    /// `replay_gain_mode`, the device's loudness setting as the library holds
+    /// it, until the handle sets another.
     pub fn start(
         store: bae_store::Store,
         records: bae_records::Records,
@@ -656,6 +658,7 @@ impl PlaybackService {
         restore_playback: bool,
         clock: crate::PlaybackClockRef,
         audio_focus: crate::AudioFocus,
+        replay_gain_mode: bae_preferences::ReplayGainMode,
     ) -> PlaybackHandle {
         #[cfg(target_os = "android")]
         let output_diagnostics = diagnostics.clone();
@@ -681,6 +684,7 @@ impl PlaybackService {
             }),
             clock,
             audio_focus,
+            replay_gain_mode,
         )
     }
 
@@ -703,6 +707,7 @@ impl PlaybackService {
         restore_playback: bool,
         audio_device: Box<dyn AudioOutputDevice>,
         clock: crate::PlaybackClockRef,
+        replay_gain_mode: bae_preferences::ReplayGainMode,
     ) -> PlaybackHandle {
         let audio_device: Arc<dyn AudioOutputDevice> = Arc::from(audio_device);
         let handle = Self::start_inner(
@@ -722,6 +727,7 @@ impl PlaybackService {
             clock,
             // These tests play on the desktop, where nothing shares the speaker.
             crate::AudioFocus::Unshared,
+            replay_gain_mode,
         );
         // These tests have no app to tell a time zone.
         handle.set_local_zone(Arc::new(crate::UtcZone));

@@ -153,6 +153,9 @@ struct PlaybackThread {
     /// The time zone the app last told playback, which each service takes its
     /// plays' days in.
     local_zone: tokio::sync::watch::Receiver<Option<crate::LocalZoneRef>>,
+    /// The device's loudness setting, which the handle sets and each
+    /// service's tracks play by.
+    replay_gain_mode: crate::ReplayGainModeCell,
 }
 
 impl PlaybackThread {
@@ -313,6 +316,7 @@ impl PlaybackThread {
             renderer: Renderer::Local,
             clock: self.clock.clone(),
             local_zone: self.local_zone.clone(),
+            replay_gain_mode: self.replay_gain_mode.clone(),
             staged_sides: advance::track_infos_follow(
                 &self.store,
                 "the staged crossing's sides",
@@ -403,7 +407,9 @@ impl PlaybackService {
         audio_device: ServiceAudioDevice,
         clock: crate::PlaybackClockRef,
         audio_focus: crate::AudioFocus,
+        replay_gain_mode: bae_preferences::ReplayGainMode,
     ) -> PlaybackHandle {
+        let replay_gain_mode = crate::ReplayGainModeCell::new(replay_gain_mode);
         let (progress_tx, progress_rx) = tokio_mpsc::unbounded_channel();
         let arbiter = FetchArbiter::new();
         let (playing_bytes, playing_bytes_rx) = tokio::sync::watch::channel(None);
@@ -436,6 +442,7 @@ impl PlaybackService {
             arbiter: arbiter.clone(),
             playing_bytes,
             local_zone,
+            replay_gain_mode: replay_gain_mode.clone(),
         };
         #[expect(
             clippy::disallowed_methods,
@@ -444,7 +451,13 @@ impl PlaybackService {
         let worker = WorkerThread::spawn(PLAYBACK_THREAD, bugs, move |channel, messages| {
             thread.run(channel, messages, restore_playback)
         });
-        PlaybackHandle::new(worker, progress_handle, playing_bytes_rx, Arc::new(local_zone_tx))
+        PlaybackHandle::new(
+            worker,
+            progress_handle,
+            playing_bytes_rx,
+            Arc::new(local_zone_tx),
+            replay_gain_mode,
+        )
     }
 
     /// Serve `starter`, then `commands`, and what else wakes the loop, until

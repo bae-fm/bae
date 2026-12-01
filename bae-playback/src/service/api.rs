@@ -415,6 +415,7 @@ pub struct PlaybackHandle {
     progress_handle: PlaybackProgressHandle,
     playing_bytes: tokio::sync::watch::Receiver<Option<crate::track_buffered::PlayingBytes>>,
     local_zone: Arc<tokio::sync::watch::Sender<Option<crate::LocalZoneRef>>>,
+    replay_gain_mode: crate::ReplayGainModeCell,
 }
 impl PlaybackHandle {
     pub(super) fn new(
@@ -422,8 +423,16 @@ impl PlaybackHandle {
         progress_handle: PlaybackProgressHandle,
         playing_bytes: tokio::sync::watch::Receiver<Option<crate::track_buffered::PlayingBytes>>,
         local_zone: Arc<tokio::sync::watch::Sender<Option<crate::LocalZoneRef>>>,
+        replay_gain_mode: crate::ReplayGainModeCell,
     ) -> Self {
-        Self { worker, progress_handle, playing_bytes, local_zone }
+        Self { worker, progress_handle, playing_bytes, local_zone, replay_gain_mode }
+    }
+
+    /// Play by the device's loudness setting `mode` from now on: the track
+    /// playing and the one staged after it change gain at once, and each
+    /// track loaded later plays by it too.
+    pub fn set_replay_gain_mode(&self, mode: bae_preferences::ReplayGainMode) {
+        self.replay_gain_mode.set(mode);
     }
 
     /// Tell playback the time zone this device is in, which each play that

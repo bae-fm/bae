@@ -58,7 +58,9 @@ impl PlaybackService {
         // Format differs (or nothing is attached yet): build a fresh stream over
         // a new source for this track. A fresh source has no prior events to
         // carry — an outgoing track's would be stale — so carry none.
-        let source = Arc::new(Mutex::new(source::PlaybackSource::new(track_stream, fmt)));
+        let source = Arc::new(Mutex::new(
+            source::PlaybackSource::new(track_stream, fmt).following(self.replay_gain_mode.clone()),
+        ));
         self.build_output_over(source, sample_rate, channels, Vec::new())
     }
 

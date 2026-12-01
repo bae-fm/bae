@@ -676,6 +676,7 @@ fn start_playback_on(
         false,
         device,
         Arc::new(crate::ManualPlaybackClock::new(test_clock_start())),
+        bae_preferences::ReplayGainMode::Album,
     )
 }
 

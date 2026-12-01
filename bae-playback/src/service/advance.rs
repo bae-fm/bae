@@ -120,7 +120,6 @@ impl PlaybackService {
         // A preload is a natural transition, so no pregap is skipped: decode from
         // the track's first sample to its end.
         let prepared = prepare_track_for_playback(
-            &self.store,
             &self.records,
             &self.diagnostics,
             track_id,

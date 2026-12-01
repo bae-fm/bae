@@ -185,7 +185,7 @@ impl PlaybackPreparedTrack {
             track_id: self.track_id.clone(),
             timeline: self.timeline,
             starts_at,
-            replay_gain_linear: self.replay_gain_linear,
+            loudness: self.loudness,
         }
     }
 
@@ -362,9 +362,9 @@ struct PlaybackPreparedTrack {
     /// else by sample, and an MP3 always from a stored scrub point or the
     /// stream's start.
     content_type: bae_util::content_type::ContentType,
-    /// Replay gain the audio callback multiplies into the volume; `1.0` when off
-    /// or unmeasured.
-    replay_gain_linear: f32,
+    /// What was measured of the track and its release, which the source turns
+    /// into the gain the audio callback multiplies into the volume.
+    loudness: crate::TrackLoudness,
 }
 
 struct PreloadedNext {
@@ -439,11 +439,8 @@ fn finalize_playback_track(
     track_id: String,
     resolved: &ResolvedTrackAudio,
     segments: Vec<PreparedAudioSegment>,
-    replay_gain_mode: bae_preferences::ReplayGainMode,
 ) -> PlaybackPreparedTrack {
     let duration = Some(std::time::Duration::from_millis(resolved.duration_ms));
-
-    let replay_gain_linear = crate::replay_gain_linear(resolved, replay_gain_mode);
 
     PlaybackPreparedTrack {
         track_id,
@@ -453,7 +450,7 @@ fn finalize_playback_track(
         generated_pregap_frames: resolved.generated_pregap_frames(),
         timeline: TrackTimeline::new(duration, resolved.pregap()),
         content_type: resolved.content_type.clone(),
-        replay_gain_linear,
+        loudness: crate::TrackLoudness::of(resolved),
     }
 }
 
@@ -556,6 +553,9 @@ pub struct PlaybackService {
     clock: crate::PlaybackClockRef,
     /// The time zone the app last told playback, which a play's day is read in.
     local_zone: tokio::sync::watch::Receiver<Option<crate::LocalZoneRef>>,
+    /// The device's loudness setting, which every track this service plays or
+    /// stages follows. It outlives the service, and the handle sets it.
+    replay_gain_mode: crate::ReplayGainModeCell,
     /// The sides of the staged crossing's tracks, whose crossing is taken back
     /// when an edit puts a side or disc boundary between them.
     staged_sides: LibraryFollow<Vec<String>, Vec<PlaybackTrackInfo>>,

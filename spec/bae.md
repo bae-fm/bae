@@ -2280,7 +2280,8 @@ Ana clicks Import. bae:
    loudness and true peak, and the album's over all its tracks. bae measures
    several tracks at once. A track whose audio is in more files than bae may
    hold open at once fails the import, saying so. A near-silent
-   track stores no loudness and plays unchanged. The same decode records
+   track stores no loudness and plays unchanged, whatever the Loudness setting
+   says (§7.5). The same decode records
    *scrub points* for a FLAC whose seektable would leave a seek more than 10
    seconds of audio short of its target: none, one of only
    placeholder points, or one whose points lie more than 10 seconds apart,
@@ -5690,7 +5691,12 @@ on the track's timeline comes from that count and the track's sample rate.
 
 ### 7.5 Loudness
 
-Loudness is per track or per album, or off.
+Playback evens out loudness by the *Loudness* setting, which has three
+choices: *Off*, *Per track* and *Per album*. The default is *Per album*. The
+setting belongs to one device, and its Playback settings show it as *Loudness*,
+above *Pause between sides and discs*, in every app. Changing it changes the
+gain of the track playing and of the track staged after it at once; it
+doesn't restart the track.
 
 The gain is worked out at play time from the loudness stored at import
 (§3.7), never stored itself:
@@ -5699,9 +5705,11 @@ The gain is worked out at play time from the loudness stored at import
 - it is capped so the track's loudest true peak can't clip;
 - *per album* keeps the album's tracks loud and quiet relative to each other;
 - with the chosen measurement missing, the other is used; with neither, or
-  off, the track plays unchanged.
+  off, the track plays unchanged. A near-silent track has no stored loudness,
+  so it plays unchanged under every choice.
 
-The default is per album.
+A Cast or UPnP receiver is sent each track as stored or converted (§7.6), so
+the setting doesn't change what it plays.
 
 **Loudness in the Playback settings.** Every app's Playback settings have a
 Loudness section. On the Mac it sits below the pause and restore settings and
@@ -7194,7 +7202,7 @@ to this device — created, added from another device, joined, or restored or
 reset over this device's copy — starts at the defaults below; nothing carries
 the settings of a copy it replaces. Each change writes the row in one write,
 and a setting takes effect when what it decides next acts: playback as it
-loads a track or reaches a side's end, an import as it starts, an identification run
+loads a track or reaches a side's end (a loudness change, at once), an import as it starts, an identification run
 as it starts and as it settles, playing on other devices as the picker or the Playback settings
 open, as the setting changes, or as playback on a receiver starts,
 the MCP and Subsonic servers as the row changes, and the store's transfer
@@ -7207,12 +7215,11 @@ nothing. A Subsonic server turned on with no username or password, or at a port
 outside 1 to 65535 (kept as typed), is kept on and doesn't run until nothing
 stands in its way. When the row can't be read, both servers stop and Settings
 shows why, instead of showing them off.
-Replay gain has no control in the apps.
 
 | Setting | Default | What it decides |
 |---|---|---|
 | `discogs_key` | none | the stored Discogs key's state: unvalidated (checked while offline), valid or rejected; the key is in the keyring |
-| `replay_gain_mode` | album | loudness: off, track or album (§7.5) |
+| `replay_gain_mode` | album | the Loudness setting: off, track or album (§7.5) |
 | `save_preset` rows | FLAC (the source's depth), MP3 (320 kbps) | the save formats (§4.6), in order |
 | `last_save_preset` | FLAC | which format a save starts with: the one last used; deleting that format makes the first format left the one last used |
 | `save_filename_token` rows | track number, “ ”, title | the file name pattern (§4.6) |

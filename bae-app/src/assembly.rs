@@ -65,6 +65,9 @@ pub async fn start_library_services(
     // starts empty, before anything that writes or reads it can.
     let cast_picker = bae_playback::renderer::CastPicker::new(store.clone());
     cast_picker.clear().await?;
+    // Playback plays by the device's loudness setting as it stands now; the
+    // setter in `AppServices` carries each change to it.
+    let replay_gain_mode = bae_preferences::preferences(&store).await?.replay_gain_mode;
     let playback = match playback_output {
         PlaybackOutput::System(audio_focus) => bae_playback::PlaybackService::start(
             store.clone(),
@@ -81,6 +84,7 @@ pub async fn start_library_services(
             restore_playback,
             playback_clock,
             audio_focus,
+            replay_gain_mode,
         ),
         #[cfg(any(test, feature = "test-utils"))]
         PlaybackOutput::Device(device) => bae_playback::PlaybackService::start_with_audio_device(
@@ -98,6 +102,7 @@ pub async fn start_library_services(
             restore_playback,
             device,
             playback_clock,
+            replay_gain_mode,
         ),
     };
     // The import pipeline (scanning, transcoding, identify) is desktop-only.

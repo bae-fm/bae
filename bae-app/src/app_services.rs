@@ -874,6 +874,18 @@ impl AppServices {
     delegate_sync!(manager, watch_upload_file_transfers => watch_upload_file_transfers() -> bae_library::FileTransfersWatch);
     delegate_sync!(manager, watch_pin_file_transfers => watch_pin_file_transfers() -> bae_library::FileTransfersWatch);
 
+    /// Set how playback evens out loudness on this device. The setting is
+    /// written first, then playback applies it at once to the track playing
+    /// and the one staged after it.
+    pub async fn set_replay_gain_mode(
+        &self,
+        mode: bae_preferences::ReplayGainMode,
+    ) -> Result<(), bae_preferences::PreferencesError> {
+        self.inner.manager.set_replay_gain_mode(mode).await?;
+        self.inner.playback.set_replay_gain_mode(mode);
+        Ok(())
+    }
+
     /// Set whether playback pauses between vinyl/cassette sides and CD discs. Turning it on
     /// must take effect at the boundary already staged for gapless playback,
     /// not just the next one: `preload_next_track` decides staging once, at

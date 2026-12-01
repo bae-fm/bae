@@ -12,6 +12,10 @@ pub struct BridgeConfig {
     /// may have replaced. The Sync page of an S3 library shows the key's id.
     pub storage_access: Option<BridgeMemberAccess>,
     pub pause_between_sides: bool,
+    /// How playback evens out loudness on this device: off, per track or per
+    /// album. Per device, a column of this device's `preferences` row; the
+    /// Playback settings read it and never store a copy.
+    pub loudness: BridgeLoudness,
     /// Whether a side or disc pause ends on its own after a countdown, and how
     /// long. Settings show it only while `pause_between_sides` is on.
     pub side_pause_countdown: BridgeSidePauseCountdown,
@@ -111,6 +115,26 @@ mirror_enum! {
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: { Off, Seconds5, Seconds15, Seconds30, Seconds45, Seconds60 },
+}
+
+/// How playback evens out loudness — exactly the choices Settings offer, as
+/// Off, Per track and Per album.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeLoudness {
+    /// Every track plays as stored.
+    Off,
+    /// Each track plays at the same loudness as every other track.
+    Track,
+    /// Each album plays at the same loudness as every other album, and its
+    /// tracks keep their loudness relative to each other.
+    Album,
+}
+
+mirror_enum! {
+    BridgeLoudness = bae_preferences::ReplayGainMode,
+    from_core: pub(crate) fn,
+    into_core: pub(crate) fn,
+    variants: { Off, Track, Album },
 }
 
 /// What bae converts a track to for a Cast or UPnP device that can't be

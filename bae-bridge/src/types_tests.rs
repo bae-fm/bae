@@ -187,6 +187,35 @@ mod conversion_roundtrip {
     }
 
     #[test]
+    fn config_carries_every_loudness_choice_both_ways() {
+        use bae_preferences::{Config, ReplayGainMode as Core};
+
+        for (core, bridge) in [
+            (Core::Off, BridgeLoudness::Off),
+            (Core::Track, BridgeLoudness::Track),
+            (Core::Album, BridgeLoudness::Album),
+        ] {
+            let mut config = Config::with_defaults(
+                coven::StoreId("00000000-0000-4000-8000-000000000001".parse().unwrap()),
+                "/library",
+            );
+            config.prefs.replay_gain_mode = core;
+
+            assert_eq!(BridgeConfig::from_core(&config).loudness, bridge);
+            assert_eq!(bridge.into_core(), core);
+        }
+    }
+
+    #[test]
+    fn a_new_librarys_config_levels_loudness_per_album() {
+        let config = bae_preferences::Config::with_defaults(
+            coven::StoreId("00000000-0000-4000-8000-000000000001".parse().unwrap()),
+            "/library",
+        );
+        assert_eq!(BridgeConfig::from_core(&config).loudness, BridgeLoudness::Album);
+    }
+
+    #[test]
     fn config_carries_every_side_pause_countdown_choice_both_ways() {
         use bae_preferences::{Config, SidePauseCountdown as Core};
 

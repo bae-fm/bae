@@ -324,6 +324,7 @@ pub(super) fn playback_service_and_commands_over(
         first_audio_pending: None,
         renderer: Renderer::Local,
         clock: Arc::new(crate::ManualPlaybackClock::new(test_clock_start())),
+        replay_gain_mode: crate::ReplayGainModeCell::new(bae_preferences::ReplayGainMode::Off),
         local_zone: tokio::sync::watch::channel::<Option<crate::LocalZoneRef>>(Some(Arc::new(
             crate::UtcZone,
         )))
@@ -403,7 +404,7 @@ pub(super) fn test_prepared_track_with_file(
             std::time::Duration::ZERO,
         ),
         content_type: bae_util::content_type::ContentType::Flac,
-        replay_gain_linear: 1.0,
+        loudness: crate::TrackLoudness::unmeasured(),
     }
 }
 
@@ -860,12 +861,7 @@ fn a_direct_start_lands_on_the_frame_after_the_pregap() {
     let mut resolved = test_resolved_track_audio("track");
     for pregap in [88_200, 88_201, 88_199, 1] {
         resolved.pregap_samples = Some(pregap);
-        let prepared = finalize_playback_track(
-            "track".to_string(),
-            &resolved,
-            vec![],
-            bae_preferences::ReplayGainMode::Off,
-        );
+        let prepared = finalize_playback_track("track".to_string(), &resolved, vec![]);
         assert_eq!(
             prepared.timeline.track_start().frames(prepared.sample_rate),
             pregap,
@@ -900,12 +896,7 @@ fn a_generated_pregap_starts_the_track_past_it() {
     let mut resolved = test_resolved_track_audio("track");
     resolved.generated_pregap_samples = Some(88_200);
 
-    let prepared = finalize_playback_track(
-        "track".to_string(),
-        &resolved,
-        Vec::new(),
-        bae_preferences::ReplayGainMode::Off,
-    );
+    let prepared = finalize_playback_track("track".to_string(), &resolved, Vec::new());
 
     assert_eq!(prepared.generated_pregap_frames, 88_200);
     assert_eq!(prepared.timeline.track_start(), StreamPosition::from_millis(2000));
@@ -918,12 +909,7 @@ fn a_stored_pregap_is_as_long_as_its_samples() {
     let mut resolved = test_resolved_track_audio("track");
     resolved.pregap_samples = Some(66_150);
 
-    let prepared = finalize_playback_track(
-        "track".to_string(),
-        &resolved,
-        Vec::new(),
-        bae_preferences::ReplayGainMode::Off,
-    );
+    let prepared = finalize_playback_track("track".to_string(), &resolved, Vec::new());
 
     assert_eq!(prepared.generated_pregap_frames, 0);
     assert_eq!(prepared.timeline.track_start(), StreamPosition::from_millis(1500));

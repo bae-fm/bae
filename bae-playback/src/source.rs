@@ -35,11 +35,12 @@ pub struct TrackFmt {
     pub track_id: String,
     pub timeline: TrackTimeline,
     pub starts_at: StreamPosition,
-    /// Linear replay gain for this track, folded into the audio callback's
-    /// volume multiply. `1.0` = no change. Per-track and swapped at the gapless
-    /// boundary, so the loudness shifts discontinuously there — which is
-    /// correct: each track carries its own normalization.
-    pub replay_gain_linear: f32,
+    /// What was measured of this track and its release; the source turns it
+    /// into the gain the audio callback folds into its volume multiply, under
+    /// the loudness setting. Per-track and swapped at the gapless boundary, so
+    /// the loudness shifts discontinuously there — which is correct: each
+    /// track carries its own measurements.
+    pub loudness: crate::TrackLoudness,
 }
 
 #[cfg(test)]
@@ -54,7 +55,7 @@ impl TrackFmt {
                 std::time::Duration::ZERO,
             ),
             starts_at: StreamPosition::START,
-            replay_gain_linear: 1.0,
+            loudness: crate::TrackLoudness::unmeasured(),
         }
     }
 }
@@ -93,9 +94,15 @@ pub struct PlaybackSource {
     /// Every track placed here notifies it as it decodes, and placing one
     /// notifies it too.
     wake: Option<StreamWake>,
+    /// The device's loudness setting, which the gain of the current track
+    /// follows, so a change applies at once to the playing track and to the
+    /// staged one when it starts.
+    replay_gain_mode: crate::ReplayGainModeCell,
 }
 
 impl PlaybackSource {
+    /// A source that plays every track unchanged until
+    /// [`Self::following`] gives it the loudness setting.
     pub fn new(current: TrackStream, current_fmt: TrackFmt) -> Self {
         Self {
             current,
@@ -104,7 +111,14 @@ impl PlaybackSource {
             starvation: Stall::default(),
             completion_reported: false,
             wake: None,
+            replay_gain_mode: crate::ReplayGainModeCell::new(bae_preferences::ReplayGainMode::Off),
         }
+    }
+
+    /// Play by the loudness setting `mode`, as it changes.
+    pub fn following(mut self, mode: crate::ReplayGainModeCell) -> Self {
+        self.replay_gain_mode = mode;
+        self
     }
 
     /// Wake `wake` whenever this source may have new samples: its tracks'
@@ -334,7 +348,7 @@ impl PlaybackSource {
     /// the incoming track's gain (the same `current_fmt` the position path
     /// reads), so the new track's normalization takes effect at the boundary.
     pub fn current_replay_gain_linear(&self) -> f32 {
-        self.current_fmt.replay_gain_linear
+        self.current_fmt.loudness.gain_linear(self.replay_gain_mode.get())
     }
 }
 

@@ -86,6 +86,13 @@ impl LibraryManager {
         )
     }
 
+    pref_setter!(
+        /// How playback evens out loudness on this device. Playback follows it
+        /// through `AppServices::set_replay_gain_mode`.
+        set_replay_gain_mode,
+        replay_gain_mode: bae_preferences::ReplayGainMode
+    );
+
     pref_setter!(set_pause_between_sides, pause_between_sides: bool);
 
     pref_setter!(

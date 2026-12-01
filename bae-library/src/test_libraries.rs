@@ -367,6 +367,10 @@ impl TestLibrary {
             restore_playback,
             device,
             clock,
+            bae_preferences::preferences(&self.store)
+                .await
+                .expect("read the preferences")
+                .replay_gain_mode,
         )
     }
 }
