@@ -155,7 +155,9 @@ async fn one_statement_answers_which_files_hold_a_verdict() {
 /// the save fails with the bug the store reports.
 #[tokio::test]
 async fn a_save_of_a_tag_reading_outside_its_audio_is_a_bug() {
-    for (invalid_cover, said) in [(false, "does not cover"), (true, "an embedded cover outside")] {
+    for (invalid_cover, said) in
+        [(false, "does not cover"), (true, "names a picture it does not hold")]
+    {
         let (db, _tmp, heard) =
             bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
         let root = crate::tables::watched_path::host_root("/music");
