@@ -5774,6 +5774,8 @@ playing, <title> by <artist>*, or its title alone when no artist is
 credited, then Play or Pause, then Next.
 While the keyboard is open on a phone, it covers the mini player, and on
 iOS screen readers skip the mini player until the keyboard closes.
+While the full player is open on iOS, screen readers skip the library and the
+screens pushed over it, and read only the full player and the sheets over it.
 On a Mac, the seek bar shows which ranges of the current track its file's
 buffer holds. bae maps each buffered byte range to the track's timeline using
 its first and last bytes and its scrub points (§3.7), and spreads the bytes
