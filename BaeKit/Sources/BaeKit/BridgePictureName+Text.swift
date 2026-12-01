@@ -3,9 +3,9 @@ import Foundation
 extension BridgePictureName {
     /// What the gallery calls the picture: the cover in the app's language, a
     /// file by its file name, an embedded picture by its picture type, and a
-    /// catalog's picture by what it shows. `sourceName` is the catalog's
-    /// proper name, which only a catalog's picture takes.
-    public func text(sourceName: String) -> String {
+    /// catalog's picture by what it shows. `kind` is the group the picture
+    /// is in, whose catalog name a catalog's picture takes.
+    public func text(in kind: BridgeGalleryGroupKind) -> String {
         switch self {
         case .cover:
             return localizedCoreString("core.gallery.cover")
@@ -16,6 +16,11 @@ extension BridgePictureName {
                 bridgeCoverImageTypeKey(imageType: pictureType)
             )
         case .catalog(let label):
+            guard let sourceName = kind.catalogName else {
+                preconditionFailure(
+                    "a catalog's picture is in a group of another source"
+                )
+            }
             return catalogPictureText(sourceName: sourceName, label: label)
         }
     }

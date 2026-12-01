@@ -99,16 +99,6 @@ struct GalleryContent: Equatable {
     }
 }
 
-/// The words for a gallery group's kind: the sheet's section heading.
-private func groupTitle(_ kind: BridgeGalleryGroupKind) -> String {
-    switch kind {
-    case .cover: String(localized: "Cover")
-    case .releaseFiles: String(localized: "Release files")
-    case .embedded: String(localized: "Embedded")
-    case .catalog(let sourceName): sourceName
-    }
-}
-
 /// The name of an embedded picture, and the line that says how many audio
 /// files hold it.
 private func embeddedWords(
@@ -126,7 +116,7 @@ private func embeddedWords(
 /// copy.
 private func sourceLabel(_ kind: BridgeGalleryGroupKind) -> String {
     if case .cover = kind { return String(localized: "Library") }
-    return groupTitle(kind)
+    return kind.title
 }
 
 private func neighbors(
@@ -141,7 +131,7 @@ extension GalleryContent {
         self.init(
             groups: gallery.groups.map { group in
                 GallerySection(
-                    title: groupTitle(group.kind),
+                    title: group.kind.title,
                     items: group.pictures.map {
                         Self.picture($0, in: sourceLabel(group.kind))
                     },
@@ -199,7 +189,7 @@ extension GalleryContent {
     init(_ gallery: BridgeCoverGallery) {
         self.init(
             groups: gallery.groups.map { group in
-                let title = groupTitle(group.kind)
+                let title = group.kind.title
                 return GallerySection(
                     title: title,
                     items: group.pictures.map { Self.picture($0, in: title) },

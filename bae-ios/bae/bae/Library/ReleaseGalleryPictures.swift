@@ -12,7 +12,7 @@ struct GalleryPicture: Identifiable {
 
     init(_ picture: BridgeReleasePicture, in kind: BridgeGalleryGroupKind) {
         key = picture.key
-        name = picture.name.text(sourceName: kind.sourceName)
+        name = picture.name.text(in: kind)
         content = ImageContent(bridge: picture.image)
     }
 }
@@ -24,26 +24,6 @@ struct IosGalleryGroup: Identifiable {
     let name: String
     let waiting: Bool
     let pictures: [GalleryPicture]
-}
-
-extension BridgeGalleryGroupKind {
-    /// The words for the group's source, which the strip shows above its
-    /// pictures.
-    var title: String {
-        switch self {
-        case .cover: String(localized: "Cover")
-        case .releaseFiles: String(localized: "Release files")
-        case .embedded: String(localized: "Embedded")
-        case .catalog(let sourceName): sourceName
-        }
-    }
-
-    /// The catalog's proper name, which only a catalog's picture is named
-    /// with.
-    fileprivate var sourceName: String {
-        if case .catalog(let sourceName) = self { return sourceName }
-        return ""
-    }
 }
 
 extension BridgeReleaseGallery {
