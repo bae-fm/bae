@@ -13,8 +13,9 @@ enum IosTransferProgress {
     /// Work with no count, such as syncing: a moving bar and no Pause.
     case indeterminate
     /// A batch: its count, a bar filled to the share of its bytes done,
-    /// which follows the stream each display frame, and Pause or Resume.
-    case counted(count: String, bar: LatestSource<Double>, pause: IosTransferPause)
+    /// which follows the stream each display frame, and Pause or Resume when
+    /// the queue can pause.
+    case counted(count: String, bar: LatestSource<Double>, pause: IosTransferPause?)
 }
 
 /// A transfer in the Activity sheet: its `label` over its bar, with the
@@ -60,15 +61,17 @@ struct IosTransferLine: View {
                     Text(verbatim: count)
                         .monospacedDigit()
                         .foregroundStyle(Theme.textSecondary)
-                    Button(action: pause.action) {
-                        Image(systemName: pause.paused ? "play.fill" : "pause.fill")
-                            .themeIcon(.medium)
-                            .foregroundStyle(Theme.accent)
-                            .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.lead)
-                            .contentShape(.rect)
+                    if let pause {
+                        Button(action: pause.action) {
+                            Image(systemName: pause.paused ? "play.fill" : "pause.fill")
+                                .themeIcon(.medium)
+                                .foregroundStyle(Theme.accent)
+                                .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.lead)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(pause.paused ? Text("Resume") : Text("Pause"))
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(pause.paused ? Text("Resume") : Text("Pause"))
                 }
                 if onOpen != nil {
                     IosChevron()
@@ -76,9 +79,8 @@ struct IosTransferLine: View {
             }
             .themeText(.body)
             .frame(minHeight: ThemeSize.lead)
-            IosFollowingBar(source: bar, thickness: Self.thickness) { $0 }
+            IosFollowingBar(source: bar, thickness: Self.thickness, name: label) { $0 }
                 .frame(height: Self.thickness)
-                .accessibilityLabel(Text(verbatim: label))
         }
     }
 

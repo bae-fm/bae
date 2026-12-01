@@ -70,8 +70,6 @@ private struct ActivitySheetContent: View {
     private var launchProblems
     @Environment(SessionMessages.self)
     private var messages
-    @Environment(Sync.self)
-    private var sync
     @Environment(Downloads.self)
     private var downloads
     @Environment(\.openLibraryRoute)
@@ -155,17 +153,12 @@ private struct ActivitySheetContent: View {
             )
         }
         if let uploads = activity.uploads {
-            let paused = uploads.wait == .paused(by: .person)
             IosTransferLine(
                 label: localizedCoreString("core.activity.uploading"),
                 progress: .counted(
                     count: uploads.wait?.text ?? uploads.batch.text,
                     bar: store.bar(.uploads),
-                    pause: IosTransferPause(paused: paused) {
-                        messages.perform("set uploads paused") {
-                            try await sync.setSyncPaused(!paused)
-                        }
-                    }
+                    pause: nil
                 )
             )
         }
