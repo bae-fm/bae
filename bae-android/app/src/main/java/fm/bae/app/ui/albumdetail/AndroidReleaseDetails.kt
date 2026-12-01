@@ -82,7 +82,7 @@ private fun ReleaseSection(
             DetailsSection(stringResource(R.string.release_details_release)) {
                 section.facts.forEach { fact ->
                     val (label, value) = fact.labelAndValue(context, audioChannelsKey)
-                    DetailsFactRow(context.getString(label), value)
+                    DetailsFactRow(stringResource(label), value)
                 }
             }
         }
