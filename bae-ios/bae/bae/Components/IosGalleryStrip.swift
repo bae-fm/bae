@@ -1,14 +1,5 @@
 import BaeKit
 import SwiftUI
-/// One source's pictures in the strip, under its name. A source whose
-/// picture list this device has not stored (`listed` false) shows the
-/// pictures it has, then a spinner in place of the rest.
-struct IosGalleryGroup: Identifiable {
-    let id: String
-    let name: String
-    let listed: Bool
-    let pictures: [GalleryPicture]
-}
 
 /// The thumbnails of every picture of a release under the gallery's
 /// caption: each source's name in secondary text over its thumbnails. A
@@ -19,12 +10,16 @@ struct IosGalleryStrip: View {
     static let height: CGFloat = 44
 
     private let groups: [IosGalleryGroup]
-    private let shown: String
-    private let onSelect: (String) -> Void
+    private let shown: BridgeCoverKey
+    private let onSelect: (BridgeCoverKey) -> Void
     @State
     private var width: CGFloat = 0
 
-    init(groups: [IosGalleryGroup], shown: String, onSelect: @escaping (String) -> Void) {
+    init(
+        groups: [IosGalleryGroup],
+        shown: BridgeCoverKey,
+        onSelect: @escaping (BridgeCoverKey) -> Void
+    ) {
         self.groups = groups
         self.shown = shown
         self.onSelect = onSelect
@@ -45,11 +40,11 @@ struct IosGalleryStrip: View {
                                 ForEach(group.pictures) { picture in
                                     IosGalleryThumbnailButton(
                                         picture: picture,
-                                        isShown: picture.id == shown
-                                    ) { onSelect(picture.id) }
-                                    .id(picture.id)
+                                        isShown: picture.key == shown
+                                    ) { onSelect(picture.key) }
+                                    .id(picture.key)
                                 }
-                                if !group.listed {
+                                if group.waiting {
                                     IosSpinner()
                                         .frame(width: Self.height, height: Self.height)
                                 }

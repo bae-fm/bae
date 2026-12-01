@@ -1,88 +1,65 @@
 import BaeKit
 
-/// One picture of a release's gallery, as the pager and the strip draw it.
+/// One picture of a release's gallery, worded and ready for the pager and
+/// the strip to draw.
 struct GalleryPicture: Identifiable {
-    /// Names the picture among the gallery's: its source and its key.
-    let id: String
+    let key: BridgeCoverKey
     /// The picture's name, as the caption and VoiceOver say it.
     let name: String
     let content: ImageContent
-    let isCover: Bool
+
+    var id: BridgeCoverKey { key }
+
+    init(_ picture: BridgeReleasePicture, in kind: BridgeGalleryGroupKind) {
+        key = picture.key
+        name = picture.name.text(sourceName: kind.sourceName)
+        content = ImageContent(bridge: picture.image)
+    }
 }
 
-/// The pictures core's grouped read of a release gives, in the order it
-/// gives them: the saved cover when no picture is it, the image files, the
-/// embedded pictures, then each catalog. The groups are core's: this words
-/// them and lists their pictures for the pager.
-struct ReleaseGalleryPictures {
-    let groups: [IosGalleryGroup]
+/// One group core gives, worded: the pictures it lists under its name, and
+/// the spinner of a source whose list has not arrived.
+struct IosGalleryGroup: Identifiable {
+    let id: String
+    let name: String
+    let waiting: Bool
     let pictures: [GalleryPicture]
+}
 
-    /// The gallery of `gallery`, or nil when it has no picture.
-    init?(_ gallery: BridgeReleaseGallery) {
-        var groups: [IosGalleryGroup] = []
-        var pictures: [GalleryPicture] = []
-        func add(
-            _ id: String,
-            _ name: String,
-            listed: Bool = true,
-            _ source: [BridgeReleasePicture]
-        ) {
-            guard !source.isEmpty || !listed else { return }
-            let entries = source.map { picture in
-                GalleryPicture(
-                    id: "\(id) \(Self.key(picture.key))",
-                    name: picture.name.text(sourceName: name),
-                    content: ImageContent(bridge: picture.image),
-                    isCover: picture.isCover
-                )
+extension BridgeGalleryGroupKind {
+    /// The words for the group's source, which the strip shows above its
+    /// pictures.
+    var title: String {
+        switch self {
+        case .cover: String(localized: "Cover")
+        case .releaseFiles: String(localized: "Release files")
+        case .embedded: String(localized: "Embedded")
+        case .catalog(let sourceName): sourceName
+        }
+    }
+
+    /// The catalog's proper name, which only a catalog's picture is named
+    /// with.
+    fileprivate var sourceName: String {
+        if case .catalog(let sourceName) = self { return sourceName }
+        return ""
+    }
+}
+
+extension BridgeReleaseGallery {
+    /// The groups the strip draws: core's groups in its order, then each
+    /// catalog still to answer, which shows its name and a spinner.
+    var stripGroups: [IosGalleryGroup] {
+        groups.map { group in
+            IosGalleryGroup(
+                id: group.kind.title,
+                name: group.kind.title,
+                waiting: group.waiting,
+                pictures: group.pictures.map { GalleryPicture($0, in: group.kind) }
+            )
+        }
+            + pending.map {
+                IosGalleryGroup(id: $0, name: $0, waiting: true, pictures: [])
             }
-            pictures += entries
-            groups.append(
-                IosGalleryGroup(
-                    id: id,
-                    name: name,
-                    listed: listed,
-                    pictures: entries
-                )
-            )
-        }
-        add("cover", localizedCoreString("core.gallery.cover"), gallery.cover.map { [$0] } ?? [])
-        add("files", String(localized: "Release files"), gallery.files)
-        add("embedded", String(localized: "Embedded"), gallery.embedded)
-        for catalog in gallery.catalogs {
-            add(
-                "catalog \(catalog.sourceName)",
-                catalog.sourceName,
-                listed: catalog.listed,
-                catalog.pictures
-            )
-        }
-        guard !pictures.isEmpty else { return nil }
-        self.groups = groups
-        self.pictures = pictures
-    }
-
-    /// The release's cover among the pictures, if one is.
-    var cover: GalleryPicture? { pictures.first(where: \.isCover) }
-
-    func picture(_ id: String) -> GalleryPicture? {
-        pictures.first { $0.id == id }
-    }
-
-    /// Whether there is more than one thing to choose from: a lone picture
-    /// has no strip, and a source with no stored list counts for the spinner
-    /// it shows.
-    var showsStrip: Bool {
-        pictures.count + groups.filter { !$0.listed }.count > 1
-    }
-
-    private static func key(_ key: BridgeCoverKey) -> String {
-        switch key {
-        case .saved: "saved"
-        case .remote(let url): url
-        case .file(let fileId): fileId
-        case .embedded(let hash): hash
-        }
     }
 }

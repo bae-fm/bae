@@ -35,9 +35,8 @@ extension ShotScene {
         stalling: Set<String> = []
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
-            let pictures = ReleaseGalleryPictures(
-                BoardGallery.gallery(cover: shown, unlisted: unlisted)
-            )
+            let gallery = BoardGallery.gallery(cover: shown, unlisted: unlisted)
+                .shown(focus: nil)
             let stalled = BoardGallery.stalled(
                 BoardGallery.sample,
                 sources: stalling,
@@ -46,8 +45,8 @@ extension ShotScene {
             let images = BoardGallery.store(stalling: Set(stalled))
             return ShotStage(
                 IosGalleryStrip(
-                    groups: pictures?.groups ?? [],
-                    shown: pictures?.cover?.id ?? ""
+                    groups: gallery.stripGroups,
+                    shown: gallery.shown?.picture.key ?? .saved
                 ) { _ in }
                 .background(Theme.imageViewer)
                 .environment(images),

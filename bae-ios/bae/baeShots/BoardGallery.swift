@@ -43,9 +43,11 @@ enum BoardGallery {
         "\(source)/\(name)"
     }
 
-    /// The gallery of `groups`. `cover` names the picture that is the
-    /// release's cover as `Source:name`, the first by default, and a source in
-    /// `unlisted` is one whose picture list this device has not stored.
+    /// The gallery of `groups` as core hands it over: a source with pictures
+    /// is a group, a source in `unlisted` that has none is `pending`, and a
+    /// source in `unlisted` that has some, the cover among them, is a group
+    /// that waits. `cover` names the picture that is the release's cover as
+    /// `Source:name`, the first by default.
     static func gallery(
         _ groups: String = sample,
         cover: String? = nil,
@@ -66,19 +68,33 @@ enum BoardGallery {
                     )
                 }
         }
+        func kind(_ source: String) -> BridgeGalleryGroupKind {
+            switch source {
+            case files: .releaseFiles
+            case embedded: .embedded
+            default: .catalog(sourceName: source)
+            }
+        }
+        let drawn = sources.filter { !$0.pictures.isEmpty }
+            .map { source in
+                BridgeReleasePictureGroup(
+                    kind: kind(source.name),
+                    count: UInt32(source.pictures.count),
+                    waiting: unlisted.contains(source.name),
+                    pictures: pictures(source)
+                )
+            }
+        let waiting = !unlisted.isDisjoint(with: sources.map(\.name))
+        let total = drawn.reduce(0) { $0 + $1.pictures.count }
         return BridgeReleaseGallery(
-            cover: nil,
-            files: sources.first { $0.name == files }.map(pictures) ?? [],
-            embedded: sources.first { $0.name == embedded }.map(pictures) ?? [],
-            catalogs: sources.filter { $0.name != files && $0.name != embedded }
-                .map { source in
-                    BridgeCatalogPictures(
-                        catalog: source.name == "Discogs" ? .discogs : .musicBrainz,
-                        sourceName: source.name,
-                        listed: !unlisted.contains(source.name),
-                        pictures: pictures(source)
-                    )
-                }
+            groups: drawn,
+            pending: sources.filter { $0.pictures.isEmpty && unlisted.contains($0.name) }
+                .map(\.name),
+            catalogLinked: true,
+            waiting: waiting,
+            cover: drawn.flatMap(\.pictures).first(where: \.isCover)?.key,
+            showsStrip: total > 1 || waiting,
+            shown: nil
         )
     }
 
@@ -217,5 +233,35 @@ enum BoardGallery {
                 }
             }
         )
+    }
+}
+
+extension BridgeReleaseGallery {
+    /// The gallery as core answers a request that focuses `focus`: the shown
+    /// picture is the focused one while the gallery has it, otherwise the
+    /// release's cover, otherwise the first.
+    func shown(focus: BridgeCoverKey?) -> BridgeReleaseGallery {
+        let pictures = groups.flatMap { group in group.pictures.map { (group.kind, $0) } }
+        let keys = pictures.map(\.1.key)
+        func place(_ wanted: BridgeCoverKey?) -> Int? {
+            wanted.flatMap { keys.firstIndex(of: $0) }
+        }
+        var gallery = self
+        guard let index = place(focus) ?? place(cover) ?? (keys.isEmpty ? nil : 0) else {
+            return gallery
+        }
+        gallery.shown = BridgeReleaseShown(
+            picture: pictures[index].1,
+            group: pictures[index].0,
+            position: UInt32(index),
+            total: UInt32(keys.count),
+            neighbours: keys.count < 2
+                ? nil
+                : BridgeGalleryNeighbours(
+                    previous: keys[(index + keys.count - 1) % keys.count],
+                    next: keys[(index + 1) % keys.count]
+                )
+        )
+        return gallery
     }
 }

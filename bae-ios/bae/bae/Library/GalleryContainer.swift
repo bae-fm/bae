@@ -22,20 +22,28 @@ struct GalleryContainer: View {
     /// The error behind a failed picture or read, while its Details show.
     @State
     private var details: DisplayError?
+    /// The picture the person moved to, which the read focuses; nil until
+    /// they move, which shows the release's cover.
+    @State
+    private var chosen: BridgeCoverKey?
 
     var body: some View {
-        DetailReadContainer(id: releaseId, open: library.releaseGallery) { state, retry in
+        DetailReadContainer(
+            id: GalleryRequest(releaseId, focus: chosen),
+            open: library.releaseGallery
+        ) { state, retry in
             switch state {
             case .reading:
                 IosLightbox(label: title, onClose: { dismiss() }) {
                     IosLightboxWait()
                 }
             case .read(let gallery):
-                // A release with no picture has no gallery to open.
-                if let pictures = ReleaseGalleryPictures(gallery) {
+                if let shown = gallery.shown {
                     GalleryPager(
                         title: title,
-                        gallery: pictures,
+                        gallery: gallery,
+                        shown: shown,
+                        chosen: $chosen,
                         onDetails: { details = $0 },
                         onClose: { dismiss() }
                     )
@@ -66,35 +74,37 @@ struct GalleryContainer: View {
 }
 
 /// A gallery that has read its pictures: the pager over them and the strip
-/// under it. The shown picture is named by its id, so a read that changes
-/// the pictures keeps the person on the one they look at.
+/// under it, as core hands them over. The pager shows the page the person
+/// moved to at once, while the read that follows it catches up.
 private struct GalleryPager: View {
     let title: String
-    let gallery: ReleaseGalleryPictures
+    let gallery: BridgeReleaseGallery
+    let shown: BridgeReleaseShown
+    @Binding
+    var chosen: BridgeCoverKey?
     let onDetails: (DisplayError) -> Void
     let onClose: () -> Void
 
-    /// The picture the person moved to; nil until they move, which shows
-    /// the cover.
-    @State
-    private var chosen: String?
-
     var body: some View {
-        let shown = shownPicture.id
+        let page = chosen ?? shown.picture.key
+        let name = GalleryPicture(shown.picture, in: shown.group).name
         IosLightbox(
-            label: shownPicture.name,
+            label: name,
             onClose: onClose,
             content: {
-                TabView(selection: Binding(get: { shown }, set: { chosen = $0 })) {
-                    ForEach(gallery.pictures) { picture in
-                        GalleryPage(
-                            content: picture.content,
-                            title: title,
-                            shown: picture.id == shown,
-                            onDetails: onDetails,
-                            onDismiss: onClose
-                        )
-                        .tag(picture.id)
+                TabView(selection: Binding(get: { page }, set: { chosen = $0 })) {
+                    ForEach(gallery.groups, id: \.kind.title) { group in
+                        ForEach(group.pictures, id: \.key) { picture in
+                            let entry = GalleryPicture(picture, in: group.kind)
+                            GalleryPage(
+                                content: entry.content,
+                                title: title,
+                                shown: entry.key == page,
+                                onDetails: onDetails,
+                                onDismiss: onClose
+                            )
+                            .tag(entry.key)
+                        }
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
@@ -102,17 +112,10 @@ private struct GalleryPager: View {
             },
             strip: {
                 gallery.showsStrip
-                    ? IosGalleryStrip(groups: gallery.groups, shown: shown) { chosen = $0 }
+                    ? IosGalleryStrip(groups: gallery.stripGroups, shown: page) { chosen = $0 }
                     : nil
             }
         )
-    }
-
-    /// The picture shown: the one the person moved to while the read still
-    /// has it, else the cover, else the first.
-    private var shownPicture: GalleryPicture {
-        if let chosen, let picture = gallery.picture(chosen) { return picture }
-        return gallery.cover ?? gallery.pictures[0]
     }
 }
 

@@ -35,9 +35,9 @@ extension ShotScene {
         let release = BoardAlbum.lowTideHours.shownRelease
         let gallery = BoardGallery.gallery(groups, cover: cover, unlisted: unlisted)
         let read = shot.awaited(
-            KeyedDetailQuery<BridgeReleaseGallery, String>
-                .fixed(answers: shot.answers) { id in
-                    id == release.id ? gallery : nil
+            KeyedDetailQuery<BridgeReleaseGallery, GalleryRequest<String>>
+                .fixed(answers: shot.answers) { request in
+                    request.subject == release.id ? gallery.shown(focus: request.focus) : nil
                 }
         )
         shot.library = Library(releaseGallery: { read })
