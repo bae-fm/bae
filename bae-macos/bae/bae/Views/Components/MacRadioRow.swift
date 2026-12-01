@@ -7,7 +7,7 @@ import SwiftUI
 /// choice when pressed.
 struct MacRadioRow: View {
     let title: Text
-    var note: Text?
+    let note: Text
     let accessibilityLabel: String
     let checked: Bool
     let choose: () -> Void
