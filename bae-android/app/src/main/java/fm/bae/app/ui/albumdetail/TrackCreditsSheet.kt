@@ -1,9 +1,8 @@
 package fm.bae.app.ui.albumdetail
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,7 +13,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
@@ -79,10 +77,7 @@ internal fun TrackCreditsSheet(
     }
 }
 
-/**
- * A track's [credits] as the sheet lists them, which core grouped: the works the track performs, each with its
- * composers, then the Musicians and Production credits that cover it. No row names tracks.
- */
+/** A track's [credits] as the sheet lists them: each section core gives, in core's order. No row names tracks. */
 @Composable
 internal fun AndroidTrackCredits(
     credits: BridgeTrackCredits,
@@ -94,30 +89,8 @@ internal fun AndroidTrackCredits(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = ThemeSpace.edge),
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
-        if (credits.works.isNotEmpty()) {
-            val heading = if (credits.works.size == 1) R.string.release_details_work else R.string.search_section_works
-            DetailsSection(stringResource(heading)) {
-                credits.works.forEach { work ->
-                    DetailsRow(
-                        name = workTitle(work.title, work.workId, opens.work),
-                        role = linkedNames(work.composers, opens.person).takeIf { work.composers.isNotEmpty() },
-                        tracks = null,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(ThemeSpace.section))
-        }
-        if (credits.musicians.isNotEmpty()) {
-            DetailsSection(stringResource(R.string.release_details_musicians)) {
-                DetailsCredits(credits.musicians, opens, showsTracks = false)
-            }
-            Spacer(modifier = Modifier.height(ThemeSpace.section))
-        }
-        if (credits.production.isNotEmpty()) {
-            DetailsSection(stringResource(R.string.release_details_production)) {
-                DetailsCredits(credits.production, opens, showsTracks = false)
-            }
-        }
+        credits.sections.forEach { DetailsCreditsSection(it, opens) }
     }
 }

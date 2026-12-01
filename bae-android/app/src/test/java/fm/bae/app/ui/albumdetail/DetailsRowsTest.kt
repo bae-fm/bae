@@ -11,11 +11,11 @@ import fm.bae.app.shots.Covers
 import fm.bae.app.shots.noAlbumCallbacks
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge.BridgeCoveredTracks
 import uniffi.bae_bridge.BridgeTrackRun
 
 /** The words for the tracks a Details row covers, and the album page's Details button. */
@@ -32,24 +32,21 @@ class DetailsRowsTest {
         last: Int = first,
     ) = BridgeTrackRun(first.toString(), last.toString(), (last - first + 1).toUInt())
 
-    @Test
-    fun noRunsWordNothing() {
-        assertNull(context.trackRunsText(emptyList()))
-    }
+    private fun covered(vararg runs: BridgeTrackRun) = BridgeCoveredTracks(runs.toList())
 
     @Test
     fun oneTrackIsNamedByItsNumber() {
-        assertEquals("Track 10", context.trackRunsText(listOf(run(10))))
+        assertEquals("Track 10", context.trackRunsText(covered(run(10))))
     }
 
     @Test
     fun aLongerRunNamesItsFirstAndLast() {
-        assertEquals("Tracks 1 to 6", context.trackRunsText(listOf(run(1, 6))))
+        assertEquals("Tracks 1 to 6", context.trackRunsText(covered(run(1, 6))))
     }
 
     @Test
     fun severalRunsAreListed() {
-        assertEquals("Tracks 1, 3, and 7", context.trackRunsText(listOf(run(1), run(3), run(7))))
+        assertEquals("Tracks 1, 3, and 7", context.trackRunsText(covered(run(1), run(3), run(7))))
     }
 
     @Test

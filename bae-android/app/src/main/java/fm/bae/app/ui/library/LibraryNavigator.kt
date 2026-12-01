@@ -17,7 +17,6 @@ import fm.bae.app.ui.settings.StorageScreen
 import fm.bae.app.ui.settings.SyncScreen
 import fm.bae.app.ui.settings.TransfersScreen
 import kotlinx.coroutines.flow.StateFlow
-import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgePersonLink
 
 internal data class AlbumTarget(
@@ -33,9 +32,9 @@ internal sealed interface LibraryDestination {
         val target: AlbumTarget,
     ) : Catalog
 
-    /** An album's Details for one of its releases, titled with the [album] the page below shows. */
+    /** An album's Details for one of its releases; [albumTitle] words the back button's label. */
     data class ReleaseDetails(
-        val album: BridgeAlbum,
+        val albumTitle: String,
         val releaseId: String,
     ) : Catalog
 
@@ -182,7 +181,7 @@ private fun CatalogDestinationScreen(
                 backLabel = backLabel,
                 onOpenWork = pushWork,
                 onOpenPerson = pushPerson,
-                onShowDetails = { album, releaseId -> onPush(LibraryDestination.ReleaseDetails(album, releaseId)) },
+                onShowDetails = { title, releaseId -> onPush(LibraryDestination.ReleaseDetails(title, releaseId)) },
             )
         }
 
@@ -242,7 +241,6 @@ private fun ReleaseDetailsDestination(
 ) {
     ReleaseDetailsScreen(
         session = session,
-        album = destination.album,
         releaseId = destination.releaseId,
         onBack = onBack,
         backLabel = backLabel,

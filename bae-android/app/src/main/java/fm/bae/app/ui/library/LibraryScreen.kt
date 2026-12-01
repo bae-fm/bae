@@ -108,7 +108,7 @@ private fun backLabel(
 ): String =
     when {
         destination is LibraryDestination.ReleaseDetails -> {
-            stringResource(R.string.back_to_album, destination.album.title)
+            stringResource(R.string.back_to_album, destination.albumTitle)
         }
 
         isFirst -> {

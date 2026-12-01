@@ -1,6 +1,7 @@
 package fm.bae.app
 
 import android.content.Context
+import uniffi.bae_bridge.BridgeFactLine
 import uniffi.bae_bridge.BridgeFactTerm
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeTermLabel
@@ -18,6 +19,9 @@ fun factLine(
     context: Context,
     terms: List<BridgeFactTerm>,
 ): String = terms.joinToString(context.coreString("core.audio.list_separator")) { it.text(context) }
+
+/** A line's terms, worded and joined with the separator core gives the line. */
+fun BridgeFactLine.text(context: Context): String = terms.joinToString(separator.text(context)) { it.text(context) }
 
 /** A country's name in the current locale, from its ISO 3166-1 code. */
 fun countryName(

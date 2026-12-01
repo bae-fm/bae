@@ -25,17 +25,15 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.library.AndroidDetailScreen
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
-import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgePersonLink
 
 /**
  * An album's Details page for the release [releaseId]: the release's facts, catalogs and files, then its credits. It
- * reads them live while it is open, and titles itself with [album], the album the page below it shows.
+ * reads them live while it is open.
  */
 @Composable
 internal fun ReleaseDetailsScreen(
     session: OpenLibrary,
-    album: BridgeAlbum,
     releaseId: String,
     onBack: () -> Unit,
     backLabel: String,
@@ -57,7 +55,7 @@ internal fun ReleaseDetailsScreen(
             val details = answered?.value
             when {
                 details != null -> {
-                    AndroidReleaseDetails(album = album, details = details, opens = opens)
+                    AndroidReleaseDetails(details = details, opens = opens)
                 }
 
                 failure != null -> {

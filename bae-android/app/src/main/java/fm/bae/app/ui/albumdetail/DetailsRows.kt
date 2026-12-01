@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -29,12 +30,14 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDivider
+import uniffi.bae_bridge.BridgeCoveredTracks
+import uniffi.bae_bridge.BridgeCreditsSection
 import uniffi.bae_bridge.BridgeDetailsCredit
 import uniffi.bae_bridge.BridgeDetailsWork
 import uniffi.bae_bridge.BridgeNameLink
 import uniffi.bae_bridge.BridgePersonLink
 import uniffi.bae_bridge.BridgeReleaseRecord
-import uniffi.bae_bridge.BridgeTrackRun
+import uniffi.bae_bridge.BridgeWorksHeading
 
 // The rows of Details and of a track's Credits, which core grouped and ordered: these draw them, a row for each of
 // core's, and add no grouping or filtering.
@@ -47,18 +50,19 @@ internal class DetailsOpens(
 )
 
 /**
- * The tracks a row covers as the person reads them: `Track 10`, `Tracks 1 to 6`, `Tracks 1, 3 and 7`. Null for a
- * row that covers every track, which core gives with no runs.
+ * The tracks a row covers as the person reads them: `Track 10`, `Tracks 1 to 6`, `Tracks 1, 3 and 7`. Core gives a
+ * row that covers every track no tracks at all, so a row that has them says them.
  */
-internal fun Context.trackRunsText(runs: List<BridgeTrackRun>): String? {
+internal fun Context.trackRunsText(tracks: BridgeCoveredTracks): String {
+    val runs = tracks.runs
     val parts =
         runs.map { run ->
             if (run.count == 1u) run.first else getString(R.string.track_run_span, run.first, run.last)
         }
-    return when {
-        runs.isEmpty() -> null
-        runs.size == 1 && runs[0].count == 1u -> getString(R.string.track_one, runs[0].first)
-        else -> getString(R.string.track_many, ListFormatter.getInstance(currentLocale()).format(parts))
+    return if (runs.size == 1 && runs[0].count == 1u) {
+        getString(R.string.track_one, runs[0].first)
+    } else {
+        getString(R.string.track_many, ListFormatter.getInstance(currentLocale()).format(parts))
     }
 }
 
@@ -141,9 +145,45 @@ internal fun workTitle(
         addLink(LinkAnnotation.Clickable(tag = workId, linkInteractionListener = { open(workId) }), 0, title.length)
     }
 
-/** The works of Details or of a track's Credits: each title over its composers, a part set in by its depth. */
+/** One section of credits or works, headed as core heads it, its rows as core gives them. */
 @Composable
-internal fun DetailsWorks(
+internal fun DetailsCreditsSection(
+    section: BridgeCreditsSection,
+    opens: DetailsOpens,
+) {
+    when (section) {
+        is BridgeCreditsSection.Musicians -> {
+            DetailsSection(stringResource(R.string.release_details_musicians)) {
+                DetailsCredits(section.credits, opens)
+            }
+        }
+
+        is BridgeCreditsSection.Works -> {
+            val heading =
+                when (section.heading) {
+                    BridgeWorksHeading.WORK -> R.string.release_details_work
+                    BridgeWorksHeading.WORKS -> R.string.search_section_works
+                }
+            DetailsSection(stringResource(heading)) { DetailsWorks(section.works, opens) }
+        }
+
+        is BridgeCreditsSection.Production -> {
+            DetailsSection(stringResource(R.string.release_details_production)) {
+                DetailsCredits(section.credits, opens)
+            }
+        }
+
+        is BridgeCreditsSection.Other -> {
+            DetailsSection(stringResource(R.string.release_details_other)) {
+                DetailsCredits(section.credits, opens)
+            }
+        }
+    }
+}
+
+/** The works of a section: each title over its composers, a part set in by its depth. */
+@Composable
+private fun DetailsWorks(
     works: List<BridgeDetailsWork>,
     opens: DetailsOpens,
 ) {
@@ -151,8 +191,8 @@ internal fun DetailsWorks(
     works.forEach { work ->
         DetailsRow(
             name = workTitle(work.title, work.workId, opens.work),
-            role = linkedNames(work.composers, opens.person).takeIf { work.composers.isNotEmpty() },
-            tracks = context.trackRunsText(work.tracks),
+            role = work.composers?.let { linkedNames(it.people, opens.person) },
+            tracks = work.tracks?.let(context::trackRunsText),
             indent = work.depth.toInt(),
         )
     }
@@ -160,17 +200,16 @@ internal fun DetailsWorks(
 
 /** The credit rows of one section, each its people's names over its role, with the tracks it covers at the end. */
 @Composable
-internal fun DetailsCredits(
+private fun DetailsCredits(
     credits: List<BridgeDetailsCredit>,
     opens: DetailsOpens,
-    showsTracks: Boolean,
 ) {
     val context = LocalContext.current
     credits.forEach { credit ->
         DetailsRow(
             name = linkedNames(credit.people, opens.person),
             role = AnnotatedString(context.creditRoleText(credit.role)),
-            tracks = if (showsTracks) context.trackRunsText(credit.tracks) else null,
+            tracks = credit.tracks?.let(context::trackRunsText),
         )
     }
 }
