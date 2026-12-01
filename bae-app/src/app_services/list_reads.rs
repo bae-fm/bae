@@ -249,16 +249,19 @@ impl AppServices {
     }
 
     /// The bio and links the page of `artist_id` shows for a device set to
-    /// the language `device_language`, a canonical tag.
+    /// the language `device_language`, a language tag.
     pub fn subscribe_person_shown_text(
         &self,
         artist_id: &str,
         device_language: &str,
-    ) -> bae_store::live_query::LiveValues<bae_views::person_page::PersonShownText> {
+    ) -> Result<
+        bae_store::live_query::LiveValues<bae_views::person_page::PersonShownText>,
+        bae_util::name_key::InvalidLanguage,
+    > {
         let manager = &self.inner.manager;
-        manager.values_until_closed(
-            self.inner.views.subscribe_person_shown_text(artist_id, device_language),
-        )
+        Ok(manager.values_until_closed(
+            self.inner.views.subscribe_person_shown_text(artist_id, device_language)?,
+        ))
     }
 
     /// One page of the album `album_id`'s tracks.

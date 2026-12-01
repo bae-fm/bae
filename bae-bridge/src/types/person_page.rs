@@ -11,8 +11,6 @@ pub struct BridgePersonHead {
     pub name: String,
     /// The main picture; none when the person has none.
     pub picture: Option<crate::types::BridgeImageRef>,
-    /// The other names the person's credits print, in name order.
-    pub other_names: Vec<crate::types::BridgeArtistCreditName>,
     /// The names under the person's name ("Also credited as"), none when
     /// their credits print no other name.
     pub also_credited_as: Option<Vec<String>>,
@@ -32,21 +30,11 @@ pub struct BridgeLinkedRecord {
 
 impl BridgePersonHead {
     pub(crate) fn from_core(head: bae_views::person_page::PersonHead) -> Self {
-        let bae_views::person_page::PersonHead {
-            artist,
-            picture,
-            other_names,
-            also_credited_as,
-            linked,
-        } = head;
+        let bae_views::person_page::PersonHead { artist, picture, also_credited_as, linked } = head;
         Self {
             artist_id: artist.id,
             name: artist.name,
             picture: picture.map(crate::types::BridgeImageRef::from_core),
-            other_names: other_names
-                .into_iter()
-                .map(crate::types::BridgeArtistCreditName::from_core)
-                .collect(),
             also_credited_as,
             linked: linked
                 .into_iter()

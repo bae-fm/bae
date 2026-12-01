@@ -108,7 +108,6 @@ async fn the_head_names_the_person_even_when_no_album_lists_them() {
     let mut live = views.subscribe_person_head(Some(PERSON.into()));
     let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");
     assert_eq!(head.artist.name, "Person Name");
-    assert!(head.other_names.is_empty());
     assert!(head.also_credited_as.is_none());
     assert!(head.linked.is_empty());
     test_records(&db)
@@ -328,7 +327,7 @@ fn british_bio() -> bae_records::LanguageTextEdit {
 }
 
 async fn shown_text(views: &LibraryViews, device: &str) -> crate::person_page::PersonShownText {
-    views.subscribe_person_shown_text(PERSON, device).next_inline().await.unwrap().unwrap()
+    views.subscribe_person_shown_text(PERSON, device).unwrap().next_inline().await.unwrap().unwrap()
 }
 
 async fn set_languages(db: &Store, tags: &[&str]) {

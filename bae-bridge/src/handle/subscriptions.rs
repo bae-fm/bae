@@ -143,14 +143,10 @@ impl AppHandle {
         artist_id: String,
         device_language: String,
     ) -> Result<Arc<crate::PersonShownTextSubscription>, BridgeError> {
-        let [device_language] = bae_util::name_key::canonical_tags([device_language.as_str()])
-            .map_err(|error| {
-                BridgeError::diagnostic(crate::types::BridgeErrorCategory::Config, error)
-            })?
-            .try_into()
-            .expect("one tag canonicalizes to one tag");
         Ok(crate::screens::person_shown_text(
-            self.services.subscribe_person_shown_text(&artist_id, &device_language),
+            self.services.subscribe_person_shown_text(&artist_id, &device_language).map_err(
+                |error| BridgeError::diagnostic(crate::types::BridgeErrorCategory::Config, error),
+            )?,
             self.runtime.clone(),
         ))
     }

@@ -33,7 +33,7 @@ fn edit(texts: Vec<LanguageTextEdit>) -> PersonEdit {
 async fn stored(records: &Records, artist: &str) -> Vec<LanguageText> {
     let rows =
         records.store.read_rows(TextsOfArtistParams { artist: artist.to_string() }).await.unwrap();
-    rows.into_iter().flat_map(|row| row.texts.texts).collect()
+    rows.into_iter().map(|row| row.text.into_language()).collect()
 }
 
 fn english(links: &[&str]) -> LanguageText {

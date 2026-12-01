@@ -11,7 +11,6 @@ use crate::album::{
     PersonAlbumTopParams, PersonAlbumWindowParams, PersonAlbumsBeforeParams,
 };
 use crate::album_detail::AlbumAppearance;
-use bae_records::credits::ArtistCreditName;
 use bae_store::list_windows::SortValue;
 use bae_store::statement_optional;
 use bae_types::credit_role::{CreditRole, CreditedAs};
@@ -25,7 +24,6 @@ pub struct PersonHead {
     /// no version yet.
     pub picture: Option<bae_records::ImageRef>,
     /// The other names the person's credits print.
-    pub other_names: Vec<ArtistCreditName>,
     /// The printed names under the person's name ("Also credited as"); `None`
     /// when their credits print no other name.
     pub also_credited_as: Option<Vec<String>>,
@@ -84,8 +82,9 @@ coven::read!(
     writer PersonTexts(artist: String),
     r#"
     SELECT shown.*
-    FROM @bae_records::records::person_edit::ShownArtistTexts AS shown
-    WHERE shown.texts_asked_artist = :artist
+    FROM @bae_records::records::person_edit::ShownArtistText AS shown
+    WHERE shown.text_asked_artist = :artist
+    ORDER BY shown.text_language
 "#
 );
 
@@ -254,27 +253,26 @@ impl LibraryViews {
         &self,
         artist: &str,
     ) -> coven::LiveQuery<Vec<bae_records::PersonText>, bae_store::DbError> {
-        self.store.subscribe(PersonTextsParams { artist: artist.to_string() }).process(|rows| {
-            rows.into_iter()
-                .flat_map(|row| row.shown.into_languages())
-                .map(bae_records::LanguageText::into_text)
-                .collect()
-        })
+        self.store
+            .subscribe(PersonTextsParams { artist: artist.to_string() })
+            .process(|rows| rows.into_iter().map(|row| row.shown.into_text()).collect())
     }
 
     /// Follow the bio and links `artist`'s page shows for a device set to
     /// `device_language`, a language tag: nothing when the person keeps no text
-    /// in the language the page shows.
+    /// in the language the page shows. A tag that is no language is refused.
     pub fn subscribe_person_shown_text(
         &self,
         artist: &str,
         device_language: &str,
-    ) -> coven::LiveQuery<PersonShownText, bae_store::DbError> {
-        self.store
-            .subscribe(PersonShownTextRowParams {
-                artist: artist.to_string(),
-                device: device_language.to_string(),
-            })
+    ) -> Result<
+        coven::LiveQuery<PersonShownText, bae_store::DbError>,
+        bae_util::name_key::InvalidLanguage,
+    > {
+        let device = bae_util::name_key::NameKeys::for_language(device_language)?.tag().to_string();
+        Ok(self
+            .store
+            .subscribe(PersonShownTextRowParams { artist: artist.to_string(), device })
             .process(|rows| {
                 let Some(row) = at_most_one::<PersonShownTextRowParams, _>(rows)? else {
                     return Ok(PersonShownText { bio: None, links: None });
@@ -284,7 +282,7 @@ impl LibraryViews {
                     bio: text.bio,
                     links: (!text.links.is_empty()).then_some(text.links),
                 })
-            })
+            }))
     }
 
     /// Follow one window of the albums of the section of `artist`'s page that
@@ -439,12 +437,11 @@ pub(crate) fn person_head_of(
     let artist = artist.into_artist()?;
     let version = image.and_then(bae_records::records::files::ArtistImageVersion::into_version);
     let also_credited_as = (!other_names.is_empty())
-        .then(|| other_names.iter().map(|name| name.credit.name.clone()).collect());
+        .then(|| other_names.into_iter().map(|name| name.credit.name).collect());
     Ok(PersonHead {
         picture: bae_records::artist_image_ref(&artist.id, version),
         linked: bae_records::linked_records(&artist),
         artist,
-        other_names,
         also_credited_as,
     })
 }

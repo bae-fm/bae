@@ -73,44 +73,14 @@ pub struct PersonEdit {
     pub texts: Vec<LanguageTextEdit>,
 }
 
-// The bios and links the artist the parent row is keeps, one entry for each
-// language, in tag order.
-coven::fragment!(
-    ArtistTexts on artists {
-        struct LanguageText {
-            language: String,
-            bio: Option<String>,
-            bio_source: Option<String>,
-            links: Vec<String>,
-        }
-        texts: json<Vec<LanguageText>>,
-    },
-    r#"
-    SELECT json_group_array(json_object(
-               'language', text.language,
-               'bio', text.bio,
-               'bio_source', text.bio_source,
-               'links', json((SELECT json_group_array(link.url ORDER BY link.position, link.id)
-                              FROM artist_links AS link
-                              WHERE link.artist_id = text.artist_id
-                                AND link.language = text.language)))
-               ORDER BY text.language) AS texts
-    FROM artist_texts AS text
-    WHERE text.artist_id = @parent.id
-"#
-);
-
-// The texts ([`ArtistTexts`]) of the artist each artist shows as, which is
-// the artist whose page shows them.
-coven::fragment!(
-    ShownArtistTexts,
-    r#"
-    SELECT asked.artist_id AS texts_asked_artist,
-           @crate::records::person_edit::ArtistTexts(parent: shown) AS texts
-    FROM @crate::records::browse_fragments::ShownArtist AS asked
-    JOIN artists AS shown ON shown.id = asked.shown_artist_id
-"#
-);
+/// What a person keeps in one language, as stored.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LanguageText {
+    pub language: String,
+    pub bio: Option<String>,
+    pub bio_source: Option<String>,
+    pub links: Vec<String>,
+}
 
 // What the artist each artist shows as keeps in each language: the bio with
 // its source, and the links in the order given.
@@ -135,22 +105,19 @@ coven::fragment!(
 );
 
 impl ShownArtistText {
-    /// The text as a page shows it.
-    pub fn into_text(self) -> Result<PersonText, DbError> {
+    /// The text as stored.
+    pub fn into_language(self) -> LanguageText {
         LanguageText {
             language: self.text_language,
             bio: self.text_bio,
             bio_source: self.text_bio_source,
             links: self.text_links,
         }
-        .into_text()
     }
-}
 
-impl ShownArtistTexts {
-    /// The texts, one for each language.
-    pub fn into_languages(self) -> Vec<LanguageText> {
-        self.texts.texts
+    /// The text as a page shows it.
+    pub fn into_text(self) -> Result<PersonText, DbError> {
+        self.into_language().into_text()
     }
 }
 
@@ -191,14 +158,16 @@ impl LanguageText {
     }
 }
 
-// [`ArtistTexts`] of the artist `artist`, which a test reads.
+// What the artist `artist` shows as keeps in each language, in tag order,
+// which a test reads.
 #[cfg(test)]
 coven::read!(
     writer TextsOfArtist(artist: String),
     r#"
-    SELECT @crate::records::person_edit::ArtistTexts(parent: artist) AS texts
-    FROM artists AS artist
-    WHERE artist.id = :artist
+    SELECT text.*
+    FROM @crate::records::person_edit::ShownArtistText AS text
+    WHERE text.text_asked_artist = :artist
+    ORDER BY text.text_language
 "#
 );
 
