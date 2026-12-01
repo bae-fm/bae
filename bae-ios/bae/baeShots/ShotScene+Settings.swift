@@ -52,8 +52,9 @@ extension ShotScene {
         ShotScene(id: "ios.settings.playback") {
             playbackPage(castEnabled: false)
         },
+        // The page scrolled to its foot, where Loudness is the last section.
         ShotScene(id: "ios.settings.playback.loudness") {
-            playbackPage(castEnabled: false)
+            playbackPage(castEnabled: true, receivers: BoardSettings.receivers, scrolled: true)
         },
         ShotScene(id: "ios.settings.playback.receivers-looking") {
             playbackPage(castEnabled: true)
@@ -143,11 +144,13 @@ extension ShotScene {
     }
 
     /// The Playback page, with Play on other devices on when `castEnabled`,
-    /// listing `receivers`, and `connecting` to one.
+    /// listing `receivers`, and `connecting` to one, scrolled to its foot when
+    /// `scrolled`.
     private static func playbackPage(
         castEnabled: Bool,
         receivers: BridgeCastReceiverList? = nil,
-        connecting: CastStart.Connecting? = nil
+        connecting: CastStart.Connecting? = nil,
+        scrolled: Bool = false
     ) -> ShotStage {
         let shot = ShotLibrary()
         shot.configStore.config = BoardSettings.config(castEnabled: castEnabled)
@@ -157,7 +160,10 @@ extension ShotScene {
         if let connecting {
             shot.castStart = CastStart.drawn(connecting: connecting)
         }
-        return shot.stage(PlaybackSettingsScreen(back: Text("Settings")))
+        return shot.stage(
+            PlaybackSettingsScreen(back: Text("Settings"))
+                .defaultScrollAnchor(scrolled ? .bottom : nil)
+        )
     }
 
     /// The Storage page, measuring `storage`.

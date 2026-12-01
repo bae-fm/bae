@@ -5715,8 +5715,8 @@ A Cast or UPnP receiver is sent each track as stored or converted (§7.6), so
 the setting doesn't change what it plays.
 
 **Loudness in the Playback settings.** Every app's Playback settings have a
-Loudness section. On the Mac and the iPhone it sits below the pause and restore
-settings and above Play on other devices. It offers Off, Per track and Per album, with Per album chosen by
+Loudness section. On the Mac it sits below the pause and restore settings and
+above Play on other devices; on the iPhone it is the last section of the page. It offers Off, Per track and Per album, with Per album chosen by
 default. Per album keeps an album's quiet and loud songs as the artist set them
 and evens out one album against another; Per track evens out every track, for
 shuffle and playlists; Off plays every file as it is. The Mac draws the choices

@@ -2,10 +2,9 @@ import BaeKit
 import SwiftUI
 
 /// Playback: pausing between sides and discs, how a pause ends, whether the
-/// app restores the last session on launch, how playback evens out loudness,
-/// and Play on other devices with,
+/// app restores the last session on launch, and Play on other devices with,
 /// while it is on, the receivers on the network and what a track a receiver
-/// can't play is converted to. The page searches for receivers while it
+/// can't play is converted to, then how playback evens out loudness. The page searches for receivers while it
 /// shows with Play on other devices on, and only while the app is active.
 struct PlaybackSettingsScreen: View {
     let back: Text
@@ -62,18 +61,6 @@ struct PlaybackSettingsScreen: View {
                         }
                     }
                 }
-                SettingsChoiceSection(
-                    title: Text("Loudness"),
-                    choices: BridgeLoudness.offered,
-                    chosen: config.loudness,
-                    note: loudnessNote,
-                    words: { $0.title },
-                    choose: { loudness in
-                        messages.perform("set loudness") {
-                            try await playback.setLoudness(loudness)
-                        }
-                    }
-                )
                 IosSection(
                     note: Text("Scan for Cast, AirPlay, and UPnP receivers on your network.")
                 ) {
@@ -99,6 +86,18 @@ struct PlaybackSettingsScreen: View {
                         }
                     }
                 }
+                SettingsChoiceSection(
+                    title: Text("Loudness"),
+                    choices: BridgeLoudness.offered,
+                    chosen: config.loudness,
+                    note: loudnessNote,
+                    words: { $0.title },
+                    choose: { loudness in
+                        messages.perform("set loudness") {
+                            try await playback.setLoudness(loudness)
+                        }
+                    }
+                )
             }
         }
         .navigationDestination(item: $choosing) { choice in
