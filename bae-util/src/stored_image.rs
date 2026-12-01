@@ -1,6 +1,6 @@
-//! The image file bae stores for a cover, an artist picture or an avatar:
-//! whatever format it arrived in, decoded and downscaled to a JPEG at most 600
-//! pixels on its longer side.
+//! The image file bae stores for a cover, an artist picture or an avatar: a
+//! JPEG at most 600 pixels on its longer side. A JPEG that fits is kept as it
+//! is; any other image is decoded and downscaled once.
 
 use std::io::Cursor;
 
@@ -163,10 +163,19 @@ fn decode_jpeg_scaled(data: &[u8]) -> Result<image::DynamicImage, String> {
     }
 }
 
-/// The JPEG bae stores for `data`: the image downscaled to fit within 600
-/// pixels on each side, never upscaled.
+/// The JPEG bae stores for `data`. A JPEG within 600 pixels on each side that
+/// the decoder reads in full is stored as it is, minus its EXIF, XMP and
+/// comment segments (see [`crate::jpeg_metadata`]), so a small JPEG loses no
+/// quality. Any other image is decoded, downscaled to fit within 600 pixels on
+/// each side, never upscaled, and encoded once as a JPEG.
 pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
-    let (img, _) = decode_image(data)?;
+    let (img, content_type) = decode_image(data)?;
+    if content_type == ContentType::Jpeg
+        && longer_side(data)? <= STORED_MAX_EDGE
+        && is_stored_as_written(data)?
+    {
+        return crate::jpeg_metadata::without_metadata(data);
+    }
     let (w, h) = (img.width(), img.height());
 
     let img = if w > STORED_MAX_EDGE || h > STORED_MAX_EDGE {
@@ -180,6 +189,19 @@ pub fn stored_jpeg(data: &[u8]) -> Result<Vec<u8>, String> {
     img.write_to(&mut buf, image::ImageFormat::Jpeg)
         .map_err(|e| format!("Failed to encode image as JPEG: {}", e))?;
     Ok(buf.into_inner())
+}
+
+/// Whether the JPEG in `data` is in a form every device's decoder reads:
+/// greyscale or RGB. A CMYK JPEG is encoded again as RGB.
+fn is_stored_as_written(data: &[u8]) -> Result<bool, String> {
+    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(data));
+    decoder.read_info().map_err(|e| format!("Failed to decode image: {}", e))?;
+    let info =
+        decoder.info().ok_or_else(|| "Failed to decode image: no JPEG header".to_string())?;
+    Ok(matches!(
+        info.pixel_format,
+        jpeg_decoder::PixelFormat::L8 | jpeg_decoder::PixelFormat::RGB24
+    ))
 }
 
 #[cfg(test)]

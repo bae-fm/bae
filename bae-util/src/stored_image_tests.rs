@@ -218,3 +218,67 @@ fn inspecting_refuses_what_is_no_image_or_too_large() {
     assert!(inspect_image(&[b'x'; 256]).unwrap_err().contains("Unrecognized"));
     assert!(inspect_image(&png_source(8193, 1)).unwrap_err().contains("limit"));
 }
+
+/// `jpeg` with `segment` as the segment after its start marker.
+fn with_segment(jpeg: &[u8], marker: u8, payload: &[u8]) -> Vec<u8> {
+    let mut bytes = jpeg[..2].to_vec();
+    bytes.extend_from_slice(&[0xFF, marker]);
+    bytes.extend_from_slice(&u16::try_from(payload.len() + 2).unwrap().to_be_bytes());
+    bytes.extend_from_slice(payload);
+    bytes.extend_from_slice(&jpeg[2..]);
+    bytes
+}
+
+/// A big-endian EXIF payload that gives a GPS pointer and the orientation 3.
+fn exif_with_gps_and_orientation() -> Vec<u8> {
+    let mut bytes = b"Exif\0\0MM\0*\0\0\0\x08\0\x02".to_vec();
+    bytes.extend_from_slice(&[0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 3, 0, 0]);
+    bytes.extend_from_slice(&[0x88, 0x25, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0x40]);
+    bytes.extend_from_slice(&[0; 4]);
+    bytes
+}
+
+#[test]
+fn a_fitting_jpeg_is_stored_as_written_without_its_metadata() {
+    let plain = jpeg_source(500, 300);
+    let tagged = with_segment(&plain, 0xE1, &exif_with_gps_and_orientation());
+    let tagged = with_segment(&tagged, 0xFE, b"a comment");
+    let tagged = with_segment(&tagged, 0xE1, b"http://ns.adobe.com/xap/1.0/\0<x/>");
+
+    let stored = stored_jpeg(&tagged).unwrap();
+
+    // The image data and every other segment are the source's bytes; the only
+    // addition is the EXIF segment that holds the orientation alone.
+    let orientation = crate::jpeg_metadata::without_metadata(&tagged).unwrap();
+    assert_eq!(stored, orientation);
+    assert!(stored.len() < tagged.len());
+    assert_eq!(stored.len(), plain.len() + 2 + 2 + 6 + 8 + 2 + 12 + 4);
+    assert_eq!(stored[..2], plain[..2]);
+    assert_eq!(stored[stored.len() - (plain.len() - 2)..], plain[2..]);
+    assert!(!stored.windows(4).any(|window| window == [0x88, 0x25, 0, 4]));
+    assert!(!stored.windows(9).any(|window| window == b"a comment"));
+    assert_eq!(decoded_dims(&stored), (500, 300));
+}
+
+#[test]
+fn a_jpeg_with_no_metadata_is_stored_byte_for_byte() {
+    for (width, height) in [(500, 300), (600, 600), (1, 1)] {
+        let source = jpeg_source(width, height);
+        assert_eq!(stored_jpeg(&source).unwrap(), source, "{width}x{height}");
+    }
+}
+
+#[test]
+fn a_jpeg_over_the_stored_size_is_encoded_again() {
+    let source = jpeg_source(601, 300);
+    let stored = stored_jpeg(&source).unwrap();
+    assert_ne!(stored, source);
+    assert_eq!(decoded_dims(&stored), (600, 300));
+}
+
+#[test]
+fn a_jpeg_that_does_not_decode_is_refused() {
+    let source = jpeg_source(500, 300);
+    // Its image data cut short: the header is whole, the scan is not.
+    assert!(stored_jpeg(&source[..source.len() / 2]).is_err());
+}

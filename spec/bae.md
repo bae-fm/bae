@@ -2443,7 +2443,7 @@ The artists' pictures
 are not part of the draft: nothing before the import shows them, and many
 drafts are never imported, so a pick or an edit fetches none and the import
 fetches them (step 2). An artist image or an avatar that syncs through coven
-is downscaled to at most 600 pixels on a side and stored as JPEG. A cover is
+is stored as a JPEG of at most 600 pixels on a side (below). A cover is
 no one size: it keeps two copies of its picture, and the picture itself (§4.1).
 
 The Mac shows a candidate's folder images and the pictures embedded in its tags as
@@ -2902,7 +2902,13 @@ Two kinds of file, matching coven's
   path, size and modification time and never change, move or delete it.
 - **Covers, artist images and avatars: bae's own.** bae makes them and hands
   the bytes to coven, which keeps them. An artist image and an avatar are each
-  downscaled to at most 600 pixels as JPEG. A cover is a choice of one picture
+  a JPEG of at most 600 pixels. A JPEG that already fits is stored as the
+  source wrote it, and any other picture is decoded, downscaled and encoded
+  once. A stored JPEG has no EXIF, XMP or comment segments, so a phone photo's
+  GPS position and camera details never reach another device; its colour
+  profile stays, and so does its orientation, the one EXIF field it keeps, so
+  the picture shows the right way up without a re-encode. A file that does not
+  decode is refused. A cover is a choice of one picture
   and keeps two copies of it, below. bae makes them from an image up to 8,192
   pixels on its longer side, a 48-megapixel camera photo included; a 16-bit
   PNG, which takes twice the memory to decode, up to about 5,800 pixels square.
