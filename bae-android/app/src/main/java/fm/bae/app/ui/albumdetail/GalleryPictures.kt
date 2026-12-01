@@ -67,7 +67,7 @@ private fun Context.picture(
     // reported, and the picture has no bytes to draw.
     val image = picture.image as? BridgeCoverImageSource.ReleaseImage
     if (image == null) {
-        bugs.reportShownInPlace(
+        bugs.report(
             "draw a phone's gallery",
             IllegalStateException("a phone's gallery has a picture that is no release image: ${picture.image}"),
         )
