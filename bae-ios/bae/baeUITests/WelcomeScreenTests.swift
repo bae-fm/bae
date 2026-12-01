@@ -63,7 +63,7 @@ final class WelcomeScreenTests: XCTestCase {
         app.buttons["More"].tap()
         app.buttons["Libraries"].tap()
         XCTAssertTrue(app.staticTexts["Libraries"].waitForExistence(timeout: 30))
-        let rowMenu = app.buttons["More"]
+        let rowMenu = app.buttons.starting(with: "Options for")
         XCTAssertTrue(rowMenu.waitForExistence(timeout: 30))
         rowMenu.tap()
         app.buttons["Remove…"].tap()
