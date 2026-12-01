@@ -7,7 +7,7 @@ private let logger = Logger.bae("PlaylistEntries")
 /// A playlist's page below its bar: `notice`, the playlist's head with
 /// Play, then one row per entry, with its cover, title, credit line and
 /// album, length, and its menu: Play next, Add to queue, Add to playlist…
-/// while the person can make playlists, and Remove from playlist for the
+/// while the person can make playlists, Credits, and Remove from playlist for the
 /// owner. The owner moves an entry by a long press and a drop, or with
 /// VoiceOver's Move up and Move down; the page draws the order it wrote
 /// until the write returns, then the playlist as stored, so a failed move
@@ -16,6 +16,7 @@ struct PlaylistEntries<Notice: View>: View {
     let detail: BridgePlaylistDetail
     let canAddToPlaylists: Bool
     let onAddToPlaylist: (_ trackId: String) -> Void
+    let onCredits: (_ trackId: String) -> Void
     let notice: Notice
 
     @Environment(Library.self)
@@ -34,11 +35,13 @@ struct PlaylistEntries<Notice: View>: View {
         detail: BridgePlaylistDetail,
         canAddToPlaylists: Bool,
         onAddToPlaylist: @escaping (_ trackId: String) -> Void,
+        onCredits: @escaping (_ trackId: String) -> Void,
         @ViewBuilder notice: () -> Notice
     ) {
         self.detail = detail
         self.canAddToPlaylists = canAddToPlaylists
         self.onAddToPlaylist = onAddToPlaylist
+        self.onCredits = onCredits
         self.notice = notice()
     }
 
@@ -124,6 +127,9 @@ struct PlaylistEntries<Notice: View>: View {
                 }
             )
         }
+        actions.append(
+            IosLibraryRowAction(label: Text("Credits")) { onCredits(entry.trackId) }
+        )
         if detail.summary.yours {
             actions.append(
                 IosLibraryRowAction(label: Text("Remove from playlist"), destructive: true) {

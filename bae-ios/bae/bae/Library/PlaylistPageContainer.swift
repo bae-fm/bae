@@ -60,6 +60,9 @@ private struct PlaylistScreen: View {
     /// The track whose Add to playlist sheet shows.
     @State
     private var adding: String?
+    /// The track whose Credits sheet shows.
+    @State
+    private var credits: CreditsTrack?
 
     var body: some View {
         IosScreen(back: back) {
@@ -91,7 +94,8 @@ private struct PlaylistScreen: View {
                         PlaylistEntries(
                             detail: detail,
                             canAddToPlaylists: playlists.offersAddToPlaylist,
-                            onAddToPlaylist: { adding = $0 }
+                            onAddToPlaylist: { adding = $0 },
+                            onCredits: { credits = CreditsTrack(id: $0) }
                         ) {
                             deleteFailureNotice
                         }
@@ -126,6 +130,9 @@ private struct PlaylistScreen: View {
                 set: { if $0 == nil { adding = nil } }
             )
         ) { $0 }
+        .sheet(item: $credits) { track in
+            TrackCreditsContainer(trackId: track.id)
+        }
         .confirmationDialog(
             deleteTitle,
             isPresented: $asksToDelete,

@@ -4189,7 +4189,7 @@ its name and who sees it, and
 device. Its tracks stay in the library.") and then deletes it on every device. Saving
 an edit writes the name and who sees it in one write, so a failure changes
 neither and leaves the dialog open with its error. A track's menu on a playlist's page offers Play
-next and Add to queue to everyone, and *Remove from playlist* to the owner. The
+next, Add to queue and Credits to everyone, and *Remove from playlist* to the owner. The
 owner reorders entries by dragging a row. The app indicates where the
 entry will go. Letting go moves it to the chosen place before or after
 another entry. On Android and iOS a screen reader also offers *Move up* and *Move down* on each of the

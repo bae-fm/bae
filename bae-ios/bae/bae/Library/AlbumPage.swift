@@ -97,7 +97,7 @@ struct AlbumPage: View {
 }
 
 /// A track whose Credits sheet shows: its id.
-private struct CreditsTrack: Identifiable {
+struct CreditsTrack: Identifiable {
     let id: String
 }
 
