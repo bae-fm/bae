@@ -52,6 +52,8 @@ final class ShotLibrary {
     /// gives the open library's screens as it does the welcome's.
     let iPhone = ShotWelcome(libraries: BoardLibrary.libraries)
     var library = Library()
+    /// The reads of the Details page and of a track's Credits.
+    var albumDetailsReads = AlbumDetailsReads()
     /// The bytes of each release a pin downloads, which a pin control
     /// draws.
     var downloadStore = DownloadStore()
@@ -202,6 +204,7 @@ final class ShotLibrary {
                 .environment(castStart)
                 .environment(Cast.stub())
                 .environment(library)
+                .environment(albumDetailsReads)
                 .environment(images)
                 .environment(playbackStore)
                 .environment(castStore)

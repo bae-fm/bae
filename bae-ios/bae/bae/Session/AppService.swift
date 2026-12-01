@@ -14,6 +14,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     let settingsCalls: SettingsCalls
     /// What this iPhone keeps, which Settings and Storage follow.
     let deviceStorage: DeviceStorageStore
+    let albumDetailsReads: AlbumDetailsReads
     /// What the library's screens do to the session itself.
     private var actions: SessionActions?
     /// Sign in again to the library's Dropbox or OneDrive, with the setup
@@ -71,6 +72,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         #endif
         settingsCalls = SettingsCalls(handle: appHandle)
         deviceStorage = DeviceStorageStore(handle: appHandle, showError: { messages.show($0) })
+        albumDetailsReads = AlbumDetailsReads(handle: appHandle)
         super
             .init(
                 appHandle: appHandle,
@@ -102,6 +104,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
             .environment(messages)
             .environment(settingsCalls)
             .environment(deviceStorage)
+            .environment(albumDetailsReads)
             .environment(\.sessionActions, actions)
     }
 }

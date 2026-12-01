@@ -8,24 +8,27 @@ import SwiftUI
 /// page, such as a notice centred in it, takes `iosFillsScreen()`.
 struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
     private let back: Text
+    private let backLabel: Text?
     private let trailing: Trailing
     private let content: Content
     private let nowPlaying: NowPlaying
 
     init(
         back: Text,
+        backLabel: Text? = nil,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder content: () -> Content,
         @ViewBuilder nowPlaying: () -> NowPlaying
     ) {
         self.back = back
+        self.backLabel = backLabel
         self.trailing = trailing()
         self.content = content()
         self.nowPlaying = nowPlaying()
     }
 
     var body: some View {
-        IosScreen(back: back) {
+        IosScreen(back: back, backLabel: backLabel) {
             trailing
         } content: {
             GeometryReader { page in

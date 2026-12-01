@@ -1,0 +1,12 @@
+import BaeKit
+
+extension BridgeDetailsWork {
+    var row: IosDetailsRow {
+        .entry(
+            lines: [IosDetailsLine(title, link: .work(id: workId))]
+                + (composers?.people.map { $0.line(secondary: true) } ?? []),
+            trailing: tracks?.text,
+            indent: Int(depth)
+        )
+    }
+}
