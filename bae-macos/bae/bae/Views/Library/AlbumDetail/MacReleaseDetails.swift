@@ -19,7 +19,7 @@ struct MacReleaseDetails: View {
     let artist: String
     /// The album's year, which the release shares unless its read says
     /// another.
-    let albumYear: Int?
+    let albumYear: Int32?
     let onDone: () -> Void
 
     @State

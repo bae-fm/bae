@@ -6,9 +6,9 @@ extension BridgeReleaseDetails {
     /// value, left out when the release states none. `albumYear` is the
     /// year the release shares with its album unless its own read says
     /// another.
-    func facts(albumYear: Int?) -> [ReleaseFact] {
+    func facts(albumYear: Int32?) -> [ReleaseFact] {
         let separator = localizedCoreString("core.label.list_separator")
-        let year = distinctYear.map(Int.init) ?? albumYear
+        let year = distinctYear ?? albumYear
         return [
             ReleaseFact(
                 label: "Label",
