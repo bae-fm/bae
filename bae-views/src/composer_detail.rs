@@ -483,7 +483,7 @@ fn composer_page_window_read(
 
 /// The `window` of a composer's page as its read returned it, each row with
 /// its key.
-pub(crate) fn composer_page_window_of(
+fn composer_page_window_of(
     window: &ListWindow,
     rows: Vec<(ComposerPageEntry, OrderKey)>,
 ) -> Result<WindowRead<DbComposerDetailRow>, DbError> {
