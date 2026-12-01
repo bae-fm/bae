@@ -18,10 +18,4 @@ extension BridgeGalleryGroupKind {
             sourceName
         }
     }
-
-    /// The catalog's proper name, which only a catalog's group has.
-    public var catalogName: String? {
-        if case .catalog(let sourceName) = self { return sourceName }
-        return nil
-    }
 }

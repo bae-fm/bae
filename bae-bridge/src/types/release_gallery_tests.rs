@@ -161,6 +161,10 @@ fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
         matches!(&remote.key, BridgeCoverKey::Remote { url } if url == "https://caa.example/front")
     );
     assert!(matches!(&remote.image, BridgeCoverImageSource::Remote { .. }));
+    assert!(matches!(
+        &remote.name,
+        BridgePictureName::Catalog { source_name, .. } if source_name == "Cover Art Archive"
+    ));
     assert!(matches!(&remote.selection, Some(BridgeCoverSelection::RemoteCover { .. })));
     let shown = gallery.shown.expect("the gallery shows a picture");
     assert!(matches!(&shown.picture.key, BridgeCoverKey::File { file_id } if file_id == "file-1"));

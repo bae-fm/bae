@@ -10,9 +10,9 @@ struct GalleryPicture: Identifiable {
 
     var id: BridgeCoverKey { key }
 
-    init(_ picture: BridgeReleasePicture, in kind: BridgeGalleryGroupKind) {
+    init(_ picture: BridgeReleasePicture) {
         key = picture.key
-        name = picture.name.text(in: kind)
+        name = picture.name.text()
         content = ImageContent(bridge: picture.image)
     }
 }
@@ -35,7 +35,7 @@ extension BridgeReleaseGallery {
                 id: group.kind.title,
                 name: group.kind.title,
                 waiting: group.waiting,
-                pictures: group.pictures.map { GalleryPicture($0, in: group.kind) }
+                pictures: group.pictures.map { GalleryPicture($0) }
             )
         }
             + pending.map {

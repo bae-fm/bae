@@ -87,7 +87,7 @@ private struct GalleryPager: View {
 
     var body: some View {
         let page = chosen ?? shown.picture.key
-        let name = GalleryPicture(shown.picture, in: shown.group).name
+        let name = GalleryPicture(shown.picture).name
         IosLightbox(
             label: name,
             onClose: onClose,
@@ -95,7 +95,7 @@ private struct GalleryPager: View {
                 TabView(selection: Binding(get: { page }, set: { chosen = $0 })) {
                     ForEach(gallery.groups, id: \.kind.title) { group in
                         ForEach(group.pictures, id: \.key) { picture in
-                            let entry = GalleryPicture(picture, in: group.kind)
+                            let entry = GalleryPicture(picture)
                             GalleryPage(
                                 content: entry.content,
                                 title: title,

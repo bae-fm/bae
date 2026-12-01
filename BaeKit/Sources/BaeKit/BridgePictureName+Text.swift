@@ -1,14 +1,10 @@
 import Foundation
-import os.log
-
-private let logger = Logger.bae("BridgePictureName")
 
 extension BridgePictureName {
     /// What the gallery calls the picture: the cover in the app's language, a
     /// file by its file name, an embedded picture by its picture type, and a
-    /// catalog's picture by what it shows. `kind` is the group the picture
-    /// is in, whose catalog name a catalog's picture takes.
-    public func text(in kind: BridgeGalleryGroupKind) -> String {
+    /// catalog's picture by what it shows.
+    public func text() -> String {
         switch self {
         case .cover:
             return localizedCoreString("core.gallery.cover")
@@ -18,19 +14,8 @@ extension BridgePictureName {
             return localizedCoreString(
                 bridgeCoverImageTypeKey(imageType: pictureType)
             )
-        case .catalog(let label):
-            // Core puts a catalog's picture in its catalog's group. A group
-            // of another source is a core bug that costs only the name's
-            // source, so the log says it and the group's title stands in.
-            if kind.catalogName == nil {
-                logger.fault(
-                    "A catalog's picture is in the group \(kind.title)"
-                )
-            }
-            return catalogPictureText(
-                sourceName: kind.catalogName ?? kind.title,
-                label: label
-            )
+        case .catalog(let sourceName, let label):
+            return catalogPictureText(sourceName: sourceName, label: label)
         }
     }
 }
