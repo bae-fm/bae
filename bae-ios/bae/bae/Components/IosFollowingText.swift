@@ -54,7 +54,6 @@ final class IosFollowingTextView<Value: Sendable & Equatable>: UIView {
         let words = text(value)
         if label.text != words {
             label.text = words
-            accessibilityValue = words
         }
     }
 
@@ -70,10 +69,11 @@ final class IosFollowingTextView<Value: Sendable & Equatable>: UIView {
         label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .natural
         label.lineBreakMode = .byTruncatingTail
-        label.isAccessibilityElement = false
+        // The label is the text VoiceOver reads, as for any text.
+        label.isAccessibilityElement = true
+        label.accessibilityTraits = [.staticText, .updatesFrequently]
         addSubview(label)
-        isAccessibilityElement = true
-        accessibilityTraits = .updatesFrequently
+        isAccessibilityElement = false
     }
 
     @available(*, unavailable)
