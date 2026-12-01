@@ -93,6 +93,16 @@ pub fn subscribe_composer_detail(
     )
 }
 
+/// The header of the person page as it changes: the person the read is set
+/// to, shown as the artist it merged into; another person is a new id on
+/// the same read.
+pub fn subscribe_person_head(
+    library: &LibraryManager,
+    library_views: &LibraryViews,
+) -> bae_library::LiveDetail<bae_views::person_page::PersonHead> {
+    detail_read(library, library_views.subscribe_person_head(None), |head| head)
+}
+
 /// The playlist page's playlist as it changes; another playlist is a new id
 /// on the same read, and the value is none once the playlist is gone.
 pub fn subscribe_playlist_detail(

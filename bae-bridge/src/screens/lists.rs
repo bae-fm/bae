@@ -49,6 +49,15 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// The sections a person's page has with their counts, read live.
+    PersonSectionsSubscription:
+        bae_store::live_query::LiveValues<Vec<bae_views::person_page::PersonSection>>
+            => crate::types::BridgePersonSections,
+    converted by crate::types::BridgePersonSections::from_core,
+    built by person_sections
+}
+
+pulled_read! {
     /// Read live how many rows a list has, with the values its count carries
     /// (`BridgeListCountExtra`).
     ListCountSubscription:

@@ -84,6 +84,38 @@ impl AppHandle {
         crate::screens::list_page(live, self.runtime.clone())
     }
 
+    /// The sections the page of the person `artist_id` has, with their counts.
+    pub fn subscribe_person_sections(
+        &self,
+        artist_id: String,
+    ) -> Arc<crate::PersonSectionsSubscription> {
+        crate::screens::person_sections(
+            self.services.subscribe_person_sections(&artist_id),
+            self.runtime.clone(),
+        )
+    }
+
+    /// Read live the `limit` rows of one section of the page of the person
+    /// `artist_id`, from row `offset`: the section's tiles or rows, as
+    /// `subscribe_list_page` delivers a list's.
+    pub fn subscribe_person_section_rows(
+        &self,
+        artist_id: String,
+        section: crate::types::BridgePersonSectionKind,
+        offset: u64,
+        limit: u64,
+    ) -> Arc<crate::ListPageSubscription> {
+        let page = bae_store::ListPage { offset, limit };
+        let live =
+            self.services.subscribe_person_section_rows(&artist_id, section.into_core(), page);
+        crate::screens::list_page(live, self.runtime.clone())
+    }
+
+    /// The person page's header read, showing nothing until `set_id`.
+    pub fn subscribe_person_head(&self) -> Arc<crate::PersonHeadSubscription> {
+        crate::screens::person_head(self.services.subscribe_person_head(), self.runtime.clone())
+    }
+
     /// Read live how many rows the paged list `list` has, with the values its
     /// count carries (`BridgeListCountExtra`).
     pub fn subscribe_list_page_count(

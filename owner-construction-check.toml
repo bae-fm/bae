@@ -329,6 +329,8 @@ task_types = [
     "bae_bridge::screens::MembersSubscription",
     "bae_bridge::screens::OpenInviteSubscription",
     "bae_bridge::screens::PeopleSubscription",
+    "bae_bridge::screens::detail::PersonHeadSubscription",
+    "bae_bridge::screens::lists::PersonSectionsSubscription",
     "bae_bridge::screens::PersonSubscription",
     "bae_bridge::screens::PlaybackTimelineSubscription",
     "bae_bridge::screens::PlaybackValuesSubscription",

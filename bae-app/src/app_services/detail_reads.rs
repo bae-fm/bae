@@ -41,6 +41,12 @@ impl AppServices {
         live_reads::subscribe_artist_detail(&self.inner.manager, &self.inner.views)
     }
 
+    /// The person page's header as it changes; see
+    /// [`live_reads::subscribe_person_head`].
+    pub fn subscribe_person_head(&self) -> LiveDetail<bae_views::person_page::PersonHead> {
+        live_reads::subscribe_person_head(&self.inner.manager, &self.inner.views)
+    }
+
     /// The composer detail view's composer as it changes; see
     /// [`live_reads::subscribe_composer_detail`].
     pub fn subscribe_composer_detail(&self) -> LiveDetail<ComposerDetail> {

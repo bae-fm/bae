@@ -166,6 +166,28 @@ impl AppServices {
             .values_until_closed(self.inner.views.subscribe_composer_detail_page(artist_id, page))
     }
 
+    /// The sections the page of `artist_id` has, each with its count.
+    pub fn subscribe_person_sections(
+        &self,
+        artist_id: &str,
+    ) -> bae_store::live_query::LiveValues<Vec<bae_views::person_page::PersonSection>> {
+        let manager = &self.inner.manager;
+        manager.values_until_closed(self.inner.views.subscribe_person_sections(artist_id))
+    }
+
+    /// One page of the rows of a section of `artist_id`'s person page.
+    pub fn subscribe_person_section_rows(
+        &self,
+        artist_id: &str,
+        kind: bae_views::person_page::PersonSectionKind,
+        page: bae_store::ListPage,
+    ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
+        let manager = &self.inner.manager;
+        manager.values_until_closed(
+            self.inner.views.subscribe_person_section_rows(artist_id, kind, page),
+        )
+    }
+
     /// One page of the album `album_id`'s tracks.
     pub fn subscribe_album_track_page(
         &self,

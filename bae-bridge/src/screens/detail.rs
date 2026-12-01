@@ -115,6 +115,10 @@ impl DetailValue for crate::types::BridgeArtistDetail {
     type Core = bae_views::album_detail::ArtistDetail;
 }
 
+impl DetailValue for crate::types::BridgePersonHead {
+    type Core = bae_views::person_page::PersonHead;
+}
+
 impl DetailValue for crate::types::BridgeComposerDetail {
     type Core = bae_views::album_detail::ComposerDetail;
 }
@@ -223,6 +227,13 @@ detail_subscription! {
     built by artist_detail,
     snapshot: BridgeArtistDetailSnapshot,
     value: crate::types::BridgeArtistDetail,
+}
+
+detail_subscription! {
+    object: PersonHeadSubscription,
+    built by person_head,
+    snapshot: BridgePersonHeadSnapshot,
+    value: crate::types::BridgePersonHead,
 }
 
 detail_subscription! {
