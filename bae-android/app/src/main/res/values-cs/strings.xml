@@ -158,7 +158,7 @@
     <string name="settings_resume_automatically">Automaticky pokračovat</string>
     <string name="settings_resume_never">Nikdy</string>
     <string name="settings_resume_after">Za %1$s</string>
-    <string name="settings_loudness">Hlasitost</string>
+    <string name="settings_loudness">Normalizace zvuku</string>
     <string name="settings_loudness_off">Vypnuto</string>
     <string name="settings_loudness_track">Podle skladby</string>
     <string name="settings_loudness_album">Podle alba</string>

@@ -152,11 +152,11 @@
     <string name="settings_resume_automatically">Автоматично продължаване</string>
     <string name="settings_resume_never">Никога</string>
     <string name="settings_resume_after">След %1$s</string>
-    <string name="settings_loudness">Сила на звука</string>
+    <string name="settings_loudness">Изравняване на звука</string>
     <string name="settings_loudness_off">Изключено</string>
     <string name="settings_loudness_track">По песен</string>
     <string name="settings_loudness_album">По албум</string>
-    <string name="settings_loudness_help">„По албум“ запазва тихите и силните песни в албума, както ги е задал изпълнителят, и изравнява един албум спрямо друг. „По песен“ изравнява всяка песен; използвайте го при разбъркано възпроизвеждане и плейлисти.</string>
+    <string name="settings_loudness_help">По албум запазва тихите и силните песни в албума, както ги е задал изпълнителят, и изравнява един албум спрямо друг. По песен изравнява всяка песен; използвайте го при разбъркано възпроизвеждане и плейлисти.</string>
     <string name="settings_restore_on_launch">Възстановяване при стартиране</string>
     <string name="settings_restore_on_launch_help">При отваряне на приложението възстановява песента, позицията, опашката и силата на звука от последната сесия.</string>
     <string name="settings_playback">Възпроизвеждане</string>

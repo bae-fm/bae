@@ -158,7 +158,7 @@
     <string name="settings_resume_automatically">Wznawiaj automatycznie</string>
     <string name="settings_resume_never">Nigdy</string>
     <string name="settings_resume_after">Za %1$s</string>
-    <string name="settings_loudness">Głośność</string>
+    <string name="settings_loudness">Wyrównanie dźwięku</string>
     <string name="settings_loudness_off">Wyłączone</string>
     <string name="settings_loudness_track">Według utworu</string>
     <string name="settings_loudness_album">Według albumu</string>

@@ -158,11 +158,11 @@
     <string name="settings_resume_automatically">Відновлювати автоматично</string>
     <string name="settings_resume_never">Ніколи</string>
     <string name="settings_resume_after">Через %1$s</string>
-    <string name="settings_loudness">Гучність</string>
+    <string name="settings_loudness">Вирівнювання звуку</string>
     <string name="settings_loudness_off">Вимкнено</string>
     <string name="settings_loudness_track">За треком</string>
     <string name="settings_loudness_album">За альбомом</string>
-    <string name="settings_loudness_help">«За альбомом» зберігає тихі й гучні пісні альбому такими, як їх задав виконавець, і вирівнює один альбом відносно іншого. «За треком» вирівнює кожен трек; використовуйте його для випадкового відтворення й плейлистів.</string>
+    <string name="settings_loudness_help">За альбомом зберігає тихі й гучні пісні альбому такими, як їх задав виконавець, і вирівнює один альбом відносно іншого. За треком вирівнює кожен трек; використовуйте його для випадкового відтворення й плейлистів.</string>
     <string name="settings_restore_on_launch">Відновлювати під час запуску</string>
     <string name="settings_restore_on_launch_help">Під час відкриття застосунку відновлює трек, позицію, чергу та гучність останнього сеансу.</string>
     <string name="settings_playback">Відтворення</string>

@@ -156,7 +156,7 @@
     <string name="settings_resume_automatically">Genoptag automatisk</string>
     <string name="settings_resume_never">Aldrig</string>
     <string name="settings_resume_after">Efter %1$s</string>
-    <string name="settings_loudness">Lydstyrke</string>
+    <string name="settings_loudness">Udjævning af lyd</string>
     <string name="settings_loudness_off">Fra</string>
     <string name="settings_loudness_track">Pr. nummer</string>
     <string name="settings_loudness_album">Pr. album</string>

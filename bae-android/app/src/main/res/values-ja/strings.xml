@@ -153,7 +153,7 @@
     <string name="settings_loudness_off">オフ</string>
     <string name="settings_loudness_track">トラックごと</string>
     <string name="settings_loudness_album">アルバムごと</string>
-    <string name="settings_loudness_help">「アルバムごと」は、アルバム内の小さな曲と大きな曲をアーティストの設定どおりに保ち、アルバム同士の音量をそろえます。「トラックごと」はすべてのトラックの音量をそろえます。シャッフルやプレイリストに向いています。</string>
+    <string name="settings_loudness_help">アルバムごとは、アルバム内の小さな曲と大きな曲をアーティストの設定どおりに保ち、アルバム同士の音量をそろえます。トラックごとはすべてのトラックの音量をそろえます。シャッフルやプレイリストに向いています。</string>
     <string name="settings_restore_on_launch">起動時に復元</string>
     <string name="settings_restore_on_launch_help">アプリを開いたときに、前回のセッションのトラック、再生位置、キュー、音量を復元します。</string>
     <string name="settings_playback">再生</string>
