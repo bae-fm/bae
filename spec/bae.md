@@ -627,7 +627,10 @@ any other role, each part by its roles' keys, and an album holding a role on
 several credits is listed once.
 Each section heading shows how many tiles or rows the section lists (*Works*
 counts works, not the parts beneath them), and nothing else shows a count. A section shows two rows of tiles or five rows, and
-when it lists more, **See all** in its heading opens the whole list. A person
+when it lists more, **See all** in its heading opens the whole list. On Android and
+macOS, the back button of a person's page opened from the artists or composers
+list is named *Back to artists* or *Back to composers*; on iOS it shows the
+list's title. A person
 or band in *Members* or *Member of* is a row with the picture, the name and what
 the person plays there; a person bae has no picture of gets an empty picture. A
 section heading stays pinned under the bar while its rows scroll, on a Mac at
