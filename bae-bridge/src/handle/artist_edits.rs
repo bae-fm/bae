@@ -11,7 +11,7 @@ forward! { async this => {
         Ok(this.services.edit_artist(&artist_id, &name, picture.into_core()).await?)
     }
 
-    /// Change the person `artist_id` in one write: their name, other names and, for each language `edit` names, the whole bio and links.
+    /// Change the person `artist_id` as `edit` says, in one write: their name, other names and the bio and links of each language it changes.
     fn edit_person(artist_id: String, edit: crate::types::BridgePersonEdit) -> () {
         Ok(this.services.edit_person(&artist_id, edit.into_core()?).await?)
     }

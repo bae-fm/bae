@@ -2,12 +2,16 @@
 //! names and each library language's bio and links, in one write, and the
 //! per-language texts the page reads.
 
-use super::artist_edits::{artist_to_edit_on, ArtistEditError, ArtistEditRefusal};
+use super::artist_credit_names::{add_person_credit_name_on, change_person_credit_names_on};
+use super::artist_edits::{
+    artist_to_edit_on, rename_artist_on, ArtistEditError, ArtistEditRefusal,
+};
 use super::*;
 use crate::credits::CreditName;
 use bae_store::WriteStatements as _;
 use bae_types::person_link::PersonLink;
 use bae_util::timestamp::StoredTimestamp as _;
+use std::collections::BTreeMap;
 
 /// A source a bio comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,32 +48,46 @@ pub struct PersonBio {
     pub source: PersonSource,
 }
 
-/// What a person keeps in one language after an edit: the language's whole
-/// bio and links, which replace what they kept in it.
+/// A bio as the person's edit leaves its field.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BioEdit {
+    /// The field's text; blank text leaves the language with no bio.
+    pub text: String,
+    /// The source the person picked the text from. Without one, the bio keeps
+    /// the source it has.
+    pub picked: Option<PersonSource>,
+}
+
+/// What the person changed in one language. A field it leaves out stays as
+/// the person keeps it.
 #[derive(Debug, Clone)]
 pub struct LanguageTextEdit {
     /// A language tag, kept in its canonical form.
     pub language: String,
-    pub bio: Option<PersonBio>,
-    /// Web addresses, in order.
-    pub links: Vec<String>,
+    pub bio: Option<BioEdit>,
+    /// The field's web addresses, in order, which replace the language's
+    /// links. Blank ones are no link.
+    pub links: Option<Vec<String>>,
 }
 
 /// A change to one of the person's other printed names.
 #[derive(Debug, Clone)]
-pub enum OtherNameEdit {
-    /// The name keyed `key` is now `name`; its credits follow.
-    Rename { key: String, name: bae_store::EnteredName },
-    /// The name keyed `key` goes; its credits print the person's own name.
-    Remove { key: String },
+pub enum NameChange {
+    /// The name is now this one; its credits follow.
+    Rename(bae_store::EnteredName),
+    /// The name goes; its credits print the artist's own name.
+    Remove,
 }
 
-/// Everything an edit of a person writes.
-#[derive(Debug, Clone)]
+/// What a person changed in a person's editor, which one write saves. What the
+/// edit leaves out stays as the library holds it.
+#[derive(Debug, Clone, Default)]
 pub struct PersonEdit {
-    pub name: bae_store::EnteredName,
-    pub other_names: Vec<OtherNameEdit>,
-    /// The languages the edit changes; a language it leaves out stays.
+    pub name: Option<bae_store::EnteredName>,
+    /// The changed other names, each by its key.
+    pub name_changes: BTreeMap<String, NameChange>,
+    /// The other names the person added.
+    pub added_names: Vec<bae_store::EnteredName>,
     pub texts: Vec<LanguageTextEdit>,
 }
 
@@ -158,6 +176,18 @@ impl LanguageText {
     }
 }
 
+// The ids of the links the artist `artist` keeps, which a test reads to
+// see whether a write rewrote them.
+#[cfg(test)]
+coven::read!(
+    writer LinkIdsOfArtist(artist: String),
+    r#"
+    SELECT link.id FROM artist_links AS link
+    WHERE link.artist_id = :artist
+    ORDER BY link.language, link.position
+"#
+);
+
 // What the artist `artist` shows as keeps in each language, in tag order,
 // which a test reads.
 #[cfg(test)]
@@ -222,48 +252,102 @@ fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<LanguageTextEdit>, Artist
         .map(|(text, language)| {
             let links = text
                 .links
-                .iter()
-                .map(|link| {
-                    PersonLink::parse(link)
-                        .map(|link| link.url)
-                        .map_err(|error| ArtistEditRefusal::InvalidLink(error.0))
+                .map(|links| {
+                    links
+                        .iter()
+                        .filter(|link| !link.trim().is_empty())
+                        .map(|link| {
+                            PersonLink::parse(link)
+                                .map(|link| link.url)
+                                .map_err(|error| ArtistEditRefusal::InvalidLink(error.0))
+                        })
+                        .collect::<Result<_, _>>()
                 })
-                .collect::<Result<_, _>>()?;
+                .transpose()?;
             Ok(LanguageTextEdit { language, bio: text.bio, links })
         })
         .collect()
 }
 
-/// Replace what the artist keeps in `text`'s language. A language with no bio
-/// and no links keeps no row.
-fn write_text_on(
+// What the artist `artist` shows as keeps in the language `language`; no row
+// when it keeps nothing in it.
+coven::read!(
+    writer TextInLanguage(artist: String, language: String),
+    r#"
+    SELECT text.*
+    FROM @crate::records::person_edit::ShownArtistText AS text
+    WHERE text.text_asked_artist = :artist AND text.text_language = :language
+"#
+);
+
+/// Apply `edit` to what the artist keeps in its language, writing only what it
+/// changes. A bio keeps its source unless the person picked one, and a
+/// language left with no bio and no links keeps no row.
+fn edit_text_on(
     conn: &WriteContext<'_>,
     artist: &str,
-    text: &LanguageTextEdit,
+    edit: &LanguageTextEdit,
     link_ids: &mut impl Iterator<Item = String>,
-) -> Result<(), DbError> {
-    let language = text.language.as_str();
-    if text.bio.is_none() && text.links.is_empty() {
+) -> Result<(), ArtistEditError> {
+    let language = edit.language.as_str();
+    let statement =
+        TextInLanguageParams { artist: artist.to_owned(), language: language.to_owned() };
+    let stored = bae_store::statement_optional(conn, &statement)?
+        .map(|row| row.text.into_text())
+        .transpose()?;
+    let stored_bio = stored.as_ref().and_then(|text| text.bio.as_ref());
+    let stored_links: Vec<&str> =
+        stored.iter().flat_map(|text| text.links.iter()).map(|link| link.url.as_str()).collect();
+
+    let bio = match &edit.bio {
+        None => stored_bio.cloned(),
+        Some(typed) => match typed.text.trim() {
+            "" => None,
+            text => {
+                let source =
+                    typed.picked.or_else(|| stored_bio.map(|bio| bio.source)).ok_or_else(|| {
+                        WriteError::Refused(ArtistEditRefusal::BioWithoutSource(
+                            language.to_owned(),
+                        ))
+                    })?;
+                Some(PersonBio { text: text.to_owned(), source })
+            }
+        },
+    };
+    let links: Vec<&str> = match &edit.links {
+        None => stored_links.clone(),
+        Some(links) => links.iter().map(String::as_str).collect(),
+    };
+
+    let bio_changes = bio.as_ref() != stored_bio;
+    let links_change = links != stored_links;
+    if !bio_changes && !links_change {
+        return Ok(());
+    }
+    if bio.is_none() && links.is_empty() {
         conn.run(&DeleteArtistTextParams { artist_id: artist, language })?;
         return Ok(());
     }
-    let bio = text.bio.as_ref();
-    conn.run(&KeepArtistTextParams {
-        artist_id: artist,
-        language,
-        bio: bio.map(|bio| bio.text.as_str()),
-        bio_source: bio.map(|bio| bio.source.as_str()),
-    })?;
-    conn.run(&DeleteArtistLinksParams { artist_id: artist, language })?;
-    for (position, url) in text.links.iter().enumerate() {
-        let id = link_ids.next().expect("an id for each link");
-        conn.run(&KeepArtistLinkParams {
-            id: &id,
+    if stored.is_none() || bio_changes {
+        conn.run(&KeepArtistTextParams {
             artist_id: artist,
             language,
-            url,
-            position: position as i64,
+            bio: bio.as_ref().map(|bio| bio.text.as_str()),
+            bio_source: bio.as_ref().map(|bio| bio.source.as_str()),
         })?;
+    }
+    if links_change {
+        conn.run(&DeleteArtistLinksParams { artist_id: artist, language })?;
+        for (position, url) in links.iter().enumerate() {
+            let id = link_ids.next().expect("an id for each link");
+            conn.run(&KeepArtistLinkParams {
+                id: &id,
+                artist_id: artist,
+                language,
+                url,
+                position: position as i64,
+            })?;
+        }
     }
     Ok(())
 }
@@ -271,10 +355,11 @@ fn write_text_on(
 impl Records {
     /// Change the artist `artist_id` as `edit` says, in one write: its name,
     /// its other names, and the bio and links of each language the edit
-    /// names. A new name keeps the artist's sort name only when it folds to
+    /// changes. A new name keeps the artist's sort name only when it folds to
     /// the old one. A link that is no web address, a tag that is no language
-    /// or one named twice, and an artist the library no longer holds as one
-    /// of its own are refused, and nothing is written.
+    /// or one named twice, another name the artist no longer holds, a new bio
+    /// with no source, and an artist the library no longer holds as one of its
+    /// own are refused, and nothing is written.
     pub async fn edit_person(
         &self,
         artist_id: &str,
@@ -283,38 +368,40 @@ impl Records {
         let texts = checked(edit.texts).map_err(WriteError::Refused)?;
         let link_ids: Vec<String> = texts
             .iter()
-            .flat_map(|text| text.links.iter())
+            .flat_map(|text| text.links.iter().flatten())
             .map(|_| self.ids.new_id().to_string())
             .collect();
         let artist = artist_id.to_owned();
-        let name = CreditName::of(edit.name.as_str());
-        let other_names = edit.other_names;
+        let name = edit.name.map(|name| CreditName::of(name.as_str()));
+        let name_changes: BTreeMap<String, Option<CreditName>> = edit
+            .name_changes
+            .into_iter()
+            .map(|(key, change)| {
+                let renamed = match change {
+                    NameChange::Rename(name) => Some(CreditName::of(name.as_str())),
+                    NameChange::Remove => None,
+                };
+                (key, renamed)
+            })
+            .collect();
+        let added: Vec<CreditName> =
+            edit.added_names.iter().map(|name| CreditName::of(name.as_str())).collect();
         let now = self.store.now_utc().to_rfc3339();
         self.store
             .write(move |sql| {
                 let held = artist_to_edit_on(&sql, &artist)?;
-                let sort_name = held.sort_name.as_deref().filter(|_| held.name_key == name.key);
-                super::artist_edits::name_artist_on(&sql, &artist, &name, sort_name)?;
-                for change in &other_names {
-                    match change {
-                        OtherNameEdit::Rename { key, name: renamed } => {
-                            super::artist_credit_names::rename_credit_name_beside(
-                                &sql,
-                                &artist,
-                                &name.key,
-                                key,
-                                &CreditName::of(renamed.as_str()),
-                                &now,
-                            )?;
-                        }
-                        OtherNameEdit::Remove { key } => {
-                            super::artist_credit_names::remove_credit_name_on(&sql, &artist, key)?;
-                        }
-                    }
+                let name = name.as_ref().filter(|name| name.name != held.name);
+                let own = name.map_or(held.name_key.as_str(), |name| name.key.as_str());
+                change_person_credit_names_on(&sql, &artist, own, &name_changes, &now)?;
+                for added in &added {
+                    add_person_credit_name_on(&sql, &artist, own, added, &now)?;
+                }
+                if let Some(name) = name {
+                    rename_artist_on(&sql, &held, name)?;
                 }
                 let mut link_ids = link_ids.into_iter();
                 for text in &texts {
-                    write_text_on(&sql, &artist, text, &mut link_ids)?;
+                    edit_text_on(&sql, &artist, text, &mut link_ids)?;
                 }
                 Ok(())
             })

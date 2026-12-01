@@ -258,23 +258,20 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
     assert_eq!(head.picture.map(|picture| picture.id), Some(PERSON.to_string()));
 }
 
+fn picked(text: &str, source: bae_records::PersonSource) -> Option<bae_records::BioEdit> {
+    Some(bae_records::BioEdit { text: text.to_string(), picked: Some(source) })
+}
+
 fn english_bio() -> bae_records::LanguageTextEdit {
     bae_records::LanguageTextEdit {
         language: "en".to_string(),
-        bio: Some(bae_records::PersonBio {
-            text: "A bio.".to_string(),
-            source: bae_records::PersonSource::Wikipedia,
-        }),
-        links: vec!["https://en.wikipedia.org/wiki/X".to_string()],
+        bio: picked("A bio.", bae_records::PersonSource::Wikipedia),
+        links: Some(vec!["https://en.wikipedia.org/wiki/X".to_string()]),
     }
 }
 
 fn edit_with(texts: Vec<bae_records::LanguageTextEdit>) -> bae_records::PersonEdit {
-    bae_records::PersonEdit {
-        name: bae_store::EnteredName::parse("Person Name").unwrap(),
-        other_names: Vec::new(),
-        texts,
-    }
+    bae_records::PersonEdit { texts, ..bae_records::PersonEdit::default() }
 }
 
 /// The page reads what the person kept in each language, with each link's
@@ -313,22 +310,16 @@ async fn the_texts_of_a_merged_away_artist_are_the_survivors() {
 fn german_bio() -> bae_records::LanguageTextEdit {
     bae_records::LanguageTextEdit {
         language: "de".to_string(),
-        bio: Some(bae_records::PersonBio {
-            text: "Eine Biografie.".to_string(),
-            source: bae_records::PersonSource::Wikipedia,
-        }),
-        links: Vec::new(),
+        bio: picked("Eine Biografie.", bae_records::PersonSource::Wikipedia),
+        links: None,
     }
 }
 
 fn british_bio() -> bae_records::LanguageTextEdit {
     bae_records::LanguageTextEdit {
         language: "en-GB".to_string(),
-        bio: Some(bae_records::PersonBio {
-            text: "A British bio.".to_string(),
-            source: bae_records::PersonSource::Discogs,
-        }),
-        links: vec!["https://example.test/gb".to_string()],
+        bio: picked("A British bio.", bae_records::PersonSource::Discogs),
+        links: Some(vec!["https://example.test/gb".to_string()]),
     }
 }
 

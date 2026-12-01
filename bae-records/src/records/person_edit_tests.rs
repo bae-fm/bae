@@ -2,13 +2,20 @@
 //! links, in one write.
 
 use super::*;
+use crate::records::artist_credit_names::OtherNamesOfArtistParams;
 use crate::test_fixtures::library::RecordsFixture;
 
 const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
+const OTHER: &str = "2b000000-0000-4000-8000-000000000002";
 const ABSENT: &str = "9f000000-0000-4000-8000-000000000009";
+const ALBUM: &str = "3c000000-0000-4000-8000-000000000003";
 
 fn entered(name: &str) -> bae_store::EnteredName {
     bae_store::EnteredName::parse(name).unwrap()
+}
+
+fn key(name: &str) -> String {
+    CreditName::of(name).key
 }
 
 async fn person() -> (Records, bae_util::test_files::TestFolder) {
@@ -18,16 +25,59 @@ async fn person() -> (Records, bae_util::test_files::TestFolder) {
     (records, temp)
 }
 
+/// A person credited on an album, printing "Alias One" there.
+async fn credited_person() -> (Records, bae_util::test_files::TestFolder) {
+    let (db, temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    RecordsFixture::new()
+        .artist(PERSON, "Some Name")
+        .album(ALBUM, "Album Title", None, &[PERSON])
+        .edit(|rows| rows.album_artists[0].credit = Some(CreditName::of("Alias One")))
+        .write(&records)
+        .await;
+    (records, temp)
+}
+
+/// A change of one language that picks a source for its bio, as the source
+/// menu does.
 fn text(language: &str, bio: Option<(&str, PersonSource)>, links: &[&str]) -> LanguageTextEdit {
     LanguageTextEdit {
         language: language.to_string(),
-        bio: bio.map(|(text, source)| PersonBio { text: text.to_string(), source }),
-        links: links.iter().map(ToString::to_string).collect(),
+        bio: Some(match bio {
+            Some((text, source)) => BioEdit { text: text.to_string(), picked: Some(source) },
+            None => BioEdit { text: String::new(), picked: None },
+        }),
+        links: Some(links.iter().map(ToString::to_string).collect()),
+    }
+}
+
+/// A bio typed into the field, no source picked.
+fn typed(text: &str) -> Option<BioEdit> {
+    Some(BioEdit { text: text.to_string(), picked: None })
+}
+
+fn english_edit(bio: Option<BioEdit>, links: Option<&[&str]>) -> LanguageTextEdit {
+    LanguageTextEdit {
+        language: "en".to_string(),
+        bio,
+        links: links.map(|links| links.iter().map(ToString::to_string).collect()),
     }
 }
 
 fn edit(texts: Vec<LanguageTextEdit>) -> PersonEdit {
-    PersonEdit { name: entered("Some Name"), other_names: Vec::new(), texts }
+    PersonEdit { texts, ..PersonEdit::default() }
+}
+
+fn names(changes: Vec<(&str, NameChange)>, added: &[&str]) -> PersonEdit {
+    PersonEdit {
+        name_changes: changes.into_iter().map(|(name, change)| (key(name), change)).collect(),
+        added_names: added.iter().map(|name| entered(name)).collect(),
+        ..PersonEdit::default()
+    }
+}
+
+fn rename(to: &str) -> NameChange {
+    NameChange::Rename(entered(to))
 }
 
 async fn stored(records: &Records, artist: &str) -> Vec<LanguageText> {
@@ -36,13 +86,57 @@ async fn stored(records: &Records, artist: &str) -> Vec<LanguageText> {
     rows.into_iter().map(|row| row.text.into_language()).collect()
 }
 
-fn english(links: &[&str]) -> LanguageText {
+async fn link_ids(records: &Records) -> Vec<String> {
+    let rows = records
+        .store
+        .read_rows(LinkIdsOfArtistParams { artist: PERSON.to_string() })
+        .await
+        .unwrap();
+    rows.into_iter().map(|row| row.id).collect()
+}
+
+async fn other_names(records: &Records, artist: &str) -> Vec<String> {
+    let rows = records
+        .store
+        .read_rows(OtherNamesOfArtistParams { artist: artist.to_string() })
+        .await
+        .unwrap();
+    rows.into_iter()
+        .flat_map(|row| row.listed.into_names().0)
+        .map(|name| name.credit.name)
+        .collect()
+}
+
+/// The names the albums `artist` credits print.
+async fn printed(records: &Records, album: &str) -> Vec<String> {
+    let credits = records.get_artists_for_album(album).await.unwrap();
+    credits.iter().map(|credit| credit.printed().to_string()).collect()
+}
+
+fn english(bio: &str, source: &str, links: &[&str]) -> LanguageText {
     LanguageText {
         language: "en".to_string(),
-        bio: Some("A bio.".to_string()),
-        bio_source: Some("wikipedia".to_string()),
+        bio: Some(bio.to_string()),
+        bio_source: Some(source.to_string()),
         links: links.iter().map(ToString::to_string).collect(),
     }
+}
+
+/// A person with an English bio from Wikipedia and one link.
+async fn with_english() -> (Records, bae_util::test_files::TestFolder) {
+    let (records, temp) = person().await;
+    records
+        .edit_person(
+            PERSON,
+            edit(vec![text(
+                "en",
+                Some(("A bio.", PersonSource::Wikipedia)),
+                &["https://example.com/a"],
+            )]),
+        )
+        .await
+        .unwrap();
+    (records, temp)
 }
 
 /// Each language keeps its own bio, its source and its links in the order
@@ -71,41 +165,110 @@ async fn each_language_keeps_its_bio_and_links() {
         .unwrap();
 
     let kept = stored(&records, PERSON).await;
-    assert_eq!(kept[0], english(&["https://en.wikipedia.org/wiki/X", "https://example.com/a"]));
+    assert_eq!(
+        kept[0],
+        english(
+            "A bio.",
+            "wikipedia",
+            &["https://en.wikipedia.org/wiki/X", "https://example.com/a"]
+        )
+    );
     assert_eq!(kept[1].language, "ru");
     assert_eq!(kept[1].bio_source.as_deref(), Some("musicbrainz"));
     assert_eq!(kept.len(), 2);
 }
 
-/// A language the edit names replaces what the person had in it; a language
-/// it leaves out stays as it was; a language with no bio and no links keeps
-/// nothing.
+/// What an edit leaves out stays: a language it doesn't name, and within a
+/// language the field it doesn't change.
 #[tokio::test]
-async fn an_edit_replaces_the_languages_it_names_and_clears_an_empty_one() {
+async fn what_an_edit_leaves_out_stays() {
+    let (records, _temp) = with_english().await;
+    records
+        .edit_person(PERSON, edit(vec![text("de", Some(("Bio.", PersonSource::Discogs)), &[])]))
+        .await
+        .unwrap();
+
+    records
+        .edit_person(PERSON, edit(vec![english_edit(None, Some(&["https://example.com/b"]))]))
+        .await
+        .unwrap();
+
+    let kept = stored(&records, PERSON).await;
+    assert_eq!(kept[0].language, "de");
+    assert_eq!(kept[1], english("A bio.", "wikipedia", &["https://example.com/b"]));
+
+    records.edit_person(PERSON, edit(vec![english_edit(typed("New words."), None)])).await.unwrap();
+
+    assert_eq!(
+        stored(&records, PERSON).await[1],
+        english("New words.", "wikipedia", &["https://example.com/b"])
+    );
+}
+
+/// A bio keeps its source unless the person picks one, even for the same
+/// words, and the words are trimmed.
+#[tokio::test]
+async fn a_picked_source_replaces_the_bios_source() {
+    let (records, _temp) = with_english().await;
+    let picked = BioEdit { text: "  A bio.\n".to_string(), picked: Some(PersonSource::Discogs) };
+
+    records.edit_person(PERSON, edit(vec![english_edit(Some(picked), None)])).await.unwrap();
+
+    assert_eq!(
+        stored(&records, PERSON).await,
+        [english("A bio.", "discogs", &["https://example.com/a"])]
+    );
+}
+
+/// A bio typed where the person keeps none has no source, and every bio
+/// comes from one, so the write refuses it.
+#[tokio::test]
+async fn a_new_bio_with_no_source_is_refused() {
     let (records, _temp) = person().await;
-    records
-        .edit_person(
-            PERSON,
-            edit(vec![
-                text("en", Some(("A bio.", PersonSource::Wikipedia)), &["https://example.com/a"]),
-                text("de", Some(("Bio.", PersonSource::Discogs)), &[]),
-            ]),
-        )
-        .await
-        .unwrap();
+    let edit = PersonEdit {
+        name: Some(entered("Renamed")),
+        texts: vec![english_edit(typed("Typed words."), None)],
+        ..PersonEdit::default()
+    };
+
+    let refused = records.edit_person(PERSON, edit).await;
+
+    assert!(
+        matches!(
+            &refused,
+            Err(WriteError::Refused(ArtistEditRefusal::BioWithoutSource(language)))
+                if language == "en"
+        ),
+        "{refused:?}"
+    );
+    assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
+}
+
+/// An edit that gives the person what they keep rewrites nothing.
+#[tokio::test]
+async fn an_edit_that_changes_nothing_rewrites_nothing() {
+    let (records, _temp) = with_english().await;
+    let before = link_ids(&records).await;
 
     records
         .edit_person(
             PERSON,
-            edit(vec![
-                text("en", Some(("A bio.", PersonSource::Wikipedia)), &["https://example.com/b"]),
-                text("de", None, &[]),
-            ]),
+            edit(vec![english_edit(typed("A bio."), Some(&[" https://example.com/a ", " "]))]),
         )
         .await
         .unwrap();
 
-    assert_eq!(stored(&records, PERSON).await, [english(&["https://example.com/b"])]);
+    assert_eq!(link_ids(&records).await, before);
+}
+
+/// A language left with no bio and no links keeps nothing.
+#[tokio::test]
+async fn a_cleared_language_keeps_nothing() {
+    let (records, _temp) = with_english().await;
+
+    records.edit_person(PERSON, edit(vec![text("en", None, &[])])).await.unwrap();
+
+    assert!(stored(&records, PERSON).await.is_empty());
 }
 
 /// A language with links and no bio is kept.
@@ -140,49 +303,58 @@ async fn a_language_tag_is_stored_canonically() {
 async fn a_refused_edit_writes_nothing() {
     let (records, _temp) = person().await;
     let named =
-        |name: &str, texts| PersonEdit { name: entered(name), other_names: Vec::new(), texts };
+        |texts| PersonEdit { name: Some(entered("Renamed")), texts, ..PersonEdit::default() };
 
-    let bad_link = named("Renamed", vec![text("en", None, &["not a link"])]);
+    let bad_link = named(vec![text("en", None, &["not a link"])]);
     assert!(matches!(
         records.edit_person(PERSON, bad_link).await,
         Err(WriteError::Refused(ArtistEditRefusal::InvalidLink(_)))
     ));
-    let bad_tag = named("Renamed", vec![text("not a tag", None, &[])]);
+    let bad_tag = named(vec![text("not a tag", None, &[])]);
     assert!(matches!(
         records.edit_person(PERSON, bad_tag).await,
         Err(WriteError::Refused(ArtistEditRefusal::InvalidLanguage(_)))
     ));
-    let twice = named("Renamed", vec![text("en", None, &[]), text("EN", None, &[])]);
+    let twice = named(vec![text("en", None, &[]), text("EN", None, &[])]);
     assert!(matches!(
         records.edit_person(PERSON, twice).await,
         Err(WriteError::Refused(ArtistEditRefusal::InvalidLanguage(_)))
     ));
     assert!(matches!(
-        records.edit_person(ABSENT, named("Renamed", vec![])).await,
+        records.edit_person(ABSENT, named(vec![])).await,
         Err(WriteError::Refused(ArtistEditRefusal::ArtistMissing(_)))
     ));
     assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
 }
 
-/// The name and the other names change with the texts: a name is renamed or
-/// removed with every credit linking it.
+/// The name changes only when the edit gives one.
+#[tokio::test]
+async fn an_edit_with_no_name_keeps_the_name() {
+    let (records, _temp) = person().await;
+
+    records.edit_person(PERSON, PersonEdit::default()).await.unwrap();
+
+    assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
+}
+
+/// The name, the other names and the texts change in one write: a name is
+/// added, and a renamed or removed name changes every credit linking it.
 #[tokio::test]
 async fn the_name_and_other_names_change_in_the_same_write() {
-    let (records, _temp) = person().await;
-    records.add_artist_credit_name(PERSON, &entered("Alias One")).await.unwrap();
+    let (records, _temp) = credited_person().await;
     records.add_artist_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
-    let one = crate::credits::CreditName::of("Alias One").key;
-    let two = crate::credits::CreditName::of("Alias Two").key;
 
     records
         .edit_person(
             PERSON,
             PersonEdit {
-                name: entered("New Name"),
-                other_names: vec![
-                    OtherNameEdit::Rename { key: one, name: entered("Alias Uno") },
-                    OtherNameEdit::Remove { key: two },
-                ],
+                name: Some(entered("New Name")),
+                name_changes: [
+                    (key("Alias One"), rename("Alias Uno")),
+                    (key("Alias Two"), NameChange::Remove),
+                ]
+                .into(),
+                added_names: vec![entered("Alias Three")],
                 texts: vec![text("en", Some(("A bio.", PersonSource::Wikipedia)), &[])],
             },
         )
@@ -190,35 +362,169 @@ async fn the_name_and_other_names_change_in_the_same_write() {
         .unwrap();
 
     assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "New Name");
-    let names = records
-        .store
-        .read_rows(crate::records::artist_credit_names::OtherNamesOfArtistParams {
-            artist: PERSON.to_string(),
-        })
+    assert_eq!(other_names(&records, PERSON).await, ["Alias Three", "Alias Uno"]);
+    assert_eq!(printed(&records, ALBUM).await, ["Alias Uno"]);
+    assert_eq!(stored(&records, PERSON).await.len(), 1);
+}
+
+/// A name added that the person already goes by, their own or another, adds
+/// nothing.
+#[tokio::test]
+async fn an_added_name_the_person_goes_by_adds_nothing() {
+    let (records, _temp) = person().await;
+    records.add_artist_credit_name(PERSON, &entered("Alias One")).await.unwrap();
+
+    records
+        .edit_person(PERSON, names(vec![], &["some name", "alias one", "Alias Two"]))
         .await
         .unwrap();
-    let names: Vec<_> = names
-        .into_iter()
-        .flat_map(|row| row.listed.into_names().0)
-        .map(|name| name.credit.name)
-        .collect();
-    assert_eq!(names, ["Alias Uno"]);
-    assert_eq!(stored(&records, PERSON).await.len(), 1);
+
+    assert_eq!(other_names(&records, PERSON).await, ["Alias One", "Alias Two"]);
+}
+
+/// Two names can trade places in one write, each credit following the name it
+/// printed.
+#[tokio::test]
+async fn two_names_trade_places() {
+    let (records, _temp) = credited_person().await;
+    records.add_artist_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+
+    records
+        .edit_person(
+            PERSON,
+            names(
+                vec![("Alias One", rename("Alias Two")), ("Alias Two", rename("Alias One"))],
+                &[],
+            ),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(other_names(&records, PERSON).await, ["Alias One", "Alias Two"]);
+    assert_eq!(printed(&records, ALBUM).await, ["Alias Two"]);
+}
+
+/// A name renamed to one the same edit removes takes its place: the removed
+/// name's credits print the person's own name, and the renamed name's print
+/// the new one.
+#[tokio::test]
+async fn a_name_takes_the_place_of_one_removed_with_it() {
+    let (records, _temp) = credited_person().await;
+    records.add_artist_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+
+    records
+        .edit_person(
+            PERSON,
+            names(vec![("Alias One", rename("ALIAS TWO")), ("Alias Two", NameChange::Remove)], &[]),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(other_names(&records, PERSON).await, ["ALIAS TWO"]);
+    assert_eq!(printed(&records, ALBUM).await, ["ALIAS TWO"]);
+}
+
+/// A name renamed to another the person keeps joins that one, as it is
+/// spelled.
+#[tokio::test]
+async fn a_name_renamed_to_another_joins_it() {
+    let (records, _temp) = credited_person().await;
+    records.add_artist_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+
+    records
+        .edit_person(PERSON, names(vec![("Alias One", rename("alias two"))], &[]))
+        .await
+        .unwrap();
+
+    assert_eq!(other_names(&records, PERSON).await, ["Alias Two"]);
+    assert_eq!(printed(&records, ALBUM).await, ["Alias Two"]);
+}
+
+/// A name renamed to the name the edit gives the person is no other name: its
+/// credits print the person's own.
+#[tokio::test]
+async fn a_name_renamed_to_the_new_own_name_prints_it() {
+    let (records, _temp) = credited_person().await;
+
+    records
+        .edit_person(
+            PERSON,
+            PersonEdit {
+                name: Some(entered("New Name")),
+                ..names(vec![("Alias One", rename("new name"))], &[])
+            },
+        )
+        .await
+        .unwrap();
+
+    assert!(other_names(&records, PERSON).await.is_empty());
+    assert_eq!(printed(&records, ALBUM).await, ["New Name"]);
+}
+
+/// A change to a name the person no longer holds is refused, and nothing of
+/// the edit lands.
+#[tokio::test]
+async fn a_change_to_a_name_no_longer_held_is_refused() {
+    let (records, _temp) = person().await;
+    let edit = PersonEdit {
+        name: Some(entered("Renamed")),
+        ..names(vec![("Gone Name", rename("Alias"))], &["Added"])
+    };
+
+    let refused = records.edit_person(PERSON, edit).await;
+
+    assert!(
+        matches!(&refused, Err(WriteError::Refused(ArtistEditRefusal::OtherNameMissing { .. }))),
+        "{refused:?}"
+    );
+    assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
+    assert!(other_names(&records, PERSON).await.is_empty());
+}
+
+/// A person's other names are those of the artists merged into them too: one
+/// both hold is one name, and a change reaches every credit printing it.
+#[tokio::test]
+async fn a_change_reaches_the_names_of_artists_merged_into_the_person() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    let merged_album = "4d000000-0000-4000-8000-000000000004";
+    RecordsFixture::new()
+        .artist(PERSON, "Some Name")
+        .artist(OTHER, "Merged Name")
+        .album(ALBUM, "Album Title", None, &[PERSON])
+        .album(merged_album, "Merged Album", None, &[OTHER])
+        .edit(|rows| {
+            rows.album_artists[0].credit = Some(CreditName::of("Shared Alias"));
+            rows.album_artists[1].credit = Some(CreditName::of("Shared Alias"));
+        })
+        .write(&records)
+        .await;
+    records.add_artist_credit_name(OTHER, &entered("Only Merged")).await.unwrap();
+    records.merge_artists(PERSON, OTHER, crate::KeptName::This).await.unwrap();
+    assert_eq!(other_names(&records, PERSON).await, ["Only Merged", "Shared Alias"]);
+
+    records
+        .edit_person(
+            PERSON,
+            names(
+                vec![("Shared Alias", rename("New Alias")), ("Only Merged", NameChange::Remove)],
+                &["Only Merged Too"],
+            ),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(other_names(&records, PERSON).await, ["New Alias", "Only Merged Too"]);
+    assert_eq!(printed(&records, ALBUM).await, ["New Alias"]);
+    assert_eq!(printed(&records, merged_album).await, ["New Alias"]);
 }
 
 /// One person's texts are none of another's.
 #[tokio::test]
 async fn the_texts_of_two_people_stay_apart() {
-    let (records, _temp) = person().await;
-    RecordsFixture::new()
-        .artist("2b000000-0000-4000-8000-000000000002", "Other")
-        .write(&records)
-        .await;
-    records
-        .edit_person(PERSON, edit(vec![text("en", Some(("A bio.", PersonSource::Wikipedia)), &[])]))
-        .await
-        .unwrap();
-    assert!(stored(&records, "2b000000-0000-4000-8000-000000000002").await.is_empty());
+    let (records, _temp) = with_english().await;
+    RecordsFixture::new().artist(OTHER, "Other").write(&records).await;
+    assert!(stored(&records, OTHER).await.is_empty());
 }
 
 /// A page shows each link with the site it goes to, in the order given.

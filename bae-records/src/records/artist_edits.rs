@@ -32,6 +32,14 @@ pub enum ArtistEditRefusal {
     /// An edit named a tag that is no language, or one language twice.
     #[error("{0:?} is not a language the edit names once")]
     InvalidLanguage(String),
+    /// An edit renamed or removed a printed name the artist no longer holds:
+    /// it was renamed or removed after the person opened the editor.
+    #[error("artist {artist} has no other name {key:?}")]
+    OtherNameMissing { artist: String, key: String },
+    /// An edit gave a bio in a language the artist keeps none in, and picked
+    /// no source for it: every bio comes from a source.
+    #[error("the bio in {0:?} comes from no source")]
+    BioWithoutSource(String),
 }
 
 /// Why a person's change to an artist did not commit.
@@ -118,6 +126,18 @@ pub(super) fn name_artist_on(
     super::artist_credit_names::drop_credit_names_of_own_name(conn, artist, &name.key)
 }
 
+/// Rename the artist `held` to `name`, as a person's edit does: the new name
+/// keeps the sort name only when it folds to the old one, since a sort name
+/// sorts the name it was given for.
+pub(super) fn rename_artist_on(
+    conn: &WriteContext<'_>,
+    held: &ArtistToEditRow,
+    name: &CreditName,
+) -> Result<(), DbError> {
+    let sort_name = held.sort_name.as_deref().filter(|_| held.name_key == name.key);
+    name_artist_on(conn, &held.id, name, sort_name)
+}
+
 /// Merge the artists `this` and `other` into the one with the smaller id,
 /// which takes the catalog ids it lacks, and give its id. The survivor keeps
 /// its own name and sort name. Every merge points at the smaller id, so every
@@ -175,8 +195,7 @@ impl Records {
                 },
                 move |sql, picture| {
                     let held = artist_to_edit_on(&sql, &artist)?;
-                    let sort_name = held.sort_name.as_deref().filter(|_| held.name_key == name.key);
-                    name_artist_on(&sql, &artist, &name, sort_name)?;
+                    rename_artist_on(&sql, &held, &name)?;
                     match picture {
                         StagedPicture::Keep => {}
                         StagedPicture::Replace(file) => {

@@ -721,13 +721,20 @@ the field with its value, and a source with nothing for the field shows dimmed.
 A linked Discogs record asks nothing without a stored Discogs key, and the
 menu shows Discogs as needing the key. Offline, the menu only says bae can't
 reach the sources, and the field stays as it is. The editor has no *Edited* choice and no note that a source has changed.
+The write holds only what the person changed, so a field they left alone stays
+as the library holds it. A bio keeps its source unless the person picks another
+source's, so every bio has the source it came from, and bae refuses a new bio
+from no source.
 The fields are the name, and for each library language the bio and the links
 (§5.3); a control that lists the library's languages switches the per-language
 fields. After the fields the editor shows the person's kept pictures with
 **Browse sources…** and **Add picture…** (above, "A person's pictures"), then the
 other names their credits print, then **Linked to**: the catalog records the
 person links to. The other names section lists each name in a field with
-**Remove**, and a field that adds one. A linked record opens its catalog page and
+**Remove**, and a field that adds one. A name the artist and an artist merged
+into it both have is listed once, and renaming or removing it changes every
+credit that prints it. Adding a name the person already goes by adds nothing.
+A linked record opens its catalog page and
 can't be removed here: a line says a wrong link comes from a release's credit,
 to be fixed on Discogs or MusicBrainz. A person links at most one record in each
 catalog, so the editor offers **Link <catalog>…** only for a catalog with none
@@ -738,7 +745,8 @@ the records its person links, each opening its catalog page. The new name is the
 artist's own, so every credit that prints the artist's own name prints the new
 one. A new name that folds to the old one keeps the artist's sort name; any other
 new name drops it, because a sort name sorts the name it was made for.
-Editing an artist deleted or merged away meanwhile is refused.
+Editing an artist deleted or merged away meanwhile is refused, and so is an
+edit that renames or removes another name that is no longer there.
 **Merge…** opens a sheet on a Mac and on iOS and a screen on Android, whose
 field finds the other person among everyone bae knows, not only the artists on
 the list, but not the page's own person. Each found person shows the sections

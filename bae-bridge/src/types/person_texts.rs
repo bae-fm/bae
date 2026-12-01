@@ -2,6 +2,7 @@
 //! changes them with the person's names.
 
 use crate::BridgeError;
+use std::collections::HashMap;
 
 /// A source a bio comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -152,29 +153,44 @@ impl BridgeLibraryLanguages {
 
 /// A change to one of a person's other printed names.
 #[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgeOtherNameEdit {
-    /// The name keyed `key` is now `name`; its credits follow.
-    Rename { key: String, name: String },
-    /// The name keyed `key` goes; its credits print the person's own name.
-    Remove { key: String },
+pub enum BridgeNameChange {
+    /// The name is now `name`; its credits follow.
+    Rename { name: String },
+    /// The name goes; its credits print the artist's own name.
+    Remove,
 }
 
-/// What a person keeps in one language after an edit: the language's whole bio
-/// and links, which replace what they kept in it.
+/// A bio as a person's edit leaves its field.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeBioEdit {
+    /// The field's text; blank text leaves the language with no bio.
+    pub text: String,
+    /// The source the person picked the text from. Without one, the bio keeps
+    /// the source it has.
+    pub picked: Option<BridgePersonSource>,
+}
+
+/// What the person changed in one language. A field it leaves none stays as
+/// the person keeps it.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeLanguageTextEdit {
     pub language: String,
-    pub bio: Option<BridgePersonBio>,
-    /// Web addresses, in order.
-    pub links: Vec<String>,
+    pub bio: Option<BridgeBioEdit>,
+    /// The field's web addresses, in order, which replace the language's
+    /// links. Blank ones are no link.
+    pub links: Option<Vec<String>>,
 }
 
-/// Everything an edit of a person writes, in one write.
+/// What a person changed in a person's editor, which one write saves. What the
+/// edit leaves out stays as the library holds it, so an app sends the fields
+/// the person changed as they typed or picked them.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonEdit {
-    pub name: String,
-    pub other_names: Vec<BridgeOtherNameEdit>,
-    /// The languages the edit changes; a language it leaves out stays.
+    pub name: Option<String>,
+    /// The changed other names, each by its key.
+    pub name_changes: HashMap<String, BridgeNameChange>,
+    /// The other names the person added.
+    pub added_names: Vec<String>,
     pub texts: Vec<BridgeLanguageTextEdit>,
 }
 
@@ -184,27 +200,33 @@ impl BridgePersonEdit {
     pub(crate) fn into_core(self) -> Result<bae_records::PersonEdit, BridgeError> {
         let entered = |name: &str| bae_library::credit_name(name).map_err(BridgeError::from);
         Ok(bae_records::PersonEdit {
-            name: entered(&self.name)?,
-            other_names: self
-                .other_names
+            name: self.name.as_deref().map(entered).transpose()?,
+            name_changes: self
+                .name_changes
                 .into_iter()
-                .map(|change| match change {
-                    BridgeOtherNameEdit::Rename { key, name } => {
-                        Ok(bae_records::OtherNameEdit::Rename { key, name: entered(&name)? })
-                    }
-                    BridgeOtherNameEdit::Remove { key } => {
-                        Ok(bae_records::OtherNameEdit::Remove { key })
-                    }
+                .map(|(key, change)| {
+                    let change = match change {
+                        BridgeNameChange::Rename { name } => {
+                            bae_records::NameChange::Rename(entered(&name)?)
+                        }
+                        BridgeNameChange::Remove => bae_records::NameChange::Remove,
+                    };
+                    Ok((key, change))
                 })
                 .collect::<Result<_, BridgeError>>()?,
+            added_names: self
+                .added_names
+                .iter()
+                .map(|name| entered(name))
+                .collect::<Result<_, _>>()?,
             texts: self
                 .texts
                 .into_iter()
                 .map(|text| bae_records::LanguageTextEdit {
                     language: text.language,
-                    bio: text.bio.map(|bio| bae_records::PersonBio {
+                    bio: text.bio.map(|bio| bae_records::BioEdit {
                         text: bio.text,
-                        source: bio.source.into_core(),
+                        picked: bio.picked.map(BridgePersonSource::into_core),
                     }),
                     links: text.links,
                 })

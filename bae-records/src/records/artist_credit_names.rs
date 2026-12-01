@@ -7,10 +7,12 @@
 //! name the person removes or renames is first unlinked or relinked in the
 //! same write, so no link names a key its artist no longer holds.
 
+use super::artist_edits::{ArtistEditError, ArtistEditRefusal};
 use super::*;
 use crate::credits::{ArtistCreditName, CreditName};
 use bae_store::WriteStatements as _;
 use bae_util::timestamp::StoredTimestamp as _;
+use std::collections::BTreeMap;
 
 /// Why an artist's other printed name could not be added or renamed.
 #[derive(Debug, thiserror::Error)]
@@ -102,57 +104,230 @@ fn own_name_key_on(conn: &WriteContext<'_>, artist_id: &str) -> Result<Option<St
 }
 
 coven::write!(
-    RelinkAlbumArtistsCreditName(artist_id: &'p str, from: &'p str, to: Option<&'p str>),
-    "UPDATE album_artists SET credit_key = :to WHERE artist_id = :artist_id AND credit_key = :from"
+    RelinkAlbumArtistsCreditNames(artist_id: &'p str, moves: &'p str),
+    r#"
+    UPDATE album_artists
+    SET credit_key = (SELECT moved.value FROM json_each(:moves) AS moved
+                      WHERE moved.key = album_artists.credit_key)
+    WHERE artist_id = :artist_id
+      AND credit_key IN (SELECT moved.key FROM json_each(:moves) AS moved)
+"#
 );
 
 coven::write!(
-    RelinkTrackArtistsCreditName(artist_id: &'p str, from: &'p str, to: Option<&'p str>),
-    "UPDATE track_artists SET credit_key = :to WHERE artist_id = :artist_id AND credit_key = :from"
+    RelinkTrackArtistsCreditNames(artist_id: &'p str, moves: &'p str),
+    r#"
+    UPDATE track_artists
+    SET credit_key = (SELECT moved.value FROM json_each(:moves) AS moved
+                      WHERE moved.key = track_artists.credit_key)
+    WHERE artist_id = :artist_id
+      AND credit_key IN (SELECT moved.key FROM json_each(:moves) AS moved)
+"#
 );
 
 coven::write!(
-    RelinkReleaseArtistRolesCreditName(artist_id: &'p str, from: &'p str, to: Option<&'p str>),
-    "UPDATE release_artist_roles SET credit_key = :to WHERE artist_id = :artist_id AND credit_key = :from"
+    RelinkReleaseArtistRolesCreditNames(artist_id: &'p str, moves: &'p str),
+    r#"
+    UPDATE release_artist_roles
+    SET credit_key = (SELECT moved.value FROM json_each(:moves) AS moved
+                      WHERE moved.key = release_artist_roles.credit_key)
+    WHERE artist_id = :artist_id
+      AND credit_key IN (SELECT moved.key FROM json_each(:moves) AS moved)
+"#
 );
 
 coven::write!(
-    RelinkTrackArtistRolesCreditName(artist_id: &'p str, from: &'p str, to: Option<&'p str>),
-    "UPDATE track_artist_roles SET credit_key = :to WHERE artist_id = :artist_id AND credit_key = :from"
+    RelinkTrackArtistRolesCreditNames(artist_id: &'p str, moves: &'p str),
+    r#"
+    UPDATE track_artist_roles
+    SET credit_key = (SELECT moved.value FROM json_each(:moves) AS moved
+                      WHERE moved.key = track_artist_roles.credit_key)
+    WHERE artist_id = :artist_id
+      AND credit_key IN (SELECT moved.key FROM json_each(:moves) AS moved)
+"#
 );
 
 coven::write!(
-    RelinkWorkArtistsCreditName(artist_id: &'p str, from: &'p str, to: Option<&'p str>),
-    "UPDATE work_artists SET credit_key = :to WHERE artist_id = :artist_id AND credit_key = :from"
+    RelinkWorkArtistsCreditNames(artist_id: &'p str, moves: &'p str),
+    r#"
+    UPDATE work_artists
+    SET credit_key = (SELECT moved.value FROM json_each(:moves) AS moved
+                      WHERE moved.key = work_artists.credit_key)
+    WHERE artist_id = :artist_id
+      AND credit_key IN (SELECT moved.key FROM json_each(:moves) AS moved)
+"#
 );
 
-/// Point every link naming `artist_id`'s credit name `from` at `to` (`None`:
-/// the artist's own name).
-fn relink_credit_name(
+/// Point every link naming one of `artist_id`'s credit names in `moves` at
+/// the name `moves` gives its key (`None`: the artist's own name), all at
+/// once, so two names can trade places.
+fn relink_credit_names(
     conn: &WriteContext<'_>,
     artist_id: &str,
-    from: &str,
-    to: Option<&str>,
+    moves: &BTreeMap<&str, Option<&str>>,
 ) -> Result<(), DbError> {
-    conn.run(&RelinkAlbumArtistsCreditNameParams { artist_id, from, to })?;
-    conn.run(&RelinkTrackArtistsCreditNameParams { artist_id, from, to })?;
-    conn.run(&RelinkReleaseArtistRolesCreditNameParams { artist_id, from, to })?;
-    conn.run(&RelinkTrackArtistRolesCreditNameParams { artist_id, from, to })?;
-    conn.run(&RelinkWorkArtistsCreditNameParams { artist_id, from, to })?;
+    if moves.is_empty() {
+        return Ok(());
+    }
+    let moves = serde_json::to_string(moves).expect("a map of strings is JSON");
+    let moves = moves.as_str();
+    conn.run(&RelinkAlbumArtistsCreditNamesParams { artist_id, moves })?;
+    conn.run(&RelinkTrackArtistsCreditNamesParams { artist_id, moves })?;
+    conn.run(&RelinkReleaseArtistRolesCreditNamesParams { artist_id, moves })?;
+    conn.run(&RelinkTrackArtistRolesCreditNamesParams { artist_id, moves })?;
+    conn.run(&RelinkWorkArtistsCreditNamesParams { artist_id, moves })?;
     Ok(())
 }
 
-// The artists shown as `shown` that hold a printed name keyed `key`: the
-// artist itself and the artists merged into it.
-coven::read!(
-    writer HoldersOfCreditName(shown: String, key: String) { artist_id: String },
+coven::write!(
+    SpellCreditName(artist_id: &'p str, name_key: &'p str, name: &'p str, created_at: &'p str),
     r#"
-    SELECT credit_name.artist_id
+    INSERT INTO artist_credits (artist_id, name_key, name, created_at)
+    VALUES (:artist_id, :name_key, :name, :created_at)
+    ON CONFLICT (artist_id, name_key) DO UPDATE SET name = excluded.name
+"#
+);
+
+coven::write!(
+    DeleteCreditName(artist_id: &'p str, name_key: &'p str),
+    "DELETE FROM artist_credits WHERE artist_id = :artist_id AND name_key = :name_key"
+);
+
+/// Change the credit names of `artist_id`, whose person's own name's key is
+/// `own`, each by its key in `changes`: renamed to a name, or removed
+/// (`None`). The changes apply together. A renamed name's links follow it. A
+/// new spelling of the same folded name rewrites the name; a name another of
+/// the artist's names already is, and keeps being, joins that one; the
+/// person's own name leaves the links printing it. A removed name's links
+/// print the artist's own name.
+fn change_credit_names_on(
+    conn: &WriteContext<'_>,
+    artist_id: &str,
+    own: &str,
+    changes: &BTreeMap<&str, Option<&CreditName>>,
+    now: &str,
+) -> Result<(), DbError> {
+    // The name each change leaves its credits printing, `None` for the
+    // artist's own.
+    let printed: BTreeMap<&str, Option<&CreditName>> =
+        changes.iter().map(|(key, change)| (*key, change.filter(|name| name.key != own))).collect();
+    for name in printed.values().copied().flatten() {
+        let (name_key, spelled) = (name.key.as_str(), name.name.as_str());
+        // A name this change takes away gets the spelling that comes to it.
+        if changes.contains_key(name_key) {
+            conn.run(&SpellCreditNameParams {
+                artist_id,
+                name_key,
+                name: spelled,
+                created_at: now,
+            })?;
+        } else {
+            conn.run(&KeepCreditNameParams {
+                artist_id,
+                name_key,
+                name: spelled,
+                created_at: now,
+            })?;
+        }
+    }
+    let moves = printed
+        .iter()
+        .map(|(key, name)| (*key, name.map(|name| name.key.as_str())))
+        .filter(|(key, to)| *to != Some(*key))
+        .collect();
+    relink_credit_names(conn, artist_id, &moves)?;
+    for key in printed.keys() {
+        if !printed.values().copied().flatten().any(|name| name.key == *key) {
+            conn.run(&DeleteCreditNameParams { artist_id, name_key: key })?;
+        }
+    }
+    Ok(())
+}
+
+// The artists shown as `shown` that hold a printed name keyed `key`, the
+// artist itself and the artists merged into it, each with its spelling: the
+// artist's own row first.
+coven::read!(
+    writer HoldersOfCreditName(shown: String, key: String) { artist_id: String, name: String },
+    r#"
+    SELECT credit_name.artist_id, credit_name.name
     FROM artist_shown_as AS shown
     JOIN artist_credits AS credit_name ON credit_name.artist_id = shown.artist_id
     WHERE shown.shown_artist_id = :shown AND credit_name.name_key = :key
+    ORDER BY credit_name.artist_id <> :shown, credit_name.artist_id
 "#
 );
+
+/// The holders of the printed name `key` of the person `shown`.
+fn holders_of_credit_name_on(
+    conn: &WriteContext<'_>,
+    shown: &str,
+    key: &str,
+) -> Result<Vec<HoldersOfCreditNameRow>, DbError> {
+    Ok(bae_store::statement_rows(
+        conn,
+        &HoldersOfCreditNameParams { shown: shown.to_owned(), key: key.to_owned() },
+    )?)
+}
+
+/// Change the printed names of the person `shown`, whose own name's key is
+/// `own`, each by its key in `changes`: renamed to a name, or removed
+/// (`None`), as [`change_credit_names_on`] changes the names of each artist
+/// holding one: `shown` itself or an artist merged into it. A key the person
+/// has no name under is refused.
+pub(super) fn change_person_credit_names_on(
+    conn: &WriteContext<'_>,
+    shown: &str,
+    own: &str,
+    changes: &BTreeMap<String, Option<CreditName>>,
+    now: &str,
+) -> Result<(), ArtistEditError> {
+    let mut held: BTreeMap<String, Vec<(&str, Option<CreditName>)>> = BTreeMap::new();
+    for (key, change) in changes {
+        let holders = holders_of_credit_name_on(conn, shown, key)?;
+        if holders.is_empty() {
+            return Err(WriteError::Refused(ArtistEditRefusal::OtherNameMissing {
+                artist: shown.to_owned(),
+                key: key.clone(),
+            }));
+        }
+        let change = match change {
+            // A name the person keeps being known by joins as it is spelled.
+            Some(name) if !changes.contains_key(&name.key) => {
+                let spelled = holders_of_credit_name_on(conn, shown, &name.key)?
+                    .into_iter()
+                    .next()
+                    .map_or_else(|| name.name.clone(), |holder| holder.name);
+                Some(CreditName { key: name.key.clone(), name: spelled })
+            }
+            change => change.clone(),
+        };
+        for holder in holders {
+            held.entry(holder.artist_id).or_default().push((key.as_str(), change.clone()));
+        }
+    }
+    for (artist_id, changes) in &held {
+        let changes = changes.iter().map(|(key, change)| (*key, change.as_ref())).collect();
+        change_credit_names_on(conn, artist_id, own, &changes, now)?;
+    }
+    Ok(())
+}
+
+/// Give the person `shown`, whose own name's key is `own`, the printed name
+/// `name`. A name that folds to their own, or to one they or an artist merged
+/// into them already holds, adds nothing.
+pub(super) fn add_person_credit_name_on(
+    conn: &WriteContext<'_>,
+    shown: &str,
+    own: &str,
+    name: &CreditName,
+    now: &str,
+) -> Result<(), DbError> {
+    if holders_of_credit_name_on(conn, shown, &name.key)?.is_empty() {
+        settle_credit_name_beside(conn, shown, own, name, now)?;
+    }
+    Ok(())
+}
 
 /// Remove the printed names keyed `own`, the own name of the artist `shown`,
 /// from it and from the artists merged into it, after a write gave `shown`
@@ -163,20 +338,17 @@ pub(super) fn drop_credit_names_of_own_name(
     shown: &str,
     own: &str,
 ) -> Result<(), DbError> {
-    let holders = bae_store::statement_rows(
-        conn,
-        &HoldersOfCreditNameParams { shown: shown.to_owned(), key: own.to_owned() },
-    )?;
-    for holder in holders {
-        relink_credit_name(conn, &holder.artist_id, own, None)?;
-        conn.run(&DeleteCreditNameParams { artist_id: &holder.artist_id, name_key: own })?;
+    for holder in holders_of_credit_name_on(conn, shown, own)? {
+        remove_credit_name_on(conn, &holder.artist_id, own)?;
     }
     Ok(())
 }
 
 // The other printed names of the artist the parent row shows as, those of the
 // artists merged into it among them, in name order in the device's language,
-// ties going by key, as a JSON array.
+// ties going by key, as a JSON array. A name several of them hold is one name,
+// as the artist's own row spells it, else the row of the smallest id among
+// them.
 coven::fragment!(
     OtherNames on artists {
         struct OtherName { artist_id: String, key: String, name: String }
@@ -193,6 +365,14 @@ coven::fragment!(
     FROM artist_shown_as AS shown
     JOIN artist_credits AS credit_name ON credit_name.artist_id = shown.artist_id
     WHERE shown.shown_artist_id = @parent.id
+      AND NOT EXISTS (
+          SELECT 1
+          FROM artist_shown_as AS earlier_shown
+          JOIN artist_credits AS earlier ON earlier.artist_id = earlier_shown.artist_id
+          WHERE earlier_shown.shown_artist_id = @parent.id
+            AND earlier.name_key = credit_name.name_key
+            AND (earlier.artist_id <> @parent.id, earlier.artist_id)
+              < (credit_name.artist_id <> @parent.id, credit_name.artist_id))
 "#
 );
 
@@ -236,22 +416,9 @@ coven::read!(
 "#
 );
 
-coven::write!(
-    SpellCreditName(artist_id: &'p str, name_key: &'p str, name: &'p str),
-    "UPDATE artist_credits SET name = :name WHERE artist_id = :artist_id AND name_key = :name_key"
-);
-
-coven::write!(
-    DeleteCreditName(artist_id: &'p str, name_key: &'p str),
-    "DELETE FROM artist_credits WHERE artist_id = :artist_id AND name_key = :name_key"
-);
-
 /// Rename `artist_id`'s credit name `key` to `renamed`, for an artist whose
-/// own name's key is `own`: its links follow it. A new spelling of the same
-/// folded name rewrites the name; a name another of the artist's names
-/// already is joins that one; the artist's own name leaves the links printing
-/// it, and the credit name goes.
-pub(super) fn rename_credit_name_beside(
+/// own name's key is `own`, as [`change_credit_names_on`] renames it.
+fn rename_credit_name_beside(
     conn: &WriteContext<'_>,
     artist_id: &str,
     own: &str,
@@ -259,24 +426,17 @@ pub(super) fn rename_credit_name_beside(
     renamed: &CreditName,
     now: &str,
 ) -> Result<(), DbError> {
-    if renamed.key == key {
-        conn.run(&SpellCreditNameParams { artist_id, name_key: key, name: &renamed.name })?;
-        return Ok(());
-    }
-    let to = settle_credit_name_beside(conn, artist_id, own, renamed, now)?;
-    relink_credit_name(conn, artist_id, key, to.as_deref())?;
-    conn.run(&DeleteCreditNameParams { artist_id, name_key: key })?;
-    Ok(())
+    change_credit_names_on(conn, artist_id, own, &BTreeMap::from([(key, Some(renamed))]), now)
 }
 
 /// Remove `artist_id`'s credit name `key`: its links print the artist's own
 /// name from then on.
-pub(super) fn remove_credit_name_on(
+fn remove_credit_name_on(
     conn: &WriteContext<'_>,
     artist_id: &str,
     key: &str,
 ) -> Result<(), DbError> {
-    relink_credit_name(conn, artist_id, key, None)?;
+    relink_credit_names(conn, artist_id, &BTreeMap::from([(key, None)]))?;
     conn.run(&DeleteCreditNameParams { artist_id, name_key: key })?;
     Ok(())
 }

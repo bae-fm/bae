@@ -77,7 +77,7 @@ impl LibraryManager {
     }
 
     /// Change the person `artist_id` as `edit` says, in one write: their
-    /// name, other names and the bio and links of each language it names.
+    /// name, other names and the bio and links of each language it changes.
     pub async fn edit_person(
         &self,
         artist_id: &str,
