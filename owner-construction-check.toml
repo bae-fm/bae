@@ -1323,6 +1323,12 @@ tables = [
 ]
 
 [[database.domains]]
+name = "release cover lists"
+owner = "bae_records::records::Records"
+homes = ["bae-records/src/release_cover_lists.rs", "bae-records/src/release_cover_lists.sql"]
+tables = ["release_cover_fetch", "release_cover_entry"]
+
+[[database.domains]]
 name = "release storage"
 owner = "bae_records::records::Records"
 homes = ["bae-records/src/release_storage.rs", "bae-records/src/release_storage.sql"]
@@ -1580,12 +1586,9 @@ name = "cover gallery"
 owner = "bae_import::tables::ImportTables"
 homes = [
     "bae-import/src/tables/cover_gallery.rs",
-    "bae-import/src/tables/cover_gallery.sql",
     "bae-import/src/tables/cover_gallery/",
 ]
 tables = [
-    "release_cover_fetch",
-    "release_cover_entry",
     "candidate_cover_fetch",
     "candidate_cover_entry",
 ]

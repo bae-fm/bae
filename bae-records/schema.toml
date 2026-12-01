@@ -81,3 +81,7 @@ synced = { tables = "crate::synced::synced_tables", namespaces = "crate::synced:
 # Release storage's part.
 [[part]]
 sql = ["src/release_storage.sql"]
+
+# Release cover lists' part.
+[[part]]
+sql = ["src/release_cover_lists.sql"]

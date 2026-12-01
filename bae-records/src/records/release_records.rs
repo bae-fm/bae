@@ -21,6 +21,33 @@ impl Records {
         self.store.call_sql(move |sql| write_release_records(&sql, &release_id, &records)).await
     }
 
+    /// Record that a gallery of the release opened, which makes the list of
+    /// catalog pictures it keeps, if any, the one opened last.
+    pub async fn mark_release_covers_opened(&self, release_id: &str) -> Result<(), DbError> {
+        let release_id = release_id.to_string();
+        self.store
+            .write(move |sql| crate::release_cover_lists::mark_opened_on(&sql, &release_id))
+            .await
+    }
+
+    /// Store the pictures the catalogs offered `release_id`'s gallery, in the
+    /// order offered, in place of what the last fetch stored; `None` when the
+    /// release names no catalog release. The release is then the one opened
+    /// last, and the lists of all but the 100 releases opened last go in the
+    /// same write.
+    pub async fn replace_release_covers(
+        &self,
+        release_id: &str,
+        covers: Option<Vec<bae_catalogs::remote_image::RemoteCover>>,
+    ) -> Result<(), DbError> {
+        let release_id = release_id.to_string();
+        self.store
+            .write(move |sql| {
+                crate::release_cover_lists::replace_on(&sql, &release_id, covers.as_deref())
+            })
+            .await
+    }
+
     /// Every record for a release. Empty if no catalog describes it.
     pub async fn get_release_records(
         &self,

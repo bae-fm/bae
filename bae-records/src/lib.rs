@@ -9,6 +9,7 @@ pub mod credits;
 pub mod identity;
 mod models;
 pub mod records;
+pub mod release_cover_lists;
 mod release_file_role;
 pub mod release_storage;
 mod resolved_track_audio;

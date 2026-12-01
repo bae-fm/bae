@@ -3,7 +3,7 @@
 //! whole with its total, and the cover the picker focuses with where it sits
 //! among them. A library release's picker offers its saved cover,
 //! the covers its catalogs offered when this device last fetched them, and its
-//! image files; its tables are `cover_gallery.sql`. A candidate's picker
+//! image files; its tables are in bae-records (`release_cover_lists.sql`). A candidate's picker
 //! offers the covers its link's catalogs offered, and the folder's images a
 //! cover can be (`cover_gallery/candidate.rs`). Fetching writes the tables,
 //! and a refetch replaces what they hold.
@@ -12,7 +12,6 @@ use super::*;
 use crate::{CoverImageSource, CoverSelection};
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::{CoverLabel, RemoteCover};
-use bae_store::WriteStatements;
 
 mod candidate;
 mod walk;
@@ -159,7 +158,8 @@ coven::read!(
         focus_key: Option<String>
     ) { fetched: Option<bool> },
     r#"
-    SELECT (SELECT fetch.linked FROM release_cover_fetch AS fetch
+    SELECT (SELECT fetch.linked
+            FROM @bae_records::release_cover_lists::ReleaseCoverFetch AS fetch
             WHERE fetch.release_id = :release) AS fetched,
            walk.*
     FROM @crate::tables::cover_gallery::walk::PickerWalk(
@@ -172,7 +172,8 @@ coven::read!(
               AND saved.version IS NOT NULL AND saved.source_file IS NULL
               AND saved.embedded_picture IS NULL
               AND NOT EXISTS (
-                  SELECT 1 FROM release_cover_entry AS offered
+                  SELECT 1
+                  FROM @bae_records::release_cover_lists::ReleaseCoverEntry AS offered
                   WHERE offered.release_id = :release
                     AND offered.source = saved.original_catalog
                     AND json_extract(offered.cover, '$.image.url') = saved.original_url)
@@ -184,7 +185,7 @@ coven::read!(
                        FROM @bae_records::records::files::CoverVersion AS made
                        WHERE made.id = :release), 0),
                    json_object('kind', 'remote', 'cover', json(entry.cover))
-            FROM release_cover_entry AS entry
+            FROM @bae_records::release_cover_lists::ReleaseCoverEntry AS entry
             WHERE entry.release_id = :release AND :filter IN ('all', entry.source)
             UNION ALL
             SELECT 2,
@@ -216,55 +217,6 @@ coven::read!(
             WHERE picture.picture_release = :release
               AND :filter IN ('all', 'release_files')
         )) AS walk
-"#
-);
-
-coven::write!(
-    DeleteReleaseCoverFetch(release: &'p str),
-    r#"DELETE FROM release_cover_fetch WHERE release_id = :release"#
-);
-
-coven::write!(
-    InsertReleaseCoverFetch(release: &'p str, linked: bool),
-    r#"
-    INSERT INTO release_cover_fetch (release_id, linked, opened)
-    VALUES (:release, :linked,
-            (SELECT COALESCE(MAX(opened.opened), 0) + 1 FROM release_cover_fetch AS opened))
-"#
-);
-
-// A picker or lightbox of the release opened: its list, when it has one, is
-// the one opened last.
-coven::write!(
-    MarkReleaseCoversOpened(release: &'p str),
-    r#"
-    UPDATE release_cover_fetch
-    SET opened = (SELECT COALESCE(MAX(opened.opened), 0) + 1 FROM release_cover_fetch AS opened)
-    WHERE release_id = :release
-"#
-);
-
-// Delete the lists of every release but the `kept` opened last; their entries
-// go with them.
-coven::write!(
-    DeleteLeastRecentlyOpenedReleaseCovers(kept: i64),
-    r#"
-    DELETE FROM release_cover_fetch
-    WHERE release_id IN (
-        SELECT fetched.release_id FROM release_cover_fetch AS fetched
-        ORDER BY fetched.opened DESC
-        LIMIT -1 OFFSET :kept)
-"#
-);
-
-/// How many releases keep the covers their catalogs offered.
-const KEPT_COVER_LISTS: i64 = 100;
-
-coven::write!(
-    InsertReleaseCoverEntry(release: &'p str, position: i64, source: &'static str, cover: &'p str),
-    r#"
-    INSERT INTO release_cover_entry (release_id, position, source, cover)
-    VALUES (:release, :position, :source, :cover)
 "#
 );
 
@@ -351,64 +303,7 @@ impl ImportTables {
                 Ok(Some(CoverGallerySnapshot { request, gallery }))
             })
     }
-
-    /// Record that a picker or lightbox of the release opened, which makes
-    /// the list it keeps, if any, the one opened last.
-    pub async fn mark_release_covers_opened(&self, release_id: &str) -> Result<(), DbError> {
-        let release_id = release_id.to_string();
-        self.store
-            .write(move |sql| {
-                sql.run(&MarkReleaseCoversOpenedParams { release: &release_id })?;
-                Ok(())
-            })
-            .await
-    }
-
-    /// Store what the catalogs offered `release_id`'s picker, in the order
-    /// offered, in place of what the last fetch stored; `None` when the
-    /// release names no catalog release. The release is then the one opened
-    /// last, and the lists of all but the 100 releases opened last go in the
-    /// same write.
-    pub async fn replace_release_covers(
-        &self,
-        release_id: &str,
-        covers: Option<Vec<RemoteCover>>,
-    ) -> Result<(), DbError> {
-        let release_id = release_id.to_string();
-        self.store
-            .write(move |sql| {
-                sql.run(&DeleteReleaseCoverFetchParams { release: &release_id })?;
-                sql.run(&InsertReleaseCoverFetchParams {
-                    release: &release_id,
-                    linked: covers.is_some(),
-                })?;
-                for (position, cover) in covers.iter().flatten().enumerate() {
-                    sql.run(&InsertReleaseCoverEntryParams {
-                        release: &release_id,
-                        position: position as i64,
-                        source: cover.source.as_str(),
-                        cover: &serde_json::to_string(cover)
-                            .map_err(|error| DbError::encode("a gallery cover", error))?,
-                    })?;
-                }
-                sql.run(&DeleteLeastRecentlyOpenedReleaseCoversParams { kept: KEPT_COVER_LISTS })?;
-                Ok(())
-            })
-            .await
-    }
 }
-
-// How many fetches and entries the gallery keeps for the release `:release`.
-#[cfg(test)]
-coven::read!(
-    writer ReleaseGalleryRows(release: String) { fetches: i64, entries: i64 },
-    r#"
-    SELECT (SELECT COUNT(*) FROM release_cover_fetch AS fetched
-            WHERE fetched.release_id = :release) AS fetches,
-        (SELECT COUNT(*) FROM release_cover_entry AS entry
-         WHERE entry.release_id = :release) AS entries
-"#
-);
 
 #[cfg(test)]
 #[path = "cover_gallery_tests.rs"]

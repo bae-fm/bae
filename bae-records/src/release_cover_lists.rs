@@ -1,0 +1,125 @@
+//! The pictures the catalogs offered each release the last time this device
+//! fetched them: the `release_cover_fetch` and `release_cover_entry` tables
+//! of `release_cover_lists.sql`. A fetch replaces a release's list whole, and
+//! a release's gallery reads it through the fragments below.
+
+use bae_catalogs::remote_image::RemoteCover;
+use bae_store::DbError;
+
+/// How many releases keep the pictures their catalogs offered.
+const KEPT_COVER_LISTS: i64 = 100;
+
+// Each release this device fetched a list for: whether a catalog links it.
+coven::fragment!(
+    ReleaseCoverFetch,
+    r#"
+    SELECT fetched.release_id, fetched.linked
+    FROM release_cover_fetch AS fetched
+"#
+);
+
+// Each picture a fetch stored for a release: its place in the order offered,
+// its catalog and the stored `RemoteCover` as JSON.
+coven::fragment!(
+    ReleaseCoverEntry,
+    r#"
+    SELECT entry.release_id, entry.position, entry.source, entry.cover
+    FROM release_cover_entry AS entry
+"#
+);
+
+coven::write!(
+    DeleteReleaseCoverFetch(release: &'p str),
+    r#"DELETE FROM release_cover_fetch WHERE release_id = :release"#
+);
+
+coven::write!(
+    InsertReleaseCoverFetch(release: &'p str, linked: bool),
+    r#"
+    INSERT INTO release_cover_fetch (release_id, linked, opened)
+    VALUES (:release, :linked,
+            (SELECT COALESCE(MAX(opened.opened), 0) + 1 FROM release_cover_fetch AS opened))
+"#
+);
+
+// A gallery of the release opened: its list, when it has one, is the one
+// opened last.
+coven::write!(
+    MarkReleaseCoversOpened(release: &'p str),
+    r#"
+    UPDATE release_cover_fetch
+    SET opened = (SELECT COALESCE(MAX(opened.opened), 0) + 1 FROM release_cover_fetch AS opened)
+    WHERE release_id = :release
+"#
+);
+
+// Delete the lists of every release but the `kept` opened last; their entries
+// go with them.
+coven::write!(
+    DeleteLeastRecentlyOpenedReleaseCovers(kept: i64),
+    r#"
+    DELETE FROM release_cover_fetch
+    WHERE release_id IN (
+        SELECT fetched.release_id FROM release_cover_fetch AS fetched
+        ORDER BY fetched.opened DESC
+        LIMIT -1 OFFSET :kept)
+"#
+);
+
+coven::write!(
+    InsertReleaseCoverEntry(release: &'p str, position: i64, source: &'static str, cover: &'p str),
+    r#"
+    INSERT INTO release_cover_entry (release_id, position, source, cover)
+    VALUES (:release, :position, :source, :cover)
+"#
+);
+
+// How many fetches and entries the tables keep for the release `:release`.
+#[cfg(test)]
+coven::read!(
+    writer ReleaseCoverRows(release: String) { fetches: i64, entries: i64 },
+    r#"
+    SELECT (SELECT COUNT(*) FROM release_cover_fetch AS fetched
+            WHERE fetched.release_id = :release) AS fetches,
+        (SELECT COUNT(*) FROM release_cover_entry AS entry
+         WHERE entry.release_id = :release) AS entries
+"#
+);
+
+/// Record that a gallery of the release opened, which makes the list it
+/// keeps, if any, the one opened last.
+pub(crate) fn mark_opened_on(
+    sql: &impl bae_store::WriteStatements,
+    release_id: &str,
+) -> Result<(), DbError> {
+    sql.run(&MarkReleaseCoversOpenedParams { release: release_id })?;
+    Ok(())
+}
+
+/// Store what the catalogs offered `release_id`'s gallery, in the order
+/// offered, in place of what the last fetch stored; `None` when the release
+/// names no catalog release. The release is then the one opened last, and the
+/// lists of all but the 100 releases opened last go in the same write.
+pub(crate) fn replace_on(
+    sql: &impl bae_store::WriteStatements,
+    release_id: &str,
+    covers: Option<&[RemoteCover]>,
+) -> Result<(), DbError> {
+    sql.run(&DeleteReleaseCoverFetchParams { release: release_id })?;
+    sql.run(&InsertReleaseCoverFetchParams { release: release_id, linked: covers.is_some() })?;
+    for (position, cover) in covers.into_iter().flatten().enumerate() {
+        sql.run(&InsertReleaseCoverEntryParams {
+            release: release_id,
+            position: position as i64,
+            source: cover.source.as_str(),
+            cover: &serde_json::to_string(cover)
+                .map_err(|error| DbError::encode("a gallery cover", error))?,
+        })?;
+    }
+    sql.run(&DeleteLeastRecentlyOpenedReleaseCoversParams { kept: KEPT_COVER_LISTS })?;
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "release_cover_lists_tests.rs"]
+mod tests;

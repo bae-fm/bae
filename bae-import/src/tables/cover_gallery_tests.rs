@@ -78,7 +78,7 @@ async fn seeded(
     )
     .await;
     let tables = ImportTables::new(db.clone());
-    tables
+    records(&tables)
         .replace_release_covers(
             RELEASE_ID,
             Some(vec![
@@ -90,6 +90,11 @@ async fn seeded(
         .await
         .unwrap();
     (tables, db, temp, files)
+}
+
+/// The records owner over the tables' library.
+fn records(tables: &ImportTables) -> bae_records::Records {
+    bae_records::test_fixtures::test_records(&tables.store)
 }
 
 type Gallery = coven::ReconfigurableLiveQuery<
@@ -220,7 +225,7 @@ async fn the_release_files_filter_shows_only_the_image_files() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_new_fetch_replaces_the_covers_of_the_last() {
     let (tables, _db, _temp, _files) = seeded().await;
-    tables
+    records(&tables)
         .replace_release_covers(
             RELEASE_ID,
             Some(vec![offered("https://discogs.example/3", Catalog::Discogs)]),
@@ -235,7 +240,7 @@ async fn a_new_fetch_replaces_the_covers_of_the_last() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unlinked_release_stores_that_it_offers_nothing() {
     let (tables, _db, _temp, _files) = seeded().await;
-    tables.replace_release_covers(RELEASE_ID, None).await.unwrap();
+    records(&tables).replace_release_covers(RELEASE_ID, None).await.unwrap();
     let gallery = read(&tables, CoverFilter::All).await;
     assert_eq!(gallery.fetch, CoverFetch::Unlinked);
     assert_eq!(remote(&gallery).count, 0);
@@ -252,139 +257,13 @@ async fn a_release_nothing_fetched_for_has_no_answer() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn deleting_the_release_deletes_what_was_fetched_for_it() {
-    let (_tables, db, _temp, _files) = seeded().await;
-    bae_records::test_fixtures::delete_release(
-        &bae_records::test_fixtures::test_records(&db),
-        RELEASE_ID,
-    )
-    .await;
-    let kept = db
-        .read(|sql| {
-            bae_store::statement_row(
-                &sql,
-                &super::ReleaseGalleryRowsParams { release: RELEASE_ID.to_string() },
-            )
-        })
-        .await
-        .unwrap();
-    assert_eq!((kept.fetches, kept.entries), (0, 0));
-}
-
-/// `count` releases of one album, in the order they are fetched and opened.
-async fn releases(db: &Store, count: usize) -> Vec<String> {
-    let ids: Vec<String> = (0..count)
-        .map(|number| bae_util::test_ids::test_uuid(&format!("release {number}")))
-        .collect();
-    let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
-    bae_records::test_fixtures::album_with_releases(
-        &bae_records::test_fixtures::test_records(db),
-        &bae_util::test_ids::test_uuid("many releases"),
-        "Many releases",
-        &refs,
-    )
-    .await;
-    ids
-}
-
-/// The releases of `ids` that keep a fetched list.
-async fn releases_keeping_a_list(db: &Store, ids: &[String]) -> Vec<String> {
-    let mut kept = Vec::new();
-    for id in ids {
-        let id_owned = id.clone();
-        let rows = db
-            .read(move |sql| {
-                bae_store::statement_row(
-                    &sql,
-                    &super::ReleaseGalleryRowsParams { release: id_owned },
-                )
-            })
-            .await
-            .unwrap();
-        if rows.fetches == 1 {
-            kept.push(id.clone());
-        }
-    }
-    kept
-}
-
-async fn fetch_for(tables: &ImportTables, release: &str) {
-    tables
-        .replace_release_covers(
-            release,
-            Some(vec![offered("https://discogs.example/a", Catalog::Discogs)]),
-        )
-        .await
-        .unwrap();
-}
-
-/// A fetch that stores a list keeps the lists of the 100 releases opened
-/// last, and a release whose list went opens as one nothing fetched for.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_fetch_keeps_the_lists_of_the_hundred_releases_opened_last() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
-    let tables = ImportTables::new(db.clone());
-    let ids = releases(&db, 101).await;
-    for id in &ids[..100] {
-        fetch_for(&tables, id).await;
-    }
-    assert_eq!(releases_keeping_a_list(&db, &ids).await.len(), 100);
-
-    fetch_for(&tables, &ids[100]).await;
-
-    let kept = releases_keeping_a_list(&db, &ids).await;
-    assert_eq!(kept.len(), 100);
-    assert!(!kept.contains(&ids[0]), "the release opened longest ago lost its list");
-    assert!(kept.contains(&ids[100]));
-    let asked = CoverGalleryRequest {
-        owner: CoverGalleryOwner::Release(ids[0].clone()),
-        filter: CoverFilter::All,
-        focus: None,
-    };
-    let mut gallery = tables.subscribe_cover_gallery(Some(asked.clone()));
-    let gallery = gallery_until(&mut gallery, &asked, |_| true).await;
-    assert_eq!(gallery.fetch, CoverFetch::NotFetched);
-}
-
-/// Opening a release's picker or lightbox makes its list the one opened
-/// last, so a later fetch deletes another release's list.
-#[tokio::test(flavor = "multi_thread")]
-async fn opening_a_release_keeps_its_list_over_older_openings() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
-    let tables = ImportTables::new(db.clone());
-    let ids = releases(&db, 101).await;
-    for id in &ids[..100] {
-        fetch_for(&tables, id).await;
-    }
-
-    tables.mark_release_covers_opened(&ids[0]).await.unwrap();
-    fetch_for(&tables, &ids[100]).await;
-
-    let kept = releases_keeping_a_list(&db, &ids).await;
-    assert!(kept.contains(&ids[0]), "the opened release kept its list");
-    assert!(!kept.contains(&ids[1]), "the release opened longest ago lost its list");
-}
-
-/// A release with no list has nothing to record when it opens.
-#[tokio::test(flavor = "multi_thread")]
-async fn opening_a_release_with_no_list_stores_nothing() {
-    let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
-    let tables = ImportTables::new(db.clone());
-
-    tables.mark_release_covers_opened(RELEASE_ID).await.unwrap();
-
-    let gallery = read(&tables, CoverFilter::All).await;
-    assert_eq!(gallery.fetch, CoverFetch::NotFetched);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_fetch_reaches_an_open_picker() {
     let (tables, _db, _temp, _files) = seeded().await;
     let asked = request(CoverFilter::All);
     let mut gallery = tables.subscribe_cover_gallery(Some(asked.clone()));
     gallery_until(&mut gallery, &asked, |gallery| remote(gallery).count == 3).await;
 
-    tables
+    records(&tables)
         .replace_release_covers(
             RELEASE_ID,
             Some(vec![offered("https://discogs.example/9", Catalog::Discogs)]),
