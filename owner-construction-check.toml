@@ -388,8 +388,8 @@ task_types = [
     # One operation's view of the catalogs.
     "bae_catalogs::providers::CatalogSession",
     # One open person editor's ask of the sources, and the state its asks share.
-    "bae_catalogs::person_sources::PersonSourcesRead",
-    "bae_catalogs::person_sources::Shared",
+    "bae_app::app_services::person_catalogs::PersonSourcesWatch",
+    "bae_app::app_services::person_catalogs::PulledSources",
     # One file stream's shared buffer, and the fetch that fills one read.
     "bae_audio::sparse_buffer::SharedSparseBuffer",
     "bae_track_audio::data_source::FillTask",
@@ -875,7 +875,6 @@ task_types = [
     "MusicBrainz::with_limiter",
 ]
 "bae-catalogs/src/payloads/traversal.rs" = ["FetchDocuments::new"]
-"bae-catalogs/src/person_sources.rs" = ["PersonSourcesRead::start"]
 "bae-catalogs/src/providers.rs" = [
     "Providers::new",
 ]

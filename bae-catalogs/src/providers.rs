@@ -215,17 +215,19 @@ impl CatalogSession {
         &self.asked
     }
 
-    /// The ask of the sources the records of `request` lead to, Discogs
-    /// among them only when this session holds a key.
-    pub fn person_sources(
+    /// Ask the sources the records of `request` lead to, Discogs among them
+    /// only when this session holds a key, publishing each one's state on
+    /// `states`, which starts as [`SourcesSnapshot::asking`]. Returns once
+    /// every source has answered.
+    ///
+    /// [`SourcesSnapshot::asking`]: crate::person_sources::SourcesSnapshot::asking
+    pub async fn ask_person_sources(
         &self,
         request: crate::person_sources::PersonSourcesRequest,
-    ) -> crate::person_sources::PersonSourcesRead {
-        crate::person_sources::PersonSourcesRead::start(
-            self.providers.clone(),
-            self.client.clone(),
-            request,
-        )
+        states: &tokio::sync::watch::Sender<crate::person_sources::SourcesSnapshot>,
+    ) {
+        crate::person_sources::ask_sources(&self.providers, self.client.as_ref(), request, states)
+            .await;
     }
 
     /// The artists `catalog` lists under `name`; Discogs is refused without a

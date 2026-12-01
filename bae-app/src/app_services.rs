@@ -931,7 +931,7 @@ mod list_reads;
 #[cfg(desktop)]
 mod pane;
 mod person_catalogs;
-pub use person_catalogs::PersonCatalogError;
+pub use person_catalogs::{PersonCatalogError, PersonSourcesWatch, SourcesEnded};
 mod picture_tiles;
 #[cfg(desktop)]
 pub use picture_tiles::OutsidePicture;

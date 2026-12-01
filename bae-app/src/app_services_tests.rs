@@ -364,3 +364,37 @@ async fn the_release_files_read_answers_the_request_it_is_set_to() {
     assert_eq!(held.map(|files| files.len()), Some(0), "the release holds no files");
     assert!(answer(request("no-such-release")).await.is_none());
 }
+
+/// A person's sources are listed as the records the person links lead to,
+/// each asking at first, and each ends unreachable when the catalogs can't be
+/// reached; a person linking no record has none.
+#[tokio::test]
+async fn a_persons_sources_follow_their_linked_records_until_each_answers() {
+    use bae_catalogs::person_sources::{FetchedSource, SourceState};
+    let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
+    let artist = bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf");
+
+    let unlinked = services.subscribe_person_sources(&artist, "en-US").await.unwrap();
+    assert!(unlinked.next().await.unwrap().sources.is_empty());
+
+    services
+        .link_artist_catalog_record(
+            &artist,
+            bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+            "mb-1",
+        )
+        .await
+        .unwrap();
+    let watch = services.subscribe_person_sources(&artist, "en-US").await.unwrap();
+    let first = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
+    let listed: Vec<_> = first.sources.iter().map(|(source, _)| *source).collect();
+    assert_eq!(
+        listed,
+        [FetchedSource::MusicBrainz, FetchedSource::Wikipedia, FetchedSource::Commons]
+    );
+    let mut last = first;
+    while last.sources.iter().any(|(_, state)| *state == SourceState::Asking) {
+        last = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
+    }
+    assert!(last.sources.iter().all(|(_, state)| *state == SourceState::Unreachable), "{last:?}");
+}

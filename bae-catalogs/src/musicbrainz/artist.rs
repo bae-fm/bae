@@ -24,14 +24,38 @@ pub struct MbArtist {
     pub links: Vec<String>,
 }
 
+/// What kind of artist MusicBrainz says one is: its own fixed list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MbArtistKind {
+    Person,
+    Group,
+    Orchestra,
+    Character,
+    Choir,
+    /// MusicBrainz's own "Other", and any type it adds to its list later.
+    Other,
+}
+
+impl MbArtistKind {
+    fn of(word: &str) -> Self {
+        match word {
+            "Person" => Self::Person,
+            "Group" => Self::Group,
+            "Orchestra" => Self::Orchestra,
+            "Character" => Self::Character,
+            "Choir" => Self::Choir,
+            _ => Self::Other,
+        }
+    }
+}
+
 /// One artist a search found, with what MusicBrainz says of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MbArtistMatch {
     pub id: String,
     pub name: String,
     pub disambiguation: Option<String>,
-    /// "Person", "Group", ...
-    pub kind: Option<String>,
+    pub kind: Option<MbArtistKind>,
     pub country: Option<String>,
     /// When the artist began or was born, as MusicBrainz writes the date.
     pub begin: Option<String>,
@@ -167,7 +191,7 @@ impl MusicBrainz {
                         id: found.id,
                         name: found.name,
                         disambiguation: found.disambiguation,
-                        kind: found.kind,
+                        kind: found.kind.as_deref().map(MbArtistKind::of),
                         country: found.country,
                         begin,
                         end,

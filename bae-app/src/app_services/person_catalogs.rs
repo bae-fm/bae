@@ -5,7 +5,7 @@
 use super::*;
 use bae_catalogs::artist_search::CatalogArtistMatch;
 use bae_catalogs::catalog::LookupCatalog;
-use bae_catalogs::person_sources::{PersonSourcesRead, PersonSourcesRequest};
+use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
 
 /// Why a person's page could not ask the catalogs.
@@ -30,6 +30,51 @@ pub enum PersonCatalogError {
     Image(#[from] bae_catalogs::remote_image::RemoteImageError),
     #[error(transparent)]
     Library(#[from] bae_library::LibraryError),
+}
+
+/// What each source says of a person, as the asks of the sources publish it:
+/// the states as they stand once they differ from the last pull's, the first
+/// at once.
+pub struct PersonSourcesWatch {
+    pulled: tokio::sync::Mutex<PulledSources>,
+    stop: bae_library::CancellationToken,
+}
+
+struct PulledSources {
+    states: tokio::sync::watch::Receiver<SourcesSnapshot>,
+    /// Whether the states as they stood at the start were handed out.
+    first_given: bool,
+}
+
+/// The asks of the sources ended: every source answered, the pull was
+/// cancelled or the library closed.
+#[derive(Debug, thiserror::Error)]
+#[error("the asks of the sources ended")]
+pub struct SourcesEnded;
+
+impl PersonSourcesWatch {
+    /// The sources' states as they stand once they differ from the last
+    /// pull's, the first at once.
+    pub async fn next(&self) -> Result<SourcesSnapshot, SourcesEnded> {
+        let mut pulled = self.pulled.lock().await;
+        if pulled.first_given {
+            pulled.states.changed().await.map_err(|_ended| SourcesEnded)?;
+        }
+        pulled.first_given = true;
+        let states = pulled.states.borrow_and_update().clone();
+        Ok(states)
+    }
+
+    /// End the asks: nothing more is requested.
+    pub fn cancel(&self) {
+        self.stop.cancel();
+    }
+}
+
+impl Drop for PersonSourcesWatch {
+    fn drop(&mut self) {
+        self.stop.cancel();
+    }
 }
 
 impl PersonCatalogError {
@@ -71,7 +116,7 @@ impl AppServices {
         &self,
         artist_id: &str,
         device_language: &str,
-    ) -> Result<PersonSourcesRead, PersonCatalogError> {
+    ) -> Result<PersonSourcesWatch, PersonCatalogError> {
         let device = bae_util::name_key::NameKeys::for_language(device_language)?.tag().to_string();
         let linked = self
             .inner
@@ -96,7 +141,19 @@ impl AppServices {
             discogs: record(LookupCatalog::Discogs),
             languages,
         };
-        Ok(self.person_catalog_session().await?.person_sources(request))
+        let session = self.person_catalog_session().await?;
+        let (sender, states) = tokio::sync::watch::channel(SourcesSnapshot::asking(&request));
+        let stop = bae_library::CancellationToken::new();
+        self.inner.manager.spawn_stoppable_task(
+            "ask a person's sources",
+            stop.clone(),
+            async move { session.ask_person_sources(request, &sender).await },
+            |_| {},
+        )?;
+        Ok(PersonSourcesWatch {
+            pulled: tokio::sync::Mutex::new(PulledSources { states, first_given: false }),
+            stop,
+        })
     }
 
     /// The artists `catalog` lists under `name`.

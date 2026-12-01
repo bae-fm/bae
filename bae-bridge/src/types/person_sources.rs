@@ -112,34 +112,64 @@ impl BridgePersonSources {
     }
 }
 
-/// An artist a catalog's search found, with what the catalog says of it.
+/// What kind of artist MusicBrainz says one is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeMbArtistKind {
+    Person,
+    Group,
+    Orchestra,
+    Character,
+    Choir,
+    Other,
+}
+mirror_enum! { BridgeMbArtistKind = bae_catalogs::musicbrainz::MbArtistKind,
+    from_core: pub(crate) fn,
+    variants: { Person, Group, Orchestra, Character, Choir, Other },
+}
+
+/// What a catalog says of an artist its search found: each catalog says its
+/// own things.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeCatalogSays {
+    MusicBrainz {
+        disambiguation: Option<String>,
+        kind: Option<BridgeMbArtistKind>,
+        country: Option<String>,
+        /// When the artist began or was born, as MusicBrainz writes the date.
+        begin: Option<String>,
+        end: Option<String>,
+    },
+    Discogs {
+        thumbnail: Option<String>,
+    },
+}
+
+/// An artist a catalog's search found.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeCatalogArtistMatch {
-    pub catalog: crate::types::BridgeLookupCatalog,
     pub record_id: String,
     pub name: String,
-    pub disambiguation: Option<String>,
-    /// "Person", "Group", ...
-    pub kind: Option<String>,
-    pub country: Option<String>,
-    /// When the artist began or was born, as the catalog writes the date.
-    pub begin: Option<String>,
-    pub end: Option<String>,
-    pub thumbnail: Option<String>,
+    pub says: BridgeCatalogSays,
 }
 
 impl BridgeCatalogArtistMatch {
     pub(crate) fn from_core(found: bae_catalogs::artist_search::CatalogArtistMatch) -> Self {
+        use bae_catalogs::artist_search::CatalogSays;
         Self {
-            catalog: crate::types::BridgeLookupCatalog::from_core(found.catalog),
             record_id: found.record_id,
             name: found.name,
-            disambiguation: found.disambiguation,
-            kind: found.kind,
-            country: found.country,
-            begin: found.begin,
-            end: found.end,
-            thumbnail: found.thumbnail,
+            says: match found.says {
+                CatalogSays::MusicBrainz { disambiguation, kind, country, begin, end } => {
+                    BridgeCatalogSays::MusicBrainz {
+                        disambiguation,
+                        kind: kind.map(BridgeMbArtistKind::from_core),
+                        country,
+                        begin,
+                        end,
+                    }
+                }
+                CatalogSays::Discogs { thumbnail } => BridgeCatalogSays::Discogs { thumbnail },
+            },
         }
     }
 }

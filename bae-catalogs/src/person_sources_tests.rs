@@ -1,9 +1,11 @@
 use super::*;
 use crate::discogs::client::Discogs;
+use crate::discogs::client::DiscogsClient;
 use crate::fake_catalogs::FakeCatalogs;
 use crate::test_fixtures::routed_server;
 use bae_util::http::Http;
 use std::sync::Arc;
+use tokio::sync::watch;
 
 fn http_over(origin: &str) -> Http {
     Http::for_test()
@@ -48,14 +50,22 @@ fn request(musicbrainz: bool, discogs: bool) -> PersonSourcesRequest {
     }
 }
 
-async fn read_to_end(read: &PersonSourcesRead, sources: usize) -> SourcesSnapshot {
-    let mut last = read.next().await;
-    while last.sources.iter().any(|(_, state)| *state == SourceState::Asking) {
-        last = tokio::time::timeout(std::time::Duration::from_secs(20), read.next())
-            .await
-            .expect("the sources finish");
-    }
-    assert_eq!(last.sources.len(), sources);
+/// Ask the sources of `request`, returning the states once every source has
+/// answered.
+async fn ask(
+    providers: &Providers,
+    discogs: Option<&Arc<DiscogsClient>>,
+    request: PersonSourcesRequest,
+) -> SourcesSnapshot {
+    let (states, _watch) = watch::channel(SourcesSnapshot::asking(&request));
+    tokio::time::timeout(
+        std::time::Duration::from_secs(20),
+        ask_sources(providers, discogs, request, &states),
+    )
+    .await
+    .expect("the sources finish");
+    let last = states.borrow().clone();
+    assert!(last.sources.iter().all(|(_, state)| *state != SourceState::Asking));
     last
 }
 
@@ -81,9 +91,9 @@ async fn each_linked_source_answers_with_its_values() {
     let http = http_over(&origin);
     let providers = FakeCatalogs::over(http.clone()).providers();
     let discogs = Arc::new(DiscogsClient::new(Arc::new(Discogs::for_test(http)), "token".into()));
-    let read = PersonSourcesRead::start(providers, Some(discogs), request(true, true));
+    let asked = request(true, true);
 
-    let first = read.next().await;
+    let first = SourcesSnapshot::asking(&asked);
     assert_eq!(
         first.sources.iter().map(|(source, state)| (*source, state.clone())).collect::<Vec<_>>(),
         [
@@ -93,7 +103,8 @@ async fn each_linked_source_answers_with_its_values() {
             (FetchedSource::Commons, SourceState::Asking),
         ]
     );
-    let last = read_to_end(&read, 4).await;
+    let last = ask(&providers, Some(&discogs), asked).await;
+    assert_eq!(last.sources.len(), 4);
 
     let musicbrainz = answered(&last, FetchedSource::MusicBrainz);
     assert_eq!(musicbrainz.name.as_deref(), Some("Test Person"));
@@ -126,9 +137,10 @@ async fn each_linked_source_answers_with_its_values() {
 #[tokio::test]
 async fn a_person_with_no_linked_record_asks_no_source() {
     let providers = FakeCatalogs::over(Http::for_test()).providers();
-    let read = PersonSourcesRead::start(providers, None, request(false, false));
+    let none = request(false, false);
 
-    assert!(read.next().await.sources.is_empty());
+    assert!(SourcesSnapshot::asking(&none).sources.is_empty());
+    assert!(ask(&providers, None, none).await.sources.is_empty());
 }
 
 /// A catalog without the record has nothing to give, which is not an
@@ -138,9 +150,8 @@ async fn a_person_with_no_linked_record_asks_no_source() {
 async fn a_catalog_without_the_record_has_nothing_to_give() {
     let origin = routed_server(vec![]).await;
     let providers = FakeCatalogs::over(http_over(&origin)).providers();
-    let read = PersonSourcesRead::start(providers, None, request(true, false));
-
-    let last = read_to_end(&read, 3).await;
+    let last = ask(&providers, None, request(true, false)).await;
+    assert_eq!(last.sources.len(), 3);
 
     for (_, state) in &last.sources {
         assert_eq!(*state, SourceState::Answered(SourceValues::default()));
@@ -153,9 +164,8 @@ async fn a_catalog_without_the_record_has_nothing_to_give() {
 async fn discogs_without_a_key_needs_the_key() {
     let origin = routed_server(vec![("/ws/2/artist/mb-1", 200, MB_ARTIST.to_string())]).await;
     let providers = FakeCatalogs::over(http_over(&origin)).providers();
-    let read = PersonSourcesRead::start(providers, None, request(true, true));
-
-    let last = read_to_end(&read, 4).await;
+    let last = ask(&providers, None, request(true, true)).await;
+    assert_eq!(last.sources.len(), 4);
 
     assert!(last.sources.contains(&(FetchedSource::Discogs, SourceState::NeedsKey)));
     assert_eq!(answered(&last, FetchedSource::MusicBrainz).name.as_deref(), Some("Test Person"));
@@ -168,9 +178,8 @@ async fn discogs_without_a_key_needs_the_key() {
 async fn a_failing_catalog_is_unreachable() {
     let origin = routed_server(vec![("/ws/2/artist/mb-1", 400, String::new())]).await;
     let providers = FakeCatalogs::over(http_over(&origin)).providers();
-    let read = PersonSourcesRead::start(providers, None, request(true, false));
-
-    let last = read_to_end(&read, 3).await;
+    let last = ask(&providers, None, request(true, false)).await;
+    assert_eq!(last.sources.len(), 3);
 
     for (_, state) in &last.sources {
         assert_eq!(*state, SourceState::Unreachable);

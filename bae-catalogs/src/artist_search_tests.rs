@@ -30,12 +30,26 @@ async fn musicbrainz_lists_what_it_says_of_each_artist() {
 
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].record_id, "a-1");
-    assert_eq!(found[0].kind.as_deref(), Some("Group"));
-    assert_eq!(found[0].country.as_deref(), Some("XX"));
-    assert_eq!(found[0].disambiguation.as_deref(), Some("the group"));
-    assert_eq!((found[0].begin.as_deref(), found[0].end.as_deref()), (Some("1990"), Some("2001")));
-    assert_eq!(found[1].kind, None);
-    assert!(found.iter().all(|found| found.catalog == LookupCatalog::MusicBrainz));
+    assert_eq!(
+        found[0].says,
+        CatalogSays::MusicBrainz {
+            disambiguation: Some("the group".into()),
+            kind: Some(MbArtistKind::Group),
+            country: Some("XX".into()),
+            begin: Some("1990".into()),
+            end: Some("2001".into()),
+        }
+    );
+    assert_eq!(
+        found[1].says,
+        CatalogSays::MusicBrainz {
+            disambiguation: None,
+            kind: None,
+            country: None,
+            begin: None,
+            end: None
+        }
+    );
 }
 
 /// A Discogs search lists each artist with its name and thumbnail, asked
@@ -56,6 +70,9 @@ async fn discogs_lists_name_and_thumbnail_and_needs_a_key() {
 
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].name, "Test Artist");
-    assert_eq!(found[0].thumbnail.as_deref(), Some("https://img.example.test/t.jpg"));
+    assert_eq!(
+        found[0].says,
+        CatalogSays::Discogs { thumbnail: Some("https://img.example.test/t.jpg".into()) }
+    );
     assert!(matches!(refused, Err(CatalogError::DiscogsNotConfigured)));
 }

@@ -79,7 +79,7 @@ async fn an_artist_search_lists_each_match_with_what_musicbrainz_says() {
                 id: "a-1".into(),
                 name: "Test Artist".into(),
                 disambiguation: Some("the test group".into()),
-                kind: Some("Group".into()),
+                kind: Some(MbArtistKind::Group),
                 country: Some("XX".into()),
                 begin: Some("1990-05".into()),
                 end: Some("2001".into()),

@@ -2,18 +2,15 @@
 //! stored nowhere: MusicBrainz, Discogs, Wikipedia and Wikimedia Commons, each
 //! asked for the person's linked records.
 //!
-//! The ask is one read a screen pulls from. Each pull answers with every
-//! source's state as it stands: still asking, answered with the values its
-//! fields can take (an answer with none is a source with nothing to give), or
-//! unreachable. The asking runs while the screen pulls, and ends when the
-//! screen cancels.
+//! The ask publishes every source's state as it stands: still asking,
+//! answered with the values its fields can take (an answer with none is a
+//! source with nothing to give), needing a key, or unreachable. The caller
+//! runs the ask on a task of its own and reads the states it publishes.
 
 use std::collections::BTreeMap;
-use std::future::Future;
-use std::pin::Pin;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use tokio::sync::Notify;
+use tokio::sync::watch;
 use tracing::warn;
 
 use crate::catalog::{parse_catalog_url, Catalog, CatalogPage};
@@ -83,15 +80,25 @@ pub struct SourcesSnapshot {
 /// The language a source's English text is kept under.
 const ENGLISH: &str = "en";
 
-type Driver = Pin<Box<dyn Future<Output = ()> + Send>>;
+impl SourcesSnapshot {
+    /// The sources the records of `request` can be asked at, each still
+    /// asking: each linked catalog, and Wikipedia and Commons through the
+    /// links either gives. None when the person links no record.
+    pub fn asking(request: &PersonSourcesRequest) -> Self {
+        let mut asked = Vec::new();
+        if request.musicbrainz.is_some() {
+            asked.push(FetchedSource::MusicBrainz);
+        }
+        if request.discogs.is_some() {
+            asked.push(FetchedSource::Discogs);
+        }
+        if !asked.is_empty() {
+            asked.push(FetchedSource::Wikipedia);
+            asked.push(FetchedSource::Commons);
+        }
+        Self { sources: asked.into_iter().map(|source| (source, SourceState::Asking)).collect() }
+    }
 
-struct Shared {
-    version: u64,
-    sources: Vec<(FetchedSource, SourceState)>,
-    notify: Arc<Notify>,
-}
-
-impl Shared {
     fn publish(&mut self, source: FetchedSource, state: SourceState) {
         let entry = self
             .sources
@@ -99,90 +106,7 @@ impl Shared {
             .find(|(known, _)| *known == source)
             .expect("a source is published only if it was listed when the ask began");
         entry.1 = state;
-        self.version += 1;
-        self.notify.notify_one();
     }
-}
-
-/// The ask of the sources a person's linked records lead to, pulled from.
-pub struct PersonSourcesRead {
-    shared: Arc<Mutex<Shared>>,
-    notify: Arc<Notify>,
-    seen: Mutex<u64>,
-    driver: tokio::sync::Mutex<Option<Driver>>,
-}
-
-impl PersonSourcesRead {
-    /// The ask of the sources the records of `request` lead to, through
-    /// `providers` and, for Discogs, `discogs`, a client for a stored key
-    /// (none without one, and Discogs then has nothing to give).
-    pub fn start(
-        providers: Providers,
-        discogs: Option<Arc<DiscogsClient>>,
-        request: PersonSourcesRequest,
-    ) -> Self {
-        let asked = sources_asked(&request);
-        let notify = Arc::new(Notify::new());
-        let shared = Arc::new(Mutex::new(Shared {
-            version: 1,
-            sources: asked.into_iter().map(|source| (source, SourceState::Asking)).collect(),
-            notify: notify.clone(),
-        }));
-        let driver: Driver = Box::pin(drive(shared.clone(), providers, discogs, request));
-        Self { shared, notify, seen: Mutex::new(0), driver: tokio::sync::Mutex::new(Some(driver)) }
-    }
-
-    /// The sources as they stand once they differ from the last pull's, the
-    /// first at once. Once every source has answered it waits for the end.
-    pub async fn next(&self) -> SourcesSnapshot {
-        loop {
-            {
-                let shared =
-                    self.shared.lock().expect("the sources' state is never held across a panic");
-                let mut seen =
-                    self.seen.lock().expect("the seen version is never held across a panic");
-                if shared.version > *seen {
-                    *seen = shared.version;
-                    return SourcesSnapshot { sources: shared.sources.clone() };
-                }
-            }
-            let mut driver = self.driver.lock().await;
-            match driver.as_mut() {
-                None => {
-                    drop(driver);
-                    std::future::pending::<()>().await;
-                }
-                Some(running) => {
-                    tokio::select! {
-                        () = running.as_mut() => *driver = None,
-                        () = self.notify.notified() => {}
-                    }
-                }
-            }
-        }
-    }
-
-    /// End the ask: nothing more is requested.
-    pub async fn cancel(&self) {
-        *self.driver.lock().await = None;
-    }
-}
-
-/// The sources the records of `request` can be asked at: each linked
-/// catalog, and Wikipedia and Commons through the links either gives.
-fn sources_asked(request: &PersonSourcesRequest) -> Vec<FetchedSource> {
-    let mut asked = Vec::new();
-    if request.musicbrainz.is_some() {
-        asked.push(FetchedSource::MusicBrainz);
-    }
-    if request.discogs.is_some() {
-        asked.push(FetchedSource::Discogs);
-    }
-    if !asked.is_empty() {
-        asked.push(FetchedSource::Wikipedia);
-        asked.push(FetchedSource::Commons);
-    }
-    asked
 }
 
 /// Whether a failure is the source having nothing, not the source being out
@@ -244,20 +168,20 @@ fn commons_file_address(file: &str) -> String {
     url.to_string()
 }
 
-async fn drive(
-    shared: Arc<Mutex<Shared>>,
-    providers: Providers,
-    discogs: Option<Arc<DiscogsClient>>,
+/// Ask the sources the records of `request` lead to, publishing each one's
+/// state on `states` (which starts as [`SourcesSnapshot::asking`]) as it
+/// answers. Returns once every source has.
+pub(crate) async fn ask_sources(
+    providers: &Providers,
+    discogs: Option<&Arc<DiscogsClient>>,
     request: PersonSourcesRequest,
+    states: &watch::Sender<SourcesSnapshot>,
 ) {
-    if sources_asked(&request).is_empty() {
+    if states.borrow().sources.is_empty() {
         return;
     }
     let publish = |source, state: SourceState| {
-        shared
-            .lock()
-            .expect("the sources' state is never held across a panic")
-            .publish(source, state.clone());
+        states.send_modify(|snapshot| snapshot.publish(source, state.clone()));
         state
     };
     let ask_musicbrainz = async {
@@ -284,7 +208,7 @@ async fn drive(
     };
     let ask_discogs = async {
         let id = request.discogs.as_deref()?;
-        let state = match &discogs {
+        let state = match discogs {
             None => SourceState::NeedsKey,
             Some(client) => {
                 let answer = client.get_artist(id, CallClass::REQUESTED).await.map(|artist| {
@@ -335,7 +259,7 @@ async fn drive(
             };
             (state.clone(), state)
         }
-        Some(item) => ask_wikimedia(&providers, &item, &request.languages).await,
+        Some(item) => ask_wikimedia(providers, &item, &request.languages).await,
     };
     publish(FetchedSource::Wikipedia, wikipedia);
     publish(FetchedSource::Commons, commons);

@@ -4,41 +4,35 @@
 
 use crate::catalog::LookupCatalog;
 use crate::discogs::client::DiscogsClient;
+use crate::musicbrainz::MbArtistKind;
 use crate::providers::Providers;
 use crate::rate_limiter::CallClass;
 use crate::CatalogError;
 
-/// An artist a catalog's search found. MusicBrainz says an artist's type,
-/// country, life span and disambiguation; Discogs says its thumbnail.
+/// An artist a catalog's search found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogArtistMatch {
-    pub catalog: LookupCatalog,
     pub record_id: String,
     pub name: String,
-    pub disambiguation: Option<String>,
-    /// "Person", "Group", ...
-    pub kind: Option<String>,
-    pub country: Option<String>,
-    /// When the artist began or was born, as the catalog writes the date.
-    pub begin: Option<String>,
-    pub end: Option<String>,
-    pub thumbnail: Option<String>,
+    pub says: CatalogSays,
 }
 
-impl CatalogArtistMatch {
-    fn named(catalog: LookupCatalog, record_id: String, name: String) -> Self {
-        Self {
-            catalog,
-            record_id,
-            name,
-            disambiguation: None,
-            kind: None,
-            country: None,
-            begin: None,
-            end: None,
-            thumbnail: None,
-        }
-    }
+/// What a catalog says of an artist its search found: each catalog says its
+/// own things.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CatalogSays {
+    /// MusicBrainz says an artist's type, country, life span and
+    /// disambiguation.
+    MusicBrainz {
+        disambiguation: Option<String>,
+        kind: Option<MbArtistKind>,
+        country: Option<String>,
+        /// When the artist began or was born, as MusicBrainz writes the date.
+        begin: Option<String>,
+        end: Option<String>,
+    },
+    /// Discogs says an artist's thumbnail.
+    Discogs { thumbnail: Option<String> },
 }
 
 /// The artists `catalog` lists under `name`, best match first. Discogs is
@@ -56,12 +50,15 @@ pub async fn search_catalog_artists(
             Ok(found
                 .into_iter()
                 .map(|found| CatalogArtistMatch {
-                    disambiguation: found.disambiguation,
-                    kind: found.kind,
-                    country: found.country,
-                    begin: found.begin,
-                    end: found.end,
-                    ..CatalogArtistMatch::named(catalog, found.id, found.name)
+                    record_id: found.id,
+                    name: found.name,
+                    says: CatalogSays::MusicBrainz {
+                        disambiguation: found.disambiguation,
+                        kind: found.kind,
+                        country: found.country,
+                        begin: found.begin,
+                        end: found.end,
+                    },
                 })
                 .collect())
         }
@@ -71,8 +68,9 @@ pub async fn search_catalog_artists(
             Ok(found
                 .into_iter()
                 .map(|found| CatalogArtistMatch {
-                    thumbnail: found.thumbnail,
-                    ..CatalogArtistMatch::named(catalog, found.id, found.name)
+                    record_id: found.id,
+                    name: found.name,
+                    says: CatalogSays::Discogs { thumbnail: found.thumbnail },
                 })
                 .collect())
         }

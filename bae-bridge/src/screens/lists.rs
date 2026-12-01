@@ -93,7 +93,7 @@ pulled_read! {
     /// What the sources a person's linked records lead to say of them, as
     /// each answers.
     PersonSourcesSubscription:
-        bae_catalogs::person_sources::PersonSourcesRead
+        bae_app::PersonSourcesWatch
             => crate::types::BridgePersonSources,
     converted by crate::types::BridgePersonSources::from_core,
     built by person_sources

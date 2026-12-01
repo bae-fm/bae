@@ -53,8 +53,8 @@ forward! { async this => {
         artist_id: String,
         device_language: String,
     ) -> std::sync::Arc<crate::PersonSourcesSubscription> {
-        let read = this.services.subscribe_person_sources(&artist_id, &device_language).await?;
-        Ok(crate::screens::person_sources(read, this.runtime.clone()))
+        let watch = this.services.subscribe_person_sources(&artist_id, &device_language).await?;
+        Ok(crate::screens::person_sources(watch, this.runtime.clone()))
     }
 
     /// The artists `catalog` lists under `name`, best match first, for a person
