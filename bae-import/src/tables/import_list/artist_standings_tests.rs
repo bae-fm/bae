@@ -177,3 +177,16 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
         ))
     );
 }
+
+/// A credit's JSON must say whether it suggests anyone: a credit without the
+/// key is unreadable rather than read as no suggestions.
+#[test]
+fn a_credit_without_its_suggestions_key_is_unreadable() {
+    let field = |credit: &str| {
+        format!(
+            r#"{{"kind":"new","count":null,"credits":[{{"credit":{{"kind":"credit","artist_id":null,"name":"Artist Name","sort_name":null,"musicbrainz_artist_id":null,"discogs_artist_id":null,"credit_key":null,"credit_name":null,"credited_as":null,"join_phrase":null}},{credit}}}]}}"#
+        )
+    };
+    assert!(artist_field_of_json(&field(r#""kind":"new","suggested":null"#)).is_ok());
+    assert!(artist_field_of_json(&field(r#""kind":"new""#)).is_err());
+}

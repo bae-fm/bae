@@ -14,6 +14,11 @@ use bae_records::ExistingArtist;
 struct StandingCreditJson {
     credit: StoredAssignment,
     kind: String,
+    /// Written for every credit: null for a credit in the library and for a
+    /// new one no library artist's name matches, else the artists that match.
+    /// A credit that lacks the key is unreadable. The fragment writes no
+    /// empty list.
+    #[serde(deserialize_with = "Option::<Vec<ExistingArtist>>::deserialize")]
     suggested: Option<Vec<ExistingArtist>>,
 }
 
