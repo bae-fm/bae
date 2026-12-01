@@ -41,16 +41,6 @@ struct LightboxGroup<Item: LightboxImage>: Equatable, Identifiable {
     let title: String
     let items: [Item]
     var waiting = false
-    /// How many images the source has, as the source's reader counted them.
-    let count: Int
-
-    init(title: String, items: [Item], waiting: Bool = false, count: Int? = nil)
-    {
-        self.title = title
-        self.items = items
-        self.waiting = waiting
-        self.count = count ?? items.count
-    }
 
     var id: String { title }
 }
