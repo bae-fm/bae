@@ -58,11 +58,11 @@ pub type LiveImportSelection = LiveRead<
 >;
 
 /// A live read of the covers an import candidate's picker shows, each with
-/// the candidate it answers. The candidate changes in place through
+/// the request it answers. The request changes in place through
 /// [`LiveRead::set`]; `None` reads nothing and delivers nothing.
 #[cfg(desktop)]
 pub type LiveCoverGallery =
-    LiveRead<Option<bae_import::CandidateKey>, bae_import::CoverGallerySnapshot>;
+    LiveRead<Option<bae_import::CoverGalleryRequest>, bae_import::CoverGallerySnapshot>;
 
 /// A live read of where each watched folder's scan stands, with an alert for
 /// each problem not among the alerts the app raised. The raised alerts change
@@ -86,6 +86,7 @@ pub type LiveReleaseFiles =
     LiveRead<Option<bae_views::ReleaseFilesRequest>, bae_views::ReleaseFilesSnapshot>;
 
 /// A live read of a release's gallery: the pictures of its files, its embedded
-/// pictures and its catalogs, each with the release it answers. The release
+/// pictures and its catalogs, each with the request it answers. The request
 /// changes in place through [`LiveRead::set`]; `None` reads nothing.
-pub type LiveReleaseGallery = LiveRead<Option<String>, bae_views::ReleaseGallerySnapshot>;
+pub type LiveReleaseGallery =
+    LiveRead<Option<bae_views::ReleaseGalleryRequest>, bae_views::ReleaseGallerySnapshot>;

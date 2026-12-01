@@ -584,10 +584,13 @@ async fn applying_a_settled_candidate_refetches_a_missing_parent_then_reads_offl
     assert_eq!(edit.tracks.len(), 2);
     assert_eq!(edit.album_title, "Album");
     let asked = crate::CandidateKey::folder(&dir);
-    let mut gallery = fixture.import.subscribe_cover_gallery(Some(asked.clone()));
+    let mut gallery = fixture.import.subscribe_cover_gallery(Some(crate::CoverGalleryRequest {
+        candidate: asked.clone(),
+        focus: None,
+    }));
     let gallery = loop {
         let event = gallery.next_inline().await.expect("the read runs");
-        if event.request.as_ref() == Some(&asked) {
+        if event.request.as_ref().map(|request| &request.candidate) == Some(&asked) {
             break event.result.unwrap().expect("the live query answers the request");
         }
     };

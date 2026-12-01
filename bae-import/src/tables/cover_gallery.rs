@@ -10,6 +10,7 @@ use super::*;
 use crate::{CoverImageSource, CoverSelection};
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::{CoverLabel, RemoteCover};
+use bae_types::gallery_shown::GalleryShown;
 
 mod candidate;
 mod walk;
@@ -84,14 +85,41 @@ pub struct CoverGallery {
     pub files: Vec<GalleryCover>,
     pub embedded: Vec<GalleryCover>,
     pub chosen: Option<CoverKey>,
+    /// The cover the picker shows: the one the request focused while the
+    /// picker has it, otherwise the candidate's own cover, otherwise the
+    /// first.
+    pub shown: Option<GalleryShown<CoverKey>>,
 }
 
-/// What a read of a candidate's picker delivered: the candidate it answered,
-/// and its covers. A read for no candidate delivers neither.
+impl CoverGallery {
+    /// The picker shown with `focus` focused.
+    fn showing(mut self, focus: Option<&CoverKey>) -> Self {
+        let keys: Vec<CoverKey> = self
+            .remote
+            .iter()
+            .chain(&self.files)
+            .chain(&self.embedded)
+            .map(|cover| cover.key.clone())
+            .collect();
+        self.shown = GalleryShown::of(&keys, focus, self.chosen.as_ref());
+        self
+    }
+}
+
+/// A read of a candidate's picker: whose covers, and the cover the person
+/// focused, if any.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoverGalleryRequest {
+    pub candidate: crate::CandidateKey,
+    pub focus: Option<CoverKey>,
+}
+
+/// What a read of a candidate's picker delivered: the request it answered
+/// and its covers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoverGallerySnapshot {
-    pub candidate: Option<crate::CandidateKey>,
-    pub gallery: Option<CoverGallery>,
+    pub request: CoverGalleryRequest,
+    pub gallery: CoverGallery,
 }
 
 /// What a gallery read returns: the picker's covers by section, and the
@@ -107,25 +135,28 @@ fn cover_gallery_read(key: &crate::CandidateKey) -> coven::ReadAs<GalleryRow> {
 
 impl ImportTables {
     /// Follow the covers that the picker shows for the candidate `initial`
-    /// names, or nothing. Another candidate is a new request on the same
-    /// query, and coven reruns the query when a write changes the fetched
-    /// covers, or the candidate's link, draft or folder.
+    /// names, or nothing, shown on the cover it focuses. Another candidate or
+    /// focus is a new request on the same query, and coven reruns the query
+    /// when a write changes the fetched covers, or the candidate's link,
+    /// draft or folder.
     pub fn subscribe_cover_gallery(
         &self,
-        initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<Option<crate::CandidateKey>, Option<CoverGallery>, DbError>
+        initial: Option<CoverGalleryRequest>,
+    ) -> coven::ReconfigurableLiveQuery<Option<CoverGalleryRequest>, Option<CoverGallery>, DbError>
     {
         self.store
-            .subscribe_reconfigurable(initial, |key| {
-                Ok(coven::Maybe::new(key.clone(), cover_gallery_read))
+            .subscribe_reconfigurable(initial, |request| {
+                Ok(coven::Maybe::new(request.clone(), |request: &CoverGalleryRequest| {
+                    cover_gallery_read(&request.candidate)
+                }))
             })
             .process(|_, galleries| {
-                let Some((key, galleries)) = galleries else {
+                let Some((request, galleries)) = galleries else {
                     return Ok(None);
                 };
                 let (walk, fetched) =
                     bae_store::exactly_one::<coven::ReadAs<GalleryRow>, _>(galleries)?;
-                Ok(Some(walk.gallery(fetched, &key)?))
+                Ok(Some(walk.gallery(fetched, &request.candidate)?.showing(request.focus.as_ref())))
             })
     }
 }

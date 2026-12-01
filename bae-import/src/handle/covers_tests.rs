@@ -31,10 +31,13 @@ async fn candidate_gallery(
     handle: &ImportServiceHandle,
     key: &crate::CandidateKey,
 ) -> crate::CoverGallery {
-    let mut live = handle.subscribe_cover_gallery(Some(key.clone()));
+    let mut live = handle.subscribe_cover_gallery(Some(crate::CoverGalleryRequest {
+        candidate: key.clone(),
+        focus: None,
+    }));
     loop {
         let event = live.next_inline().await.expect("the read runs");
-        if event.request.as_ref() == Some(key) {
+        if event.request.as_ref().map(|request| &request.candidate) == Some(key) {
             break event.result.unwrap().expect("the live query answers the request");
         }
     }
@@ -241,6 +244,9 @@ async fn a_candidates_picker_names_its_chosen_cover() {
 
     assert_eq!(names(&gallery.remote), [front, back]);
     assert_eq!(gallery.chosen, Some(crate::CoverKey::File("cover.jpg".to_string())));
+    let shown = gallery.shown.expect("the picker has covers");
+    assert_eq!(Some(&shown.key), gallery.chosen.as_ref(), "no focus shows the chosen cover");
+    assert_eq!(shown.total, 3);
 }
 
 #[tokio::test(flavor = "multi_thread")]

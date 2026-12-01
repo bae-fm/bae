@@ -143,6 +143,7 @@ impl PickerWalk {
             files: covers(&self.files, candidate)?,
             embedded: covers(&self.embedded, candidate)?,
             chosen,
+            shown: None,
         })
     }
 }

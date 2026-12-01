@@ -229,10 +229,10 @@ impl AppServices {
         bae_store::live_query::LiveRead::new(
             self.inner.manager.until_closed(self.inner.import.subscribe_cover_gallery(None)),
             |read, gallery| {
-                gallery.map(|gallery| bae_import::CoverGallerySnapshot {
-                    candidate: read.request.clone(),
-                    gallery: Some(gallery),
-                })
+                read.request
+                    .clone()
+                    .zip(gallery)
+                    .map(|(request, gallery)| bae_import::CoverGallerySnapshot { request, gallery })
             },
         )
     }

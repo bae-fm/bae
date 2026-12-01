@@ -33,11 +33,12 @@ async fn a_candidates_picker_lists_its_embedded_pictures_and_names_its_chosen_on
         )
         .await
         .unwrap();
-    let mut live = tables.subscribe_cover_gallery(Some(key.clone()));
+    let mut live = tables
+        .subscribe_cover_gallery(Some(CoverGalleryRequest { candidate: key.clone(), focus: None }));
 
     let gallery = loop {
         let event = live.next_inline().await.expect("the read runs");
-        if event.request.as_ref() == Some(&key) {
+        if event.request.as_ref().map(|request| &request.candidate) == Some(&key) {
             break event.result.unwrap().expect("the live query answers the request");
         }
     };

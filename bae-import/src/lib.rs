@@ -330,9 +330,9 @@ pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 #[cfg(desktop)]
 pub use tables::{
-    CoverFetch, CoverGallery, CoverGallerySnapshot, CoverKey, FolderImageFocus, FolderImages,
-    FolderImagesRequest, FolderImagesSnapshot, GalleryCover, GalleryLabel, ListedCandidate,
-    ListedFolder, VerdictStatuses,
+    CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey,
+    FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot, GalleryCover,
+    GalleryLabel, ListedCandidate, ListedFolder, VerdictStatuses,
 };
 
 /// The schema this crate's tests open their stores on: the catalogs' part,

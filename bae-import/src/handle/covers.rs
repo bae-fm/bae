@@ -64,9 +64,9 @@ impl ImportServiceHandle {
     /// `ImportTables::subscribe_cover_gallery`.
     pub fn subscribe_cover_gallery(
         &self,
-        initial: Option<crate::CandidateKey>,
+        initial: Option<crate::CoverGalleryRequest>,
     ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
+        Option<crate::CoverGalleryRequest>,
         Option<crate::CoverGallery>,
         bae_store::DbError,
     > {

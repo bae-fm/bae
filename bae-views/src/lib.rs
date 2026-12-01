@@ -60,7 +60,8 @@ pub use release_files::{
     ReleaseFileColumn, ReleaseFileOrder, ReleaseFilesRequest, ReleaseFilesSnapshot,
 };
 pub use release_gallery::{
-    CatalogPictures, ReleaseGallery, ReleaseGallerySnapshot, ReleasePicture, ReleasePictureKind,
+    CatalogPictures, PictureKey, ReleaseGallery, ReleaseGalleryRequest, ReleaseGallerySnapshot,
+    ReleasePicture, ReleasePictureKind,
 };
 pub use search::{
     LibrarySearchQuery, LibrarySearchSnapshot, LiveLibrarySearch, SEARCH_RESULT_LIMIT,

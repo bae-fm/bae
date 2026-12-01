@@ -91,8 +91,16 @@ async fn cover_from_catalog_image(db: &Store, catalog: Catalog, url: &str) {
     .await;
 }
 
-type Gallery =
-    coven::ReconfigurableLiveQuery<Option<String>, Option<ReleaseGallery>, bae_store::DbError>;
+type Gallery = coven::ReconfigurableLiveQuery<
+    Option<ReleaseGalleryRequest>,
+    Option<ReleaseGallery>,
+    bae_store::DbError,
+>;
+
+/// The request for `release`, focused on nothing.
+fn request(release: &str) -> ReleaseGalleryRequest {
+    ReleaseGalleryRequest { release_id: release.to_string(), focus: None }
+}
 
 /// The first gallery the read gives for `release` that `accept` takes.
 async fn gallery_until(
@@ -103,7 +111,7 @@ async fn gallery_until(
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             let event = gallery.next_inline().await.expect("the read runs");
-            if event.request.as_deref() != Some(release) {
+            if event.request.as_ref().map(|request| request.release_id.as_str()) != Some(release) {
                 continue;
             }
             let read = event.result.unwrap();
@@ -119,7 +127,7 @@ async fn gallery_until(
 /// The gallery of the release now.
 async fn read(db: &Store) -> ReleaseGallery {
     let mut gallery =
-        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(RELEASE_ID.to_string()));
+        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(request(RELEASE_ID)));
     gallery_until(&mut gallery, RELEASE_ID, |_| true).await.expect("the library holds the release")
 }
 
@@ -231,11 +239,12 @@ async fn a_release_with_nothing_has_empty_groups_and_a_missing_release_none() {
             embedded: vec![],
             catalogs: vec![],
             catalog_linked: false,
+            shown: None,
         }
     );
 
     let missing = bae_util::test_ids::test_uuid("no such release");
-    let mut read = LibraryViews::new(db.clone()).subscribe_release_gallery(Some(missing.clone()));
+    let mut read = LibraryViews::new(db.clone()).subscribe_release_gallery(Some(request(&missing)));
     assert_eq!(gallery_until(&mut read, &missing, |_| true).await, None);
 }
 
@@ -400,7 +409,7 @@ async fn a_fetch_reaches_an_open_gallery() {
         .await
         .unwrap();
     let mut gallery =
-        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(RELEASE_ID.to_string()));
+        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(request(RELEASE_ID)));
     let before = gallery_until(&mut gallery, RELEASE_ID, |_| true).await.unwrap();
     assert_eq!(before.catalogs.len(), 1);
     assert!(!before.catalogs[0].listed);
@@ -435,4 +444,31 @@ async fn a_release_is_linked_when_a_fetch_or_its_records_say_a_catalog_links_it(
 
     fetched(&db, Some(vec![])).await;
     assert!(read(&db).await.catalog_linked, "the fetch found a linked release with no pictures");
+}
+
+/// The gallery shows the picture the request focuses while the gallery has
+/// it, otherwise the saved cover, otherwise the first picture, with its place
+/// and the pictures around it.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_gallery_shows_the_focused_picture_else_the_cover_else_the_first() {
+    let (db, _temp, _files) = seeded().await;
+    let back = bae_util::test_ids::test_uuid("Back 2.png");
+    cover_from(&db, bae_records::NewCoverPicture::ReleaseFile { file_id: back.clone() }).await;
+
+    let resting = read(&db).await.shown.expect("the gallery has pictures");
+    assert_eq!(resting.key, PictureKey::File(back));
+
+    let first = read(&db).await.files[0].kind.key();
+    let mut gallery =
+        LibraryViews::new(db.clone()).subscribe_release_gallery(Some(ReleaseGalleryRequest {
+            release_id: RELEASE_ID.to_string(),
+            focus: Some(first.clone()),
+        }));
+    let shown = gallery_until(&mut gallery, RELEASE_ID, |_| true)
+        .await
+        .and_then(|gallery| gallery.shown)
+        .expect("the gallery has pictures");
+    assert_eq!((shown.key, shown.position), (first, 0));
+    let around = shown.neighbours.expect("the gallery has several pictures");
+    assert_ne!(around.previous, around.next);
 }

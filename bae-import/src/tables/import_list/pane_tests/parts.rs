@@ -570,11 +570,12 @@ async fn the_picker_offers_the_covers_the_linked_release_states() {
     let (db, _tmp, root) = watched_root().await;
     let candidate = linked(&db, &root).await;
     let asked = candidate.key();
-    let mut live =
-        crate::tables::ImportTables::new(db.clone()).subscribe_cover_gallery(Some(asked.clone()));
+    let mut live = crate::tables::ImportTables::new(db.clone()).subscribe_cover_gallery(Some(
+        crate::CoverGalleryRequest { candidate: asked.clone(), focus: None },
+    ));
     let gallery = loop {
         let event = live.next_inline().await.expect("the read runs");
-        if event.request.as_ref() == Some(&asked) {
+        if event.request.as_ref().map(|request| &request.candidate) == Some(&asked) {
             break event.result.unwrap().expect("the live query answers the request");
         }
     };
@@ -617,7 +618,10 @@ async fn another_folder_s_scan_and_link_leave_the_picker_s_read_unmarked() {
     let tables = crate::tables::ImportTables::new(db.clone());
     let shown = linked(&db, &root).await;
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    let mut live = tables.subscribe_cover_gallery(Some(shown.key()));
+    let mut live = tables.subscribe_cover_gallery(Some(crate::CoverGalleryRequest {
+        candidate: shown.key(),
+        focus: None,
+    }));
     live.next_inline().await.expect("the read runs").result.unwrap().expect("the picker reads");
 
     let other = crate::CandidateKey::folder(&folder_below(&root, "Other"));

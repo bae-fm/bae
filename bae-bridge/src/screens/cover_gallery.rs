@@ -5,8 +5,9 @@ use crate::types::{BridgeCoverGallery, BridgeError};
 impl crate::types::BridgeCoverGallerySnapshot {
     fn from_core(snapshot: bae_import::CoverGallerySnapshot) -> Self {
         Self {
-            candidate_key: snapshot.candidate.map(Into::into),
-            gallery: snapshot.gallery.map(BridgeCoverGallery::from_core),
+            candidate_key: snapshot.request.candidate.into(),
+            focus: snapshot.request.focus.map(crate::types::BridgeCoverKey::from_core),
+            gallery: BridgeCoverGallery::from_core(snapshot.gallery),
         }
     }
 }
@@ -14,7 +15,7 @@ impl crate::types::BridgeCoverGallerySnapshot {
 pulled_read! {
     /// The covers an import candidate's picker shows. The subscription keeps
     /// one live query while the picker is open, and `set_candidate` points it
-    /// at another candidate. The subscription delivers nothing until
+    /// at another candidate or cover. The subscription delivers nothing until
     /// `set_candidate` names a candidate.
     CoverGallerySubscription:
         bae_app::live_reads::LiveCoverGallery => crate::types::BridgeCoverGallerySnapshot,
@@ -24,9 +25,25 @@ pulled_read! {
 
 #[uniffi::export]
 impl CoverGallerySubscription {
-    /// Read the picker of the candidate at `candidate_key` from now on; `None`
-    /// reads nothing.
-    pub fn set_candidate(&self, candidate_key: Option<Vec<u8>>) -> Result<(), BridgeError> {
-        self.inner.set(candidate_key.map(Into::into)).map(|_revision| ()).map_err(BridgeError::from)
+    /// Read the picker of the candidate at `candidate_key` from now on, shown
+    /// on the cover `focus` names while the picker has it; `None` reads
+    /// nothing. The saved cover is a library release's, so no candidate's
+    /// picker focuses it.
+    pub fn set_candidate(
+        &self,
+        candidate_key: Option<Vec<u8>>,
+        focus: Option<crate::types::BridgeCoverKey>,
+    ) -> Result<(), BridgeError> {
+        let focus = focus
+            .map(|key| {
+                key.into_import().ok_or_else(|| BridgeError::Diagnostic {
+                    category: crate::types::BridgeErrorCategory::Internal,
+                    detail: "a candidate's picker has no saved cover to focus".to_string(),
+                })
+            })
+            .transpose()?;
+        let request = candidate_key
+            .map(|key| bae_import::CoverGalleryRequest { candidate: key.into(), focus });
+        self.inner.set(request).map(|_revision| ()).map_err(BridgeError::from)
     }
 }

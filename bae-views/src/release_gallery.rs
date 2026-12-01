@@ -9,6 +9,7 @@ use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::{CoverImageType, RemoteCover};
 use bae_records::ImageRef;
+use bae_types::gallery_shown::GalleryShown;
 
 /// What one picture of a release is, and so what names it and where its
 /// bytes come from.
@@ -25,6 +26,29 @@ pub enum ReleasePictureKind {
     /// A picture a catalog offered, which this device lists from its last
     /// fetch.
     Catalog { cover: RemoteCover },
+}
+
+/// What names one picture among a release's pictures: the saved cover's own
+/// entry, an image file by its id, an embedded picture by its hash, or a
+/// catalog's picture by its address.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum PictureKey {
+    Saved,
+    File(String),
+    Embedded(String),
+    Remote(String),
+}
+
+impl ReleasePictureKind {
+    /// The key that names the picture among the release's pictures.
+    pub fn key(&self) -> PictureKey {
+        match self {
+            Self::Saved { .. } => PictureKey::Saved,
+            Self::File { file_id, .. } => PictureKey::File(file_id.clone()),
+            Self::Embedded { hash, .. } => PictureKey::Embedded(hash.clone()),
+            Self::Catalog { cover } => PictureKey::Remote(cover.image.url.clone()),
+        }
+    }
 }
 
 /// One picture of a release's gallery, and whether it is the release's saved
@@ -67,14 +91,45 @@ pub struct ReleaseGallery {
     /// name a catalog that offers pictures. A release no catalog links has
     /// no catalog pictures to wait for.
     pub catalog_linked: bool,
+    /// The picture the gallery shows: the one the request focused while the
+    /// gallery has it, otherwise the saved cover, otherwise the first.
+    pub shown: Option<GalleryShown<PictureKey>>,
 }
 
-/// What a read of a release's gallery delivered: the release it answered,
+impl ReleaseGallery {
+    /// Every picture, in the order the groups list them: the saved cover's
+    /// own entry, the image files, the embedded pictures, then each catalog's.
+    fn pictures(&self) -> impl Iterator<Item = &ReleasePicture> {
+        self.cover
+            .iter()
+            .chain(&self.files)
+            .chain(&self.embedded)
+            .chain(self.catalogs.iter().flat_map(|group| &group.pictures))
+    }
+
+    /// The gallery shown with `focus` focused.
+    fn showing(mut self, focus: Option<&PictureKey>) -> Self {
+        let keys: Vec<PictureKey> = self.pictures().map(|picture| picture.kind.key()).collect();
+        let cover = self.pictures().find(|picture| picture.is_cover).map(|p| p.kind.key());
+        self.shown = GalleryShown::of(&keys, focus, cover.as_ref());
+        self
+    }
+}
+
+/// A read of a release's gallery: whose pictures, and the picture the person
+/// focused, if any.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReleaseGalleryRequest {
+    pub release_id: String,
+    pub focus: Option<PictureKey>,
+}
+
+/// What a read of a release's gallery delivered: the request it answered,
 /// and its pictures, or `None` once the library holds no such release. A read
 /// for no release delivers neither.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseGallerySnapshot {
-    pub release_id: Option<String>,
+    pub request: Option<ReleaseGalleryRequest>,
     pub gallery: Option<ReleaseGallery>,
 }
 
@@ -304,6 +359,7 @@ fn release_gallery(
         embedded: pictures(&embedded, release_id)?,
         catalogs,
         catalog_linked,
+        shown: None,
     })
 }
 
@@ -315,28 +371,33 @@ fn release_gallery_read(release_id: &str) -> coven::ReadAs<GalleryRow> {
 }
 
 impl LibraryViews {
-    /// Follow the gallery of the release `initial` names, or none. Another
-    /// release is a new request on the same query, and coven reruns the query
-    /// when a write changes the release's files, embedded pictures, saved
-    /// cover, records or stored catalog lists.
+    /// Follow the gallery of the release `initial` names, or none, shown on
+    /// the picture it focuses. Another release or focus is a new request on
+    /// the same query, and coven reruns the query when a write changes the
+    /// release's files, embedded pictures, saved cover, records or stored
+    /// catalog lists.
     pub fn subscribe_release_gallery(
         &self,
-        initial: Option<String>,
-    ) -> coven::ReconfigurableLiveQuery<Option<String>, Option<ReleaseGallery>, bae_store::DbError>
-    {
+        initial: Option<ReleaseGalleryRequest>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<ReleaseGalleryRequest>,
+        Option<ReleaseGallery>,
+        bae_store::DbError,
+    > {
         self.store
-            .subscribe_reconfigurable(initial, |release_id| {
-                Ok(coven::Maybe::new(release_id.clone(), |release_id: &String| {
-                    release_gallery_read(release_id)
+            .subscribe_reconfigurable(initial, |request| {
+                Ok(coven::Maybe::new(request.clone(), |request: &ReleaseGalleryRequest| {
+                    release_gallery_read(&request.release_id)
                 }))
             })
             .process(|_, rows| {
-                let Some((release_id, rows)) = rows else {
+                let Some((request, rows)) = rows else {
                     return Ok(None);
                 };
-                bae_store::at_most_one::<coven::ReadAs<GalleryRow>, _>(rows)?
-                    .map(|row| release_gallery(&release_id, row))
-                    .transpose()
+                Ok(bae_store::at_most_one::<coven::ReadAs<GalleryRow>, _>(rows)?
+                    .map(|row| release_gallery(&request.release_id, row))
+                    .transpose()?
+                    .map(|gallery| gallery.showing(request.focus.as_ref())))
             })
     }
 }

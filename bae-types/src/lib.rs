@@ -12,6 +12,7 @@ pub mod count_label;
 pub mod credit_role;
 pub mod credits;
 pub mod edit_validation;
+pub mod gallery_shown;
 pub mod mediums;
 pub mod person_link;
 pub mod picture_step;
