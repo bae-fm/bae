@@ -963,6 +963,8 @@ extension MacAlbumGrid {
             // The production grid is backdropped by LibraryView's page
             // gradient; previews stand in with the flat base color.
             .background(Theme.background)
+            // A preview has no main window, which is what nil says.
+            .environment(\.mainContentRest, nil)
         }
     }
 
