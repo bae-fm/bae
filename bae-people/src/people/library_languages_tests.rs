@@ -59,10 +59,10 @@ async fn the_list_has_each_language_once_and_at_least_one() {
     assert!(matches!(people.set_library_languages(vec![]).await, Err(LibraryLanguageError::Empty)));
     assert!(matches!(
         people.set_library_languages(vec!["en".into(), "EN".into()]).await,
-        Err(LibraryLanguageError::Repeated(_))
+        Err(LibraryLanguageError::Tags(bae_util::name_key::TagListError::Repeated(_)))
     ));
     assert!(matches!(
         people.set_library_languages(vec!["not a tag".into()]).await,
-        Err(LibraryLanguageError::Invalid(_))
+        Err(LibraryLanguageError::Tags(bae_util::name_key::TagListError::Invalid(_)))
     ));
 }

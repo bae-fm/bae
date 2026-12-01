@@ -95,3 +95,12 @@ fn keys_are_the_version_they_claim() {
         (1, "5388ba8c453cf748f7cd3a1f2ae2350e721fa68ed4fd4a72a77619557ea1462d".to_string()),
     );
 }
+
+#[test]
+fn canonical_tags_fold_case_keep_order_and_refuse_a_repeat() {
+    assert_eq!(canonical_tags(["PT-br", "en"]).unwrap(), ["pt-BR", "en"]);
+    assert!(
+        matches!(canonical_tags(["en", "EN"]), Err(TagListError::Repeated(tag)) if tag == "en")
+    );
+    assert!(matches!(canonical_tags(["not a tag"]), Err(TagListError::Invalid(_))));
+}

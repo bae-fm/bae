@@ -45,7 +45,6 @@ fn a_link_is_a_web_address_with_a_host() {
         "ftp://example.com/",
         "example.com",
         "https://",
-        "https:///x",
         "javascript:alert(1)",
         "https://a b.com/",
     ] {

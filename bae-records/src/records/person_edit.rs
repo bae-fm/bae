@@ -8,7 +8,6 @@ use crate::credits::CreditName;
 use bae_store::WriteStatements as _;
 use bae_types::person_link::PersonLink;
 use bae_util::timestamp::StoredTimestamp as _;
-use std::collections::HashSet;
 
 /// A source a bio comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -201,27 +200,22 @@ coven::write!(
 "#
 );
 
-/// An edit's languages and links once checked: each language canonical and
-/// named once, each link a web address.
-struct CheckedText {
-    language: String,
-    bio: Option<PersonBio>,
-    links: Vec<String>,
-}
-
-fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<CheckedText>, ArtistEditRefusal> {
-    let mut seen = HashSet::new();
+/// `texts` with each language in canonical form and named once, and each link
+/// a trimmed web address.
+fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<LanguageTextEdit>, ArtistEditRefusal> {
+    let tags = bae_util::name_key::canonical_tags(texts.iter().map(|text| text.language.as_str()))
+        .map_err(|error| match error {
+            bae_util::name_key::TagListError::Invalid(error) => {
+                ArtistEditRefusal::InvalidLanguage(error.tag)
+            }
+            bae_util::name_key::TagListError::Repeated(tag) => {
+                ArtistEditRefusal::InvalidLanguage(tag)
+            }
+        })?;
     texts
         .into_iter()
-        .map(|text| {
-            let invalid = || ArtistEditRefusal::InvalidLanguage(text.language.clone());
-            let language = bae_util::name_key::NameKeys::for_language(&text.language)
-                .map_err(|_unparsed_tag| invalid())?
-                .tag()
-                .to_string();
-            if !seen.insert(language.clone()) {
-                return Err(invalid());
-            }
+        .zip(tags)
+        .map(|(text, language)| {
             let links = text
                 .links
                 .iter()
@@ -231,7 +225,7 @@ fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<CheckedText>, ArtistEditR
                         .map_err(|error| ArtistEditRefusal::InvalidLink(error.0))
                 })
                 .collect::<Result<_, _>>()?;
-            Ok(CheckedText { language, bio: text.bio, links })
+            Ok(LanguageTextEdit { language, bio: text.bio, links })
         })
         .collect()
 }
@@ -241,7 +235,7 @@ fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<CheckedText>, ArtistEditR
 fn write_text_on(
     conn: &WriteContext<'_>,
     artist: &str,
-    text: &CheckedText,
+    text: &LanguageTextEdit,
     link_ids: &mut impl Iterator<Item = String>,
 ) -> Result<(), DbError> {
     let language = text.language.as_str();

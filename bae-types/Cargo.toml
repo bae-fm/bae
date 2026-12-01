@@ -21,6 +21,8 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 # The refusals this crate names.
 thiserror = { workspace = true }
+# A person's link is parsed as a web address (src/person_link.rs).
+url = { workspace = true }
 # Text is compared with its diacritics folded away (src/text_match/fold.rs).
 unicode-normalization = { workspace = true }
 

@@ -147,13 +147,7 @@ impl BridgePersonEdit {
     /// The edit as core writes it. A blank name is refused as an artist's
     /// blank name is.
     pub(crate) fn into_core(self) -> Result<bae_records::PersonEdit, BridgeError> {
-        let entered = |name: &str| {
-            bae_store::EnteredName::parse(name).map_err(|bae_store::BlankName| {
-                BridgeError::from(bae_library::LibraryError::Edit(
-                    bae_types::edit_validation::EditValidationError::EmptyArtistName,
-                ))
-            })
-        };
+        let entered = |name: &str| bae_library::credit_name(name).map_err(BridgeError::from);
         Ok(bae_records::PersonEdit {
             name: entered(&self.name)?,
             other_names: self

@@ -37,6 +37,31 @@ pub struct InvalidLanguage {
     source: icu_locale_core::ParseError,
 }
 
+/// A list of language tags that cannot be the languages of one library.
+#[derive(Debug, thiserror::Error)]
+pub enum TagListError {
+    #[error(transparent)]
+    Invalid(#[from] InvalidLanguage),
+    /// The canonical tag the list names twice.
+    #[error("the list names {0} twice")]
+    Repeated(String),
+}
+
+/// `tags` in canonical form and in their order, each tag once.
+pub fn canonical_tags<'a>(
+    tags: impl IntoIterator<Item = &'a str>,
+) -> Result<Vec<String>, TagListError> {
+    let mut canonical: Vec<String> = Vec::new();
+    for tag in tags {
+        let tag = NameKeys::for_language(tag)?.tag().to_string();
+        if canonical.contains(&tag) {
+            return Err(TagListError::Repeated(tag));
+        }
+        canonical.push(tag);
+    }
+    Ok(canonical)
+}
+
 /// The collator of one language.
 pub struct NameKeys {
     tag: String,

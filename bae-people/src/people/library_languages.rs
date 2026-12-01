@@ -4,7 +4,6 @@
 
 use super::*;
 use bae_store::WriteStatements;
-use std::collections::HashSet;
 
 /// The language the library's first write sets.
 const FIRST_LANGUAGE: &str = "en";
@@ -26,10 +25,8 @@ pub enum LibraryLanguageError {
     NotAdmin,
     #[error("the library needs at least one language")]
     Empty,
-    #[error("the list names {0} twice")]
-    Repeated(String),
     #[error(transparent)]
-    Invalid(#[from] bae_util::name_key::InvalidLanguage),
+    Tags(#[from] bae_util::name_key::TagListError),
     #[error(transparent)]
     Database(bae_store::DbError),
 }
@@ -55,7 +52,7 @@ impl LibraryLanguageError {
         use bae_diagnostics::UiErrorCategory as C;
         match self {
             Self::NotAdmin => C::Membership,
-            Self::Empty | Self::Repeated(_) | Self::Invalid(_) => C::Config,
+            Self::Empty | Self::Tags(_) => C::Config,
             Self::Database(error) => bae_diagnostics::database_category(error),
         }
     }
@@ -95,7 +92,12 @@ impl People {
         &self,
     ) -> coven::LiveQuery<LibraryLanguagesSettings, DbError> {
         self.inner.store.subscribe(LibraryLanguagesToChangeParams {}).process(|rows| {
-            let can_change = rows.first().is_some_and(|row| row.viewer.self_is_admin);
+            // The library's first write inserted a language, and every write
+            // leaves at least one.
+            let Some(first) = rows.first() else {
+                return Err(DbError::unreadable("the library's languages", "no language"));
+            };
+            let can_change = first.viewer.self_is_admin;
             let languages = rows.into_iter().map(|row| row.code).collect();
             Ok(LibraryLanguagesSettings { languages, can_change })
         })
@@ -110,15 +112,7 @@ impl People {
         if tags.is_empty() {
             return Err(LibraryLanguageError::Empty);
         }
-        let mut seen = HashSet::new();
-        let mut codes = Vec::with_capacity(tags.len());
-        for tag in &tags {
-            let code = bae_util::name_key::NameKeys::for_language(tag)?.tag().to_string();
-            if !seen.insert(code.clone()) {
-                return Err(LibraryLanguageError::Repeated(code));
-            }
-            codes.push(code);
-        }
+        let codes = bae_util::name_key::canonical_tags(tags.iter().map(String::as_str))?;
         self.inner
             .store
             .call(move |sql| {

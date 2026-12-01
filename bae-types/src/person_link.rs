@@ -52,26 +52,13 @@ pub struct PersonLink {
 impl PersonLink {
     /// The link at `address`: an http or https address with a host.
     pub fn parse(address: &str) -> Result<Self, InvalidLink> {
-        let url = address.trim();
         let invalid = || InvalidLink(address.to_string());
-        let rest = ["https://", "http://"]
-            .iter()
-            .find_map(|scheme| {
-                url.get(..scheme.len())
-                    .filter(|head| head.eq_ignore_ascii_case(scheme))
-                    .map(|_| &url[scheme.len()..])
-            })
-            .ok_or_else(invalid)?;
-        if url.chars().any(char::is_whitespace) {
+        let parsed = url::Url::parse(address.trim()).map_err(|_unparsed| invalid())?;
+        if !matches!(parsed.scheme(), "http" | "https") {
             return Err(invalid());
         }
-        let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-        let authority = authority.rsplit('@').next().unwrap_or_default();
-        let host = authority.split(':').next().unwrap_or_default().to_lowercase();
-        if host.is_empty() {
-            return Err(invalid());
-        }
-        Ok(Self { url: url.to_string(), site: LinkSite::of_host(&host) })
+        let host = parsed.host_str().ok_or_else(invalid)?.to_lowercase();
+        Ok(Self { url: address.trim().to_string(), site: LinkSite::of_host(&host) })
     }
 }
 
