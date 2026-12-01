@@ -102,8 +102,7 @@ impl DiscogsValidation {
 ///
 /// The gain is derived at playback from the stored loudness measurements and a
 /// constant target; this only selects which measurement (track vs album) drives
-/// it. Defaults to `Album`. Every app's Playback settings offer it as
-/// Loudness.
+/// it. Defaults to `Album`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ReplayGainMode {
     Off,

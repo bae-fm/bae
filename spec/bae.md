@@ -5693,10 +5693,9 @@ on the track's timeline comes from that count and the track's sample rate.
 
 Playback evens out loudness by the *Loudness* setting, which has three
 choices: *Off*, *Per track* and *Per album*. The default is *Per album*. The
-setting belongs to one device, and its Playback settings show it as *Loudness*,
-above *Pause between sides and discs*, in every app. Changing it changes the
-gain of the track playing and of the track staged after it at once; it
-doesn't restart the track.
+setting belongs to one device. Changing it changes the gain of the track
+playing and of the track staged after it at once; it doesn't restart the
+track.
 
 The gain is worked out at play time from the loudness stored at import
 (§3.7), never stored itself:
