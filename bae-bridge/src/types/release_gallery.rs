@@ -17,7 +17,7 @@ pub enum BridgePictureName {
     /// hold it.
     Embedded { picture_type: BridgeCoverImageType, file_count: u32 },
     /// A picture a catalog offered, by what it shows.
-    Catalog { label: BridgeCoverLabel, types: Vec<BridgeCoverImageType> },
+    Catalog { label: BridgeCoverLabel },
 }
 
 /// One picture of a release's gallery. `key` identifies it among the gallery's
@@ -160,15 +160,7 @@ impl BridgeReleasePicture {
                 BridgeCoverImageSource::Remote {
                     image: BridgeRemoteImageSet::from_core(cover.image.clone()),
                 },
-                BridgePictureName::Catalog {
-                    types: cover
-                        .label
-                        .image_types()
-                        .into_iter()
-                        .map(BridgeCoverImageType::from_core)
-                        .collect(),
-                    label: BridgeCoverLabel::from_core(cover.label),
-                },
+                BridgePictureName::Catalog { label: BridgeCoverLabel::from_core(cover.label) },
                 Some(BridgeCoverSelection::RemoteCover {
                     selection: BridgeRemoteCoverSelection {
                         image: BridgeRemoteImageSet::from_core(cover.image),

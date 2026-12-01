@@ -90,24 +90,6 @@ pub struct ReleaseGallery {
     pub shown: Option<GalleryShown<ReleasePicture, PictureKey>>,
 }
 
-impl ReleaseGallery {
-    /// The gallery shown with `focus` focused, over `total` pictures.
-    fn showing(mut self, focus: Option<&PictureKey>, total: u32) -> Self {
-        let pictures: Vec<(&GalleryGroupKind, &ReleasePicture)> = self
-            .groups
-            .iter()
-            .flat_map(|group| group.pictures.iter().map(move |picture| (&group.kind, picture)))
-            .collect();
-        let cover =
-            pictures.iter().find(|(_, picture)| picture.is_cover).map(|(_, p)| p.kind.key());
-        self.shown =
-            GalleryShown::of(&pictures, total, |picture| picture.kind.key(), focus, cover.as_ref());
-        self.cover = cover;
-        self.shows_strip = total > 1 || self.waiting;
-        self
-    }
-}
-
 /// A read of a release's gallery: whose pictures, and the picture the person
 /// focused, if any.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -380,7 +362,11 @@ fn source_name(catalog: &str) -> Result<String, DbError> {
 
 /// What a gallery statement's row says, for the release `release_id`, and
 /// the number of pictures it counted.
-fn release_gallery(release_id: &str, row: GalleryRow) -> Result<(ReleaseGallery, u32), DbError> {
+fn release_gallery(
+    release_id: &str,
+    row: GalleryRow,
+    focus: Option<&PictureKey>,
+) -> Result<ReleaseGallery, DbError> {
     let mut groups = Vec::new();
     if let Some(json) = row.cover {
         let cover = serde_json::from_str::<PictureJson>(&json)
@@ -427,16 +413,27 @@ fn release_gallery(release_id: &str, row: GalleryRow) -> Result<(ReleaseGallery,
     let pending: Vec<String> = serde_json::from_str(&row.pending).map_err(|error| {
         DbError::unreadable_json("a gallery's pending catalogs", &row.pending, error)
     })?;
-    let gallery = ReleaseGallery {
+    let total = bae_store::query::to_u32(row.total, "a gallery's total")?;
+    let (shown, cover) = {
+        let pictures: Vec<(&GalleryGroupKind, &ReleasePicture)> = groups
+            .iter()
+            .flat_map(|group| group.pictures.iter().map(move |picture| (&group.kind, picture)))
+            .collect();
+        let cover =
+            pictures.iter().find(|(_, picture)| picture.is_cover).map(|(_, p)| p.kind.key());
+        let shown =
+            GalleryShown::of(&pictures, total, |picture| picture.kind.key(), focus, cover.as_ref());
+        (shown, cover)
+    };
+    Ok(ReleaseGallery {
         groups,
         pending: pending.iter().map(|catalog| source_name(catalog)).collect::<Result<_, _>>()?,
         waiting: row.waiting,
         catalog_linked: row.catalog_linked,
-        cover: None,
-        shows_strip: false,
-        shown: None,
-    };
-    Ok((gallery, bae_store::query::to_u32(row.total, "a gallery's total")?))
+        cover,
+        shows_strip: total > 1 || row.waiting,
+        shown,
+    })
 }
 
 /// The read of the gallery of the release `release_id` names.
@@ -481,10 +478,9 @@ impl LibraryViews {
                 let Some((request, rows)) = rows else {
                     return Ok(None);
                 };
-                Ok(bae_store::at_most_one::<coven::ReadAs<GalleryRow>, _>(rows)?
-                    .map(|row| release_gallery(&request.release_id, row))
-                    .transpose()?
-                    .map(|(gallery, total)| gallery.showing(request.focus.as_ref(), total)))
+                bae_store::at_most_one::<coven::ReadAs<GalleryRow>, _>(rows)?
+                    .map(|row| release_gallery(&request.release_id, row, request.focus.as_ref()))
+                    .transpose()
             })
     }
 }

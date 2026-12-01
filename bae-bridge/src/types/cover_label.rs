@@ -6,8 +6,9 @@
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCoverLabel {
     /// The catalog's lead image of one entity, or (`release_group`) the front
-    /// image of the release group the album belongs to.
-    Lead { release_group: bool },
+    /// image of the release group the album belongs to; `picture_type` is what
+    /// the lead image shows.
+    Lead { release_group: bool, picture_type: BridgeCoverImageType },
     /// One image of the catalog's own gallery of an entity, numbered from 1.
     Gallery {
         /// How the catalog refers to the entity (a Discogs release `r123`).
@@ -18,13 +19,22 @@ pub enum BridgeCoverLabel {
     },
 }
 
-mirror_enum! {
-    BridgeCoverLabel = bae_catalogs::remote_image::CoverLabel,
-    from_core: pub(crate) fn,
-    variants: {
-        Lead { release_group },
-        Gallery { reference, position, types: (each BridgeCoverImageType), comment },
-    },
+impl BridgeCoverLabel {
+    pub(crate) fn from_core(label: bae_catalogs::remote_image::CoverLabel) -> Self {
+        use bae_catalogs::remote_image::CoverLabel;
+        match label {
+            CoverLabel::Lead { release_group } => Self::Lead {
+                release_group,
+                picture_type: BridgeCoverImageType::from_core(CoverLabel::LEAD_TYPE),
+            },
+            CoverLabel::Gallery { reference, position, types, comment } => Self::Gallery {
+                reference,
+                position,
+                types: types.into_iter().map(BridgeCoverImageType::from_core).collect(),
+                comment,
+            },
+        }
+    }
 }
 
 /// What an image of a release shows, by the Cover Art Archive's vocabulary.

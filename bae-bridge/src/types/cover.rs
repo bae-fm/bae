@@ -37,7 +37,6 @@ pub enum BridgeCoverItemLabel {
     Remote {
         source_name: String,
         label: super::BridgeCoverLabel,
-        types: Vec<super::BridgeCoverImageType>,
         selection: super::BridgeCoverSelection,
     },
 }
@@ -162,11 +161,6 @@ impl BridgeGalleryCover {
                 bae_import::GalleryLabel::Remote { label, source, selection } => {
                     BridgeCoverItemLabel::Remote {
                         source_name: source.cover_source_name().to_string(),
-                        types: label
-                            .image_types()
-                            .into_iter()
-                            .map(super::BridgeCoverImageType::from_core)
-                            .collect(),
                         label: super::BridgeCoverLabel::from_core(label),
                         selection: super::BridgeCoverSelection::from_core(selection),
                     }
