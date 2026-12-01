@@ -143,7 +143,8 @@
     <string name="sort_name">Názov</string>
     <string name="image_load_failed">Obrázok sa nepodarilo načítať</string>
     <string name="gallery_loading_image">Načítava sa obrázok…</string>
-    <string name="gallery_page_counter">%1$s / %2$s</string>
+    <string name="gallery_group_release_files">Súbory vydania</string>
+    <string name="gallery_group_embedded">Vložené</string>
     <string name="settings_library">Knižnica</string>
     <string name="library_name_row">Názov</string>
     <plurals name="people_count">

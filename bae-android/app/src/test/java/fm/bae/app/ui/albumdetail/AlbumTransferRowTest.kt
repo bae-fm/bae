@@ -49,6 +49,7 @@ class AlbumTransferRowTest {
                         playback = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
                         callbacks = noAlbumCallbacks,
                         releaseDownloadControl = { Text("Transfer row") },
+                        gallery = { GalleryAccess(read = { null }, focus = {}) },
                         shownRating = { detail.rating },
                     )
                 }

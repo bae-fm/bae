@@ -135,7 +135,8 @@
     <string name="sort_name">Име</string>
     <string name="image_load_failed">Изображението не може да бъде заредено</string>
     <string name="gallery_loading_image">Зареждане на изображението…</string>
-    <string name="gallery_page_counter">%1$s / %2$s</string>
+    <string name="gallery_group_release_files">Файлове на изданието</string>
+    <string name="gallery_group_embedded">Вградени</string>
     <string name="settings_library">Библиотека</string>
     <string name="library_name_row">Име</string>
     <plurals name="people_count">

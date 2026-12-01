@@ -42,7 +42,7 @@ import uniffi.bae_bridge.BridgeImageRef
 private const val TAG = "bae.Artwork"
 private val logger = BaeLogger(TAG)
 
-private sealed interface SlotState {
+internal sealed interface SlotState {
     data object Loading : SlotState
 
     /** There is no image: no cover at all, or core has no file for the one named. */
@@ -123,7 +123,7 @@ fun ImageSlot(
 }
 
 /** What the slot draws before any load runs: the decode the store already holds. */
-private fun ImageStore.firstFrameState(
+internal fun ImageStore.firstFrameState(
     content: ImageContent?,
     size: DecodeSize.FitTo,
 ): SlotState =
@@ -134,7 +134,7 @@ private fun ImageStore.firstFrameState(
 
 /** [content] decoded at [size], Absent when core has no such image, or Failed
  *  when reading or decoding it failed (logged here). */
-private suspend fun ImageStore.loadedState(
+internal suspend fun ImageStore.loadedState(
     content: ImageContent,
     size: DecodeSize.FitTo,
 ): SlotState {

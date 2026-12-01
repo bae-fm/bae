@@ -60,6 +60,7 @@ class DetailsRowsTest {
                         playback = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
                         callbacks = noAlbumCallbacks.copy(onShowDetails = { opened++ }),
                         releaseDownloadControl = {},
+                        gallery = { GalleryAccess(read = { null }, focus = {}) },
                         shownRating = { detail.rating },
                     )
                 }

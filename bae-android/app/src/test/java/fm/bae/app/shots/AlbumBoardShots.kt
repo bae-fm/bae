@@ -22,6 +22,7 @@ import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
 import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.albumdetail.AlbumRatingAction
 import fm.bae.app.ui.albumdetail.AlbumRatingChoices
+import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.albumdetail.PinMenuItem
 import fm.bae.app.ui.albumdetail.PlayMenuActions
 import fm.bae.app.ui.albumdetail.albumRatingHeading
@@ -311,6 +312,7 @@ private fun AlbumPageContent(
                     playback = playback,
                     callbacks = noAlbumCallbacks,
                     releaseDownloadControl = {},
+                    gallery = { GalleryAccess(read = { null }, focus = {}) },
                     shownRating = { detail.rating },
                 )
             }

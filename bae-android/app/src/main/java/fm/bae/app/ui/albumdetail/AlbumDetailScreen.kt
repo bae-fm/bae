@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -216,6 +215,7 @@ private fun AlbumLoaded(
         playback = AlbumPlaybackState(nowPlaying?.trackId, isPlaying),
         callbacks = loaded.callbacks,
         releaseDownloadControl = { rel -> ReleaseTransferLines(session = session, release = rel) },
+        gallery = { releaseId -> rememberReleaseGalleryModel(session, releaseId).access },
         shownRating = { loaded.shownRating.value },
     )
 }
@@ -332,6 +332,7 @@ internal fun AlbumDetailPage(
     playback: AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     releaseDownloadControl: @Composable (BridgeRelease) -> Unit,
+    gallery: @Composable (releaseId: String) -> GalleryAccess,
     shownRating: () -> BridgeAlbumRating,
 ) {
     val context = LocalContext.current
@@ -349,8 +350,8 @@ internal fun AlbumDetailPage(
         AndroidLightbox(
             releaseId = shown.id,
             title = detail.album.title,
-            items = shown.galleryItems,
-            count = shown.galleryItemCount,
+            cover = cover,
+            gallery = gallery(shown.id),
             onDismiss = { showGallery = false },
         )
     }

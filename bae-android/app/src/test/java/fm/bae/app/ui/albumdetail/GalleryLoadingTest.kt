@@ -11,7 +11,10 @@ import fm.bae.app.LocalBugReports
 import fm.bae.app.LocalErrorDisplays
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.data.ImageStore
+import fm.bae.app.data.LiveValue
 import fm.bae.app.data.LocalImageStore
+import fm.bae.app.shots.boardGallery
+import fm.bae.app.shots.lowercaseTypeKey
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.TestTheme
 import kotlinx.coroutines.awaitCancellation
@@ -47,8 +50,9 @@ class GalleryLoadingTest {
                     AndroidLightbox(
                         releaseId = "rel-1",
                         title = "Low Tide Hours",
-                        items = listOf(PreviewData.galleryItem()),
-                        count = 1u,
+                        cover = PreviewData.imageRef(),
+                        gallery = GalleryAccess(read = { LiveValue.Current(boardGallery("Release files:front.jpg")) }, focus = {}),
+                        typeKey = ::lowercaseTypeKey,
                         onDismiss = {},
                     )
                 }

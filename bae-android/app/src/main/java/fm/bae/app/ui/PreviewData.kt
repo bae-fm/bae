@@ -23,9 +23,6 @@ import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFactTerm
 import uniffi.bae_bridge.BridgeFormerDevice
 import uniffi.bae_bridge.BridgeFormerDeviceState
-import uniffi.bae_bridge.BridgeGalleryItem
-import uniffi.bae_bridge.BridgeGalleryLabel
-import uniffi.bae_bridge.BridgeGallerySource
 import uniffi.bae_bridge.BridgeHistorySharing
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLabelLine
@@ -344,12 +341,6 @@ object PreviewData {
             titleKey = "core.playback.pause.disc_ended.title",
             keepPausingKey = "core.playback.pause.disc_ended.keep_pausing",
         )
-
-    fun galleryItem(
-        id: String = "cover",
-        label: BridgeGalleryLabel = BridgeGalleryLabel.Cover,
-        source: BridgeGallerySource = BridgeGallerySource.Cover(imageRef()),
-    ): BridgeGalleryItem = BridgeGalleryItem(id = id, label = label, source = source)
 
     fun member(
         id: String = "00000000-0000-4000-8000-000000000001",

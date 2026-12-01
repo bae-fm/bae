@@ -1,9 +1,9 @@
 package fm.bae.app.ui.albumdetail
 
-import android.content.Context
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,12 +13,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,7 +30,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -51,10 +53,10 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.LocalBugReports
 import fm.bae.app.LocalErrorDisplays
 import fm.bae.app.R
-import fm.bae.app.coreString
 import fm.bae.app.data.DecodeSize
 import fm.bae.app.data.ImageContent
 import fm.bae.app.data.ImageTurn
+import fm.bae.app.data.LiveValue
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
@@ -68,10 +70,15 @@ import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.rememberScreenScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeGalleryItem
-import uniffi.bae_bridge.BridgeGalleryLabel
+import uniffi.bae_bridge.BridgeCoverImageType
+import uniffi.bae_bridge.BridgeCoverKey
+import uniffi.bae_bridge.BridgeGallerySource
+import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgePictureTurn
+import uniffi.bae_bridge.BridgeReleaseGallery
+import uniffi.bae_bridge.bridgeCoverImageTypeKey
 
 private const val DISMISS_THRESHOLD_DP = 150f
 private const val DRAG_FADE_DISTANCE_MULTIPLIER = 2f
@@ -80,17 +87,18 @@ private const val TAG = "bae.AndroidLightbox"
 private val logger = BaeLogger(TAG)
 
 /**
- * Full-screen viewer over a release's gallery items: swipe between them, pinch
- * to zoom, swipe down to dismiss. [count] is the number of gallery items that
- * the release's query counts, and the page counter shows that number.
+ * Full-screen viewer over a release's pictures, which [read] gives grouped by source: swipe between them or tap a
+ * thumbnail, pinch or double-tap to zoom, swipe down or tap off the picture to close. It opens on the release's
+ * cover, which is drawn from bae's own copy of [cover] until [read] has the pictures.
  */
 @Composable
-fun AndroidLightbox(
+internal fun AndroidLightbox(
     releaseId: String,
     title: String,
-    items: List<BridgeGalleryItem>,
-    count: UInt,
+    cover: BridgeImageRef?,
+    gallery: GalleryAccess,
     onDismiss: () -> Unit,
+    typeKey: (BridgeCoverImageType) -> String = ::bridgeCoverImageTypeKey,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -103,23 +111,23 @@ fun AndroidLightbox(
             ),
     ) {
         FullDisplayDialogWindow()
-        GalleryViewer(releaseId = releaseId, title = title, items = items, count = count, onDismiss = onDismiss)
+        GalleryViewer(releaseId, title, cover, gallery, onDismiss, typeKey)
     }
 }
 
 /**
- * The viewer inside the lightbox's window: the gallery's items on the dark backdrop, Close at the top end and the
- * caption at the foot. It holds no window, so a shot can draw it.
+ * The viewer inside the lightbox's window: the gallery's pictures on the dark backdrop, Close at the top end and the
+ * caption and strip at the foot. It holds no window, so a shot can draw it.
  */
 @Composable
 internal fun GalleryViewer(
     releaseId: String,
     title: String,
-    items: List<BridgeGalleryItem>,
-    count: UInt,
+    cover: BridgeImageRef?,
+    gallery: GalleryAccess,
     onDismiss: () -> Unit,
+    typeKey: (BridgeCoverImageType) -> String = ::bridgeCoverImageTypeKey,
 ) {
-    val pagerState = rememberPagerState(pageCount = { items.size })
     val scope = rememberScreenScope()
     var offsetY by remember { mutableFloatStateOf(0f) }
     val dismissThresholdPx = with(LocalDensity.current) { DISMISS_THRESHOLD_DP.dp.toPx() }
@@ -130,49 +138,123 @@ internal fun GalleryViewer(
         modifier = Modifier.fillMaxSize(),
         color = backdrop.copy(alpha = backdrop.alpha * (1f - dragProgress * DRAG_BACKDROP_FADE)),
     ) {
-        // The outer box handles swipe-to-dismiss and only the inner box moves,
-        // so the gesture's coordinates stay fixed.
+        // The outer box handles tapping off the picture and swiping down, and only the inner box moves, so the
+        // gestures' coordinates stay fixed. What takes a tap itself, the picture, a thumbnail and Close, closes
+        // nothing.
         Box(
             modifier =
-                Modifier.fillMaxSize().pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onVerticalDrag = { change, dragAmount ->
-                            offsetY = (offsetY + dragAmount).coerceAtLeast(0f)
-                            change.consume()
-                        },
-                        onDragEnd = {
-                            if (offsetY > dismissThresholdPx) {
-                                onDismiss()
-                            } else {
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) }
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { change, dragAmount ->
+                                offsetY = (offsetY + dragAmount).coerceAtLeast(0f)
+                                change.consume()
+                            },
+                            onDragEnd = {
+                                if (offsetY > dismissThresholdPx) {
+                                    onDismiss()
+                                } else {
+                                    scope.launch { animate(offsetY, 0f) { value, _ -> offsetY = value } }
+                                }
+                            },
+                            onDragCancel = {
                                 scope.launch { animate(offsetY, 0f) { value, _ -> offsetY = value } }
-                            }
-                        },
-                        onDragCancel = {
-                            scope.launch { animate(offsetY, 0f) { value, _ -> offsetY = value } }
-                        },
-                    )
-                },
+                            },
+                        )
+                    },
         ) {
-            // The viewer is named for the slot shown, and the picture in it for the release whose art it shows.
-            val shownLabel = LocalContext.current.galleryLabelText(items[pagerState.currentPage].label)
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { translationY = offsetY }
-                        .semantics { contentDescription = shownLabel },
-            ) {
-                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-                    // The page shown is the picture the person looks at, ahead of one a swipe brings in.
-                    val turn =
-                        if (page == pagerState.currentPage) BridgePictureTurn.FOCUSED else BridgePictureTurn.VISIBLE
-                    GalleryPage(releaseId = releaseId, title = title, item = items[page], turn = turn)
-                }
+            Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = offsetY }) {
+                GalleryContent(releaseId, title, cover, gallery, onDismiss, typeKey)
                 GalleryCloseButton(onDismiss = onDismiss)
-                GalleryFoot(items = items, count = count, pagerState = pagerState)
             }
         }
     }
+}
+
+/** What the viewer shows for what [gallery] reads: the pictures once core has them, until then the cover's own copy,
+ *  and the failure when core could not read them. */
+@Composable
+private fun BoxScope.GalleryContent(
+    releaseId: String,
+    title: String,
+    cover: BridgeImageRef?,
+    gallery: GalleryAccess,
+    onDismiss: () -> Unit,
+    typeKey: (BridgeCoverImageType) -> String,
+) {
+    val context = LocalContext.current
+    // Read here, where the pictures are drawn, so a new gallery redraws no more than this.
+    val read = gallery.read()
+    val value = (read as? LiveValue.Current)?.value
+    val pictures = remember(value) { value?.let { context.galleryPictures(it, typeKey) } }
+    when {
+        read is LiveValue.Failed -> {
+            AndroidNotice(
+                title = stringResource(R.string.image_load_failed),
+                advice = null,
+                error = read.error,
+                look = NoticeLook.STAGE,
+                action = null,
+            )
+        }
+
+        value?.shown != null && pictures != null -> {
+            GalleryPager(title, value, pictures, typeKey, onFocus = gallery.focus)
+        }
+
+        read is LiveValue.Current -> {
+            // The library holds no such release, or it has nothing to show: there is nothing to look at.
+            LaunchedEffect(Unit) { onDismiss() }
+        }
+
+        cover != null -> {
+            // The cover opens at once, from the copy bae keeps, while core reads the release's pictures.
+            val content =
+                remember(releaseId, cover) { ImageContent.ReleaseImage(releaseId, BridgeGallerySource.Cover(cover)) }
+            GalleryImage(content = content, label = "", title = title, turn = BridgePictureTurn.FOCUSED)
+        }
+    }
+}
+
+/**
+ * The pictures one page each, opening on the picture core shows (the release's cover), with that picture's caption
+ * and the strip of every picture at the foot. The page the person turns to is the one core is told to show.
+ */
+@Composable
+private fun BoxScope.GalleryPager(
+    title: String,
+    gallery: BridgeReleaseGallery,
+    pictures: GalleryPictures,
+    typeKey: (BridgeCoverImageType) -> String,
+    onFocus: (BridgeCoverKey) -> Unit,
+) {
+    val scope = rememberScreenScope()
+    val shown = checkNotNull(gallery.shown) { "the pager draws a gallery that shows a picture" }
+    val pagerState =
+        rememberPagerState(initialPage = shown.position.toInt(), pageCount = { pictures.pictures.size })
+    val current by rememberUpdatedState(pictures)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.drop(1).collect { onFocus(current.pictures[it].key) }
+    }
+    // The viewer is named for the picture shown, and the picture in it for the release whose art it shows.
+    val shownName = LocalContext.current.pictureNameText(shown.picture.name, typeKey)
+    Box(modifier = Modifier.fillMaxSize().semantics { contentDescription = shownName }) {
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+            // The page shown is the picture the person looks at, ahead of one a swipe brings in.
+            val turn = if (page == pagerState.currentPage) BridgePictureTurn.FOCUSED else BridgePictureTurn.VISIBLE
+            val picture = pictures.pictures[page]
+            GalleryImage(content = picture.content, label = picture.name, title = title, turn = turn)
+        }
+    }
+    GalleryFoot(
+        pictures = pictures,
+        shown = shown.picture.key,
+        caption = shownName,
+        showsStrip = gallery.showsStrip,
+        onShow = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
+    )
 }
 
 /**
@@ -205,31 +287,6 @@ private fun FullDisplayDialogWindow() {
     }
 }
 
-/** One gallery page: the release-image slot the item names. */
-@Composable
-private fun GalleryPage(
-    releaseId: String,
-    title: String,
-    item: BridgeGalleryItem,
-    turn: BridgePictureTurn,
-) {
-    val content =
-        remember(releaseId, item.id) { ImageContent.ReleaseImage(releaseId, item.source) }
-    GalleryImage(
-        content = content,
-        label = LocalContext.current.galleryLabelText(item.label),
-        title = title,
-        turn = turn,
-    )
-}
-
-/** A gallery slot's name: the cover in the app's language, a file by its filename. */
-private fun Context.galleryLabelText(label: BridgeGalleryLabel): String =
-    when (label) {
-        BridgeGalleryLabel.Cover -> coreString("core.gallery.cover")
-        is BridgeGalleryLabel.File -> label.name
-    }
-
 /** Close button, inset out of the status bar and any display cutout. */
 @Composable
 private fun BoxScope.GalleryCloseButton(onDismiss: () -> Unit) {
@@ -250,22 +307,36 @@ private fun BoxScope.GalleryCloseButton(onDismiss: () -> Unit) {
 }
 
 /**
- * The gallery's foot: the shown item's caption at the bottom centre. Reads [PagerState.currentPage] here so only the
- * caption recomposes on a page turn.
+ * The gallery's foot at the bottom centre: the shown picture's [caption] over the strip of every picture, when core
+ * says the gallery shows its strip.
  */
 @Composable
 private fun BoxScope.GalleryFoot(
-    items: List<BridgeGalleryItem>,
-    count: UInt,
-    pagerState: PagerState,
+    pictures: GalleryPictures,
+    shown: BridgeCoverKey,
+    caption: String,
+    showsStrip: Boolean,
+    onShow: (Int) -> Unit,
 ) {
-    val currentPage = pagerState.currentPage
-    AndroidGalleryCaption(
-        label = LocalContext.current.galleryLabelText(items[currentPage].label),
-        page = currentPage + 1,
-        count = count,
-        modifier = Modifier.align(Alignment.BottomCenter),
-    )
+    Column(
+        modifier =
+            Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                ).padding(bottom = ThemeSpace.section),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AndroidGalleryCaption(label = caption)
+        if (showsStrip) {
+            AndroidGalleryStrip(
+                groups = pictures.groups,
+                shown = shown,
+                onShow = onShow,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
 }
 
 /**
