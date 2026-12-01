@@ -189,7 +189,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
 
     /** History with no plays: the line that says so, and the choice of whose plays in the bar. */
     @Test
-    fun androidHistoryEmpty() =
+    fun androidHistoryPageEmpty() =
         shot("android.history.page.empty") {
             ScreenScene {
                 HistoryScene(BridgeHistoryShown.Everyone) {
@@ -200,7 +200,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
 
     /** History when one person is picked and has no plays. */
     @Test
-    fun androidHistoryNoneFromPerson() =
+    fun androidHistoryPageNoneFromPerson() =
         shot("android.history.page.none-from-person") {
             ScreenScene {
                 HistoryScene(BridgeHistoryShown.Person("Ben")) {
