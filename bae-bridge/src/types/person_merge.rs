@@ -5,11 +5,7 @@
 /// A person the merge's finder found.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeMergeCandidate {
-    pub artist_id: String,
-    pub name: String,
-    pub image: Option<crate::types::BridgeImageRef>,
-    /// The other names the person's credits print, in name order.
-    pub credit_names: Vec<crate::types::BridgeArtistCreditName>,
+    pub found: crate::types::BridgeArtistSearchResult,
     /// The sections the person's page has, in page order.
     pub sections: Vec<crate::types::BridgePersonSectionKind>,
 }
@@ -17,14 +13,7 @@ pub struct BridgeMergeCandidate {
 impl BridgeMergeCandidate {
     pub(crate) fn from_core(candidate: bae_views::person_merge::MergeCandidate) -> Self {
         Self {
-            artist_id: candidate.artist.id,
-            name: candidate.artist.name,
-            image: candidate.image.map(crate::types::BridgeImageRef::from_core),
-            credit_names: candidate
-                .credit_names
-                .into_iter()
-                .map(crate::types::BridgeArtistCreditName::from_core)
-                .collect(),
+            found: crate::types::BridgeArtistSearchResult::from_core(candidate.found),
             sections: candidate
                 .sections
                 .into_iter()

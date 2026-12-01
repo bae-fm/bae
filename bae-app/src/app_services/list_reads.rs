@@ -544,16 +544,6 @@ impl AppServices {
         )
     }
 
-    /// How many people a merge's finder finds for `query`, everyone but
-    /// `artist_id`.
-    pub fn subscribe_person_merge_count(
-        &self,
-        artist_id: String,
-        query: Option<bae_views::LibrarySearchQuery>,
-    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        self.subscribe_artist_merge_count(artist_id, query)
-    }
-
     /// What merging the people `first` and `second` shows.
     pub fn subscribe_merge_preview(
         &self,

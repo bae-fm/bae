@@ -235,8 +235,22 @@ pub struct DbArtistSearchRow {
     pub image_version: Option<String>,
     pub credit_names: Vec<bae_records::credits::ArtistCreditName>,
     pub album_count: i64,
-    /// The sections the artist's page has.
-    pub sections: Vec<crate::person_page::SectionEntry>,
+    /// The sections the artist's page has, in page order.
+    pub sections: Vec<crate::person_page::PersonSectionKind>,
+}
+
+impl DbArtistSearchRow {
+    /// The row as a picker shows it, and the sections of the artist's page.
+    pub fn into_result(
+        self,
+    ) -> (crate::album_detail::ArtistSearchResult, Vec<crate::person_page::PersonSectionKind>) {
+        let result = crate::album_detail::ArtistSearchResult {
+            image: bae_records::artist_image_ref(&self.artist.id, self.image_version),
+            credit_names: self.credit_names,
+            artist: self.artist,
+        };
+        (result, self.sections)
+    }
 }
 
 impl LibraryViews {
@@ -337,15 +351,7 @@ impl LibraryViews {
 /// beside its image and its other printed names.
 pub fn resolve_artist_search_window(read: WindowRead<DbArtistSearchRow>) -> crate::ListWindowValue {
     crate::ListWindowValue::of(read, |rows| {
-        crate::ListRows::ArtistSearch(
-            rows.into_iter()
-                .map(|row| crate::album_detail::ArtistSearchResult {
-                    image: bae_records::artist_image_ref(&row.artist.id, row.image_version),
-                    credit_names: row.credit_names,
-                    artist: row.artist,
-                })
-                .collect(),
-        )
+        crate::ListRows::ArtistSearch(rows.into_iter().map(|row| row.into_result().0).collect())
     })
 }
 
@@ -435,7 +441,10 @@ fn artist_search_window_of(
                 image_version: image.and_then(ArtistImageVersion::into_version),
                 credit_names: names.into_names().0,
                 album_count,
-                sections,
+                sections: sections
+                    .iter()
+                    .map(crate::person_page::section_kind_of)
+                    .collect::<Result<_, _>>()?,
             };
             Ok((found, key))
         })

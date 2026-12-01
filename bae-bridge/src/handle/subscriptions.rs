@@ -200,7 +200,7 @@ impl AppHandle {
                 .subscribe_artist_merge_count(artist_id, BridgeList::search_query(&text)),
             BridgeList::PersonMerge { artist_id, text } => self
                 .services
-                .subscribe_person_merge_count(artist_id, BridgeList::search_query(&text)),
+                .subscribe_artist_merge_count(artist_id, BridgeList::search_query(&text)),
             BridgeList::History { person } => {
                 self.services.subscribe_history_count(BridgeList::history_filter(person)?)
             }

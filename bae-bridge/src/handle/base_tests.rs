@@ -215,7 +215,7 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
         panic!("the person finder holds merge candidates");
     };
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].artist_id, second);
+    assert_eq!(rows[0].found.artist.artist_id, second);
     assert!(matches!(rows[0].sections[..], [crate::types::BridgePersonSectionKind::Albums]));
 
     runtime

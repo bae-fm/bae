@@ -84,11 +84,11 @@ coven::read!(
 "#
 );
 
-// The artist `artist` shows as, any artist the library holds, with its
-// other printed names and the version of its picture; no row for an artist
-// the library doesn't hold.
+// The artist `artist` shows as, and the one `also` shows as when it is given,
+// any artist the library holds, each with its other printed names and the
+// version of its picture; no row for an artist the library doesn't hold.
 coven::read!(
-    writer PersonHeadRow(artist: String),
+    writer PersonHeadRow(artist: String, also: Option<String>),
     r#"
     SELECT artist.*, names.*, image.*
     FROM @bae_records::records::browse_fragments::ShownArtist AS asked
@@ -98,7 +98,7 @@ coven::read!(
       ON names.names_artist_id = asked.shown_artist_id
     LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
            ON image.id = asked.shown_artist_id
-    WHERE asked.artist_id = :artist
+    WHERE asked.artist_id = :artist OR asked.artist_id = :also
 "#
 );
 
@@ -171,6 +171,7 @@ impl LibraryViews {
             .subscribe_reconfigurable(initial, |artist| {
                 Ok(coven::Maybe::new(artist.clone(), |artist| PersonHeadRowParams {
                     artist: artist.clone(),
+                    also: None,
                 }))
             })
             .process(|_, rows| {
@@ -402,14 +403,23 @@ pub(crate) fn person_section_of(entry: SectionEntry) -> Result<PersonSection, Db
 
 /// The kind of section an entry is.
 pub(crate) fn section_kind_of(entry: &SectionEntry) -> Result<PersonSectionKind, DbError> {
-    Ok(match (entry.kind.as_str(), &entry.role) {
+    section_kind_from(&entry.kind, entry.role.as_deref(), entry.role_words.as_deref())
+}
+
+/// The kind of section its columns name.
+pub(crate) fn section_kind_from(
+    kind: &str,
+    role: Option<&str>,
+    role_words: Option<&str>,
+) -> Result<PersonSectionKind, DbError> {
+    Ok(match (kind, role) {
         ("albums", None) => PersonSectionKind::Albums,
         ("works", None) => PersonSectionKind::Works,
         ("role", Some(role)) => {
-            let credited = CreditedAs::from_columns(role, entry.role_words.clone(), "[]")
+            let credited = CreditedAs::from_columns(role, role_words.map(str::to_owned), "[]")
                 .map_err(|error| DbError::unreadable("a person page's role", error))?;
             PersonSectionKind::Role(credited.role)
         }
-        _ => return Err(DbError::unreadable("a person page's section", entry.kind.clone())),
+        _ => return Err(DbError::unreadable("a person page's section", kind.to_owned())),
     })
 }

@@ -3,32 +3,15 @@
 //! the one page two people become.
 
 use super::*;
-use crate::person_page::{section_kind_of, PersonHead, PersonSectionKind, SectionEntry};
+use crate::person_page::{section_kind_from, PersonHead, PersonHeadRowParams, PersonSectionKind};
 
-/// A person the merge's finder found: who they are and the sections their
-/// page has, in page order. A count belongs on no row of the finder.
+/// A person the merge's finder found: how a picker shows them, and the
+/// sections their page has, in page order. A count belongs on no row of the
+/// finder.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MergeCandidate {
-    pub artist: DbArtist,
-    pub image: Option<bae_records::ImageRef>,
-    /// The other names the person's credits print, in name order.
-    pub credit_names: Vec<bae_records::credits::ArtistCreditName>,
+    pub found: crate::album_detail::ArtistSearchResult,
     pub sections: Vec<PersonSectionKind>,
-}
-
-impl MergeCandidate {
-    /// The candidate a finder's row shows. A section the page cannot read
-    /// was never written by bae and is skipped.
-    pub fn of(row: DbArtistSearchRow) -> Self {
-        let sections =
-            row.sections.iter().filter_map(|entry| section_kind_of(entry).ok()).collect();
-        Self {
-            image: bae_records::artist_image_ref(&row.artist.id, row.image_version),
-            credit_names: row.credit_names,
-            artist: row.artist,
-            sections,
-        }
-    }
 }
 
 /// One delivery of the merge finder's window: the people it holds, each with
@@ -37,7 +20,14 @@ pub fn resolve_person_merge_window(
     read: bae_store::list_windows::WindowRead<DbArtistSearchRow>,
 ) -> crate::ListWindowValue {
     crate::ListWindowValue::of(read, |rows| {
-        crate::ListRows::PersonMerge(rows.into_iter().map(MergeCandidate::of).collect())
+        crate::ListRows::PersonMerge(
+            rows.into_iter()
+                .map(|row| {
+                    let (found, sections) = row.into_result();
+                    MergeCandidate { found, sections }
+                })
+                .collect(),
+        )
     })
 }
 
@@ -51,32 +41,21 @@ pub struct MergePreview {
     pub sections: Vec<PersonSectionKind>,
 }
 
-// The heads of the people `first` and `second`, each with its other printed
-// names and the version of its picture, as the page's head reads one; a
-// person the library doesn't hold is no row.
+// The sections of the page two people become: each section either has, once,
+// in the page's order.
 coven::read!(
-    writer MergeHeads(first: String, second: String),
+    writer MergeSections(first: String, second: String) {
+        kind: String,
+        role: Option<String>,
+        role_words: Option<String>
+    },
     r#"
-    SELECT artist.*, names.*, image.*
-    FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-    JOIN @bae_records::records::browse_fragments::ArtistRecord AS artist
-      ON artist.artist_id = asked.shown_artist_id
-    JOIN @bae_records::records::artist_credit_names::ArtistOtherNames AS names
-      ON names.names_artist_id = asked.shown_artist_id
-    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
-           ON image.id = asked.shown_artist_id
-    WHERE asked.artist_id IN (:first, :second)
-"#
-);
-
-// The sections of the pages of the people `first` and `second`, each beside
-// the person it belongs to.
-coven::read!(
-    writer MergeSections(first: String, second: String),
-    r#"
-    SELECT section.*
+    SELECT section.section_kind AS kind, section.section_role AS role,
+           section.section_role_words AS role_words
     FROM @crate::person_page::PersonSectionRow AS section
     WHERE section.section_holder IN (:first, :second)
+    GROUP BY section.section_kind, section.section_role, section.section_role_words
+    ORDER BY MIN(section.section_rank), section.section_role, section.section_role_words
 "#
 );
 
@@ -90,7 +69,7 @@ impl LibraryViews {
     ) -> coven::LiveQuery<Option<MergePreview>, bae_store::DbError> {
         let (first_id, second_id) = (first.to_string(), second.to_string());
         let reads = coven::Both(
-            MergeHeadsParams { first: first_id.clone(), second: second_id.clone() },
+            PersonHeadRowParams { artist: first_id.clone(), also: Some(second_id.clone()) },
             MergeSectionsParams { first: first_id.clone(), second: second_id.clone() },
         );
         self.store.subscribe(reads).process(move |(heads, sections)| {
@@ -106,25 +85,13 @@ impl LibraryViews {
             let (Some(first), Some(second)) = (take(&first_id), take(&second_id)) else {
                 return Ok(None);
             };
-            let entries = sections
+            let sections = sections
                 .into_iter()
-                .map(|row| crate::person_page::entry_of_section(row.section))
-                .collect();
-            Ok(Some(MergePreview { sections: merged_sections(entries)?, first, second }))
+                .map(|row| {
+                    section_kind_from(&row.kind, row.role.as_deref(), row.role_words.as_deref())
+                })
+                .collect::<Result<_, _>>()?;
+            Ok(Some(MergePreview { sections, first, second }))
         })
     }
-}
-
-/// The sections of the page two people become: every section of either,
-/// once, in page order.
-fn merged_sections(entries: Vec<(i64, SectionEntry)>) -> Result<Vec<PersonSectionKind>, DbError> {
-    let mut all: Vec<(i64, PersonSectionKind)> = Vec::new();
-    for (rank, entry) in entries {
-        let kind = section_kind_of(&entry)?;
-        if !all.iter().any(|(_, held)| *held == kind) {
-            all.push((rank, kind));
-        }
-    }
-    all.sort_by_key(|(rank, _)| *rank);
-    Ok(all.into_iter().map(|(_, kind)| kind).collect())
 }
