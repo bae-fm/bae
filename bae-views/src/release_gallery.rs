@@ -9,7 +9,7 @@ use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::{CoverImageType, RemoteCover};
 use bae_records::ImageRef;
-use bae_types::gallery_shown::GalleryShown;
+use bae_types::gallery_shown::{GalleryGroup, GalleryGroupKind, GalleryShown};
 
 /// What one picture of a release is, and so what names it and where its
 /// bytes come from.
@@ -93,25 +93,56 @@ pub struct ReleaseGallery {
     pub catalog_linked: bool,
     /// The picture the gallery shows: the one the request focused while the
     /// gallery has it, otherwise the saved cover, otherwise the first.
-    pub shown: Option<GalleryShown<PictureKey>>,
+    pub shown: Option<GalleryShown<ReleasePicture, PictureKey>>,
 }
 
 impl ReleaseGallery {
-    /// Every picture, in the order the groups list them: the saved cover's
-    /// own entry, the image files, the embedded pictures, then each catalog's.
-    fn pictures(&self) -> impl Iterator<Item = &ReleasePicture> {
+    /// The groups a screen draws, in the sheet's order: the saved cover when
+    /// no picture is it, the image files, the embedded pictures, then each
+    /// catalog. A source with no pictures that nothing waits for has no group.
+    pub fn groups(&self) -> Vec<GalleryGroup<ReleasePicture>> {
+        let catalogs = self.catalogs.iter().map(|catalog| {
+            let kind = GalleryGroupKind::Catalog {
+                source_name: catalog.catalog.cover_source_name().to_string(),
+            };
+            GalleryGroup::drawn(kind, !catalog.listed, catalog.pictures.clone())
+        });
+        [
+            GalleryGroup::drawn(
+                GalleryGroupKind::Cover,
+                false,
+                self.cover.iter().cloned().collect(),
+            ),
+            GalleryGroup::drawn(GalleryGroupKind::ReleaseFiles, false, self.files.clone()),
+            GalleryGroup::drawn(GalleryGroupKind::Embedded, false, self.embedded.clone()),
+        ]
+        .into_iter()
+        .chain(catalogs)
+        .flatten()
+        .collect()
+    }
+
+    /// Whether this device still waits for a catalog's list of pictures.
+    pub fn is_waiting(&self) -> bool {
+        self.catalogs.iter().any(|catalog| !catalog.listed)
+    }
+
+    /// Every picture, in the order the groups list them.
+    fn pictures(&self) -> Vec<&ReleasePicture> {
         self.cover
             .iter()
             .chain(&self.files)
             .chain(&self.embedded)
             .chain(self.catalogs.iter().flat_map(|group| &group.pictures))
+            .collect()
     }
 
     /// The gallery shown with `focus` focused.
     fn showing(mut self, focus: Option<&PictureKey>) -> Self {
-        let keys: Vec<PictureKey> = self.pictures().map(|picture| picture.kind.key()).collect();
-        let cover = self.pictures().find(|picture| picture.is_cover).map(|p| p.kind.key());
-        self.shown = GalleryShown::of(&keys, focus, cover.as_ref());
+        let pictures = self.pictures();
+        let cover = pictures.iter().find(|picture| picture.is_cover).map(|p| p.kind.key());
+        self.shown =
+            GalleryShown::of(&pictures, |picture| picture.kind.key(), focus, cover.as_ref());
         self
     }
 }

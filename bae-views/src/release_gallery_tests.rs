@@ -456,7 +456,7 @@ async fn the_gallery_shows_the_focused_picture_else_the_cover_else_the_first() {
     cover_from(&db, bae_records::NewCoverPicture::ReleaseFile { file_id: back.clone() }).await;
 
     let resting = read(&db).await.shown.expect("the gallery has pictures");
-    assert_eq!(resting.key, PictureKey::File(back));
+    assert_eq!(resting.picture.kind.key(), PictureKey::File(back));
 
     let first = read(&db).await.files[0].kind.key();
     let mut gallery =
@@ -468,7 +468,7 @@ async fn the_gallery_shows_the_focused_picture_else_the_cover_else_the_first() {
         .await
         .and_then(|gallery| gallery.shown)
         .expect("the gallery has pictures");
-    assert_eq!((shown.key, shown.position), (first, 0));
+    assert_eq!((shown.picture.kind.key(), shown.position), (first, 0));
     let around = shown.neighbours.expect("the gallery has several pictures");
     assert_ne!(around.previous, around.next);
 }

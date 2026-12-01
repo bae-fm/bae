@@ -5,8 +5,10 @@ use crate::types::{BridgeCoverGallery, BridgeError};
 impl crate::types::BridgeCoverGallerySnapshot {
     fn from_core(snapshot: bae_import::CoverGallerySnapshot) -> Self {
         Self {
-            candidate_key: snapshot.request.candidate.into(),
-            focus: snapshot.request.focus.map(crate::types::BridgeCoverKey::from_core),
+            request: crate::types::BridgeCoverGalleryRequest {
+                candidate_key: snapshot.request.candidate.into(),
+                focus: snapshot.request.focus.map(crate::types::BridgeCoverKey::from_core),
+            },
             gallery: BridgeCoverGallery::from_core(snapshot.gallery),
         }
     }

@@ -59,7 +59,7 @@ fn names(covers: &[crate::GalleryCover]) -> Vec<String> {
 /// The addresses of the catalogs' covers the candidate's picker offers, in
 /// order.
 async fn offered(handle: &ImportServiceHandle, key: &crate::CandidateKey) -> Vec<String> {
-    names(&candidate_gallery(handle, key).await.remote)
+    names(&candidate_gallery(handle, key).await.catalog_covers())
 }
 
 fn front_of(release_id: &str) -> String {
@@ -186,9 +186,9 @@ async fn a_candidates_picker_lists_what_each_source_shows() {
     let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(gallery.fetch, crate::CoverFetch::NotFetched);
-    assert_eq!(names(&gallery.remote), Vec::<String>::new());
-    assert_eq!(names(&gallery.files), ["cover.jpg"]);
-    assert_eq!(gallery.embedded, vec![]);
+    assert_eq!(names(&gallery.catalog_covers()), Vec::<String>::new());
+    assert_eq!(names(&gallery.file_covers()), ["cover.jpg"]);
+    assert_eq!(gallery.embedded_covers(), vec![]);
 }
 
 /// While the candidate keeps the link bae fetched the covers for, the picker
@@ -217,7 +217,7 @@ async fn a_fetch_shows_while_the_link_it_was_fetched_for_stands() {
     let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(gallery.fetch, crate::CoverFetch::NotFetched);
-    assert_eq!(gallery.remote, vec![]);
+    assert_eq!(gallery.catalog_covers(), vec![]);
 }
 
 /// A candidate's picker names the cover its draft chose, after the catalogs'
@@ -242,10 +242,14 @@ async fn a_candidates_picker_names_its_chosen_cover() {
     let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
 
-    assert_eq!(names(&gallery.remote), [front, back]);
+    assert_eq!(names(&gallery.catalog_covers()), [front, back]);
     assert_eq!(gallery.chosen, Some(crate::CoverKey::File("cover.jpg".to_string())));
     let shown = gallery.shown.expect("the picker has covers");
-    assert_eq!(Some(&shown.key), gallery.chosen.as_ref(), "no focus shows the chosen cover");
+    assert_eq!(
+        Some(&shown.picture.key),
+        gallery.chosen.as_ref(),
+        "no focus shows the chosen cover"
+    );
     assert_eq!(shown.total, 3);
 }
 
@@ -331,5 +335,5 @@ async fn linked_cover_gallery_can_be_empty() {
     let gallery = candidate_gallery(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(gallery.fetch, crate::CoverFetch::Linked);
-    assert_eq!(gallery.remote, vec![]);
+    assert_eq!(gallery.catalog_covers(), vec![]);
 }

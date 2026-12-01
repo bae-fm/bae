@@ -592,7 +592,7 @@ async fn the_picker_offers_the_covers_the_linked_release_states() {
             .collect(),
     };
     assert_eq!(
-        (gallery.remote, gallery.files),
+        (gallery.catalog_covers(), gallery.file_covers()),
         (
             vec![crate::GalleryCover {
                 key: crate::CoverKey::Remote(front.to_string()),

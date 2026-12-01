@@ -46,26 +46,47 @@ pub struct BridgeReleasePictureGroup {
     pub pictures: Vec<BridgeReleasePicture>,
 }
 
+/// The picture a release's gallery shows, with its place among all its
+/// pictures counted from zero, how many there are, and the pictures around
+/// it. A lone picture has no neighbours.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeReleaseShown {
+    pub picture: BridgeReleasePicture,
+    pub position: u32,
+    pub total: u32,
+    pub neighbours: Option<BridgeGalleryNeighbours>,
+}
+
 /// A release's pictures in the groups to draw, the sheet's order: the saved
 /// cover when no picture is it, the image files, the embedded pictures and
 /// each catalog. A source with nothing to show and nothing awaited has no
-/// group. `shown` is the picture the request focused, or the release's cover,
-/// or the first.
+/// group. `waiting` is whether a catalog's list is still to arrive, and
+/// `shown` the picture the request focused, or the release's cover, or the
+/// first.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleaseGallery {
     pub groups: Vec<BridgeReleasePictureGroup>,
     /// Whether a catalog links the release, which the Mac's sheet words as
     /// *No linked release* when it does not.
     pub catalog_linked: bool,
-    pub shown: Option<BridgeGalleryShown>,
+    pub waiting: bool,
+    pub shown: Option<BridgeReleaseShown>,
 }
 
-/// One value the read delivered: the release and focus it answered, and its
-/// gallery, or none once the library holds no such release.
+/// What a read of a release's gallery was asked: whose pictures, and the
+/// picture the person focused.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeReleaseGalleryRequest {
+    pub release_id: String,
+    pub focus: Option<BridgeCoverKey>,
+}
+
+/// One value the read delivered: the request it answered, and its gallery, or
+/// none once the library holds no such release. A read for no release
+/// delivers neither.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleaseGallerySnapshot {
-    pub release_id: Option<String>,
-    pub focus: Option<BridgeCoverKey>,
+    pub request: Option<BridgeReleaseGalleryRequest>,
     pub gallery: Option<BridgeReleaseGallery>,
 }
 
@@ -144,35 +165,28 @@ impl BridgeReleasePicture {
 
 impl BridgeReleaseGallery {
     pub(crate) fn from_core(release_id: &str, gallery: bae_views::ReleaseGallery) -> Self {
-        let group = |kind, waiting, pictures: Vec<bae_views::ReleasePicture>| {
-            (waiting || !pictures.is_empty()).then(|| BridgeReleasePictureGroup {
-                kind,
-                count: pictures.len() as u32,
-                waiting,
-                pictures: pictures
-                    .into_iter()
-                    .map(|picture| BridgeReleasePicture::from_core(release_id, picture))
-                    .collect(),
-            })
-        };
-        let groups =
-            group(BridgeGalleryGroupKind::Cover, false, gallery.cover.into_iter().collect())
-                .into_iter()
-                .chain(group(BridgeGalleryGroupKind::ReleaseFiles, false, gallery.files))
-                .chain(group(BridgeGalleryGroupKind::Embedded, false, gallery.embedded))
-                .chain(gallery.catalogs.into_iter().filter_map(|catalog| {
-                    let kind = BridgeGalleryGroupKind::Catalog {
-                        source_name: catalog.catalog.cover_source_name().to_string(),
-                    };
-                    group(kind, !catalog.listed, catalog.pictures)
-                }))
-                .collect();
+        let picture = |picture| BridgeReleasePicture::from_core(release_id, picture);
         Self {
-            groups,
+            groups: gallery
+                .groups()
+                .into_iter()
+                .map(|group| BridgeReleasePictureGroup {
+                    kind: BridgeGalleryGroupKind::from_core(group.kind),
+                    count: group.count,
+                    waiting: group.waiting,
+                    pictures: group.pictures.into_iter().map(picture).collect(),
+                })
+                .collect(),
             catalog_linked: gallery.catalog_linked,
-            shown: gallery
-                .shown
-                .map(|shown| BridgeGalleryShown::from_core(shown, BridgeCoverKey::of_picture)),
+            waiting: gallery.is_waiting(),
+            shown: gallery.shown.map(|shown| BridgeReleaseShown {
+                picture: picture(shown.picture),
+                position: shown.position,
+                total: shown.total,
+                neighbours: shown.neighbours.map(|around| {
+                    BridgeGalleryNeighbours::from_core(around, BridgeCoverKey::of_picture)
+                }),
+            }),
         }
     }
 }
@@ -180,14 +194,14 @@ impl BridgeReleaseGallery {
 impl BridgeReleaseGallerySnapshot {
     pub(crate) fn from_core(snapshot: bae_views::ReleaseGallerySnapshot) -> Self {
         let bae_views::ReleaseGallerySnapshot { request, gallery } = snapshot;
-        let (release_id, focus) = match request {
-            Some(request) => (Some(request.release_id), request.focus),
-            None => (None, None),
-        };
-        let gallery = release_id
-            .as_deref()
-            .zip(gallery)
-            .map(|(release_id, gallery)| BridgeReleaseGallery::from_core(release_id, gallery));
-        Self { release_id, focus: focus.map(BridgeCoverKey::of_picture), gallery }
+        Self {
+            gallery: request.as_ref().zip(gallery).map(|(request, gallery)| {
+                BridgeReleaseGallery::from_core(&request.release_id, gallery)
+            }),
+            request: request.map(|request| BridgeReleaseGalleryRequest {
+                release_id: request.release_id,
+                focus: request.focus.map(BridgeCoverKey::of_picture),
+            }),
+        }
     }
 }

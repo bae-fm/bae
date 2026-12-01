@@ -2,6 +2,7 @@
 //! the picture shown with its place among them.
 
 use super::*;
+use bae_types::gallery_shown::{GalleryGroupKind, GalleryNeighbours};
 
 /// The source a group of a gallery's pictures comes from, which the app
 /// words.
@@ -18,6 +19,17 @@ pub enum BridgeGalleryGroupKind {
     Catalog { source_name: String },
 }
 
+impl BridgeGalleryGroupKind {
+    pub(crate) fn from_core(kind: GalleryGroupKind) -> Self {
+        match kind {
+            GalleryGroupKind::Cover => Self::Cover,
+            GalleryGroupKind::ReleaseFiles => Self::ReleaseFiles,
+            GalleryGroupKind::Embedded => Self::Embedded,
+            GalleryGroupKind::Catalog { source_name } => Self::Catalog { source_name },
+        }
+    }
+}
+
 /// The pictures before and after the shown one, wrapping around the ends.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeGalleryNeighbours {
@@ -25,31 +37,11 @@ pub struct BridgeGalleryNeighbours {
     pub next: BridgeCoverKey,
 }
 
-/// The picture a gallery shows: its key, its place among all the gallery's
-/// pictures counted from zero, how many pictures there are, and the pictures
-/// around it. A lone picture has no neighbours.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeGalleryShown {
-    pub key: BridgeCoverKey,
-    pub position: u32,
-    pub total: u32,
-    pub neighbours: Option<BridgeGalleryNeighbours>,
-}
-
-impl BridgeGalleryShown {
-    /// The shown picture of core's gallery, its keys named by `key`.
+impl BridgeGalleryNeighbours {
     pub(crate) fn from_core<Key>(
-        shown: bae_types::gallery_shown::GalleryShown<Key>,
+        neighbours: GalleryNeighbours<Key>,
         key: impl Fn(Key) -> BridgeCoverKey,
     ) -> Self {
-        Self {
-            key: key(shown.key),
-            position: shown.position,
-            total: shown.total,
-            neighbours: shown.neighbours.map(|around| BridgeGalleryNeighbours {
-                previous: key(around.previous),
-                next: key(around.next),
-            }),
-        }
+        Self { previous: key(neighbours.previous), next: key(neighbours.next) }
     }
 }

@@ -2563,7 +2563,12 @@ stored on this device (§A.8). The open picker shows that fetch, a change to
 the release's files or saved cover, or the candidate's folder, draft or link,
 from this or another device, and the person's choice of another cover as each
 happens. A failed fetch shows a notice with *Retry*, in the catalog sections'
-place, and the picker has no *Refresh*. A scan of other folders, and the drafts and
+place, and the picker has no *Refresh*. The picker's read hands the app each
+section with its count, whether a catalog's list is still to arrive, and the
+picture shown with its place among all the pictures and the pictures before and
+after it; the focused picture is part of the read's request, so the app counts
+and searches nothing. A picker whose release has left the library shows
+"This release is no longer in the library." A scan of other folders, and the drafts and
 links bae stores for them, write none of the rows a candidate's picker reads,
 so coven reruns the picker's read for none of them. bae stores a candidate's
 fetch with the link it fetched for, and its picker shows the fetch only while the candidate

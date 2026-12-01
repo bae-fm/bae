@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::folder_scanner::FileVersion;
+use bae_types::gallery_shown::{GalleryGroup, GalleryGroupKind};
 
 // The part of a candidate's picker statement that lists its covers, over the
 // caller's `items`: one row for each cover it shows, with its section's rank
@@ -115,9 +116,40 @@ impl ItemJson {
 
 /// The covers in a JSON array of [`ItemJson`]s.
 fn covers(json: &str, candidate: &crate::CandidateKey) -> Result<Vec<GalleryCover>, DbError> {
-    let items: Vec<ItemJson> = serde_json::from_str(json)
-        .map_err(|error| DbError::unreadable_json("a picker's covers", json, error))?;
-    items.into_iter().map(|item| item.cover(candidate)).collect()
+    items(json)?.into_iter().map(|item| item.cover(candidate)).collect()
+}
+
+fn items(json: &str) -> Result<Vec<ItemJson>, DbError> {
+    serde_json::from_str(json)
+        .map_err(|error| DbError::unreadable_json("a picker's covers", json, error))
+}
+
+/// The catalogs' covers in a JSON array of [`ItemJson`]s, as one group for
+/// each catalog in the order the catalogs first appear.
+fn catalog_groups(
+    json: &str,
+    candidate: &crate::CandidateKey,
+) -> Result<Vec<GalleryGroup<GalleryCover>>, DbError> {
+    let mut catalogs: Vec<(Catalog, Vec<GalleryCover>)> = Vec::new();
+    for item in items(json)? {
+        let ItemJson::Remote { cover } = &item else {
+            return Err(DbError::unreadable("a catalog cover's kind", json));
+        };
+        let source = cover.source;
+        let cover = item.cover(candidate)?;
+        match catalogs.iter_mut().find(|(known, _)| *known == source) {
+            Some((_, covers)) => covers.push(cover),
+            None => catalogs.push((source, vec![cover])),
+        }
+    }
+    Ok(catalogs
+        .into_iter()
+        .filter_map(|(catalog, covers)| {
+            let kind =
+                GalleryGroupKind::Catalog { source_name: catalog.cover_source_name().to_string() };
+            GalleryGroup::drawn(kind, false, covers)
+        })
+        .collect())
 }
 
 impl PickerWalk {
@@ -137,13 +169,17 @@ impl PickerWalk {
                 CoverKey::of_json(key)
             })
             .transpose()?;
-        Ok(CoverGallery {
-            fetch: CoverFetch::of_column(fetched),
-            remote: covers(&self.remote, candidate)?,
-            files: covers(&self.files, candidate)?,
-            embedded: covers(&self.embedded, candidate)?,
-            chosen,
-            shown: None,
-        })
+        let mut groups = catalog_groups(&self.remote, candidate)?;
+        groups.extend(GalleryGroup::drawn(
+            GalleryGroupKind::ReleaseFiles,
+            false,
+            covers(&self.files, candidate)?,
+        ));
+        groups.extend(GalleryGroup::drawn(
+            GalleryGroupKind::Embedded,
+            false,
+            covers(&self.embedded, candidate)?,
+        ));
+        Ok(CoverGallery { fetch: CoverFetch::of_column(fetched), groups, chosen, shown: None })
     }
 }

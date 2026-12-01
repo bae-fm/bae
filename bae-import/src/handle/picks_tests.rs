@@ -596,7 +596,7 @@ async fn applying_a_settled_candidate_refetches_a_missing_parent_then_reads_offl
     };
     assert_eq!(
         gallery
-            .remote
+            .catalog_covers()
             .iter()
             .map(|cover| match &cover.image {
                 crate::CoverImageSource::Remote { image } => image.url.clone(),

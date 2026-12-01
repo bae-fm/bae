@@ -10,7 +10,7 @@ use super::*;
 use crate::{CoverImageSource, CoverSelection};
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::{CoverLabel, RemoteCover};
-use bae_types::gallery_shown::GalleryShown;
+use bae_types::gallery_shown::{GalleryGroup, GalleryShown};
 
 mod candidate;
 mod walk;
@@ -75,33 +75,59 @@ pub struct GalleryCover {
     pub label: GalleryLabel,
 }
 
-/// A candidate's cover picker: the catalogs' covers, the folder's image files
-/// and the embedded pictures, each in the order the picker lists them, and the
-/// key of the candidate's own cover while the picker shows it.
+/// A candidate's cover picker in the groups it draws: one for each catalog
+/// whose covers the candidate's link offered, in the order they first appear,
+/// then the folder's image files and the embedded pictures, each in the order
+/// the picker lists them, with the key of the candidate's own cover while the
+/// picker shows it. A source with no covers has no group.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoverGallery {
     pub fetch: CoverFetch,
-    pub remote: Vec<GalleryCover>,
-    pub files: Vec<GalleryCover>,
-    pub embedded: Vec<GalleryCover>,
+    pub groups: Vec<GalleryGroup<GalleryCover>>,
     pub chosen: Option<CoverKey>,
     /// The cover the picker shows: the one the request focused while the
     /// picker has it, otherwise the candidate's own cover, otherwise the
     /// first.
-    pub shown: Option<GalleryShown<CoverKey>>,
+    pub shown: Option<GalleryShown<GalleryCover, CoverKey>>,
+}
+
+#[cfg(test)]
+use bae_types::gallery_shown::GalleryGroupKind;
+
+#[cfg(test)]
+impl CoverGallery {
+    /// The covers of the groups of one kind, which `of_kind` picks.
+    fn covers_where(&self, of_kind: impl Fn(&GalleryGroupKind) -> bool) -> Vec<GalleryCover> {
+        self.groups
+            .iter()
+            .filter(|group| of_kind(&group.kind))
+            .flat_map(|group| group.pictures.clone())
+            .collect()
+    }
+
+    /// The covers every catalog offers, in order.
+    pub(crate) fn catalog_covers(&self) -> Vec<GalleryCover> {
+        self.covers_where(|kind| matches!(kind, GalleryGroupKind::Catalog { .. }))
+    }
+
+    /// The folder's image files, in order.
+    pub(crate) fn file_covers(&self) -> Vec<GalleryCover> {
+        self.covers_where(|kind| matches!(kind, GalleryGroupKind::ReleaseFiles))
+    }
+
+    /// The embedded pictures, in order.
+    pub(crate) fn embedded_covers(&self) -> Vec<GalleryCover> {
+        self.covers_where(|kind| matches!(kind, GalleryGroupKind::Embedded))
+    }
 }
 
 impl CoverGallery {
     /// The picker shown with `focus` focused.
     fn showing(mut self, focus: Option<&CoverKey>) -> Self {
-        let keys: Vec<CoverKey> = self
-            .remote
-            .iter()
-            .chain(&self.files)
-            .chain(&self.embedded)
-            .map(|cover| cover.key.clone())
-            .collect();
-        self.shown = GalleryShown::of(&keys, focus, self.chosen.as_ref());
+        let covers: Vec<&GalleryCover> =
+            self.groups.iter().flat_map(|group| &group.pictures).collect();
+        self.shown =
+            GalleryShown::of(&covers, |cover| cover.key.clone(), focus, self.chosen.as_ref());
         self
     }
 }

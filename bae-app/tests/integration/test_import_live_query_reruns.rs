@@ -338,7 +338,17 @@ async fn a_scan_leaves_the_open_cover_gallery_alone() {
     let gallery_reader = bae_util::test_spawn::task(async move {
         while let Some(event) = gallery.next_inline().await {
             if let Some(shown) = event.result.expect("the picker reads") {
-                let images = shown.files.len() as u32;
+                let images = shown
+                    .groups
+                    .iter()
+                    .filter(|group| {
+                        matches!(
+                            group.kind,
+                            bae_types::gallery_shown::GalleryGroupKind::ReleaseFiles
+                        )
+                    })
+                    .map(|group| group.count)
+                    .sum::<u32>();
                 gallery_tx.send_replace(Some((images, Counted::of(&gallery.runs()))));
             }
         }

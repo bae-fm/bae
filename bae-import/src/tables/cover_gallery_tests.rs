@@ -44,7 +44,7 @@ async fn a_candidates_picker_lists_its_embedded_pictures_and_names_its_chosen_on
     };
 
     let embedded: Vec<_> = gallery
-        .embedded
+        .embedded_covers()
         .iter()
         .map(|item| match &item.label {
             GalleryLabel::Embedded { picture_type, file_count, .. } => {
@@ -62,7 +62,7 @@ async fn a_candidates_picker_lists_its_embedded_pictures_and_names_its_chosen_on
     );
     assert_eq!(gallery.chosen, Some(CoverKey::Embedded(back.hash.clone())));
     assert!(matches!(
-        &gallery.embedded[1].image,
+        &gallery.embedded_covers()[1].image,
         CoverImageSource::Import(crate::ImportPicture::Embedded { candidate, hash })
             if *candidate == key && *hash == back.hash
     ));

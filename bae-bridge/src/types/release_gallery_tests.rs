@@ -108,13 +108,17 @@ fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
             pictures: vec![catalog_picture("https://caa.example/front", false)],
         }],
         catalog_linked: true,
-        shown: bae_types::gallery_shown::GalleryShown::of(
-            &[bae_views::PictureKey::File("file-1".to_string())],
-            None,
-            None,
-        ),
+        shown: None,
     };
 
+    let mut gallery = gallery;
+    let file_picture = gallery.files[0].clone();
+    gallery.shown = bae_types::gallery_shown::GalleryShown::of(
+        &[&file_picture],
+        |picture| picture.kind.key(),
+        None,
+        None,
+    );
     let snapshot = BridgeReleaseGallerySnapshot::from_core(bae_views::ReleaseGallerySnapshot {
         request: Some(bae_views::ReleaseGalleryRequest {
             release_id: "release-1".to_string(),
@@ -158,7 +162,7 @@ fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
     assert!(matches!(&remote.image, BridgeCoverImageSource::Remote { .. }));
     assert!(matches!(&remote.selection, Some(BridgeCoverSelection::RemoteCover { .. })));
     let shown = gallery.shown.expect("the gallery shows a picture");
-    assert!(matches!(&shown.key, BridgeCoverKey::File { file_id } if file_id == "file-1"));
+    assert!(matches!(&shown.picture.key, BridgeCoverKey::File { file_id } if file_id == "file-1"));
     assert_eq!((shown.position, shown.total), (0, 1));
     assert!(shown.neighbours.is_none());
 }
@@ -170,7 +174,7 @@ fn a_snapshot_without_a_release_or_a_gallery_has_no_gallery() {
         request: None,
         gallery: None,
     });
-    assert!(none.release_id.is_none() && none.gallery.is_none());
+    assert!(none.request.is_none() && none.gallery.is_none());
     let lost = BridgeReleaseGallerySnapshot::from_core(bae_views::ReleaseGallerySnapshot {
         request: Some(bae_views::ReleaseGalleryRequest {
             release_id: "release-1".to_string(),
@@ -178,6 +182,6 @@ fn a_snapshot_without_a_release_or_a_gallery_has_no_gallery() {
         }),
         gallery: None,
     });
-    assert_eq!(lost.release_id.as_deref(), Some("release-1"));
+    assert_eq!(lost.request.map(|request| request.release_id).as_deref(), Some("release-1"));
     assert!(lost.gallery.is_none());
 }

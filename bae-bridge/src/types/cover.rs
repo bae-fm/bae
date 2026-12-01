@@ -71,6 +71,17 @@ pub struct BridgeCoverGroup {
     pub pictures: Vec<BridgeGalleryCover>,
 }
 
+/// The cover a candidate's picker shows, with its place among all its covers
+/// counted from zero, how many there are, and the covers around it. A lone
+/// cover has no neighbours.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeCoverShown {
+    pub picture: BridgeGalleryCover,
+    pub position: u32,
+    pub total: u32,
+    pub neighbours: Option<super::BridgeGalleryNeighbours>,
+}
+
 /// An import candidate's cover picker in the groups to draw: one for each
 /// catalog that offered covers, then the folder's image files and the
 /// embedded pictures, each in the order the picker lists them. A source with
@@ -80,7 +91,7 @@ pub struct BridgeCoverGroup {
 pub struct BridgeCoverGallery {
     pub fetch: BridgeCoverFetch,
     pub groups: Vec<BridgeCoverGroup>,
-    pub shown: Option<super::BridgeGalleryShown>,
+    pub shown: Option<BridgeCoverShown>,
 }
 
 impl BridgeCoverKey {
@@ -98,43 +109,28 @@ impl BridgeCoverKey {
 
 impl BridgeCoverGallery {
     pub(crate) fn from_core(gallery: bae_import::CoverGallery) -> Self {
-        let group = |kind, covers: Vec<bae_import::GalleryCover>| BridgeCoverGroup {
-            kind,
-            count: covers.len() as u32,
-            pictures: covers.into_iter().map(BridgeGalleryCover::from_core).collect(),
-        };
-        // Each catalog's covers are one group, in the order the catalogs
-        // first appear.
-        let mut catalogs: Vec<(String, Vec<bae_import::GalleryCover>)> = Vec::new();
-        for cover in gallery.remote {
-            let bae_import::GalleryLabel::Remote { source, .. } = &cover.label else {
-                unreachable!("a candidate's catalog covers carry catalog labels");
-            };
-            let name = source.cover_source_name().to_string();
-            match catalogs.iter_mut().find(|(known, _)| *known == name) {
-                Some((_, covers)) => covers.push(cover),
-                None => catalogs.push((name, vec![cover])),
-            }
-        }
-        let mut groups: Vec<BridgeCoverGroup> = catalogs
-            .into_iter()
-            .map(|(source_name, covers)| {
-                group(super::BridgeGalleryGroupKind::Catalog { source_name }, covers)
-            })
-            .collect();
-        for (kind, covers) in [
-            (super::BridgeGalleryGroupKind::ReleaseFiles, gallery.files),
-            (super::BridgeGalleryGroupKind::Embedded, gallery.embedded),
-        ] {
-            if !covers.is_empty() {
-                groups.push(group(kind, covers));
-            }
-        }
         Self {
             fetch: BridgeCoverFetch::from_core(gallery.fetch),
-            groups,
-            shown: gallery.shown.map(|shown| {
-                super::BridgeGalleryShown::from_core(shown, BridgeCoverKey::from_core)
+            groups: gallery
+                .groups
+                .into_iter()
+                .map(|group| BridgeCoverGroup {
+                    kind: super::BridgeGalleryGroupKind::from_core(group.kind),
+                    count: group.count,
+                    pictures: group
+                        .pictures
+                        .into_iter()
+                        .map(BridgeGalleryCover::from_core)
+                        .collect(),
+                })
+                .collect(),
+            shown: gallery.shown.map(|shown| BridgeCoverShown {
+                picture: BridgeGalleryCover::from_core(shown.picture),
+                position: shown.position,
+                total: shown.total,
+                neighbours: shown.neighbours.map(|around| {
+                    super::BridgeGalleryNeighbours::from_core(around, BridgeCoverKey::from_core)
+                }),
             }),
         }
     }
@@ -169,11 +165,18 @@ impl BridgeGalleryCover {
     }
 }
 
-/// One value the read delivered: the candidate and focus it answered, and its
-/// picker's covers.
+/// What a read of a candidate's picker was asked: whose covers, and the cover
+/// the person focused.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeCoverGallerySnapshot {
+pub struct BridgeCoverGalleryRequest {
     pub candidate_key: Vec<u8>,
     pub focus: Option<BridgeCoverKey>,
+}
+
+/// One value the read delivered: the request it answered, and its picker's
+/// covers.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeCoverGallerySnapshot {
+    pub request: BridgeCoverGalleryRequest,
     pub gallery: BridgeCoverGallery,
 }
