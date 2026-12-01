@@ -3,6 +3,10 @@
 //! bae browses the network itself ([`BuiltinDiscovery`]): mDNS for Cast and
 //! AirPlay, SSDP for UPnP, and it merges the three lists into one
 //! [`RendererDevice`] list, started and stopped with the picker's visibility.
+//! On iOS without the multicast networking entitlement (`system_bonjour`, see
+//! `build.rs`), Cast and AirPlay are found through the system's Bonjour service
+//! instead of bae's own mDNS, and UPnP is not searched for, since SSDP needs
+//! multicast too.
 //! Tests run the cast controller over `reported::ReportedDiscovery` instead,
 //! which takes services a test hands it and holds no socket; it maps each one
 //! through the same code bae's own browse uses (`crate::cast::discovery`,
@@ -27,11 +31,23 @@ pub enum RendererServiceType {
 
 impl RendererServiceType {
     /// The fully-qualified type bae's own mDNS browse subscribes to.
+    #[cfg(not(system_bonjour))]
     pub(crate) fn mdns_service_type(self) -> &'static str {
         match self {
             Self::GoogleCast => "_googlecast._tcp.local.",
             Self::AirPlay => "_airplay._tcp.local.",
             Self::Raop => "_raop._tcp.local.",
+        }
+    }
+
+    /// The type the system's Bonjour service browses and names a service
+    /// under, with its trailing dot.
+    #[cfg(any(system_bonjour, test))]
+    pub(crate) fn bonjour_service_type(self) -> &'static str {
+        match self {
+            Self::GoogleCast => "_googlecast._tcp.",
+            Self::AirPlay => "_airplay._tcp.",
+            Self::Raop => "_raop._tcp.",
         }
     }
 }
@@ -101,6 +117,7 @@ impl RendererDiscovery {
         match self {
             Self::Builtin(builtin) => {
                 builtin.cast.start(diagnostics);
+                #[cfg(not(system_bonjour))]
                 builtin.dlna.start(diagnostics);
                 builtin.airplay.start(diagnostics);
             }

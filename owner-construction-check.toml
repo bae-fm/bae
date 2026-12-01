@@ -848,6 +848,7 @@ task_types = [
     "BuiltinDiscovery::new",
 ]
 "bae-cast/src/renderer/published_devices.rs" = ["PublishedDevices::new"]
+"bae-cast/src/renderer/service_browser.rs" = ["MdnsBrowse::start", "ServiceBrowser::start"]
 "bae-catalogs/src/discogs/client.rs" = [
     "Discogs::new",
     "Discogs::with_limiter",

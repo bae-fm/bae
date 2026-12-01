@@ -130,6 +130,10 @@ cloudkit = []
 # host-reported discovery seam. Off by default; every shipping platform turns it
 # on.
 cast = ["dep:bae-cast"]
+# On iOS, finds Cast and AirPlay receivers with bae's own multicast browse and
+# finds UPnP ones too, instead of through the system's Bonjour service. The iOS
+# build turns it on with the multicast entitlement (see bae-cast).
+multicast = ["cast", "bae-cast/multicast"]
 # An in-memory keychain a debug app can start its host with, so UI tests never
 # touch the login keychain, over a bae directory in a temporary folder. Debug
 # macOS builds turn it on. It takes only those two, so a debug app builds none

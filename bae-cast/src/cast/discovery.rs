@@ -1,6 +1,6 @@
-//! mDNS discovery of Cast devices on the local network.
+//! Discovery of Cast devices on the local network.
 //!
-//! `CastDiscovery` browses `_googlecast._tcp.local.` and keeps a live list of
+//! `CastDiscovery` browses `_googlecast._tcp` and keeps a live list of
 //! reachable devices in a `PublishedDevices`. Browsing is not always-on: the
 //! cast controller starts it when a place that lists receivers opens and stops
 //! it when the last one closes.
@@ -10,53 +10,36 @@ use std::net::IpAddr;
 
 use bae_diagnostics::{Diagnostics, ReportedThread};
 use bae_util::task_failure::caught_sync;
-use mdns_sd::{ResolvedService, ServiceDaemon, ServiceEvent};
 use tracing::{debug, warn};
 
+use crate::renderer::advert::{ChangeSource, ServiceAdvert, ServiceChange};
 use crate::renderer::discovery::RendererServiceType;
 use crate::renderer::protocol_discovery::{
     instance_label, preferred_address, stated, Browse, ProtocolDiscovery,
 };
 use crate::renderer::published_devices::PublishedDevices;
+use crate::renderer::service_browser::ServiceBrowser;
 use crate::renderer::{RendererConnection, RendererDevice};
 
 /// Browses for Cast devices and publishes the current list as
 /// [`RendererDevice`]s so the picker shows one merged list. Start and stop
-/// with the picker's visibility; a stopped discovery holds no mDNS daemon and no
-/// browse thread.
+/// with the picker's visibility; a stopped discovery holds no browse and no
+/// reader thread.
 pub(crate) type CastDiscovery = ProtocolDiscovery<CastBrowse>;
 
-/// A live Cast browse: the mDNS daemon and the thread draining its events.
+/// A live Cast browse: the network browse and the thread draining its changes.
 pub(crate) struct CastBrowse {
-    daemon: ServiceDaemon,
+    browser: ServiceBrowser,
     reader: ReportedThread,
 }
 
 impl Browse for CastBrowse {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this is the browse of the real network, which no test builds: tests report receivers through RendererDiscovery::reported"
-    )]
     fn start(devices: &PublishedDevices, diagnostics: &Diagnostics) -> Option<Self> {
-        let daemon = match ServiceDaemon::new() {
-            Ok(daemon) => daemon,
-            Err(e) => {
-                warn!("cast discovery: failed to start mDNS daemon: {e}");
-                return None;
-            }
-        };
-        let service_type = RendererServiceType::GoogleCast.mdns_service_type();
-        let events = match daemon.browse(service_type) {
-            Ok(events) => events,
-            Err(e) => {
-                warn!("cast discovery: failed to browse {service_type}: {e}");
-                if let Err(shutdown_err) = daemon.shutdown() {
-                    debug!(
-                        "cast discovery: mDNS daemon shutdown after browse failure: {shutdown_err}"
-                    );
-                }
-                return None;
-            }
+        let (browser, sources) =
+            ServiceBrowser::start("cast discovery", &[RendererServiceType::GoogleCast])?;
+        let Some((_, changes)) = sources.into_iter().next() else {
+            browser.stop("cast discovery");
+            return None;
         };
         devices.clear();
         let reader_devices = devices.clone();
@@ -66,48 +49,38 @@ impl Browse for CastBrowse {
         let panicked_devices = devices.clone();
         let reader = match diagnostics.spawn_thread_reported(
             "cast browse reader",
-            move || run_browse(events, reader_devices, reader_diagnostics),
+            move || run_browse(changes, reader_devices, reader_diagnostics),
             move |_| panicked_devices.clear(),
         ) {
             Ok(reader) => reader,
             Err(error) => {
                 warn!("cast discovery: failed to start the browse reader thread: {error}");
-                if let Err(shutdown_err) = daemon.shutdown() {
-                    debug!(
-                        "cast discovery: mDNS daemon shutdown after reader failure: {shutdown_err}"
-                    );
-                }
+                browser.stop("cast discovery");
                 return None;
             }
         };
-        Some(Self { daemon, reader })
+        Some(Self { browser, reader })
     }
 
     fn stop(self) {
-        // Shutting the daemon down closes the event channel, so the reader
-        // thread's loop ends and it can be joined.
-        if let Err(e) = self.daemon.shutdown() {
-            warn!("cast discovery: mDNS daemon shutdown failed: {e}");
-        }
+        // Stopping the browse ends the changes, so the reader thread's loop
+        // ends and it can be joined.
+        self.browser.stop("cast discovery");
         self.reader.join();
     }
 }
 
-/// Drain the mDNS event channel, maintaining the device list keyed by service
+/// Drain the browse's changes, maintaining the device list keyed by service
 /// fullname, and publish a de-duplicated snapshot on every change. Returns when
-/// the channel closes (the daemon shut down). An event whose handling panics
-/// is reported and skipped; the browse reads on.
-fn run_browse(
-    events: mdns_sd::Receiver<ServiceEvent>,
-    devices: PublishedDevices,
-    diagnostics: Diagnostics,
-) {
-    // Keyed by service fullname (what `ServiceRemoved` carries), so a device can
-    // be dropped when it leaves.
+/// the browse stops. A change whose handling panics is reported and skipped;
+/// the browse reads on.
+fn run_browse(mut changes: ChangeSource, devices: PublishedDevices, diagnostics: Diagnostics) {
+    // Keyed by service fullname (what a removal carries), so a device can be
+    // dropped when it leaves.
     let mut by_fullname: HashMap<String, RendererDevice> = HashMap::new();
-    while let Ok(event) = events.recv() {
+    while let Some(change) = changes() {
         let followed = caught_sync("follow a Cast advertisement", || {
-            if apply_event(&mut by_fullname, event) {
+            if apply_change(&mut by_fullname, change) {
                 devices.publish(snapshot(&by_fullname));
             }
         });
@@ -117,27 +90,20 @@ fn run_browse(
     }
 }
 
-/// Apply one mDNS event to the device table: whether it changed.
-fn apply_event(by_fullname: &mut HashMap<String, RendererDevice>, event: ServiceEvent) -> bool {
-    match event {
-        ServiceEvent::ServiceResolved(resolved) => {
-            let fullname = resolved.fullname.clone();
-            match device_from_resolved(&resolved) {
-                Some(device) => {
-                    by_fullname.insert(fullname, device);
-                    true
-                }
-                None => {
-                    debug!("cast discovery: ignoring unusable service {fullname}");
-                    false
-                }
+/// Apply one change to the device table: whether it changed.
+fn apply_change(by_fullname: &mut HashMap<String, RendererDevice>, change: ServiceChange) -> bool {
+    match change {
+        ServiceChange::Resolved(advert) => match device_from_advert(&advert) {
+            Some(device) => {
+                by_fullname.insert(advert.fullname, device);
+                true
             }
-        }
-        ServiceEvent::ServiceRemoved(_ty, fullname) => by_fullname.remove(&fullname).is_some(),
-        // Search lifecycle and pre-resolution "found" events carry no
-        // address, and `ServiceEvent` is non-exhaustive, so anything else is
-        // ignored until it's handled above.
-        _ => false,
+            None => {
+                debug!("cast discovery: ignoring unusable service {}", advert.fullname);
+                false
+            }
+        },
+        ServiceChange::Removed { fullname } => by_fullname.remove(&fullname).is_some(),
     }
 }
 
@@ -162,17 +128,17 @@ pub(crate) fn dedupe_by_id<'a>(
     by_id.into_values().collect()
 }
 
-/// Map a resolved mDNS service to a Cast [`RendererDevice`]. The `ResolvedService` type
-/// is opaque (non-exhaustive), so the pieces are pulled out here and mapped by
-/// the pure [`map_device`], which the tests drive directly.
-fn device_from_resolved(resolved: &ResolvedService) -> Option<RendererDevice> {
+/// Map a resolved service to a Cast [`RendererDevice`], through the pure
+/// [`map_device`], which the tests drive directly.
+pub(crate) fn device_from_advert(advert: &ServiceAdvert) -> Option<RendererDevice> {
+    let txt = |key: &str| advert.txt.get(key).map(String::as_str);
     map_device(
-        instance_name(&resolved.fullname),
-        resolved.port,
-        resolved.addresses.iter().map(|scoped| scoped.to_ip_addr()),
-        resolved.txt_properties.get_property_val_str("id"),
-        resolved.txt_properties.get_property_val_str("fn"),
-        resolved.txt_properties.get_property_val_str("md"),
+        instance_name(&advert.fullname),
+        advert.port,
+        advert.addresses.iter().copied(),
+        txt("id"),
+        txt("fn"),
+        txt("md"),
     )
 }
 

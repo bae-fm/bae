@@ -1,7 +1,7 @@
-//! mDNS discovery of AirPlay receivers on the local network.
+//! Discovery of AirPlay receivers on the local network.
 //!
-//! `AirPlayDiscovery` browses both `_airplay._tcp.local.` (AirPlay 2 and newer
-//! AirPlay 1 gear) and `_raop._tcp.local.` (legacy RAOP) and keeps a live list of
+//! `AirPlayDiscovery` browses both `_airplay._tcp` (AirPlay 2 and newer
+//! AirPlay 1 gear) and `_raop._tcp` (legacy RAOP) and keeps a live list of
 //! reachable receivers in a `PublishedDevices` — the same
 //! start-with-the-picker / stop-when-it-closes shape as [`crate::cast`]
 //! discovery.
@@ -17,15 +17,16 @@ use std::net::IpAddr;
 
 use bae_diagnostics::{Diagnostics, ReportedThread};
 use bae_util::task_failure::caught_sync;
-use mdns_sd::{ResolvedService, ServiceDaemon, ServiceEvent};
 use tracing::{debug, warn};
 
 use super::capabilities::{AirPlayCapabilities, Dialect, UnreadableSetting};
+use crate::renderer::advert::{ChangeSource, ServiceAdvert, ServiceChange};
 use crate::renderer::discovery::{sort_for_picker, RendererServiceType};
 use crate::renderer::protocol_discovery::{
     self, preferred_address, stated, Browse, ProtocolDiscovery,
 };
 use crate::renderer::published_devices::PublishedDevices;
+use crate::renderer::service_browser::ServiceBrowser;
 use crate::renderer::{RendererConnection, RendererDevice};
 
 /// The two AirPlay service types browsed for.
@@ -128,30 +129,21 @@ impl AirPlayDevice {
 }
 
 /// Browses for AirPlay receivers and publishes the current list. Start and stop
-/// with the picker's visibility; a stopped discovery holds no mDNS daemon and no
-/// browse threads.
+/// with the picker's visibility; a stopped discovery holds no browse and no
+/// reader threads.
 pub(crate) type AirPlayDiscovery = ProtocolDiscovery<AirPlayBrowse>;
 
-/// A live AirPlay browse: the mDNS daemon and the threads draining its two
-/// service types.
+/// A live AirPlay browse: the network browse and the threads draining the
+/// changes of its two service types.
 pub(crate) struct AirPlayBrowse {
-    daemon: ServiceDaemon,
+    browser: ServiceBrowser,
     readers: Vec<ReportedThread>,
 }
 
 impl Browse for AirPlayBrowse {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "this is the browse of the real network, which no test builds: tests report receivers through RendererDiscovery::reported"
-    )]
     fn start(devices: &PublishedDevices, diagnostics: &Diagnostics) -> Option<Self> {
-        let daemon = match ServiceDaemon::new() {
-            Ok(daemon) => daemon,
-            Err(e) => {
-                warn!("airplay discovery: failed to start mDNS daemon: {e}");
-                return None;
-            }
-        };
+        let types = SERVICES.map(AirPlayService::renderer_type);
+        let (browser, sources) = ServiceBrowser::start("airplay discovery", &types)?;
         devices.clear();
 
         // One shared table both service browses feed, behind a mutex, so a
@@ -159,15 +151,11 @@ impl Browse for AirPlayBrowse {
         // entry regardless of which browse resolves first.
         let table = std::sync::Arc::new(std::sync::Mutex::new(DeviceTable::default()));
         let mut readers = Vec::with_capacity(SERVICES.len());
-        for service in SERVICES {
-            let mdns_type = service.renderer_type().mdns_service_type();
-            let events = match daemon.browse(mdns_type) {
-                Ok(events) => events,
-                Err(e) => {
-                    warn!("airplay discovery: failed to browse {mdns_type}: {e}");
-                    continue;
-                }
-            };
+        for (service_type, changes) in sources {
+            let service = SERVICES
+                .into_iter()
+                .find(|service| service.renderer_type() == service_type)
+                .expect("the browse reports only the types it was asked for");
             let devices = devices.clone();
             let table = table.clone();
             let reader_diagnostics = diagnostics.clone();
@@ -177,7 +165,7 @@ impl Browse for AirPlayBrowse {
             let panicked_devices = devices.clone();
             let reader = diagnostics.spawn_thread_reported(
                 "airplay browse reader",
-                move || run_browse(service, events, table, devices, reader_diagnostics),
+                move || run_browse(service, changes, table, devices, reader_diagnostics),
                 move |_| panicked_devices.clear(),
             );
             match reader {
@@ -186,46 +174,41 @@ impl Browse for AirPlayBrowse {
             }
         }
         if readers.is_empty() {
-            if let Err(e) = daemon.shutdown() {
-                debug!("airplay discovery: daemon shutdown after browse failures: {e}");
-            }
+            browser.stop("airplay discovery");
             return None;
         }
-        Some(Self { daemon, readers })
+        Some(Self { browser, readers })
     }
 
     fn stop(self) {
-        if let Err(e) = self.daemon.shutdown() {
-            warn!("airplay discovery: mDNS daemon shutdown failed: {e}");
-        }
+        self.browser.stop("airplay discovery");
         for reader in self.readers {
             reader.join();
         }
     }
 }
 
-/// The resolved receivers, keyed first by mDNS service fullname (so a
-/// `ServiceRemoved` can drop the right entry) and collapsed to one entry per
-/// device id when snapshotted.
+/// The resolved receivers, keyed first by service fullname (so a removal can
+/// drop the right entry) and collapsed to one entry per device id when
+/// snapshotted.
 #[derive(Default)]
 struct DeviceTable {
     by_fullname: HashMap<String, AirPlayDevice>,
 }
 
-/// Drain one service type's mDNS event channel into the shared table, publishing
-/// a de-duplicated snapshot on every change. Returns when the channel closes.
-/// An event whose handling panics is reported and skipped; the browse reads
-/// on.
+/// Drain one service type's changes into the shared table, publishing a
+/// de-duplicated snapshot on every change. Returns when the browse stops. A
+/// change whose handling panics is reported and skipped; the browse reads on.
 fn run_browse(
     service: AirPlayService,
-    events: mdns_sd::Receiver<ServiceEvent>,
+    mut changes: ChangeSource,
     table: std::sync::Arc<std::sync::Mutex<DeviceTable>>,
     devices: PublishedDevices,
     diagnostics: Diagnostics,
 ) {
-    while let Ok(event) = events.recv() {
+    while let Some(change) = changes() {
         let followed = caught_sync("follow an AirPlay advertisement", || {
-            if let Some(change) = table_change(service, event) {
+            if let Some(change) = table_change(service, change) {
                 let mut table = lock_table(&table);
                 if change.apply(&mut table) {
                     let mut snapshot: Vec<RendererDevice> =
@@ -248,7 +231,7 @@ fn lock_table(table: &std::sync::Mutex<DeviceTable>) -> std::sync::MutexGuard<'_
     table.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// What one mDNS event does to the table, read before the table is locked.
+/// What one service change does to the table, read before the table is locked.
 enum TableChange {
     Resolved { fullname: String, device: AirPlayDevice },
     Removed { fullname: String },
@@ -267,21 +250,17 @@ impl TableChange {
     }
 }
 
-/// The change `event` makes, or `None` when it makes none the picker sees.
-fn table_change(service: AirPlayService, event: ServiceEvent) -> Option<TableChange> {
-    match event {
-        ServiceEvent::ServiceResolved(resolved) => {
-            let fullname = resolved.fullname.clone();
-            match device_from_resolved(service, &resolved) {
-                Some(device) => Some(TableChange::Resolved { fullname, device }),
-                None => {
-                    debug!("airplay discovery: ignoring unusable service {fullname}");
-                    None
-                }
+/// The change `change` makes, or `None` when it makes none the picker sees.
+fn table_change(service: AirPlayService, change: ServiceChange) -> Option<TableChange> {
+    match change {
+        ServiceChange::Resolved(advert) => match device_from_advert(service, &advert) {
+            Some(device) => Some(TableChange::Resolved { fullname: advert.fullname, device }),
+            None => {
+                debug!("airplay discovery: ignoring unusable service {}", advert.fullname);
+                None
             }
-        }
-        ServiceEvent::ServiceRemoved(_ty, fullname) => Some(TableChange::Removed { fullname }),
-        _ => None,
+        },
+        ServiceChange::Removed { fullname } => Some(TableChange::Removed { fullname }),
     }
 }
 
@@ -341,24 +320,18 @@ pub(crate) fn dedupe_by_id<'a>(
         .collect()
 }
 
-/// Map a resolved mDNS service to an [`AirPlayDevice`]. The `ResolvedService`
-/// type is opaque, so its pieces are pulled out here and mapped by the pure
+/// Map a resolved service to an [`AirPlayDevice`], through the pure
 /// [`map_device`], which the tests drive directly.
-fn device_from_resolved(
+pub(crate) fn device_from_advert(
     service: AirPlayService,
-    resolved: &ResolvedService,
+    advert: &ServiceAdvert,
 ) -> Option<AirPlayDevice> {
-    let txt = resolved
-        .txt_properties
-        .iter()
-        .map(|p| (p.key().to_ascii_lowercase(), p.val_str().to_string()))
-        .collect::<HashMap<String, String>>();
     map_device(
         service,
-        instance_label(&resolved.fullname),
-        resolved.port,
-        resolved.addresses.iter().map(|scoped| scoped.to_ip_addr()),
-        &txt,
+        instance_label(&advert.fullname),
+        advert.port,
+        advert.addresses.iter().copied(),
+        &advert.txt,
     )
 }
 

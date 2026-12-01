@@ -48,8 +48,6 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 rustls = { workspace = true }
 tokio-rustls = { workspace = true }
-# mDNS service discovery of Cast devices and of AirPlay receivers.
-mdns-sd = { workspace = true }
 # UPnP/DLNA control point (src/dlna/): parses device-description and SOAP
 # response XML. Read-only DOM, pure Rust (builds on every platform). Outgoing
 # SOAP envelopes are hand-built with explicit escaping, so this is parse-only.
@@ -108,6 +106,19 @@ coven = { workspace = true }
 # bridge answers from the app.
 async-trait = { workspace = true }
 
+# bae's own mDNS browse of Cast devices and of AirPlay receivers. iOS uses it only
+# with the `multicast` feature: without the multicast networking entitlement it
+# browses through the system's Bonjour service.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+mdns-sd = { workspace = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+mdns-sd = { workspace = true, optional = true }
+
+# The poll and pipe under the system Bonjour browse (src/renderer/bonjour/).
+[target.'cfg(target_vendor = "apple")'.dependencies]
+libc = { workspace = true }
+
 [dev-dependencies]
 # The async tests of bae's Cast client.
 tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
@@ -137,6 +148,11 @@ reqwest = { workspace = true, features = ["rustls"] }
 # network in it, so no test reaches a real receiver. A crate whose tests start
 # bae-cast's controller turns it on in its dev-dependencies.
 test-utils = []
+# Finds Cast and AirPlay receivers through bae's own multicast browse on iOS, as
+# on every other platform, instead of the system's Bonjour service. It needs the
+# multicast networking entitlement, which the iOS build signs with only when it
+# turns this on.
+multicast = ["dep:mdns-sd"]
 
 [lints]
 workspace = true
