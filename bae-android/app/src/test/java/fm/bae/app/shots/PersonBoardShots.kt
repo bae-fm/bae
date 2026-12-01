@@ -155,6 +155,7 @@ class PersonBoardShots : BaeBoardShot() {
                         personName = "Mara Quill",
                         otherName = "Mara Quil",
                         preview = mergePreview(),
+                        failure = null,
                         kept = BridgeKeptName.THIS,
                         onKeep = {},
                         onMerge = {},
@@ -473,7 +474,9 @@ private val maraMerged =
                     section(
                         roleGuitar,
                         "Guitar",
-                        albums(listOf("Harbor Bells" to 1988, "Copper Sky" to 1972, "Glass Harbor" to 1959), line = "Ines Varga Trio"),
+                        albums(listOf("Harbor Bells" to 1988), line = "Ines Varga Trio") +
+                            albums(listOf("Copper Sky" to 1972), line = "Odile Fen") +
+                            albums(listOf("Glass Harbor" to 1959), line = "Ines Varga Trio"),
                         count = 15,
                     ),
                     section(roleProducer, "Producer", albums(listOf("Harbor Bells" to 1988), line = "Ines Varga Trio")),

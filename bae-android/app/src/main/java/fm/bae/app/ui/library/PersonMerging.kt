@@ -27,20 +27,24 @@ import fm.bae.app.R
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.PersonMergePageStore
 import fm.bae.app.data.PersonMergeSearch
+import fm.bae.app.displayError
 import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRadio
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
+import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.components.focusOnShow
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.flow.distinctUntilChanged
+import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePreview
@@ -166,13 +170,14 @@ internal fun PersonMergeDialog(
     onDismiss: () -> Unit,
 ) {
     var kept by remember(person.artistId, other.found.artist.artistId) { mutableStateOf(BridgeKeptName.THIS) }
-    val preview = rememberMergePreview(session, person.artistId, other.found.artist.artistId)
+    val read = rememberMergePreview(session, person.artistId, other.found.artist.artistId)
     AndroidDialog(
         onDismissRequest = onDismiss,
         personMergeParts(
             personName = person.name,
             otherName = other.found.artist.name,
-            preview = preview,
+            preview = (read as? MergePreviewRead.Answered)?.preview,
+            failure = (read as? MergePreviewRead.Failed)?.error,
             kept = kept,
             onKeep = { kept = it },
             onMerge = {
@@ -184,26 +189,39 @@ internal fun PersonMergeDialog(
     )
 }
 
-/** The preview of merging the people [firstId] and [secondId], read while the dialog shows; null until it arrives. */
+/** What the merge dialog's preview read has answered: nothing yet, the preview, or why it failed. */
+private sealed interface MergePreviewRead {
+    data object Waiting : MergePreviewRead
+
+    data class Answered(
+        val preview: BridgeMergePreview?,
+    ) : MergePreviewRead
+
+    data class Failed(
+        val error: BridgeException,
+    ) : MergePreviewRead
+}
+
+/** The preview of merging the people [firstId] and [secondId], read while the dialog shows. */
 @Composable
 private fun rememberMergePreview(
     session: OpenLibrary,
     firstId: String,
     secondId: String,
-): BridgeMergePreview? {
-    var preview by remember(firstId, secondId) { mutableStateOf<BridgeMergePreview?>(null) }
+): MergePreviewRead {
+    var read by remember(firstId, secondId) { mutableStateOf<MergePreviewRead>(MergePreviewRead.Waiting) }
     val scope = rememberScreenScope()
     DisposableEffect(session, firstId, secondId) {
         val subscription =
             ScreenSubscription(
                 session.library.mergePreview(firstId, secondId),
                 scope,
-                onValue = { preview = it },
-                onError = { preview = null },
+                onValue = { read = MergePreviewRead.Answered(it) },
+                onError = { read = MergePreviewRead.Failed(it) },
             )
         onDispose { subscription.stop() }
     }
-    return preview
+    return read
 }
 
 /** What the merge dialog says and offers; the shots draw it in place. */
@@ -212,6 +230,7 @@ internal fun personMergeParts(
     personName: String,
     otherName: String,
     preview: BridgeMergePreview?,
+    failure: BridgeException?,
     kept: BridgeKeptName,
     onKeep: (BridgeKeptName) -> Unit,
     onMerge: () -> Unit,
@@ -228,6 +247,9 @@ internal fun personMergeParts(
                 modifier = Modifier.padding(vertical = ThemeSpace.related),
                 verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
             ) {
+                failure?.let { error ->
+                    LocalContext.current.displayError(error)?.let { AndroidNotice(it, look = NoticeLook.QUIET) }
+                }
                 preview?.let { MergePreviewOf(it, if (kept == BridgeKeptName.THIS) it.first else it.second) }
                 AndroidRadio(personName, kept == BridgeKeptName.THIS, onClick = { onKeep(BridgeKeptName.THIS) })
                 AndroidRadio(otherName, kept == BridgeKeptName.OTHER, onClick = { onKeep(BridgeKeptName.OTHER) })
