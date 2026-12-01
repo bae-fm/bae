@@ -20,6 +20,7 @@ import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeTimelinePoint
+import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 
 /**
@@ -148,12 +149,15 @@ class NowPlayingProjectionTest {
             track =
                 BridgeListedTrack(
                     trackId = trackId,
-                    releaseId = "release-1",
-                    albumId = "album-1",
-                    title = "Title $trackId",
-                    artistLine = creditLineNamed("Artist Name"),
-                    albumTitle = "Album Title",
-                    cover = null,
+                    display =
+                        BridgeTrackDisplay(
+                            title = "Title $trackId",
+                            artistLine = creditLineNamed("Artist Name"),
+                            albumId = "album-1",
+                            releaseId = "release-1",
+                            albumTitle = "Album Title",
+                            coverImage = null,
+                        ),
                     durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
                     rating = BridgeTrackRating.Hidden,
                 ),

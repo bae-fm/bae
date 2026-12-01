@@ -142,9 +142,9 @@ private struct HistoryPlays: View {
                     )
                 }
                 IosLibraryRow(
-                    title: play.track.title,
-                    subtitle: play.track.artistLine.text,
-                    art: .cover(play.track.cover.map(ImageContent.libraryImage)),
+                    title: play.track.display.title,
+                    subtitle: play.track.display.artistLine.text,
+                    art: .cover(play.track.display.coverImage.map(ImageContent.libraryImage)),
                     lead: HistoryWords.time(play.startedAt),
                     who: play.person,
                     first: play.opensDay,

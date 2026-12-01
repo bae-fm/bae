@@ -44,12 +44,15 @@ class AndroidQueueRowTest {
                 track =
                     BridgeListedTrack(
                         trackId = "track",
-                        releaseId = "release-1",
-                        albumId = "album-1",
-                        title = "Track Title",
-                        artistLine = creditLineNamed("Track Artist"),
-                        albumTitle = "Compilation Album",
-                        cover = null,
+                        display =
+                            BridgeTrackDisplay(
+                                title = "Track Title",
+                                artistLine = creditLineNamed("Track Artist"),
+                                albumId = "album-1",
+                                releaseId = "release-1",
+                                albumTitle = "Compilation Album",
+                                coverImage = null,
+                            ),
                         durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
                         rating = BridgeTrackRating.Hidden,
                     ),
@@ -58,10 +61,10 @@ class AndroidQueueRowTest {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
                     AndroidQueueRow(
-                        title = item.track.title,
-                        artist = LocalContext.current.creditLineText(item.track.artistLine),
-                        cover = item.track.cover,
-                        album = item.track.albumTitle,
+                        title = item.track.display.title,
+                        artist = LocalContext.current.creditLineText(item.track.display.artistLine),
+                        cover = item.track.display.coverImage,
+                        album = item.track.display.albumTitle,
                         duration = "3:00",
                     )
                 }

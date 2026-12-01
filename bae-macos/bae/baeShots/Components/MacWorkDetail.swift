@@ -38,12 +38,14 @@ extension ShotScene {
                     tracks: [
                         BridgeListedTrack(
                             trackId: "track-ebb",
-                            releaseId: "rel-blue-room",
-                            albumId: "album-blue-room",
-                            title: "Low Tide Suite: I. Ebb",
-                            artistLine: .named("Mara Quill"),
-                            albumTitle: "Blue Room Sessions",
-                            cover: nil,
+                            display: BridgeTrackDisplay(
+                                title: "Low Tide Suite: I. Ebb",
+                                artistLine: .named("Mara Quill"),
+                                albumId: "album-blue-room",
+                                releaseId: "rel-blue-room",
+                                albumTitle: "Blue Room Sessions",
+                                coverImage: nil
+                            ),
                             durationClock: BridgeDurationClock.length(
                                 ms: 180_000
                             ),

@@ -371,9 +371,9 @@ private struct PlaylistEntryRow: View {
                 hangs: true
             ),
             coverSize: MacListRow.trackCoverSize,
-            cover: entry.track.cover,
-            title: entry.track.title,
-            subtitle: entry.track.artistLine.text,
+            cover: entry.track.display.coverImage,
+            title: entry.track.display.title,
+            subtitle: entry.track.display.artistLine.text,
             duration: entry.track.durationLabel,
             hover: hovering,
             lift: lift

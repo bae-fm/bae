@@ -170,14 +170,14 @@ private fun LazyListScope.trackResults(
     item { AndroidSearchSection(stringResource(R.string.search_section_tracks)) }
     items(tracks, key = { "track:${it.trackId}" }) { track ->
         AndroidLibraryRow(
-            title = track.title,
+            title = track.display.title,
             subtitle =
                 LocalContext.current.let {
-                    it.namesLine(listOf(it.creditLineText(track.artistLine), track.albumTitle))
+                    it.namesLine(listOf(it.creditLineText(track.display.artistLine), track.display.albumTitle))
                 },
             trailing = LocalContext.current.durationClockLabel(track.durationClock),
             noArt = true,
-            onClick = { onSelectAlbum(track.albumId) },
+            onClick = { onSelectAlbum(track.display.albumId) },
         )
     }
 }

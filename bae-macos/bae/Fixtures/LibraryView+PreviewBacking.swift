@@ -137,12 +137,14 @@ extension LibraryView {
                 .map { (index: Int) -> BridgeListedTrack in
                     BridgeListedTrack(
                         trackId: "track-\(index)",
-                        releaseId: "release-0",
-                        albumId: "album-0",
-                        title: "Track Title \(index + 1)",
-                        artistLine: .named("Mara Quill"),
-                        albumTitle: "Album Title 1",
-                        cover: nil,
+                        display: BridgeTrackDisplay(
+                            title: "Track Title \(index + 1)",
+                            artistLine: .named("Mara Quill"),
+                            albumId: "album-0",
+                            releaseId: "release-0",
+                            albumTitle: "Album Title 1",
+                            coverImage: nil
+                        ),
                         durationClock: BridgeDurationClock.length(ms: 180_000),
                         rating: .hidden
                     )

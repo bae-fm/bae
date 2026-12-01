@@ -296,10 +296,10 @@ private fun LazyListScope.queueRows(
             ReorderableItem(queue.reorderState, key = item.entryId) { isDragging ->
                 Surface(tonalElevation = if (isDragging) 4.dp else 0.dp, color = MaterialTheme.colorScheme.surface) {
                     AndroidQueueRow(
-                        title = item.track.title,
-                        artist = LocalContext.current.creditLineText(item.track.artistLine),
-                        album = item.track.albumTitle,
-                        cover = item.track.cover,
+                        title = item.track.display.title,
+                        artist = LocalContext.current.creditLineText(item.track.display.artistLine),
+                        album = item.track.display.albumTitle,
+                        cover = item.track.display.coverImage,
                         duration = LocalContext.current.durationClockLabel(item.track.durationClock),
                         dragHandleModifier =
                             Modifier.draggableHandle(

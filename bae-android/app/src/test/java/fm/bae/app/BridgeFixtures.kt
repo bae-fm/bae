@@ -62,6 +62,7 @@ import uniffi.bae_bridge.BridgeStorageLocation
 import uniffi.bae_bridge.BridgeStoragePart
 import uniffi.bae_bridge.BridgeSubsonicConfig
 import uniffi.bae_bridge.BridgeSubsonicNetwork
+import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackGroup
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeWorkReleaseSummary
@@ -173,12 +174,15 @@ object BridgeFixtures {
     ): BridgeListedTrack =
         BridgeListedTrack(
             trackId = id,
-            releaseId = releaseId,
-            albumId = albumId,
-            title = "Track Title",
-            artistLine = creditLineNamed("Artist Name"),
-            albumTitle = "Album Title",
-            cover = null,
+            display =
+                BridgeTrackDisplay(
+                    title = "Track Title",
+                    artistLine = creditLineNamed("Artist Name"),
+                    albumId = albumId,
+                    releaseId = releaseId,
+                    albumTitle = "Album Title",
+                    coverImage = null,
+                ),
             durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
             rating = BridgeTrackRating.Hidden,
         )
@@ -237,12 +241,15 @@ object BridgeFixtures {
             track =
                 BridgeListedTrack(
                     trackId = "track-$positionId",
-                    releaseId = "rel-1",
-                    albumId = "album-1",
-                    title = title,
-                    artistLine = creditLineNamed(artist),
-                    albumTitle = album,
-                    cover = null,
+                    display =
+                        BridgeTrackDisplay(
+                            title = title,
+                            artistLine = creditLineNamed(artist),
+                            albumId = "album-1",
+                            releaseId = "rel-1",
+                            albumTitle = album,
+                            coverImage = null,
+                        ),
                     durationClock = PreviewData.durationClock(durationMs),
                     rating = BridgeTrackRating.Hidden,
                 ),

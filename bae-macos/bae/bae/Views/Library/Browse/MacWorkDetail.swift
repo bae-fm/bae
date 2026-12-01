@@ -48,8 +48,8 @@ struct MacWorkDetail: View {
                 VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                     ForEach(detail.tracks, id: \.trackId) { track in
                         MacLibraryRow(
-                            title: track.title,
-                            subtitle: track.albumTitle,
+                            title: track.display.title,
+                            subtitle: track.display.albumTitle,
                             credit: true
                         )
                     }

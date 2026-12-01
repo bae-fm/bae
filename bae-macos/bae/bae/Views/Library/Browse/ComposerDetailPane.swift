@@ -148,8 +148,8 @@ struct ComposerDetailPane: View {
                     )
                 case .trackCredit(let credit):
                     MacLibraryRow(
-                        title: credit.track.title,
-                        subtitle: credit.track.albumTitle,
+                        title: credit.track.display.title,
+                        subtitle: credit.track.display.albumTitle,
                         credit: true
                     )
                     .padding(

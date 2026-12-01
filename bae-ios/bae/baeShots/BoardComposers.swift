@@ -69,12 +69,14 @@ enum BoardComposers {
             .map {
                 BridgeListedTrack(
                     trackId: BoardLibrary.id("Low Tide Suite: \($0)"),
-                    releaseId: BoardLibrary.id("Blue Room Sessions release"),
-                    albumId: BoardLibrary.id("Blue Room Sessions"),
-                    title: "Low Tide Suite: \($0)",
-                    artistLine: .named("Mara Quill"),
-                    albumTitle: "Blue Room Sessions",
-                    cover: nil,
+                    display: BridgeTrackDisplay(
+                        title: "Low Tide Suite: \($0)",
+                        artistLine: .named("Mara Quill"),
+                        albumId: BoardLibrary.id("Blue Room Sessions"),
+                        releaseId: BoardLibrary.id("Blue Room Sessions release"),
+                        albumTitle: "Blue Room Sessions",
+                        coverImage: nil
+                    ),
                     durationClock: BoardLibrary.clock(3, 0),
                     rating: .hidden
                 )
@@ -151,12 +153,14 @@ enum BoardComposers {
                 credit: BridgeTrackRoleSummary(
                     track: BridgeListedTrack(
                         trackId: BoardLibrary.id("\(album) \(track)"),
-                        releaseId: BoardLibrary.id("\(album) release"),
-                        albumId: BoardLibrary.id(album),
-                        title: track,
-                        artistLine: .named("Ada Lindqvist"),
-                        albumTitle: album,
-                        cover: nil,
+                        display: BridgeTrackDisplay(
+                            title: track,
+                            artistLine: .named("Ada Lindqvist"),
+                            albumId: BoardLibrary.id(album),
+                            releaseId: BoardLibrary.id("\(album) release"),
+                            albumTitle: album,
+                            coverImage: nil
+                        ),
                         durationClock: BoardLibrary.clock(3, 0),
                         rating: .hidden
                     ),

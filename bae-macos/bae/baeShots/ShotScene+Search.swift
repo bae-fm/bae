@@ -111,12 +111,14 @@ extension ShotScene {
         BridgeListedTrack(
             trackId:
                 "track-\(title.lowercased().replacingOccurrences(of: " ", with: "-"))",
-            releaseId: "release-\(album)",
-            albumId: "album-\(album)",
-            title: title,
-            artistLine: .named(artist),
-            albumTitle: album,
-            cover: cover(album),
+            display: BridgeTrackDisplay(
+                title: title,
+                artistLine: .named(artist),
+                albumId: "album-\(album)",
+                releaseId: "release-\(album)",
+                albumTitle: album,
+                coverImage: cover(album)
+            ),
             durationClock: BridgeDurationClock(
                 negative: false,
                 hours: nil,

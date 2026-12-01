@@ -25,12 +25,14 @@ extension ShotScene {
                     tracks: [
                         BridgeListedTrack(
                             trackId: "track-harbor-lights",
-                            releaseId: "release-low-tide",
-                            albumId: "album-low-tide",
-                            title: "Harbor Lights",
-                            artistLine: .named("Mara Quill"),
-                            albumTitle: "Low Tide Hours",
-                            cover: cover("Low Tide Hours"),
+                            display: BridgeTrackDisplay(
+                                title: "Harbor Lights",
+                                artistLine: .named("Mara Quill"),
+                                albumId: "album-low-tide",
+                                releaseId: "release-low-tide",
+                                albumTitle: "Low Tide Hours",
+                                coverImage: cover("Low Tide Hours")
+                            ),
                             durationClock: BridgeDurationClock(
                                 negative: false,
                                 hours: nil,

@@ -97,7 +97,7 @@ private fun WorkDetailContent(
         if (detail.trackCount > 0u) {
             item { AndroidSearchSection(stringResource(R.string.search_section_recordings)) }
             items(detail.tracks, key = { it.trackId }) { track ->
-                AndroidLibraryRow(title = track.title, subtitle = track.albumTitle, noArt = true)
+                AndroidLibraryRow(title = track.display.title, subtitle = track.display.albumTitle, noArt = true)
             }
         }
     }

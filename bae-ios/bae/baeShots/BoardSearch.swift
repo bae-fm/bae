@@ -73,12 +73,14 @@ enum BoardSearch {
     ) -> BridgeListedTrack {
         BridgeListedTrack(
             trackId: BoardLibrary.id("\(album) \(title)"),
-            releaseId: BoardLibrary.id("\(album) release"),
-            albumId: BoardLibrary.id(album),
-            title: title,
-            artistLine: .named(artist),
-            albumTitle: album,
-            cover: BoardArtwork.ref(album),
+            display: BridgeTrackDisplay(
+                title: title,
+                artistLine: .named(artist),
+                albumId: BoardLibrary.id(album),
+                releaseId: BoardLibrary.id("\(album) release"),
+                albumTitle: album,
+                coverImage: BoardArtwork.ref(album)
+            ),
             durationClock: BoardLibrary.clock(minutes, seconds),
             rating: .hidden
         )

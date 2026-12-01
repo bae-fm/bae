@@ -331,12 +331,14 @@ extension ShotScene {
                         positionId: "position-\(index)",
                         track: BridgeListedTrack(
                             trackId: "track-\(index)",
-                            releaseId: "release-\(index)",
-                            albumId: "album-\(index)",
-                            title: entry.title,
-                            artistLine: .named(entry.artists),
-                            albumTitle: entry.album,
-                            cover: cover(entry.album),
+                            display: BridgeTrackDisplay(
+                                title: entry.title,
+                                artistLine: .named(entry.artists),
+                                albumId: "album-\(index)",
+                                releaseId: "release-\(index)",
+                                albumTitle: entry.album,
+                                coverImage: cover(entry.album)
+                            ),
                             durationClock: entry.clock,
                             rating: .hidden
                         ),

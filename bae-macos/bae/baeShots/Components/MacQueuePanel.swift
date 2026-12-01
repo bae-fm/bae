@@ -84,12 +84,14 @@ extension ShotScene {
             entryId: "e-\(album)-\(title)",
             track: BridgeListedTrack(
                 trackId: "t-\(album)-\(title)",
-                releaseId: "r-\(album)",
-                albumId: "a-\(album)",
-                title: title,
-                artistLine: .named("Mara Quill"),
-                albumTitle: album,
-                cover: covered ? cover(album) : nil,
+                display: BridgeTrackDisplay(
+                    title: title,
+                    artistLine: .named("Mara Quill"),
+                    albumId: "a-\(album)",
+                    releaseId: "r-\(album)",
+                    albumTitle: album,
+                    coverImage: covered ? cover(album) : nil
+                ),
                 durationClock: BridgeDurationClock.length(ms: duration),
                 rating: .hidden
             )

@@ -78,12 +78,12 @@ struct WorkPageContainer: View {
                 IosListHeading(Text("Recordings"))
                 ForEach(Array(detail.tracks.enumerated()), id: \.element.trackId) { index, track in
                     IosLibraryRow(
-                        title: track.title,
-                        subtitle: track.albumTitle,
+                        title: track.display.title,
+                        subtitle: track.display.albumTitle,
                         art: .none,
                         first: index == 0
                     ) {
-                        open(.album(id: track.albumId))
+                        open(.album(id: track.display.albumId))
                     }
                 }
             }

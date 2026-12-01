@@ -93,13 +93,15 @@ struct PlaylistEntries<Notice: View>: View {
     private func row(_ entry: BridgePlaylistEntryRow, first: Bool) -> some View {
         let yours = detail.summary.yours
         return IosLibraryRow(
-            title: entry.track.title,
-            subtitle: FactList.joined([entry.track.artistLine.text, entry.track.albumTitle]),
+            title: entry.track.display.title,
+            subtitle: FactList.joined([
+                entry.track.display.artistLine.text, entry.track.display.albumTitle,
+            ]),
             trailing: entry.track.durationLabel,
-            art: .cover(entry.track.cover.map(ImageContent.libraryImage)),
+            art: .cover(entry.track.display.coverImage.map(ImageContent.libraryImage)),
             first: first,
             menu: IosLibraryRowMenu(
-                name: Text("Options for \(entry.track.title)"),
+                name: Text("Options for \(entry.track.display.title)"),
                 actions: menuActions(entry)
             )
         ) {

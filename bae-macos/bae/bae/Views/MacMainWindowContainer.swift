@@ -304,9 +304,9 @@ extension MacMainWindowContainer {
     private func selectTrack(_ track: BridgeListedTrack) {
         closeSearchPopover()
         uiStore.navigateToAlbum(
-            track.albumId,
+            track.display.albumId,
             trackId: track.trackId,
-            releaseId: track.releaseId
+            releaseId: track.display.releaseId
         )
     }
 

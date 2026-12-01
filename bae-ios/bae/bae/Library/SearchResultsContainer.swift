@@ -165,15 +165,15 @@ struct SearchResultsContainer: View {
     private func tracks(_ tracks: [BridgeListedTrack]) -> some View {
         ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
             IosLibraryRow(
-                title: track.title,
-                subtitle: [track.artistLine.text, track.albumTitle]
+                title: track.display.title,
+                subtitle: [track.display.artistLine.text, track.display.albumTitle]
                     .filter { !$0.isEmpty }
                     .joined(separator: localizedCoreString("core.label.list_separator")),
                 trailing: track.durationLabel,
                 art: .none,
                 first: index == 0
             ) {
-                open(.album(id: track.albumId))
+                open(.album(id: track.display.albumId))
             }
         }
     }

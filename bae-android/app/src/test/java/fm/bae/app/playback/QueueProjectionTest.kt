@@ -50,12 +50,15 @@ class QueueProjectionTest {
         track =
             BridgeListedTrack(
                 trackId = "track-$id",
-                releaseId = "release-1",
-                albumId = "album-1",
-                title = "Title $id",
-                artistLine = creditLineNamed("Artist Name"),
-                albumTitle = "Album Title",
-                cover = coverImage,
+                display =
+                    BridgeTrackDisplay(
+                        title = "Title $id",
+                        artistLine = creditLineNamed("Artist Name"),
+                        albumId = "album-1",
+                        releaseId = "release-1",
+                        albumTitle = "Album Title",
+                        coverImage = coverImage,
+                    ),
                 durationClock = sampleClock,
                 rating = BridgeTrackRating.Hidden,
             ),

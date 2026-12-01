@@ -132,12 +132,14 @@ extension PreviewData {
             entryId: "e-01",
             track: BridgeListedTrack(
                 trackId: "t-01",
-                releaseId: "r-01",
-                albumId: "a-01",
-                title: "Track Title 1",
-                artistLine: .named("Artist Name A"),
-                albumTitle: "Album Title A",
-                cover: nil,
+                display: BridgeTrackDisplay(
+                    title: "Track Title 1",
+                    artistLine: .named("Artist Name A"),
+                    albumId: "a-01",
+                    releaseId: "r-01",
+                    albumTitle: "Album Title A",
+                    coverImage: nil
+                ),
                 durationClock: BridgeDurationClock.length(ms: 210_000),
                 rating: .hidden
             )
@@ -146,12 +148,14 @@ extension PreviewData {
             entryId: "e-02",
             track: BridgeListedTrack(
                 trackId: "t-02",
-                releaseId: "r-01",
-                albumId: "a-01",
-                title: "Track Title 2",
-                artistLine: .named("Artist Name A"),
-                albumTitle: "Album Title A",
-                cover: nil,
+                display: BridgeTrackDisplay(
+                    title: "Track Title 2",
+                    artistLine: .named("Artist Name A"),
+                    albumId: "a-01",
+                    releaseId: "r-01",
+                    albumTitle: "Album Title A",
+                    coverImage: nil
+                ),
                 durationClock: BridgeDurationClock.length(ms: 240_000),
                 rating: .hidden
             )
@@ -160,12 +164,14 @@ extension PreviewData {
             entryId: "e-03",
             track: BridgeListedTrack(
                 trackId: "t-03",
-                releaseId: "r-02",
-                albumId: "a-02",
-                title: "Track Title 3",
-                artistLine: .named("Artist Name B"),
-                albumTitle: "Album Title B",
-                cover: nil,
+                display: BridgeTrackDisplay(
+                    title: "Track Title 3",
+                    artistLine: .named("Artist Name B"),
+                    albumId: "a-02",
+                    releaseId: "r-02",
+                    albumTitle: "Album Title B",
+                    coverImage: nil
+                ),
                 durationClock: BridgeDurationClock.length(ms: 198_000),
                 rating: .hidden
             )
@@ -174,12 +180,14 @@ extension PreviewData {
             entryId: "e-04",
             track: BridgeListedTrack(
                 trackId: "t-04",
-                releaseId: "r-02",
-                albumId: "a-02",
-                title: "Track Title 4",
-                artistLine: .named("Artist Name B"),
-                albumTitle: "Album Title B",
-                cover: nil,
+                display: BridgeTrackDisplay(
+                    title: "Track Title 4",
+                    artistLine: .named("Artist Name B"),
+                    albumId: "a-02",
+                    releaseId: "r-02",
+                    albumTitle: "Album Title B",
+                    coverImage: nil
+                ),
                 durationClock: BridgeDurationClock.length(ms: 225_000),
                 rating: .hidden
             )
@@ -188,12 +196,14 @@ extension PreviewData {
             entryId: "e-05",
             track: BridgeListedTrack(
                 trackId: "t-05",
-                releaseId: "r-03",
-                albumId: "a-03",
-                title: "Track Title 5",
-                artistLine: .named("Artist Name C"),
-                albumTitle: "Album Title C",
-                cover: nil,
+                display: BridgeTrackDisplay(
+                    title: "Track Title 5",
+                    artistLine: .named("Artist Name C"),
+                    albumId: "a-03",
+                    releaseId: "r-03",
+                    albumTitle: "Album Title C",
+                    coverImage: nil
+                ),
                 durationClock: BridgeDurationClock.length(ms: 187_000),
                 rating: .hidden
             )

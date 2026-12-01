@@ -158,15 +158,17 @@ extension ShotScene {
                     id: "play-\(index)",
                     track: BridgeListedTrack(
                         trackId: "track-\(index)",
-                        releaseId: "release-\(play.album)",
-                        albumId: "album-\(play.album)",
-                        title: play.title,
-                        artistLine: .named(play.artists),
-                        albumTitle: play.album,
-                        cover: BridgeImageRef(
-                            id: play.album,
-                            version: "1",
-                            imageType: .cover
+                        display: BridgeTrackDisplay(
+                            title: play.title,
+                            artistLine: .named(play.artists),
+                            albumId: "album-\(play.album)",
+                            releaseId: "release-\(play.album)",
+                            albumTitle: play.album,
+                            coverImage: BridgeImageRef(
+                                id: play.album,
+                                version: "1",
+                                imageType: .cover
+                            )
                         ),
                         durationClock: BridgeDurationClock.length(ms: 180_000),
                         rating: .hidden

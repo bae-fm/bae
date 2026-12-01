@@ -20,6 +20,27 @@ pub struct TrackDisplay {
     pub cover_image: Option<crate::ImageRef>,
 }
 
+impl TrackDisplay {
+    /// The display of a track with `title` and the credits `artist_line`
+    /// prints, on the release `release_id`, which `release` describes.
+    fn of(
+        title: String,
+        artist_line: bae_types::credits::CreditLine,
+        release_id: String,
+        release: ShownReleaseDocument,
+    ) -> Self {
+        Self {
+            title,
+            artist_line,
+            // A release's cover image is keyed by the release's id.
+            cover_image: crate::cover_ref(&release_id, release.cover_version),
+            album_id: release.album_id,
+            release_id,
+            album_title: release.album_title,
+        }
+    }
+}
+
 // The release a track is on as the track's display names it, as one JSON
 // object: its album, and the version of its own cover, not the album's primary
 // release's.
@@ -104,15 +125,12 @@ impl ListedTrackDocument {
     /// The track's id, what playback displays of it, its length and the
     /// stars this person gave it, as stored.
     pub fn into_parts(self) -> (String, TrackDisplay, u64, Option<i64>) {
-        let display = TrackDisplay {
-            title: self.title,
-            artist_line: self.artist_line.into_line(),
-            // A release's cover image is keyed by the release's id.
-            cover_image: crate::cover_ref(&self.release_id, self.release.cover_version),
-            album_id: self.release.album_id,
-            release_id: self.release_id,
-            album_title: self.release.album_title,
-        };
+        let display = TrackDisplay::of(
+            self.title,
+            self.artist_line.into_line(),
+            self.release_id,
+            self.release,
+        );
         (self.track_id, display, self.duration_ms, self.my_stars)
     }
 }
@@ -136,14 +154,11 @@ impl DisplayedTrack {
         };
         let shown = self.release.ok_or_else(|| missing("release"))?.shown_release;
         let credits = self.credits.ok_or_else(|| missing("credits"))?;
-        Ok(TrackDisplay {
-            title: self.title,
-            artist_line: super::read::credit_line_of_json(&credits.credits)?,
-            // A release's cover image is keyed by the release's id.
-            cover_image: crate::cover_ref(&self.release_id, shown.cover_version),
-            album_id: shown.album_id,
-            release_id: self.release_id,
-            album_title: shown.album_title,
-        })
+        Ok(TrackDisplay::of(
+            self.title,
+            super::read::credit_line_of_json(&credits.credits)?,
+            self.release_id,
+            shown,
+        ))
     }
 }

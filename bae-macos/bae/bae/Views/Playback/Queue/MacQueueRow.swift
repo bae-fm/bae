@@ -16,9 +16,9 @@ struct MacQueueRow: View {
     var body: some View {
         MacListRow(
             coverSize: Self.artworkSize,
-            cover: item.track.cover,
-            title: item.track.title,
-            subtitle: item.track.artistLine.text,
+            cover: item.track.display.coverImage,
+            title: item.track.display.title,
+            subtitle: item.track.display.artistLine.text,
             duration: item.track.durationLabel,
             hover: isHovered(),
             removeFromQueue: { onRemove(item.id) }

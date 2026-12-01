@@ -91,8 +91,8 @@ struct MacSearchCard: View {
                 id: \.id
             ) { track in
                 MacLibraryRowButton(
-                    picture: track.cover,
-                    title: track.title,
+                    picture: track.display.coverImage,
+                    title: track.display.title,
                     subtitle: trackSubtitle(track),
                     trailing: track.durationLabel,
                     action: { onSelectTrack(track) }
@@ -163,8 +163,8 @@ struct MacSearchCard: View {
     private func trackSubtitle(_ track: BridgeListedTrack) -> String {
         String(
             format: String(localized: "%@ - %@"),
-            track.artistLine.text,
-            track.albumTitle
+            track.display.artistLine.text,
+            track.display.albumTitle
         )
     }
 }

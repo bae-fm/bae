@@ -284,16 +284,9 @@ impl BridgeTrackRating {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeListedTrack {
     pub track_id: String,
-    /// The release the track is on, which may be any of its album's releases:
-    /// what playing the track from the list starts.
-    pub release_id: String,
-    pub album_id: String,
-    pub title: String,
-    /// The track's credit line: its own credits, else its album's.
-    pub artist_line: super::BridgeCreditLine,
-    pub album_title: String,
-    /// The cover of the release the track is on; `None` when it has none.
-    pub cover: Option<BridgeImageRef>,
+    /// What playback shows of the track: its title, credit line, album and
+    /// release, and the cover of its release.
+    pub display: BridgeTrackDisplay,
     /// The track length as a clock label's fields ("3:07").
     pub duration_clock: BridgeDurationClock,
     /// How the library's rating system for tracks shows this person's rating
@@ -304,22 +297,9 @@ pub struct BridgeListedTrack {
 impl BridgeListedTrack {
     pub(crate) fn from_core(track: bae_people::people::ListedTrack) -> Self {
         let bae_people::people::ListedTrack { track_id, display, duration_ms, rating } = track;
-        let bae_playback::TrackDisplay {
-            title,
-            artist_line,
-            album_id,
-            release_id,
-            album_title,
-            cover_image: cover,
-        } = display;
         Self {
             track_id,
-            release_id,
-            album_id,
-            title,
-            artist_line: super::BridgeCreditLine::from_core(artist_line),
-            album_title,
-            cover: cover.map(BridgeImageRef::from_core),
+            display: BridgeTrackDisplay::from_core(display),
             duration_clock: BridgeDurationClock::of_length(duration_ms),
             rating: BridgeTrackRating::from_core(rating),
         }

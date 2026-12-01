@@ -142,12 +142,15 @@ internal fun upcomingEntry(entryId: String) =
         track =
             BridgeListedTrack(
                 trackId = "track-$entryId",
-                releaseId = "release-1",
-                albumId = "album-1",
-                title = "Track Title",
-                artistLine = creditLineNamed("Artist Name"),
-                albumTitle = "Album Title",
-                cover = null,
+                display =
+                    BridgeTrackDisplay(
+                        title = "Track Title",
+                        artistLine = creditLineNamed("Artist Name"),
+                        albumId = "album-1",
+                        releaseId = "release-1",
+                        albumTitle = "Album Title",
+                        coverImage = null,
+                    ),
                 durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 3u, seconds = 0u),
                 rating = BridgeTrackRating.Hidden,
             ),

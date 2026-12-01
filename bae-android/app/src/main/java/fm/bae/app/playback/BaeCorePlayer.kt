@@ -42,7 +42,6 @@ import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.BridgeRepeatMode
 import uniffi.bae_bridge.BridgeTimelinePoint
 import uniffi.bae_bridge.BridgeTrackBuffered
-import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackPosition
 
 private const val TAG = "bae.BaeCorePlayer"
@@ -563,21 +562,7 @@ class BaeCorePlayer(
     }
 
     private fun BridgeQueueEntry.toMeta(): Meta =
-        Meta(
-            entryId = entryId,
-            trackId = track.trackId,
-            display =
-                BridgeNowPlayingDisplay.Library(
-                    BridgeTrackDisplay(
-                        title = track.title,
-                        artistLine = track.artistLine,
-                        albumId = track.albumId,
-                        releaseId = track.releaseId,
-                        albumTitle = track.albumTitle,
-                        coverImage = track.cover,
-                    ),
-                ),
-        )
+        Meta(entryId = entryId, trackId = track.trackId, display = BridgeNowPlayingDisplay.Library(track.display))
 
     // ── Media3 state ─────────────────────────────────────────────────────
 

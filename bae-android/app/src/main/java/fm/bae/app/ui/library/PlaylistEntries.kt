@@ -201,10 +201,13 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
     val moveUp = stringResource(R.string.playlist_move_up)
     val moveDown = stringResource(R.string.playlist_move_down)
     AndroidListRow(
-        title = entry.track.title,
-        subtitle = context.factsLine(listOf(context.creditLineText(entry.track.artistLine), entry.track.albumTitle)),
+        title = entry.track.display.title,
+        subtitle =
+            context.factsLine(
+                listOf(context.creditLineText(entry.track.display.artistLine), entry.track.display.albumTitle),
+            ),
         trailing = context.durationClockLabel(entry.track.durationClock),
-        art = entry.track.cover,
+        art = entry.track.display.coverImage,
         onClick = { actions.onPlay(entry.positionId) },
         dragging = lifted,
         modifier =
@@ -219,7 +222,7 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
                 Modifier
             },
         menu = {
-            TrackOptionsMenu(title = entry.track.title, actions = actions.menu(entry, yours))
+            TrackOptionsMenu(title = entry.track.display.title, actions = actions.menu(entry, yours))
         },
     )
 }

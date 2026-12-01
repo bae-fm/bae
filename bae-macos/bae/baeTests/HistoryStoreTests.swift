@@ -65,12 +65,14 @@ private func play(_ title: String, by person: String) -> BridgeHistoryPlay {
         id: "play-\(title)",
         track: BridgeListedTrack(
             trackId: "track-\(title)",
-            releaseId: "release-1",
-            albumId: "album-1",
-            title: title,
-            artistLine: .named("Artist Name"),
-            albumTitle: "Album Title",
-            cover: nil,
+            display: BridgeTrackDisplay(
+                title: title,
+                artistLine: .named("Artist Name"),
+                albumId: "album-1",
+                releaseId: "release-1",
+                albumTitle: "Album Title",
+                coverImage: nil
+            ),
             durationClock: BridgeDurationClock.length(ms: 180_000),
             rating: .hidden
         ),
