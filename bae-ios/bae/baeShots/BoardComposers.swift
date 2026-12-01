@@ -6,9 +6,9 @@ import Foundation
 enum BoardComposers {
     /// The composers the Composers view lists, by name.
     static let composers: [BridgeComposerSummary] = [
-        composer("Ada Lindqvist", works: 6),
+        composer("Ada Lindqvist", works: 3),
         composer("Ines Varga", works: 1),
-        composer("Mara Quill", works: 4),
+        composer("Mara Quill", works: 31),
         composer("Odile Fen", works: 3),
         composer("Pell Marsh", works: 1),
         composer("Tomas Brell", works: 2),
@@ -16,7 +16,7 @@ enum BoardComposers {
 
     /// Ada Lindqvist, whose page the composer boards open.
     static let adaLindqvist = BridgeComposerDetail(
-        composer: composer("Ada Lindqvist", works: 6),
+        composer: composer("Ada Lindqvist", works: 3),
         defaultWorkId: BoardLibrary.id("Low Tide Suite")
     )
 
