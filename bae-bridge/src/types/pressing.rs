@@ -658,7 +658,7 @@ pub fn bridge_area_terms(facts: BridgePressingFacts) -> Vec<BridgeFactTerm> {
 pub fn bridge_pressing_details(facts: BridgePressingFacts) -> Vec<BridgeFactTerm> {
     let status = facts
         .status
-        .filter(|status| *status != BridgeReleaseStatus::Official)
+        .filter(|status| status.into_core().is_named())
         .map(|status| localized(&bridge_release_status_key(status)));
     let packaging = facts.packaging.map(|packaging| localized(&bridge_packaging_key(packaging)));
     status

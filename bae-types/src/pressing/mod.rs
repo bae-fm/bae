@@ -134,6 +134,15 @@ impl PressingFacts {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
+
+    /// Whether the pressing's line has a detail to name: a status other than
+    /// the ordinary official one ([`ReleaseStatus::is_named`]), a packaging,
+    /// or a detail Discogs states.
+    pub fn has_details(&self) -> bool {
+        self.status.is_some_and(ReleaseStatus::is_named)
+            || self.packaging.is_some()
+            || !self.discogs_details.is_empty()
+    }
 }
 
 /// A physical carrier whose side or disc boundaries can pause playback.

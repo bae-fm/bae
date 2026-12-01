@@ -28,6 +28,14 @@ super::vocabulary! {
     }
 }
 
+impl ReleaseStatus {
+    /// Whether a pressing's line names the status: every status but the
+    /// ordinary official release.
+    pub fn is_named(self) -> bool {
+        self != Self::Official
+    }
+}
+
 #[cfg(desktop)]
 impl ReleaseStatus {
     /// The status a MusicBrainz release's `status` names. `None` for a name
