@@ -48,12 +48,13 @@ extension ShotScene {
                 switch source {
                 case .cover: try BoardArtwork.data(named: cover)
                 case .releaseFile(let id), .embeddedPicture(let id):
-                    try BoardArtwork.data(named: id)
+                    try BoardArtwork.scanData(named: id, of: cover)
                 }
             },
             fetchRemoteImage: { image, _ in
-                try BoardArtwork.data(
-                    named: BoardRemoteCover.artName(forUrl: image.url)
+                try BoardArtwork.scanData(
+                    named: BoardRemoteCover.artName(forUrl: image.url),
+                    of: cover
                 )
             }
         )

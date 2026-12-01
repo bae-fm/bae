@@ -324,10 +324,13 @@ extension ShotScene {
                 try BoardArtwork.data(named: image.id)
             },
             fetchReleaseImageBytes: { _, _, _ in
-                try BoardArtwork.data(named: "cover.jpg")
+                try BoardArtwork.data(named: "Low Tide Hours")
             },
             fetchRemoteImage: { image, _ in
-                try BoardArtwork.data(named: image.url)
+                try BoardArtwork.scanData(
+                    named: image.url,
+                    of: "Low Tide Hours"
+                )
             }
         )
     }

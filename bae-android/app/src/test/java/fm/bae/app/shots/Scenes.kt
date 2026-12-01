@@ -423,6 +423,26 @@ internal fun boardArtwork(title: String): ByteArray =
     BaeBoardShot::class.java.getResourceAsStream("/$title.jpg")?.use { it.readBytes() } ?: fallbackCover(title)
 
 /**
+ * The picture of the set that a scan or a catalog image named [name] of [album] draws, as the design system's gallery
+ * draws it: the album's own back, disc or booklet when the set has one, and its cover when it has none.
+ */
+internal fun boardScan(
+    name: String,
+    album: String,
+): ByteArray {
+    val words = name.lowercase()
+    val kind =
+        when {
+            "booklet" in words || "liner" in words -> " booklet"
+            "disc" in words || "medium" in words -> " disc"
+            listOf("back", "tray", "spine", "inlay").any { it in words } -> " back"
+            else -> ""
+        }
+    val scan = if (BaeBoardShot::class.java.getResource("/$album$kind.jpg") != null) album + kind else album
+    return boardArtwork(scan)
+}
+
+/**
  * The artwork the board draws for a title it has no picture of: a 135 degree gradient from `hsl(hue 42% 52%)` to
  * `hsl(hue+48 46% 24%)`, the hue a hash of the title, as the design system's Artwork computes it.
  */

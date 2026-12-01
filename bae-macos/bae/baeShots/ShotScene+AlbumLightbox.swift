@@ -126,15 +126,19 @@ extension ShotScene {
                     }
                     return try BoardArtwork.data(named: "Low Tide Hours")
                 case .releaseFile(let id), .embeddedPicture(let id):
-                    return try BoardArtwork.data(named: id)
+                    return try BoardArtwork.scanData(
+                        named: id,
+                        of: "Low Tide Hours"
+                    )
                 }
             },
             fetchRemoteImage: { image, pixels in
                 if case .noBytes = picture, pixels > galleryPixels {
                     return nil
                 }
-                return try BoardArtwork.data(
-                    named: BoardRemoteCover.artName(forUrl: image.url)
+                return try BoardArtwork.scanData(
+                    named: BoardRemoteCover.artName(forUrl: image.url),
+                    of: "Low Tide Hours"
                 )
             }
         )

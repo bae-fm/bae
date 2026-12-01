@@ -68,8 +68,7 @@ private fun shownImage() =
             _,
             _,
             ->
-            requireNotNull(BaeBoardShot::class.java.getResourceAsStream("/Low Tide Hours.jpg")) { "No board artwork for Low Tide Hours" }
-                .use { it.readBytes() }
+            boardScan("cover.jpg", "Low Tide Hours")
         },
         dispatcher = Dispatchers.Unconfined,
     )
