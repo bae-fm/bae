@@ -34,14 +34,12 @@ struct PeopleScreen: View {
         IosScreen(Text("People and devices"), back: back) {
             ScrollView {
                 MembershipFailure()
-                if let people = membership.people {
-                    AdminChangesList(place: .people, followed: false)
-                    YouSection(people: people) { sheet = .name($0) }
-                    PeopleSection(people: people) { invite in
-                        sheet = .invitation(invite.id)
-                    } onInvite: {
-                        sheet = .invite
-                    }
+                AdminChangesList(place: .people, followed: false)
+                YouSection { sheet = .name($0) }
+                PeopleSection { invite in
+                    sheet = .invitation(invite.id)
+                } onInvite: {
+                    sheet = .invite
                 }
             }
         }
@@ -120,18 +118,26 @@ struct MembershipFailure: View {
     }
 }
 
-/// This person's picture, name, role, listening history and devices.
+/// This person's picture, name, role, listening history and devices, once
+/// the people are read.
 private struct YouSection: View {
-    let people: BridgePeople
     let onRename: (String) -> Void
 
+    @Environment(MembershipStore.self)
+    private var membership
     @Environment(\.openLibraryRoute)
     private var open
 
     var body: some View {
+        if let people = membership.people {
+            section(people)
+        }
+    }
+
+    private func section(_ people: BridgePeople) -> some View {
         let own = people.own
         let profile = own?.profile
-        IosSection(Text("You")) {
+        return IosSection(Text("You")) {
             IosList {
                 if let profile {
                     PictureRows(profile: profile)
@@ -164,9 +170,8 @@ private struct YouSection: View {
 }
 
 /// The other people, then this device's invites in the order made, and for
-/// an admin Invite.
+/// an admin Invite, once the people are read.
 private struct PeopleSection: View {
-    let people: BridgePeople
     let onOpenInvite: (BridgeInvite) -> Void
     let onInvite: () -> Void
 
@@ -176,6 +181,12 @@ private struct PeopleSection: View {
     private var open
 
     var body: some View {
+        if let people = membership.people {
+            section(people)
+        }
+    }
+
+    private func section(_ people: BridgePeople) -> some View {
         IosSection(Text("People")) {
             IosList {
                 ForEach(people.others, id: \.membership.id) { person in
