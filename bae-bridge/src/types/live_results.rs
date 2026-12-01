@@ -81,6 +81,10 @@ pub enum BridgeList {
     /// The artists a merge's picker finds for `text`, every artist but
     /// `artist_id`, each as the artist list shows it; blank text finds none.
     ArtistMerge { artist_id: String, text: String },
+    /// The people a merge's finder finds for `text`, everyone bae knows but
+    /// `artist_id`, each with the sections their page has; blank text finds
+    /// none.
+    PersonMerge { artist_id: String, text: String },
     /// The Storage Manager's releases under `sort` and `filter`, narrowed by
     /// the library search `search` finds when it is not blank.
     Storage {
@@ -136,6 +140,9 @@ pub enum BridgeListRows {
     },
     ArtistSearch {
         rows: Vec<crate::types::BridgeArtistSearchResult>,
+    },
+    PersonMerge {
+        rows: Vec<crate::types::BridgeMergeCandidate>,
     },
     Storage {
         rows: Vec<crate::types::BridgeStorageRow>,

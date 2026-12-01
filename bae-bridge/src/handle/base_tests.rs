@@ -204,6 +204,20 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
         rows.iter().map(|row| (row.artist_id.as_str(), row.count_line.count)).collect();
     assert_eq!(found, [(second.as_str(), 1)]);
 
+    // The finder over everyone shows each person's sections, not a count.
+    let people = crate::types::BridgeList::PersonMerge {
+        artist_id: first.clone(),
+        text: "artist name".to_string(),
+    };
+    let view = handle.handle().subscribe_list_view(people, 0, 9).unwrap();
+    let found = runtime.block_on(view.next()).expect("person finder value");
+    let crate::types::BridgeListRows::PersonMerge { rows } = found.rows else {
+        panic!("the person finder holds merge candidates");
+    };
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].artist_id, second);
+    assert!(matches!(rows[0].sections[..], [crate::types::BridgePersonSectionKind::Albums]));
+
     runtime
         .block_on(Arc::clone(handle.handle()).merge_artists(
             first.clone(),

@@ -8,6 +8,7 @@ import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeMembership
+import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgePeople
 import uniffi.bae_bridge.BridgePerson
 import uniffi.bae_bridge.BridgePersonPictures
@@ -19,6 +20,7 @@ import uniffi.bae_bridge.DownloadCountsSubscription
 import uniffi.bae_bridge.LibraryLanguagesSubscription
 import uniffi.bae_bridge.LibraryNameSubscription
 import uniffi.bae_bridge.MembersSubscription
+import uniffi.bae_bridge.MergePreviewSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PeopleSubscription
@@ -99,6 +101,17 @@ internal class FakePersonTextsSubscription : PersonTextsSubscription(NoHandle) {
     val pulls = PullChannel<BridgePersonTexts>()
 
     override suspend fun next(): BridgePersonTexts = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** What merging two people shows, which a test hands the app. */
+internal class FakeMergePreviewSubscription : MergePreviewSubscription(NoHandle) {
+    val pulls = PullChannel<BridgeMergePreview?>()
+
+    override suspend fun next(): BridgeMergePreview? = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

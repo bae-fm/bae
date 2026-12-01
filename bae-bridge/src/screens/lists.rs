@@ -58,6 +58,18 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// What merging two people shows before anything merges, read live; none
+    /// when the library lacks either as a person of their own.
+    MergePreviewSubscription:
+        bae_store::live_query::LiveValues<Option<bae_views::person_merge::MergePreview>>
+            => Option<crate::types::BridgeMergePreview>,
+    converted by |preview: Option<bae_views::person_merge::MergePreview>| {
+        preview.map(crate::types::BridgeMergePreview::from_core)
+    },
+    built by merge_preview
+}
+
+pulled_read! {
     /// The pictures kept for a person, read live.
     PersonPicturesSubscription:
         bae_store::live_query::LiveValues<
@@ -167,6 +179,9 @@ impl BridgeListRows {
                     .into_iter()
                     .map(crate::types::BridgeArtistSearchResult::from_core)
                     .collect(),
+            },
+            bae_views::ListRows::PersonMerge(rows) => BridgeListRows::PersonMerge {
+                rows: rows.into_iter().map(crate::types::BridgeMergeCandidate::from_core).collect(),
             },
             bae_views::ListRows::Storage(rows) => BridgeListRows::Storage {
                 rows: rows.into_iter().map(crate::types::BridgeStorageRow::from_core).collect(),

@@ -139,6 +139,20 @@ impl AppServices {
         )
     }
 
+    /// The reads of the people a merge's finder finds for `query`, everyone
+    /// but `artist_id`, each with the sections of their page; a blank text
+    /// (`None`) finds none.
+    pub fn person_merge_list(
+        &self,
+        artist_id: String,
+        query: Option<bae_views::LibrarySearchQuery>,
+    ) -> ListReads {
+        self.artist_search_reads(
+            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(artist_id) }),
+            bae_views::person_merge::resolve_person_merge_window,
+        )
+    }
+
     /// The reads of the artists `request` finds, each window's rows as
     /// `resolve` shows them.
     fn artist_search_reads(
@@ -528,6 +542,26 @@ impl AppServices {
         self.subscribe_artist_request_count(
             query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(artist_id) }),
         )
+    }
+
+    /// How many people a merge's finder finds for `query`, everyone but
+    /// `artist_id`.
+    pub fn subscribe_person_merge_count(
+        &self,
+        artist_id: String,
+        query: Option<bae_views::LibrarySearchQuery>,
+    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+        self.subscribe_artist_merge_count(artist_id, query)
+    }
+
+    /// What merging the people `first` and `second` shows.
+    pub fn subscribe_merge_preview(
+        &self,
+        first: &str,
+        second: &str,
+    ) -> bae_store::live_query::LiveValues<Option<bae_views::person_merge::MergePreview>> {
+        let manager = &self.inner.manager;
+        manager.values_until_closed(self.inner.views.subscribe_merge_preview(first, second))
     }
 
     fn subscribe_artist_request_count(

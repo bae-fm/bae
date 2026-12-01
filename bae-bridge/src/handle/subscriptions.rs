@@ -44,6 +44,9 @@ impl AppHandle {
             BridgeList::ArtistMerge { artist_id, text } => {
                 services.artist_merge_list(artist_id, BridgeList::search_query(&text))
             }
+            BridgeList::PersonMerge { artist_id, text } => {
+                services.person_merge_list(artist_id, BridgeList::search_query(&text))
+            }
             BridgeList::History { person } => {
                 services.history_list(BridgeList::history_filter(person)?)
             }
@@ -107,6 +110,19 @@ impl AppHandle {
     ) -> Arc<crate::PersonPicturesSubscription> {
         crate::screens::person_pictures(
             self.services.subscribe_person_pictures(&artist_id),
+            self.runtime.clone(),
+        )
+    }
+
+    /// What merging the people `first_id` and `second_id` shows before
+    /// anything merges.
+    pub fn subscribe_merge_preview(
+        &self,
+        first_id: String,
+        second_id: String,
+    ) -> Arc<crate::MergePreviewSubscription> {
+        crate::screens::merge_preview(
+            self.services.subscribe_merge_preview(&first_id, &second_id),
             self.runtime.clone(),
         )
     }
@@ -182,6 +198,9 @@ impl AppHandle {
             BridgeList::ArtistMerge { artist_id, text } => self
                 .services
                 .subscribe_artist_merge_count(artist_id, BridgeList::search_query(&text)),
+            BridgeList::PersonMerge { artist_id, text } => self
+                .services
+                .subscribe_person_merge_count(artist_id, BridgeList::search_query(&text)),
             BridgeList::History { person } => {
                 self.services.subscribe_history_count(BridgeList::history_filter(person)?)
             }
