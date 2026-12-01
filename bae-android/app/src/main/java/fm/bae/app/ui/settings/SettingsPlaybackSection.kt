@@ -7,6 +7,7 @@ import android.icu.util.MeasureUnit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.OpenLibrary
+import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.R
 import fm.bae.app.RestorePlaybackPref
 import fm.bae.app.currentLocale
@@ -31,8 +33,11 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidMenuEntry
+import fm.bae.app.ui.components.AndroidNote
+import fm.bae.app.ui.components.AndroidRadio
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidScreen
+import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.RowSwitch
 import fm.bae.app.ui.components.joinsTileAbove
 import kotlinx.coroutines.CoroutineDispatcher
@@ -41,6 +46,7 @@ import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeCastTranscodeFormat
 import uniffi.bae_bridge.BridgeConfig
+import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeSidePauseCountdown
 
 /** The Playback page over this library's settings, this device's restore-on-launch choice and the receivers. */
@@ -80,22 +86,16 @@ internal fun SettingsPlaybackSection(
     AndroidSettingsPlayback(
         pauseBetweenSides = config.pauseBetweenSides,
         countdown = config.sidePauseCountdown,
+        loudness = config.loudness,
         restoreOnLaunch = restoreOnLaunch,
         playOnEnabled = config.castEnabled,
         receivers = { receivers },
         connecting = { attemptState as? CastStart.Connecting },
         transcodeFormat = config.castTranscodeFormat,
         onBack = onBack,
-        onPauseBetweenSides = { enabled ->
-            session.messages.perform("update pause-between-sides setting") {
-                withContext(ioDispatcher) { session.appHandle.setPauseBetweenSides(enabled) }
-            }
-        },
-        onCountdown = { countdown ->
-            session.messages.perform("update side-pause countdown setting") {
-                withContext(ioDispatcher) { session.appHandle.setSidePauseCountdown(countdown) }
-            }
-        },
+        onPauseBetweenSides = { session.update("pause", it, ioDispatcher, OpenLibraryHandle::setPauseBetweenSides) },
+        onCountdown = { session.update("countdown", it, ioDispatcher, OpenLibraryHandle::setSidePauseCountdown) },
+        onLoudness = { session.update("loudness", it, ioDispatcher, OpenLibraryHandle::setLoudness) },
         onRestoreOnLaunch = { enabled ->
             restoreOnLaunch = enabled
             RestorePlaybackPref.save(context, enabled)
@@ -116,6 +116,16 @@ internal fun SettingsPlaybackSection(
     )
 }
 
+/** Sets one of the library's playback settings through the bridge, off the main thread. */
+private fun <T> OpenLibrary.update(
+    setting: String,
+    value: T,
+    ioDispatcher: CoroutineDispatcher,
+    change: suspend OpenLibraryHandle.(T) -> Unit,
+) {
+    messages.perform("update $setting setting") { withContext(ioDispatcher) { appHandle.change(value) } }
+}
+
 /**
  * The Playback page over the values it shows and the changes it asks for. Restoring on launch is this device's
  * choice, not the library's.
@@ -124,6 +134,7 @@ internal fun SettingsPlaybackSection(
 internal fun AndroidSettingsPlayback(
     pauseBetweenSides: Boolean,
     countdown: BridgeSidePauseCountdown,
+    loudness: BridgeLoudness,
     restoreOnLaunch: Boolean,
     playOnEnabled: Boolean,
     receivers: () -> BridgeCastReceiverList,
@@ -132,6 +143,7 @@ internal fun AndroidSettingsPlayback(
     onBack: () -> Unit,
     onPauseBetweenSides: (Boolean) -> Unit,
     onCountdown: (BridgeSidePauseCountdown) -> Unit,
+    onLoudness: (BridgeLoudness) -> Unit,
     onRestoreOnLaunch: (Boolean) -> Unit,
     onPlayOnEnabledChange: (Boolean) -> Unit,
     onPlayOn: (BridgeCastReceiver) -> Unit,
@@ -163,6 +175,7 @@ internal fun AndroidSettingsPlayback(
                     switch = RowSwitch(restoreOnLaunch, onRestoreOnLaunch),
                 )
             }
+            LoudnessChoices(selected = loudness, onSelect = onLoudness)
             SettingsPlayOn(
                 enabled = playOnEnabled,
                 receivers = receivers,
@@ -176,6 +189,34 @@ internal fun AndroidSettingsPlayback(
         }
     }
 }
+
+/** The Loudness section: Off, Per track and Per album as radios in one card, and a note on what the last two do. */
+@Composable
+internal fun LoudnessChoices(
+    selected: BridgeLoudness,
+    onSelect: (BridgeLoudness) -> Unit,
+) {
+    AndroidSection(text = stringResource(R.string.settings_loudness))
+    AndroidCard {
+        BridgeLoudness.entries.forEach { choice ->
+            AndroidRadio(
+                label = stringResource(choice.label),
+                checked = choice == selected,
+                onClick = { onSelect(choice) },
+                contentPadding = PaddingValues(horizontal = ThemeSpace.edge),
+            )
+        }
+    }
+    AndroidNote(stringResource(R.string.settings_loudness_help))
+}
+
+private val BridgeLoudness.label: Int
+    get() =
+        when (this) {
+            BridgeLoudness.OFF -> R.string.settings_loudness_off
+            BridgeLoudness.TRACK -> R.string.settings_loudness_track
+            BridgeLoudness.ALBUM -> R.string.settings_loudness_album
+        }
 
 /**
  * Whether a side or disc pause ends on its own, and after how long: a row nested under the

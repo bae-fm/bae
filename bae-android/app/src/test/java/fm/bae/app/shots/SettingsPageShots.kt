@@ -1,18 +1,27 @@
 package fm.bae.app.shots
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import fm.bae.app.BugReports
 import fm.bae.app.LocalBugReports
 import fm.bae.app.data.LiveValue
+import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.settings.AndroidSettingsAbout
 import fm.bae.app.ui.settings.AndroidSettingsAppearance
 import fm.bae.app.ui.settings.AndroidSettingsList
 import fm.bae.app.ui.settings.AndroidSettingsPlayback
 import fm.bae.app.ui.settings.AndroidSettingsTransfers
+import fm.bae.app.ui.settings.LoudnessChoices
 import fm.bae.app.ui.settings.SettingsSummaries
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeCastTranscodeFormat
+import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeSidePauseCountdown
 
 /** The shots of the ready android.settings.* boards for the Settings list and the pages it opens. */
@@ -55,6 +64,7 @@ class SettingsPageShots : BaeBoardShot() {
                 AndroidSettingsPlayback(
                     pauseBetweenSides = true,
                     countdown = BridgeSidePauseCountdown.OFF,
+                    loudness = BridgeLoudness.ALBUM,
                     restoreOnLaunch = true,
                     playOnEnabled = false,
                     receivers = { BridgeCastReceiverList(casting = null, found = emptyList(), isEmpty = true) },
@@ -63,12 +73,29 @@ class SettingsPageShots : BaeBoardShot() {
                     onBack = {},
                     onPauseBetweenSides = {},
                     onCountdown = {},
+                    onLoudness = {},
                     onRestoreOnLaunch = {},
                     onPlayOnEnabledChange = {},
                     onPlayOn = {},
                     onDisconnect = {},
                     onTranscodeFormatChange = {},
                 )
+            }
+        }
+
+    /** The Playback page's Loudness section with Per album chosen, as the board draws it. */
+    @Test
+    fun androidSettingsPlaybackLoudness() =
+        shot("android.settings.playback.loudness") {
+            ScreenScene {
+                AndroidScreen(title = "Playback", onBack = {}, modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(ThemeSpace.edge),
+                        verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+                    ) {
+                        LoudnessChoices(selected = BridgeLoudness.ALBUM, onSelect = {})
+                    }
+                }
             }
         }
 

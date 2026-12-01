@@ -5722,7 +5722,8 @@ and evens out one album against another; Per track evens out every track, for
 shuffle and playlists; Off plays every file as it is. The Mac draws the choices
 as radio buttons, each with its own sentence under it. The phones draw a list of
 options with one checked and one note under it, which says what Per album and
-Per track do.
+Per track do. Android's Playback page puts the section below the card of the
+pause and restore settings and above Play on other devices.
 
 ### 7.6 Where the audio comes from
 

@@ -15,6 +15,7 @@ import org.junit.Test
 import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeCastTranscodeFormat
+import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeRendererKind
 import uniffi.bae_bridge.BridgeSidePauseCountdown
 
@@ -76,6 +77,7 @@ private fun Playback(
 ) = AndroidSettingsPlayback(
     pauseBetweenSides = true,
     countdown = BridgeSidePauseCountdown.OFF,
+    loudness = BridgeLoudness.ALBUM,
     restoreOnLaunch = true,
     playOnEnabled = true,
     receivers = { receivers },
@@ -84,6 +86,7 @@ private fun Playback(
     onBack = {},
     onPauseBetweenSides = {},
     onCountdown = {},
+    onLoudness = {},
     onRestoreOnLaunch = {},
     onPlayOnEnabledChange = {},
     onPlayOn = {},
