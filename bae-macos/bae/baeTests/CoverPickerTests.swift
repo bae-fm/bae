@@ -140,8 +140,6 @@ struct CoverPickerTests {
             tracks: [],
             trackGroups: [],
             credits: [],
-            hasCredits: false,
-            performsWorks: false,
             sourceAudio: nil,
             otherFiles: [bitmap],
             hasOtherFiles: true,

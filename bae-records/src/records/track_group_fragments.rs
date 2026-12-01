@@ -84,15 +84,3 @@ coven::fragment!(
     WHERE held.release_id = @parent.id
 "#
 );
-
-// Whether any of the release's tracks performs a work.
-coven::fragment!(
-    PerformsWorks on releases { performs_works: bool },
-    r#"
-    SELECT COUNT(*) > 0 AS performs_works
-    FROM (SELECT 1 FROM tracks AS held
-          JOIN track_works AS performed ON performed.track_id = held.id
-          WHERE held.release_id = @parent.id
-          LIMIT 1) AS any_work
-"#
-);

@@ -149,8 +149,6 @@ enum BoardAlbum {
             tracks: groups.flatMap(\.tracks),
             trackGroups: groups,
             credits: [],
-            hasCredits: false,
-            performsWorks: false,
             sourceAudio: nil,
             otherFiles: [],
             hasOtherFiles: false,

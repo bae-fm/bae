@@ -267,14 +267,3 @@ coven::fragment!(
         pages: (SELECT * FROM pages)) AS grouped
 "#
 );
-
-// Whether the release has any credit its detail lists.
-coven::fragment!(
-    ReleaseHasCredits on releases { has_credits: bool },
-    r#"
-    SELECT COUNT(*) > 0 AS has_credits
-    FROM (SELECT 1 FROM @crate::records::credit_fragments::ReleaseCreditLines AS line
-          WHERE line.release_id = @parent.id
-          LIMIT 1) AS any_line
-"#
-);

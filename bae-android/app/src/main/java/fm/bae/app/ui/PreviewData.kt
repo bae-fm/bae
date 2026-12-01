@@ -172,8 +172,6 @@ object PreviewData {
             tracks = trackGroups.flatMap { it.tracks },
             trackGroups = trackGroups,
             credits = emptyList(),
-            hasCredits = false,
-            performsWorks = false,
             sourceAudio = null,
             otherFiles = emptyList(),
             hasOtherFiles = false,

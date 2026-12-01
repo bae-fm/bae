@@ -342,7 +342,6 @@ async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
         "a group of eight tracks or fewer is one column"
     );
     assert_eq!(detail.total_duration_ms, 1_500_000);
-    assert!(detail.has_credits);
     assert_eq!(detail.credits.len(), 1);
     assert_eq!(detail.credits[0].tracks, ["A1", "B1"]);
 }
@@ -530,7 +529,6 @@ async fn a_long_group_splits_its_tracks_across_two_columns() {
         Some(5),
         "a side of nine tracks puts five of them in the first column"
     );
-    assert!(!detail.has_credits);
 }
 
 /// The detail finds the person's stars on each of a release's tracks through

@@ -24,8 +24,6 @@ coven::fragment!(
                parent: rel, stars: (SELECT * FROM stars)) AS groups,
            @crate::records::credit_fragments::ReleaseCredits(
                parent: rel, pages: (SELECT NULL, NULL WHERE 0)) AS credits,
-           @crate::records::credit_fragments::ReleaseHasCredits(parent: rel) AS credit_presence,
-           @crate::records::track_group_fragments::PerformsWorks(parent: rel) AS work_presence,
            @crate::records::file_fragments::ReleaseFiles(
                parent: rel,
                files: (SELECT file.*
@@ -78,8 +76,6 @@ impl ReleaseDetail {
                 .map_err(|_error| DbError::unreadable("a release's total length", total))?,
             track_groups: super::release_tracks::track_groups_of_json(&self.groups.track_groups)?,
             credits: super::release_credits::credit_rows_of_json(&self.credits.credit_rows)?,
-            has_credits: self.credit_presence.has_credits,
-            performs_works: self.work_presence.performs_works,
             files: release_files_of_json(&self.file_lists.release_files)?,
             has_records: self.described.records_kind().is_some(),
             records: super::read::records_of_json(self.described.records_json())?,

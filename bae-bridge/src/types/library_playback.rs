@@ -471,11 +471,6 @@ pub struct BridgeRelease {
     /// Who did what on the release and its tracks, in every role, by role and
     /// artist.
     pub credits: Vec<crate::types::BridgeCreditRow>,
-    /// Whether the release has any credit, so its page shows a Credits
-    /// section.
-    pub has_credits: bool,
-    /// Whether any track of the release performs a work.
-    pub performs_works: bool,
     pub source_audio: Option<BridgeSourceAudioSummary>,
     /// The files no track plays from, in the release's file order: a cue sheet,
     /// a rip log, an image bae cannot show.

@@ -33,8 +33,6 @@ fn detail_raw() -> bae_records::DbReleaseDetail {
         total_duration_ms: 0,
         track_groups: Vec::new(),
         credits: Vec::new(),
-        has_credits: false,
-        performs_works: false,
         files: bae_records::DbReleaseFiles {
             files: Vec::new(),
             images: Vec::new(),

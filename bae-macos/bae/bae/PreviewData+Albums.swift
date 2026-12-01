@@ -193,8 +193,6 @@
                 tracks: tracks,
                 trackGroups: groups,
                 credits: [],
-                hasCredits: false,
-                performsWorks: false,
                 sourceAudio: nil,
                 otherFiles: [],
                 hasOtherFiles: false,
