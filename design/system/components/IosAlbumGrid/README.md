@@ -2,4 +2,4 @@
 
 The albums in two columns, 16 points apart and 16 points in from the screen's edges.
 
-**In the code:** iOS: none yet.
+**In the code:** iOS: `IosAlbumGrid` (`bae-ios/bae/bae/Components/IosAlbumGrid.swift`).

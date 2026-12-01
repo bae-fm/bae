@@ -4,4 +4,4 @@ A page about one thing, opened from the library: the bar with the back button, n
 
 `titlePicture` and `titleStrength`: a person's page shows their small picture and name in the bar (`IosNavBar`) as the header scrolls under it.
 
-**In the code:** iOS: none yet.
+**In the code:** iOS: `IosDetailScreen` (`bae-ios/bae/bae/Components/IosDetailScreen.swift`).

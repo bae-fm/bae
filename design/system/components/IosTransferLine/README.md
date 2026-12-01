@@ -2,4 +2,4 @@
 
 A transfer in the Activity sheet: `label` and `count` over a bar filled to `progress` (none: a moving bar). `pausable` ends the line in Pause, or Resume while `paused`; `opens`: the row opens a screen when tapped, with a chevron.
 
-**In the code:** iOS: none yet.
+**In the code:** iOS: `IosTransferLine` (`bae-ios/bae/bae/Components/IosTransferLine.swift`), in the Activity sheet's lines (`Library/IosActivityButtonContainer.swift`).

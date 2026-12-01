@@ -2,4 +2,4 @@
 
 The six accents as swatches across a list's row, in the Appearance settings, the `selected` one ringed.
 
-**In the code:** iOS: none yet.
+**In the code:** iOS: `IosAccentPicker` (`bae-ios/bae/bae/Components/IosAccentPicker.swift`).
