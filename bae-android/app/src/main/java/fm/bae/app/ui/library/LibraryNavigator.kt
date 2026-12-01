@@ -274,7 +274,17 @@ private fun PersonalDestinationScreen(
 ) {
     when (destination) {
         is LibraryDestination.Playlist -> {
-            PlaylistScreen(session, destination.playlistId, onBack, backLabel)
+            PlaylistScreen(
+                session,
+                destination.playlistId,
+                onBack,
+                backLabel,
+                opens =
+                    rememberDetailsOpens(
+                        openPerson = { onPush(it.destination()) },
+                        openWork = { onPush(LibraryDestination.Work(it)) },
+                    ),
+            )
         }
 
         LibraryDestination.Playlists -> {

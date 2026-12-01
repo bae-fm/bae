@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +21,7 @@ import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeDetailRead
 import fm.bae.app.ui.TestTheme
+import fm.bae.app.ui.albumdetail.DetailsOpens
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -109,7 +112,13 @@ class PlaylistScreenTest {
                     LocalImageStore provides ImageStore.unresolved(),
                     LocalBugReports provides session.bugs,
                 ) {
-                    PlaylistScreen(session = session, playlistId = detail.summary.id, onBack = {}, backLabel = "Back to library")
+                    PlaylistScreen(
+                        session = session,
+                        playlistId = detail.summary.id,
+                        onBack = {},
+                        backLabel = "Back to library",
+                        opens = DetailsOpens(person = {}, work = {}, catalog = {}),
+                    )
                 }
             }
         }
@@ -153,6 +162,17 @@ class PlaylistScreenTest {
         compose.waitUntil(HANG_GUARD_MS) { handle.removed.isNotEmpty() }
 
         assertEquals(listOf("playlist-1/position-2"), handle.removed)
+    }
+
+    @Test
+    fun anEntrysMenuOpensItsCreditsSheet() {
+        showPage()
+        compose.onNodeWithContentDescription("Options for Footpath past the Tile Kiln").performClick()
+        compose.onNodeWithText("Credits").performClick()
+        compose.waitForIdle()
+
+        // The entry's row and the sheet's heading both name the track.
+        compose.onAllNodesWithText("Footpath past the Tile Kiln").assertCountEquals(2)
     }
 
     private fun moveActions(row: Int): List<String> =

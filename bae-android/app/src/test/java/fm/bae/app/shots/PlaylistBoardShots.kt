@@ -58,9 +58,7 @@ class PlaylistBoardShots : BaeBoardShot() {
     private val actions =
         PlaylistEntryActions(
             onPlay = {},
-            onPlayNext = {},
-            onAddToQueue = {},
-            onAddToPlaylist = {},
+            track = EntryTrackActions(onPlayNext = {}, onAddToQueue = {}, onAddToPlaylist = {}, onCredits = {}),
             onRemove = {},
             onMove = { _, _, _ -> },
         )

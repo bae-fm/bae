@@ -19,6 +19,7 @@ import fm.bae.app.R
 import fm.bae.app.creditLineText
 import fm.bae.app.durationClockLabel
 import fm.bae.app.factsLine
+import fm.bae.app.ui.albumdetail.TrackCreditsTarget
 import fm.bae.app.ui.components.AndroidListRow
 import fm.bae.app.ui.components.TrackMenuActions
 import fm.bae.app.ui.components.TrackOptionsMenu
@@ -30,14 +31,21 @@ import uniffi.bae_bridge.BridgeEntryPlace
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistEntryRow
 
-/** What a playlist's page does: its buttons, and the menu of each entry. */
-internal class PlaylistEntryActions(
-    /** Play the playlist from the entry [startPositionId] names, or from its first, shuffled or not. */
-    val onPlay: (startPositionId: String?) -> Unit,
+/** What a track's menu items do to the track a playlist entry plays, as the track's id names it. */
+internal class EntryTrackActions(
     val onPlayNext: (trackId: String) -> Unit,
     val onAddToQueue: (trackId: String) -> Unit,
     /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
     val onAddToPlaylist: ((trackId: String) -> Unit)?,
+    /** Opens the Credits sheet of a track. */
+    val onCredits: (TrackCreditsTarget) -> Unit,
+)
+
+/** What a playlist's page does: its buttons, and the menu of each entry. */
+internal class PlaylistEntryActions(
+    /** Play the playlist from the entry [startPositionId] names, or from its first, shuffled or not. */
+    val onPlay: (startPositionId: String?) -> Unit,
+    val track: EntryTrackActions,
     /** Take the entry named by its position id out of the playlist. */
     val onRemove: (positionId: String) -> Unit,
     /**
@@ -51,9 +59,10 @@ internal class PlaylistEntryActions(
         entry: BridgePlaylistEntryRow,
         yours: Boolean,
     ) = TrackMenuActions(
-        onPlayNext = { onPlayNext(entry.trackId) },
-        onAddToQueue = { onAddToQueue(entry.trackId) },
-        onAddToPlaylist = onAddToPlaylist?.let { add -> { add(entry.trackId) } },
+        onPlayNext = { track.onPlayNext(entry.trackId) },
+        onAddToQueue = { track.onAddToQueue(entry.trackId) },
+        onAddToPlaylist = track.onAddToPlaylist?.let { add -> { add(entry.trackId) } },
+        onCredits = { track.onCredits(TrackCreditsTarget(entry.trackId, entry.title)) },
         onRemove = if (yours) ({ onRemove(entry.positionId) }) else null,
     )
 }

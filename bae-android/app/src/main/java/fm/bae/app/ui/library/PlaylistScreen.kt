@@ -34,6 +34,9 @@ import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
 import fm.bae.app.factsLine
+import fm.bae.app.ui.albumdetail.DetailsOpens
+import fm.bae.app.ui.albumdetail.TrackCreditsSheet
+import fm.bae.app.ui.albumdetail.TrackCreditsTarget
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -62,6 +65,7 @@ internal fun PlaylistScreen(
     playlistId: String,
     onBack: () -> Unit,
     backLabel: String,
+    opens: DetailsOpens,
 ) {
     val query by session.libraryQueries.playlist.state
         .collectAsState()
@@ -93,7 +97,7 @@ internal fun PlaylistScreen(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 detail != null -> {
-                    PlaylistPage(session = session, detail = detail)
+                    PlaylistPage(session = session, detail = detail, opens = opens)
                 }
 
                 loadError != null -> {
@@ -148,22 +152,29 @@ private fun OpenLibrary.playPlaylist(
 internal fun PlaylistPage(
     session: OpenLibrary,
     detail: BridgePlaylistDetail,
+    opens: DetailsOpens,
 ) {
     val playlistId = detail.summary.id
     val addToPlaylist = rememberTrackPlaylistAdd(session)
     TrackPlaylistAddShown(session, addToPlaylist)
+    var creditsFor by remember(playlistId) { mutableStateOf<TrackCreditsTarget?>(null) }
+    creditsFor?.let { TrackCreditsSheet(session, it, opens, onDismiss = { creditsFor = null }) }
     PlaylistContent(
         detail = detail,
         actions =
             PlaylistEntryActions(
                 onPlay = { startPositionId -> session.playPlaylist(playlistId, startPositionId, shuffle = false) },
-                onPlayNext = { trackId ->
-                    session.runTrackQueueCommand(trackId, "addNext", session.appHandle::addNext)
-                },
-                onAddToQueue = { trackId ->
-                    session.runTrackQueueCommand(trackId, "addToQueue", session.appHandle::addToQueue)
-                },
-                onAddToPlaylist = if (addToPlaylist.offered) addToPlaylist::ask else null,
+                track =
+                    EntryTrackActions(
+                        onPlayNext = { trackId ->
+                            session.runTrackQueueCommand(trackId, "addNext", session.appHandle::addNext)
+                        },
+                        onAddToQueue = { trackId ->
+                            session.runTrackQueueCommand(trackId, "addToQueue", session.appHandle::addToQueue)
+                        },
+                        onAddToPlaylist = if (addToPlaylist.offered) addToPlaylist::ask else null,
+                        onCredits = { creditsFor = it },
+                    ),
                 onRemove = { positionId ->
                     session.messages.perform("remove $positionId from playlist $playlistId") {
                         session.appHandle.removePlaylistEntry(playlistId, positionId)
