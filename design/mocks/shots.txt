@@ -30,10 +30,10 @@ android.library.albums.grouped
 android.library.albums.grouped-scrolled
 android.library.albums.no-covers
 android.library.albums.scrolled
-android.library.artist
+android.library.person
 android.library.avatar-menu
-android.library.composer
-android.library.composer.failed
+android.library.person.composer
+android.library.person.failed
 android.library.composers
 android.library.composers.empty
 android.library.libraries
@@ -226,7 +226,7 @@ mac.library.avatar-menu
 mac.library.avatar-menu.no-cloud-home-asks
 mac.library.avatar-menu.no-cloud-home-sheet
 mac.library.composers
-mac.library.composers.composer-open
+mac.library.person.composer
 mac.library.composers.none
 mac.library.view-failed
 mac.library.view-menu

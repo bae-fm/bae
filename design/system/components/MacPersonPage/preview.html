@@ -1,0 +1,32 @@
+<!-- @dsCard section="macOS" group="Library" height=700 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MacPersonPage</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Albums and a role', h('div', { style: { width: 880, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.MacPersonPage, { name: 'Juno Vale', bio: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since.', source: 'Wikipedia', links: 'Wikipedia,Website,Discogs' },
+      h(B.MacSectionHeader, { title: 'Albums', count: 3, top: 24, bottom: 12 }),
+      h(B.MacArtistAlbumGrid, null, h(B.MacArtistAlbumTile, { title: 'Glass Weather', year: '2003' }), h(B.MacArtistAlbumTile, { title: 'Winter Kitchen', year: '1998' })),
+      h(B.MacSectionHeader, { title: 'Piano', count: 1, top: 24, bottom: 12 }),
+      h(B.MacArtistAlbumGrid, null, h(B.MacArtistAlbumTile, { title: 'Low Tide Hours', year: 'Mara Quill, 1992' }))))),
+    W('Other names', h('div', { style: { width: 880, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.MacPersonPage, { name: 'Juno Vale', aka: 'J. Vale', bio: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since.', source: 'Wikipedia', links: 'Wikipedia,Website,Discogs' }))),
+    W('Members', h('div', { style: { width: 880, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.MacPersonPage, { name: 'Juno Vale', bio: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since.', source: 'Wikipedia', links: 'Wikipedia,Website,Discogs' },
+      h(B.MacSectionHeader, { title: 'Member of', count: 2, top: 24, bottom: 12 }),
+      h(B.MacLibraryRow, { title: 'Northlight String Quartet', subtitle: 'Piano', top: 1, bleed: true }),
+      h(B.MacLibraryRow, { title: 'The Low Hours', subtitle: 'Voice and piano', top: 1, bleed: true, missing: true })))),
+    W('No picture', h('div', { style: { width: 880, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.MacPersonPage, { name: 'Juno Vale', bio: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since.', source: 'Wikipedia', links: 'Wikipedia,Website,Discogs', noImage: true }))),
+    W('Menu open', h('div', { style: { width: 880, height: 360, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.MacPersonPage, { name: 'Juno Vale', bio: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since.', source: 'Wikipedia', links: 'Wikipedia,Website,Discogs', menuOpen: true }))),
+    W('Section heading held', h('div', { style: { width: 880, height: 300, padding: 24, display: 'flex', background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.MacPersonPage, { name: 'Juno Vale', bio: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since.', source: 'Wikipedia', links: 'Wikipedia,Website,Discogs', scrolled: 260, pinned: 'Works:2' },
+      h(B.MacSectionHeader, { title: 'Works', count: 2, top: 24, bottom: 12 }),
+      h(B.MacLibraryRow, { title: 'Glass Weather', subtitle: 'Juno Vale', top: 1, bleed: true }),
+      h(B.MacLibraryRow, { title: 'Weather Song', subtitle: 'Juno Vale', top: 1, bleed: true }),
+      h(B.MacLibraryRow, { title: 'Winter Song', subtitle: 'Juno Vale', top: 1, bleed: true }))))));
+</script>
+</body>
+</html>

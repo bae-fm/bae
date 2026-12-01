@@ -1,0 +1,27 @@
+<!-- @dsCard section="Shared" group="Pictures and marks" height=90 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SiteMark</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Wikipedia', h(B.SiteMark, { site: 'Wikipedia' })),
+    N('Website', h(B.SiteMark, { site: 'Website' })),
+    N('Bandcamp', h(B.SiteMark, { site: 'Bandcamp' })),
+    N('Discogs', h(B.SiteMark, { site: 'Discogs' })),
+    N('MusicBrainz', h(B.SiteMark, { site: 'MusicBrainz' })),
+    N('YouTube', h(B.SiteMark, { site: 'YouTube' })),
+    N('Instagram', h(B.SiteMark, { site: 'Instagram' })),
+    N('SoundCloud', h(B.SiteMark, { site: 'SoundCloud' })),
+    N('AllMusic', h(B.SiteMark, { site: 'AllMusic' })),
+    N('Wikidata', h(B.SiteMark, { site: 'Wikidata' })),
+    N('Facebook', h(B.SiteMark, { site: 'Facebook' })),
+    N('Other site', h(B.SiteMark, { site: 'Example' }))));
+</script>
+</body>
+</html>

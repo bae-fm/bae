@@ -45,5 +45,6 @@
     IosTrackCredits: IosTrackCredits,
     IosLightbox: IosLightbox,
     IosGalleryStrip: IosGalleryStrip,
-    IosPlaylistHeader: IosPlaylistHeader
+    IosPlaylistHeader: IosPlaylistHeader,
+    IosPersonPage: IosPersonPage
   });

@@ -34,7 +34,8 @@
           "StatusGlyph",
           "StatusChip",
           "Stars",
-          "Heart"
+          "Heart",
+          "SiteMark"
         ]
       }
     ]
@@ -378,7 +379,8 @@
               "MacArtistOtherNames",
               "MacDetailHeader",
               "MacSectionHeader",
-              "MacWorkDetail"
+              "MacWorkDetail",
+              "MacPersonPage"
             ]
           },
           {
@@ -1020,7 +1022,8 @@
             "about": "The artist list's headings, and the other names an artist is credited by.",
             "components": [
               "AndroidArtistGroupHeading",
-              "AndroidArtistOtherNames"
+              "AndroidArtistOtherNames",
+              "AndroidPersonPage"
             ]
           },
           {
@@ -1273,7 +1276,8 @@
           "IosArtistGroupHeading",
           "IosArtistOtherNames",
           "IosLibraryRow",
-          "IosListHeading"
+          "IosListHeading",
+          "IosPersonPage"
         ]
       },
       {

@@ -6,4 +6,6 @@ The screen draws a dialog or sheet placed among its content over the whole scree
 
 `keyboard` draws the keyboard up (`AndroidKeyboard`) and fits the screen, and a dialog over it, in the space above. Every board where a text field has focus draws it: a field is never shown focused with the keyboard down.
 
+`close` and `action`: a screen that edits has Close as its leading button and a text button at the bar's end (Save).
+
 **In the code:** Android: `AndroidScreen` (`ui/components/AndroidScreen.kt`), the bar over the screen's own column; `SettingsDestinationScreen` is the navigator's switch over settings destinations, not this.

@@ -6,4 +6,6 @@ The screen draws a dialog or sheet placed among its content over the whole scree
 
 The screen draws its bar with `AndroidTopBar`, with no title: the back button, named for where it goes (`back`: the page's name, or the library), and the ⋮ when `menu` is set.
 
+`title`, `titlePicture`, `titleStrength` and `tint`: a person's page shows their small picture and name in the bar as the header scrolls under it, at a strength in step with how much of the header has gone, and the bar takes the tint Material gives it once content is under it.
+
 **In the code:** Android: `AndroidDetailScreen` (`ui/library/AndroidDetailScreen.kt`), taking the page's content, its menu as `actions` and the now playing bar as a slot; the album, artist, composer and work pages place it.

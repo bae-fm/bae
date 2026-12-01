@@ -866,30 +866,6 @@
    "x": 0,
    "y": 240
   },
-  "android.library.artist.dc.html": {
-   "h": 916,
-   "page": "home",
-   "title": "Artist",
-   "w": 412,
-   "x": 984,
-   "y": 240
-  },
-  "android.library.composer.dc.html": {
-   "h": 916,
-   "page": "home",
-   "title": "Composer",
-   "w": 412,
-   "x": 492,
-   "y": 15184
-  },
-  "android.library.composer.failed.dc.html": {
-   "h": 916,
-   "page": "home",
-   "title": "Composer: failed to load",
-   "w": 412,
-   "x": 1968,
-   "y": 15184
-  },
   "android.library.composers.dc.html": {
    "h": 916,
    "page": "home",
@@ -1019,20 +995,12 @@
    "y": 3032
   },
   "mac.library.artists.dc.html": {
-   "h": 760,
+   "h": 1140,
    "page": "home",
    "title": "MacOS: Artists",
    "w": 1200,
    "x": 2560,
    "y": 3032
-  },
-  "mac.library.composers.composer-open.dc.html": {
-   "h": 1100,
-   "page": "home",
-   "title": "MacOS: Composers, a composer open, its first work under the page",
-   "w": 1200,
-   "x": 1280,
-   "y": 17976
   },
   "mac.library.composers.dc.html": {
    "h": 760,
@@ -3634,14 +3602,6 @@
    "x": 1296,
    "y": 26560
   },
-  "android.library.artist.menu.dc.html": {
-   "h": 916,
-   "page": "home",
-   "title": "Artist: the menu",
-   "w": 412,
-   "x": 1804,
-   "y": 26560
-  },
   "android.library.artist.edit.dc.html": {
    "h": 916,
    "page": "home",
@@ -3664,14 +3624,6 @@
    "title": "Artist: merge, which name stays",
    "w": 412,
    "x": 3328,
-   "y": 26560
-  },
-  "mac.library.artist.menu.dc.html": {
-   "h": 760,
-   "page": "home",
-   "title": "MacOS: An artist\u2019s options",
-   "w": 1200,
-   "x": 3836,
    "y": 26560
   },
   "mac.library.artist.edit.dc.html": {
@@ -4858,14 +4810,6 @@
    "x": 1296,
    "y": 27956
   },
-  "ios.library.artist.menu.dc.html": {
-   "h": 874,
-   "page": "home",
-   "title": "Artist: the menu",
-   "w": 402,
-   "x": 1804,
-   "y": 27956
-  },
   "ios.library.artist.edit.dc.html": {
    "h": 874,
    "page": "home",
@@ -4929,22 +4873,6 @@
    "w": 402,
    "x": 3444,
    "y": 21212
-  },
-  "ios.library.composer.dc.html": {
-   "h": 874,
-   "page": "home",
-   "title": "Composer",
-   "w": 402,
-   "x": 492,
-   "y": 16580
-  },
-  "ios.library.composer.failed.dc.html": {
-   "h": 874,
-   "page": "home",
-   "title": "Composer: failed to load",
-   "w": 402,
-   "x": 1968,
-   "y": 16580
   },
   "ios.library.composers.dc.html": {
    "h": 874,
@@ -5064,14 +4992,6 @@
    "title": "Albums",
    "w": 402,
    "x": 0,
-   "y": 1636
-  },
-  "ios.library.artist.dc.html": {
-   "h": 874,
-   "page": "home",
-   "title": "Artist",
-   "w": 402,
-   "x": 984,
    "y": 1636
   },
   "ios.library.albums.not-on-this-device.dc.html": {
@@ -6297,6 +6217,206 @@
    "w": 412,
    "x": 4968,
    "y": 4532
+  },
+  "mac.library.person.band.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "MacOS: Artists, a band",
+   "w": 1200,
+   "x": 0,
+   "y": 29030
+  },
+  "mac.library.person.long.dc.html": {
+   "h": 1500,
+   "page": "home",
+   "title": "MacOS: Artists, a long career",
+   "w": 1200,
+   "x": 1280,
+   "y": 30370
+  },
+  "mac.library.person.scrolled.dc.html": {
+   "h": 760,
+   "page": "home",
+   "title": "MacOS: Artists, scrolled",
+   "w": 1200,
+   "x": 2560,
+   "y": 32070
+  },
+  "mac.library.person.composer.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "MacOS: Composers, one open",
+   "w": 1200,
+   "x": 3840,
+   "y": 33030
+  },
+  "mac.library.person.menu.dc.html": {
+   "h": 760,
+   "page": "home",
+   "title": "Person: menu",
+   "w": 1200,
+   "x": 0,
+   "y": 35250
+  },
+  "ios.library.person.dc.html": {
+   "h": 1640,
+   "page": "home",
+   "title": "Person",
+   "w": 402,
+   "x": 0,
+   "y": 42210
+  },
+  "ios.library.person.band.dc.html": {
+   "h": 1640,
+   "page": "home",
+   "title": "Person, a band",
+   "w": 402,
+   "x": 482,
+   "y": 50050
+  },
+  "ios.library.person.long.dc.html": {
+   "h": 1500,
+   "page": "home",
+   "title": "Person, a long career",
+   "w": 402,
+   "x": 964,
+   "y": 57890
+  },
+  "ios.library.person.scrolled-half.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, scrolled halfway through the header",
+   "w": 402,
+   "x": 1446,
+   "y": 65590
+  },
+  "ios.library.person.scrolled.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, the header under the bar",
+   "w": 402,
+   "x": 0,
+   "y": 73658
+  },
+  "ios.library.person.scrolled-long-name.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, a long name",
+   "w": 402,
+   "x": 482,
+   "y": 81726
+  },
+  "ios.library.person.scrolled-pinned.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, a section heading held under the bar",
+   "w": 402,
+   "x": 964,
+   "y": 89794
+  },
+  "ios.library.person.menu.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person: menu",
+   "w": 402,
+   "x": 1446,
+   "y": 97862
+  },
+  "ios.library.person.composer.dc.html": {
+   "h": 1640,
+   "page": "home",
+   "title": "Person, a composer",
+   "w": 402,
+   "x": 0,
+   "y": 108456
+  },
+  "ios.library.person.failed.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Person, could not load",
+   "w": 402,
+   "x": 482,
+   "y": 118284
+  },
+  "android.library.person.dc.html": {
+   "h": 1640,
+   "page": "home",
+   "title": "Person",
+   "w": 412,
+   "x": 0,
+   "y": 131358
+  },
+  "android.library.person.band.dc.html": {
+   "h": 1640,
+   "page": "home",
+   "title": "Person, a band",
+   "w": 412,
+   "x": 492,
+   "y": 145198
+  },
+  "android.library.person.long.dc.html": {
+   "h": 1500,
+   "page": "home",
+   "title": "Person, a long career",
+   "w": 412,
+   "x": 984,
+   "y": 159038
+  },
+  "android.library.person.scrolled-half.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, scrolled halfway through the header",
+   "w": 412,
+   "x": 1476,
+   "y": 172738
+  },
+  "android.library.person.scrolled.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, the header under the bar",
+   "w": 412,
+   "x": 0,
+   "y": 186890
+  },
+  "android.library.person.scrolled-long-name.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, a long name",
+   "w": 412,
+   "x": 492,
+   "y": 201042
+  },
+  "android.library.person.scrolled-pinned.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, a section heading held under the bar",
+   "w": 412,
+   "x": 984,
+   "y": 215194
+  },
+  "android.library.person.menu.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person: menu",
+   "w": 412,
+   "x": 1476,
+   "y": 229346
+  },
+  "android.library.person.composer.dc.html": {
+   "h": 1640,
+   "page": "home",
+   "title": "Person, a composer",
+   "w": 412,
+   "x": 0,
+   "y": 245982
+  },
+  "android.library.person.failed.dc.html": {
+   "h": 916,
+   "page": "home",
+   "title": "Person, could not load",
+   "w": 412,
+   "x": 492,
+   "y": 261894
   }
  },
  "createdOnFiles": {
@@ -8615,7 +8735,6 @@
   "android.library.albums.dc.html",
   "android.library.albums.not-on-this-device.dc.html",
   "android.album.page.dc.html",
-  "android.library.artist.dc.html",
   "mac.library.albums.dc.html",
   "mac.library.albums.album-open.dc.html",
   "mac.library.albums.album-not-on-this-device.dc.html",
@@ -8669,12 +8788,9 @@
   "mac.playback.bar.side-ended.dc.html",
   "mac.playback.bar.side-ended-no-pause.dc.html",
   "android.library.composers.dc.html",
-  "android.library.composer.dc.html",
   "android.library.work.dc.html",
   "android.library.composers.empty.dc.html",
-  "android.library.composer.failed.dc.html",
   "mac.library.composers.dc.html",
-  "mac.library.composers.composer-open.dc.html",
   "mac.library.work.dc.html",
   "mac.library.composers.none.dc.html",
   "mac.storage.window.dc.html",
@@ -8926,11 +9042,9 @@
   "android.welcome.libraries.unreadable.dc.html",
   "mac.album.record-sides.dc.html",
   "android.album.record-sides.dc.html",
-  "android.library.artist.menu.dc.html",
   "android.library.artist.edit.dc.html",
   "android.library.artist.merge.dc.html",
   "android.library.artist.merge-confirm.dc.html",
-  "mac.library.artist.menu.dc.html",
   "mac.library.artist.edit.dc.html",
   "mac.library.artist.merge.dc.html",
   "mac.library.artist.merge-confirm.dc.html",
@@ -9031,15 +9145,11 @@
   "ios.library.albums.no-covers.dc.html",
   "ios.library.albums.not-on-this-device.dc.html",
   "ios.library.albums.scrolled.dc.html",
-  "ios.library.artist.dc.html",
   "ios.library.artist.edit.dc.html",
-  "ios.library.artist.menu.dc.html",
   "ios.library.artist.merge-confirm.dc.html",
   "ios.library.artist.merge.dc.html",
   "ios.library.artist.other-names.dc.html",
   "ios.library.avatar-menu.dc.html",
-  "ios.library.composer.dc.html",
-  "ios.library.composer.failed.dc.html",
   "ios.library.composers.dc.html",
   "ios.library.composers.empty.dc.html",
   "ios.library.libraries.dc.html",
@@ -9188,7 +9298,32 @@
   "ios.search.results.dc.html",
   "ios.search.results.failed.dc.html",
   "ios.search.results.none.dc.html",
-  "ios.search.typing.dc.html"
+  "ios.search.typing.dc.html",
+  "mac.library.person.band.dc.html",
+  "mac.library.person.long.dc.html",
+  "mac.library.person.scrolled.dc.html",
+  "mac.library.person.composer.dc.html",
+  "mac.library.person.menu.dc.html",
+  "ios.library.person.dc.html",
+  "ios.library.person.band.dc.html",
+  "ios.library.person.long.dc.html",
+  "ios.library.person.scrolled-half.dc.html",
+  "ios.library.person.scrolled.dc.html",
+  "ios.library.person.scrolled-long-name.dc.html",
+  "ios.library.person.scrolled-pinned.dc.html",
+  "ios.library.person.menu.dc.html",
+  "ios.library.person.composer.dc.html",
+  "ios.library.person.failed.dc.html",
+  "android.library.person.dc.html",
+  "android.library.person.band.dc.html",
+  "android.library.person.long.dc.html",
+  "android.library.person.scrolled-half.dc.html",
+  "android.library.person.scrolled.dc.html",
+  "android.library.person.scrolled-long-name.dc.html",
+  "android.library.person.scrolled-pinned.dc.html",
+  "android.library.person.menu.dc.html",
+  "android.library.person.composer.dc.html",
+  "android.library.person.failed.dc.html"
  ],
  "pages": [
   {

@@ -318,11 +318,14 @@ artist, the artists in order of sort name (else name) and then id, each
 artist's albums in the grid's sort. Each artist's group carries the artist's
 picture and how many albums it holds, and each album listed in it carries its
 other credits, those besides that artist, when there are any. The artist
-list shows every artist an album's credits show, sorted by name or album
-count, ties going by name and then id. An artist's row, page and search result
-say how many albums credit the artist ("1 album", "3 albums"), in the viewer's
-language. An artist's page lists the artist's albums oldest first, an album of
-unknown year after every year, and albums of one year by title.
+list shows each person an album's credits show who has albums of their own,
+sorted by name or album count, ties going by name and then id. A producer, a
+mixer or another credited person with no album of their own is not on the list,
+and their page opens only from their name in Details. A list row, a search
+result and a page header show no count: each section heading of a person's page
+carries its count (§2.3). The Albums section of a person's page lists their
+albums oldest first, an album of unknown year after every year, and albums of
+one year by title.
 
 On macOS, VoiceOver reads each tile's title, artist line and year in that order
 before moving to the next tile.
@@ -608,6 +611,29 @@ each artist as it is now, so an artist added, renamed or given another name
 meanwhile shows as it is. Typing a name, or picking an artist for a tag credit that spelled it
 differently, prints the artist's own name.
 
+**A person's page.** One page shows an artist, a composer or any other
+credited person, whatever they did. Its header shows the person's main picture
+and name and, under the name, the other names their credits print when they
+have some ("Also credited as"). Under it come the bio, in secondary text with
+its source ("From Wikipedia"), then the sections that apply, in this order:
+*Albums* when they made albums, *Works* when they wrote any, *Members* for a
+band or *Member of* for a person in bands, then one section for each other role
+(*Piano*, *Producer*, *Guitar*), which lists the albums they hold the role on.
+Each section heading shows how many tiles or rows the section lists, and
+nothing else shows a count. A section shows two rows of tiles or five rows, and
+when it lists more, **See all** in its heading opens the whole list. A person
+or band in *Members* or *Member of* is a row with the picture, the name and what
+the person plays there; a person bae has no picture of gets an empty picture. A
+section heading stays pinned under the bar while its rows scroll, on a Mac at
+the top of the card. On a Mac the links run down a sidebar at the top right of
+the page, with the sections beside it, and on a phone they come last, as rows.
+Each link shows its site's mark and no web address. The
+page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
+**Merge…**. On iOS the bar shows the person's small picture and name as the
+header scrolls under it, at a strength in step with how much of the header is
+gone, full once the picture and the name are wholly gone. On Android the bar
+does the same, with the tint Material gives a bar once content is under it.
+
 Two artists are merged into one by any write that finds one catalog id on
 two artists, since one id is one artist (below), and by a person who says two
 artists are one. The person picks the other artist and the name the merged
@@ -878,25 +904,22 @@ nothing is not on the list. A merged artist's works and credits count under
 the artist it shows as. Each row counts the artist's works, the releases a
 track of which performs one of them, and the unlinked writing credits; the
 list sorts by name, works or releases, ties going by name, then id. A
-composer's row, page and search result say how many works credit the composer ("1 work", "3 works"), in the viewer's language.
+composer's row and search result show no count; the Works heading of the
+composer's page carries it.
 
-**An artist's composer page** lists its works, then its release credits and
-its track credits in every role that none of the works it wrote links, each
-part opened by a heading: *Works*, *Credits*, *Recordings*. A credit's row
-shows its role in the viewer's language, with its qualifiers in parentheses. A credited work is listed under every work
-the library holds that it is part of, each of those heading its group whether
-the artist is credited on it or not, with its parts indented below it; a
-credited work part of none heads a group of its own, and a work is listed once
-in a group however many of its parts are credited. Groups sort by their
-heading work's title, its parts after it by title. Each credit is listed under
-its release: releases by album title, two albums sharing a title by id, then
-the release's place among its album's; a release's credits by track, then
-their own order. Titles compare
+**A composer's page** is the person's page (§2.3). Its Works section lists
+the works the person wrote, and each other role they hold, such as arranger or
+orchestrator, is a section of the albums they hold it on. A credited work is
+listed under every work the library holds that it is part of, each of those
+heading its group whether the person is credited on it or not, with its parts
+indented below it; a credited work part of none heads a group of its own, and a
+work is listed once in a group however many of its parts are credited. Groups
+sort by their heading work's title, its parts after it by title. Titles compare
 without case, as the album grid's do. A work shows the cover of its first
 album by title, compared the same way, then by id, among the albums with a
-release that performs it: that album's primary release's cover when the release performs
-the work, otherwise that of the album's first release, in its order, that
-does. Opening the page opens the first work it lists.
+release that performs it: that album's primary release's cover when the release
+performs the work, otherwise that of the album's first release, in its order,
+that does.
 
 **A work's page** lists its parts, in the work's order, then the releases
 that perform it, then their tracks that do. Releases go in the order the

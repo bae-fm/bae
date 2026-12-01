@@ -4,19 +4,16 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// The pages the library screen opens (`ios.library.artist`,
+    /// The pages the library screen opens (`ios.library.person`,
     /// `.composer`, `.work`, `.libraries`), each as the
     /// board draws it: over the library, with the boards' track in the bar,
     /// and named by the screen its back button returns to.
     static let libraryPageScenes: [ShotScene] = [
-        ShotScene(id: "ios.library.artist") {
+        ShotScene(id: "ios.library.person") {
             artistPage(BoardLibrary.maraQuill)
         },
         ShotScene(id: "ios.library.artist.other-names") {
             artistPage(BoardLibrary.coldAssassins)
-        },
-        ShotScene(id: "ios.library.artist.menu", taps: "More") {
-            artistPage(BoardLibrary.maraQuill)
         },
         ShotScene(id: "ios.library.artist.edit", taps: ["More", "Edit artist…"]) {
             artistPage(BoardLibrary.maraQuill)
@@ -44,7 +41,7 @@ extension ShotScene {
                 }
             }
         },
-        ShotScene(id: "ios.library.composer") {
+        ShotScene(id: "ios.library.person.composer") {
             let shot = ShotLibrary()
             let composer = shot.awaited(
                 KeyedDetailQuery.fixed(answers: shot.answers) {
@@ -62,7 +59,7 @@ extension ShotScene {
             )
             return composerPage(shot)
         },
-        ShotScene(id: "ios.library.composer.failed") {
+        ShotScene(id: "ios.library.person.failed") {
             let shot = ShotLibrary()
             let composer: DetailQuery<BridgeComposerDetail> = shot.failing(
                 BridgeError.Diagnostic(

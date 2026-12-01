@@ -14,6 +14,7 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Default', h(B.IosDetailScreen, screen({}), slot())),
     W('Menu', h(B.IosDetailScreen, screen({ menu: true }), slot())),
+    W('Person in the bar', h(B.IosDetailScreen, Object.assign(screen({}), { title: 'Juno Vale', titlePicture: 'Juno Vale', titleStrength: 1 }), slot())),
     W('Keyboard', h(B.IosDetailScreen, screen({ keyboard: true, height: 874 }), slot()))));
 </script>
 </body>

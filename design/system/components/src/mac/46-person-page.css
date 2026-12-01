@@ -1,0 +1,18 @@
+.bae-m-sechead-n { margin-left: var(--space-related); font-weight: var(--type-body-weight); color: var(--text-tertiary); }
+.bae-m-sechead-all { display: flex; align-items: baseline; }
+.bae-m-sechead-all-link { margin-left: auto; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--accent); }
+.bae-m-person { position: relative; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: var(--space-page); }
+.bae-m-person-main { flex: 1; min-width: 0; }
+.bae-m-person-side { flex: none; width: max-content; min-width: 150px; padding-right: var(--space-section); display: flex; flex-direction: column; }
+.bae-m-person-more { position: absolute; top: -6px; right: 0; }
+.bae-m-person-k { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
+.bae-m-person-link { color: var(--accent); }
+.bae-m-person-head { display: flex; align-items: center; gap: var(--space-section); }
+.bae-m-person-head > .bae-art { flex: none; }
+.bae-m-person-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-line); }
+.bae-m-person-name { margin: 0 0 var(--space-inline); font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans); color: var(--text-primary); }
+.bae-m-person-bio { margin: var(--space-edge) 0 0; max-width: 620px; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-person-bio a { color: var(--accent); }
+.bae-m-person-src { margin-top: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
+.bae-m-person-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.bae-m-person-pin { position: absolute; top: 0; left: 0; right: 0; z-index: 1; background: var(--surface); padding-bottom: var(--space-related); }

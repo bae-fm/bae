@@ -1,0 +1,5 @@
+.bae-a-searchsection-n { margin-left: var(--space-related); font-weight: var(--type-android-body-weight); color: var(--text-tertiary); }
+.bae-a-searchsection-all { display: flex; align-items: baseline; }
+.bae-a-searchsection-all-link { margin-left: auto; font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); color: var(--accent); }
+.bae-a-topbar-person { display: flex; align-items: center; gap: var(--space-group); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bae-a-topbar-tint { background: var(--elevated); }

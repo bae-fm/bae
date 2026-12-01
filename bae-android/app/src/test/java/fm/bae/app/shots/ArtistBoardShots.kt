@@ -48,21 +48,7 @@ class ArtistBoardShots : BaeBoardShot() {
 
     /** An artist's page: the artist's row, then its albums. */
     @Test
-    fun androidLibraryArtist() = shot("android.library.artist") { ScreenScene { Page() } }
-
-    /** The page's ⋮ menu: Edit artist and Merge artist. */
-    @Test
-    fun androidLibraryArtistMenu() =
-        shot("android.library.artist.menu") {
-            ScreenScene {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Page()
-                    OpenMenu(top = MENU_TOP, end = ThemeSpace.related) {
-                        AndroidMenuItemStyle { ArtistMenuItems(onEdit = {}, onMerge = {}, close = {}) }
-                    }
-                }
-            }
-        }
+    fun androidLibraryArtist() = shot("android.library.person") { ScreenScene { Page() } }
 
     /** The Edit artist dialog over the page: the artist's picture with its two buttons, and its name. */
     @Test
