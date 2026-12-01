@@ -144,6 +144,10 @@ const DEVICE_LOCAL_TABLES: &[&str] = &[
     // The language this device orders names in, and the version of the
     // collation data its name keys were written with.
     "name_sort",
+    // What this device's last fetch for a release's gallery found: any device
+    // can fetch, so each keeps its own (spec A.8).
+    "release_cover_fetch",
+    "release_cover_entry",
 ];
 
 #[test]
