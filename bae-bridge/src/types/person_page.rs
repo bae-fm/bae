@@ -13,11 +13,23 @@ pub struct BridgePersonHead {
     pub picture: Option<crate::types::BridgeImageRef>,
     /// The other names the person's credits print, in name order.
     pub other_names: Vec<crate::types::BridgeArtistCreditName>,
+    /// The catalog records the person links, one in each catalog, which the
+    /// editor lists under *Linked to* and opens at their catalog pages.
+    pub linked: Vec<BridgeLinkedRecord>,
+}
+
+/// A record a person links in a catalog.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeLinkedRecord {
+    pub catalog: crate::types::BridgeArtistCatalog,
+    pub record_id: String,
+    /// The address of the record's catalog page.
+    pub url: String,
 }
 
 impl BridgePersonHead {
     pub(crate) fn from_core(head: bae_views::person_page::PersonHead) -> Self {
-        let bae_views::person_page::PersonHead { artist, picture, other_names } = head;
+        let bae_views::person_page::PersonHead { artist, picture, other_names, linked } = head;
         Self {
             artist_id: artist.id,
             name: artist.name,
@@ -25,6 +37,14 @@ impl BridgePersonHead {
             other_names: other_names
                 .into_iter()
                 .map(crate::types::BridgeArtistCreditName::from_core)
+                .collect(),
+            linked: linked
+                .into_iter()
+                .map(|record| BridgeLinkedRecord {
+                    catalog: crate::types::BridgeArtistCatalog::from_core(record.catalog),
+                    record_id: record.record_id,
+                    url: record.url,
+                })
                 .collect(),
         }
     }

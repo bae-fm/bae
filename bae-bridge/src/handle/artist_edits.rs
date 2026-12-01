@@ -16,6 +16,17 @@ forward! { async this => {
         Ok(this.services.edit_person(&artist_id, edit.into_core()?).await?)
     }
 
+    /// Link the person `artist_id` to the record `record_id` in `catalog`. A
+    /// person links at most one record in each catalog, and no call removes
+    /// one; another person already linking the record is merged with them.
+    fn link_person_catalog_record(
+        artist_id: String,
+        catalog: crate::types::BridgeArtistCatalog,
+        record_id: String,
+    ) -> () {
+        Ok(this.services.link_artist_catalog_record(&artist_id, catalog.into_core(), &record_id).await?)
+    }
+
     /// Keep a picture for the person `artist_id`: the image in `bytes`, in any
     /// format bae reads. `origin_url` is the address of the source picture a
     /// Keep copied, none for a picked file. The person's first picture is

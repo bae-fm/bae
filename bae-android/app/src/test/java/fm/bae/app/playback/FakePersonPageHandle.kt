@@ -1,5 +1,6 @@
 package fm.bae.app.playback
 
+import uniffi.bae_bridge.BridgeArtistCatalog
 import uniffi.bae_bridge.BridgePersonEdit
 import uniffi.bae_bridge.LibraryLanguagesSubscription
 import uniffi.bae_bridge.MergePreviewSubscription
@@ -28,6 +29,12 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
     override fun subscribeLibraryLanguages(): LibraryLanguagesSubscription = FakeLibraryLanguagesSubscription()
 
     override suspend fun setLibraryLanguages(languages: List<String>) = unfaked("setLibraryLanguages")
+
+    override suspend fun linkPersonCatalogRecord(
+        artistId: String,
+        catalog: BridgeArtistCatalog,
+        recordId: String,
+    ) = unfaked("linkPersonCatalogRecord")
 
     override suspend fun editPerson(
         artistId: String,
