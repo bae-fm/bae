@@ -4,7 +4,8 @@ import SwiftUI
 /// A failure as an alert over the whole screen: a bug, which asks for the
 /// causes in a bug report; a failure with Retry beside Cancel when making
 /// the same call again can get past it (`retry`); or a failure with OK. Each
-/// offers its causes to copy when the error says more than its line.
+/// offers its causes to copy when the error says more than its line; the
+/// alert's title is that line, so the causes follow it.
 struct FailureAlert: View {
     private let error: DisplayError
     private let retry: (() -> Void)?
@@ -57,8 +58,8 @@ struct FailureAlert: View {
 
     @ViewBuilder
     private var details: some View {
-        if error.detail != nil {
-            IosErrorDetails(error.detailText)
+        if let detail = error.detail {
+            IosErrorDetails(detail)
         }
     }
 }

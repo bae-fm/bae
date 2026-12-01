@@ -52,8 +52,8 @@ struct PlayFailureAlertContainer: View {
                         isPresented: isPresented,
                         buttons: [IosAlertButton(Text("OK"), preferred: true)]
                     ) {
-                        if error.detail != nil {
-                            IosErrorDetails(error.detailText)
+                        if let detail = error.detail {
+                            IosErrorDetails(detail)
                         }
                     }
                 }
