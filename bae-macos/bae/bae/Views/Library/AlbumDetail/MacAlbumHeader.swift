@@ -1,3 +1,6 @@
+import BaeKit
+import SwiftUI
+
 /// The open album's head: its title, then the artist and the year on one line,
 /// then the release's lines in detail type when given, then the album page's
 /// release picker and buttons unless the header has no actions, as the
