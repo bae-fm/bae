@@ -122,7 +122,12 @@ impl Discogs {
             Some(uri) => self.seed_response(
                 &url,
                 200,
-                serde_json::json!({ "images": [{ "type": "primary", "uri": uri }] }).to_string(),
+                serde_json::json!({
+                    "id": artist_id.parse::<u64>().expect("a Discogs artist id is a number"),
+                    "name": "Artist Name",
+                    "images": [{ "type": "primary", "uri": uri }],
+                })
+                .to_string(),
             ),
             None => self.seed_response(&url, 404, String::new()),
         }
