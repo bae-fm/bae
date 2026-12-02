@@ -10,4 +10,4 @@ A dropdown for picking several things and adding new ones, for any list: the pic
 | `found` | The rows the search found, each ending in ›. |
 | `add` | The Add row's words; it is the last row, and absent without them. |
 
-**In the code:** none yet.
+**In the code:** macOS: `MacPickList` (`Views/Components/MacPickList.swift`), which `MacPeoplePicker` fills with its rows. Its shots are the artist picker's, `mac.album.edit.artist*` (`baeShots/ShotScene+AlbumEditor.swift`).

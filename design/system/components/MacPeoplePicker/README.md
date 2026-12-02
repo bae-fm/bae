@@ -11,4 +11,4 @@ The artist field's dropdown, a `MacPickList` of people. Every person is a `MacLi
 
 `MacAlbumArtistField` opens it through its `picker` prop, and the album artist under the title and each track's artist cell use that field.
 
-**In the code:** none yet.
+**In the code:** macOS: `MacPeoplePicker` (`Views/Components/MetadataForm/MacPeoplePicker.swift`), opened by `MacAlbumArtistField`. Its shots are `mac.album.edit.artist*` (`baeShots/ShotScene+AlbumEditor.swift`).
