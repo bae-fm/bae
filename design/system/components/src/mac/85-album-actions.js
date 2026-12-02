@@ -28,7 +28,7 @@
       h('div', { style: { display: 'flex', gap: 'calc(var(--space-related) + var(--space-line))', alignItems: 'center' } }, h(Glyph, { set: 'mac', name: 'down', point: 'backward', size: 13, weight: 'regular', frame: [12, 16], button: 'Previous image' }), h('span', { className: 'bae-muted bae-num' }, (props.position || 1) + ' of ' + props.count), h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 13, weight: 'regular', frame: [12, 16], button: 'Next image' })),
       h(MacButton, { kind: 'primary', off: !!props.saved }, 'Use as cover'));
   }
-  // The cover gallery: Change cover and Done over a list of sections, one per source in this order: Release files, Embedded (only when the release has embedded pictures), then one per catalog that offered pictures. Each heading is the heading type with the section's count after it in secondary text, and stays at the top of the list, on the sheet's face, while its pictures scroll under it. Beside the list, the preview with Use as cover.
+  // The cover gallery: Change cover and Done over a list of sections, one per source in this order: Your files, Embedded (only when the release has embedded pictures), then one per catalog that offered pictures. Each heading is the heading type with the section's count after it in secondary text, and stays at the top of the list, on the sheet's face, while its pictures scroll under it. Beside the list, the preview with Use as cover.
   // `files`: the release files' names. `embedded`: each embedded picture as `Type/files`, the files that hold it ("Front/8"), none for a release with none. `catalogs`: each catalog and its pictures, `Catalog:Front,Back;Other catalog:Front` (a picture's name is what it shows). A name with "booklet" is a 2:1 spread.
   // `cover`: the tile that carries the Cover chip, `Section:name` (the first release file unless given), or `orphan` for a saved cover that no listed picture matches, a tile of its own in a first section named Cover. `selected`: the tile the preview shows, as `cover` names one (the saved cover unless given). `album`: the saved cover's picture.
   // `remote`: `unlinked` (no linked release: its block stands where the catalog sections would be), `fetching`, or `failed` (the notice with Retry); each takes the catalog sections' place. `scrolled`: a section's name, to draw the list scrolled until that section's heading is stuck at the top, with the rule under it.
@@ -39,10 +39,10 @@
     var remote = props.remote;
     var catalogs = remote ? [] : String(props.catalogs == null ? 'Cover Art Archive:Front,Back,Booklet,Booklet,Medium,Tray,Spine,Liner;Discogs:Front,Back,Booklet,Booklet,Booklet' : props.catalogs).split(';').map(function (c) { var p = c.split(':'); return { name: p[0].trim(), pictures: list(p[1]) }; }).filter(function (c) { return c.name; });
     var orphan = props.cover === 'orphan';
-    var cover = orphan ? 'Cover:Picture' : props.cover || 'Release files:' + files[0];
+    var cover = orphan ? 'Cover:Picture' : props.cover || 'Your files:' + files[0];
     var sections = [];
     if (orphan) sections.push({ title: 'Cover', tiles: [{ name: 'Picture' }] });
-    sections.push({ title: 'Release files', tiles: files.map(function (n) { return { name: n }; }) });
+    sections.push({ title: 'Your files', tiles: files.map(function (n) { return { name: n }; }) });
     if (embedded.length) sections.push({ title: 'Embedded', tiles: embedded });
     catalogs.forEach(function (c) { sections.push({ title: c.name, tiles: c.pictures.map(function (n) { return { name: n }; }) }); });
     var all = [];

@@ -10,8 +10,8 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('First', h('div', { style: { background: 'var(--backdrop)', color: 'var(--on-fill)' } }, h(B.AndroidGalleryStrip, { groups: 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back' }))),
-    W('Spread shown', h('div', { style: { background: 'var(--backdrop)', color: 'var(--on-fill)' } }, h(B.AndroidGalleryStrip, { groups: 'Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back', selected: 'Release files:booklet.jpg' })))));
+    W('First', h('div', { style: { background: 'var(--backdrop)', color: 'var(--on-fill)' } }, h(B.AndroidGalleryStrip, { groups: 'Your files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back' }))),
+    W('Spread shown', h('div', { style: { background: 'var(--backdrop)', color: 'var(--on-fill)' } }, h(B.AndroidGalleryStrip, { groups: 'Your files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back', selected: 'Your files:booklet.jpg' })))));
 </script>
 </body>
 </html>
