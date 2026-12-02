@@ -177,6 +177,8 @@ extension PersonEditTextSubscription: PulledSubscription {}
 extension PersonSourcesSubscription: PulledSubscription {}
 extension PersonShownTextSubscription: PulledSubscription {}
 extension PersonPicturesSubscription: PulledSubscription {}
+extension KeptSourcePicturesSubscription: PulledSubscription {}
+extension CatalogArtistSearchSubscription: PulledSubscription {}
 extension MergePreviewSubscription: PulledSubscription {}
 extension LibraryLanguagesSubscription: PulledSubscription {}
 extension ArtistDetailSubscription: PulledSubscription {}

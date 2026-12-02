@@ -19,6 +19,7 @@
                 BridgeLibraryLanguage(tag: "en", name: "English")
             ],
             pictures: [BridgePersonPicture] = [],
+            keptSources: Set<String> = [],
             candidates: [BridgeMergeCandidate] = [],
             preview: BridgeMergePreview? = nil,
             albums:
@@ -45,12 +46,25 @@
                     .fixed(
                         BridgeLibraryLanguages(
                             languages: languages,
-                            canChange: false
+                            canChange: false,
+                            showsLanguageControl: languages.count > 1
                         )
                     )
                 },
                 pictures: { _ in
-                    .fixed(BridgePersonPictures(pictures: pictures))
+                    .fixed(
+                        BridgePersonPictures(
+                            pictures: pictures,
+                            count: UInt32(pictures.count)
+                        )
+                    )
+                },
+                keptSourcePictures: { _, urls in
+                    .fixed(
+                        BridgeKeptSourcePictures(
+                            kept: urls.map { keptSources.contains($0) }
+                        )
+                    )
                 },
                 mergeFinder: { _, _ in
                     .fixed(candidates, answers: answers)

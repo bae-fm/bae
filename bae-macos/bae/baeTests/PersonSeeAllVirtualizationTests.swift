@@ -30,7 +30,8 @@ struct PersonSeeAllVirtualizationTests {
                 name: "Composer Name",
                 picture: nil,
                 alsoCreditedAs: nil,
-                linked: []
+                linked: [],
+                unlinked: []
             ),
             sections: [
                 BridgePersonSection(

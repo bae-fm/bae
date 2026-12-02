@@ -8,7 +8,7 @@ import SwiftUI
 @Observable
 final class PersonEditReader {
     private(set) var head: BridgePersonHead?
-    private(set) var languages: [BridgeLibraryLanguage]?
+    private(set) var languages: BridgeLibraryLanguages?
     /// The text of the language core shows; it carries that language.
     private(set) var text: BridgePersonEditText?
 
@@ -48,7 +48,7 @@ final class PersonEditReader {
         self.textReader = textReader
         let languages = ScreenSubscription(
             reads.languages(),
-            onValue: { [weak self] in self?.languages = $0.languages },
+            onValue: { [weak self] in self?.languages = $0 },
             onError: onError
         )
         stops = [

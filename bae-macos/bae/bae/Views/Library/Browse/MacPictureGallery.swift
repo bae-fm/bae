@@ -32,8 +32,6 @@ struct MacPictureGallery: View {
     @State
     private var pick: Pick?
 
-    private static var tile: CGFloat { 112 }
-
     /// The sheet for the person `artistId`; `pick` is the picture it starts
     /// on, for a shot.
     init(artistId: String, pick: Pick? = nil, onClose: @escaping () -> Void) {
@@ -54,7 +52,7 @@ struct MacPictureGallery: View {
                 subscribe: { reads.pictures(artistId) },
                 content: { pictures in
                     if let pictures {
-                        content(pictures.pictures)
+                        content(pictures)
                     }
                 }
             )
@@ -69,18 +67,20 @@ struct MacPictureGallery: View {
         .onDisappear { reader.close() }
     }
 
-    private func content(_ kept: [BridgePersonPicture]) -> some View {
+    private func content(_ kept: BridgePersonPictures) -> some View {
         HStack(alignment: .top, spacing: ThemeSpace.section) {
             ScrollView {
                 VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                    section(Text("Kept")) {
-                        grid {
-                            ForEach(kept) { picture in
-                                keptTile(picture)
-                            }
+                    PictureSection(title: Text("Kept"), count: kept.count) {
+                        ForEach(kept.pictures) { picture in
+                            keptTile(picture)
                         }
                     }
-                    remote(kept)
+                    MacPictureSources(
+                        artistId: artistId,
+                        entries: reader.entries,
+                        pick: $pick
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -88,79 +88,6 @@ struct MacPictureGallery: View {
                 .frame(width: 320)
         }
         .padding(ThemeSpace.section)
-    }
-
-    // MARK: - Sections
-
-    private func section<Body: View>(
-        _ title: Text,
-        @ViewBuilder body: () -> Body
-    ) -> some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.related) {
-            title.themeText(.detail).foregroundStyle(Theme.textTertiary)
-            body()
-        }
-    }
-
-    private func grid<Tiles: View>(
-        @ViewBuilder tiles: () -> Tiles
-    ) -> some View {
-        LazyVGrid(
-            columns: [
-                GridItem(
-                    .adaptive(minimum: Self.tile),
-                    spacing: ThemeSpace.related
-                )
-            ],
-            alignment: .leading,
-            spacing: ThemeSpace.related
-        ) { tiles() }
-    }
-
-    /// A section for each source asked: a spinner while it asks, its
-    /// pictures once it answers, and one line when no source can be reached.
-    @ViewBuilder
-    private func remote(_ kept: [BridgePersonPicture]) -> some View {
-        if let entries = reader.entries {
-            if !entries.isEmpty,
-                entries.allSatisfy({ $0.state == .unreachable })
-            {
-                Text(
-                    "bae cannot reach its sources offline, so only the kept pictures show."
-                )
-                .themeText(.body)
-                .foregroundStyle(Theme.textSecondary)
-            }
-            else {
-                ForEach(entries, id: \.source) { entry in
-                    sourceSection(entry, kept: kept)
-                }
-            }
-        }
-        else {
-            MacSpinner()
-        }
-    }
-
-    @ViewBuilder
-    private func sourceSection(
-        _ entry: BridgeSourceEntry,
-        kept: [BridgePersonPicture]
-    ) -> some View {
-        switch entry.state {
-        case .asking:
-            section(Text(verbatim: entry.source.name)) { MacSpinner() }
-        case .answered(let values) where !values.pictures.isEmpty:
-            section(Text(verbatim: entry.source.name)) {
-                grid {
-                    ForEach(values.pictures, id: \.self) { url in
-                        remoteTile(entry.source, url: url, kept: kept)
-                    }
-                }
-            }
-        default:
-            EmptyView()
-        }
     }
 
     // MARK: - Tiles
@@ -179,45 +106,14 @@ struct MacPictureGallery: View {
         .buttonStyle(.plain)
     }
 
-    private func remoteTile(
-        _ source: BridgeFetchedSource,
-        url: String,
-        kept: [BridgePersonPicture]
-    ) -> some View {
-        Button {
-            pick = .source(source, url)
-        } label: {
-            RemotePicture(address: url)
-                .frame(width: Self.tile, height: Self.tile)
-                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.cover))
-                .overlay(alignment: .bottom) {
-                    if kept.contains(where: { $0.originUrl == url }) {
-                        Text("Kept")
-                            .themeText(.detail)
-                            .foregroundStyle(Theme.onFill)
-                            .padding(.horizontal, ThemeSpace.related)
-                            .background(Theme.accent, in: Capsule())
-                            .padding(.bottom, ThemeSpace.inline)
-                    }
-                }
-                .overlay {
-                    if pick == .source(source, url) {
-                        RoundedRectangle(cornerRadius: ThemeRadius.cover)
-                            .strokeBorder(Theme.accent, lineWidth: 2)
-                    }
-                }
-        }
-        .buttonStyle(.plain)
-    }
-
     // MARK: - The picked picture
 
     @ViewBuilder
-    private func detail(_ kept: [BridgePersonPicture]) -> some View {
+    private func detail(_ kept: BridgePersonPictures) -> some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             switch pick {
             case .kept(let id):
-                if let picture = kept.first(where: { $0.id == id }) {
+                if let picture = kept.pictures.first(where: { $0.id == id }) {
                     Artwork(
                         imageRef: picture.image,
                         pointSize: 320,
@@ -245,10 +141,23 @@ struct MacPictureGallery: View {
                 Text("From \\(source.name), not kept")
                     .themeText(.detail)
                     .foregroundStyle(Theme.textSecondary)
-                MacButton("Keep") {
-                    write { try await $0.keepSourcePicture($1, url) }
-                }
-                .disabled(kept.contains { $0.originUrl == url })
+                SubscriptionReader(
+                    id: url,
+                    subscribe: { reads.keptSourcePictures(artistId, [url]) },
+                    content: { copies in
+                        if copies?.kept.first ?? false {
+                            MacButton("Kept") {}
+                                .disabled(true)
+                        }
+                        else {
+                            MacButton("Keep") {
+                                write {
+                                    try await $0.keepSourcePicture($1, url)
+                                }
+                            }
+                        }
+                    }
+                )
             case nil:
                 EmptyView()
             }
@@ -277,25 +186,6 @@ struct MacPictureGallery: View {
             }
             catch {
                 uiStore.showError(error)
-            }
-        }
-    }
-}
-
-/// A picture a source shows at an address, fetched for the view and not kept.
-private struct RemotePicture: View {
-    let address: String
-
-    var body: some View {
-        AsyncImage(url: URL(string: address)) { phase in
-            switch phase {
-            case .success(let image):
-                image.resizable().scaledToFill()
-            case .failure:
-                Rectangle().fill(Theme.surfaceElevated)
-            default:
-                Rectangle().fill(Theme.surfaceElevated)
-                    .overlay { MacSpinner() }
             }
         }
     }

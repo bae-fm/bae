@@ -43,13 +43,13 @@ struct PersonEditDraft: Equatable {
         let source: BridgePersonSource?
     }
 
-    var name: String?
+    /// The name picked from a source.
+    var name: BridgeNameEdit?
     /// The bio picked in each language, by language tag.
     var bios: [String: PickedBio] = [:]
-    /// The addresses picked in each language, by language tag.
-    var links: [String: [String]] = [:]
-    /// The source each picked field came from.
-    var picked: [PersonField: BridgeFetchedSource] = [:]
+    /// The addresses picked in each language, by language tag, with the
+    /// source they came from.
+    var links: [String: BridgeLinksEdit] = [:]
     /// The new text of each renamed name, by its key.
     var renamed: [String: String] = [:]
     var removed: Set<String> = []

@@ -9,10 +9,11 @@ public final class PersonSources: Sendable, Observable {
     public let sources:
         @Sendable (_ artistId: String) async throws
             -> PulledValues<BridgePersonSources>
-    /// The artists `catalog` lists under `name`, best match first.
+    /// Where a search of the artists `catalog` lists under `name` stands,
+    /// from searching to the artists, best match first.
     public let searchCatalog:
         @Sendable (_ catalog: BridgeLookupCatalog, _ name: String) async throws
-            -> [BridgeCatalogArtistMatch]
+            -> PulledValues<BridgeCatalogSearchState>
 
     public init(
         sources:
@@ -21,7 +22,7 @@ public final class PersonSources: Sendable, Observable {
             > = { _ in fatalError("Person sources are not installed") },
         searchCatalog:
             @escaping @Sendable (BridgeLookupCatalog, String) async throws
-            -> [BridgeCatalogArtistMatch] = { _, _ in
+            -> PulledValues<BridgeCatalogSearchState> = { _, _ in
                 throw StubError.notImplemented
             }
     ) {
@@ -40,9 +41,11 @@ public final class PersonSources: Sendable, Observable {
                 )
             },
             searchCatalog: {
-                try await handle.searchCatalogArtists(
-                    catalog: $0,
-                    name: $1
+                PulledValues(
+                    try await handle.subscribeCatalogArtistSearch(
+                        catalog: $0,
+                        name: $1
+                    )
                 )
             }
         )
@@ -52,14 +55,14 @@ public final class PersonSources: Sendable, Observable {
 #if DEBUG
     extension PersonSources {
         /// Sources over fixed values, for shots and tests: the person's
-        /// sources are `sources` and a catalog search finds `matches`.
+        /// sources are `sources` and a catalog search stands at `search`.
         public static func fixed(
             sources: BridgePersonSources,
-            matches: [BridgeCatalogArtistMatch] = []
+            search: BridgeCatalogSearchState = .searching
         ) -> PersonSources {
             PersonSources(
                 sources: { _ in .fixed(sources) },
-                searchCatalog: { _, _ in matches }
+                searchCatalog: { _, _ in .fixed(search) }
             )
         }
     }

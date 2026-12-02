@@ -78,8 +78,9 @@ extension BridgeFetchedSource {
         }
     }
 
-    /// The source a bio picked from this one records, when it gives bios.
-    var bioSource: BridgePersonSource? {
+    /// The source a pick from this one records, when it gives names, bios
+    /// and links.
+    var personSource: BridgePersonSource? {
         switch self {
         case .musicBrainz: .musicBrainz
         case .discogs: .discogs

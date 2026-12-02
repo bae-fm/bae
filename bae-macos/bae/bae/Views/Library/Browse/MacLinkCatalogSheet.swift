@@ -18,11 +18,9 @@ struct MacLinkCatalogSheet: View {
     @State
     private var name: String
     @State
-    private var matches: [BridgeCatalogArtistMatch] = []
+    private var search = CatalogSearchReader()
     @State
     private var selectedId: String?
-    @State
-    private var searching: Task<Void, Never>?
     @State
     private var linking: Task<Void, Never>?
 
@@ -48,14 +46,11 @@ struct MacLinkCatalogSheet: View {
                 FieldColumn {
                     MacTextField("Name", labelHidden: true) {
                         BoxedField(placeholder: "Name", text: $name)
-                            .onSubmit(search)
+                            .onSubmit(startSearch)
                     }
                 }
                 ScrollView {
-                    MacCatalogMatches(
-                        matches: matches,
-                        selectedId: $selectedId
-                    )
+                    results
                 }
                 .frame(maxHeight: 260)
             }
@@ -68,30 +63,41 @@ struct MacLinkCatalogSheet: View {
                     .disabled(selectedId == nil || linking != nil)
             }
         }
-        .task { search() }
+        .task { startSearch() }
         .onDisappear {
-            searching?.cancel()
+            search.close()
             linking?.cancel()
         }
     }
 
-    private func search() {
-        searching?.cancel()
-        let (sources, catalog, name, uiStore) = (
-            sources, catalog, name, uiStore
-        )
-        searching = Task { @MainActor in
-            do {
-                matches = try await sources.searchCatalog(catalog, name)
-                selectedId = nil
-            }
-            catch is CancellationError {
-                return
-            }
-            catch {
-                uiStore.showError(error)
-            }
+    /// The list's place: a spinner while the catalog searches, the artists it
+    /// found, or why it found none.
+    @ViewBuilder
+    private var results: some View {
+        switch search.state {
+        case .none, .searching:
+            MacSpinner()
+        case .found(let matches):
+            MacCatalogMatches(matches: matches, selectedId: $selectedId)
+        case .needsKey:
+            Text("Needs a key")
+                .themeText(.body)
+                .foregroundStyle(Theme.textSecondary)
+        case .unreachable:
+            Text("Cannot be reached")
+                .themeText(.body)
+                .foregroundStyle(Theme.textSecondary)
         }
+    }
+
+    private func startSearch() {
+        selectedId = nil
+        search.open(
+            catalog: catalog,
+            name: name,
+            sources: sources,
+            onError: { [uiStore] in uiStore.showError($0) }
+        )
     }
 
     private func link() {

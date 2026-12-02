@@ -131,8 +131,9 @@ struct MacPersonEditor: View {
             field(
                 .name,
                 label: "Name",
-                value: draft.name ?? head.name,
-                kept: nil,
+                value: draft.name?.name ?? head.name,
+                checked: (draft.name?.source ?? reader.text?.nameSource)?
+                    .fetched,
                 none: "No name"
             )
             MacEditSection(title: nil) { languageControl }
@@ -141,17 +142,22 @@ struct MacPersonEditor: View {
                 label: "Bio",
                 value: draft.bios[language]?.text ?? reader.text?.bio?.text
                     ?? "",
-                kept: reader.text?.bio?.source.fetched,
+                checked: (draft.bios[language]?.source
+                    ?? reader.text?.bio?.source)?
+                    .fetched,
                 none: "No bio"
             )
             field(
                 .links,
                 label: "Links",
-                value: draft.links[language].map { $0.joined(separator: ", ") }
+                value: draft.links[language]
+                    .map { $0.urls.joined(separator: ", ") }
                     ?? ListFormatter.localizedString(
                         byJoining: (reader.text?.links ?? []).map(\.site.name)
                     ),
-                kept: nil,
+                checked: (draft.links[language]?.source
+                    ?? reader.text?.linksSource)?
+                    .fetched,
                 none: "No links"
             )
             MacEditSection("Other names")
@@ -159,10 +165,7 @@ struct MacPersonEditor: View {
             MacEditSection("Linked to")
             MacLinkedRecords(
                 records: head.linked,
-                unlinked: [.musicBrainz, .discogs]
-                    .filter { catalog in
-                        !head.linked.contains { $0.catalog == catalog }
-                    },
+                unlinked: head.unlinked,
                 onLink: { linking = $0 }
             )
         }
@@ -176,20 +179,19 @@ struct MacPersonEditor: View {
         _ field: PersonField,
         label: LocalizedStringKey,
         value: String,
-        kept: BridgeFetchedSource?,
+        checked: BridgeFetchedSource?,
         none: LocalizedStringKey
     ) -> some View {
-        let from = draft.picked[field] ?? kept
-        return MacSourceField(
+        MacSourceField(
             label: label,
             value: value,
-            source: from?.name,
+            source: checked?.name,
             menu: sourcesReader.entries.map { entries in
                 SourceMenu.make(entries) {
                     field.shown($0, language: language)
                 }
             },
-            checked: from,
+            checked: checked,
             none: none,
             isOpen: Binding(
                 get: { openField == field },
@@ -211,29 +213,31 @@ struct MacPersonEditor: View {
         switch field {
         case .name:
             draft.name = values.name
+                .map { BridgeNameEdit(name: $0, source: source.personSource) }
         case .bio:
             draft.bios[language] = values.bios.first { $0.language == language }
-                .map { .init(text: $0.text, source: source.bioSource) }
+                .map { .init(text: $0.text, source: source.personSource) }
         case .links:
-            draft.links[language] = PersonField.links(
-                values,
-                language: language
+            draft.links[language] = BridgeLinksEdit(
+                urls: PersonField.links(values, language: language),
+                source: source.personSource
             )
         }
-        draft.picked[field] = source
     }
 
     /// The control that lists the library's languages, each by its own
     /// name, and switches the fields that differ per language.
     @ViewBuilder
     private var languageControl: some View {
-        if let languages = reader.languages {
+        if let languages = reader.languages, languages.showsLanguageControl {
             MacSegmentedControl(
                 selection: Binding(
                     get: { language },
                     set: { reader.showLanguage($0, artistId: artistId) }
                 ),
-                options: languages.map { (tag: $0.tag, label: $0.name) }
+                options: languages.languages.map {
+                    (tag: $0.tag, label: $0.name)
+                }
             )
             .accessibilityLabel(Text("Language"))
         }

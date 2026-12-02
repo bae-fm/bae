@@ -60,11 +60,16 @@ struct PersonEditDraftTests {
     @Test("a picked name and picked links go in the same write")
     func pickedNameAndLinks() throws {
         var draft = PersonEditDraft()
-        draft.name = "Mara Quill"
-        draft.links["en"] = ["https://example.com/a"]
+        draft.name = BridgeNameEdit(name: "Mara Quill", source: .discogs)
+        draft.links["en"] = BridgeLinksEdit(
+            urls: ["https://example.com/a"],
+            source: .musicBrainz
+        )
         let edit = try #require(draft.edit)
-        #expect(edit.name == "Mara Quill")
-        #expect(edit.texts.first?.links == ["https://example.com/a"])
+        #expect(edit.name?.name == "Mara Quill")
+        #expect(edit.name?.source == .discogs)
+        #expect(edit.texts.first?.links?.urls == ["https://example.com/a"])
+        #expect(edit.texts.first?.links?.source == .musicBrainz)
         #expect(edit.texts.first?.bio == nil)
     }
 }

@@ -6,13 +6,15 @@ import SwiftUI
 /// track 28 high, the chosen option on a raised fill. `off` dims the whole
 /// control while none of its options can be chosen.
 struct MacSegmentedControl: View {
-    struct Segment: Equatable {
+    struct Segment {
         let label: String
         let systemImage: String?
+        /// Whether the segment is the chosen one.
+        var isSelected = false
+        /// What choosing the segment does.
+        var choose: () -> Void = {}
     }
 
-    @Binding
-    var selectedIndex: Int
     let segments: [Segment]
     var off = false
     /// The track fills the width it is given, as the field beside a label
@@ -24,14 +26,48 @@ struct MacSegmentedControl: View {
     @State
     private var frames: [Int: CGRect] = [:]
 
+    /// A control whose chosen segment is the one at `selectedIndex`.
+    init(
+        selectedIndex: Binding<Int>,
+        segments: [Segment],
+        off: Bool = false,
+        fillsWidth: Bool = false
+    ) {
+        self.init(
+            segments: segments.enumerated()
+                .map { index, segment in
+                    Segment(
+                        label: segment.label,
+                        systemImage: segment.systemImage,
+                        isSelected: index == selectedIndex.wrappedValue,
+                        choose: { selectedIndex.wrappedValue = index }
+                    )
+                },
+            off: off,
+            fillsWidth: fillsWidth
+        )
+    }
+
+    /// A control whose segments each say whether they are chosen and what
+    /// choosing them does.
+    init(
+        segments: [Segment],
+        off: Bool = false,
+        fillsWidth: Bool = false
+    ) {
+        self.segments = segments
+        self.off = off
+        self.fillsWidth = fillsWidth
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(segments.enumerated()), id: \.offset) {
                 index,
                 segment in
-                let isSelected = index == selectedIndex
+                let isSelected = segment.isSelected
                 Button {
-                    selectedIndex = index
+                    segment.choose()
                 } label: {
                     HStack(spacing: ThemeSpace.inline) {
                         if let image = segment.systemImage {
@@ -68,9 +104,9 @@ struct MacSegmentedControl: View {
             MacRadioGroupAccessibility(
                 labels: segments.map(\.label),
                 frames: segments.indices.map { frames[$0] },
-                selectedIndex: selectedIndex,
+                selectedIndex: segments.firstIndex { $0.isSelected } ?? 0,
                 isEnabled: !off,
-                select: { selectedIndex = $0 }
+                select: { segments[$0].choose() }
             )
         }
         .padding(3)
@@ -89,24 +125,21 @@ struct MacSegmentedControl: View {
 }
 
 extension MacSegmentedControl {
-    /// A control whose options each stand for a tag: the choice is the tag,
-    /// not the option's place.
+    /// A control whose options each stand for a tag: an option is chosen
+    /// when its own tag is the selection.
     init(
         selection: Binding<String>,
         options: [(tag: String, label: String)]
     ) {
         self.init(
-            selectedIndex: Binding(
-                get: {
-                    options.firstIndex { $0.tag == selection.wrappedValue } ?? 0
-                },
-                set: { index in
-                    if options.indices.contains(index) {
-                        selection.wrappedValue = options[index].tag
-                    }
-                }
-            ),
-            segments: options.map { .init(label: $0.label, systemImage: nil) }
+            segments: options.map { option in
+                Segment(
+                    label: option.label,
+                    systemImage: nil,
+                    isSelected: option.tag == selection.wrappedValue,
+                    choose: { selection.wrappedValue = option.tag }
+                )
+            }
         )
     }
 }

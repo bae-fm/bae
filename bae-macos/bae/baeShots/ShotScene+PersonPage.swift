@@ -354,7 +354,8 @@ extension ShotScene {
                 name: name,
                 picture: name == person.name ? cover(name) : nil,
                 alsoCreditedAs: nil,
-                linked: []
+                linked: [],
+                unlinked: []
             )
         }
         func counted(_ kinds: [BridgePersonSectionKind], _ counts: [UInt64])
@@ -390,7 +391,7 @@ extension ShotScene {
         case .link:
             return PersonSources.fixed(
                 sources: sourceAnswers(.plain),
-                matches: catalogMatches
+                search: .found(matches: catalogMatches)
             )
         default:
             return PersonSources.fixed(
@@ -450,7 +451,8 @@ extension ShotScene {
                         pictures: (1...count)
                             .map {
                                 PicturesShot.address(source, $0)
-                            }
+                            },
+                        pictureCount: UInt32(count)
                     )
                 )
             )
@@ -495,7 +497,8 @@ extension ShotScene {
                         ?? [],
                     links: [],
                     otherNames: [],
-                    pictures: []
+                    pictures: [],
+                    pictureCount: 0
                 )
             )
         }
@@ -551,6 +554,8 @@ extension ShotScene {
     ) -> BridgePersonEditText {
         language == "sv"
             ? BridgePersonEditText(
+                nameSource: nil,
+                linksSource: nil,
                 language: "sv",
                 bio: BridgePersonBio(
                     text:
@@ -560,6 +565,8 @@ extension ShotScene {
                 links: person.webLinks
             )
             : BridgePersonEditText(
+                nameSource: nil,
+                linksSource: nil,
                 language: "en",
                 bio: BridgePersonBio(text: person.bio, source: .wikipedia),
                 links: person.webLinks
@@ -569,7 +576,8 @@ extension ShotScene {
     private static func personReads(
         _ person: BoardPerson,
         edit: EditorShot? = nil,
-        keptPictures: Int = 2
+        keptPictures: Int = 2,
+        keptSources: Set<String> = []
     ) -> PersonPageReads {
         let sections = person.sections
         let tiles = sections.map { section in
@@ -598,7 +606,8 @@ extension ShotScene {
                         recordId: "284731",
                         url: "https://example.com/discogs/284731"
                     )
-                ]
+                ],
+                unlinked: [.musicBrainz]
             ),
             sections: sections.map(pageSection),
             editText: { editText(person, language: $0.language) },
@@ -621,6 +630,7 @@ extension ShotScene {
                         originUrl: nil
                     )
                 },
+            keptSources: keptSources,
             candidates: mergeCandidates,
             preview: mergePreview(person),
             albums: { kind in tiles.first { $0.kind == kind }?.albums ?? [] },
@@ -666,6 +676,17 @@ extension ShotScene {
             }
             else {
                 2
+            }
+        }
+
+        /// The source pictures the library keeps a copy of in the state: the
+        /// board's third Discogs picture.
+        var keptSources: Set<String> {
+            if case .pictures = self {
+                [PicturesShot.address(.discogs, 3)]
+            }
+            else {
+                []
             }
         }
 
@@ -738,7 +759,8 @@ extension ShotScene {
             personPageReads: personReads(
                 person,
                 edit: modal?.editorShot,
-                keptPictures: modal?.keptPictures ?? 2
+                keptPictures: modal?.keptPictures ?? 2,
+                keptSources: modal?.keptSources ?? []
             ),
             personSources: personSources(modal)
         )

@@ -32,6 +32,12 @@ public final class PersonPageReads: Sendable, Observable {
         @Sendable (_ artistId: String) -> PulledValues<
             BridgePersonPictures
         >
+    /// Whether the library keeps a copy of each source picture address in
+    /// `urls` for an artist, in the order given.
+    public let keptSourcePictures:
+        @Sendable (_ artistId: String, _ urls: [String]) -> PulledValues<
+            BridgeKeptSourcePictures
+        >
     /// The reads of the people a merge's finder finds for a text, everyone
     /// but the artist whose page the merge starts on.
     public let mergeFinder:
@@ -83,6 +89,10 @@ public final class PersonPageReads: Sendable, Observable {
         pictures:
             @escaping @Sendable (String) -> PulledValues<BridgePersonPictures> =
             { _ in fatalError("Person page reads are not installed") },
+        keptSourcePictures:
+            @escaping @Sendable (String, [String]) -> PulledValues<
+                BridgeKeptSourcePictures
+            > = { _, _ in fatalError("Person page reads are not installed") },
         mergeFinder:
             @escaping @Sendable (String, String)
             -> BridgeListQueries<BridgeMergeCandidate> = { _, _ in
@@ -114,6 +124,7 @@ public final class PersonPageReads: Sendable, Observable {
         self.editText = editText
         self.languages = languages
         self.pictures = pictures
+        self.keptSourcePictures = keptSourcePictures
         self.mergeFinder = mergeFinder
         self.mergePreview = mergePreview
         self.albumQueries = albumQueries
@@ -147,6 +158,14 @@ public final class PersonPageReads: Sendable, Observable {
             },
             pictures: {
                 PulledValues(handle.subscribePersonPictures(artistId: $0))
+            },
+            keptSourcePictures: {
+                PulledValues(
+                    handle.subscribeKeptSourcePictures(
+                        artistId: $0,
+                        urls: $1
+                    )
+                )
             },
             mergeFinder: Self.mergeFinder(handle),
             mergePreview: Self.mergePreview(handle),
