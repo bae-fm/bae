@@ -92,6 +92,22 @@ async fn a_blank_bio_is_no_bio() {
     assert!(answered(&last, FetchedSource::Discogs).bios.is_empty());
 }
 
+/// A source's blank name is no name.
+#[tokio::test]
+async fn a_blank_name_is_no_name() {
+    let origin = routed_server(vec![
+        ("/ws/2/artist/mb-1", 200, MB_ARTIST.replace("Test Person", "  ")),
+        ("/artists/7", 200, DISCOGS_ARTIST.replace("Test Person (2)", " ")),
+    ])
+    .await;
+    let http = http_over(&origin);
+    let providers = FakeCatalogs::over(http.clone()).providers();
+    let discogs = Arc::new(DiscogsClient::new(Arc::new(Discogs::for_test(http)), "token".into()));
+    let last = ask(&providers, Some(&discogs), request(true, true)).await;
+    assert_eq!(answered(&last, FetchedSource::MusicBrainz).name, None);
+    assert_eq!(answered(&last, FetchedSource::Discogs).name, None);
+}
+
 /// The first pull names every source of the linked records as still asking;
 /// the last gives each what it says, the Wikipedia pages in the languages
 /// asked that the person has, and the Commons picture.
