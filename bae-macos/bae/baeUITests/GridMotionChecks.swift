@@ -168,6 +168,22 @@ enum GridMotionChecks {
             ]
     }
 
+    /// The detail's slot shrinks from the height it had to nothing on more
+    /// than one pass: its row closes on the spring, not in one pass.
+    static func shrinks(
+        _ passes: [MotionRecording.Pass],
+        before: MotionRecording.Pass
+    ) -> [String] {
+        guard let full = before.detail?.height, full > 40 else { return [] }
+        let heights = passes.map { $0.detail?.height ?? 0 }
+        let between = heights.filter { $0 > 2 && $0 < full - 2 }
+        return between.count > 1
+            ? []
+            : [
+                "the detail's slot shrinks from \(Int(full)) with \(between.count) passes between; heights: \(heights.map { String(Int($0)) }.joined(separator: " "))"
+            ]
+    }
+
     /// Every pass shows the detail where `before` shows it.
     static func keepsDetail(
         _ passes: [MotionRecording.Pass],

@@ -6,11 +6,7 @@ struct MacCloseButton: View {
     let onClose: () -> Void
 
     var body: some View {
-        Button {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                onClose()
-            }
-        } label: {
+        Button(action: onClose) {
             Image(systemName: "xmark")
                 .themeIcon(.medium)
                 .foregroundStyle(Theme.textSecondary)
