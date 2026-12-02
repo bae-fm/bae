@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Settings sections, boxes and rows" height=530 -->
+<!-- @dsCard section="macOS" group="Settings sections, boxes and rows" height=580 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacItem</title></head>
@@ -14,6 +14,7 @@
     W('Among rows, with a notice', h('div', null, h(B.MacFileRow, { name: '01 Harbor Lights.flac', size: '34.1 MB' }), h(B.MacFailedTransferRow, null), h(B.MacFileRow, { name: '02 The Long Way Home.flac', size: '38.9 MB' }))),
     W('Center lead', h(B.MacItem, { lead: h(B.StatusGlyph, { tone: 'danger', set: 'mac', size: 'medium', weight: 'semibold' }), trail: '2m ago', centerLead: true }, 'Download failed')),
     W('Center trail', h(B.MacItem, { lead: h(B.StatusGlyph, { tone: 'danger', set: 'mac', size: 'medium', weight: 'semibold' }), trail: '2m ago', centerTrail: true }, 'Download failed')),
+    W('Start lead', h(B.MacItem, { lead: h(B.StatusGlyph, { tone: 'danger', set: 'mac', size: 'medium', weight: 'semibold' }), trail: '2m ago', startLead: true }, 'Download failed')),
     W('Wide', h(B.MacItem, { lead: h(B.StatusGlyph, { tone: 'danger', set: 'mac', size: 'medium', weight: 'semibold' }), trail: '2m ago', wide: true }, 'Download failed'))));
 </script>
 </body>

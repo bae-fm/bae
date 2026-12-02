@@ -52,7 +52,7 @@ export declare function MacPinField(props: MacPinFieldProps): React.ReactElement
 export declare function MacPortField(props: { value?: string; label?: string; state?: 'normal' | 'focused' | 'error' | 'off' }): React.ReactElement;
 /** Text someone may paste elsewhere (an address): selectable, with a copy button after it while the pointer is over it. `hover` draws that state. */
 export declare function MacCopyText(props: { text?: string; after?: string; label?: string; hover?: boolean; children?: React.ReactNode }): React.ReactElement;
-export declare function MacItem(props: { lead?: React.ReactNode; trail?: React.ReactNode; centerLead?: boolean; centerTrail?: boolean; wide?: boolean; children?: React.ReactNode }): React.ReactElement;
+export declare function MacItem(props: { lead?: React.ReactNode; trail?: React.ReactNode; centerLead?: boolean; centerTrail?: boolean; /** The lead sits at the column's left edge, not its centre. */ startLead?: boolean; wide?: boolean; children?: React.ReactNode }): React.ReactElement;
 
 /** A MacBox row holding a field: the label in a column labelWidth px wide (90), the field filling the rest, then any controls. Leave out label for a field with its label inside. alignText moves the field left by its inner padding so its text lines up with the rows around it. */
 export interface MacFieldRowProps { label?: string; labelWidth?: number; alignText?: boolean; children?: React.ReactNode }

@@ -54,6 +54,7 @@
 /* MacItem: the row piece. The leading column is size-lead wide and as tall as the first line, so its icon centres on that line. */
 .bae-m-item { display: flex; align-items: flex-start; gap: var(--space-related); }
 .bae-m-item-lead { flex: none; width: var(--size-lead); height: 1lh; display: flex; align-items: center; justify-content: center; }
+.bae-m-item-start-lead > .bae-m-item-lead { justify-content: flex-start; }
 .bae-m-item-body { flex: 1; min-width: 0; }
 .bae-m-item-trail { flex: none; display: flex; align-items: center; gap: var(--space-related); color: var(--text-secondary); }
 .bae-m-item-center-lead > .bae-m-item-lead { align-self: center; height: auto; }
