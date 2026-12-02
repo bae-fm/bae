@@ -24,11 +24,11 @@ import uniffi.bae_bridge.BridgeWebLink
 class PersonEditBoardShots : BaeBoardShot() {
     /** The editor of a person with two kept pictures, a bio, links and a linked record. */
     @Test
-    fun androidLibraryPersonEdit() = shot("android.library.person.edit", EDIT_BOARD) { Covers { ScreenScene { Editor() } } }
+    fun androidLibraryPersonEdit() = shot("android.library.person-edit", EDIT_BOARD) { Covers { ScreenScene { Editor() } } }
 
     /** The pictures screen: the kept pictures. */
     @Test
-    fun androidLibraryPersonPictures() = shot("android.library.person.pictures", EDIT_BOARD) { Covers { ScreenScene { Pictures() } } }
+    fun androidLibraryPersonPictures() = shot("android.library.person-pictures", EDIT_BOARD) { Covers { ScreenScene { Pictures() } } }
 }
 
 private val EDIT_BOARD = 916.dp

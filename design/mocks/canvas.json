@@ -6210,7 +6210,7 @@
    "x": 1280,
    "y": 37470
   },
-  "mac.library.person.edit.dc.html": {
+  "mac.library.person-edit.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: edit",
@@ -6218,7 +6218,7 @@
    "x": 2560,
    "y": 40070
   },
-  "mac.library.person.edit.loading.dc.html": {
+  "mac.library.person-edit.loading.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: edit, asking each source",
@@ -6226,7 +6226,7 @@
    "x": 3840,
    "y": 42670
   },
-  "mac.library.person.edit.sources.dc.html": {
+  "mac.library.person-edit.sources.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: edit, each source\u2019s value",
@@ -6234,7 +6234,7 @@
    "x": 0,
    "y": 46530
   },
-  "mac.library.person.edit.offline.dc.html": {
+  "mac.library.person-edit.offline.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: edit, offline",
@@ -6242,7 +6242,7 @@
    "x": 1280,
    "y": 50390
   },
-  "mac.library.person.edit.svenska.dc.html": {
+  "mac.library.person-edit.svenska.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: edit, Svenska",
@@ -6250,7 +6250,7 @@
    "x": 2560,
    "y": 54250
   },
-  "mac.library.person.edit.other-names.dc.html": {
+  "mac.library.person-edit.other-names.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: edit, other names",
@@ -6258,7 +6258,7 @@
    "x": 3840,
    "y": 58110
   },
-  "mac.library.person.pictures.dc.html": {
+  "mac.library.person-pictures.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: pictures",
@@ -6266,7 +6266,7 @@
    "x": 0,
    "y": 63230
   },
-  "mac.library.person.pictures.kept.dc.html": {
+  "mac.library.person-pictures.kept.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: pictures, a kept one",
@@ -6274,7 +6274,7 @@
    "x": 1280,
    "y": 68350
   },
-  "mac.library.person.pictures.fetching.dc.html": {
+  "mac.library.person-pictures.fetching.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: pictures, fetching",
@@ -6282,7 +6282,7 @@
    "x": 2560,
    "y": 73470
   },
-  "mac.library.person.pictures.offline.dc.html": {
+  "mac.library.person-pictures.offline.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: pictures, offline",
@@ -6290,7 +6290,7 @@
    "x": 3840,
    "y": 78590
   },
-  "mac.library.person.pictures.added.dc.html": {
+  "mac.library.person-pictures.added.dc.html": {
    "h": 1140,
    "page": "home",
    "title": "Person: pictures, one added",
@@ -6418,7 +6418,7 @@
    "x": 964,
    "y": 206746
   },
-  "ios.library.person.edit.dc.html": {
+  "ios.library.person-edit.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: edit",
@@ -6426,7 +6426,7 @@
    "x": 1446,
    "y": 215808
   },
-  "ios.library.person.edit.loading.dc.html": {
+  "ios.library.person-edit.loading.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: edit, asking each source",
@@ -6434,7 +6434,7 @@
    "x": 0,
    "y": 225864
   },
-  "ios.library.person.edit.sources.dc.html": {
+  "ios.library.person-edit.sources.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: edit, each source\u2019s value",
@@ -6442,7 +6442,7 @@
    "x": 482,
    "y": 235920
   },
-  "ios.library.person.edit.offline.dc.html": {
+  "ios.library.person-edit.offline.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: edit, offline",
@@ -6450,7 +6450,7 @@
    "x": 964,
    "y": 245976
   },
-  "ios.library.person.edit.svenska.dc.html": {
+  "ios.library.person-edit.svenska.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: edit, Svenska",
@@ -6458,7 +6458,7 @@
    "x": 1446,
    "y": 256032
   },
-  "ios.library.person.edit.other-names.dc.html": {
+  "ios.library.person-edit.other-names.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: edit, other names",
@@ -6466,7 +6466,7 @@
    "x": 0,
    "y": 267082
   },
-  "ios.library.person.pictures.dc.html": {
+  "ios.library.person-pictures.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: pictures",
@@ -6474,7 +6474,7 @@
    "x": 482,
    "y": 278132
   },
-  "ios.library.person.pictures.source-open.dc.html": {
+  "ios.library.person-pictures.source-open.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: pictures, a source\u2019s picture opened",
@@ -6482,7 +6482,7 @@
    "x": 964,
    "y": 289182
   },
-  "ios.library.person.pictures.kept-open.dc.html": {
+  "ios.library.person-pictures.kept-open.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: pictures, a kept picture opened",
@@ -6490,7 +6490,7 @@
    "x": 1446,
    "y": 300232
   },
-  "ios.library.person.pictures.offline.dc.html": {
+  "ios.library.person-pictures.offline.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Person: pictures, offline",
@@ -6618,7 +6618,7 @@
    "x": 984,
    "y": 525606
   },
-  "android.library.person.edit.dc.html": {
+  "android.library.person-edit.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: edit",
@@ -6626,7 +6626,7 @@
    "x": 1476,
    "y": 540794
   },
-  "android.library.person.edit.loading.dc.html": {
+  "android.library.person-edit.loading.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: edit, asking each source",
@@ -6634,7 +6634,7 @@
    "x": 0,
    "y": 557018
   },
-  "android.library.person.edit.sources.dc.html": {
+  "android.library.person-edit.sources.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: edit, each source\u2019s value",
@@ -6642,7 +6642,7 @@
    "x": 492,
    "y": 573242
   },
-  "android.library.person.edit.offline.dc.html": {
+  "android.library.person-edit.offline.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: edit, offline",
@@ -6650,7 +6650,7 @@
    "x": 984,
    "y": 589466
   },
-  "android.library.person.edit.svenska.dc.html": {
+  "android.library.person-edit.svenska.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: edit, Svenska",
@@ -6658,7 +6658,7 @@
    "x": 1476,
    "y": 605690
   },
-  "android.library.person.edit.other-names.dc.html": {
+  "android.library.person-edit.other-names.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: edit, other names",
@@ -6666,7 +6666,7 @@
    "x": 0,
    "y": 622950
   },
-  "android.library.person.pictures.dc.html": {
+  "android.library.person-pictures.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: pictures",
@@ -6674,7 +6674,7 @@
    "x": 492,
    "y": 640210
   },
-  "android.library.person.pictures.source-open.dc.html": {
+  "android.library.person-pictures.source-open.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: pictures, a source\u2019s picture opened",
@@ -6682,7 +6682,7 @@
    "x": 984,
    "y": 657470
   },
-  "android.library.person.pictures.kept-open.dc.html": {
+  "android.library.person-pictures.kept-open.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: pictures, a kept picture opened",
@@ -6690,7 +6690,7 @@
    "x": 1476,
    "y": 674730
   },
-  "android.library.person.pictures.offline.dc.html": {
+  "android.library.person-pictures.offline.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Person: pictures, offline",
@@ -9777,17 +9777,17 @@
   "mac.library.person.composer.dc.html",
   "mac.library.person.menu.dc.html",
   "mac.library.person.link-ask.dc.html",
-  "mac.library.person.edit.dc.html",
-  "mac.library.person.edit.loading.dc.html",
-  "mac.library.person.edit.sources.dc.html",
-  "mac.library.person.edit.offline.dc.html",
-  "mac.library.person.edit.svenska.dc.html",
-  "mac.library.person.edit.other-names.dc.html",
-  "mac.library.person.pictures.dc.html",
-  "mac.library.person.pictures.kept.dc.html",
-  "mac.library.person.pictures.fetching.dc.html",
-  "mac.library.person.pictures.offline.dc.html",
-  "mac.library.person.pictures.added.dc.html",
+  "mac.library.person-edit.dc.html",
+  "mac.library.person-edit.loading.dc.html",
+  "mac.library.person-edit.sources.dc.html",
+  "mac.library.person-edit.offline.dc.html",
+  "mac.library.person-edit.svenska.dc.html",
+  "mac.library.person-edit.other-names.dc.html",
+  "mac.library.person-pictures.dc.html",
+  "mac.library.person-pictures.kept.dc.html",
+  "mac.library.person-pictures.fetching.dc.html",
+  "mac.library.person-pictures.offline.dc.html",
+  "mac.library.person-pictures.added.dc.html",
   "mac.library.person.link.dc.html",
   "mac.library.person.merge.dc.html",
   "mac.library.person.merge-confirm.dc.html",
@@ -9803,16 +9803,16 @@
   "ios.library.person.link-ask.dc.html",
   "ios.library.person.composer.dc.html",
   "ios.library.person.failed.dc.html",
-  "ios.library.person.edit.dc.html",
-  "ios.library.person.edit.loading.dc.html",
-  "ios.library.person.edit.sources.dc.html",
-  "ios.library.person.edit.offline.dc.html",
-  "ios.library.person.edit.svenska.dc.html",
-  "ios.library.person.edit.other-names.dc.html",
-  "ios.library.person.pictures.dc.html",
-  "ios.library.person.pictures.source-open.dc.html",
-  "ios.library.person.pictures.kept-open.dc.html",
-  "ios.library.person.pictures.offline.dc.html",
+  "ios.library.person-edit.dc.html",
+  "ios.library.person-edit.loading.dc.html",
+  "ios.library.person-edit.sources.dc.html",
+  "ios.library.person-edit.offline.dc.html",
+  "ios.library.person-edit.svenska.dc.html",
+  "ios.library.person-edit.other-names.dc.html",
+  "ios.library.person-pictures.dc.html",
+  "ios.library.person-pictures.source-open.dc.html",
+  "ios.library.person-pictures.kept-open.dc.html",
+  "ios.library.person-pictures.offline.dc.html",
   "ios.library.person.link.dc.html",
   "ios.library.person.merge.dc.html",
   "ios.library.person.merge-confirm.dc.html",
@@ -9828,16 +9828,16 @@
   "android.library.person.link-ask.dc.html",
   "android.library.person.composer.dc.html",
   "android.library.person.failed.dc.html",
-  "android.library.person.edit.dc.html",
-  "android.library.person.edit.loading.dc.html",
-  "android.library.person.edit.sources.dc.html",
-  "android.library.person.edit.offline.dc.html",
-  "android.library.person.edit.svenska.dc.html",
-  "android.library.person.edit.other-names.dc.html",
-  "android.library.person.pictures.dc.html",
-  "android.library.person.pictures.source-open.dc.html",
-  "android.library.person.pictures.kept-open.dc.html",
-  "android.library.person.pictures.offline.dc.html",
+  "android.library.person-edit.dc.html",
+  "android.library.person-edit.loading.dc.html",
+  "android.library.person-edit.sources.dc.html",
+  "android.library.person-edit.offline.dc.html",
+  "android.library.person-edit.svenska.dc.html",
+  "android.library.person-edit.other-names.dc.html",
+  "android.library.person-pictures.dc.html",
+  "android.library.person-pictures.source-open.dc.html",
+  "android.library.person-pictures.kept-open.dc.html",
+  "android.library.person-pictures.offline.dc.html",
   "android.library.person.link.dc.html",
   "android.library.person.merge.dc.html",
   "android.library.person.merge-confirm.dc.html",
