@@ -84,10 +84,16 @@ struct GridApp {
         if !started {
             try change()
         }
-        XCTAssertTrue(
-            recording.waitFor(event, since: mark),
-            "the app did not announce \(event)"
-        )
+        let announced = recording.waitFor(event, since: mark)
+        if !announced {
+            // What the app said and where its grid stands, for whoever reads
+            // the failure.
+            let last = recording.passes().last
+            print(
+                "EVENTS after \(mark): \(recording.events().dropFirst(mark)); last pass motion \(last?.motion ?? false), anchor \(last?.anchor ?? "-"), detail height \(Int(last?.detail?.height ?? -1)), ids \(recording.albumIds().count)"
+            )
+        }
+        XCTAssertTrue(announced, "the app did not announce \(event)")
         return RecordedChange(
             frames: recording.frames().filter { $0.time >= time },
             passes: recording.passes().filter { $0.time >= time }
