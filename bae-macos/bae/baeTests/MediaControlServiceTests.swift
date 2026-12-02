@@ -423,15 +423,19 @@ private func nowPlayingTrack(
             durationMs: 200_000
         ),
         display: .library(
-            display: BridgeTrackDisplay(
-                title: "Track Title",
-                artistLine: .named("Artist Name"),
-                albumId: "album-1",
-                releaseId: "release-1",
-                albumTitle: "Album Title",
-                coverImage: coverImage
-            ),
-            rating: .hidden
+            track: BridgeListedTrack(
+                trackId: trackId,
+                display: BridgeTrackDisplay(
+                    title: "Track Title",
+                    artistLine: .named("Artist Name"),
+                    albumId: "album-1",
+                    releaseId: "release-1",
+                    albumTitle: "Album Title",
+                    coverImage: coverImage
+                ),
+                durationClock: .length(ms: 0),
+                rating: .hidden
+            )
         )
     )
 }

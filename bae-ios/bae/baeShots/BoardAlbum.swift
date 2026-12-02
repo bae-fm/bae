@@ -76,15 +76,24 @@ enum BoardAlbum {
                 durationMs: playing.durationMs
             ),
             display: .library(
-                display: BridgeTrackDisplay(
-                    title: playing.album,
-                    artistLine: .named(playing.artist),
-                    albumId: BoardLibrary.id(playing.album),
-                    releaseId: BoardLibrary.id("\(playing.album) release"),
-                    albumTitle: playing.album,
-                    coverImage: cover ? BoardArtwork.ref(playing.album) : nil
-                ),
-                rating: .hidden
+                track: BridgeListedTrack(
+                    trackId: playing.trackId,
+                    display: BridgeTrackDisplay(
+                        title: playing.album,
+                        artistLine: .named(playing.artist),
+                        albumId: BoardLibrary.id(playing.album),
+                        releaseId: BoardLibrary.id("\(playing.album) release"),
+                        albumTitle: playing.album,
+                        coverImage: cover ? BoardArtwork.ref(playing.album) : nil
+                    ),
+                    durationClock: BridgeDurationClock(
+                        negative: false,
+                        hours: nil,
+                        minutes: 0,
+                        seconds: 0
+                    ),
+                    rating: .hidden
+                )
             )
         )
     }

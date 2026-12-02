@@ -433,15 +433,19 @@ extension ShotScene {
             display: removedFromLibrary
                 ? .removed
                 : .library(
-                    display: BridgeTrackDisplay(
-                        title: "Low Tide Hours",
-                        artistLine: .named("Mara Quill"),
-                        albumId: "board-0",
-                        releaseId: "rel-board-0",
-                        albumTitle: "Low Tide Hours",
-                        coverImage: hasCover ? cover("Low Tide Hours") : nil
-                    ),
-                    rating: .stars(mine: nil)
+                    track: BridgeListedTrack(
+                        trackId: boardTrackId,
+                        display: BridgeTrackDisplay(
+                            title: "Low Tide Hours",
+                            artistLine: .named("Mara Quill"),
+                            albumId: "board-0",
+                            releaseId: "rel-board-0",
+                            albumTitle: "Low Tide Hours",
+                            coverImage: hasCover ? cover("Low Tide Hours") : nil
+                        ),
+                        durationClock: .length(ms: 0),
+                        rating: .stars(mine: nil)
+                    )
                 )
         )
         store.apply(

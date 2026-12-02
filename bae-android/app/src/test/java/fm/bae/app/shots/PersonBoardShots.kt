@@ -32,9 +32,11 @@ import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeArtistSearchResult
 import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeCreditRole
+import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeExistingArtist
 import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeLinkSite
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePerson
@@ -217,15 +219,20 @@ private val playingGlassWeather =
                 trackId = "glass-weather",
                 display =
                     BridgeNowPlayingDisplay.Library(
-                        BridgeTrackDisplay(
-                            title = "Glass Weather",
-                            artistLine = creditLineNamed("Juno Vale"),
-                            albumId = "glass-weather",
-                            releaseId = "glass-weather-release",
-                            albumTitle = "Glass Weather",
-                            coverImage = PreviewData.imageRef("Glass Weather"),
+                        BridgeListedTrack(
+                            trackId = "glass-weather",
+                            display =
+                                BridgeTrackDisplay(
+                                    title = "Glass Weather",
+                                    artistLine = creditLineNamed("Juno Vale"),
+                                    albumId = "glass-weather",
+                                    releaseId = "glass-weather-release",
+                                    albumTitle = "Glass Weather",
+                                    coverImage = PreviewData.imageRef("Glass Weather"),
+                                ),
+                            durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 0u, seconds = 0u),
+                            rating = BridgeTrackRating.Hidden,
                         ),
-                        rating = BridgeTrackRating.Hidden,
                     ),
                 sidePausePrompt = null,
             ),

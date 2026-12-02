@@ -37,9 +37,11 @@ import uniffi.bae_bridge.BridgeAudioFormat
 import uniffi.bae_bridge.BridgeCatalog
 import uniffi.bae_bridge.BridgeCreditRole
 import uniffi.bae_bridge.BridgeCreditRow
+import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeFile
 import uniffi.bae_bridge.BridgeFileKind
 import uniffi.bae_bridge.BridgeHearter
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeMessage
 import uniffi.bae_bridge.BridgeMessageArg
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
@@ -239,15 +241,20 @@ internal val playingLowTideHours =
                     trackId = track.id,
                     display =
                         BridgeNowPlayingDisplay.Library(
-                            BridgeTrackDisplay(
-                                title = track.title,
-                                artistLine = detail.album.artistLine,
-                                albumId = detail.album.id,
-                                releaseId = release.id,
-                                albumTitle = detail.album.title,
-                                coverImage = release.cover,
+                            BridgeListedTrack(
+                                trackId = track.id,
+                                display =
+                                    BridgeTrackDisplay(
+                                        title = track.title,
+                                        artistLine = detail.album.artistLine,
+                                        albumId = detail.album.id,
+                                        releaseId = release.id,
+                                        albumTitle = detail.album.title,
+                                        coverImage = release.cover,
+                                    ),
+                                durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 0u, seconds = 0u),
+                                rating = BridgeTrackRating.Hidden,
                             ),
-                            rating = BridgeTrackRating.Hidden,
                         ),
                     sidePausePrompt = null,
                 ),

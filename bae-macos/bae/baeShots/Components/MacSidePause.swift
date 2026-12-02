@@ -31,6 +31,26 @@ extension ShotScene {
         ),
     ]
 
+    /// The track the card's pause stopped on.
+    private static let pausedTrack = BridgeNowPlayingTrack(
+        track: BridgePlayingTrack(trackId: "t-harbor-lights", durationMs: nil),
+        display: .library(
+            track: BridgeListedTrack(
+                trackId: "t-harbor-lights",
+                display: BridgeTrackDisplay(
+                    title: "Harbor Lights",
+                    artistLine: .named("Mara Quill"),
+                    albumId: "a-01",
+                    releaseId: "r-01",
+                    albumTitle: "Low Tide Hours",
+                    coverImage: nil
+                ),
+                durationClock: .length(ms: 0),
+                rating: .hidden
+            )
+        )
+    )
+
     private static func sidePause(
         _ id: String,
         ended: BridgeSideHeading,
@@ -55,23 +75,7 @@ extension ShotScene {
             )
             store.apply(
                 .paused(
-                    track: BridgeNowPlayingTrack(
-                        track: BridgePlayingTrack(
-                            trackId: "t-harbor-lights",
-                            durationMs: nil
-                        ),
-                        display: .library(
-                            display: BridgeTrackDisplay(
-                                title: "Harbor Lights",
-                                artistLine: .named("Mara Quill"),
-                                albumId: "a-01",
-                                releaseId: "r-01",
-                                albumTitle: "Low Tide Hours",
-                                coverImage: nil
-                            ),
-                            rating: .hidden
-                        )
-                    ),
+                    track: Self.pausedTrack,
                     reason: .sideEnded(prompt: prompt)
                 )
             )

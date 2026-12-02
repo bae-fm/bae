@@ -14,6 +14,7 @@ import fm.bae.app.ui.playback.SeekLineLook
 import fm.bae.fastvalues.LatestStream
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeTrackBuffered
 import uniffi.bae_bridge.BridgeTrackDisplay
@@ -32,15 +33,20 @@ internal fun northboundTrack(
     trackId = TRACK_ID,
     display =
         BridgeNowPlayingDisplay.Library(
-            BridgeTrackDisplay(
-                title = title,
-                artistLine = creditLineNamed("Mara Quill"),
-                albumId = "alb-northbound",
-                releaseId = "rel-northbound",
-                albumTitle = "Northbound",
-                coverImage = cover,
+            BridgeListedTrack(
+                trackId = TRACK_ID,
+                display =
+                    BridgeTrackDisplay(
+                        title = title,
+                        artistLine = creditLineNamed("Mara Quill"),
+                        albumId = "alb-northbound",
+                        releaseId = "rel-northbound",
+                        albumTitle = "Northbound",
+                        coverImage = cover,
+                    ),
+                durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 0u, seconds = 0u),
+                rating = BridgeTrackRating.Hidden,
             ),
-            rating = BridgeTrackRating.Hidden,
         ),
     sidePausePrompt = null,
 )

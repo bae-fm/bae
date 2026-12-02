@@ -565,7 +565,7 @@ class BaeCorePlayer(
         Meta(
             entryId = entryId,
             trackId = track.trackId,
-            display = BridgeNowPlayingDisplay.Library(track.display, track.rating),
+            display = BridgeNowPlayingDisplay.Library(track),
         )
 
     // ── Media3 state ─────────────────────────────────────────────────────

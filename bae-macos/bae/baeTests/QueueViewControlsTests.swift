@@ -169,15 +169,19 @@ struct QueueViewControlsTests {
                 durationMs: 180_000
             ),
             display: .library(
-                display: BridgeTrackDisplay(
-                    title: "Track Title",
-                    artistLine: .named("Artist Name"),
-                    albumId: "album-id",
-                    releaseId: "release-id",
-                    albumTitle: "Album Title",
-                    coverImage: nil
-                ),
-                rating: .hidden
+                track: BridgeListedTrack(
+                    trackId: "track-id",
+                    display: BridgeTrackDisplay(
+                        title: "Track Title",
+                        artistLine: .named("Artist Name"),
+                        albumId: "album-id",
+                        releaseId: "release-id",
+                        albumTitle: "Album Title",
+                        coverImage: nil
+                    ),
+                    durationClock: .length(ms: 0),
+                    rating: .hidden
+                )
             )
         )
     }

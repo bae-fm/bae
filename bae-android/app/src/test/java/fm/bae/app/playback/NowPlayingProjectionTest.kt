@@ -37,7 +37,7 @@ class NowPlayingProjectionTest {
         BaeCorePlayer.Meta(
             entryId = "entry-$id",
             trackId = id,
-            display = libraryDisplay(title = "Title $id"),
+            display = libraryDisplay(trackId = id, title = "Title $id"),
         )
 
     @Test

@@ -45,9 +45,10 @@ async fn now_playing_until(
             let PlaybackState::Paused { track, .. } = value.playback.state else {
                 continue;
             };
-            let bae_playback::NowPlayingDisplay::Library { display, .. } = track.display else {
+            let bae_playback::NowPlayingDisplay::Library { track: listed } = track.display else {
                 continue;
             };
+            let display = listed.display;
             if track.track.track_id != track_id || !accept(&display) {
                 continue;
             }
@@ -163,12 +164,12 @@ async fn a_rating_reaches_the_paused_track() {
         let track_id = fixture.track_ids[0].clone();
         let values = playback_values(fixture);
         let rating = |value: &bae_playback::NowPlayingValues| match &value.playback.state {
-            PlaybackState::Paused { track, .. } if track.track.track_id == track_id => {
-                match &track.display {
-                    bae_playback::NowPlayingDisplay::Library { rating, .. } => Some(*rating),
-                    bae_playback::NowPlayingDisplay::Removed => None,
-                }
-            }
+            PlaybackState::Paused { track, .. } if track.track.track_id == track_id => match &track
+                .display
+            {
+                bae_playback::NowPlayingDisplay::Library { track: listed } => Some(listed.rating),
+                bae_playback::NowPlayingDisplay::Removed => None,
+            },
             _ => None,
         };
 

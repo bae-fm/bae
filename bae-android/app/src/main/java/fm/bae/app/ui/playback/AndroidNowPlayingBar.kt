@@ -105,7 +105,7 @@ internal fun AndroidNowPlayingTrack(
     val nowPlayingDescription: String
     when (val display = track.display) {
         is BridgeNowPlayingDisplay.Library -> {
-            val credited = context.creditLineText(display.display.artistLine)
+            val credited = context.creditLineText(display.track.display.artistLine)
             artist = credited
             nowPlayingDescription = stringResource(R.string.now_playing_track_by_artist, title, credited)
         }

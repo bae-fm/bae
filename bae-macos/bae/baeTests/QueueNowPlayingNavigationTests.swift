@@ -86,15 +86,19 @@ struct QueueNowPlayingNavigationTests {
                         durationMs: 180_000
                     ),
                     display: .library(
-                        display: BridgeTrackDisplay(
-                            title: "Track Title",
-                            artistLine: .named("Track Artist"),
-                            albumId: "playing-album",
-                            releaseId: "playing-release",
-                            albumTitle: "Album Title",
-                            coverImage: nil
-                        ),
-                        rating: .hidden
+                        track: BridgeListedTrack(
+                            trackId: "playing-track",
+                            display: BridgeTrackDisplay(
+                                title: "Track Title",
+                                artistLine: .named("Track Artist"),
+                                albumId: "playing-album",
+                                releaseId: "playing-release",
+                                albumTitle: "Album Title",
+                                coverImage: nil
+                            ),
+                            durationClock: .length(ms: 0),
+                            rating: .hidden
+                        )
                     )
                 )
             )

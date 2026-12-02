@@ -1,7 +1,9 @@
 package fm.bae.app.playback
 
 import fm.bae.app.creditLineNamed
+import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLoadingTrack
 import uniffi.bae_bridge.BridgeMediaControlPlayback
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
@@ -45,6 +47,7 @@ internal fun timeline(library: BridgeTimelinePoint?): BridgePlaybackTimeline =
 
 /** What the library shows of a track it holds. */
 internal fun libraryDisplay(
+    trackId: String = "track-1",
     title: String = "Track Title",
     artistNames: String = "Artist Name",
     albumId: String = "album-1",
@@ -52,15 +55,20 @@ internal fun libraryDisplay(
     albumTitle: String = "Album Title",
     coverImage: BridgeImageRef? = null,
 ) = BridgeNowPlayingDisplay.Library(
-    BridgeTrackDisplay(
-        title = title,
-        artistLine = creditLineNamed(artistNames),
-        albumId = albumId,
-        releaseId = releaseId,
-        albumTitle = albumTitle,
-        coverImage = coverImage,
+    BridgeListedTrack(
+        trackId = trackId,
+        display =
+            BridgeTrackDisplay(
+                title = title,
+                artistLine = creditLineNamed(artistNames),
+                albumId = albumId,
+                releaseId = releaseId,
+                albumTitle = albumTitle,
+                coverImage = coverImage,
+            ),
+        durationClock = BridgeDurationClock(negative = false, hours = null, minutes = 0u, seconds = 0u),
+        rating = BridgeTrackRating.Hidden,
     ),
-    rating = BridgeTrackRating.Hidden,
 )
 
 internal fun nowPlayingTrack(
@@ -74,7 +82,7 @@ internal fun nowPlayingTrack(
     durationMs: ULong? = 180_000uL,
 ) = BridgeNowPlayingTrack(
     track = BridgePlayingTrack(trackId = trackId, durationMs = durationMs),
-    display = libraryDisplay(title, artistNames, albumId, releaseId, albumTitle, coverImage),
+    display = libraryDisplay(trackId, title, artistNames, albumId, releaseId, albumTitle, coverImage),
 )
 
 /** [trackId] playing after the library stopped holding it. */
@@ -122,7 +130,7 @@ internal fun loadingState(
     title: String = "Track Title",
     waitsOnStorage: Boolean = false,
 ) = BridgePlaybackValueState.Loading(
-    BridgeLoadingTrack.Unprepared(trackId, libraryDisplay(title = title)),
+    BridgeLoadingTrack.Unprepared(trackId, libraryDisplay(trackId = trackId, title = title)),
     waitsOnStorage,
 )
 

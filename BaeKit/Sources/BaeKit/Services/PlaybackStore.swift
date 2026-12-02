@@ -290,30 +290,25 @@ extension BridgeSidePausePrompt {
 }
 
 extension BridgeNowPlayingDisplay {
-    /// The person's rating of the track under the library's rating system;
+    /// The track as the library lists it, with the person's rating of it;
     /// `nil` once the library no longer holds it.
-    public var rating: BridgeTrackRating? {
+    public var listed: BridgeListedTrack? {
         switch self {
-        case .library(_, let rating): rating
+        case .library(let track): track
         case .removed: nil
         }
     }
 
     /// The library's display of the track; `nil` once the library no longer
     /// holds it.
-    public var library: BridgeTrackDisplay? {
-        switch self {
-        case .library(let display, _): display
-        case .removed: nil
-        }
-    }
+    public var library: BridgeTrackDisplay? { listed?.display }
 
     /// The title the now-playing bar, the mini player and the system media
     /// controls show: the track's, or the line saying the library no longer
     /// holds it.
     public var title: String {
         switch self {
-        case .library(let display, _): display.title
+        case .library(let track): track.display.title
         case .removed: localizedCoreString("core.playback.removed_track")
         }
     }

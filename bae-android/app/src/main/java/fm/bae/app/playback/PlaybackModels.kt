@@ -24,7 +24,7 @@ data class NowPlaying(
 
 /** What the library shows of the track, or null when the library no longer holds it. */
 val BridgeNowPlayingDisplay.library: BridgeTrackDisplay?
-    get() = (this as? BridgeNowPlayingDisplay.Library)?.display
+    get() = (this as? BridgeNowPlayingDisplay.Library)?.track?.display
 
 /** The track's title as the player shows it: the library's title, or, when the library no longer holds the track,
  *  the title core's catalog gives a removed track. */

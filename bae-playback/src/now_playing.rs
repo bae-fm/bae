@@ -15,15 +15,12 @@ pub struct PlayingTrack {
 }
 
 /// What the apps' playback screens show of the track the playback row names:
-/// the library's current display of it and this person's rating of it, or
+/// the track as the library lists it now, with this person's rating of it, or
 /// that the library no longer holds it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum NowPlayingDisplay {
     Library {
-        display: TrackDisplay,
-        /// This person's rating of the track under the library's rating
-        /// system for tracks.
-        rating: bae_people::people::TrackRating,
+        track: bae_people::people::ListedTrack,
     },
     /// The library no longer holds the track: the person deleted it from the
     /// library, and playback has not yet moved to another track.
@@ -31,13 +28,10 @@ pub enum NowPlayingDisplay {
 }
 
 impl NowPlayingDisplay {
-    /// The track as the library shows it when the library holds it, and
+    /// The track as the library lists it when the library holds it, and
     /// `Removed` when it read none.
     pub fn of(track: Option<bae_people::people::ListedTrack>) -> Self {
-        track.map_or(Self::Removed, |track| Self::Library {
-            display: track.display,
-            rating: track.rating,
-        })
+        track.map_or(Self::Removed, |track| Self::Library { track })
     }
 }
 

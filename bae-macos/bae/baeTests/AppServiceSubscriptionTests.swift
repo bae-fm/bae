@@ -358,15 +358,19 @@ private let playingState = BridgePlaybackValueState.playing(
     track: BridgeNowPlayingTrack(
         track: BridgePlayingTrack(trackId: "track-1", durationMs: 120_000),
         display: .library(
-            display: BridgeTrackDisplay(
-                title: "Track Title",
-                artistLine: .named("Artist Name"),
-                albumId: "album-1",
-                releaseId: "release-1",
-                albumTitle: "Album Title",
-                coverImage: nil
-            ),
-            rating: .hidden
+            track: BridgeListedTrack(
+                trackId: "track-1",
+                display: BridgeTrackDisplay(
+                    title: "Track Title",
+                    artistLine: .named("Artist Name"),
+                    albumId: "album-1",
+                    releaseId: "release-1",
+                    albumTitle: "Album Title",
+                    coverImage: nil
+                ),
+                durationClock: .length(ms: 0),
+                rating: .hidden
+            )
         )
     )
 )
@@ -449,15 +453,19 @@ private func playing(trackId: String) -> BridgePlaybackValueState {
         track: BridgeNowPlayingTrack(
             track: BridgePlayingTrack(trackId: trackId, durationMs: 120_000),
             display: .library(
-                display: BridgeTrackDisplay(
-                    title: "Track Title",
-                    artistLine: .named("Artist Name"),
-                    albumId: "album-1",
-                    releaseId: "release-1",
-                    albumTitle: "Album Title",
-                    coverImage: nil
-                ),
-                rating: .hidden
+                track: BridgeListedTrack(
+                    trackId: trackId,
+                    display: BridgeTrackDisplay(
+                        title: "Track Title",
+                        artistLine: .named("Artist Name"),
+                        albumId: "album-1",
+                        releaseId: "release-1",
+                        albumTitle: "Album Title",
+                        coverImage: nil
+                    ),
+                    durationClock: .length(ms: 0),
+                    rating: .hidden
+                )
             )
         )
     )
