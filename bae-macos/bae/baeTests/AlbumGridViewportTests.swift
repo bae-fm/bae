@@ -22,32 +22,6 @@ struct PlacedTrackRowTests {
         )
     }
 
-    @Test("a track target does not depend on when the scroll offset arrives")
-    func rowTargetIndependentOfScrollDelivery() {
-        let viewport = AlbumGridViewport()
-        let frame = CGRect(x: 16, y: 19818, width: 1148, height: 40)
-        let row = PlacedTrackRow(
-            trackId: "t1",
-            frame: frame,
-            scroll: AlbumGridScroll(
-                offset: 18392,
-                visibleHeight: 720,
-                offsets: 0...36290
-            )
-        )
-        #expect(!viewport.placeRevealedRow(row))
-        for offset: CGFloat in [0, 18392] {
-            viewport.setScroll(
-                AlbumGridScroll(
-                    offset: offset,
-                    visibleHeight: 720,
-                    offsets: 0...36290
-                )
-            )
-            #expect(viewport.revealedRow(of: "t1")?.scrollOffset == 19478)
-        }
-    }
-
     @Test("a row below or above the visible area is scrolled to its middle")
     func rowOutOfViewCentred() {
         // Partly under the bottom edge: its middle, 1000 + 690, goes to 350.
@@ -121,9 +95,7 @@ struct AlbumGridViewportRevealTests {
         // at the album.
         #expect(!viewport.revealScrolls(to: 1400))
         #expect(viewport.revealedRow(of: "t1", arrived: true) == nil)
-        viewport.setScroll(
-            AlbumGridScroll(offset: 1400, visibleHeight: 700, offsets: 0...4300)
-        )
+        viewport.scrolled(to: 1400)
         #expect(viewport.revealArrivedInPlace())
         #expect(viewport.revealedRow(of: "t1", arrived: true) == row)
 
@@ -153,9 +125,7 @@ struct AlbumGridViewportRevealTests {
         #expect(!viewport.revealScrolls(to: 1400))
         #expect(!viewport.setPhase(.decelerating))
         // At the album while the scroll view still moves.
-        viewport.setScroll(
-            AlbumGridScroll(offset: 1400, visibleHeight: 700, offsets: 0...4300)
-        )
+        viewport.scrolled(to: 1400)
         #expect(!viewport.revealArrivedInPlace())
 
         #expect(viewport.setPhase(.idle))
@@ -168,27 +138,6 @@ struct AlbumGridViewportRevealTests {
         #expect(scrolled().revealScrolls(to: 1000))
     }
 
-    @Test(
-        "an album arrives once the row's layout has the scroll at its offset, with the scroll view not reporting it"
-    )
-    func revealArrivesByTheRowsLayout() {
-        let viewport = scrolled()
-        #expect(!viewport.revealScrolls(to: 1151))
-        let row = PlacedTrackRow(
-            trackId: "t1",
-            frame: CGRect(x: 0, y: 2300, width: 300, height: 40),
-            scroll: AlbumGridScroll(
-                offset: 1151,
-                visibleHeight: 700,
-                offsets: 0...4300
-            )
-        )
-
-        #expect(viewport.placeRevealedRow(row))
-
-        #expect(viewport.revealedRow(of: "t1", arrived: true) == row)
-    }
-
     @Test("a reveal scrolling to its row measures it wherever it is laid out")
     func rowMeasuredThroughItsScroll() {
         let viewport = scrolled()
@@ -196,7 +145,7 @@ struct AlbumGridViewportRevealTests {
         let below = placedRow(CGRect(x: 0, y: 1900, width: 300, height: 40))
         #expect(!viewport.placeRevealedRow(below))
 
-        viewport.revealScrollsToRow()
+        viewport.scrollsToRow(at: 1300, inDetailOf: "a")
         #expect(viewport.revealedRow(of: "t1", arrived: true) == below)
         // Laid out again, after the visible area grew under the scroll.
         let moved = PlacedTrackRow(
@@ -220,13 +169,8 @@ struct AlbumGridViewportRevealTests {
 @MainActor
 private func scrolled() -> AlbumGridViewport {
     let viewport = AlbumGridViewport()
-    viewport.setScroll(
-        AlbumGridScroll(
-            offset: 1000,
-            visibleHeight: 700,
-            offsets: 0...4300
-        )
-    )
+    viewport.visibleHeight = 700
+    viewport.scrolled(to: 1000)
     return viewport
 }
 

@@ -24,13 +24,17 @@ final class AlbumGridPlaces {
     /// How many follows read each request.
     @ObservationIgnored
     private var follows: [AlbumPlaceRequest: Int] = [:]
-    /// The animation of an album's first place, when the places of no
-    /// earlier request show that album.
+    /// Whether an album's first place, when the places of no earlier request
+    /// show that album, comes through `firstChange`.
     @ObservationIgnored
-    private let firstAnimation: Animation?
+    private let animatesFirstPlace: Bool
+    /// Runs the change that takes an album's first place as an animated
+    /// change of the grid's rows.
+    @ObservationIgnored
+    var firstChange: ((() -> Void) -> Void)?
 
-    init(firstAnimation: Animation? = nil) {
-        self.firstAnimation = firstAnimation
+    init(animatesFirstPlace: Bool = false) {
+        self.animatesFirstPlace = animatesFirstPlace
     }
 
     /// Core's answer for `request`: nil before it answers, and an answer of
@@ -95,8 +99,8 @@ final class AlbumGridPlaces {
         let shown = answers.keys.contains { $0.albumId == request.albumId }
         var next = answers.filter { follows[$0.key] != nil }
         next[request] = .some(place)
-        if let firstAnimation, !shown {
-            withAnimation(firstAnimation) { answers = next }
+        if animatesFirstPlace, !shown, let firstChange {
+            firstChange { answers = next }
         }
         else {
             answers = next

@@ -28,7 +28,7 @@ struct AlbumGridRevealTests {
         /// Whether the open album's detail has laid out its track rows, as
         /// it does once the album's release has loaded.
         var rowsShown = true
-        /// Where each track row sits in the visible area.
+        /// Where each track row sits below the top of the detail.
         var rowFrames: [String: CGRect] = [:]
         /// The track the grid tells the open album's detail it is revealing,
         /// as the detail last saw it.
@@ -54,6 +54,8 @@ struct AlbumGridRevealTests {
         let albumId: String
         let stage: Stage
 
+        static let detailSpace = "detail"
+
         var body: some View {
             VStack(spacing: 0) {
                 if stage.rowsShown {
@@ -65,6 +67,7 @@ struct AlbumGridRevealTests {
                     Color.clear.frame(height: 200)
                 }
             }
+            .coordinateSpace(name: Self.detailSpace)
             .onChange(of: revealedTrackId, initial: true) { _, trackId in
                 stage.revealing = trackId
             }
@@ -78,7 +81,7 @@ struct AlbumGridRevealTests {
                 .onGeometryChange(for: Placement.self) { geometry in
                     Placement(
                         trackId: trackId,
-                        frame: geometry.frame(in: .scrollView),
+                        frame: geometry.frame(in: .named(Self.detailSpace)),
                         flashes: flashes
                     )
                 } action: { placement in
@@ -118,6 +121,7 @@ struct AlbumGridRevealTests {
                 onDeleteAlbum: { _ in },
                 expansionContent: { albumId in
                     TrackRows(albumId: albumId, stage: stage)
+                        .albumExpansionReading(false)
                 }
             )
             .transaction { $0.disablesAnimations = true }
@@ -137,13 +141,12 @@ struct AlbumGridRevealTests {
         }
     }
 
-    /// Whether `frame`, in the visible area, is wholly inside it.
+    /// Whether `frame`, below the top of the detail, is wholly inside the
+    /// visible area.
     private func inView(_ frame: CGRect?, of hosted: HostedAlbumGrid) throws
         -> Bool
     {
-        let frame = try #require(frame)
-        let height = try #require(hosted.scrollView).contentView.bounds.height
-        return frame.minY > -0.5 && frame.maxY < height + 0.5
+        hosted.detailFrameInView(try #require(frame))
     }
 
     /// Return once the reveal of `trackId` has ended with the track flashed,

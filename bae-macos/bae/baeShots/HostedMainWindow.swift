@@ -22,6 +22,8 @@ struct HostedMainWindow {
         /// This many points short of the end.
         case beforeEnd(CGFloat)
         case end
+        /// This many points from the top, wherever that stands in a row.
+        case offset(CGFloat)
 
         var description: String {
             switch self {
@@ -29,6 +31,7 @@ struct HostedMainWindow {
             case .share(let share): "share\(Int(share * 100))"
             case .beforeEnd(let points): "end-\(Int(points))"
             case .end: "end"
+            case .offset(let points): "offset\(Int(points))"
             }
         }
     }
@@ -38,26 +41,37 @@ struct HostedMainWindow {
     let session: LibraryBrowseSession
 
     /// Twenty albums named by position, with the boards' placeholder covers,
-    /// and the open album's detail: a release of fifteen tracks.
+    /// and a detail for each: its album's title over a release of fifteen
+    /// tracks.
     static func host(
         uiStore: UiStore,
         openPosition: Int?,
-        on visible: CGRect
+        on visible: CGRect,
+        credits: Int = 0,
+        readDelay: Duration? = nil
     ) async throws -> HostedMainWindow {
         let covers = ShotScene.boardAlbums().map(\.album.title)
         let albums = albums(covers: covers)
-        var detail = PreviewData.boardAlbumDetail(
+        let tracks = PreviewData.boardAlbumDetail(
             tracks: (1...15).map { ("Track \($0)", UInt64(180 + $0 * 7)) }
         )
-        if let openPosition {
-            detail.album.id = "grid-\(openPosition)"
+        let details = albums.map { appearance in
+            var detail = tracks
+            detail.album.id = appearance.album.id
+            detail.album.title = appearance.album.title
+            Self.addCredits(credits, to: &detail)
+            return detail
         }
+        let open = openPosition ?? 0
         let backing = ShotScene.boardLibraryBacking(
             uiStore: uiStore,
             albums: albums,
             sections: artists(covers: covers),
             openAlbum: openPosition != nil,
-            detail: detail
+            readDelay: readDelay,
+            detail: details[open],
+            otherDetails: details.enumerated().filter { $0.offset != open }
+                .map(\.element)
         )
         let images = ShotScene.coverStore()
         let size = HostedMainWindow.windowSize
@@ -90,6 +104,27 @@ struct HostedMainWindow {
         try await Wait.until { backing.session.albums.list?.delivered != nil }
         try await hosted.settle()
         return hosted
+    }
+
+    /// `count` credit rows under the tracks, which make the detail taller
+    /// than the grid's visible area when there are many.
+    private static func addCredits(
+        _ count: Int,
+        to detail: inout BridgeAlbumDetail
+    ) {
+        guard count > 0 else { return }
+        let rows = (1...count)
+            .map {
+                BridgeCreditRow(
+                    role: .word("Role \($0)"),
+                    artists: .named("Credited Name \($0)"),
+                    tracks: []
+                )
+            }
+        detail.releases[0].hasCredits = true
+        detail.releases[0].credits = rows
+        detail.shownRelease.hasCredits = true
+        detail.shownRelease.credits = rows
     }
 
     /// Twenty albums named by position, with the boards' placeholder covers.
@@ -177,6 +212,13 @@ struct HostedMainWindow {
             && (!grouped || !list.sections.isEmpty)
     }
 
+    /// Whether the library's list has its first rows in the order of an
+    /// ascending sort when `ascending`: the last album first.
+    func sorted(ascending: Bool) -> Bool {
+        let first = session.albums.list?.delivered?.row(at: 0)?.id
+        return first == "grid-\(ascending ? Self.albumCount - 1 : 0)"
+    }
+
     /// The grid's scroll view: the widest one, with the tallest content.
     var scrollView: NSScrollView? {
         var found: [NSScrollView] = []
@@ -240,6 +282,7 @@ struct HostedMainWindow {
                 case .share(let share): (state.max * share).rounded()
                 case .beforeEnd(let points): Swift.max(0, state.max - points)
                 case .end: state.max
+                case .offset(let points): Swift.min(points, state.max)
                 }
             if abs(state.offset - target) < 0.5 { return }
             try await scroll(to: target)

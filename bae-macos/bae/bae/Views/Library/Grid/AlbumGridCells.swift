@@ -81,6 +81,8 @@ struct AlbumGridLayout: RandomAccessCollection {
 
     private let groups: [Group]
     private let columnCount: Int
+    /// The open album's card, whose detail the slots hold.
+    let open: AlbumGridOpenCard?
 
     init(
         totalCount: Int,
@@ -91,6 +93,7 @@ struct AlbumGridLayout: RandomAccessCollection {
         open: AlbumGridOpenCard?
     ) {
         self.columnCount = columnCount
+        self.open = open
         if sections.isEmpty {
             let cells = AlbumGridCells(
                 totalCount: totalCount,

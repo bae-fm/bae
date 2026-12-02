@@ -40,9 +40,13 @@ extension ShotScene {
                     EmptyView()
                 }
                 // The shot's art store goes in under the preview
-                // environment, which sets a stub one that would hide it.
-                .environment(images)
-                .albumDetailPreviewEnvironment()
+                // environment, which sets a stub one that would hide it. The
+                // grid's slots take both as the host installs them.
+                .layerEnvironment { content in
+                    content
+                        .environment(images)
+                        .albumDetailPreviewEnvironment()
+                }
             }
         ]
     }()

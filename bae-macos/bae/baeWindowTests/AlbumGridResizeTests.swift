@@ -18,9 +18,10 @@ struct AlbumGridResizeTests {
         /// How far the spring has carried the panel in, as SwiftUI draws
         /// each of its frames: 0 out, 1 in.
         var panelIn = 0.0
-        /// Where the open album's detail sits in the visible area, once it
-        /// has reported.
-        var detailTop: CGFloat?
+        /// The hosted grid, once a scene has made it.
+        var hosted: HostedAlbumGrid?
+        /// Where the open album's detail sits in the visible area.
+        var detailTop: CGFloat? { hosted?.detailTop }
 
         /// Show or hide the panel, and return once its spring is over, the
         /// row on top is drawn from its rows and the grid has come to rest.
@@ -137,18 +138,14 @@ struct AlbumGridResizeTests {
                 ) { albumId in
                     Text(verbatim: "Detail \(albumId)")
                         .frame(maxWidth: .infinity, minHeight: 240)
-                        .onGeometryChange(for: CGFloat.self) { geometry in
-                            geometry.frame(in: .scrollView).minY
-                        } action: { top in
-                            stage.detailTop = top
-                        }
+                        .albumExpansionReading(false)
                 }
                 .frame(maxWidth: .infinity)
                 // The detail of the album open at host time opens at once,
                 // so no layout read lands partway through its spring; the
                 // panel's spring still moves the grid.
                 .transaction {
-                    if $0.animation != QueuePanelMotion.spring {
+                    if $0.animation != .spring(QueuePanelMotion.spring) {
                         $0.animation = nil
                         $0.disablesAnimations = true
                     }
@@ -163,7 +160,7 @@ struct AlbumGridResizeTests {
                     stage.panelIn = $0
                 }
             )
-            .animation(QueuePanelMotion.spring, value: stage.showPanel)
+            .animation(.spring(QueuePanelMotion.spring), value: stage.showPanel)
         }
     }
 
@@ -223,6 +220,7 @@ struct AlbumGridResizeTests {
             return Harness(stage: stage, list: list)
         }
         let list = try #require(hostedList)
+        stage.hosted = hosted
         let detailOpen = scene.open != nil
         let move = { (show: Bool) in
             try await stage.movePanel(

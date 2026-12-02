@@ -54,6 +54,43 @@
         var layerEnvironment = LayerEnvironment()
     }
 
+    /// What a view that the window hosts apart from its own SwiftUI tree draws
+    /// with: the values the window's host installs, its modal stack and its
+    /// look, as a layer's content gets them. Copying a whole `EnvironmentValues`
+    /// into such a view instead hides the view's content from accessibility.
+    public struct HostedEnvironment {
+        let layers: LayerEnvironment
+        let modals: ModalWindows?
+        let appearance: HostedAppearance
+        let scheme: ColorScheme
+
+        /// `content` drawn with these values.
+        @MainActor
+        public func install(on content: AnyView) -> AnyView {
+            let installed = layers.install(on: content)
+                .environment(\.layerEnvironment, layers)
+                .hostedAppearance(appearance)
+                .environment(\.colorScheme, scheme)
+            guard let modals else { return AnyView(installed) }
+            return AnyView(installed.modalWindows(modals))
+        }
+    }
+
+    extension EnvironmentValues {
+        /// What a view hosted apart from this view's tree draws with.
+        public var hostedEnvironment: HostedEnvironment {
+            HostedEnvironment(
+                layers: layerEnvironment,
+                modals: modalWindows,
+                appearance: HostedAppearance(
+                    tone: surfaceTone,
+                    accent: accentChoice
+                ),
+                scheme: colorScheme
+            )
+        }
+    }
+
     extension EnvironmentValues {
         /// The stack of modal panels that this window's host made, which
         /// every alert and layer presented from the window sits on.

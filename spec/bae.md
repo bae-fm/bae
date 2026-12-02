@@ -6881,12 +6881,19 @@ group, or else its first card. When the open album's detail is on top, the
 grid keeps the detail where it stands. The grid keeps drawing the old order
 until it can draw the new one this way, and then draws the new order in one
 frame. When the new order doesn't hold the album on top, the grid stays at the
-same scroll offset.
+same scroll offset. Whatever changes the album grid's rows (a detail opening,
+growing, closing or switching, a regroup, a resort, a column change, the side
+pane or a reveal), every frame shows the rows and the scroll offset of one
+layout, and the album or detail that the new rows still hold on top stays where
+it stands on screen, or moves only on the change's spring.
 
 When the person opens or closes an album's detail, the grid keeps that
 album's card where it stands on screen, and the rows below the card move with
-the detail. The detail opens once it has read what it shows, at its full
-height.
+the detail. The detail opens once it has read what it shows, and shows as
+much of itself as its row has opened on the detail's spring. When the person
+opens another album while a detail is open, the detail stays where it stands
+and shows the new album in place once it has read it, then moves under the
+new album's card when that card stands in another row.
 
 The album grid keeps an open album's detail associated with the entry the
 person opened. When the grid groups by artist, the association uses that

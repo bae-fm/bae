@@ -223,10 +223,10 @@ extension ShotScene {
             album.displayArtistLine = nil
             return album
         }
-        return { _, byArtist in
+        return { criteria, byArtist in
             guard byArtist, !sections.isEmpty else {
                 return .fixed(
-                    albums,
+                    boardOrder(albums, by: criteria),
                     answers: UnansweredCount(),
                     extra: .albumGrid(
                         canShuffle: true,
@@ -236,7 +236,7 @@ extension ShotScene {
                 )
             }
             return .fixed(
-                grouped,
+                boardOrder(grouped, by: criteria),
                 answers: UnansweredCount(),
                 sections: sections,
                 extra: .albumGrid(
@@ -248,22 +248,44 @@ extension ShotScene {
         }
     }
 
+    /// The boards' albums in the order of `criteria`: as listed for a
+    /// descending first criterion, which is the default's, and the other way
+    /// round for an ascending one.
+    nonisolated private static func boardOrder(
+        _ albums: [BridgeAlbumAppearance],
+        by criteria: [BridgeSortCriterion]
+    ) -> [BridgeAlbumAppearance] {
+        criteria.first?.direction == .ascending ? albums.reversed() : albums
+    }
+
     /// Where core places each card of `albums`, in the group of `sections`
     /// that holds it when the grid groups by artist.
     nonisolated private static func boardAlbumPlaces(
         _ albums: [BridgeAlbumAppearance],
-        sections: [BridgeLibraryBrowseSection]
+        _ sections: [BridgeLibraryBrowseSection],
+        _ delay: Duration? = nil
     )
         -> @Sendable ([BridgeSortCriterion], String, Bool, String?) ->
         PulledValues<BridgeAlbumPlace?>
     {
-        { _, albumId, byArtist, _ in
-            .fixed(
-                boardAlbumPlace(
-                    albumId,
-                    in: albums,
-                    sections: byArtist ? sections : []
+        { criteria, albumId, byArtist, _ in
+            let place = PulledValues<BridgeAlbumPlace?>
+                .fixed(
+                    boardAlbumPlace(
+                        albumId,
+                        in: boardOrder(albums, by: criteria),
+                        sections: byArtist ? sections : []
+                    )
                 )
+            guard let delay else { return place }
+            // A place that core answers some time after it is asked.
+            return PulledValues(
+                read: {
+                    let answer = try await place.next()
+                    try await Task.sleep(for: delay)
+                    return answer
+                },
+                cancel: { try await place.cancel() }
             )
         }
     }
@@ -305,7 +327,9 @@ extension ShotScene {
         sections: [BridgeLibraryBrowseSection] = [],
         openAlbum: Bool = false,
         detailAnswered: AlbumDetailAnswered? = nil,
+        readDelay: Duration? = nil,
         detail: BridgeAlbumDetail = boardAlbumDetail(),
+        otherDetails: [BridgeAlbumDetail] = [],
         releaseFiles: [BridgeFile] = PreviewData.previewReleaseFiles,
         playlists: [BridgePlaylistSummary] = [],
         playlistDetails: [String: BridgePlaylistDetail] = [:],
@@ -315,7 +339,7 @@ extension ShotScene {
         let albums = Array(listed.prefix(albumCount ?? listed.count))
         let library = Library(
             albumList: boardAlbumList(albums, sections: sections),
-            albumPlaceReads: boardAlbumPlaces(albums, sections: sections),
+            albumPlaceReads: boardAlbumPlaces(albums, sections, readDelay),
             librarySearch: {
                 // A search the title bar opens for typed text; it answers
                 // nothing, so the shot shows the field and no results.
@@ -328,7 +352,11 @@ extension ShotScene {
                 )
             },
             albumDetail: {
-                boardAlbumDetailRead(detail, answered: detailAnswered)
+                boardAlbumDetailRead(
+                    [detail] + otherDetails,
+                    answered: detailAnswered,
+                    delay: readDelay
+                )
             },
             releaseDetail: {
                 .fixed(answers: UnansweredCount()) { id in
@@ -369,12 +397,21 @@ extension ShotScene {
         )
     }
 
+    /// The detail read of each album of `details`, and of no other album.
     nonisolated private static func boardAlbumDetailRead(
-        _ detail: BridgeAlbumDetail,
-        answered: AlbumDetailAnswered?
+        _ details: [BridgeAlbumDetail],
+        answered: AlbumDetailAnswered?,
+        delay: Duration? = nil
     ) -> KeyedDetailQuery<BridgeAlbumDetail, BridgeAlbumDetailRequest> {
+        let query = KeyedDetailQuery<
+            BridgeAlbumDetail, BridgeAlbumDetailRequest
+        >
         .fixed(answers: UnansweredCount()) { request in
-            guard request.albumId == detail.album.id else {
+            guard
+                let detail = details.first(where: {
+                    $0.album.id == request.albumId
+                })
+            else {
                 return nil
             }
             if let answered {
@@ -382,6 +419,20 @@ extension ShotScene {
             }
             return detail.showing(chosenReleaseId: request.chosenReleaseId)
         }
+        guard let delay else { return query }
+        // A read that core answers some time after it is asked, as the real
+        // one does.
+        return KeyedDetailQuery(
+            setId: query.setId,
+            values: PulledValues(
+                read: {
+                    let delivery = try await query.values.next()
+                    try await Task.sleep(for: delay)
+                    return delivery
+                },
+                cancel: { try await query.values.cancel() }
+            )
+        )
     }
 
     /// History's menu of whose plays as core counts it under `person`:

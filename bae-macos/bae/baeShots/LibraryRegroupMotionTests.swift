@@ -5,8 +5,8 @@ import Testing
 
 @testable import bae
 
-/// The album grid while the person turns Group by artist on and then off
-/// over the real main window, watched from outside the grid as the side
+/// The album grid while the person turns Group by artist on and then off,
+/// and sorts the list up and down, over the real main window, watched from outside the grid as the side
 /// pane's motion test watches it (`MotionWatch`).
 ///
 /// At each scroll place, with no open album, with the last album open and
@@ -17,7 +17,10 @@ import Testing
 ///   at the content's start or end, where the scroll cannot keep it there:
 ///   the grid keeps the album on top, or the detail when it is on top;
 /// - every frame shows the cards as they stand before the change or as
-///   they stand after it, and no frame in between.
+///   they stand after it, and no frame in between;
+/// - the content's height is its height before the change or after it on
+///   every frame: the open album's detail, built again in the new list,
+///   keeps its row's height.
 @MainActor
 @Suite("Library regroup motion", .serialized)
 struct LibraryRegroupMotionTests {
@@ -41,8 +44,57 @@ struct LibraryRegroupMotionTests {
             ]
         }
 
+    /// One change of the list the person makes, and what shows it made.
+    struct Change {
+        let name: String
+        let apply: @MainActor () -> Void
+        let done: @MainActor () -> Bool
+    }
+
     @Test("the grid keeps its place when regrouped", arguments: sweep)
     func regroup(scene: Scene) async throws {
+        try await watching(scene) { hosted in
+            [true, false]
+                .map { grouped in
+                    Change(
+                        name: grouped ? "group" : "ungroup",
+                        apply: {
+                            hosted.session.setGroupAlbumsByArtist(grouped)
+                        },
+                        done: { hosted.regrouped(grouped) }
+                    )
+                }
+        }
+    }
+
+    @Test("the grid keeps its place when resorted", arguments: sweep)
+    func resort(scene: Scene) async throws {
+        try await watching(scene) { hosted in
+            [true, false]
+                .map { ascending in
+                    Change(
+                        name: ascending ? "sort up" : "sort down",
+                        apply: {
+                            hosted.session.albums.setSortCriteria([
+                                BridgeSortCriterion(
+                                    field: .dateAdded,
+                                    direction: ascending
+                                        ? .ascending : .descending
+                                )
+                            ])
+                        },
+                        done: { hosted.sorted(ascending: ascending) }
+                    )
+                }
+        }
+    }
+
+    /// Hosts the window at `scene`'s place, makes each of `changes` in turn
+    /// and checks the frames each one draws.
+    private func watching(
+        _ scene: Scene,
+        _ changes: (HostedMainWindow) -> [Change]
+    ) async throws {
         let display = try await ShotDisplay.forTests()
         let hosted = try await HostedMainWindow.host(
             uiStore: UiStore(),
@@ -55,19 +107,16 @@ struct LibraryRegroupMotionTests {
         defer { watch.stop() }
         try await watch.untilRest(afterMotion: false)
 
-        for grouped in [true, false] {
-            let change = "\(scene.name) \(grouped ? "group" : "ungroup")"
+        for step in changes(hosted) {
+            let change = "\(scene.name) \(step.name)"
             let start = try #require(
                 watch.frames.last,
                 "\(change): no frame before the change"
             )
             watch.record()
-            hosted.session.setGroupAlbumsByArtist(grouped)
+            step.apply()
             try await watch.untilRest(afterMotion: true)
-            #expect(
-                hosted.regrouped(grouped),
-                "\(change): the list did not change"
-            )
+            #expect(step.done(), "\(change): the list did not change")
             // A reading that failed to read an element read the tree while
             // views went away, and may miss what its frame showed.
             let read = [start] + watch.frames
@@ -81,6 +130,7 @@ struct LibraryRegroupMotionTests {
                 MotionCheck.scroll(frames)
                 + Self.held(start, frames)
                 + Self.beforeOrAfter(frames, start: start, end: end)
+                + Self.contentHeights(frames, start: start, end: end)
             #expect(
                 found.isEmpty,
                 "\(change): \(found.count) problems over \(frames.count) frames, with partial readings \(partial) left out: \(found.prefix(8).joined(separator: " / "))"
@@ -146,6 +196,26 @@ struct LibraryRegroupMotionTests {
             return
                 "#\(frame.number): offset \(MotionCheck.points(frame.offset)) of \(MotionCheck.points(frame.end)) shows neither the grid before nor after: \(cards.joined(separator: ", ")); \(frame.built.count) cards built, nearest \(nearest.joined(separator: ", "))"
         }
+    }
+
+    /// Each frame's content has the height it had before the change or the
+    /// height it has after: the content takes no height in between.
+    static func contentHeights(
+        _ frames: [MotionFrame],
+        start: MotionFrame,
+        end: MotionFrame
+    ) -> [String] {
+        let between = frames.filter { frame in
+            abs(frame.contentHeight - start.contentHeight) > 1
+                && abs(frame.contentHeight - end.contentHeight) > 1
+        }
+        guard !between.isEmpty else { return [] }
+        let heights = frames.map {
+            "#\($0.number) \(MotionCheck.points($0.contentHeight))"
+        }
+        return [
+            "the content is neither \(MotionCheck.points(start.contentHeight)) high, as before, nor \(MotionCheck.points(end.contentHeight)), as after, on \(between.count) frames: \(heights.joined(separator: " "))"
+        ]
     }
 
     private static func shows(_ frame: MotionFrame, like other: MotionFrame)

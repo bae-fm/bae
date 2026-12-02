@@ -20,51 +20,6 @@ struct AlbumGridRowHeights: Equatable {
     var detail: CGFloat?
 }
 
-/// Hidden placeholder cards, with and without an artist line, and a hidden
-/// artist heading, whose heights the rows take: a card's past its width,
-/// which every card width shares, and a heading's, which every heading
-/// shares. The probe draws a heading whether or not the grid groups by
-/// artist, so that the grid can lay out grouped rows in the frame it first
-/// draws a grouped list.
-struct AlbumGridRowHeightProbes: View {
-    let cardWidth: CGFloat
-    @Binding
-    var heights: AlbumGridRowHeights
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            AlbumCardPlaceholder(width: cardWidth)
-                .onGeometryChange(for: CGSize.self) {
-                    $0.size
-                } action: { size in
-                    heights.cardText = size.height - size.width
-                }
-            AlbumCardPlaceholder(width: cardWidth, showsArtists: false)
-                .onGeometryChange(for: CGSize.self) {
-                    $0.size
-                } action: { size in
-                    heights.cardTextWithoutArtists = size.height - size.width
-                }
-            MacArtistGroupHeading(
-                name: "Artist",
-                picture: nil,
-                countLabel: BridgeCountLabel(
-                    key: "core.library.album_count",
-                    count: 1
-                )
-            )
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.height
-            } action: {
-                heights.heading = $0
-            }
-        }
-        .hidden()
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
-    }
-}
-
 /// Where each row of the album grid lies in its content, worked out from
 /// the rows' heights, so that every row has one place however far the grid
 /// is from it, and a scroll to a slot lands on it.
@@ -155,6 +110,12 @@ struct AlbumGridRows {
         return rows.indices.contains(row) ? rows[row].top : nil
     }
 
+    /// The height of the content the rows stand in, with the room above
+    /// them for a card's ring and the padding under them.
+    var contentHeight: CGFloat {
+        albumGridRingReach + height + Self.bottomPadding
+    }
+
     /// The scroll offset that puts the top of slot `index` `delta` points
     /// above the top of a visible area `visibleHeight` high, kept inside the
     /// content; nil when the rows hold no such slot.
@@ -162,10 +123,7 @@ struct AlbumGridRows {
         -> CGFloat?
     {
         guard let top = top(ofSlot: index) else { return nil }
-        let end = max(
-            0,
-            albumGridRingReach + height + Self.bottomPadding - visibleHeight
-        )
+        let end = max(0, contentHeight - visibleHeight)
         return min(max(0, albumGridRingReach + top + delta), end)
     }
 
@@ -248,85 +206,11 @@ extension AlbumGridCell {
         return false
     }
 
-    /// A heading or the detail: drawn across its row, at its own height.
+    /// A heading or the detail: drawn across its row.
     var spansRow: Bool {
         switch self {
         case .heading, .detail: true
         case .album, .placeholder, .filler, .sectionFiller: false
         }
     }
-}
-
-/// Places each of the album grid's slots at the frame it carries
-/// (`albumGridSlotFrame`), in content of the rows' whole height, so that a
-/// slot's place never depends on which other slots are built.
-struct AlbumGridPlacement: Layout {
-    let size: CGSize
-
-    func sizeThatFits(
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGSize {
-        size
-    }
-
-    func placeSubviews(
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) {
-        for subview in subviews {
-            let frame = subview[AlbumGridSlotFrame.self]
-            subview.place(
-                at: CGPoint(
-                    x: bounds.minX + frame.minX,
-                    y: bounds.minY + frame.minY
-                ),
-                anchor: .topLeading,
-                // A card takes the size the rows give it; a heading and the
-                // detail take their own height, which the rows learn.
-                proposal: ProposedViewSize(
-                    width: frame.width,
-                    height: subview[AlbumGridSlotSizesItself.self]
-                        ? nil : frame.height
-                )
-            )
-        }
-    }
-}
-
-private struct AlbumGridSlotFrame: LayoutValueKey {
-    static let defaultValue = CGRect.zero
-}
-
-private struct AlbumGridSlotSizesItself: LayoutValueKey {
-    static let defaultValue = false
-}
-
-extension View {
-    /// Where `AlbumGridPlacement` places this slot.
-    /// `sizesItself` lets the slot take its own height, which the rows
-    /// learn from it: the open album's detail's.
-    func albumGridSlotFrame(_ frame: CGRect, sizesItself: Bool = false)
-        -> some View
-    {
-        layoutValue(key: AlbumGridSlotFrame.self, value: frame)
-            .layoutValue(key: AlbumGridSlotSizesItself.self, value: sizesItself)
-    }
-}
-
-/// What the grid's rows are: when it changes, the grid keeps the slot on
-/// top where it is on screen.
-struct AlbumGridRowsChange: Equatable {
-    let columnCount: Int
-    let rows: [AlbumGridRows.Row]?
-    // periphery:ignore - part of what makes two changes equal: compared, never read.
-    let revision: UInt64
-    /// The album whose detail the rows hold.
-    let openAlbumId: String?
-
-    /// How far the rows reach down, which gives the content its height.
-    var height: CGFloat? { rows?.last.map { $0.top + $0.height } }
 }

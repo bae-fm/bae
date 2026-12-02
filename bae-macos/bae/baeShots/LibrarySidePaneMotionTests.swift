@@ -152,6 +152,9 @@ struct MotionFrame: Sendable {
     var readTime: CFTimeInterval = 0
     let offset: CGFloat
     let end: CGFloat
+    /// The grid's content height; the scroll's end also follows the visible
+    /// height, which the header above the grid changes as it folds.
+    let contentHeight: CGFloat
     let visibleHeight: CGFloat
     let visibleWidth: CGFloat
     /// The album cards in view, top to bottom, left to right.
@@ -160,6 +163,17 @@ struct MotionFrame: Sendable {
     /// the grid's visible top; nil when no track row of the detail is in
     /// view.
     var detailTop: CGFloat?
+    /// The frame of the first element the open album's detail names, in
+    /// points from the grid's visible top-left, while the tree holds the
+    /// detail: its top is the detail's top.
+    var detail: CGRect?
+    /// The title the detail shows, while the tree holds the detail.
+    var detailTitle: String?
+    /// The height of the grid's full-width slot, the open album's detail,
+    /// as the grid frames it, in view or not; nil when the grid has none.
+    var slotHeight: CGFloat?
+    /// The top of that slot in points from the grid's visible top.
+    var slotTop: CGFloat?
     /// How many elements the reading could not read: elements of views that
     /// went away while the watch read the tree, and cards the layout had not
     /// placed yet, so that the reading may miss what the frame showed.
@@ -189,6 +203,16 @@ struct MotionFrame: Sendable {
         {
             parts.append("visible size")
         }
+        if detailTitle != other.detailTitle {
+            parts.append(
+                "detail title \(other.detailTitle ?? "none") to \(detailTitle ?? "none")"
+            )
+        }
+        if detail != other.detail {
+            parts.append(
+                "detail \(other.detail.map(MotionCheck.rect) ?? "none") to \(detail.map(MotionCheck.rect) ?? "none")"
+            )
+        }
         if detailTop != other.detailTop {
             parts.append(
                 "detail top \(other.detailTop.map(MotionCheck.points) ?? "none") to \(detailTop.map(MotionCheck.points) ?? "none")"
@@ -208,7 +232,8 @@ struct MotionFrame: Sendable {
         offset == other.offset && end == other.end
             && visibleHeight == other.visibleHeight
             && visibleWidth == other.visibleWidth && cards == other.cards
-            && detailTop == other.detailTop
+            && detailTop == other.detailTop && detail == other.detail
+            && detailTitle == other.detailTitle
     }
 }
 
@@ -338,8 +363,11 @@ enum MotionCheck {
                 ?? false
         }
         if moved, judged < 3 {
+            let widths = frames.map {
+                "#\($0.number) \(points($0.visibleWidth)) at \(points($0.time * 1000))ms after reading \(points($0.readTime * 1000))ms, \($0.built.count) built"
+            }
             found.append(
-                "only \(judged) readings of a moving card fell while the pane moved"
+                "only \(judged) readings of a moving card fell while the pane moved; the grid's width by frame: \(widths.joined(separator: " "))"
             )
         }
         return found
@@ -402,13 +430,18 @@ final class MotionWatch: NSObject {
     /// Whether the watch reads the display frames: from its start, and from
     /// each `record`, until a wait for rest sees the grid come to rest.
     private var recording = true
+    /// The last frame read before the last `record`.
+    private var before: MotionFrame?
     private var link: CADisplayLink?
     private var number = 0
     private var lastReadTime: CFTimeInterval = 0
     /// The grid's scroll area, whose elements alone the watch reads, so
     /// that a reading takes less than a display frame.
-    private let grid: AXUIElement
-    private let origin: CGPoint
+    private(set) var grid: AXUIElement
+    var origin: CGPoint
+    /// The scroll view the `grid` element belongs to: a grid mounted again,
+    /// as when the library comes back after another section, is a new one.
+    var watchedScroll: NSScrollView?
 
     init(hosted: HostedMainWindow, on screen: NSScreen) throws {
         self.hosted = hosted
@@ -421,6 +454,7 @@ final class MotionWatch: NSObject {
             "no album grid in the main window's accessibility tree"
         )
         origin = listed.origin
+        watchedScroll = hosted.scrollView
         super.init()
         let link = screen.displayLink(target: self, selector: #selector(tick))
         link.add(to: .main, forMode: .common)
@@ -432,7 +466,7 @@ final class MotionWatch: NSObject {
         link = nil
     }
 
-    private static func element(
+    static func element(
         identified identifier: String,
         under element: AXUIElement
     ) -> AXUIElement? {
@@ -454,6 +488,7 @@ final class MotionWatch: NSObject {
     /// Forgets the frames read so far and reads each frame from now on,
     /// until the grid comes to rest again.
     func record() {
+        before = frames.last
         frames.removeAll()
         recording = true
     }
@@ -490,8 +525,10 @@ final class MotionWatch: NSObject {
         let frames: Int
         /// What changed between the last frames the watch read.
         let changes: [String]
+        /// What the last frame shows, for a wait whose frames never changed.
+        let last: String
         var description: String {
-            "the grid did not come to rest within \(LibrarySidePaneMotionTests.runAtMost) (\(frames) frames); the last frames changed: \(changes.joined(separator: " / "))"
+            "the grid did not come to rest within \(LibrarySidePaneMotionTests.runAtMost) (\(frames) frames); the last frames changed: \(changes.joined(separator: " / ")); the last frame shows \(last)"
         }
     }
 
@@ -500,6 +537,7 @@ final class MotionWatch: NSObject {
         lasting frameDuration: CFTimeInterval
     ) -> MotionFrame? {
         guard let scrollView = hosted.scrollView else { return nil }
+        guard findGrid(of: scrollView) else { return nil }
         let clip = scrollView.contentView
         let documentHeight = scrollView.documentView?.frame.height ?? 0
         // The grid's visible area in the accessibility tree's points, from
@@ -523,10 +561,18 @@ final class MotionWatch: NSObject {
             frameDuration: frameDuration,
             offset: clip.bounds.origin.y,
             end: max(0, documentHeight - clip.bounds.height),
+            contentHeight: documentHeight,
             visibleHeight: clip.bounds.height,
             visibleWidth: clip.bounds.width,
             cards: cards,
             detailTop: found.detailTop,
+            detail: found.detail,
+            detailTitle: found.detailTitle,
+            slotHeight: fullWidthSlot(in: scrollView)?.frame.height,
+            slotTop: fullWidthSlot(in: scrollView)
+                .map {
+                    $0.frame.minY - clip.bounds.origin.y
+                },
             failedReads: found.failedReads,
             built: found.built
         )
@@ -538,6 +584,8 @@ final class MotionWatch: NSObject {
         var cards: [MotionFrame.Card] = []
         var reached: Set<String> = []
         var detailTop: CGFloat?
+        var detail: CGRect?
+        var detailTitle: String?
         var failedReads = 0
         /// Every card the tree holds, in view or not.
         var built: [MotionFrame.Card] = []
@@ -557,11 +605,18 @@ final class MotionWatch: NSObject {
     /// track row of the open album's detail in view: each card is the
     /// element that holds its title, and a track row's title starts with
     /// "Track ".
+    /// `frame`, in the accessibility tree's points, in points from the top
+    /// left of `view`, the grid's visible area.
+    private func placed(_ frame: CGRect, in view: CGRect) -> CGRect {
+        frame.offsetBy(dx: -origin.x - view.minX, dy: -origin.y - view.minY)
+    }
+
     private func collect(
         _ element: AXUIElement,
         parentFrame: CGRect?,
         into found: inout Found,
-        view: CGRect
+        view: CGRect,
+        inDetail: Bool = false
     ) {
         let reader = AccessibilityTree.Reader.self
         let frame = found.value { try reader.frame(of: element) }
@@ -570,6 +625,12 @@ final class MotionWatch: NSObject {
             role == kAXStaticTextRole
             ? found.value { try reader.string(element, kAXValueAttribute) }
             : nil
+        let isDetail =
+            found.value({ try reader.string(element, kAXIdentifierAttribute) })
+            == "album-detail"
+        if found.detail == nil, isDetail, let frame {
+            found.detail = placed(frame, in: view)
+        }
         if let words = text, words.hasPrefix("Track "), let frame {
             let top = frame.minY - origin.y - view.minY
             if top >= 0, top < view.height {
@@ -577,15 +638,15 @@ final class MotionWatch: NSObject {
             }
             return
         }
+        // The detail's header names its album as a card does.
+        if let words = text, words.hasPrefix("Album Title "), inDetail {
+            found.detailTitle = found.detailTitle ?? words
+            return
+        }
         if let words = text, words.hasPrefix("Album Title "),
             let card = parentFrame
         {
-            let placed = CGRect(
-                x: card.minX - origin.x - view.minX,
-                y: card.minY - origin.y - view.minY,
-                width: card.width,
-                height: card.height
-            )
+            let placed = placed(card, in: view)
             // A card whose view the layout has not placed yet has no frame
             // to judge.
             guard placed.minY.isFinite, placed.maxY.isFinite else {
@@ -605,7 +666,13 @@ final class MotionWatch: NSObject {
                 try reader.children(of: element, subject: "the main window")
             } ?? []
         for child in children {
-            collect(child, parentFrame: frame, into: &found, view: view)
+            collect(
+                child,
+                parentFrame: frame,
+                into: &found,
+                view: view,
+                inDetail: inDetail || isDetail
+            )
         }
     }
 
@@ -630,7 +697,10 @@ final class MotionWatch: NSObject {
             throw NoRest(
                 frames: frames.count,
                 changes: zip(last, last.dropFirst())
-                    .map { $1.change(from: $0) }
+                    .map { $1.change(from: $0) },
+                last: last.last.map {
+                    "offset \(MotionCheck.points($0.offset)) of \(MotionCheck.points($0.end)), the detail \($0.detail.map(MotionCheck.rect) ?? "out of view") titled \($0.detailTitle ?? "nothing"), \($0.cards.count) cards"
+                } ?? "nothing"
             )
         }
     }
@@ -642,7 +712,44 @@ final class MotionWatch: NSObject {
                 .last,
             last.time - first.time >= LibrarySidePaneMotionTests.restFor
         else { return false }
-        // After a toggle, the frames moved before they came to rest.
-        return !afterMotion || frames.contains { !$0.showsSame(as: last) }
+        // After a toggle, the frames moved before they came to rest, from
+        // the frame before the toggle on: a change can show on the first
+        // frame recorded.
+        return !afterMotion
+            || ([before].compactMap { $0 } + frames)
+                .contains { !$0.showsSame(as: last) }
+    }
+}
+
+extension MotionWatch {
+    /// Whether the watch reads the grid of `scrollView`: it finds the grid's
+    /// accessibility element again when the grid is a new one.
+    func findGrid(of scrollView: NSScrollView) -> Bool {
+        if scrollView === watchedScroll { return true }
+        guard
+            let listed = try? AccessibilityTree.listedWindow(
+                hosted.window,
+                subject: "the main window"
+            ),
+            let found = Self.element(
+                identified: "album-grid",
+                under: listed.element
+            )
+        else { return false }
+        grid = found
+        origin = listed.origin
+        watchedScroll = scrollView
+        return true
+    }
+}
+
+extension MotionWatch {
+    /// The grid's slot across the row, the open album's detail.
+    func fullWidthSlot(in scrollView: NSScrollView) -> NSView? {
+        scrollView.documentView?.subviews
+            .filter {
+                $0.frame.width > scrollView.contentView.bounds.width * 0.5
+            }
+            .max { $0.frame.height < $1.frame.height }
     }
 }

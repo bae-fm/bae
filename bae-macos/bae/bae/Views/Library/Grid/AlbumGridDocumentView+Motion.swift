@@ -1,0 +1,109 @@
+import AppKit
+import SwiftUI
+
+/// The animated changes of the grid's document.
+extension AlbumGridDocumentView {
+    /// Where the slots of `rows` stood, in the document, before the change
+    /// that `pending` records: from the old rows, so that a slot the grid
+    /// had not built stands where its rows put it.
+    private func oldFrames(
+        _ pending: AlbumGridPendingMotion,
+        span: ClosedRange<CGFloat>
+    ) -> [AlbumGridCell.Identity: CGRect] {
+        var from: [AlbumGridCell.Identity: CGRect] = [:]
+        if let rows = pending.rows, let layout = pending.layout,
+            let metrics = pending.metrics
+        {
+            for slot in rows.slots(of: layout, in: span) {
+                from[slot.id] = documentFrame(
+                    slot.frame,
+                    metrics: metrics,
+                    shift: pending.shift
+                )
+            }
+        }
+        for (id, frame) in pending.shown {
+            from[id] = frame
+        }
+        return from
+    }
+
+    func documentFrame(
+        _ frame: CGRect,
+        metrics: AlbumGridMetrics,
+        shift: CGFloat
+    ) -> CGRect {
+        frame.offsetBy(
+            dx: LibraryContentContainer.horizontalPadding
+                + metrics.leadingInset,
+            dy: albumGridRingReach - shift
+        )
+    }
+
+    /// Starts the animated change `pending` records, now that the rows have
+    /// changed.
+    func startMotion(
+        _ pending: AlbumGridPendingMotion,
+        rows: AlbumGridRows,
+        input: AlbumGridInput,
+        viewport: AlbumGridViewport,
+        visibleHeight: CGFloat
+    ) {
+        guard let placed = viewport.placed(visibleHeight: visibleHeight)
+        else { return }
+        let shift = placed.offset - viewport.state.offset
+        let reach = placed.builtSpan.upperBound - placed.builtSpan.lowerBound
+        let from = oldFrames(
+            pending,
+            span: (placed.builtSpan.lowerBound - reach)...(placed
+                .builtSpan.upperBound + reach)
+        )
+        var distance: CGFloat = 1
+        for slot in rows.slots(of: input.layout, in: placed.builtSpan) {
+            guard let before = from[slot.id] else { continue }
+            let to = documentFrame(
+                slot.frame,
+                metrics: input.metrics,
+                shift: shift
+            )
+            distance = max(
+                distance,
+                abs(to.minX - before.minX),
+                abs(to.minY - before.minY),
+                abs(to.width - before.width),
+                abs(to.height - before.height)
+            )
+        }
+        let track: SpringTrack
+        switch pending.kind {
+        case .pane:
+            track =
+                clock.paneTrack
+                ?? SpringTrack(
+                    QueuePanelMotion.spring,
+                    from: 0,
+                    to: 1,
+                    start: clock.time
+                )
+        case .detail:
+            let carried = motion?.pointsPerSecond(at: clock.time) ?? 0
+            track = SpringTrack(
+                AlbumGridMotion.Kind.detailSpring,
+                from: 0,
+                to: 1,
+                start: clock.time,
+                velocity: Double(carried / distance)
+            )
+        }
+        motion = AlbumGridMotion(
+            kind: pending.kind,
+            track: track,
+            from: from,
+            distance: distance
+        )
+        motionStarted = true
+        clock.follow(self) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+    }
+}

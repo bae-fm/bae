@@ -1,0 +1,165 @@
+import AppKit
+import SwiftUI
+
+/// A value that a spring moves from `from` to `to`, computed from the time
+/// alone, so that every view that reads it at one time reads one value.
+struct SpringTrack {
+    let spring: Spring
+    let from: Double
+    let to: Double
+    let start: CFTimeInterval
+    /// How fast the value moves at `start`, in value units per second.
+    let velocity: Double
+
+    init(
+        _ spring: Spring,
+        from: Double,
+        to: Double,
+        start: CFTimeInterval,
+        velocity: Double = 0
+    ) {
+        self.spring = spring
+        self.from = from
+        self.to = to
+        self.start = start
+        self.velocity = velocity
+    }
+
+    private var distance: Double { to - from }
+
+    private func fraction(at time: CFTimeInterval) -> Double {
+        spring.value(
+            target: 1.0,
+            initialVelocity: velocity / distance,
+            time: max(0, time - start)
+        )
+    }
+
+    func value(at time: CFTimeInterval) -> Double {
+        guard distance != 0 else { return to }
+        return from + distance * fraction(at: time)
+    }
+
+    /// The value's speed at `time`, in value units per second.
+    func speed(at time: CFTimeInterval) -> Double {
+        guard distance != 0 else { return 0 }
+        return distance
+            * spring.velocity(
+                target: 1.0,
+                initialVelocity: velocity / distance,
+                time: max(0, time - start)
+            )
+    }
+
+    func isSettled(at time: CFTimeInterval) -> Bool {
+        distance == 0 || time - start >= spring.settlingDuration
+    }
+
+    /// The share of the way from `from` to `to` that the value has come.
+    func reached(at time: CFTimeInterval) -> Double {
+        guard distance != 0 else { return 1 }
+        return fraction(at: time)
+    }
+}
+
+/// The one object that owns a display link, and the time every view that
+/// follows it reads. Each tick sets the time and runs each follower in the
+/// same callback, so that what the followers move shows in one frame.
+@MainActor
+final class MotionClock {
+    /// What a tick runs: the motions' frames, then their layout.
+    typealias Follower = (_ time: CFTimeInterval) -> Void
+
+    private var followers: [ObjectIdentifier: Follower] = [:]
+    /// The view whose screen the display link follows.
+    private weak var view: NSView?
+    private var link: CADisplayLink?
+    private var linkTarget: LinkTarget?
+
+    /// The side pane's motion, while the pane opens or closes: 0 is closed
+    /// and 1 is open. Every view that moves with the pane reads it.
+    var paneTrack: SpringTrack?
+    /// How far the window last placed the pane, in the same units as
+    /// `paneTrack`, so that a view that moves with the pane follows the
+    /// frames the window gave it.
+    var appliedPaneShare: Double?
+
+    /// The time of the last tick, or of the last `refresh`.
+    private(set) var time: CFTimeInterval = CACurrentMediaTime()
+
+    init(view: NSView? = nil) {
+        self.view = view
+    }
+
+    func attach(to view: NSView) {
+        guard self.view !== view else { return }
+        self.view = view
+        link?.invalidate()
+        link = nil
+        linkTarget = nil
+        if !followers.isEmpty { startLink() }
+    }
+
+    /// Takes the current time as the clock's, for a motion that begins
+    /// between two ticks.
+    func refresh() {
+        time = CACurrentMediaTime()
+    }
+
+    /// Runs `follower` on every tick until `stopFollowing`.
+    func follow(_ owner: AnyObject, _ follower: @escaping Follower) {
+        followers[ObjectIdentifier(owner)] = follower
+        startLink()
+    }
+
+    func stopFollowing(_ owner: AnyObject) {
+        followers[ObjectIdentifier(owner)] = nil
+        if followers.isEmpty {
+            link?.isPaused = true
+        }
+    }
+
+    private func startLink() {
+        if link == nil, let view {
+            let target = LinkTarget(self)
+            let link = view.displayLink(
+                target: target,
+                selector: #selector(LinkTarget.tick)
+            )
+            link.add(to: .main, forMode: .common)
+            self.link = link
+            linkTarget = target
+        }
+        link?.isPaused = false
+    }
+
+    fileprivate func tick(at timestamp: CFTimeInterval) {
+        time = timestamp
+        for follower in Array(followers.values) {
+            follower(time)
+        }
+        if followers.isEmpty {
+            link?.isPaused = true
+        }
+    }
+
+    @MainActor
+    private final class LinkTarget: NSObject {
+        weak var clock: MotionClock?
+
+        init(_ clock: MotionClock) {
+            self.clock = clock
+        }
+
+        @objc
+        func tick(_ link: CADisplayLink) {
+            clock?.tick(at: link.targetTimestamp)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The window's clock, nil outside the main window.
+    @Entry
+    var motionClock: MotionClock?
+}

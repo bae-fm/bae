@@ -119,10 +119,13 @@ struct MacMainWindowContainer: View {
 
     var body: some View {
         MacMainWindow(showSidePane: uiStore.showSidePane) {
+            // The title bar stands in a view of its own at the window's top
+            // left, so its space has the window's origin.
             MacTitleBar(
                 searchText: $searchText,
                 onSearchFieldFrame: { searchFieldFrame = $0 }
             )
+            .coordinateSpace(name: SearchOverlaySpace.name)
         } content: {
             // Only the active section is mounted: `.onHover` tracking
             // areas ignore opacity, so a hidden one would leak hover.

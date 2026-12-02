@@ -52,6 +52,24 @@ struct HostedAlbumGrid {
         )
     }
 
+    /// `grid` with the stores it draws with. The grid's slots are hosted
+    /// apart from its tree, and take what the host installs for layers.
+    private static func installed(
+        _ grid: some View,
+        uiStore: UiStore,
+        library: Library
+    ) -> AnyView {
+        let images = ImageStore.stub()
+        return AnyView(
+            grid.layerEnvironment { content in
+                content
+                    .environment(uiStore)
+                    .environment(library)
+                    .environment(images)
+            }
+        )
+    }
+
     /// `grid` builds the view holding the grid over the list it is given.
     /// `preloaded` loads every page up front instead of each as its rows show.
     static func host(
@@ -94,11 +112,10 @@ struct HostedAlbumGrid {
                 return .fixed(place(albumId, groupByArtist))
             }
         )
-        let view = AnyView(
-            grid(list)
-                .environment(uiStore)
-                .environment(library)
-                .environment(ImageStore.stub())
+        let view = Self.installed(
+            grid(list),
+            uiStore: uiStore,
+            library: library
         )
         let frame = NSRect(x: 0, y: 0, width: 1180, height: 720)
         let host = NSHostingView(rootView: view)
@@ -145,8 +162,9 @@ struct HostedAlbumGrid {
 
     /// Return once every page the grid asked for has come back and its views
     /// and scroll position have stopped moving, asking again if coming to
-    /// rest asked for more pages. An animation still running is not waited
-    /// for: its caller waits for its end first.
+    /// rest asked for more pages. The grid's own animated changes are waited
+    /// for; an animation of the host's is not: its caller waits for its end
+    /// first.
     ///
     /// `reading` is a value the test takes from the grid that the frames do
     /// not show, such as where a view reports itself to be: it must stand
@@ -155,7 +173,9 @@ struct HostedAlbumGrid {
         reading: @MainActor () -> Reading
     ) async throws {
         while true {
-            try await Wait.until { answers.value == 0 }
+            try await Wait.untilLaidOut(host) {
+                answers.value == 0 && !motionRunning
+            }
             try await Wait.untilSteady {
                 Standing(geometry: geometry(), reading: reading())
             }
@@ -172,6 +192,41 @@ struct HostedAlbumGrid {
         let clip = try #require(scrollView).contentView
         let moves = Wait.Notice(NSView.boundsDidChangeNotification, of: clip)
         try await Wait.until(notices: [moves]) { clip.bounds.origin.y > 0 }
+    }
+
+    /// Whether an animated change of the grid's rows is still running, which
+    /// no observation tells of: a wait for it reads it at each idle.
+    private var motionRunning: Bool {
+        (scrollView?.documentView as? AlbumGridDocumentView)?.viewport?
+            .animating ?? false
+    }
+
+    /// The slot of the open album's detail: the tallest slot that spans the
+    /// grid's width.
+    private var detailSlot: NSView? {
+        guard let scrollView, let document = scrollView.documentView else {
+            return nil
+        }
+        let width = scrollView.contentView.bounds.width
+        return document.subviews
+            .filter { $0.frame.width > width * 0.9 }
+            .max { $0.frame.height < $1.frame.height }
+    }
+
+    /// Where the open detail starts below the top of the visible area.
+    var detailTop: CGFloat? {
+        guard let scrollView, let slot = detailSlot else { return nil }
+        return slot.frame.minY - scrollView.contentView.bounds.origin.y
+    }
+
+    /// Whether `frame`, measured from the top of the open detail, is wholly
+    /// inside the visible area.
+    func detailFrameInView(_ frame: CGRect) -> Bool {
+        guard let top = detailTop, let clip = scrollView?.contentView else {
+            return false
+        }
+        return top + frame.minY > -0.5
+            && top + frame.maxY < clip.bounds.height + 0.5
     }
 
     var scrollView: NSScrollView? {

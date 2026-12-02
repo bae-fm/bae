@@ -158,9 +158,8 @@ struct AlbumDetailView: View {
                 detailPlaceholder
             }
         }
-        .preference(
-            key: AlbumExpansionReadingKey.self,
-            value: albumRead.value == nil && albumRead.error == nil
+        .albumExpansionReading(
+            albumRead.value == nil && albumRead.error == nil
         )
         .onAppear { showAlbum() }
         .onChange(of: albumRequest) { showAlbum() }
@@ -224,15 +223,12 @@ struct AlbumDetailView: View {
     }
 
     /// Point the view's one read at `albumRequest`. When the request names
-    /// another album, `showAlbum` clears what the read returned for the last
-    /// album. When the request names another release of the same album, the
-    /// view keeps drawing the last value until the new release's value
-    /// arrives.
+    /// another album or another release of the same album, the view keeps
+    /// drawing the last value until the new one arrives, so that the page
+    /// changes what it shows in place. A read of another album that fails
+    /// shows its failure in place of the last album.
     private func showAlbum() {
         let request = albumRequest
-        if detailReader?.id?.albumId != request.albumId {
-            albumRead = LibraryProjectionState()
-        }
         let reader =
             detailReader
             ?? KeyedDetailReader(
@@ -243,10 +239,13 @@ struct AlbumDetailView: View {
                         delivered: true
                     )
                 },
-                onError: { _, error in
+                onError: { request, error in
+                    let shown = albumRead.value.flatMap {
+                        $0.album.id == request.albumId ? $0 : nil
+                    }
                     albumRead = LibraryProjectionState(
-                        value: albumRead.value,
-                        delivered: albumRead.delivered,
+                        value: shown,
+                        delivered: shown != nil && albumRead.delivered,
                         error: DisplayError(error)
                     )
                 }

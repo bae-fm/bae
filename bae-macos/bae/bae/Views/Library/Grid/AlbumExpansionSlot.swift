@@ -1,7 +1,9 @@
 import BaeKit
 import SwiftUI
 
-/// The open album's detail in the grid, drawn across its own row.
+/// The open album's detail in the grid, drawn across its own row and only
+/// as far down as the row has opened, so that the detail opens with its row
+/// on the detail's spring.
 struct AlbumExpansionSlot<ExpansionContent: View>: View {
     let albumId: String
     /// The width of the row the detail is drawn across.
@@ -13,66 +15,69 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
     /// the height its row has.
     let onHeight: (CGFloat) -> Void
 
+    /// A detail reads until it says it has what it shows: its first layout,
+    /// whose height arrives before what it says, gives no height.
     @State
-    private var reading = false
+    private var reading = true
     @State
     private var height: CGFloat = 0
 
-    var body: some View {
-        expansionContent(albumId)
-            .frame(width: width)
-            .onPreferenceChange(AlbumExpansionReadingKey.self) {
-                reading = $0
-                if !reading { onHeight(height) }
-            }
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.height
-            } action: {
-                height = $0
-                if !reading { onHeight(height) }
-            }
-            .opacity(reading ? 0 : 1)
+    /// The height, once the detail has what it shows and has laid out: a
+    /// detail built again can say it has its content before its first layout.
+    private func giveHeight() {
+        if !reading, height > 0 { onHeight(height) }
     }
-}
 
-extension Animation {
-    /// The spring an album's detail opens and closes on, which the rows
-    /// below it move on.
-    static let albumDetail = Animation.spring(
-        response: 0.3,
-        dampingFraction: 0.85
-    )
+    var body: some View {
+        // The slot's area is the row as far as it has opened. The detail
+        // stands at the top of it at its own height, which can exceed the
+        // area: a hosting view centres content that overflows its frame, so
+        // the detail is an overlay of a view that fills exactly the area.
+        Color.clear
+            .overlay(alignment: .topLeading) {
+                expansionContent(albumId)
+                    .environment(\.rowDrawsPanelShadow, true)
+                    .frame(width: width)
+                    // The detail's own height, which the rows learn, whatever
+                    // height its row has opened to.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onPreferenceChange(AlbumExpansionReadingKey.self) {
+                        reading = $0
+                        giveHeight()
+                    }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        height = $0
+                        giveHeight()
+                    }
+                    .opacity(reading ? 0 : 1)
+            }
+            // The content shows only as far down as the row has opened; the
+            // grid draws the panel's shadow beside the slot
+            // (`AlbumGridShadowView`).
+            .clipped()
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("album-detail")
+    }
 }
 
 /// Whether an album's detail still reads what it shows: it has neither what
 /// it shows nor a failure to show. The grid keeps the row of a detail that
-/// opens closed until then, so the row opens once, at its full height.
+/// opens closed until then, so the row opens once, at its full height. A
+/// detail reads until it says otherwise (`albumExpansionReading`).
 struct AlbumExpansionReadingKey: PreferenceKey {
-    static let defaultValue = false
+    static let defaultValue = true
 
     static func reduce(value: inout Bool, nextValue: () -> Bool) {
-        value = value || nextValue()
+        value = value && nextValue()
     }
 }
 
-#if DEBUG
-    private func previewExpansion(_ id: String) -> some View {
-        RoundedRectangle(cornerRadius: ThemeRadius.card)
-            .fill(Theme.surface)
-            .frame(height: 120)
-            .overlay(Text(verbatim: "Expansion for \(id)"))
-            .padding(.vertical, ThemeSpace.related)
+extension View {
+    /// Tells the grid's detail slot whether this detail still reads what it
+    /// shows.
+    func albumExpansionReading(_ reading: Bool) -> some View {
+        preference(key: AlbumExpansionReadingKey.self, value: reading)
     }
-
-    #Preview("Album Expansion Slot") {
-        AlbumExpansionSlot(
-            albumId: "album-0",
-            width: 448,
-            expansionContent: previewExpansion,
-            onHeight: { _ in }
-        )
-        .frame(width: 448, alignment: .leading)
-        .padding()
-        .frame(width: 480)
-    }
-#endif
+}
