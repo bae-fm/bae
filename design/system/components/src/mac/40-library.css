@@ -229,11 +229,11 @@
 
 /* The Details sheet: the cover and links at the left, the album's head over the credits at the right. */
 .bae-m-reldet { position: relative; display: flex; flex-direction: column; height: 100%; }
-.bae-m-rd-body { flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 300px 1fr; gap: var(--space-section); padding: var(--space-section); }
+.bae-m-rd-body { flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 300px 1fr; gap: var(--space-page); padding: var(--space-page); }
 .bae-m-rd-col { display: flex; flex-direction: column; gap: var(--space-section); }
 .bae-m-rd-main { display: flex; flex-direction: column; gap: var(--space-section); min-width: 0; }
 .bae-m-rd-main > .bae-m-albumhead { margin-top: var(--space-related); }
-.bae-m-rd-done { position: absolute; top: var(--space-section); right: var(--space-section); }
+.bae-m-rd-done { position: absolute; top: var(--space-page); right: var(--space-page); }
 .bae-m-albumhead-lines { display: flex; flex-direction: column; gap: var(--space-line); }
 .bae-m-albumhead-line { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
 .bae-m-rd-tiles { display: flex; flex-wrap: wrap; gap: var(--space-group) var(--space-section); }

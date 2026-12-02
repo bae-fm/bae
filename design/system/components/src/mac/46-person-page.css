@@ -15,4 +15,4 @@
 .bae-m-person-src { margin-top: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
 .bae-m-person-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .bae-m-person-pin { position: absolute; top: 0; left: 0; right: 0; z-index: 1; background: var(--surface); padding-bottom: var(--space-related); }
-.bae-m-sitelinks { display: flex; flex-direction: column; gap: var(--space-row); }
+.bae-m-sitelinks { display: flex; flex-direction: column; gap: var(--space-inline); }
