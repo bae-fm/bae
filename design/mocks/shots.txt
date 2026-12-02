@@ -231,9 +231,11 @@ mac.library.composers.none
 mac.library.view-failed
 mac.library.view-menu
 mac.library.work
+mac.library.work.track-menu
 mac.playback.bar.nothing-played
 mac.playback.bar.side-ended
 mac.playback.bar.side-ended-no-pause
+mac.playback.bar.track-menu
 mac.playback.bar.waiting-on-cloud
 mac.playback.cast-picker
 mac.playback.casting
