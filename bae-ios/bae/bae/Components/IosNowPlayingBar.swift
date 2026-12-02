@@ -127,6 +127,7 @@ struct IosNowPlayingBar: View {
             .accessibilityLabel(Text("Next"))
         }
         .foregroundStyle(Theme.textPrimary)
+        .accessibilityElement(children: .contain)
         .padding(ThemeSpace.related)
         .overlay(alignment: .bottom) {
             if case .track = track {
@@ -153,6 +154,8 @@ struct IosNowPlayingBar: View {
                 .foregroundStyle(Theme.textSecondary)
                 .frame(minHeight: ThemeSize.barArtwork)
                 .padding(.leading, ThemeSpace.related)
+                // Read before Play and Next, whose frames start higher.
+                .accessibilitySortPriority(1)
         case .track(let title, let artist, let cover, let casting):
             Button(action: onOpen) {
                 trackInfo(title: title, artist: artist, cover: cover, casting: casting)
