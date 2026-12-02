@@ -64,24 +64,28 @@ extension BridgeFactTerm {
         case .year(let year):
             PressingText.year(year)
         case .labels(let labels):
-            labels.map {
-                $0.text(
+            labels.map(\.text)
+                .joined(
                     separator: localizedCoreString("core.label.list_separator")
                 )
-            }
-            .joined(separator: localizedCoreString("core.label.list_separator"))
         }
     }
 }
 
 extension BridgeEditionLabel {
     /// The label's name, then its catalog numbers after a space, the numbers
-    /// joined with `separator`; a number with no label stands alone.
-    func text(separator: String) -> String {
-        [name, catalogNumbers.joined(separator: separator)]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
+    /// joined with the catalog's list separator; a number with no label
+    /// stands alone.
+    var text: String {
+        [
+            name,
+            catalogNumbers.joined(
+                separator: localizedCoreString("core.label.list_separator")
+            ),
+        ]
+        .compactMap { $0 }
+        .filter { !$0.isEmpty }
+        .joined(separator: " ")
     }
 }
 
