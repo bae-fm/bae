@@ -1,27 +1,41 @@
+import BaeKit
+
+/// The tracks a drag of several picked tracks carries, in no order, and the
+/// list they were picked in, whose order core puts them in where it takes
+/// them.
+struct DraggedTracks: Equatable {
+    let list: BridgeTrackList
+    let trackIds: [String]
+}
+
 /// Encoding for the track ids a track row carries in a drag of several picked
-/// tracks: a marker line, then the tracks, one per line, in no order, which
-/// core orders where it takes them. SwiftUI's `.draggable` yields one `String` per view, so the ids
-/// join with a newline — track ids are UUIDs, so a newline never occurs inside
-/// one — and the marker tells a drag of several tracks from a dragged track's
-/// id or an album drag.
+/// tracks: a marker line, a line naming the list they were picked in, then the
+/// tracks, one per line, in no order. SwiftUI's `.draggable` yields one
+/// `String` per view, so the lines join with a newline — track ids are UUIDs,
+/// so a newline never occurs inside one — and the marker tells a drag of
+/// several tracks from a dragged track's id or an album drag.
 enum TrackDragPayload {
     private static let marker = "bae-tracks"
 
     /// What a row drags: the track's id alone, or, when it is among several
-    /// picked tracks, all of `targets`.
-    static func encode(_ targets: [String]) -> String {
+    /// picked tracks, all of `targets`, picked in `list`.
+    static func encode(_ targets: [String], from list: BridgeTrackList)
+        -> String
+    {
         precondition(!targets.isEmpty, "a drag carries at least one track")
         guard targets.count > 1 else { return targets[0] }
-        return ([marker] + targets).joined(separator: "\n")
+        return ([marker, list.line] + targets).joined(separator: "\n")
     }
 
-    /// The track ids `payload` carries, or nil for a string no drag of several
+    /// The tracks `payload` carries, or nil for a string no drag of several
     /// tracks made.
-    static func tracks(in payload: String) -> [String]? {
+    static func tracks(in payload: String) -> DraggedTracks? {
         let lines =
             payload.split(separator: "\n", omittingEmptySubsequences: true)
             .map(String.init)
-        guard lines.first == marker else { return nil }
-        return Array(lines.dropFirst())
+        guard lines.count > 2, lines[0] == marker,
+            let list = BridgeTrackList(line: lines[1])
+        else { return nil }
+        return DraggedTracks(list: list, trackIds: Array(lines.dropFirst(2)))
     }
 }

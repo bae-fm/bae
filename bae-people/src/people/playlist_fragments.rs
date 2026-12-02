@@ -85,6 +85,18 @@ coven::fragment!(
 "#
 );
 
+// The tracks of the playlist `playlist`'s entries, each with its entry's place
+// in the playlist. A track in two entries is in two rows.
+// `playlist_entries_position` serves the lookup and the order.
+coven::fragment!(
+    PlaylistEntryTracks(playlist: Option<String>) { track_id: String, position: i64 },
+    r#"
+    SELECT entry.track_id, entry.position
+    FROM playlist_entries AS entry
+    WHERE entry.playlist_id = :playlist
+"#
+);
+
 // Whether the person using this device has a profile, which a playlist needs
 // to have an owner.
 coven::fragment!(

@@ -49,7 +49,9 @@ struct MacQueuePanelContainer: View {
             return .none
         }
         return .newPlaylist {
-            uiStore.presentNewPlaylist(pickedTrackIds: [])
+            uiStore.presentNewPlaylist(
+                NewPlaylistSheetState(pickedTrackIds: [], pickedIn: .release)
+            )
         }
     }
 }

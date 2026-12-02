@@ -30,6 +30,16 @@ impl PageParts {
 }
 
 impl LibraryViews {
+    /// The tracks of the composer `artist_id`'s unlinked track credits in the
+    /// order their page lists them, a track once for each credit.
+    pub async fn composer_credit_track_ids(
+        &self,
+        artist_id: String,
+    ) -> Result<Vec<String>, DbError> {
+        let statement = ComposerCreditTrackIdsParams { artist: artist_id };
+        Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.track_id).collect())
+    }
+
     #[cfg(test)]
     pub(crate) async fn find_composer_detail(
         &self,
@@ -284,6 +294,23 @@ coven::read!(
           >= (:order_key_0, :order_key_1, :order_key_2, :order_key_3, :order_key_4, :order_key_5, :order_key_6, :order_key_7, :order_key_8)
     ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
     LIMIT :limit
+"#
+);
+
+// The tracks of the composer `artist`'s page's track credits in its order, one
+// row for each credit.
+coven::read!(
+    writer ComposerCreditTrackIds(artist: String),
+    r#"
+    SELECT track_credit.track_id
+    FROM composer_detail_row AS listing
+    JOIN @bae_records::records::browse_fragments::TrackRoleCredit AS track_credit
+      ON track_credit.role_id = listing.item_id
+    WHERE listing.artist_id = (SELECT asked.shown_artist_id
+              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+              WHERE asked.artist_id = :artist)
+      AND listing.section = 2
+    ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
 "#
 );
 

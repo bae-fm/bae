@@ -42,6 +42,16 @@ impl LibraryViews {
             .await
     }
 
+    /// The tracks whose title `query` finds, in the order the search lists
+    /// them, which is title order with ties going by id.
+    pub async fn search_track_ids(
+        &self,
+        query: &crate::LibrarySearchQuery,
+    ) -> Result<Vec<String>, DbError> {
+        let statement = FoundTrackIdsParams { pattern: Some(search_pattern(query.as_str())) };
+        Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.track_id).collect())
+    }
+
     /// Follow the results of one library search. The request is the parsed
     /// query; `None` is no search, which reads nothing and delivers no results.
     /// A new query moves this subscription's request rather than opening
@@ -163,6 +173,17 @@ coven::fragment!(
           LIMIT :limit) AS picked
     CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS found_track
             ON found_track.listed_track_id = picked.track_id
+"#
+);
+
+// The tracks that hold the search pattern `pattern` in title order, ties going
+// by id: every one the search finds, which its results list the first of.
+coven::read!(
+    writer FoundTrackIds(pattern: Option<String>),
+    r#"
+    SELECT found.track_id
+    FROM @crate::library_search::TracksFoundByTitle(pattern: :pattern) AS found
+    ORDER BY found.title_sort_key, found.track_id
 "#
 );
 

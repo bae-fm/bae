@@ -53,6 +53,7 @@ private struct NewPlaylistSheetPresenter: ViewModifier {
             do {
                 let playlistId = try await library.playlistWrites
                     .createOfPicked(
+                        sheet.pickedIn,
                         sheet.name,
                         sheet.sharing,
                         sheet.pickedTrackIds

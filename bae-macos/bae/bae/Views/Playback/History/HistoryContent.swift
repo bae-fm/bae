@@ -37,6 +37,7 @@ struct HistoryContent: View {
                     else {
                         HistoryPlays(
                             list: list,
+                            tracks: .history(person: uiStore.historyPerson),
                             menu: menu.inlineMenu(action: false) {
                                 uiStore.showHistory(of: $0)
                             }
@@ -134,6 +135,8 @@ struct HistoryEmpty: View {
 /// keeping the list loading it.
 private struct HistoryPlays: View {
     let list: HistoryList
+    /// The list the plays' tracks are picked in: History under its filter.
+    let tracks: BridgeTrackList
     /// The choice of whose plays, which ends the first day's heading.
     let menu: MacInlineMenu
 
@@ -192,10 +195,7 @@ private struct HistoryPlays: View {
                 HistoryPlayRow(
                     play: play,
                     timeWidth: Self.timeWidth,
-                    order: {
-                        (0..<list.positionCount)
-                            .compactMap { list.row(at: $0)?.track.trackId }
-                    }
+                    tracks: tracks
                 )
             }
         }
@@ -212,8 +212,8 @@ private struct HistoryPlayRow: View {
     let play: BridgeHistoryPlay
     /// The width of the column the play's time hangs in.
     let timeWidth: CGFloat
-    /// The ids of the loaded plays' tracks in the order History shows them.
-    let order: () -> [String]
+    /// The list the play's track is picked in.
+    let tracks: BridgeTrackList
 
     @Environment(\.listedTrackActions)
     private var actions
@@ -236,7 +236,7 @@ private struct HistoryPlayRow: View {
         )
         .onHover { hovering = $0 }
         .opensAlbumOnDoubleClick(play.track)
-        .picksTrack(play.track.trackId, among: order)
-        .listedTrackMenu(play.track, picksTracks: true)
+        .picksTrack(play.track.trackId, in: tracks)
+        .listedTrackMenu(play.track, picksIn: tracks)
     }
 }

@@ -479,7 +479,7 @@ pub(super) fn fill_on(
                         .map(|row| row.track_id)
                         .collect()
                 }
-                bae_records::TrackList::Picked(_) => Vec::new(),
+                bae_records::TrackList::Picked { .. } => Vec::new(),
             };
             let track_ids = tracks.ordered_leaving_out_missing_picks(sql)?;
             if track_ids.is_empty() {

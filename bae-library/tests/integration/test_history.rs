@@ -345,3 +345,54 @@ async fn a_history_window_reads_from_its_key_and_reruns_for_its_own_plays() {
     }
     library.manager().close().await.unwrap();
 }
+
+/// History lists its tracks for picking newest play first, a track once for
+/// each play of it, and a person's filter keeps that person's plays.
+#[tokio::test]
+async fn history_track_ids_list_the_plays_newest_first() {
+    let directory = bae_util::test_files::TestFolder::new();
+    let (library, _storage) = storage_library(
+        directory.path(),
+        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+        bae_util::http::Http::for_test(),
+    )
+    .await;
+    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let person = own_profile(library.people()).await;
+    let release = test_uuid("order-release");
+    let (first, second) = (test_uuid("order-first"), test_uuid("order-second"));
+    bae_records::test_fixtures::album_with_tracks(
+        library.records(),
+        (&test_uuid("order-album"), "Order"),
+        &release,
+        &[(&first, "First"), (&second, "Second")],
+    )
+    .await;
+    for (track, at) in [
+        (&first, "2026-10-18T16:30:00Z"),
+        (&second, "2026-10-18T16:40:00Z"),
+        (&first, "2026-10-18T16:50:00Z"),
+    ] {
+        let started = bae_util::timestamp::parse_rfc3339(at).unwrap();
+        let mut play = people
+            .begin_play(
+                coven::IdSource::new_id(&coven::UuidIds),
+                track,
+                Some(Duration::from_secs(40)),
+                started,
+                started.date(),
+            )
+            .await
+            .unwrap()
+            .expect("recorded");
+        play.set_played(Duration::from_secs(30));
+        assert!(people.record_play(&play).await.unwrap());
+    }
+    let views = bae_views::LibraryViews::new(library.store().clone());
+    let newest_first = vec![first.clone(), second, first];
+
+    assert_eq!(views.history_track_ids(None).await.unwrap(), newest_first);
+    assert_eq!(views.history_track_ids(Some(person.id)).await.unwrap(), newest_first);
+    let other = coven::MemberId(uuid::Uuid::from_u128(99));
+    assert!(views.history_track_ids(Some(other)).await.unwrap().is_empty());
+}

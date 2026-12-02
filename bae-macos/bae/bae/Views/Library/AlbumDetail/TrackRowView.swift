@@ -102,7 +102,8 @@ struct TrackRowView: View {
             TrackDragPayload.encode(
                 picking == nil
                     ? [track.id]
-                    : uiStore.pickedTracks.targets(for: track.id)
+                    : uiStore.pickedTracks.targets(for: track.id),
+                from: .release
             )
         )
     }

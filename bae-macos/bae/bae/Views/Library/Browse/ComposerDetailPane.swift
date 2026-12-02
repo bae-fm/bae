@@ -48,7 +48,10 @@ struct ComposerDetailPane: View {
                             )
                         }
                         else {
-                            pageRows(rows)
+                            pageRows(
+                                rows,
+                                artistId: composerDetail.composer.artistId
+                            )
                         }
                     }
                     if let loadedWorkDetail {
@@ -101,24 +104,16 @@ struct ComposerDetailPane: View {
     /// they are unbounded: each visible row holds the page it sits in. A
     /// heading opens each part of the page, and a gap above a group's
     /// heading work sets the groups apart.
-    private func pageRows(_ rows: ComposerDetailRowList) -> some View {
+    private func pageRows(
+        _ rows: ComposerDetailRowList,
+        artistId: String
+    ) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(0..<rows.positionCount, id: \.self) { index in
                 pageRow(
                     rows.row(at: index),
                     first: index == 0,
-                    creditOrder: {
-                        (0..<rows.positionCount)
-                            .compactMap { position in
-                                guard
-                                    case .trackCredit(let credit)? = rows.row(
-                                        at: position
-                                    )?
-                                    .item
-                                else { return nil }
-                                return credit.track.trackId
-                            }
-                    }
+                    creditsList: .composerCredits(artistId: artistId)
                 )
                 .task(id: RowLoadID(epoch: rows.loadEpoch, index: index)) {
                     await rows.holdPage(containing: index)
@@ -136,9 +131,8 @@ struct ComposerDetailPane: View {
     private func pageRow(
         _ row: BridgeComposerDetailRow?,
         first: Bool,
-        /// The ids of the page's loaded track credits' tracks, in the order
-        /// the page lists them.
-        creditOrder: @escaping () -> [String]
+        /// The list the page's track credits are in.
+        creditsList: BridgeTrackList
     ) -> some View {
         if let row {
             VStack(alignment: .leading, spacing: 0) {
@@ -166,7 +160,7 @@ struct ComposerDetailPane: View {
                         row.heading != nil ? 0 : ThemeSpace.section
                     )
                 case .trackCredit(let credit):
-                    PageTrackRow(track: credit.track, order: creditOrder)
+                    PageTrackRow(track: credit.track, list: creditsList)
                         .padding(
                             .top,
                             row.heading != nil ? 0 : ThemeSpace.section

@@ -894,6 +894,24 @@ async fn a_works_page_lists_its_albums_by_title_without_case_each_album_whole() 
     );
 }
 
+/// The tracks a work lists for picking come in the order its page shows its
+/// tracks, which is release by release by album title.
+#[tokio::test]
+async fn a_works_track_ids_follow_the_order_of_its_page() {
+    let (db, _tmp) = work_across_albums_db(work_across_albums()).await;
+    let views = crate::LibraryViews::new(db.clone());
+
+    let detail = views
+        .find_work_detail(WORK_ACROSS_ALBUMS)
+        .await
+        .unwrap()
+        .expect("the work is in the library");
+
+    let shown: Vec<String> = detail.tracks.iter().map(|track| track.track_id.clone()).collect();
+    assert!(shown.len() > 1, "the work has tracks on several releases");
+    assert_eq!(views.work_track_ids(WORK_ACROSS_ALBUMS.to_string()).await.unwrap(), shown);
+}
+
 /// Only the writing credits of a work make an artist its composer: an artist
 /// the work credits as its arranger is no composer, counts for no work, and
 /// does not name the work.

@@ -14,8 +14,8 @@ forward! { async this => {
     fn set_library_languages(languages: Vec<String>) -> () { Ok(this.services.set_library_languages(languages).await?) }
     fn set_rating_system(items: BridgeRatedItems, system: BridgeRatingSystem) -> () { Ok(this.services.set_rating_system(items.into_core(), system.into_core()).await?) }
     fn create_playlist(name: String, sharing: BridgeSharing, track_ids: Vec<String>) -> String { Ok(this.services.create_playlist(&name,sharing.into_core(),track_ids.into()).await?.to_string()) }
-    /// Make a playlist holding the tracks a person picked, in the order their release lists them. A pick the library lacks is left out.
-    fn create_playlist_of_picked(name: String, sharing: BridgeSharing, track_ids: Vec<String>) -> String { Ok(this.services.create_playlist(&name,sharing.into_core(),crate::from_app::picked(track_ids)).await?.to_string()) }
+    /// Make a playlist holding the tracks a person picked in `list`, in the order the list shows them. A pick the library lacks is left out.
+    fn create_playlist_of_picked(list: BridgeTrackList, name: String, sharing: BridgeSharing, track_ids: Vec<String>) -> String { let tracks = this.services.picked_tracks(list.into_core()?, track_ids).await?; Ok(this.services.create_playlist(&name,sharing.into_core(),tracks).await?.to_string()) }
     fn play_playlist(playlist_id: String, start_position_id: Option<String>, shuffle: bool) -> BridgePlayOutcome {
         let start = start_position_id.map(|id| id.parse().map_err(BridgeError::config)).transpose()?;
         Ok(BridgePlayOutcome::from_core(this.services.play_playlist(playlist_id.parse().map_err(BridgeError::config)?, start, shuffle).await?))
@@ -23,10 +23,14 @@ forward! { async this => {
     fn edit_playlist(id: String, name: String, sharing: BridgeSharing) -> () { Ok(this.services.edit_playlist(id.parse().map_err(BridgeError::config)?,&name,sharing.into_core()).await?) }
     fn delete_playlist(id: String) -> () { Ok(this.services.delete_playlist(id.parse().map_err(BridgeError::config)?).await?) }
     fn append_playlist_entry(playlist: String, track: String) -> String { Ok(this.services.append_playlist_entry(playlist.parse().map_err(BridgeError::config)?,track).await?.to_string()) }
-    /// Add the tracks a person picked to the end of the playlist, in the order their release lists them, in one write. A pick the library lacks fails the write, which adds none of them.
-    fn append_picked_to_playlist(playlist: String, track_ids: Vec<String>) -> () { Ok(this.services.append_playlist_entries(playlist.parse().map_err(BridgeError::config)?,crate::from_app::picked(track_ids)).await?) }
-    /// Add the tracks a person picked at `place` in the playlist, in the order their release lists them, in one write. A pick the library lacks, or a place beside an entry the playlist no longer holds, fails the write, which adds none of them.
-    fn insert_picked_into_playlist(playlist: String, track_ids: Vec<String>, place: BridgeInsertPlace) -> () { Ok(this.services.insert_playlist_entries(playlist.parse().map_err(BridgeError::config)?,crate::from_app::picked(track_ids),place.into_core()?).await?) }
+    /// Add the tracks a person picked in `list` to the end of the playlist, in the order the list shows them, in one write. A pick the library lacks fails the write, which adds none of them.
+    fn append_picked_to_playlist(playlist: String, list: BridgeTrackList, track_ids: Vec<String>) -> () { let tracks = this.services.picked_tracks(list.into_core()?, track_ids).await?; Ok(this.services.append_playlist_entries(playlist.parse().map_err(BridgeError::config)?,tracks).await?) }
+    /// Add the tracks a person picked in `list` at `place` in the playlist, in the order the list shows them, in one write. A pick the library lacks, or a place beside an entry the playlist no longer holds, fails the write, which adds none of them.
+    fn insert_picked_into_playlist(playlist: String, list: BridgeTrackList, track_ids: Vec<String>, place: BridgeInsertPlace) -> () { let tracks = this.services.picked_tracks(list.into_core()?, track_ids).await?; Ok(this.services.insert_playlist_entries(playlist.parse().map_err(BridgeError::config)?,tracks,place.into_core()?).await?) }
+    /// Add `track_ids` to the end of the playlist, in the order given, in one write. A track the library lacks fails the write, which adds none of them.
+    fn append_tracks_to_playlist(playlist: String, track_ids: Vec<String>) -> () { Ok(this.services.append_playlist_entries(playlist.parse().map_err(BridgeError::config)?,track_ids.into()).await?) }
+    /// Add `track_ids` at `place` in the playlist, in the order given, in one write. A track the library lacks, or a place beside an entry the playlist no longer holds, fails the write, which adds none of them.
+    fn insert_tracks_into_playlist(playlist: String, track_ids: Vec<String>, place: BridgeInsertPlace) -> () { Ok(this.services.insert_playlist_entries(playlist.parse().map_err(BridgeError::config)?,track_ids.into(),place.into_core()?).await?) }
     fn remove_playlist_entry(playlist: String, position: String) -> () { Ok(this.services.remove_playlist_entry(playlist.parse().map_err(BridgeError::config)?,position.parse().map_err(BridgeError::config)?).await?) }
     fn move_playlist_entry(playlist: String, position: String, place: BridgeEntryPlace) -> () { Ok(this.services.move_playlist_entry(playlist.parse().map_err(BridgeError::config)?,position.parse().map_err(BridgeError::config)?,place.into_core()?).await?) }
     fn library_name() -> String { Ok(this.services.library_name().await?) }

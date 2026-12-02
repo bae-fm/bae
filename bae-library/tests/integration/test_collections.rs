@@ -230,9 +230,8 @@ async fn picked_tracks_go_into_a_playlist_in_their_release_s_order() {
         &[(&first, "First"), (&second, "Second")],
     )
     .await;
-    let picked = |ids: &[&String]| {
-        bae_records::TrackList::Picked(ids.iter().map(|id| id.to_string()).collect())
-    };
+    let picked =
+        |ids: &[&String]| bae_records::TrackList::picked(ids.iter().map(|id| id.to_string()));
     let tracks = |id| {
         let people = people.clone();
         async move {
@@ -295,9 +294,8 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
         &[(&first, "First"), (&second, "Second"), (&third, "Third")],
     )
     .await;
-    let picked = |ids: &[&String]| {
-        bae_records::TrackList::Picked(ids.iter().map(|id| id.to_string()).collect())
-    };
+    let picked =
+        |ids: &[&String]| bae_records::TrackList::picked(ids.iter().map(|id| id.to_string()));
     let id = library
         .manager()
         .create_playlist("Evening", Sharing::Private, vec![third.clone(), third.clone()])
@@ -407,9 +405,8 @@ async fn picked_tracks_go_into_an_empty_playlist_from_its_start() {
         &[(&first, "First"), (&second, "Second")],
     )
     .await;
-    let picked = |ids: &[&String]| {
-        bae_records::TrackList::Picked(ids.iter().map(|id| id.to_string()).collect())
-    };
+    let picked =
+        |ids: &[&String]| bae_records::TrackList::picked(ids.iter().map(|id| id.to_string()));
     let id = library
         .manager()
         .create_playlist("Evening", Sharing::Private, Vec::<String>::new())
@@ -844,4 +841,55 @@ async fn next_detail_matching(
             return detail;
         }
     }
+}
+
+/// A playlist lists its tracks for picking in the order of its entries, a
+/// track in two entries twice, and the order follows a move.
+#[tokio::test]
+async fn a_playlists_track_ids_follow_its_entries() {
+    let directory = bae_util::test_files::TestFolder::new();
+    let (library, _storage) = storage_library(
+        directory.path(),
+        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+        bae_util::http::Http::for_test(),
+    )
+    .await;
+    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    own_profile(library.people()).await;
+    let release = test_uuid("order-release");
+    let first = test_uuid("order-first");
+    let second = test_uuid("order-second");
+    bae_records::test_fixtures::album_with_tracks(
+        library.records(),
+        (&test_uuid("order-album"), "Order"),
+        &release,
+        &[(&first, "First"), (&second, "Second")],
+    )
+    .await;
+    let id = coven::IdSource::new_id(&coven::UuidIds);
+    people
+        .create_playlist(id, "Evening", Sharing::Private, Vec::new(), Vec::new().into())
+        .await
+        .unwrap();
+    let (a, b, c) = (
+        coven::IdSource::new_id(&coven::UuidIds),
+        coven::IdSource::new_id(&coven::UuidIds),
+        coven::IdSource::new_id(&coven::UuidIds),
+    );
+    people.append_playlist_entry(id, a, first.clone()).await.unwrap();
+    people.append_playlist_entry(id, b, second.clone()).await.unwrap();
+    people.append_playlist_entry(id, c, first.clone()).await.unwrap();
+    let views = bae_views::LibraryViews::new(library.store().clone());
+
+    assert_eq!(
+        views.playlist_track_ids(id.to_string()).await.unwrap(),
+        vec![first.clone(), second.clone(), first.clone()]
+    );
+
+    use bae_people::collections::{BesideEntry, EntryPlace};
+    people.move_playlist_entry(id, b, EntryPlace::Beside(BesideEntry::Before(a))).await.unwrap();
+    assert_eq!(
+        views.playlist_track_ids(id.to_string()).await.unwrap(),
+        vec![second, first.clone(), first]
+    );
 }

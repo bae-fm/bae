@@ -7,14 +7,19 @@ import SwiftUI
 /// ones for its lists (`installsListedTrackActions`); a view drawn outside
 /// the window, in a preview or a shot, gets ones that do nothing.
 struct ListedTrackActions {
-    /// Put the tracks picked together, which core puts in order, in Up next
-    /// after the playing track, or at the end of the queue.
-    let addNext: ([String]) -> Void
-    let addToQueue: ([String]) -> Void
-    /// Play the tracks picked together, which core puts in order.
-    let playPicked: ([String]) -> Void
+    /// Put the tracks picked together in a list, which core puts in the
+    /// list's order, in Up next after the playing track, or at the end of the
+    /// queue.
+    let addNext: (BridgeTrackList, [String]) -> Void
+    let addToQueue: (BridgeTrackList, [String]) -> Void
+    /// Play the tracks picked together in a list, which core puts in the
+    /// list's order.
+    let playPicked: (BridgeTrackList, [String]) -> Void
     /// The tracks picked together in the list on screen.
     let picks: PickedTracks
+    /// Pick the rows of a list from the last pick to the row of the track,
+    /// as core reads them from the list.
+    let extendPicks: (BridgeTrackList, _ targetId: String) -> Void
     /// Play the track's release from the track.
     let playRelease: (BridgeListedTrack) -> Void
     /// Open the track's album at the track.
@@ -27,9 +32,9 @@ struct ListedTrackActions {
     /// Ask where to save the track and save it. The save stops when the
     /// window closes, and a new save replaces one still running.
     let saveAs: (String) -> Void
-    /// The playlists the menu can add a track to, as the library reads them
-    /// when the menu opens.
-    let playlists: () -> TrackPlaylistChoices
+    /// The playlists the menu can add tracks picked in a list to, as the
+    /// library reads them when the menu opens.
+    let playlists: (BridgeTrackList) -> TrackPlaylistChoices
     /// The reads and navigation of the track's Credits popover.
     let credits: AlbumDetailsReads
     let openLink: (BridgePersonLink) -> Void
@@ -38,16 +43,17 @@ struct ListedTrackActions {
     /// Actions that do nothing.
     static var none: ListedTrackActions {
         ListedTrackActions(
-            addNext: { _ in },
-            addToQueue: { _ in },
-            playPicked: { _ in },
+            addNext: { _, _ in },
+            addToQueue: { _, _ in },
+            playPicked: { _, _ in },
             picks: PickedTracks(),
+            extendPicks: { _, _ in },
             playRelease: { _ in },
             goToAlbum: { _ in },
             rate: { _, _ in },
             setHearted: { _, _ in },
             saveAs: { _ in },
-            playlists: { .none },
+            playlists: { _ in .none },
             credits: AlbumDetailsReads(),
             openLink: { _ in },
             openWork: { _ in }
@@ -122,10 +128,19 @@ private struct InstallsListedTrackActions: ViewModifier {
             }
         )
         return ListedTrackActions(
-            addNext: { queue.addPickedNext($0) },
-            addToQueue: { queue.addPickedToQueue($0) },
-            playPicked: { playback.playPickedTracks($0) },
+            addNext: { queue.addPickedNext($0, $1) },
+            addToQueue: { queue.addPickedToQueue($0, $1) },
+            playPicked: { playback.playPickedTracks($0, $1) },
             picks: uiStore.pickedTracks,
+            extendPicks: { list, targetId in
+                uiStore.pickedTracks.extend(
+                    to: targetId,
+                    readRange: {
+                        try await library.trackIdsBetween(list, $0, $1)
+                    },
+                    onFailure: uiStore.showError
+                )
+            },
             playRelease: {
                 playback.playRelease($0.display.releaseId, $0.trackId, false)
             },
@@ -163,9 +178,10 @@ private struct InstallsListedTrackActions: ViewModifier {
                     }
                 }
             },
-            playlists: {
+            playlists: { list in
                 .of(
                     listing: libraryProjections?.playlists.value,
+                    list: list,
                     library: library,
                     uiStore: uiStore
                 )

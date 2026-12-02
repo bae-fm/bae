@@ -89,7 +89,7 @@ struct MacSearchCard: View {
             ) { track in
                 SearchTrackRow(
                     track: track,
-                    order: { results.tracks.map(\.trackId) },
+                    list: .search(query: results.query),
                     onSelect: { onSelectTrack(track) }
                 )
             }
@@ -161,8 +161,9 @@ struct MacSearchCard: View {
 /// search found, and its menu and drag are the track list's.
 private struct SearchTrackRow: View {
     let track: BridgeListedTrack
-    /// The ids of the found tracks in the order the card lists them.
-    let order: () -> [String]
+    /// The list of the tracks the search found, which core reads the order of
+    /// the card's tracks from.
+    let list: BridgeTrackList
     let onSelect: () -> Void
 
     @Environment(\.listedTrackActions)
@@ -191,7 +192,7 @@ private struct SearchTrackRow: View {
         }
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onSelect() }
-        .picksTrack(track.trackId, among: order)
-        .listedTrackMenu(track, picksTracks: true)
+        .picksTrack(track.trackId, in: list)
+        .listedTrackMenu(track, picksIn: list)
     }
 }

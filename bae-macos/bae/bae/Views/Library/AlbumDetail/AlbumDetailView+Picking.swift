@@ -9,14 +9,16 @@ extension AlbumDetailView {
             onExtend: { targetId in
                 uiStore.pickedTracks.extend(
                     to: targetId,
-                    readRange: library.trackIdsBetween,
+                    readRange: {
+                        try await library.trackIdsBetween(.release, $0, $1)
+                    },
                     onFailure: uiStore.showError
                 )
             },
             actions: PickedTrackActions(
-                onPlay: { trackIds in playback.playPickedTracks(trackIds) },
-                onAddNext: { trackIds in queue.addPickedNext(trackIds) },
-                onAddToQueue: { trackIds in queue.addPickedToQueue(trackIds) }
+                onPlay: { playback.playPickedTracks(.release, $0) },
+                onAddNext: { queue.addPickedNext(.release, $0) },
+                onAddToQueue: { queue.addPickedToQueue(.release, $0) }
             )
         )
     }

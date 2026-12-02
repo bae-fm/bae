@@ -43,6 +43,7 @@ mod storage;
 mod storage_failure;
 mod storage_inspector;
 mod sync_activity;
+mod track_list;
 mod web_address;
 
 pub use admin_change::*;
@@ -88,6 +89,7 @@ pub use storage::*;
 pub use storage_failure::*;
 pub use storage_inspector::*;
 pub use sync_activity::*;
+pub use track_list::*;
 
 #[cfg(all(test, desktop))]
 #[path = "types/loc_key_coverage_tests.rs"]

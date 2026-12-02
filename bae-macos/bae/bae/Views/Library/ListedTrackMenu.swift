@@ -7,23 +7,19 @@ extension View {
     /// plays from its own place (a playlist from the entry, the queue from
     /// the entry); `nil` plays the track's release from the track.
     /// `removal` is what takes the track out of the list, where the person
-    /// can. `picksTracks` is whether the list lets the person pick several
-    /// tracks: the menu of a row among them acts on all of them, and core
-    /// orders them.
+    /// can. `picksIn` is the list the person picks several tracks in: the
+    /// menu of a row among them acts on all of them, and core orders them as
+    /// the list shows them.
     func listedTrackMenu(
         _ track: BridgeListedTrack,
         play: (() -> Void)? = nil,
         removal: TrackRemoval? = nil,
-        picksTracks: Bool = false
+        picksIn list: BridgeTrackList
     ) -> some View {
         modifier(
             ListedTrackMenu(
                 track: track,
-                kind: .listed(
-                    play: play,
-                    removal: removal,
-                    picksTracks: picksTracks
-                )
+                kind: .listed(play: play, removal: removal, list: list)
             )
         )
     }
@@ -57,12 +53,12 @@ private struct ListedTrackMenu: ViewModifier {
         /// on the track alone.
         case playing
         /// A row of a list. `play` is nil where the track's release plays
-        /// from the track; `picksTracks` is whether the person picks several
-        /// tracks in the list.
+        /// from the track; `list` is the list the person picks several
+        /// tracks in.
         case listed(
             play: (() -> Void)?,
             removal: TrackRemoval?,
-            picksTracks: Bool
+            list: BridgeTrackList
         )
     }
 
@@ -83,18 +79,19 @@ private struct ListedTrackMenu: ViewModifier {
             .macContextMenu {
                 TrackMenu(
                     trackId: track.trackId,
-                    targets: picksTracks
-                        ? actions.picks.targets(for: track.trackId)
-                        : [track.trackId],
-                    picking: picksTracks
-                        ? PickedTrackActions(
-                            onPlay: actions.playPicked,
-                            onAddNext: actions.addNext,
-                            onAddToQueue: actions.addToQueue
-                        ) : nil,
+                    targets: list == nil
+                        ? [track.trackId]
+                        : actions.picks.targets(for: track.trackId),
+                    picking: list.map { list in
+                        PickedTrackActions(
+                            onPlay: { actions.playPicked(list, $0) },
+                            onAddNext: { actions.addNext(list, $0) },
+                            onAddToQueue: { actions.addToQueue(list, $0) }
+                        )
+                    },
                     onPlay: onPlay,
-                    onAddNext: { actions.addNext([$0]) },
-                    onAddToQueue: { actions.addToQueue([$0]) },
+                    onAddNext: { actions.addNext(.release, [$0]) },
+                    onAddToQueue: { actions.addToQueue(.release, [$0]) },
                     onExportTrack: actions.saveAs,
                     onShowCredits: { isShowingCredits = true },
                     rating: shownRating,
@@ -106,7 +103,7 @@ private struct ListedTrackMenu: ViewModifier {
                             await actions.setHearted(trackId, $0)
                         }
                     },
-                    playlists: actions.playlists(),
+                    playlists: actions.playlists(list ?? .release),
                     onGoToAlbum: { actions.goToAlbum(track) },
                     removal: removal
                 )
@@ -116,9 +113,11 @@ private struct ListedTrackMenu: ViewModifier {
             }
     }
 
-    private var picksTracks: Bool {
-        if case .listed(_, _, let picksTracks) = kind { return picksTracks }
-        return false
+    /// The list the person picks several tracks in; nil for the playing
+    /// track, which acts on itself alone.
+    private var list: BridgeTrackList? {
+        if case .listed(_, _, let list) = kind { return list }
+        return nil
     }
 
     private var removal: TrackRemoval? {

@@ -124,7 +124,7 @@ struct PlaylistList: View {
                 library: library,
                 uiStore: uiStore
             ) {
-                try await library.playlistWrites.appendPicked(playlistId, $0)
+                try await library.playlistWrites.appendTracks(playlistId, $0)
             }
         }
     }

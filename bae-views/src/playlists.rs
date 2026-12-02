@@ -73,6 +73,17 @@ coven::read!(
 "#
 );
 
+// The tracks of the playlist `playlist`'s entries in its order, one row for
+// each entry.
+coven::read!(
+    writer PlaylistTrackIds(playlist: Option<String>),
+    r#"
+    SELECT entry.track_id
+    FROM @bae_people::people::playlist_fragments::PlaylistEntryTracks(playlist: :playlist) AS entry
+    ORDER BY entry.position
+"#
+);
+
 /// The playlists this device holds as [`PlaylistLists`] and
 /// [`CanCreatePlaylist`] return them.
 fn playlist_listing_of(
@@ -112,6 +123,13 @@ fn playlist_detail_of(row: Option<PlaylistPageRow>) -> Result<Option<PlaylistDet
 }
 
 impl LibraryViews {
+    /// The tracks of the playlist `playlist`'s entries in the order its page
+    /// lists them, a track once for each entry it is in.
+    pub async fn playlist_track_ids(&self, playlist: String) -> Result<Vec<String>, DbError> {
+        let statement = PlaylistTrackIdsParams { playlist: Some(playlist) };
+        Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.track_id).collect())
+    }
+
     /// Every playlist this device holds, live.
     pub fn subscribe_playlists(&self) -> coven::LiveQuery<PlaylistListing, bae_store::DbError> {
         let reads = coven::Both(PlaylistListsParams {}, CanCreatePlaylistParams {});

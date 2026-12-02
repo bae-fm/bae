@@ -180,17 +180,19 @@ forward! { async this => {
     }
 
     /// The tracks from `anchor_id` to `target_id`, both included, in the
-    /// order their release lists them: what a shift-click on the album page
-    /// picks. When the anchor is not a track of the target's release, the
-    /// method returns only the target.
-    fn track_ids_between(anchor_id: String, target_id: String) -> Vec<String> {
-        this.services.track_ids_between(anchor_id, target_id).await.map_err(BridgeError::from)
+    /// order `list` shows them: what a shift-click on `target_id` picks after
+    /// a pick of `anchor_id`. A track that two rows show comes at its first
+    /// row. When the list lacks the anchor, the method returns only the
+    /// target.
+    fn track_ids_between(list: crate::types::BridgeTrackList, anchor_id: String, target_id: String) -> Vec<String> {
+        this.services.track_ids_between(list.into_core()?, anchor_id, target_id).await.map_err(BridgeError::from)
     }
 
-    /// The tracks a person picked, each once, in the order their release
-    /// lists them: what a drop of picked tracks puts where they land.
-    fn picked_tracks_in_order(track_ids: Vec<String>) -> Vec<String> {
-        this.services.picked_tracks_in_order(track_ids).await.map_err(BridgeError::from)
+    /// The tracks a person picked in `list`, each once, in the order the
+    /// list shows them, the picks it no longer shows after them in their
+    /// release's order: what a drop of picked tracks puts where they land.
+    fn picked_tracks_in_order(list: crate::types::BridgeTrackList, track_ids: Vec<String>) -> Vec<String> {
+        this.services.picked_tracks_in_order(list.into_core()?, track_ids).await.map_err(BridgeError::from)
     }
 
     /// Resolve a list of IDs (album or track) to track IDs.
@@ -330,11 +332,12 @@ forward! { async this => {
         Ok(crate::types::BridgePlayOutcome::from_core(played))
     }
 
-    /// Play the tracks a person picked, in the order their release lists
+    /// Play the tracks a person picked in `list`, in the order the list shows
     /// them, from the first the library holds. The answer says nothing of
     /// picks the library lacks.
-    fn play_picked_tracks(track_ids: Vec<String>) -> crate::types::BridgePlayOutcome {
-        let played = this.services.playback_play_tracks(crate::from_app::picked(track_ids), bae_playback::tables::TracksStart::Index(0)).await?;
+    fn play_picked_tracks(list: crate::types::BridgeTrackList, track_ids: Vec<String>) -> crate::types::BridgePlayOutcome {
+        let tracks = this.services.picked_tracks(list.into_core()?, track_ids).await.map_err(BridgeError::from)?;
+        let played = this.services.playback_play_tracks(tracks, bae_playback::tables::TracksStart::Index(0)).await?;
         Ok(crate::types::BridgePlayOutcome::from_core(played))
     }
 
@@ -468,16 +471,17 @@ impl AppHandle {
         .await
     }
 
-    /// Add the tracks a person picked to the end of Up Next, in the order
-    /// their release lists them, and return how many tracks it added. The
-    /// command goes out before the call first waits, as `add_to_queue`'s does.
+    /// Add the tracks a person picked in `list` to the end of Up Next, in the
+    /// order the list shows them, and return how many tracks it added.
     pub async fn add_picked_to_queue(
         self: std::sync::Arc<Self>,
+        list: crate::types::BridgeTrackList,
         track_ids: Vec<String>,
     ) -> Result<u32, BridgeError> {
-        let answer = self.services.playback_add_to_queue(crate::from_app::picked(track_ids));
+        let services = self.services.clone();
         self.run_exported("AppHandle.add_picked_to_queue", move |_| async move {
-            Ok(answer.await? as u32)
+            let tracks = services.picked_tracks(list.into_core()?, track_ids).await?;
+            Ok(services.playback_add_to_queue(tracks).await? as u32)
         })
         .await
     }
@@ -493,17 +497,18 @@ impl AppHandle {
             .await
     }
 
-    /// Add the tracks a person picked to the front of Up Next, in the order
-    /// their release lists them, and return how many tracks it added.
+    /// Add the tracks a person picked in `list` to the front of Up Next, in
+    /// the order the list shows them, and return how many tracks it added.
     pub async fn add_picked_next(
         self: std::sync::Arc<Self>,
+        list: crate::types::BridgeTrackList,
         track_ids: Vec<String>,
     ) -> Result<u32, BridgeError> {
-        let answer = self.services.playback_add_next(crate::from_app::picked(track_ids));
-        self.run_exported(
-            "AppHandle.add_picked_next",
-            move |_| async move { Ok(answer.await? as u32) },
-        )
+        let services = self.services.clone();
+        self.run_exported("AppHandle.add_picked_next", move |_| async move {
+            let tracks = services.picked_tracks(list.into_core()?, track_ids).await?;
+            Ok(services.playback_add_next(tracks).await? as u32)
+        })
         .await
     }
 

@@ -58,7 +58,7 @@ struct PlaylistEntryList: View {
                     number: held == nil ? entry.number : nil,
                     lift: drag?.entry.positionId == entry.positionId
                         ? .lifted : .resting,
-                    order: { shown.map(\.track.trackId) },
+                    list: .playlist(playlistId: detail.summary.id),
                     drags: !canChange,
                     play: { play(entry) },
                     remove: canChange ? { remove(entry) } : nil
@@ -180,17 +180,9 @@ struct PlaylistEntryList: View {
 
     /// The dragged entry's row drawn at the pointer.
     private func floatingCopy(_ drag: PlaylistEntryDrag) -> some View {
-        PlaylistEntryRow(
-            entry: drag.entry,
-            number: drag.entry.number,
-            lift: .dragging,
-            order: { [] },
-            drags: false,
-            play: {},
-            remove: nil
-        )
-        .offset(y: drag.pointerY - drag.grab)
-        .allowsHitTesting(false)
+        PlaylistEntryCopy(entry: drag.entry)
+            .offset(y: drag.pointerY - drag.grab)
+            .allowsHitTesting(false)
     }
 }
 
@@ -353,8 +345,8 @@ private struct PlaylistEntryRow: View {
     let number: UInt64?
     /// Where the row is in the owner's drag of an entry.
     let lift: MacTrackRow.Lift
-    /// The ids of the playlist's tracks in the order the list draws them.
-    let order: () -> [String]
+    /// The playlist, which core reads the order of its tracks from.
+    let list: BridgeTrackList
     /// Whether the row drags its track out, which the owner's rows give up
     /// to their move.
     let drags: Bool
@@ -383,12 +375,38 @@ private struct PlaylistEntryRow: View {
         )
         .onHover { hovering = $0 }
         .onTapGesture(count: 2, perform: play)
-        .picksTrack(entry.track.trackId, among: order, drags: drags)
+        .picksTrack(entry.track.trackId, in: list, drags: drags)
         .listedTrackMenu(
             entry.track,
             play: play,
             removal: remove.map { .fromPlaylist($0) },
-            picksTracks: true
+            picksIn: list
+        )
+    }
+}
+
+/// The copy of an entry's row that follows the pointer while the owner drags
+/// the entry: the row drawn as dragged, which plays, picks, drags and opens
+/// no menu.
+private struct PlaylistEntryCopy: View {
+    let entry: BridgePlaylistEntryRow
+
+    @Environment(\.listedTrackActions)
+    private var actions
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+
+    var body: some View {
+        MacTrackRow(
+            listed: entry.track,
+            lead: .hanging(
+                text: String(entry.number),
+                width: MacPlaylistPage.numberWidth
+            ),
+            isCurrent: playbackStore.nowPlaying.trackId == entry.track.trackId,
+            hover: false,
+            picked: actions.picks.contains(entry.track.trackId),
+            lift: .dragging
         )
     }
 }

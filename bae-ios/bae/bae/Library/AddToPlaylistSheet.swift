@@ -47,7 +47,12 @@ struct AddToPlaylistSheet: View, Identifiable {
             let writes = library.playlistWrites
             let trackId = trackId
             PlaylistSheet(title: Text("New playlist")) { name, sharing in
-                _ = try await writes.createOfPicked(name, sharing, [trackId])
+                _ = try await writes.createOfPicked(
+                    .release,
+                    name,
+                    sharing,
+                    [trackId]
+                )
                 // Closing this sheet closes the New playlist sheet over it.
                 dismiss()
             }
@@ -89,7 +94,7 @@ struct AddToPlaylistSheet: View, Identifiable {
         let writes = library.playlistWrites
         let trackId = trackId
         messages.perform("add track \(trackId) to playlist \(playlistId)") {
-            try await writes.appendPicked(playlistId, [trackId])
+            try await writes.appendTracks(playlistId, [trackId])
         }
         dismiss()
     }

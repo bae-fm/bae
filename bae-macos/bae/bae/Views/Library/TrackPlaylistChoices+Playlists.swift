@@ -2,11 +2,12 @@ import BaeKit
 
 extension TrackPlaylistChoices {
     /// The playlists a track's menu can add to, from `listing`, and what
-    /// choosing one does: it adds the tracks to the end of the playlist, or
-    /// starts a playlist with them. When a write fails, `uiStore` shows the
-    /// error.
+    /// choosing one does: it adds the tracks picked in `list` to the end of
+    /// the playlist, or starts a playlist with them. When a write fails,
+    /// `uiStore` shows the error.
     static func of(
         listing: BridgePlaylistListing?,
+        list: BridgeTrackList,
         library: Library,
         uiStore: UiStore
     ) -> TrackPlaylistChoices {
@@ -15,22 +16,29 @@ extension TrackPlaylistChoices {
             onAdd: { trackIds, playlistId in
                 addToPlaylist(
                     trackIds: trackIds,
+                    from: list,
                     playlistId: playlistId,
                     library: library,
                     uiStore: uiStore
                 )
             },
             onNewPlaylist: { trackIds in
-                uiStore.presentNewPlaylist(pickedTrackIds: trackIds)
+                uiStore.presentNewPlaylist(
+                    NewPlaylistSheetState(
+                        pickedTrackIds: trackIds,
+                        pickedIn: list
+                    )
+                )
             }
         )
     }
 
-    /// Add the picked `trackIds` to the end of the playlist `playlistId`, in
-    /// their release's order; if the write fails, `uiStore` shows the error
-    /// and no tracks are added.
+    /// Add the `trackIds` picked in `list` to the end of the playlist
+    /// `playlistId`, in the order the list shows them; if the write fails,
+    /// `uiStore` shows the error and no tracks are added.
     private static func addToPlaylist(
         trackIds: [String],
+        from list: BridgeTrackList,
         playlistId: String,
         library: Library,
         uiStore: UiStore
@@ -41,6 +49,7 @@ extension TrackPlaylistChoices {
             do {
                 try await library.playlistWrites.appendPicked(
                     playlistId,
+                    list,
                     trackIds
                 )
             }

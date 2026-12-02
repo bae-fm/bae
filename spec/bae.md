@@ -266,14 +266,18 @@ holds.
 
 The other Mac track lists (a playlist, the queue, History, search, a work's
 recordings and a composer's track credits) pick tracks and open their menus on
-the picks the same way. There a shift-click picks the rows from the last pick
-to the one clicked, and each action takes the picked tracks in the order their
-release lists them, as on the album page. In search a plain click
+the picks the same way. There a shift-click picks the tracks from the last pick
+to the one clicked in the order the list shows them, as core reads them from the
+list, and each action takes the picked tracks in that order, each once. A track
+that two rows show, such as one played twice in History, is at its first row. The
+queue's two lanes, Up next and Playing from, are two lists, and a range stays
+within the lane. A pick that the list no longer shows goes after the others in
+its release's order. In search a plain click
 reveals the track in its album, so only cmd-click and shift-click pick. The
 person drags the picked tracks, or the track under the pointer, out of any Mac
 track list to the queue or a playlist, except a playlist the person owns and the
-queue, whose rows move by dragging them. Core puts the dragged tracks in their
-release's order where they land.
+queue, whose rows move by dragging them. Core puts the dragged tracks in the
+order of the list they were picked in where they land.
 
 On macOS the person picks several albums in the album grid the same way:
 cmd-click picks or unpicks an album, shift-click picks the albums of the cards

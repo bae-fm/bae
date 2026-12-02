@@ -50,7 +50,7 @@ struct MacWorkDetail: View {
                     ForEach(detail.tracks, id: \.trackId) { track in
                         PageTrackRow(
                             track: track,
-                            order: { detail.tracks.map(\.trackId) }
+                            list: .work(workId: detail.work.workId)
                         )
                     }
                 }

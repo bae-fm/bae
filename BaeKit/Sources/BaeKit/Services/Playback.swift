@@ -34,12 +34,12 @@ public final class Playback: Sendable, Observable {
     /// A single release behaves exactly like `playRelease`; core leaves out
     /// any release without tracks, and the line says how many.
     public let playReleases: @Sendable (_ releaseIds: [String]) -> Void
-    /// Play the tracks a person picked, `trackIds` in no order: core plays
-    /// them in the order their release lists them, from the first the
+    /// Play the tracks a person picked in `list`, `trackIds` in no order:
+    /// core plays them in the order the list shows them, from the first the
     /// library holds, and says nothing of the picks the library lacks. What
     /// the play did shows on the app's error surface when it has a line: none
     /// of the picks is a track the library holds.
-    public let playPickedTracks: @Sendable (_ trackIds: [String]) -> Void
+    public let playPickedTracks: PickedTracksCommand
     /// Play a playlist's tracks in its order, from the entry `startPositionId`
     /// names or from the first, or shuffled. What the play did shows on the app's error
     /// surface when it has a line: the playlist holds nothing, or the entry
@@ -88,7 +88,7 @@ public final class Playback: Sendable, Observable {
             _ in
         },
         playReleases: @escaping @Sendable ([String]) -> Void = { _ in },
-        playPickedTracks: @escaping @Sendable ([String]) -> Void = { _ in },
+        playPickedTracks: @escaping PickedTracksCommand = { _, _ in },
         playPlaylist: @escaping @Sendable (String, String?, Bool) -> Void = {
             _,
             _,
@@ -169,11 +169,7 @@ public final class Playback: Sendable, Observable {
                     try await handle.playReleases(releaseIds: releaseIds)
                 }
             },
-            playPickedTracks: { trackIds in
-                Self.answer(show) {
-                    try await handle.playPickedTracks(trackIds: trackIds)
-                }
-            },
+            playPickedTracks: Self.playPickedTracks(handle, show),
             playPlaylist: { playlistId, startPositionId, shuffle in
                 Self.answer(show) {
                     try await handle.playPlaylist(
@@ -200,6 +196,22 @@ public final class Playback: Sendable, Observable {
             },
             dismissFailure: { try await handle.dismissPlaybackFailure() }
         )
+    }
+
+    /// Play the tracks picked in a list through `handle`, showing what the
+    /// play did to `show`.
+    private static func playPickedTracks(
+        _ handle: any AppHandleProtocol,
+        _ show: @escaping @MainActor @Sendable (DisplayError) -> Void
+    ) -> PickedTracksCommand {
+        { list, trackIds in
+            answer(show) {
+                try await handle.playPickedTracks(
+                    list: list,
+                    trackIds: trackIds
+                )
+            }
+        }
     }
 
     /// Run `play` and show what it did, or why it couldn't say: a play

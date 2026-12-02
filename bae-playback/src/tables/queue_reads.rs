@@ -211,6 +211,53 @@ coven::read!(
 "#
 );
 
+// The tracks of the Up Next entries in order, one row for each entry.
+coven::read!(
+    writer UpNextTrackIds,
+    r#"
+    SELECT manual.track_id
+    FROM playback_manual AS manual
+    ORDER BY manual.position
+"#
+);
+
+// The tracks of the context lane's rows after the playing one, in the queue's
+// current order: the lane's own, or its shuffled order while shuffle is on.
+// With no playing track the cursor is NULL and the read gives no rows.
+coven::read!(
+    writer UpcomingTrackIds,
+    r#"
+    SELECT lane.track_id
+    FROM playback_queue AS queue
+    JOIN playback_context AS lane
+      ON CASE queue.shuffled WHEN 1 THEN lane.shuffled ELSE lane.ordered END
+       > CASE queue.shuffled WHEN 1 THEN queue.shuffled_cursor ELSE queue.ordered_cursor END
+    ORDER BY CASE queue.shuffled WHEN 1 THEN lane.shuffled ELSE lane.ordered END
+"#
+);
+
+/// The tracks of Up Next's entries in the order the queue plays them, a track
+/// once for each entry.
+pub async fn up_next_track_ids(store: &Store) -> Result<Vec<String>, DbError> {
+    Ok(store
+        .read_rows(UpNextTrackIdsParams {})
+        .await?
+        .into_iter()
+        .map(|row| row.track_id)
+        .collect())
+}
+
+/// The tracks after the playing one in the context lane, in the order the
+/// queue plays them, a track once for each row of the lane.
+pub async fn upcoming_track_ids(store: &Store) -> Result<Vec<String>, DbError> {
+    Ok(store
+        .read_rows(UpcomingTrackIdsParams {})
+        .await?
+        .into_iter()
+        .map(|row| row.track_id)
+        .collect())
+}
+
 /// Follow the queue as its screens show it: Up Next whole, what the context
 /// lane plays from, and whether the transport can step either way.
 pub fn subscribe_queue_value(

@@ -4,25 +4,46 @@ import Foundation
 /// make it, add to it at its end or at a place, rename it, choose who sees it, take an entry out,
 /// move an entry, delete it.
 public struct PlaylistWrites: Sendable {
-    /// Make a playlist holding the tracks a person picked, `trackIds` in no
-    /// order, in the order their release lists them, and return its id. The
-    /// playlist holds the picks the library holds. A failed write leaves no
-    /// playlist.
+    /// Make a playlist holding the tracks a person picked in `list`,
+    /// `trackIds` in no order, in the order the list shows them, and return
+    /// its id. The playlist holds the picks the library holds. A failed write
+    /// leaves no playlist.
     public let createOfPicked:
         @Sendable (
-            _ name: String, _ sharing: BridgeSharing, _ trackIds: [String]
+            _ list: BridgeTrackList,
+            _ name: String,
+            _ sharing: BridgeSharing,
+            _ trackIds: [String]
         ) async throws -> String
-    /// Add the tracks a person picked, `trackIds` in no order, to the end of
-    /// a playlist, in the order their release lists them. A failed write,
-    /// such as one naming a track the library lacks, adds none.
+    /// Add the tracks a person picked in `list`, `trackIds` in no order, to
+    /// the end of a playlist, in the order the list shows them. A failed
+    /// write, such as one naming a track the library lacks, adds none.
     public let appendPicked:
+        @Sendable (
+            _ playlistId: String,
+            _ list: BridgeTrackList,
+            _ trackIds: [String]
+        ) async throws -> Void
+    /// Add the tracks a person picked in `list`, `trackIds` in no order, at
+    /// `place` in a playlist, in the order the list shows them. A failed
+    /// write, such as one naming a track the library lacks or an entry the
+    /// playlist no longer holds, adds none.
+    public let insertPicked:
+        @Sendable (
+            _ playlistId: String,
+            _ list: BridgeTrackList,
+            _ trackIds: [String],
+            _ place: BridgeInsertPlace
+        ) async throws -> Void
+    /// Add `trackIds` to the end of a playlist in the order given. A failed
+    /// write, such as one naming a track the library lacks, adds none.
+    public let appendTracks:
         @Sendable (_ playlistId: String, _ trackIds: [String]) async throws
             -> Void
-    /// Add the tracks a person picked, `trackIds` in no order, at `place` in
-    /// a playlist, in the order their release lists them. A failed write,
-    /// such as one naming a track the library lacks or an entry the playlist
-    /// no longer holds, adds none.
-    public let insertPicked:
+    /// Add `trackIds` at `place` in a playlist in the order given. A failed
+    /// write, such as one naming a track the library lacks or an entry the
+    /// playlist no longer holds, adds none.
+    public let insertTracks:
         @Sendable (
             _ playlistId: String,
             _ trackIds: [String],
@@ -50,14 +71,26 @@ public struct PlaylistWrites: Sendable {
 
     public init(
         createOfPicked:
-            @escaping @Sendable (String, BridgeSharing, [String]) async throws
-            -> String = { _, _, _ in throw StubError.notImplemented },
+            @escaping @Sendable (
+                BridgeTrackList, String, BridgeSharing, [String]
+            ) async throws -> String = { _, _, _, _ in
+                throw StubError.notImplemented
+            },
         appendPicked:
+            @escaping @Sendable (String, BridgeTrackList, [String]) async throws
+            -> Void = { _, _, _ in throw StubError.notImplemented },
+        insertPicked:
+            @escaping @Sendable (
+                String, BridgeTrackList, [String], BridgeInsertPlace
+            ) async throws -> Void = { _, _, _, _ in
+                throw StubError.notImplemented
+            },
+        appendTracks:
             @escaping @Sendable (String, [String]) async throws -> Void = {
                 _,
                 _ in throw StubError.notImplemented
             },
-        insertPicked:
+        insertTracks:
             @escaping @Sendable (String, [String], BridgeInsertPlace)
             async throws -> Void = { _, _, _ in
                 throw StubError.notImplemented
@@ -85,6 +118,8 @@ public struct PlaylistWrites: Sendable {
         self.createOfPicked = createOfPicked
         self.appendPicked = appendPicked
         self.insertPicked = insertPicked
+        self.appendTracks = appendTracks
+        self.insertTracks = insertTracks
         self.edit = edit
         self.removeEntry = removeEntry
         self.moveEntry = moveEntry
@@ -98,19 +133,35 @@ extension PlaylistWrites {
         PlaylistWrites(
             createOfPicked: {
                 try await handle.createPlaylistOfPicked(
-                    name: $0,
-                    sharing: $1,
-                    trackIds: $2
+                    list: $0,
+                    name: $1,
+                    sharing: $2,
+                    trackIds: $3
                 )
             },
             appendPicked: {
                 try await handle.appendPickedToPlaylist(
                     playlist: $0,
-                    trackIds: $1
+                    list: $1,
+                    trackIds: $2
                 )
             },
             insertPicked: {
                 try await handle.insertPickedIntoPlaylist(
+                    playlist: $0,
+                    list: $1,
+                    trackIds: $2,
+                    place: $3
+                )
+            },
+            appendTracks: {
+                try await handle.appendTracksToPlaylist(
+                    playlist: $0,
+                    trackIds: $1
+                )
+            },
+            insertTracks: {
+                try await handle.insertTracksIntoPlaylist(
                     playlist: $0,
                     trackIds: $1,
                     place: $2

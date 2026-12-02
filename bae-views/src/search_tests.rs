@@ -92,6 +92,21 @@ mod stored_title_keys {
         assert_eq!(found(&db, "work").await.1, [WORK_Z, WORK_AA, WORK_OE]);
     }
 
+    /// The tracks a search lists for picking come in the order its results
+    /// list them, in the device's language.
+    #[tokio::test]
+    async fn the_tracks_a_search_finds_come_in_the_order_its_results_list_them() {
+        let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+        titled_library().write(&test_records(&db)).await;
+        let views = LibraryViews::new(db.clone());
+        let query = LibrarySearchQuery::parse("track").expect("non-blank");
+        assert_eq!(views.search_track_ids(&query).await.unwrap(), [TRACK_AA, TRACK_OE, TRACK_Z]);
+
+        test_records(&db).set_sort_language("sv").await.unwrap();
+
+        assert_eq!(views.search_track_ids(&query).await.unwrap(), [TRACK_Z, TRACK_AA, TRACK_OE]);
+    }
+
     #[tokio::test]
     async fn a_renamed_track_moves_by_its_new_key() {
         let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;

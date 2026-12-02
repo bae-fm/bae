@@ -216,10 +216,10 @@ class UiStore: @unchecked Sendable {
         activeSection = .library
     }
 
-    /// Open the New playlist sheet, the playlist starting with the picked
-    /// tracks `pickedTrackIds`, which core puts in their release's order.
-    func presentNewPlaylist(pickedTrackIds: [String]) {
-        newPlaylistSheet = NewPlaylistSheetState(pickedTrackIds: pickedTrackIds)
+    /// Open the New playlist sheet, whose playlist starts with the tracks
+    /// `sheet` holds.
+    func presentNewPlaylist(_ sheet: NewPlaylistSheetState) {
+        newPlaylistSheet = sheet
     }
 
     func setLibraryBrowserMode(_ mode: LibraryBrowserMode) {

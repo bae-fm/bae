@@ -156,7 +156,7 @@ struct MacPlaylistPage: View {
             library: library,
             uiStore: uiStore
         ) {
-            try await library.playlistWrites.insertPicked(
+            try await library.playlistWrites.insertTracks(
                 playlist.id,
                 $0,
                 place

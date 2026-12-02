@@ -6,12 +6,12 @@ import Foundation
 public final class Queue: Sendable, Observable {
     public let addToQueue: @Sendable (_ trackIds: [String]) -> Void
     public let addNext: @Sendable (_ trackIds: [String]) -> Void
-    /// Add the tracks a person picked, `trackIds` in no order, to the end of
-    /// Up Next: core puts them in the order their release lists them.
-    public let addPickedToQueue: @Sendable (_ trackIds: [String]) -> Void
-    /// Add the tracks a person picked, `trackIds` in no order, to the front
-    /// of Up Next, in the order their release lists them.
-    public let addPickedNext: @Sendable (_ trackIds: [String]) -> Void
+    /// Add the tracks a person picked in `list`, `trackIds` in no order, to
+    /// the end of Up Next: core puts them in the order the list shows them.
+    public let addPickedToQueue: PickedTracksCommand
+    /// Add the tracks a person picked in `list`, `trackIds` in no order, to
+    /// the front of Up Next, in the order the list shows them.
+    public let addPickedNext: PickedTracksCommand
     public let insertInQueue:
         @Sendable (_ trackIds: [String], _ index: UInt32) -> Void
     /// Remove the row `entryId`. A row the queue no longer holds is already
@@ -43,8 +43,8 @@ public final class Queue: Sendable, Observable {
     public init(
         addToQueue: @escaping @Sendable ([String]) -> Void = { _ in },
         addNext: @escaping @Sendable ([String]) -> Void = { _ in },
-        addPickedToQueue: @escaping @Sendable ([String]) -> Void = { _ in },
-        addPickedNext: @escaping @Sendable ([String]) -> Void = { _ in },
+        addPickedToQueue: @escaping PickedTracksCommand = { _, _ in },
+        addPickedNext: @escaping PickedTracksCommand = { _, _ in },
         insertInQueue: @escaping @Sendable ([String], UInt32) -> Void = {
             _,
             _ in
@@ -104,19 +104,11 @@ public final class Queue: Sendable, Observable {
                     confirmAdded(Int($0))
                 }
             },
-            addPickedToQueue: { trackIds in
-                answerCommand(show) {
-                    try await handle.addPickedToQueue(trackIds: trackIds)
-                } confirm: {
-                    confirmAdded(Int($0))
-                }
+            addPickedToQueue: Self.pickedAdd(show, confirmAdded) {
+                try await handle.addPickedToQueue(list: $0, trackIds: $1)
             },
-            addPickedNext: { trackIds in
-                answerCommand(show) {
-                    try await handle.addPickedNext(trackIds: trackIds)
-                } confirm: {
-                    confirmAdded(Int($0))
-                }
+            addPickedNext: Self.pickedAdd(show, confirmAdded) {
+                try await handle.addPickedNext(list: $0, trackIds: $1)
             },
             insertInQueue: { trackIds, index in
                 answerCommand(show) {
@@ -144,6 +136,24 @@ public final class Queue: Sendable, Observable {
             },
             upcomingQueries: Self.upcomingQueries(handle)
         )
+    }
+
+    /// A command that adds the tracks picked in a list through `add`, showing
+    /// why it failed to `show` and how many tracks it added to `confirmAdded`.
+    private static func pickedAdd(
+        _ show: @escaping @MainActor @Sendable (DisplayError) -> Void,
+        _ confirmAdded: @escaping @MainActor @Sendable (Int) -> Void,
+        _ add:
+            @escaping @Sendable (BridgeTrackList, [String]) async throws
+            -> UInt32
+    ) -> PickedTracksCommand {
+        { list, trackIds in
+            answerCommand(show) {
+                try await add(list, trackIds)
+            } confirm: {
+                confirmAdded(Int($0))
+            }
+        }
     }
 
     /// The upcoming tracks' list under each order, read through `handle`.

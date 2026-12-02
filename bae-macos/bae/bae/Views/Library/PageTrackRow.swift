@@ -7,9 +7,9 @@ import SwiftUI
 /// track menu on it as in every track list.
 struct PageTrackRow: View {
     let track: BridgeListedTrack
-    /// The ids of the page's tracks in the order it lists them, as far as the
-    /// page holds them.
-    let order: () -> [String]
+    /// The list the row is in, which core reads the order of the page's
+    /// tracks from.
+    let list: BridgeTrackList
 
     @Environment(\.listedTrackActions)
     private var actions
@@ -29,7 +29,7 @@ struct PageTrackRow: View {
         )
         .onHover { hovering = $0 }
         .opensAlbumOnDoubleClick(track)
-        .picksTrack(track.trackId, among: order)
-        .listedTrackMenu(track, picksTracks: true)
+        .picksTrack(track.trackId, in: list)
+        .listedTrackMenu(track, picksIn: list)
     }
 }

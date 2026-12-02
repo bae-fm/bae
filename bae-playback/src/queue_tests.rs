@@ -250,8 +250,7 @@ async fn test_add_next_preserves_order() {
 async fn picked_tracks_go_into_up_next_in_their_release_s_order() {
     let mut f = release(&["a", "b", "c", "x"]).await;
     f.add(&["x"]).await;
-    let picked =
-        |names: &[&str]| bae_records::TrackList::Picked(f.ids(names).into_iter().collect());
+    let picked = |names: &[&str]| bae_records::TrackList::picked(f.ids(names));
     let (at_end, at_front) = (picked(&["c", "a"]), picked(&["b", "a"]));
 
     f.queue.add_to_queue(at_end).await.unwrap();

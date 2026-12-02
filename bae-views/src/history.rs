@@ -215,6 +215,28 @@ coven::read!(
 "#
 );
 
+// The tracks of History's plays in its order, one row for each play,
+// everyone's or the person `person`'s.
+coven::read!(
+    writer HistoryTrackIds,
+    r#"
+    SELECT play.track_id
+    FROM @bae_people::people::fragments::ListedPlay AS play
+    ORDER BY play.started_at DESC, play.id DESC
+"#
+);
+
+// [`HistoryTrackIds`] among the plays of the person `person`.
+coven::read!(
+    writer PersonHistoryTrackIds(person: coven::MemberId),
+    r#"
+    SELECT play.track_id
+    FROM @bae_people::people::fragments::ListedPersonPlay AS play
+    WHERE play.person_id = :person
+    ORDER BY play.started_at DESC, play.id DESC
+"#
+);
+
 /// The key of the play that began at `started_at` with the id `id`, both as
 /// their columns hold them.
 fn key_of(started_at: String, id: String) -> OrderKey {
@@ -371,6 +393,27 @@ pub fn resolve_history_window(read: WindowRead<HistoryRow>) -> crate::ListWindow
 }
 
 impl LibraryViews {
+    /// The tracks of History's plays under `filter` in its order, newest
+    /// play first, a track once for each play of it.
+    pub async fn history_track_ids(&self, filter: HistoryFilter) -> Result<Vec<String>, DbError> {
+        Ok(match filter {
+            None => self
+                .store
+                .read_rows(HistoryTrackIdsParams {})
+                .await?
+                .into_iter()
+                .map(|row| row.track_id)
+                .collect(),
+            Some(person) => self
+                .store
+                .read_rows(PersonHistoryTrackIdsParams { person })
+                .await?
+                .into_iter()
+                .map(|row| row.track_id)
+                .collect(),
+        })
+    }
+
     /// Follow one window of History's plays under `filter`: a range of its
     /// order, which coven reruns for a write inside it alone.
     pub fn subscribe_history_window(

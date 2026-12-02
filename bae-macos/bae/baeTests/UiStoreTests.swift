@@ -273,7 +273,12 @@ struct UiStoreNewPlaylistSheetTests {
         let store = UiStore()
         #expect(store.newPlaylistSheet == nil)
 
-        store.presentNewPlaylist(pickedTrackIds: ["track-a", "track-b"])
+        store.presentNewPlaylist(
+            NewPlaylistSheetState(
+                pickedTrackIds: ["track-a", "track-b"],
+                pickedIn: .release
+            )
+        )
 
         #expect(store.newPlaylistSheet?.sharing == .private)
         #expect(store.newPlaylistSheet?.name == "")

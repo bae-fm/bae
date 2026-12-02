@@ -162,6 +162,21 @@ async fn a_composer_page_lists_each_work_under_every_work_it_is_part_of_then_its
     assert_eq!(detail.default_work_id.as_deref(), Some(ALPHA_PARENT));
 }
 
+/// The tracks of a composer's credits come in the order its page lists the
+/// credits, which is by track.
+#[tokio::test]
+async fn a_composers_credited_tracks_follow_the_order_of_its_page() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    write_page(&db).await;
+    let views = LibraryViews::new(db.clone());
+
+    assert_eq!(
+        views.composer_credit_track_ids(COMPOSER.to_string()).await.unwrap(),
+        vec![TRACK_ZERO.to_string(), TRACK_ONE.to_string()]
+    );
+    assert!(views.composer_credit_track_ids(OTHER_COMPOSER.to_string()).await.unwrap().is_empty());
+}
+
 #[tokio::test]
 async fn each_part_of_the_page_opens_its_heading() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;

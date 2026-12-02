@@ -42,7 +42,7 @@ struct PlaylistsScreenContainer: View {
         .sheet(isPresented: $creating) {
             let writes = library.playlistWrites
             PlaylistSheet(title: Text("New playlist")) { name, sharing in
-                let id = try await writes.createOfPicked(name, sharing, [])
+                let id = try await writes.createOfPicked(.release, name, sharing, [])
                 open(.playlist(id: id))
             }
         }

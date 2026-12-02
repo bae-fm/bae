@@ -81,6 +81,7 @@ import uniffi.bae_bridge.BridgeStorageSort
 import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTopPlayable
+import uniffi.bae_bridge.BridgeTrackList
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.BridgeWorkChild
 import uniffi.bae_bridge.BridgeWorkSummary
@@ -433,11 +434,17 @@ internal open class FakeAppHandle(
         unfaked("addNext")
     }
 
-    override suspend fun addPickedNext(trackIds: List<String>): UInt {
+    override suspend fun addPickedNext(
+        list: BridgeTrackList,
+        trackIds: List<String>,
+    ): UInt {
         unfaked("addPickedNext")
     }
 
-    override suspend fun addPickedToQueue(trackIds: List<String>): UInt {
+    override suspend fun addPickedToQueue(
+        list: BridgeTrackList,
+        trackIds: List<String>,
+    ): UInt {
         unfaked("addPickedToQueue")
     }
 
@@ -564,14 +571,21 @@ internal open class FakeAppHandle(
         position: ULong,
     ): Boolean = unfaked("reorderEntry")
 
-    override suspend fun playPickedTracks(trackIds: List<String>): BridgePlayOutcome = unfaked("playPickedTracks")
+    override suspend fun playPickedTracks(
+        list: BridgeTrackList,
+        trackIds: List<String>,
+    ): BridgePlayOutcome = unfaked("playPickedTracks")
 
     override suspend fun trackIdsBetween(
+        list: BridgeTrackList,
         anchorId: String,
         targetId: String,
     ): List<String> = unfaked("trackIdsBetween")
 
-    override suspend fun pickedTracksInOrder(trackIds: List<String>): List<String> = unfaked("pickedTracksInOrder")
+    override suspend fun pickedTracksInOrder(
+        list: BridgeTrackList,
+        trackIds: List<String>,
+    ): List<String> = unfaked("pickedTracksInOrder")
 
     override suspend fun resolveToTrackIds(ids: List<String>): List<String> = unfaked("resolveToTrackIds")
 

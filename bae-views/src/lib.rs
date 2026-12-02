@@ -52,6 +52,7 @@ mod storage_browse;
 pub mod storage_inspector;
 mod storage_totals;
 mod sync_activity;
+pub mod track_lists;
 mod uploads;
 
 #[cfg(any(test, feature = "test-utils"))]

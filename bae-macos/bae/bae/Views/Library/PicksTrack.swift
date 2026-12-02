@@ -4,19 +4,18 @@ import SwiftUI
 
 extension View {
     /// Lets the person pick this row's track together with the other tracks
-    /// of its list, and drag it, or every picked track, out of the list.
+    /// of `list`, and drag it, or every picked track, out of the list.
     /// Cmd-click picks or unpicks the row, shift-click picks the rows from the
-    /// last pick to this one, and a plain click clears the picks. `order`
-    /// gives the ids of the list's rows in the order it shows them, as far
-    /// as the list holds them, which a shift-click's range follows. A drag
-    /// carries the picked tracks, which core orders where it takes them.
-    /// `drags` is false in a list whose rows move by dragging them.
+    /// last pick to this one as core reads them from `list`, and a plain click
+    /// clears the picks. A drag carries the picked tracks and the list, whose
+    /// order core puts them in where it takes them. `drags` is false in a
+    /// list whose rows move by dragging them.
     func picksTrack(
         _ trackId: String,
-        among order: @escaping () -> [String],
+        in list: BridgeTrackList,
         drags: Bool = true
     ) -> some View {
-        modifier(PicksTrack(trackId: trackId, order: order, drags: drags))
+        modifier(PicksTrack(trackId: trackId, list: list, drags: drags))
     }
 
     /// Clears the picks of the list this view draws when it appears and when
@@ -28,15 +27,15 @@ extension View {
 
 private struct PicksTrack: ViewModifier {
     let trackId: String
-    let order: () -> [String]
+    let list: BridgeTrackList
     let drags: Bool
 
     @Environment(\.listedTrackActions)
     private var actions
 
     func body(content: Content) -> some View {
-        let picks = actions.picks
-        let order = order
+        let actions = actions
+        let list = list
         let trackId = trackId
         content
             .simultaneousGesture(
@@ -44,13 +43,13 @@ private struct PicksTrack: ViewModifier {
                     .onEnded {
                         let modifiers = NSEvent.modifierFlags
                         if modifiers.contains(.command) {
-                            picks.toggle(trackId)
+                            actions.picks.toggle(trackId)
                         }
                         else if modifiers.contains(.shift) {
-                            picks.extend(to: trackId, in: order())
+                            actions.extendPicks(list, trackId)
                         }
                         else {
-                            picks.clear()
+                            actions.picks.clear()
                         }
                     }
             )
@@ -58,7 +57,10 @@ private struct PicksTrack: ViewModifier {
                 DragsTracks(
                     enabled: drags,
                     payload: {
-                        TrackDragPayload.encode(picks.targets(for: trackId))
+                        TrackDragPayload.encode(
+                            actions.picks.targets(for: trackId),
+                            from: list
+                        )
                     }
                 )
             )

@@ -340,37 +340,33 @@ extension QueueSection {
             let isDragging = coordinator.isDragging
             // The row as a value, not an index lookup: after core echoes the
             // reorder, the old index belongs to another row.
-            MacQueueRow(
-                item: floating.item,
-                isHovered: { false },
-                onHoverChanged: { _ in },
-                onSkipTo: { _ in },
-                onRemove: { _ in },
-            )
-            .padding(.horizontal, Self.rowInset)
-            .padding(.bottom, Self.rowGap)
-            .frame(height: Self.rowHeight)
-            .shadow(
-                color: isDragging ? Theme.shadow : Color.clear,
-                radius: 6,
-                y: 2
-            )
-            .allowsHitTesting(false)
-            .offset(y: floating.top)
-            // No animation while dragging so the copy stays under the cursor;
-            // the release rides the siblings' spring.
-            .transaction { transaction in
-                if isDragging {
-                    transaction.animation = nil
+            MacQueueRowCopy(item: floating.item)
+                .padding(.horizontal, Self.rowInset)
+                .padding(.bottom, Self.rowGap)
+                .frame(height: Self.rowHeight)
+                .shadow(
+                    color: isDragging ? Theme.shadow : Color.clear,
+                    radius: 6,
+                    y: 2
+                )
+                .allowsHitTesting(false)
+                .offset(y: floating.top)
+                // No animation while dragging so the copy stays under the cursor;
+                // the release rides the siblings' spring.
+                .transaction { transaction in
+                    if isDragging {
+                        transaction.animation = nil
+                    }
                 }
-            }
         }
     }
 
-    /// The ids of the lane's loaded tracks in the order the lane shows them,
-    /// which picking several tracks follows.
-    private var laneOrder: () -> [String] {
-        { (0..<count).compactMap { itemAt($0)?.track.trackId } }
+    /// The list the lane's tracks are picked in.
+    private var picksIn: BridgeTrackList {
+        switch laneId {
+        case .manual: .upNext
+        case .context: .upcoming
+        }
     }
 
     /// A row at `index`: the resolved item, or a placeholder while it loads.
@@ -397,7 +393,7 @@ extension QueueSection {
                             onRemove(id)
                         }
                     },
-                    order: laneOrder
+                    list: picksIn
                 )
                 // An in-process reorder drag rather than an AppKit drag
                 // session, so `onEnded` reliably ends it; `minimumDistance`

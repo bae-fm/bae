@@ -4,6 +4,7 @@ import uniffi.bae_bridge.BridgeEntryPlace
 import uniffi.bae_bridge.BridgeInsertPlace
 import uniffi.bae_bridge.BridgePlayOutcome
 import uniffi.bae_bridge.BridgeSharing
+import uniffi.bae_bridge.BridgeTrackList
 import uniffi.bae_bridge.PlaylistDetailSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
 
@@ -11,6 +12,7 @@ import uniffi.bae_bridge.PlaylistsSubscription
 internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
     override suspend fun appendPickedToPlaylist(
         playlist: String,
+        list: BridgeTrackList,
         trackIds: List<String>,
     ): Unit = unfaked("appendPickedToPlaylist")
 
@@ -19,6 +21,11 @@ internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
         track: String,
     ): String = unfaked("appendPlaylistEntry")
 
+    override suspend fun appendTracksToPlaylist(
+        playlist: String,
+        trackIds: List<String>,
+    ): Unit = unfaked("appendTracksToPlaylist")
+
     override suspend fun createPlaylist(
         name: String,
         sharing: BridgeSharing,
@@ -26,6 +33,7 @@ internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
     ): String = unfaked("createPlaylist")
 
     override suspend fun createPlaylistOfPicked(
+        list: BridgeTrackList,
         name: String,
         sharing: BridgeSharing,
         trackIds: List<String>,
@@ -58,9 +66,16 @@ internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
 
     override suspend fun insertPickedIntoPlaylist(
         playlist: String,
+        list: BridgeTrackList,
         trackIds: List<String>,
         place: BridgeInsertPlace,
     ): Unit = unfaked("insertPickedIntoPlaylist")
+
+    override suspend fun insertTracksIntoPlaylist(
+        playlist: String,
+        trackIds: List<String>,
+        place: BridgeInsertPlace,
+    ): Unit = unfaked("insertTracksIntoPlaylist")
 
     override suspend fun movePlaylistEntry(
         playlist: String,

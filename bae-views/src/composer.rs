@@ -21,6 +21,13 @@ pub(crate) use list::{
 pub(crate) use list::{composer_page_on, composer_window_on, composers_before_on};
 
 impl LibraryViews {
+    /// The tracks that perform the work `work_id` in the order its page lists
+    /// them.
+    pub async fn work_track_ids(&self, work_id: String) -> Result<Vec<String>, DbError> {
+        let statement = WorkPerformedTrackIdsParams { work: work_id };
+        Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.track_id).collect())
+    }
+
     /// The composer list's rows at the places from `offset`, at most `limit`.
     #[cfg(test)]
     pub(crate) async fn get_composer_page(
@@ -379,6 +386,18 @@ coven::read!(
            ON performed.performed_work_id = work.work_id
     JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE work.work_id = :work
+    ORDER BY performed.title_key, performed.order_album, performed.album_order,
+             performed.order_release, performed.track_position, performed.position
+"#
+);
+
+// The tracks that perform the work `work` in the order its page lists them.
+coven::read!(
+    writer WorkPerformedTrackIds(work: String),
+    r#"
+    SELECT performed.track_id
+    FROM @crate::composer::WorkPerformedTrack AS performed
+    WHERE performed.performed_work_id = :work
     ORDER BY performed.title_key, performed.order_album, performed.album_order,
              performed.order_release, performed.track_position, performed.position
 "#

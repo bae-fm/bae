@@ -9,9 +9,9 @@ struct MacQueueRow: View {
     let onHoverChanged: (Bool) -> Void
     let onSkipTo: (String) -> Void
     let onRemove: (String) -> Void
-    /// The ids of the tracks in the row's lane, in the order the lane shows
-    /// them, which picking several tracks follows.
-    var order: () -> [String] = { [] }
+    /// The lane the row is in, which core reads the order of its tracks
+    /// from.
+    let list: BridgeTrackList
 
     static let artworkSize = MacTrackRow.coverSize
 
@@ -32,12 +32,12 @@ struct MacQueueRow: View {
         .onTapGesture(count: 2) {
             onSkipTo(item.id)
         }
-        .picksTrack(item.track.trackId, among: order, drags: false)
+        .picksTrack(item.track.trackId, in: list, drags: false)
         .listedTrackMenu(
             item.track,
             play: { onSkipTo(item.id) },
             removal: .fromQueue { onRemove(item.id) },
-            picksTracks: true
+            picksIn: list
         )
     }
 }

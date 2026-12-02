@@ -68,20 +68,6 @@ final class PickedTracks {
         }
     }
 
-    /// Pick the rows from the anchor to `targetId` among `order`, the ids of
-    /// the list's rows in the order it shows them, and keep the anchor. With
-    /// no anchor among them, pick `targetId` alone and make it the anchor.
-    func extend(to targetId: String, in order: [String]) {
-        guard let anchorId, let from = order.firstIndex(of: anchorId),
-            let to = order.firstIndex(of: targetId)
-        else {
-            set(targetId, picked: true)
-            return
-        }
-        rangeRead?.cancel()
-        ids.formUnion(order[min(from, to)...max(from, to)])
-    }
-
     func clear() {
         rangeRead?.cancel()
         ids = []

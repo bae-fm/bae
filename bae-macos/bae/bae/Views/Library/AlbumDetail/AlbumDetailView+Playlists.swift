@@ -5,6 +5,7 @@ extension AlbumDetailView {
     var trackPlaylistChoices: TrackPlaylistChoices {
         .of(
             listing: libraryProjections?.playlists.value,
+            list: .release,
             library: library,
             uiStore: uiStore
         )
