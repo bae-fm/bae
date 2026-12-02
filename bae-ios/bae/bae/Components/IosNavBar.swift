@@ -2,8 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// A screen's navigation bar, 44 points tall: the back button in the accent,
-/// named by where it goes (`back`, such as Settings; `backLabel` names it to
-/// VoiceOver where the words leave it out), the `title` centred, or under the
+/// named by where it goes (`back`, such as Settings), the `title` centred, or under the
 /// bar at the large title's size (`large`) on a screen at the top of its
 /// stack, and the screen's own actions at the end (`trailing`). The back
 /// button closes the screen, or runs the environment's `iosBack` on a screen
@@ -20,7 +19,6 @@ struct IosNavBar<Trailing: View>: View {
     private let title: Text?
     private let isLarge: Bool
     private let back: Text?
-    private let backLabel: Text?
     private let person: IosBarPerson?
     private let trailing: Trailing
 
@@ -38,7 +36,6 @@ struct IosNavBar<Trailing: View>: View {
         _ title: Text?,
         large: Bool = false,
         back: Text? = nil,
-        backLabel: Text? = nil,
         person: IosBarPerson? = nil,
         @ViewBuilder trailing: () -> Trailing
     ) {
@@ -46,7 +43,6 @@ struct IosNavBar<Trailing: View>: View {
         self.person = person
         self.isLarge = large
         self.back = back
-        self.backLabel = backLabel
         self.trailing = trailing()
     }
 
@@ -87,7 +83,7 @@ struct IosNavBar<Trailing: View>: View {
                     .contentShape([.interaction, .accessibility], .rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(backLabel ?? back)
+                .accessibilityLabel(back)
                 .accessibilitySortPriority(2)
             }
             Spacer(minLength: 0)
@@ -177,10 +173,9 @@ extension IosNavBar where Trailing == EmptyView {
         _ title: Text?,
         large: Bool = false,
         back: Text? = nil,
-        backLabel: Text? = nil,
         person: IosBarPerson? = nil
     ) {
-        self.init(title, large: large, back: back, backLabel: backLabel, person: person) {
+        self.init(title, large: large, back: back, person: person) {
             EmptyView()
         }
     }

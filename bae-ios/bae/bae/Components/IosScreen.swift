@@ -2,7 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// One iPhone screen: its navigation bar when it has a `title` or a `back`
-/// button (`IosNavBar`: `large`, `back`, `backLabel`, `trailing`, such as an
+/// button (`IosNavBar`: `large`, `back`, `trailing`, such as an
 /// `IosPullDownButton` that shows the screen's current choice), then its
 /// content from the top, on the screen's background. The system draws the
 /// status bar, the home indicator and the keyboard, and fits the screen in
@@ -14,7 +14,6 @@ struct IosScreen<Trailing: View, Content: View>: View {
     private let title: Text?
     private let isLarge: Bool
     private let back: Text?
-    private let backLabel: Text?
     private let person: IosBarPerson?
     private let trailing: Trailing
     private let content: Content
@@ -23,7 +22,6 @@ struct IosScreen<Trailing: View, Content: View>: View {
         _ title: Text? = nil,
         large: Bool = false,
         back: Text? = nil,
-        backLabel: Text? = nil,
         person: IosBarPerson? = nil,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder content: () -> Content
@@ -31,7 +29,6 @@ struct IosScreen<Trailing: View, Content: View>: View {
         self.title = title
         self.isLarge = large
         self.back = back
-        self.backLabel = backLabel
         self.person = person
         self.trailing = trailing()
         self.content = content()
@@ -44,7 +41,6 @@ struct IosScreen<Trailing: View, Content: View>: View {
                     title,
                     large: isLarge,
                     back: back,
-                    backLabel: backLabel,
                     person: person
                 ) {
                     trailing
@@ -69,14 +65,12 @@ extension IosScreen where Trailing == EmptyView {
         _ title: Text? = nil,
         large: Bool = false,
         back: Text? = nil,
-        backLabel: Text? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.init(
             title,
             large: large,
             back: back,
-            backLabel: backLabel,
             trailing: { EmptyView() },
             content: content
         )
