@@ -1077,6 +1077,8 @@ place of what it showed, with Back returning to the album (§2.1, *Browsing*).
 In Details every name, work and writer draws in the accent, and roles,
 instruments, tracks and the words between a work's writers are grey. In a track's credits on a phone a link draws
 in its row's own text colour. A link underlines under the pointer.
+On a Mac, VoiceOver reads the sheet's cover and links, then its head, then each
+credits section by its heading, and Done last.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
 a sheet on Android and iOS, titled with the track's title and its number
