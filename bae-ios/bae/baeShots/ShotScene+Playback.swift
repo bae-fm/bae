@@ -300,7 +300,7 @@ extension BridgeListQueries {
 extension UIView {
     /// Whether this view's window shows `count` sheets, one presented over
     /// the other.
-    fileprivate func windowPresentsSheets(_ count: Int) -> Bool {
+    func windowPresentsSheets(_ count: Int) -> Bool {
         var presented = 0
         var controller = window?.rootViewController
         while let next = controller?.presentedViewController {
