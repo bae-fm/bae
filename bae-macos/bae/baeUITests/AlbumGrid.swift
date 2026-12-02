@@ -17,9 +17,10 @@ struct AlbumGrid {
     /// visible area, top to bottom: nowhere while the library has not
     /// mounted the grid, as while the app is still opening it.
     func frames(of text: String) -> [CGRect] {
-        guard scrollView.exists else { return [] }
+        let laidOut = laidOutFrames(of: text)
+        guard !laidOut.isEmpty else { return [] }
         let visible = scrollView.frame
-        return laidOutFrames(of: text).filter { visible.contains($0) }
+        return laidOut.filter { visible.contains($0) }
     }
 
     /// Where each text reading `text` is laid out in the grid, in view or
