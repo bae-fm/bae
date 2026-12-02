@@ -1,0 +1,90 @@
+import BaeKit
+import SwiftUI
+
+/// A choice of two or three options that each show what they change, as
+/// macOS's Appearance settings show Light and Dark: each option's picture
+/// stands over a radio and the option's name, and the chosen picture has the
+/// accent ring. Clicking a picture or its name chooses the option. VoiceOver
+/// reads the options as one radio group named `label`, one radio button for
+/// each option, with the chosen one selected.
+struct MacPictureChoice<Value: Hashable, Picture: View>: View {
+    /// The group's name, which VoiceOver reads.
+    let label: String
+    /// The options, in the order they are drawn.
+    let values: [Value]
+    let selected: Value
+    let title: (Value) -> String
+    let onSelect: (Value) -> Void
+    @ViewBuilder
+    let picture: (Value) -> Picture
+
+    @Environment(\.accentChoice)
+    private var accent
+
+    /// Where each option is, in the group's own space, for the radio buttons
+    /// that assistive technology reads.
+    @State
+    private var frames: [Int: CGRect] = [:]
+
+    private static var space: String { "picture-choice" }
+
+    /// From a picture's edge to the inside of its ring.
+    private static var ringGap: CGFloat { 2 }
+    private static var ringWidth: CGFloat { 2 }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: ThemeSpace.section) {
+            ForEach(Array(values.enumerated()), id: \.offset) { index, value in
+                option(index, value)
+            }
+        }
+        .coordinateSpace(.named(Self.space))
+        .accessibilityHidden(true)
+        .overlay {
+            MacRadioGroupAccessibility(
+                groupLabel: label,
+                labels: values.map(title),
+                frames: values.indices.map { frames[$0] },
+                selectedIndex: values.firstIndex(of: selected) ?? 0,
+                select: { onSelect(values[$0]) }
+            )
+        }
+    }
+
+    private func option(_ index: Int, _ value: Value) -> some View {
+        let chosen = value == selected
+        return Button {
+            onSelect(value)
+        } label: {
+            VStack(spacing: ThemeSpace.related) {
+                picture(value)
+                    .overlay {
+                        if chosen {
+                            RoundedRectangle(
+                                cornerRadius: ThemeRadius.control
+                                    + Self.ringGap + Self.ringWidth / 2
+                            )
+                            .stroke(
+                                accent.fillColor,
+                                lineWidth: Self.ringWidth
+                            )
+                            .padding(-(Self.ringGap + Self.ringWidth / 2))
+                        }
+                    }
+                HStack(spacing: ThemeSpace.compact) {
+                    MacRadioMark(checked: chosen)
+                    Text(verbatim: title(value))
+                        .themeText(.body)
+                        .foregroundStyle(Theme.textPrimary)
+                }
+            }
+            .contentShape(Rectangle())
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .named(Self.space))
+            } action: {
+                frames[index] = $0
+            }
+        }
+        .buttonStyle(.accentPlain)
+    }
+}

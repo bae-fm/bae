@@ -2,14 +2,54 @@ import BaeKit
 import SwiftUI
 
 struct AppearanceSettingsTab: View {
+    @Environment(ConfigStore.self)
+    private var configStore
+    @Environment(Library.self)
+    private var library
+    @Environment(UiStore.self)
+    private var uiStore
+
     var body: some View {
         SettingsPane(.appearance) {
             Form {
                 MacSection {
                     AppearanceControls()
+                    MacRow {
+                        MacPictureChoice(
+                            label: String(localized: "Detail"),
+                            values: [BridgeAlbumHeadDetail.less, .more],
+                            selected: configStore.config.albumHeadDetail,
+                            title: { $0.title },
+                            onSelect: setDetail,
+                            picture: { MacAlbumSketch(level: $0) }
+                        )
+                    } label: {
+                        Text("Detail")
+                    }
                 }
             }
             .formStyle(.settings)
+        }
+    }
+
+    private func setDetail(_ detail: BridgeAlbumHeadDetail) {
+        Task {
+            do {
+                try await library.setAlbumHeadDetail(detail)
+            }
+            catch {
+                uiStore.showError(error)
+            }
+        }
+    }
+}
+
+extension BridgeAlbumHeadDetail {
+    /// The words Appearance names this choice by.
+    var title: String {
+        switch self {
+        case .less: String(localized: "Less")
+        case .more: String(localized: "More")
         }
     }
 }

@@ -12,6 +12,7 @@ extension ShotScene {
         + importPaneScenes + importLightboxScenes
         + adminChangeScenes + menuScenes + playlistScenes + historyScenes
         + personMenuScenes + castingScenes + settingsPlaybackScenes
+        + settingsAppearanceScenes
         + peopleScenes + albumCoverScenes + albumLightboxScenes + playbackScenes
         + albumEditorScenes + pickedTracksScenes
         + albumRatingScenes + albumCreditsScenes + albumStorageScenes
