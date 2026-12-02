@@ -13,7 +13,12 @@
 .bae-i-lightbox-foot { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: calc(var(--space-section) + var(--space-field-inset)); }
 .bae-i-lightbox-caption { padding: var(--space-group) var(--space-edge) var(--space-compact); text-align: center; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 
-/* The playlist's head: the owner's picture beside their name in secondary text, and the sharing glyph after the facts. */
+/* The playlist's head: the picture beside the column of the name, the owner and the facts, Play at the column's foot, aligned to its start; the owner's picture beside their name in secondary text, and the sharing glyph after the facts. */
+.bae-i-plhead { display: flex; align-items: flex-start; gap: var(--space-edge); padding: var(--space-related) var(--space-edge) var(--space-section); }
+.bae-i-plhead-text { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
+.bae-i-plhead-name { font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
+.bae-i-plhead-fact { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-plhead-actions { display: flex; align-items: center; gap: var(--space-related); margin-top: auto; padding-top: var(--space-compact); }
 .bae-i-plhead-owner { display: flex; align-items: center; gap: var(--space-compact); color: var(--text-secondary); }
 .bae-i-plhead-sharing { display: inline-flex; vertical-align: middle; margin-left: var(--space-compact); }
 
