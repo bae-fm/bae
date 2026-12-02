@@ -89,7 +89,7 @@ struct MacLibraryRow: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 if chevron {
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .foregroundStyle(Theme.textTertiary)
                 }
                 if let remove {
