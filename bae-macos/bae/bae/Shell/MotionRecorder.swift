@@ -68,22 +68,27 @@
             guard
                 let target = content.windows.first(where: {
                     $0.windowID == CGWindowID(window.windowNumber)
-                }),
-                let number = window.screen?
-                    .deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")]
-                    as? CGDirectDisplayID,
-                let display = content.displays.first(where: {
-                    $0.displayID == number
                 })
             else {
                 fail("the main window is not in the capturable windows")
                 return
             }
-            // The part of the window on this display: a window that reaches
-            // past its display's edge has no larger source rectangle.
-            let shown = target.frame.intersection(display.frame)
-            guard !shown.isNull, !shown.isEmpty else {
-                fail("the main window is not on its display")
+            // The display that shows most of the window, and the part of the
+            // window on it.
+            func shown(on display: SCDisplay) -> CGRect {
+                let part = target.frame.intersection(display.frame)
+                return part.isNull ? .zero : part
+            }
+            guard
+                let display = content.displays.max(by: {
+                    shown(on: $0).width * shown(on: $0).height
+                        < shown(on: $1).width * shown(on: $1).height
+                }),
+                case let shown = shown(on: display), !shown.isEmpty
+            else {
+                fail(
+                    "the main window \(target.frame) is on none of the displays \(content.displays.map(\.frame))"
+                )
                 return
             }
             let configuration = SCStreamConfiguration()
