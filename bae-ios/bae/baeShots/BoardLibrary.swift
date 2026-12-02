@@ -71,7 +71,6 @@ enum BoardLibrary {
 
     /// The artists the Artists view lists, by name.
     static let artists = [
-        artist("Ada Lindqvist", albums: 2),
         artist("Juno Vale", albums: 3),
         artist("Mara Quill", albums: 24),
         artist("Northlight String Quartet", albums: 1),
