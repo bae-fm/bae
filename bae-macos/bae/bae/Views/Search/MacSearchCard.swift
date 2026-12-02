@@ -12,7 +12,7 @@ struct MacSearchCard: View {
     let onSelectComposer: (String) -> Void
     let onSelectWork: (String) -> Void
 
-    /// The result list's measured height, which the card fits to.
+    /// The result list's measured height, which the card shows from.
     @State
     private var contentHeight: CGFloat = 0
 
@@ -24,17 +24,12 @@ struct MacSearchCard: View {
                         .frame(height: 240)
                 }
                 else {
-                    // A clamped measured height, since `.frame(maxHeight:)`
-                    // would always fill to the cap.
-                    ScrollView {
+                    ContentSizedScrollView(
+                        maxHeight: 455,
+                        onMeasure: { contentHeight = $0 }
+                    ) {
                         resultsList(results)
-                            .onGeometryChange(for: CGFloat.self) { geo in
-                                geo.size.height
-                            } action: {
-                                contentHeight = $0
-                            }
                     }
-                    .frame(height: min(contentHeight, 455))
                 }
             }
         }
