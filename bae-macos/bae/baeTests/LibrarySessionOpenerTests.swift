@@ -2,8 +2,6 @@ import BaeKit
 import Foundation
 import Testing
 
-@testable import bae
-
 /// Exercises the shared `LibrarySessionOpener` decision flow through its two
 /// injected seams — a fake `LibrarySessionHandle` (standing in for the global
 /// `initApp` the opener can't otherwise run in a test) and a `makeService`
@@ -199,7 +197,14 @@ struct LibrarySessionOpenerTests {
 
 extension LibrarySessionOpenerTests {
     private func makeConfig() -> BridgeConfig {
-        BridgeConfig(
+        let asked = { (catalog: BridgeLookupCatalog) in
+            BridgeLookupCatalogSetting(
+                catalog: catalog,
+                availability: .on,
+                canChange: true
+            )
+        }
+        return BridgeConfig(
             libraryId: "lib-test",
             libraryPath: "/tmp/test",
             storage: nil,
@@ -213,7 +218,7 @@ extension LibrarySessionOpenerTests {
             identifyAutomatically: true,
             importWhenIdentified: false,
             importDestination: .cloud,
-            lookupCatalogs: PreviewData.lookupCatalogs(),
+            lookupCatalogs: [asked(.musicBrainz), asked(.discogs)],
             hasSourceToSearch: true,
             showRemainingTime: false,
             libraryFullWidth: false,
