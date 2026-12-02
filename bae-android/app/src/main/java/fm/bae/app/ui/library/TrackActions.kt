@@ -52,7 +52,7 @@ internal class TrackActions(
     /** Plays [track]'s release from [track]. */
     fun playRelease(track: BridgeListedTrack) = onPlayRelease(track.display.releaseId, track.trackId)
 
-    /** Opens [track]'s album at [track]. */
+    /** Opens [track]'s album at its release, scrolled to [track]. */
     fun openAlbum(track: BridgeListedTrack) = onOpenAlbum(track.albumTarget())
 
     /**
@@ -99,7 +99,7 @@ internal fun TrackActions.nowPlayingMenu(nowPlaying: NowPlaying): TrackMenuActio
         trackId = nowPlaying.trackId,
         title = shown.title,
         onPlay = null,
-        album = AlbumTarget(shown.albumId, initialTrackId = nowPlaying.trackId),
+        album = AlbumTarget(shown.albumId, shown.releaseId, nowPlaying.trackId),
     )
 }
 
@@ -149,5 +149,5 @@ internal fun rememberTrackActions(
     }
 }
 
-/** The album [this] track is on, opened at the track. */
-private fun BridgeListedTrack.albumTarget() = AlbumTarget(display.albumId, initialTrackId = trackId)
+/** The album [this] track is on, at its release and the track. */
+private fun BridgeListedTrack.albumTarget() = AlbumTarget(display.albumId, display.releaseId, trackId)

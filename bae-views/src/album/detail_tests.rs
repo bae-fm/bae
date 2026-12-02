@@ -83,39 +83,41 @@ async fn album_detail_shows_the_chosen_release_or_the_primary_one() {
     assert_eq!(resolved.shown_release.summary.id, bae_records::test_fixtures::RELEASE_B);
 }
 
-/// A request that names a track shows the release that holds the track, and
-/// gives the track's index among the items of its track list.
+/// A request that names a track gives the track's index among the items of
+/// the shown release's track list, and fails when the shown release does not
+/// hold the track.
 #[tokio::test]
 async fn album_detail_gives_the_item_of_the_requested_track() {
     let (db, _temp) =
         bae_records::test_fixtures::aggregate_ordering::release_detail_db(crate::TEST_SCHEMA).await;
-    let read = |chosen_release_id: Option<&str>, track_id: Option<&str>| {
-        let mut live = crate::LibraryViews::new(db.clone()).subscribe_album_detail(Some(
+    let subscribe = |chosen_release_id: &str, track_id: Option<&str>| {
+        crate::LibraryViews::new(db.clone()).subscribe_album_detail(Some(
             crate::album_detail::AlbumDetailRequest {
                 album_id: bae_records::test_fixtures::ALBUM_A.to_string(),
-                chosen_release_id: chosen_release_id.map(str::to_string),
+                chosen_release_id: Some(chosen_release_id.to_string()),
                 track_id: track_id.map(str::to_string),
             },
-        ));
-        async move {
-            let raw = live.next_inline().await.unwrap().result.unwrap().detail.unwrap();
-            resolve_album_detail_projection(AlbumDetailProjection { detail: Some(raw) }).unwrap()
-        }
+        ))
     };
-    let held = read(None, Some(bae_records::test_fixtures::TRACK_B)).await;
-    assert_eq!(held.revealed_track_item, Some(1));
-    assert_eq!(held.shown_release.summary.id, bae_records::test_fixtures::RELEASE_A);
-    let other_release_chosen = read(
-        Some(bae_records::test_fixtures::RELEASE_B),
-        Some(bae_records::test_fixtures::TRACK_B),
-    )
-    .await;
-    assert_eq!(
-        other_release_chosen.shown_release.summary.id,
-        bae_records::test_fixtures::RELEASE_A,
-        "the release that holds the track wins over the chosen one"
+    let resolved = |raw: crate::DbAlbumDetail| {
+        resolve_album_detail_projection(AlbumDetailProjection { detail: Some(raw) }).unwrap()
+    };
+    let release_a = bae_records::test_fixtures::RELEASE_A;
+    let track_b = bae_records::test_fixtures::TRACK_B;
+
+    let mut held = subscribe(release_a, Some(track_b));
+    let shown = resolved(held.next_inline().await.unwrap().result.unwrap().detail.unwrap());
+    assert_eq!(shown.revealed_track_item, Some(1));
+
+    let mut none = subscribe(release_a, None);
+    let shown = resolved(none.next_inline().await.unwrap().result.unwrap().detail.unwrap());
+    assert_eq!(shown.revealed_track_item, None);
+
+    let mut unheld = subscribe(release_a, Some("track-of-no-release"));
+    assert!(
+        unheld.next_inline().await.unwrap().result.is_err(),
+        "a track the shown release does not hold fails the read, not opens the page at its top"
     );
-    assert_eq!(read(None, None).await.revealed_track_item, None);
 }
 
 #[tokio::test]

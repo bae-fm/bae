@@ -27,7 +27,7 @@ class SearchTrackRowsTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val opened = mutableListOf<Pair<String, String?>>()
+    private val opened = mutableListOf<Triple<String, String?, String?>>()
 
     private fun showResults() {
         val handle =
@@ -38,7 +38,7 @@ class SearchTrackRowsTest {
                 },
             )
         val session = openTestLibrary(handle)
-        val opens = CatalogOpens(album = { opened += it.albumId to it.initialTrackId }, work = {}, person = {})
+        val opens = CatalogOpens(album = { opened += Triple(it.albumId, it.initialReleaseId, it.initialTrackId) }, work = {}, person = {})
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides session.imageStore, LocalCatalogOpens provides opens) {
@@ -57,11 +57,11 @@ class SearchTrackRowsTest {
     }
 
     @Test
-    fun aTapOpensTheTracksAlbumAtTheTrack() {
+    fun aTapOpensTheTracksAlbumAtItsReleaseAndTheTrack() {
         showResults()
         compose.onNodeWithText("Track Title").performClick()
 
-        assertEquals(listOf("alb-3" to "trk-1"), opened)
+        assertEquals(listOf(Triple("alb-3", "rel-7", "trk-1")), opened)
     }
 
     @Test
@@ -71,6 +71,6 @@ class SearchTrackRowsTest {
         compose.onNodeWithText("Play").assertExists()
         compose.onNodeWithText("Go to album").performClick()
 
-        assertEquals(listOf("alb-3" to "trk-1"), opened)
+        assertEquals(listOf(Triple("alb-3", "rel-7", "trk-1")), opened)
     }
 }

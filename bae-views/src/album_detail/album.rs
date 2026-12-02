@@ -16,8 +16,8 @@ pub struct AlbumDetailRequest {
     /// The release the person chose on the album's page, or `None` to show
     /// the primary release.
     pub chosen_release_id: Option<String>,
-    /// The track the person opened the page at, or `None` when the page opens
-    /// at its top.
+    /// The track the person opened the page at, on the chosen release, or
+    /// `None` when the page opens at its top.
     pub track_id: Option<String>,
 }
 
@@ -64,7 +64,7 @@ pub struct AlbumDetail {
     pub rating: AlbumRating,
     /// The index among the items of the shown release's track list of the
     /// track the request named, or `None` when the request named no track.
-    /// The shown release is the one that holds the track.
+    /// The shown release holds the track, or the read fails.
     pub revealed_track_item: Option<u32>,
 }
 

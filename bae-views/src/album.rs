@@ -417,9 +417,9 @@ struct AlbumDetailRows {
 }
 
 impl AlbumDetailRows {
-    /// The album's detail, showing the release that holds the requested track,
-    /// else the chosen release while the album holds it, and the primary
-    /// release otherwise; `None` for an unknown album, or one
+    /// The album's detail, showing the chosen release while the album holds it
+    /// and the primary release otherwise, with the requested track's place in
+    /// the shown release, which must hold the track; `None` for an unknown album, or one
     /// with no releases.
     fn process(self) -> Result<Option<DbAlbumDetail>, DbError> {
         let releases: Vec<ReleaseDetailRead> =
@@ -443,24 +443,24 @@ impl AlbumDetailRows {
             reason = "kept finding: finds where the chosen release sits among the album's releases"
         )]
         let shown = self
-            .track_id
-            .as_deref()
-            .and_then(|track| {
-                releases.iter().position(|held| {
-                    held.detail
-                        .track_groups
-                        .iter()
-                        .any(|group| group.tracks.iter().any(|held| held.id == track))
-                })
-            })
-            .or_else(|| {
-                self.chosen_release_id.and_then(|chosen| {
-                    releases.iter().position(|held| held.detail.release.id == chosen)
-                })
-            })
+            .chosen_release_id
+            .and_then(|chosen| releases.iter().position(|held| held.detail.release.id == chosen))
             .unwrap_or(0);
         let shown_release_index = u32::try_from(shown)
             .map_err(|_error| DbError::unreadable("an album's count of releases", shown))?;
+        if let Some(track) = self.track_id.as_deref() {
+            let shown_release = &releases[shown].detail;
+            if !shown_release
+                .track_groups
+                .iter()
+                .any(|group| group.tracks.iter().any(|held| held.id == track))
+            {
+                return Err(DbError::unreadable(
+                    format!("the track of release {}", shown_release.release.id),
+                    track,
+                ));
+            }
+        }
         let (album_rating_system, ratings) = head.ratings.into_ratings()?;
         let shows_release_choices = head.detailed.has_release_choices();
         Ok(Some(DbAlbumDetail {
