@@ -71,7 +71,7 @@ pub struct PersonSection {
     pub count: u64,
     /// How many of them the page shows before **See all**: the first of them.
     /// For *Works* it counts rows, which include the parts beneath each work:
-    /// the rows that cover the first [`WORK_ROWS_SHOWN`] works with their
+    /// the rows that cover the first `WORK_ROWS_SHOWN` works with their
     /// parts.
     pub shown: u64,
     /// Whether the section lists more than the page shows, so its heading
