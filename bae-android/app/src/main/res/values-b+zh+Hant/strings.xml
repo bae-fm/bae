@@ -619,5 +619,5 @@
     <string name="person_pictures_kept_where">已保留在你的資料庫中</string>
     <string name="person_pictures_use_as_main">設為主圖</string>
     <string name="person_edit_remove">移除</string>
-    <string name="person_edit_add_name">新增</string>
+    <string name="person_edit_add_name">+ 新增</string>
 </resources>

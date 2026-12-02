@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -95,29 +94,28 @@ internal fun PersonPicturesScreen(
 ) {
     val read = rememberPersonRead(session, artistId, "a person's pictures") { it.personPictures(artistId) }
     val add = rememberPictureAdder(session, artistId)
-    var open by remember(artistId) { mutableStateOf<String?>(null) }
+    var opened by remember(artistId) { mutableStateOf<BridgePersonPicture?>(null) }
     val pictures = read.value?.pictures.orEmpty()
-    val opened = pictures.firstOrNull { it.pictureId == open }
     PersonPicturesPage(
         pictures = pictures,
         failure = read.state as? LiveValue.Failed,
         onRetry = read::watch,
         onClose = onClose,
         onAdd = add,
-        onOpen = { open = it.pictureId },
+        onOpen = { opened = it },
     )
     opened?.let { picture ->
         PersonPictureViewer(
             picture = picture,
-            onClose = { open = null },
+            onClose = { opened = null },
             onUseAsMain = {
-                open = null
+                opened = null
                 session.messages.perform("make a picture of $artistId the main one") {
                     session.appHandle.setMainPersonPicture(artistId, picture.pictureId)
                 }
             },
             onRemove = {
-                open = null
+                opened = null
                 session.messages.perform("remove a picture of $artistId") {
                     session.appHandle.removePersonPicture(artistId, picture.pictureId)
                 }
@@ -165,10 +163,7 @@ internal fun KeptPictureGrid(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ThemeSpace.edge),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related), verticalAlignment = Alignment.Bottom) {
-            Text(text = stringResource(R.string.person_pictures_kept), style = ThemeText.heading.style)
-            Text(text = "${pictures.size}", style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
-        }
+        Text(text = stringResource(R.string.person_pictures_kept), style = ThemeText.heading.style)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
             verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
@@ -196,7 +191,7 @@ internal fun PersonPictureViewer(
     onUseAsMain: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Column(modifier = Modifier.fillMaxSize().background(BaeTheme.colors.imageViewer)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.inline)) {
             AndroidIconButton(SymbolIcons.Close, stringResource(R.string.close), onClick = onClose)
         }
@@ -206,17 +201,17 @@ internal fun PersonPictureViewer(
         Text(
             text = stringResource(R.string.person_pictures_kept_where),
             style = ThemeText.detail.style,
-            color = Color.White,
+            color = BaeTheme.colors.onFillSecondary,
             modifier = Modifier.padding(ThemeSpace.edge),
         )
         Row(
             modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         ) {
-            AndroidButton(onClick = onRemove, kind = ButtonKind.OUTLINED) {
+            AndroidButton(onClick = onRemove, kind = ButtonKind.TEXT) {
                 Text(stringResource(R.string.person_edit_remove))
             }
-            AndroidButton(onClick = onUseAsMain, enabled = !picture.isMain) {
+            AndroidButton(onClick = onUseAsMain, kind = ButtonKind.TEXT, enabled = !picture.isMain) {
                 Text(stringResource(R.string.person_pictures_use_as_main))
             }
         }

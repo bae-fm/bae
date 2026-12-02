@@ -635,5 +635,5 @@
     <string name="person_pictures_kept_where">Conservée dans votre bibliothèque</string>
     <string name="person_pictures_use_as_main">Utiliser comme principale</string>
     <string name="person_edit_remove">Supprimer</string>
-    <string name="person_edit_add_name">Ajouter</string>
+    <string name="person_edit_add_name">+ Ajouter</string>
 </resources>

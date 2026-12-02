@@ -17,18 +17,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import fm.bae.app.DisplayError
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
+import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.answer
+import fm.bae.app.displayError
 import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidScreen
-import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.settings.ReadFailure
-import uniffi.bae_bridge.BridgeLibraryLanguage
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
@@ -38,7 +39,6 @@ import uniffi.bae_bridge.BridgePersonPicture
 internal class PersonEditShown(
     val head: BridgePersonHead,
     val text: BridgePersonEditText?,
-    val languages: List<BridgeLibraryLanguage>,
     val pictures: List<BridgePersonPicture>,
 )
 
@@ -53,42 +53,45 @@ internal fun PersonEditScreen(
     onClose: () -> Unit,
 ) {
     val id = head.artistId
-    var language by remember(id) { mutableStateOf<String?>(null) }
     var draft by remember(id) { mutableStateOf(PersonEditDraft()) }
     var browsing by remember(id) { mutableStateOf(false) }
     val texts = session.libraryQueries.personEditText
     val text by texts.state.collectAsState()
-    DisposableEffect(id, language, session) {
-        texts.activate(BridgePersonEditTextRequest(id, language))
-        onDispose { texts.deactivate(BridgePersonEditTextRequest(id, language)) }
+    DisposableEffect(id, session) {
+        val request = BridgePersonEditTextRequest(id, null)
+        texts.activate(request)
+        onDispose { texts.deactivate(request) }
     }
-    val languages = rememberPersonRead(session, id, "the library's languages") { it.libraryLanguages() }
     val pictures = rememberPersonRead(session, id, "a person's pictures") { it.personPictures(id) }
     val addPicture = rememberPictureAdder(session, id)
     if (browsing) {
         PersonPicturesScreen(session, id, onClose = { browsing = false })
         return
     }
-    val original = head.alsoCreditedAs.orEmpty()
     val save = {
-        draft.edit(original)?.let { edit ->
+        draft.edit()?.let { edit ->
             session.messages.perform("edit person $id") { session.appHandle.editPerson(id, edit) }
         }
         onClose()
     }
-    val failure = listOf(languages.state, pictures.state).firstNotNullOfOrNull { it as? LiveValue.Failed }
+    val context = LocalContext.current
+    val failure =
+        (text as? LiveQueryState.Failed)?.let { context.displayError(it.error) }
+            ?: (pictures.state as? LiveValue.Failed)?.error
     PersonEditPage(
         shown =
             PersonEditShown(
                 head = head,
                 text = text.answer,
-                languages = languages.value?.languages.orEmpty(),
                 pictures = pictures.value?.pictures.orEmpty(),
             ),
         draft = draft,
         failure = failure,
-        onRetry = { listOf(languages, pictures).forEach { it.watch() } },
-        actions = PersonEditActions(onClose, save, { draft = it }, { language = it }, { browsing = true }, addPicture),
+        onRetry = {
+            texts.retry()
+            pictures.watch()
+        },
+        actions = PersonEditActions(onClose, save, { draft = it }, { browsing = true }, addPicture),
     )
 }
 
@@ -97,7 +100,6 @@ internal class PersonEditActions(
     val onClose: () -> Unit,
     val onSave: () -> Unit,
     val onDraft: (PersonEditDraft) -> Unit,
-    val onLanguage: (String) -> Unit,
     val onBrowse: () -> Unit,
     val onAddPicture: () -> Unit,
 )
@@ -107,7 +109,7 @@ internal class PersonEditActions(
 internal fun PersonEditPage(
     shown: PersonEditShown,
     draft: PersonEditDraft,
-    failure: LiveValue.Failed?,
+    failure: DisplayError?,
     onRetry: () -> Unit,
     actions: PersonEditActions,
 ) {
@@ -125,7 +127,7 @@ internal fun PersonEditPage(
         },
     ) {
         if (failure != null) {
-            ReadFailure(error = failure.error, onRetry = onRetry)
+            ReadFailure(error = failure, onRetry = onRetry)
         } else {
             PersonEditBody(shown, draft, actions)
         }
@@ -153,7 +155,6 @@ private fun PersonEditBody(
             KeptPictures(shown.pictures, actions.onBrowse, actions.onAddPicture)
         }
         SourceField(label = stringResource(R.string.artist_name), value = shown.head.name, source = null)
-        LanguageControl(shown, actions.onLanguage)
         TextFields(shown.text)
         Section(stringResource(R.string.person_edit_other_names)) {
             OtherNames(
@@ -179,21 +180,6 @@ private fun Section(
         EditSection(title)
         content()
     }
-}
-
-/** The control that picks which library language the bio and links show, with each language's own name. */
-@Composable
-private fun LanguageControl(
-    shown: PersonEditShown,
-    onLanguage: (String) -> Unit,
-) {
-    if (shown.languages.size < 2) return
-    val selected = shown.languages.indexOfFirst { it.tag == shown.text?.language }.coerceAtLeast(0)
-    AndroidSegmentedControl(
-        options = shown.languages.map { it.name },
-        selected = selected,
-        onSelect = { onLanguage(shown.languages[it].tag) },
-    )
 }
 
 /** The bio, with the source it came from, and the links of the language the editor shows. */

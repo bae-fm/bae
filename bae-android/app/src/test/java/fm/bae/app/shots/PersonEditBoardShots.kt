@@ -10,7 +10,6 @@ import fm.bae.app.ui.library.PersonEditShown
 import fm.bae.app.ui.library.PersonPictureViewer
 import fm.bae.app.ui.library.PersonPicturesPage
 import org.junit.Test
-import uniffi.bae_bridge.BridgeLibraryLanguage
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeLinkedRecord
 import uniffi.bae_bridge.BridgeLookupCatalog
@@ -36,8 +35,6 @@ private val EDIT_BOARD = 916.dp
 
 private const val ENGLISH_BIO =
     "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since."
-
-private val languages = listOf(BridgeLibraryLanguage("en", "English"), BridgeLibraryLanguage("sv", "Svenska"))
 
 private val linkSites =
     listOf(
@@ -83,11 +80,11 @@ private fun Editor() {
             links = linkSites.map { BridgeWebLink("https://example.test/${it.name}", it, opensAtOnce = true) },
         )
     PersonEditPage(
-        shown = PersonEditShown(head, text, languages, pictures()),
+        shown = PersonEditShown(head, text, pictures()),
         draft = PersonEditDraft(),
         failure = null,
         onRetry = {},
-        actions = PersonEditActions({}, {}, {}, {}, {}, {}),
+        actions = PersonEditActions({}, {}, {}, {}, {}),
     )
 }
 

@@ -98,8 +98,9 @@ UNCASED = {"ar", "he", "ja", "ko", "zh-Hans", "zh-Hant"}
 WORD_RE = re.compile(r"[^\W\d_][\w'’‑-]*")
 PLACEHOLDER_RE = re.compile(r"%\d+\$(?:lld|[a-zA-Z@])|%lld|%@|%[sd]|\{[\w]+\}")
 URL_RE = re.compile(r"\(?https?://\S+")
-# What may come right before a capitalized word that starts something.
-OPENERS = re.compile(r"(^|[.?!:]\s+|[“\"«»„‘(\[{›‹\n]\s*|\\n\s*)$")
+# What may come right before a capitalized word that starts something. A "+" opens the label of a control that adds
+# an entry ("+ Add").
+OPENERS = re.compile(r"(^|[.?!:]\s+|[“\"«»„‘(\[{›‹+\n]\s*|\\n\s*)$")
 
 
 # n't, 'll, 're, 've, 'd, 'm, and 's after a word that is never a possessor.

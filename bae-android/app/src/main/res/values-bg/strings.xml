@@ -628,5 +628,5 @@
     <string name="person_pictures_kept_where">Запазена във Вашата библиотека</string>
     <string name="person_pictures_use_as_main">Използване като основна</string>
     <string name="person_edit_remove">Премахване</string>
-    <string name="person_edit_add_name">Добавяне</string>
+    <string name="person_edit_add_name">+ Добавяне</string>
 </resources>

@@ -626,5 +626,5 @@
     <string name="person_pictures_kept_where">Διατηρείται στη βιβλιοθήκη σας</string>
     <string name="person_pictures_use_as_main">Χρήση ως κύρια</string>
     <string name="person_edit_remove">Αφαίρεση</string>
-    <string name="person_edit_add_name">Προσθήκη</string>
+    <string name="person_edit_add_name">+ Προσθήκη</string>
 </resources>

@@ -646,5 +646,5 @@
     <string name="person_pictures_kept_where">Uloženo ve vaší knihovně</string>
     <string name="person_pictures_use_as_main">Použít jako hlavní</string>
     <string name="person_edit_remove">Odebrat</string>
-    <string name="person_edit_add_name">Přidat</string>
+    <string name="person_edit_add_name">+ Přidat</string>
 </resources>

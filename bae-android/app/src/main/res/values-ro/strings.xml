@@ -635,5 +635,5 @@
     <string name="person_pictures_kept_where">Păstrată în biblioteca ta</string>
     <string name="person_pictures_use_as_main">Folosește ca principală</string>
     <string name="person_edit_remove">Elimină</string>
-    <string name="person_edit_add_name">Adaugă</string>
+    <string name="person_edit_add_name">+ Adaugă</string>
 </resources>

@@ -637,5 +637,5 @@
     <string name="person_pictures_kept_where">Spremljena u vašoj fonoteci</string>
     <string name="person_pictures_use_as_main">Koristi kao glavnu</string>
     <string name="person_edit_remove">Ukloni</string>
-    <string name="person_edit_add_name">Dodaj</string>
+    <string name="person_edit_add_name">+ Dodaj</string>
 </resources>

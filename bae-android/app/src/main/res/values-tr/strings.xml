@@ -628,5 +628,5 @@
     <string name="person_pictures_kept_where">Kitaplığınızda saklandı</string>
     <string name="person_pictures_use_as_main">Ana resim olarak kullan</string>
     <string name="person_edit_remove">Kaldır</string>
-    <string name="person_edit_add_name">Ekle</string>
+    <string name="person_edit_add_name">+ Ekle</string>
 </resources>

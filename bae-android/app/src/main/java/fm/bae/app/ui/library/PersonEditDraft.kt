@@ -51,14 +51,14 @@ internal data class PersonEditDraft(
     /** Whether every listed name has words, which core needs to save it. */
     fun savable(original: List<BridgeCreditName>): Boolean = names(original).none { it.text.isBlank() }
 
-    /** The edit that saves the draft against the [original] names, or none when the person changed nothing. */
-    fun edit(original: List<BridgeCreditName>): BridgePersonEdit? {
-        val originals = original.associate { it.key to it.name }
+    /**
+     * The edit that saves the draft, or none when the person changed nothing. It names each renamed name as typed;
+     * core keeps a name that still equals its stored name as it is.
+     */
+    fun edit(): BridgePersonEdit? {
         val changes =
             buildMap<String, BridgeNameChange> {
-                renamed.forEach { (key, text) ->
-                    if (key !in removed && originals[key] != text) put(key, BridgeNameChange.Rename(text))
-                }
+                renamed.forEach { (key, text) -> if (key !in removed) put(key, BridgeNameChange.Rename(text)) }
                 removed.forEach { put(it, BridgeNameChange.Remove) }
             }
         val names = (added.filterNotNull() + adding.trim()).filter { it.isNotBlank() }

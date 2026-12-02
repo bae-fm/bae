@@ -615,7 +615,7 @@
     <string name="site_facebook">Facebook</string>
     <string name="person_edit_title">Bewerken</string>
     <string name="person_pictures">Afbeeldingen</string>
-    <string name="person_edit_main">Hoofd</string>
+    <string name="person_edit_main">Hoofdafbeelding</string>
     <string name="person_edit_browse_sources">Bronnen bekijken…</string>
     <string name="person_edit_add_picture">Afbeelding toevoegen…</string>
     <string name="person_edit_bio">Bio</string>
@@ -628,5 +628,5 @@
     <string name="person_pictures_kept_where">Bewaard in je bibliotheek</string>
     <string name="person_pictures_use_as_main">Gebruiken als hoofdafbeelding</string>
     <string name="person_edit_remove">Verwijderen</string>
-    <string name="person_edit_add_name">Toevoegen</string>
+    <string name="person_edit_add_name">+ Toevoegen</string>
 </resources>

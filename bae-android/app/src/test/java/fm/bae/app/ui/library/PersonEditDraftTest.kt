@@ -12,7 +12,7 @@ class PersonEditDraftTest {
 
     @Test
     fun untouchedDraftSavesNothing() {
-        assertNull(PersonEditDraft().edit(original))
+        assertNull(PersonEditDraft().edit())
     }
 
     @Test
@@ -23,7 +23,7 @@ class PersonEditDraftTest {
                 .remove("b")
                 .typing("Juno")
                 .add()
-        val edit = draft.edit(original)!!
+        val edit = draft.edit()!!
         assertEquals(1, edit.nameChanges.filterValues { it is BridgeNameChange.Rename }.size)
         assertTrue(edit.nameChanges["b"] is BridgeNameChange.Remove)
         assertEquals(listOf("Juno"), edit.addedNames)
@@ -31,15 +31,10 @@ class PersonEditDraftTest {
     }
 
     @Test
-    fun renamingBackToTheOriginalChangesNothing() {
-        assertNull(PersonEditDraft().rename("a", "J. V.").rename("a", "J. Vale").edit(original))
-    }
-
-    @Test
     fun anAddedNameCanBeRemovedAgain() {
         val draft = PersonEditDraft().typing("Juno").add()
         val key = draft.names(original).last().key
-        assertNull(draft.remove(key).edit(original))
+        assertNull(draft.remove(key).edit())
     }
 
     @Test

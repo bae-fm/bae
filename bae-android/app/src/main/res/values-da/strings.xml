@@ -613,7 +613,7 @@
     <string name="site_facebook">Facebook</string>
     <string name="person_edit_title">Rediger</string>
     <string name="person_pictures">Billeder</string>
-    <string name="person_edit_main">Hoved</string>
+    <string name="person_edit_main">Hovedbillede</string>
     <string name="person_edit_browse_sources">Gennemse kilder…</string>
     <string name="person_edit_add_picture">Tilføj billede…</string>
     <string name="person_edit_bio">Bio</string>
@@ -626,5 +626,5 @@
     <string name="person_pictures_kept_where">Beholdt i dit bibliotek</string>
     <string name="person_pictures_use_as_main">Brug som hovedbillede</string>
     <string name="person_edit_remove">Fjern</string>
-    <string name="person_edit_add_name">Tilføj</string>
+    <string name="person_edit_add_name">+ Tilføj</string>
 </resources>

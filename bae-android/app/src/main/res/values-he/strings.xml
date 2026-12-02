@@ -637,5 +637,5 @@
     <string name="person_pictures_kept_where">שמורה בספרייה שלך</string>
     <string name="person_pictures_use_as_main">שימוש כתמונה ראשית</string>
     <string name="person_edit_remove">הסר</string>
-    <string name="person_edit_add_name">הוספה</string>
+    <string name="person_edit_add_name">+ הוספה</string>
 </resources>

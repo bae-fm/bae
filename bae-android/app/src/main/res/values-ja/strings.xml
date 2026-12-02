@@ -619,5 +619,5 @@
     <string name="person_pictures_kept_where">ライブラリに保存済み</string>
     <string name="person_pictures_use_as_main">メインに設定</string>
     <string name="person_edit_remove">削除</string>
-    <string name="person_edit_add_name">追加</string>
+    <string name="person_edit_add_name">+ 追加</string>
 </resources>

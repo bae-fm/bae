@@ -646,5 +646,5 @@
     <string name="person_pictures_kept_where">Збережено у вашій фонотеці</string>
     <string name="person_pictures_use_as_main">Використати як основне</string>
     <string name="person_edit_remove">Видалити</string>
-    <string name="person_edit_add_name">Додати</string>
+    <string name="person_edit_add_name">+ Додати</string>
 </resources>

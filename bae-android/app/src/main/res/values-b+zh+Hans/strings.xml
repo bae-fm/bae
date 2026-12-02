@@ -619,5 +619,5 @@
     <string name="person_pictures_kept_where">已保留在你的音乐库中</string>
     <string name="person_pictures_use_as_main">设为主图</string>
     <string name="person_edit_remove">移除</string>
-    <string name="person_edit_add_name">添加</string>
+    <string name="person_edit_add_name">+ 添加</string>
 </resources>
