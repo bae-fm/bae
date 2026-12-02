@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
-import fm.bae.app.creditLineText
 import fm.bae.app.data.HistoryOf
 import fm.bae.app.data.HistoryPageStore
 import fm.bae.app.ui.LocalNowMs
@@ -42,10 +41,12 @@ import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
-import fm.bae.app.ui.components.AndroidListRow
 import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSection
+import fm.bae.app.ui.components.AndroidTrackRow
+import fm.bae.app.ui.components.TrackLead
+import fm.bae.app.ui.components.listedTrackRow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeHistoryShown
@@ -67,6 +68,7 @@ internal fun HistoryScreen(
     var person by rememberSaveable { mutableStateOf<String?>(null) }
     val page = rememberHistoryPage(session, HistoryOf(person))
     var menuOpen by remember { mutableStateOf(false) }
+    val track = rememberTrackActions(session)
     // Read once here, so every row agrees on today and on the zone the times show in.
     val nowMs = LocalNowMs.current
     val zone = remember { TimeZone.getDefault() }
@@ -91,7 +93,7 @@ internal fun HistoryScreen(
             }
         },
     ) {
-        HistoryContent(session = session, page = page, today = today, zone = zone, listState = rememberLazyListState())
+        HistoryContent(session, page, track, today, zone, rememberLazyListState())
     }
 }
 
@@ -177,6 +179,7 @@ internal fun historyEmptyText(shown: BridgeHistoryShown?): String =
 private fun HistoryContent(
     session: OpenLibrary,
     page: HistoryPageStore,
+    track: TrackActions,
     today: LocalDate,
     zone: TimeZone,
     listState: LazyListState,
@@ -189,7 +192,7 @@ private fun HistoryContent(
                 (visible.firstOrNull()?.index ?: 0) to (visible.lastOrNull()?.index ?: 0)
             }.distinctUntilChanged().collect { (first, last) -> page.reportVisibleRange(first, last) }
         }
-        HistoryPlays(count = page.totalCount, rowAt = page::rowAt, today = today, zone = zone, listState = listState)
+        HistoryPlays(page.totalCount, page::rowAt, track, today, zone, listState)
     }
 }
 
@@ -198,6 +201,7 @@ private fun HistoryContent(
 private fun HistoryPlays(
     count: Int,
     rowAt: (Int) -> BridgeHistoryPlay?,
+    track: TrackActions,
     today: LocalDate,
     zone: TimeZone,
     listState: LazyListState,
@@ -205,7 +209,7 @@ private fun HistoryPlays(
     val context = LocalContext.current
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         items(count, key = { index -> rowAt(index)?.id ?: "play-slot-$index" }) { index ->
-            rowAt(index)?.let { play -> PlayRow(context, play, today, zone) }
+            rowAt(index)?.let { play -> PlayRow(context, play, track, today, zone) }
         }
     }
 }
@@ -214,6 +218,7 @@ private fun HistoryPlays(
 private fun PlayRow(
     context: Context,
     play: BridgeHistoryPlay,
+    track: TrackActions,
     today: LocalDate,
     zone: TimeZone,
 ) {
@@ -223,13 +228,17 @@ private fun PlayRow(
                 AndroidSection(text = dayHeading(context, play.playedOn, today))
             }
         }
-        AndroidListRow(
-            title = play.track.display.title,
-            subtitle = context.creditLineText(play.track.display.artistLine),
-            trailing = timeOf(context, play.startedAt, zone),
-            art = play.track.display.coverImage,
-            onClick = null,
-            who = play.person.face(),
+        // A play is a record of the past, so no track is marked as playing; a tap opens the track's album.
+        AndroidTrackRow(
+            data =
+                context.listedTrackRow(
+                    play.track,
+                    current = false,
+                    lead = TrackLead.Time(timeOf(context, play.startedAt, zone)),
+                    who = play.person.face(),
+                ),
+            menu = track.menu(play.track, onPlay = { track.playRelease(play.track) }),
+            onClick = { track.openAlbum(play.track) },
         )
     }
 }
