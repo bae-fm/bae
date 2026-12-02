@@ -16,8 +16,6 @@ enum BoardAlbum {
 
     /// The id of the track the bar plays, Low Tide Hours' fourth.
     static let playingTrackId = trackId(4)
-    /// The board's last track, which the details follow.
-    static let lastTrackId = trackId(10)
 
     /// Low Tide Hours by Mara Quill, a 1992 CD on Harbor Records, its ten
     /// tracks under no heading.

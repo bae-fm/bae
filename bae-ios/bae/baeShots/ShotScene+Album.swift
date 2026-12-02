@@ -19,16 +19,16 @@ extension ShotScene {
             detail.rating = .stars(mine: .four, raters: nil)
             return albumPage(detail)
         },
-        // The boards draw the page scrolled to its details, as a page opened
-        // at its last track is.
+        // The boards draw the page scrolled up by `detailsScroll`, to its
+        // details.
         ShotScene(id: "ios.album.credits") {
-            albumPage(BoardAlbum.lowTideHours, focus: lastTrackFocus)
+            albumPage(BoardAlbum.lowTideHours, scrolledBy: detailsScroll)
         },
         ShotScene(id: "ios.album.credits.none") {
             albumPage(
                 BoardAlbum.lowTideHours,
                 details: BoardDetails.releaseDetails(credits: false),
-                focus: lastTrackFocus
+                scrolledBy: detailsScroll
             )
         },
         // Credits opens from a track's long-press menu, which a shot cannot
@@ -138,7 +138,7 @@ extension ShotScene {
         in shot: ShotLibrary = ShotLibrary(),
         deleteFailure: BridgeError? = nil,
         details: BridgeReleaseDetails = BoardDetails.releaseDetails(),
-        focus: AlbumTrackFocus? = nil,
+        scrolledBy: CGFloat? = nil,
         sheet: AnyView? = nil
     ) -> ShotStage {
         let album = shot.awaited(
@@ -159,7 +159,10 @@ extension ShotScene {
         )
         shot.albumDetailsReads = albumDetailsReads(shot, details: details)
         shot.playing()
-        let page = AlbumPageContainer(albumId: detail.album.id, back: Text("Albums"), focus: focus)
+        let page = AlbumPageContainer(albumId: detail.album.id, back: Text("Albums"))
+        if let scrolledBy {
+            return shot.stage(page, isDrawn: { $0.pageScrolled(by: scrolledBy) })
+        }
         guard let sheet else { return shot.stage(page) }
         return shot.stage(
             page.sheet(isPresented: .constant(true)) { sheet },
@@ -167,13 +170,8 @@ extension ShotScene {
         )
     }
 
-    /// The page of the album opened at its last track.
-    private static var lastTrackFocus: AlbumTrackFocus {
-        AlbumTrackFocus(
-            releaseId: BoardAlbum.lowTideHours.shownRelease.id,
-            trackId: BoardAlbum.lastTrackId
-        )
-    }
+    /// How far the details boards scroll the album page up.
+    private static var detailsScroll: CGFloat { 245 }
 
     /// `details` for Low Tide Hours and the boards' Credits of its fourth
     /// track, as the reads of the album page answer them.
@@ -221,5 +219,27 @@ extension BridgeAlbumDetail {
             release.downloadStatus = status
             release.showsTransferLines = true
         }
+    }
+}
+
+extension UIView {
+    /// Whether the page's scroll view, once its content is tall enough, has
+    /// scrolled `points` down: a call that finds it not there scrolls it and
+    /// answers no, so the next call draws.
+    fileprivate func pageScrolled(by points: CGFloat) -> Bool {
+        guard let scroll = tallestScrollView(),
+            scroll.contentSize.height > scroll.bounds.height + points
+        else { return false }
+        guard scroll.contentOffset.y == points else {
+            scroll.setContentOffset(CGPoint(x: 0, y: points), animated: false)
+            return false
+        }
+        return true
+    }
+
+    private func tallestScrollView() -> UIScrollView? {
+        let inner = subviews.compactMap { $0.tallestScrollView() }
+        let all = (self as? UIScrollView).map { [$0] + inner } ?? inner
+        return all.max { $0.contentSize.height < $1.contentSize.height }
     }
 }
