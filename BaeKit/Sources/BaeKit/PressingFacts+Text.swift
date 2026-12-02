@@ -10,15 +10,6 @@ public enum PressingText {
         FactList.joined(terms.map(\.text))
     }
 
-    /// The labels of an edition line, each followed by its catalog numbers,
-    /// the labels and a label's numbers joined with the catalog's list
-    /// separator.
-    static func labels(_ labels: [BridgeEditionLabel]) -> String {
-        let separator = localizedCoreString("core.label.list_separator")
-        return labels.map { $0.text(separator: separator) }
-            .joined(separator: separator)
-    }
-
     /// A year in the current locale's digits, without a thousands separator
     /// ("1973", never "1,973").
     public static func year(
@@ -73,7 +64,12 @@ extension BridgeFactTerm {
         case .year(let year):
             PressingText.year(year)
         case .labels(let labels):
-            PressingText.labels(labels)
+            labels.map {
+                $0.text(
+                    separator: localizedCoreString("core.label.list_separator")
+                )
+            }
+            .joined(separator: localizedCoreString("core.label.list_separator"))
         }
     }
 }
