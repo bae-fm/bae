@@ -11,8 +11,10 @@
             h('div', { className: 'bae-i-np-text', 'aria-hidden': true }, h('div', { className: 'bae-i-np-title' }, props.title),
               props.casting ? h('div', { className: 'bae-i-np-sub bae-i-np-casting' }, iosGlyph('airplay', 'icon-small'), h('span', null, props.casting)) : h('div', { className: 'bae-i-np-sub' }, props.artist))),
         h('button', { type: 'button', className: 'bae-i-np-btn', 'aria-label': props.playing || props.waiting ? 'Pause' : 'Play' },
-          props.waiting ? h(IosSpinner) : iosGlyph(props.playing ? 'pause' : 'play', 'icon-large')),
-        h('button', { type: 'button', className: 'bae-i-np-btn', 'aria-label': 'Next' }, iosGlyph('next', 'icon-large'))),
+          props.waiting ? null : iosGlyph(props.playing ? 'pause' : 'play', 'icon-large')),
+        h('button', { type: 'button', className: 'bae-i-np-btn', 'aria-label': 'Next' }, iosGlyph('next', 'icon-large')),
+        // The spinner is drawn over the play button but read after the row's buttons, as the app's layout reads it.
+        props.waiting ? h('span', { className: 'bae-i-np-spin' }, h(IosSpinner)) : null),
       props.error ? null : h('div', { className: 'bae-i-np-line', 'aria-hidden': true }, h('div', { className: 'bae-i-np-played', style: { width: (played * 100) + '%' } })));
   }
 

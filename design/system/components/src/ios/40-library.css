@@ -6,6 +6,8 @@
 .bae-i-np-text { min-width: 0; }
 .bae-i-np-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-i-np-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-np-row { position: relative; }
+.bae-i-np-spin { position: absolute; top: var(--space-related); right: calc(var(--space-related) * 2 + var(--size-hit-target-ios)); width: var(--size-hit-target-ios); height: var(--size-hit-target-ios); display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .bae-i-np-btn { flex: none; width: var(--size-hit-target-ios); height: var(--size-hit-target-ios); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: none; color: var(--text-primary); cursor: pointer; }
 .bae-i-np-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--hairline); }
 .bae-i-np-played { height: 100%; background: var(--accent); }
