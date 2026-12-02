@@ -31,9 +31,18 @@ struct GridApp {
             defaults: defaults,
             recordingMotionIn: folder
         )
+        // The app records its window from its first frames; when it cannot,
+        // the test says why instead of waiting for pictures.
+        let recording = self.recording
+        XCTAssertTrue(
+            recording.wait(timeout: 20) {
+                recording.started || recording.failure != nil
+            },
+            "the app did not start recording its window"
+        )
+        XCTAssertNil(recording.failure, "the app could not record its window")
         // The grid shows its first rows before the albums arrive: wait for
         // the cards of two rows.
-        let recording = self.recording
         XCTAssertTrue(
             recording.wait(timeout: 20) { recording.cardRows().count >= 2 },
             "the grid drew fewer than two rows of cards"

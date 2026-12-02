@@ -102,7 +102,7 @@ extension MotionRecording {
         var sources: [DispatchSourceFileSystemObject] = []
         var descriptors: [Int32] = []
         for url in [
-            folder.appendingPathComponent("facts.jsonl"), eventsFile,
+            folder, folder.appendingPathComponent("facts.jsonl"), eventsFile,
             folder.appendingPathComponent("frames"),
         ] {
             let descriptor = open(url.path, O_EVTONLY)

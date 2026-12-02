@@ -43,11 +43,24 @@
         func record(_ window: NSWindow) {
             self.window = window
             Task { [weak self] in
-                while window.screen == nil || !window.isVisible {
-                    try await Task.sleep(for: .milliseconds(50))
+                do {
+                    while window.screen == nil || !window.isVisible {
+                        try await Task.sleep(for: .milliseconds(50))
+                    }
+                    try await self?.start(window)
                 }
-                try await self?.start(window)
+                catch {
+                    self?.fail("\(error)")
+                }
             }
+        }
+
+        /// Says why the window is not recorded, to the log and to the folder
+        /// the test reads, so that a test finds out at once.
+        private func fail(_ reason: String) {
+            log.error("the main window is not recorded: \(reason)")
+            try? Data(reason.utf8)
+                .write(to: folder.appendingPathComponent("recording-failed"))
         }
 
         private func start(_ window: NSWindow) async throws {
@@ -63,7 +76,7 @@
                     $0.displayID == number
                 })
             else {
-                log.error("the main window is not in the capturable windows")
+                fail("the main window is not in the capturable windows")
                 return
             }
             let configuration = SCStreamConfiguration()

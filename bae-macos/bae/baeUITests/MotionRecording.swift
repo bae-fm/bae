@@ -250,6 +250,14 @@ struct MotionRecording {
             }
     }
 
+    /// Why the app could not record its window, when it could not.
+    var failure: String? {
+        try? String(
+            contentsOf: folder.appendingPathComponent("recording-failed"),
+            encoding: .utf8
+        )
+    }
+
     /// Whether the app has started recording.
     var started: Bool {
         FileManager.default.fileExists(
