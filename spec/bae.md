@@ -4186,7 +4186,9 @@ row leads with the time it played and shows who played it before the length,
 and marks no playing track; every other list draws the playing track's title in
 the accent. A tap plays from the track on the album page, a playlist and the
 queue, and opens the track's album at the track in search, History, a work's
-recordings and a composer's track credits. The menu offers
+recordings and a composer's track credits: the album page shows the release that
+holds the track and scrolls to the track's row, or opens at its top when the
+album no longer holds the track. The menu offers
 *Play*, *Play next*, *Add to queue*, *Add to playlist…* and *Credits*, then
 *Go to album* on every list but the album page. A playlist the person owns adds
 *Remove from playlist* and the queue adds *Remove from queue* (not on the
