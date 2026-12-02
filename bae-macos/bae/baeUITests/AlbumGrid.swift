@@ -36,7 +36,16 @@ struct AlbumGrid {
     /// one snapshot of the grid: reading each element's value and frame
     /// through its own query costs a round trip to the app for each.
     private func texts() -> [(text: String, frame: CGRect)] {
-        guard let snapshot = try? scrollView.snapshot() else { return [] }
+        // The grid is mounted only while the library shows its albums.
+        guard scrollView.exists else { return [] }
+        let snapshot: any XCUIElementSnapshot
+        do {
+            snapshot = try scrollView.snapshot()
+        }
+        catch {
+            XCTFail("the album grid's snapshot failed: \(error)")
+            return []
+        }
         var found: [(text: String, frame: CGRect)] = []
         func collect(_ element: any XCUIElementSnapshot) {
             if element.elementType == .staticText,
