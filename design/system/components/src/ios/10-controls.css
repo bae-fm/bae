@@ -58,9 +58,9 @@
 .bae-i-row-chevron { flex: none; display: flex; color: var(--text-tertiary); }
 .bae-i-row-check { flex: none; display: flex; color: var(--accent); }
 
-/* Buttons: the filled capsule in the accent, the tinted capsule on the accent's tint, and the plain words; a large one takes a field's height across its space. */
+/* Buttons: the filled capsule in the primary button's pink, the tinted capsule on the accent's tint, and the plain words; a large one takes a field's height across its space. */
 .bae-i-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-compact); min-height: 34px; padding: 0 var(--space-edge); border: 0; border-radius: 999px; cursor: pointer; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
-.bae-i-btn-filled { background: var(--accent-fill); color: var(--on-fill); }
+.bae-i-btn-filled { background: var(--accent-selection); color: var(--on-fill); }
 .bae-i-btn-tinted { background: var(--accent-tint); color: var(--accent); }
 .bae-i-btn-plain { background: none; color: var(--accent); padding: 0; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-i-btn-large { display: flex; width: 100%; min-height: var(--size-field-ios); }
