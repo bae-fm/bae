@@ -17,11 +17,10 @@ extension ShotScene {
     private static func strip(
         _ id: String,
         shown: String? = nil,
-        unlisted: Set<String> = [],
         stalling: Set<String> = []
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
-            let gallery = BoardGallery.gallery(cover: shown, unlisted: unlisted)
+            let gallery = BoardGallery.gallery(cover: shown)
                 .shown(focus: nil)
             let stalled = BoardGallery.stalled(
                 BoardGallery.sample,

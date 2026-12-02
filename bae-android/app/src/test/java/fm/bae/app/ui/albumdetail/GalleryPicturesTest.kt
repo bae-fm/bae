@@ -7,7 +7,6 @@ import fm.bae.app.BugReports
 import fm.bae.app.shots.boardGallery
 import fm.bae.app.shots.lowercaseTypeKey
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -37,27 +36,6 @@ class GalleryPicturesTest {
         assertEquals(listOf("Front", "Back"), pictures.groups[1].pictures.map { it.name })
         assertEquals(listOf("Front", "Back", "Booklet", "Booklet", "Booklet"), pictures.groups[2].pictures.map { it.name })
         assertEquals(pictures.groups.flatMap { it.pictures }, pictures.pictures)
-    }
-
-    @Test
-    fun aCatalogCoreWaitsForIsItsNameWithASpinnerAfterTheOtherGroups() {
-        val gallery =
-            boardGallery(
-                "Your files:front.jpg;Embedded:Front;Discogs:;Cover Art Archive:Front",
-                cover = "Cover Art Archive:Front",
-                unlisted = setOf("Discogs", "Cover Art Archive"),
-            )
-
-        val pictures = context.galleryPictures(gallery, ::lowercaseTypeKey, BugReports())
-
-        assertEquals(listOf("Your files", "Embedded", "Cover Art Archive", "Discogs"), pictures.groups.map { it.name })
-        assertEquals(listOf(false, false, true, true), pictures.groups.map { it.waiting })
-        assertTrue(
-            pictures.groups
-                .last()
-                .pictures
-                .isEmpty(),
-        )
     }
 
     @Test

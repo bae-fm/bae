@@ -39,12 +39,11 @@ class AndroidLightboxShots : BaeBoardShot() {
 internal fun Opened(
     opens: String,
     groups: String = GALLERY_SAMPLE,
-    unlisted: Set<String> = emptySet(),
     downloading: Set<String> = emptySet(),
     never: Set<String> = emptySet(),
     failing: Set<String> = emptySet(),
     unreadable: Set<String> = emptySet(),
 ) = GalleryScene(
     store = galleryStore(opens, downloading, never, failing, unreadable),
-    read = LiveValue.Current(boardGallery(groups, cover = opens, unlisted = unlisted)),
+    read = LiveValue.Current(boardGallery(groups, cover = opens)),
 )

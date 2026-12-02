@@ -27,13 +27,12 @@ extension ShotScene {
     static func galleryStage(
         _ groups: String = BoardGallery.sample,
         cover: String? = nil,
-        unlisted: Set<String> = [],
         stalling: Set<String> = [],
         fullSize: BoardGallery.FullSize = .loads
     ) -> ShotStage {
         let shot = ShotLibrary()
         let release = BoardAlbum.lowTideHours.shownRelease
-        let gallery = BoardGallery.gallery(groups, cover: cover, unlisted: unlisted)
+        let gallery = BoardGallery.gallery(groups, cover: cover)
         let read = shot.awaited(
             KeyedDetailQuery<BridgeReleaseGallery, GalleryRequest<String>>
                 .fixed(answers: shot.answers) { request in

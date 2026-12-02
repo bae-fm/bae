@@ -45,14 +45,11 @@ enum BoardGallery {
     }
 
     /// The gallery of `groups` as core hands it over: a source with pictures
-    /// is a group, a source in `unlisted` that has none is `pending`, and a
-    /// source in `unlisted` that has some, the cover among them, is a group
-    /// that waits. `cover` names the picture that is the release's cover as
+    /// is a group. `cover` names the picture that is the release's cover as
     /// `Source:name`, the first by default.
     static func gallery(
         _ groups: String = sample,
-        cover: String? = nil,
-        unlisted: Set<String> = []
+        cover: String? = nil
     ) -> BridgeReleaseGallery {
         let sources = sources(groups)
         let coverId =
@@ -71,7 +68,10 @@ enum BoardGallery {
             switch source {
             case files: .releaseFiles
             case embedded: .embedded
-            default: .catalog(sourceName: source)
+            default:
+                fatalError(
+                    "a phone's gallery has only release files and embedded pictures, not \(source)"
+                )
             }
         }
         let drawn = sources.filter { !$0.pictures.isEmpty }
@@ -79,27 +79,24 @@ enum BoardGallery {
                 BridgeReleasePictureGroup(
                     kind: kind(source.name),
                     count: UInt32(source.pictures.count),
-                    waiting: unlisted.contains(source.name),
+                    waiting: false,
                     pictures: pictures(source)
                 )
             }
-        let waiting = !unlisted.isDisjoint(with: sources.map(\.name))
         let total = drawn.reduce(0) { $0 + $1.pictures.count }
         return BridgeReleaseGallery(
             groups: drawn,
-            pending: sources.filter { $0.pictures.isEmpty && unlisted.contains($0.name) }
-                .map(\.name),
+            pending: [],
             catalogLinked: true,
-            waiting: waiting,
+            waiting: false,
             cover: drawn.flatMap(\.pictures).first(where: \.isCover)?.key,
-            showsStrip: total > 1 || waiting,
+            showsStrip: total > 1,
             shown: nil
         )
     }
 
     /// The picture `name` of `source`. Every picture is read through the
-    /// release's image call, which serves a catalog's picture too, so that
-    /// the scene's store answers each by its id.
+    /// release's image call, so that the scene's store answers each by its id.
     private static func picture(
         source: String,
         name: String,
@@ -128,17 +125,8 @@ enum BoardGallery {
                 isCover: isCover
             )
         default:
-            return BridgeReleasePicture(
-                key: .remote(url: id),
-                image: image(.releaseFile(fileId: id)),
-                name: .catalog(
-                    label: .gallery(
-                        types: [type(of: name)],
-                        comment: ""
-                    )
-                ),
-                selection: nil,
-                isCover: isCover
+            fatalError(
+                "a phone's gallery has only release files and embedded pictures, not \(source)"
             )
         }
     }

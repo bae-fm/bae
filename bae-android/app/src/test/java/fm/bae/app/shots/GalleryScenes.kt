@@ -20,7 +20,6 @@ import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge.BridgeCoverImageSource
 import uniffi.bae_bridge.BridgeCoverImageType
 import uniffi.bae_bridge.BridgeCoverKey
-import uniffi.bae_bridge.BridgeCoverLabel
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeGalleryGroupKind
@@ -42,14 +41,12 @@ internal const val GALLERY_SAMPLE = "Your files:front.jpg,back.jpg,booklet.jpg,d
 
 /**
  * A release's gallery as core hands it over for a board's `groups` (`Source:picture,picture;Other source:picture`, in
- * the order core lists them: the files, the embedded pictures, then each catalog); [cover] is the picture the release's
- * cover is and the gallery shows, as `Source:name`; [unlisted] names the catalogs whose picture list this device has
- * not stored, which wait. A catalog's picture reads through the release's own images here, as the boards draw them all.
+ * the order core lists them: the files, then the embedded pictures, which are all a phone's gallery has); [cover] is the
+ * picture the release's cover is and the gallery shows, as `Source:name`.
  */
 internal fun boardGallery(
     groups: String = GALLERY_SAMPLE,
     cover: String? = null,
-    unlisted: Set<String> = emptySet(),
 ): BridgeReleaseGallery {
     val parsed =
         groups.split(';').map { group ->
@@ -81,13 +78,7 @@ internal fun boardGallery(
 
     fun type(name: String) = BridgeCoverImageType.valueOf(name.uppercase())
     val drawn = mutableListOf<BridgeReleasePictureGroup>()
-    val pending = mutableListOf<String>()
     for ((source, names) in parsed) {
-        val waiting = source in unlisted
-        if (names.isEmpty() && waiting) {
-            pending += source
-            continue
-        }
         val (kind, pictures) =
             when (source) {
                 "Your files" -> {
@@ -103,26 +94,21 @@ internal fun boardGallery(
                 }
 
                 else -> {
-                    BridgeGalleryGroupKind.Catalog(source) to
-                        names.mapIndexed { index, name ->
-                            val label = BridgeCoverLabel.Gallery(listOf(type(name)), "")
-                            picture(source, name, BridgePictureName.Catalog(label), BridgeCoverKey.Remote("$source:$index:$name"))
-                        }
+                    error("a phone's gallery has release files and embedded pictures only, not $source")
                 }
             }
-        drawn += BridgeReleasePictureGroup(kind, pictures.size.toUInt(), waiting, pictures)
+        drawn += BridgeReleasePictureGroup(kind, pictures.size.toUInt(), false, pictures)
     }
     val flat = drawn.flatMap { group -> group.pictures.map { group.kind to it } }
     val at = flat.indexOfFirst { it.second.isCover }.coerceAtLeast(0)
     val (group, picture) = flat[at]
-    val waiting = pending.isNotEmpty() || drawn.any { it.waiting }
     return BridgeReleaseGallery(
         groups = drawn,
-        pending = pending,
+        pending = emptyList(),
         catalogLinked = true,
-        waiting = waiting,
+        waiting = false,
         cover = picture.key,
-        showsStrip = flat.size > 1 || waiting,
+        showsStrip = flat.size > 1,
         shown =
             BridgeReleaseShown(
                 picture = picture,

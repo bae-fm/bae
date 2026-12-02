@@ -31,10 +31,9 @@ class AndroidGalleryStripShots : BaeBoardShot() {
 private fun Strip(
     shown: String,
     groups: String = GALLERY_SAMPLE,
-    unlisted: Set<String> = emptySet(),
     downloading: Set<String> = emptySet(),
 ) {
-    val gallery = boardGallery(groups, cover = shown, unlisted = unlisted)
+    val gallery = boardGallery(groups, cover = shown)
     val pictures = LocalContext.current.galleryPictures(gallery, ::lowercaseTypeKey, BugReports())
     CompositionLocalProvider(LocalImageStore provides galleryStore(shown, downloading)) {
         Box(modifier = Modifier.fillMaxWidth().background(BaeTheme.colors.backdrop)) {

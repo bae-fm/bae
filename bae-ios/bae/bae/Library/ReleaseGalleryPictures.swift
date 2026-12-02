@@ -18,19 +18,14 @@ struct GalleryPicture: Identifiable {
 }
 
 extension BridgeReleaseGallery {
-    /// The groups the strip draws: core's groups in its order, then each
-    /// catalog still to answer, which shows its name and a spinner.
+    /// The groups the strip draws: core's groups in its order.
     var stripGroups: [IosGalleryGroup] {
         groups.map { group in
             IosGalleryGroup(
                 id: group.kind.title,
                 name: group.kind.title,
-                waiting: group.waiting,
                 pictures: group.pictures.map { GalleryPicture($0) }
             )
         }
-            + pending.map {
-                IosGalleryGroup(id: $0, name: $0, waiting: true, pictures: [])
-            }
     }
 }

@@ -53,10 +53,6 @@ struct IosGalleryStrip: View {
                                     ) { onSelect(picture.key) }
                                     .id(picture.key)
                                 }
-                                if group.waiting {
-                                    IosSpinner()
-                                        .frame(width: Self.height, height: Self.height)
-                                }
                             }
                             .frame(height: Self.height)
                         }
