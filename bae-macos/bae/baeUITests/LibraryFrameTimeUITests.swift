@@ -20,11 +20,13 @@ final class LibraryFrameTimeUITests: XCTestCase {
         let run = try GridApp(self, albums: Self.albums)
         let cards = try XCTUnwrap(run.recording.cardRows().first)
         var found: [String] = []
-        func judge(_ step: String, _ change: RecordedChange) {
+        func judge(_ step: String, _ change: RecordedChange, startGaps: Int = 2)
+        {
             found += GridMotionChecks.hitches(
                 step,
                 change.passes,
-                ticks: run.recording.ticks()
+                ticks: run.recording.ticks(),
+                startGaps: startGaps
             )
         }
         judge(
@@ -48,8 +50,17 @@ final class LibraryFrameTimeUITests: XCTestCase {
                 expecting: .detailClosed(cards[1].title)
             )
         )
-        judge("side pane opens", try run.toggleSidePane(opening: true))
-        judge("side pane closes", try run.toggleSidePane(opening: false))
+        // The pane mounts its content in its first frames.
+        judge(
+            "side pane opens",
+            try run.toggleSidePane(opening: true),
+            startGaps: 4
+        )
+        judge(
+            "side pane closes",
+            try run.toggleSidePane(opening: false),
+            startGaps: 4
+        )
         let before = try XCTUnwrap(run.recording.passes().last)
         judge(
             "group",

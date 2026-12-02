@@ -42,14 +42,15 @@ enum GridMotionChecks {
 
     /// No frame of a motion is missing: between two passes of the motion lies
     /// less than two display frames, a display frame being the median gap.
-    /// The wait from the first pass, which starts the motion, to the second,
-    /// which begins its spring, is the motion's start latency: the main
-    /// thread does the change's own work in it. The numbers go to the test's
+    /// The first `startGaps` gaps are the motion's start latency: the main
+    /// thread does the change's own work in them, and for the side pane the
+    /// mount of its content. The numbers go to the test's
     /// output.
     static func hitches(
         _ step: String,
         _ passes: [MotionRecording.Pass],
-        ticks: [(began: Double, seconds: Double)] = []
+        ticks: [(began: Double, seconds: Double)] = [],
+        startGaps: Int = 2
     ) -> [String] {
         let moving = passes.filter(\.motion)
         guard moving.count > 3 else { return [] }
@@ -58,8 +59,8 @@ enum GridMotionChecks {
         // The first two gaps are the start: the change's own work, and for
         // the side pane the mount of its content, run before the spring
         // begins.
-        let start = all[0].0 + all[1].0
-        let gaps = Array(all.dropFirst(2))
+        let start = all.prefix(startGaps).map(\.0).reduce(0, +)
+        let gaps = Array(all.dropFirst(startGaps))
         let frame = gaps.map(\.0).sorted()[gaps.count / 2]
         let longest = gaps.map(\.0).max() ?? 0
         let slowest = moving.map(\.seconds).max() ?? 0
@@ -72,10 +73,12 @@ enum GridMotionChecks {
                 let tick = ticks.last { $0.began <= gap.1.time }
                 let busy = tick.map { Int($0.seconds * 1000) } ?? -1
                 let late =
-                    tick.map { Int(($0.began - moving[index + 2].time) * 1000) }
+                    tick.map {
+                        Int(($0.began - moving[index + startGaps].time) * 1000)
+                    }
                     ?? -1
                 return
-                    "\(step) \(at(gap.1)): pass \(index + 4) of \(moving.count) came \(Int(gap.0 * 1000)) ms after the one before; its tick began \(late) ms after that pass and took \(busy) ms with the slots; display frame \(Int(frame * 1000)) ms"
+                    "\(step) \(at(gap.1)): pass \(index + startGaps + 2) of \(moving.count) came \(Int(gap.0 * 1000)) ms after the one before; its tick began \(late) ms after that pass and took \(busy) ms with the slots; display frame \(Int(frame * 1000)) ms"
             }
     }
 
