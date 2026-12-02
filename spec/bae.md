@@ -6899,9 +6899,18 @@ When the person opens or closes an album's detail, the grid keeps that
 album's card where it stands on screen, and the rows below the card move with
 the detail. The detail opens once it has read what it shows, and shows as
 much of itself as its row has opened on the detail's spring. When the person
-opens another album while a detail is open, the detail stays where it stands
-and shows the new album in place once it has read it, then moves under the
-new album's card when that card stands in another row.
+opens another album while a detail is open, the old detail closes and the new
+detail opens under the clicked card, both on the same spring, and the clicked
+card stays where it stands on screen. When the new album's card is in the old
+detail's row, the detail's slot stays and shows the new album, and its height
+moves on the spring. When the card is in another row, the old slot shrinks while
+the new one grows, and the rows between them move by the difference. When the
+old detail is above the view, it closes there, and only the new detail's
+opening shows. No detail moves between rows. The old detail keeps drawing its
+album until it has closed, and the new one opens once it has read what it
+shows. Every way of opening or closing a detail, such as a click on the card,
+the detail's close button, Esc, a menu command, the side pane, or the open
+album leaving the list, runs on the same spring.
 
 The album grid keeps an open album's detail associated with the entry the
 person opened. When the grid groups by artist, the association uses that

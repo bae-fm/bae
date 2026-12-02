@@ -68,7 +68,7 @@ struct AlbumGridMotion {
             return (Self.between(before, to, reached), 1)
         }
         let fade = min(max(reached, 0), 1)
-        if id == .detail {
+        if id.isDetail {
             return (Self.between(Self.collapsed(to), to, reached), fade)
         }
         return (to, fade)

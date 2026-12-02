@@ -47,7 +47,9 @@ struct AlbumGridRowsTests {
                     cardText: cardText,
                     cardTextWithoutArtists: cardTextWithoutArtists,
                     heading: heading,
-                    detail: detail
+                    details: layout.opens.first
+                        .flatMap { open in detail.map { [open.key: $0] } }
+                        ?? [:]
                 )
             )
         )
@@ -246,7 +248,7 @@ struct AlbumGridAnchorTests {
             heights: AlbumGridRowHeights(
                 cardText: 60,
                 cardTextWithoutArtists: 44,
-                detail: detail
+                details: open.map { ["a\($0)": detail] } ?? [:]
             )
         )
         guard let rows else {

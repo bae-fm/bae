@@ -14,10 +14,10 @@ struct AlbumGridRowHeights: Equatable {
     /// An artist heading's height. Every heading has one picture and two
     /// single lines, so every heading has this height.
     var heading: CGFloat?
-    /// The open album's detail's height, as it was last laid out once it had
-    /// what it shows; nil from an album's opening until then, which keeps
-    /// its row closed.
-    var detail: CGFloat?
+    /// The height of each detail, by its key, as it was last laid out once it
+    /// had what it shows. A detail with no height stands closed: its row
+    /// takes no room.
+    var details: [String: CGFloat] = [:]
 }
 
 /// Where each row of the album grid lies in its content, worked out from
@@ -56,6 +56,9 @@ struct AlbumGridRows {
         metrics: AlbumGridMetrics,
         heights: AlbumGridRowHeights
     ) {
+        func detailHeight(atSlot index: Int) -> CGFloat {
+            layout.detailKey(atSlot: index).flatMap { heights.details[$0] } ?? 0
+        }
         guard let cardText = heights.cardText,
             let cardTextWithoutArtists = heights.cardTextWithoutArtists
         else { return nil }
@@ -75,7 +78,7 @@ struct AlbumGridRows {
                 guard let heading = heights.heading else { return nil }
                 height = heading
             case .detail:
-                height = heights.detail ?? 0
+                height = detailHeight(atSlot: start)
             case .album, .placeholder, .filler, .sectionFiller:
                 let withArtists = slots.contains {
                     layout.showsArtistLine(atSlot: $0)
@@ -86,12 +89,15 @@ struct AlbumGridRows {
                 let opensBelow =
                     slots.upperBound < layout.count
                     && layout[slots.upperBound].isDetail
+                    && detailHeight(atSlot: slots.upperBound) > 0
                 height = card + (opensBelow ? ThemeSpace.edge - spacing : 0)
             }
             rows.append(
                 Row(slots: slots, top: top, height: height, cardHeight: card)
             )
-            top += height + spacing
+            // A closed detail's row takes no room, and no gap.
+            top +=
+                height + (layout[start].isDetail && height == 0 ? 0 : spacing)
         }
         self.columnCount = columns
         self.cardWidth = metrics.cardWidth
@@ -157,8 +163,7 @@ struct AlbumGridRows {
     struct Slot: Identifiable {
         let cell: AlbumGridCell
         let frame: CGRect
-
-        var id: AlbumGridCell.Identity { cell.id }
+        let id: AlbumGridCell.Identity
     }
 
     /// The slots of the rows that reach into `span`, each at its frame:
@@ -174,13 +179,20 @@ struct AlbumGridRows {
                     case .filler, .sectionFiller:
                         return nil
                     case .heading, .album, .placeholder, .detail:
+                        var id = cell.id
+                        if case .detail(let albumId) = cell {
+                            id = .detail(
+                                layout.detailKey(atSlot: index) ?? albumId
+                            )
+                        }
                         return Slot(
                             cell: cell,
                             frame: frame(
                                 ofSlot: index,
                                 in: row,
                                 spansRow: cell.spansRow
-                            )
+                            ),
+                            id: id
                         )
                     }
                 }

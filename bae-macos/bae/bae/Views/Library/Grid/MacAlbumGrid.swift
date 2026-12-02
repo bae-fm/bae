@@ -55,9 +55,9 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         get { held.openedCard }
         nonmutating set { held.openedCard = newValue }
     }
-    private var placedRequest: AlbumPlaceRequest? {
-        get { held.placedRequest }
-        nonmutating set { held.placedRequest = newValue }
+    private var detailCard: AlbumGridOpenCard? {
+        get { held.detailCard }
+        nonmutating set { held.detailCard = newValue }
     }
     private var columnsWidth: CGFloat? {
         get { held.columnsWidth }
@@ -120,18 +120,33 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         )
     }
 
-    /// The open album's card at the position core places it, under which
-    /// the detail stands; until core places an album opened in place of
-    /// another, the other's card, so the detail stays where it stands.
+    /// The open album's card at the position core places it, once core has
+    /// placed it: the detail that opens stands under it. Its slot is the
+    /// slot of the detail that stands in its row, which shows the album in
+    /// place.
     private var openCard: AlbumGridOpenCard? {
-        guard let albumId = placeRequest?.albumId,
-            let shown = answeredRequest ?? placedRequest,
-            case .some(let place?) = lists.openPlaces.place(shown)
+        guard let request = answeredRequest,
+            case .some(let place?) = lists.openPlaces.place(request)
         else { return nil }
         return AlbumGridOpenCard(
-            albumId: albumId,
+            albumId: request.albumId,
             position: Int(place.position)
         )
+    }
+
+    /// The card of the detail that closes while another album's detail
+    /// opens in another row: it keeps drawing its album under its card until
+    /// the new detail has what it shows, and then closes as that one opens.
+    private var closingCard: AlbumGridOpenCard? {
+        guard let card = detailCard,
+            card.albumId != uiStore.selectedAlbumId
+        else { return nil }
+        return card
+    }
+
+    /// The details the grid holds: the closing one, then the open one.
+    private var openCards: [AlbumGridOpenCard] {
+        [closingCard, openCard].compactMap { $0 }
     }
 
     private var expandedSectionId: String? {
@@ -242,23 +257,33 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 if let reveal, reveal.albumId != albumId {
                     self.reveal = nil
                 }
-                // A detail that opens where none stood keeps its row closed
-                // until it has what it shows; one opened in place of another
-                // keeps the other's row and changes what it shows in place.
+                // A detail that opens where none stood is a new slot.
                 if closed == nil, albumId != nil {
                     openCount += 1
-                    viewport.animated(.detail, armed: true) {
-                        viewport.heights.detail = nil
-                    }
+                }
+                // Whoever opens or closes a detail, the rows change on the
+                // detail's spring. A click on a card began it already.
+                if !viewport.animating {
+                    keepOpenCardInPlace()
+                    viewport.animated(.detail, armed: true) {}
                 }
                 if albumId == nil {
-                    placedRequest = nil
+                    detailCard = nil
+                    viewport.heights.details = [:]
                 }
             }
-            .onChange(of: answeredRequest) { _, request in
-                if let request {
-                    placedRequest = request
-                }
+            .onChange(of: openCard) { _, card in
+                // The detail stands under its album's card wherever core
+                // places it, and an album of the detail's row takes its slot
+                // at once.
+                guard let card, let held = detailCard,
+                    held.albumId == card.albumId || sharesSlot(with: card)
+                else { return }
+                detailCard = AlbumGridOpenCard(
+                    albumId: card.albumId,
+                    position: card.position,
+                    key: held.key
+                )
             }
             .onReceive(uiStore.albumReveals.requests) { request in
                 reveal = request
@@ -377,7 +402,7 @@ extension MacAlbumGrid {
             everyCardShowsArtistLine: list.everyCardShowsArtistLine,
             columnCount: columnCount,
             idAt: { delivered?.row(at: $0)?.id },
-            open: openCard
+            opens: openCards
         )
     }
 
@@ -426,15 +451,7 @@ extension MacAlbumGrid {
             width: metrics.rowWidth,
             expansionContent: expansionContent
         ) { height in
-            // A detail that is closing reports the height it had.
-            guard uiStore.selectedAlbumId == albumId,
-                height != viewport.heights.detail
-            else { return }
-            // The row opens, and takes each new height of the detail, on
-            // the detail's spring.
-            viewport.animated(.detail, armed: true) {
-                viewport.heights.detail = height
-            }
+            detailReported(albumId, height: height)
         }
         .id(openCount)
         .environment(\.revealedTrackId, reveal?.trackId)
@@ -683,6 +700,54 @@ extension MacAlbumGrid {
         }
     }
 
+    /// The detail of `albumId` has laid out at `height`. The detail that
+    /// stands in another row closes, and this one opens, on one spring; a
+    /// detail that is closing reports the height it had, which is no news.
+    private func detailReported(_ albumId: String, height: CGFloat) {
+        guard uiStore.selectedAlbumId == albumId, let card = openCard,
+            let layout = viewport.layout,
+            let index = layout.index(of: .detail(albumId: albumId)),
+            let key = layout.detailKey(atSlot: index)
+        else { return }
+        guard
+            height != viewport.heights.details[key]
+                || detailCard?.albumId != albumId
+        else { return }
+        viewport.animated(.detail, armed: true) {
+            viewport.heights.details = [key: height]
+            detailCard = AlbumGridOpenCard(
+                albumId: albumId,
+                position: card.position,
+                key: key
+            )
+        }
+    }
+
+    /// Whether the detail of `card`'s album takes the slot of the detail
+    /// that stands: the card is in the same row.
+    private func sharesSlot(with card: AlbumGridOpenCard) -> Bool {
+        guard let columns = viewport.metrics?.columnCount else { return false }
+        let layout = cells(columnCount: columns)
+        guard let index = layout.index(of: .detail(albumId: card.albumId))
+        else { return false }
+        return layout.detailKey(atSlot: index) == detailCard?.key
+    }
+
+    /// A detail closes: its album's card stays where it is on screen, as it
+    /// does when the person clicks the card.
+    private func keepOpenCardInPlace() {
+        guard uiStore.selectedAlbumId == nil, let card = detailCard else {
+            return
+        }
+        viewport.anchorCard(
+            albumId: card.albumId,
+            position: card.position,
+            sectionId: openedCard?.albumId == card.albumId
+                ? openedCard?.sectionId : nil
+        )
+        followAnchor()
+    }
+
     /// Wires the viewport to this grid: what draws the grid again, and what
     /// follows the scroll.
     private func connectViewport() {
@@ -691,9 +756,6 @@ extension MacAlbumGrid {
         // The person scrolling ends the reveal: the grid no longer shows
         // what they asked to see.
         viewport.onWheel = { reveal = nil }
-        lists.openPlaces.firstChange = { change in
-            viewport.animated(.detail, change)
-        }
     }
 
     /// Where core places the album the grid keeps on top, once it answers.

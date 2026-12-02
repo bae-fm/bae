@@ -39,8 +39,8 @@ final class AlbumGridDocumentView: NSView {
     private var inputCount = 0
     private var drawnInput = -1
     var slots: [AlbumGridCell.Identity: AlbumGridSlotView] = [:]
-    /// The detail panel's shadow, under every slot.
-    let panelShadow = AlbumGridShadowView()
+    /// The shadow of each detail panel, under every slot.
+    var panelShadows: [AlbumGridCell.Identity: AlbumGridShadowView] = [:]
     /// An animated change that has begun and not reached the rows yet.
     var pending: AlbumGridPendingMotion?
     var armed = false
@@ -259,7 +259,7 @@ final class AlbumGridDocumentView: NSView {
             }
         }
         for (id, view) in slots where !kept.contains(id) {
-            if let motion, id == .detail, let before = motion.from[id] {
+            if let motion, id.isDetail, let before = motion.from[id] {
                 let leaving = motion.leavingFrame(
                     of: before,
                     reached: reached

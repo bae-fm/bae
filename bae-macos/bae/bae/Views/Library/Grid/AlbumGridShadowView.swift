@@ -51,18 +51,21 @@ final class AlbumGridShadowView: NSView {
 }
 
 extension AlbumGridDocumentView {
-    /// Puts the shadow under the detail slot's frame, or hides it when the
-    /// grid has no detail slot.
+    /// Puts a shadow under the frame of each detail slot, and takes away the
+    /// shadow of each detail that has no slot.
     func placeShadow() {
-        guard let detail = slots[.detail] else {
-            panelShadow.isHidden = true
-            return
+        for (id, shadow) in panelShadows where slots[id] == nil {
+            shadow.removeFromSuperview()
+            panelShadows[id] = nil
         }
-        if panelShadow.superview == nil {
-            addSubview(panelShadow, positioned: .below, relativeTo: nil)
+        for (id, detail) in slots where id.isDetail {
+            let shadow = panelShadows[id] ?? AlbumGridShadowView()
+            if shadow.superview == nil {
+                addSubview(shadow, positioned: .below, relativeTo: nil)
+            }
+            panelShadows[id] = shadow
+            shadow.frame = detail.frame
+            shadow.alphaValue = detail.alphaValue
         }
-        panelShadow.isHidden = false
-        panelShadow.frame = detail.frame
-        panelShadow.alphaValue = detail.alphaValue
     }
 }

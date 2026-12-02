@@ -22,10 +22,11 @@ final class AlbumGridState {
     /// opens under the one opened; an album selected elsewhere opens under
     /// its first card.
     var openedCard: AlbumGridCard?
-    /// The last request of the open album that core answered: while the
-    /// person has opened another album that core has not placed yet, the
-    /// request of the album open before it, whose place the detail keeps.
-    var placedRequest: AlbumPlaceRequest?
+    /// The card whose detail stands as the rows have it: the open album's
+    /// once its detail has what it shows, and while the person has opened
+    /// another album, the album open before it, whose detail closes as the
+    /// new one opens. Nil when no detail stands.
+    var detailCard: AlbumGridOpenCard?
     /// The width the columns are laid out for: the main window's content's
     /// width once the side pane comes to rest, so that the cards move to
     /// their final columns on the pane's spring. Nil outside the main

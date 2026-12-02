@@ -54,7 +54,7 @@ final class LibraryDetailSwitchUITests: XCTestCase {
 
     @MainActor
     func testAnotherRowClosesTheOldDetailWhileTheNewOneOpens() throws {
-        let run = try Run(self, albums: Self.albums(count: 12, tracks: 3))
+        let run = try Run(self, albums: Self.albums(count: 40, tracks: 3))
         let rows = run.grid.rowsFromTop(titledFrom: "Album ")
         run.open(rows[0][0])
         let below = run.grid.rowsFromTop(titledFrom: "Album ")

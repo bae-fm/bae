@@ -24,19 +24,6 @@ final class AlbumGridPlaces {
     /// How many follows read each request.
     @ObservationIgnored
     private var follows: [AlbumPlaceRequest: Int] = [:]
-    /// Whether an album's first place, when the places of no earlier request
-    /// show that album, comes through `firstChange`.
-    @ObservationIgnored
-    private let animatesFirstPlace: Bool
-    /// Runs the change that takes an album's first place as an animated
-    /// change of the grid's rows.
-    @ObservationIgnored
-    var firstChange: ((() -> Void) -> Void)?
-
-    init(animatesFirstPlace: Bool = false) {
-        self.animatesFirstPlace = animatesFirstPlace
-    }
-
     /// Core's answer for `request`: nil before it answers, and an answer of
     /// nil when core places no such card.
     func answer(_ request: AlbumPlaceRequest) -> BridgeAlbumPlace?? {
@@ -96,14 +83,8 @@ final class AlbumGridPlaces {
         _ place: BridgeAlbumPlace?,
         for request: AlbumPlaceRequest
     ) {
-        let shown = answers.keys.contains { $0.albumId == request.albumId }
         var next = answers.filter { follows[$0.key] != nil }
         next[request] = .some(place)
-        if animatesFirstPlace, !shown, let firstChange {
-            firstChange { answers = next }
-        }
-        else {
-            answers = next
-        }
+        answers = next
     }
 }

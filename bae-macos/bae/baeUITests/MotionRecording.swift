@@ -19,7 +19,11 @@ struct MotionRecording {
         let visible: CGRect
         let slots: [String: CGRect]
 
-        var detail: CGRect? { slots["detail"] }
+        /// The tallest detail slot: the open one while a closing one shrinks.
+        var detail: CGRect? {
+            slots.filter { $0.key.hasPrefix("detail") }.values
+                .max { $0.height < $1.height }
+        }
     }
 
     /// One picture of the window.
