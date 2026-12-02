@@ -13,6 +13,7 @@ enum BoardDetails {
             albumId: album.album.id,
             title: "Low Tide Hours",
             artistLine: .named("Mara Quill"),
+            cover: nil,
             releaseSections: releaseSections,
             creditSections: credits ? creditSections : []
         )

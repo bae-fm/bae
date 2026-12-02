@@ -449,3 +449,17 @@ async fn a_missing_release_or_track_has_no_details() {
     assert!(next(&mut views.subscribe_release_details(Some("nope".to_string()))).await.is_none());
     assert!(next(&mut views.subscribe_track_credits(Some("nope".to_string()))).await.is_none());
 }
+
+/// Details carry the release's own cover, and none for a release without one.
+#[tokio::test]
+async fn details_carry_the_releases_own_cover() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let records = bae_records::test_fixtures::test_records(&db);
+    fixture().write(&records).await;
+    assert_eq!(details_of(&db).await.cover, None);
+
+    let version =
+        bae_records::test_fixtures::write_cover(&records, &release(), "release cover bytes").await;
+    let cover = details_of(&db).await.cover.expect("the release's cover");
+    assert_eq!((cover.id, cover.version), (release(), version));
+}

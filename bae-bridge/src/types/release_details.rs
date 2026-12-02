@@ -306,6 +306,8 @@ pub struct BridgeReleaseDetails {
     pub album_id: String,
     pub title: String,
     pub artist_line: super::BridgeCreditLine,
+    /// The release's own cover; `None` when it has none.
+    pub cover: Option<super::BridgeImageRef>,
     pub release_sections: Vec<BridgeReleaseSection>,
     pub credit_sections: Vec<BridgeCreditsSection>,
 }
@@ -317,6 +319,7 @@ impl BridgeReleaseDetails {
             album_id,
             title,
             artist_line,
+            cover,
             release_sections,
             credit_sections,
         } = details;
@@ -325,6 +328,7 @@ impl BridgeReleaseDetails {
             album_id,
             title,
             artist_line: super::BridgeCreditLine::from_core(artist_line),
+            cover: cover.map(super::BridgeImageRef::from_core),
             release_sections: release_sections
                 .into_iter()
                 .map(BridgeReleaseSection::from_core)

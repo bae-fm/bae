@@ -9,6 +9,7 @@ use super::FileDetail;
 use bae_records::records::details_rows::{
     DbDetailsCredit, DbDetailsWork, DbPerson, DbPersonPage, DbTrackRun, DbTrackWork,
 };
+use bae_records::ImageRef;
 use bae_types::credit_role::{CreditSection, CreditedAs};
 use bae_types::credits::CreditLine;
 use bae_types::pressing::{PressingFacts, ReleaseArea};
@@ -267,6 +268,8 @@ pub struct ReleaseDetails {
     pub album_id: String,
     pub title: String,
     pub artist_line: CreditLine,
+    /// The release's own cover, or `None` when it has none.
+    pub cover: Option<ImageRef>,
     pub release_sections: Vec<ReleaseSection>,
     pub credit_sections: Vec<CreditsSection>,
 }
@@ -280,6 +283,10 @@ impl ReleaseDetails {
         works: Vec<DbDetailsWork>,
     ) -> Self {
         let release = detail.release;
+        let cover = bae_records::cover_ref(
+            &release.id,
+            detail.cover.as_ref().map(|cover| cover.version.clone()),
+        );
         let labels = bae_types::pressing::label_lines(&release.pressing.typed.labels);
         let names: Vec<String> = labels.iter().flat_map(|line| line.names.clone()).collect();
         let numbers: Vec<String> =
@@ -314,6 +321,7 @@ impl ReleaseDetails {
             album_id: release.album_id,
             title: album.title,
             artist_line: bae_records::credits::library_line(artists),
+            cover,
             release_sections,
             credit_sections: credit_sections(
                 credits,

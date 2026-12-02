@@ -123,6 +123,74 @@ extension ShotScene {
         }
     }
 
+    // MARK: - Details for the component's shots
+
+    /// The board's Details with every kind of credit, or none, as
+    /// `MacReleaseDetails`' preview draws them, with no page for the name
+    /// `withoutPage`.
+    static func releaseDetailsRow(
+        credits: Bool = true,
+        withoutPage: String? = nil
+    ) -> BridgeReleaseDetails {
+        var details = credits ? creditedBoardDetails() : boardDetails()
+        guard let withoutPage else { return details }
+        func unlinked(_ people: [BridgeNameLink]) -> [BridgeNameLink] {
+            people.map {
+                $0.name == withoutPage
+                    ? BridgeNameLink(name: $0.name, link: nil) : $0
+            }
+        }
+        func unlinked(_ credits: [BridgeDetailsCredit])
+            -> [BridgeDetailsCredit]
+        {
+            credits.map {
+                BridgeDetailsCredit(
+                    role: $0.role,
+                    people: unlinked($0.people),
+                    tracks: $0.tracks
+                )
+            }
+        }
+        details.creditSections = details.creditSections.map { section in
+            switch section {
+            case .musicians(let credits):
+                .musicians(credits: unlinked(credits))
+            case .production(let credits):
+                .production(credits: unlinked(credits))
+            case .other(let credits):
+                .other(credits: unlinked(credits))
+            case .works(let heading, let works):
+                .works(heading: heading, works: works)
+            }
+        }
+        return details
+    }
+
+    /// A release that states no label, country or catalog and has one
+    /// musician and one production credit, as the preview's *Sections left
+    /// out* row draws it.
+    static func sparseReleaseDetails() -> BridgeReleaseDetails {
+        var details = boardDetails()
+        details.releaseSections = [
+            .release(
+                facts: details.releaseSections.flatMap { section in
+                    guard case .release(let facts) = section else { return [] }
+                    return facts.filter {
+                        switch $0 {
+                        case .label, .catalogNumber, .country: false
+                        default: true
+                        }
+                    }
+                }
+            )
+        ]
+        details.creditSections = [
+            .musicians(credits: [credit("Piano", ["Juno Vale"])]),
+            .production(credits: [credit("Producer", ["Ines Varga"])]),
+        ]
+        return details
+    }
+
     // MARK: - Fixtures
 
     private static func run(_ first: Int, _ last: Int? = nil)
@@ -162,24 +230,6 @@ extension ShotScene {
         )
     }
 
-    private static func boardFile(
-        _ name: String,
-        _ kind: BridgeFileKind,
-        size: UInt64
-    ) -> BridgeFile {
-        BridgeFile(
-            id: "file-\(name)",
-            originalFilename: name,
-            name: name,
-            folder: nil,
-            kind: kind,
-            fileSize: size,
-            contentType: "text/plain",
-            isImage: false,
-            audioFormat: nil
-        )
-    }
-
     private static func names(_ names: String...) -> BridgeFactLine {
         BridgeFactLine(
             separator: .localized(key: "core.label.list_separator"),
@@ -187,8 +237,8 @@ extension ShotScene {
         )
     }
 
-    /// A release's Details with its facts, catalogs and files, and no
-    /// credits or works.
+    /// A release's Details with its facts and catalogs, and no credits or
+    /// works.
     private static func boardDetails() -> BridgeReleaseDetails {
         let detail = boardAlbumDetail()
         let facts = BridgePressingFacts(
@@ -203,6 +253,7 @@ extension ShotScene {
             albumId: detail.album.id,
             title: detail.album.title,
             artistLine: detail.album.artistLine,
+            cover: detail.shownRelease.summary.cover,
             releaseSections: [
                 .release(facts: [
                     .label(line: names("Harbor Records")),
@@ -238,15 +289,14 @@ extension ShotScene {
                         )
                     ),
                 ]),
-                .catalogs(records: [
-                    PreviewData.record(.discogs, "discogs-1"),
-                    PreviewData.record(.musicBrainz, "musicbrainz-1"),
-                ]),
-                .files(files: [
-                    boardFile("Low Tide Hours.log", .ripLog, size: 4_096),
-                    boardFile("Low Tide Hours.cue", .cueSheet, size: 2_048),
-                    boardFile("booklet.pdf", .pdf, size: 3_400_000),
-                ]),
+                .catalogs(
+                    records: [
+                        .musicBrainz, .discogs, .allMusic, .appleMusic,
+                        .bandcamp, .deezer, .genius, .musikSammler,
+                        .rateYourMusic, .spotify, .wikidata,
+                    ]
+                    .map { PreviewData.record($0, "\($0)-1") }
+                ),
             ],
             creditSections: []
         )

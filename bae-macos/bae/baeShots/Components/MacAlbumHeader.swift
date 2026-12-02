@@ -46,6 +46,37 @@ extension ShotScene {
             "mac.component.album-header.no-year",
             panelDetail(year: nil)
         ),
+        // The head the Details sheet draws: with the release's lines, and with
+        // no lines and no buttons.
+        component(
+            "mac.component.album-header.release-lines",
+            width: 540,
+            height: 150
+        ) {
+            MacAlbumHead(
+                title: "Low Tide Hours",
+                artist: "Mara Quill",
+                year: 1992,
+                lines: [
+                    "Harbor Records HR-1042" + FactList.separator + "US",
+                    "CD" + FactList.separator + "52 min",
+                    "FLAC" + FactList.separator + "44.1 kHz"
+                        + FactList.separator + "16-bit" + FactList.separator
+                        + "Stereo",
+                ]
+            ) {}
+        },
+        component(
+            "mac.component.album-header.no-actions",
+            width: 540,
+            height: 80
+        ) {
+            MacAlbumHead(
+                title: "Low Tide Hours",
+                artist: "Mara Quill",
+                year: 1992
+            ) {}
+        },
     ]
 
     private static func albumHeader(

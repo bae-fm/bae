@@ -5,11 +5,12 @@ import SwiftUI
 /// text.
 struct MacNameText: View {
     let person: BridgeNameLink
+    var linkTint: Color?
     let onOpen: (BridgePersonLink) -> Void
 
     var body: some View {
         if let link = person.link {
-            MacLinkText(text: person.name) { onOpen(link) }
+            MacLinkText(text: person.name, tint: linkTint) { onOpen(link) }
         }
         else {
             Text(verbatim: person.name)
@@ -20,6 +21,7 @@ struct MacNameText: View {
 /// The names of a row, joined as the viewer's language joins a list.
 struct MacPeopleText: View {
     let people: [BridgeNameLink]
+    var linkTint: Color?
     let onOpen: (BridgePersonLink) -> Void
 
     var body: some View {
@@ -29,7 +31,7 @@ struct MacPeopleText: View {
                 if index > 0 {
                     Text(verbatim: separators[index - 1])
                 }
-                MacNameText(person: person, onOpen: onOpen)
+                MacNameText(person: person, linkTint: linkTint, onOpen: onOpen)
             }
         }
     }

@@ -10,6 +10,9 @@ import SwiftUI
 /// row with no icon keeps the same text edge as its neighbours. It has no
 /// inset of its own: the row it sits in places it.
 ///
+/// `startLead` puts the lead at the column's leading edge instead of its
+/// centre, so a list of links has each mark's edge on the list's edge.
+///
 /// `centered` sets the lead and the trail at the middle of the content's
 /// lines rather than on its first line (the design's `centerLead` and
 /// `centerTrail` together), and `wide` starts the content
@@ -17,6 +20,7 @@ import SwiftUI
 public struct MacItem<Lead: View, Content: View, Trail: View>: View {
     private let centered: Bool
     private let wide: Bool
+    private let startLead: Bool
     private let lead: Lead
     private let content: Content
     private let trail: Trail
@@ -24,12 +28,14 @@ public struct MacItem<Lead: View, Content: View, Trail: View>: View {
     public init(
         centered: Bool = false,
         wide: Bool = false,
+        startLead: Bool = false,
         @ViewBuilder lead: () -> Lead,
         @ViewBuilder content: () -> Content,
         @ViewBuilder trail: () -> Trail
     ) {
         self.centered = centered
         self.wide = wide
+        self.startLead = startLead
         self.lead = lead()
         self.content = content()
         self.trail = trail()
@@ -50,7 +56,7 @@ public struct MacItem<Lead: View, Content: View, Trail: View>: View {
             // the lead centres on that line over it.
             Text(verbatim: " ").themeText(.body).hidden()
                 .frame(width: ThemeSize.lead)
-                .overlay { lead }
+                .overlay(alignment: startLead ? .leading : .center) { lead }
             content.frame(maxWidth: .infinity, alignment: .leading)
             // An item with no trail draws none, so its content runs to the
             // item's edge instead of stopping a gap short of it.
@@ -64,9 +70,15 @@ public struct MacItem<Lead: View, Content: View, Trail: View>: View {
 
 extension MacItem where Trail == EmptyView {
     public init(
+        startLead: Bool = false,
         @ViewBuilder lead: () -> Lead,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(lead: lead, content: content, trail: { EmptyView() })
+        self.init(
+            startLead: startLead,
+            lead: lead,
+            content: content,
+            trail: { EmptyView() }
+        )
     }
 }

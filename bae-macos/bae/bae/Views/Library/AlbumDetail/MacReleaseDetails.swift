@@ -1,18 +1,13 @@
 import BaeKit
 import SwiftUI
 
-/// An album's Details sheet: the release's facts, its catalogs and its files
-/// at the left, the credits at the right. The sheet follows the release's own
-/// live read, whose rows core grouped.
+/// An album's Details sheet. It follows the release's own live read, whose
+/// rows core grouped, and `MacReleaseDetailsView` draws them.
 struct MacReleaseDetails: View {
     @Environment(AlbumDetailsReads.self)
     private var reads
     @Environment(UiStore.self)
     private var uiStore
-    @Environment(ReleaseEditor.self)
-    private var releaseEditor
-    @Environment(\.openURL)
-    private var openURL
 
     let releaseId: String
     let onDone: () -> Void
@@ -25,95 +20,15 @@ struct MacReleaseDetails: View {
     private var reader: DetailReader<BridgeReleaseDetails>?
 
     var body: some View {
-        VStack(spacing: 0) {
-            MacModalHeader(
-                verbatim: details?.title ?? "",
-                subtitle: details?.artistLine.text,
-                large: true
-            ) {
-                MacButton("Done") { onDone() }
-                    .keyboardShortcut(.cancelAction)
-            }
-            if let error {
-                MacNotice(error: error, look: .centered)
-            }
-            else if let details {
-                content(details)
-            }
-            else {
-                Spacer()
-            }
-        }
+        MacReleaseDetailsView(
+            details: details,
+            error: error,
+            onDone: onDone,
+            onOpen: open,
+            onOpenWork: openWork
+        )
         .onAppear { show() }
         .onDisappear { reader?.close() }
-    }
-
-    private func content(_ details: BridgeReleaseDetails) -> some View {
-        ScrollView {
-            // The release's sections take 1 part of the width and the
-            // credits 1.4.
-            WeightedColumns(weights: [1, 1.4], spacing: ThemeSpace.page) {
-                VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                    ForEach(
-                        Array(details.releaseSections.enumerated()),
-                        id: \.offset
-                    ) { _, section in
-                        releaseSection(section)
-                    }
-                }
-                VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                    MacCreditSections(
-                        sections: details.creditSections,
-                        onOpen: open,
-                        onOpenWork: openWork
-                    )
-                }
-            }
-            .padding(ThemeSpace.section)
-        }
-    }
-
-    @ViewBuilder
-    private func releaseSection(_ section: BridgeReleaseSection)
-        -> some View
-    {
-        switch section {
-        case .release(let facts):
-            MacCreditSection(title: "Release") {
-                ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                    MacCreditRow(secondary: .name) {
-                        Text(fact.label)
-                    } role: {
-                        Text(verbatim: fact.text)
-                    }
-                }
-            }
-        case .catalogs(let records):
-            MacCreditSection(title: "Catalogs") {
-                ForEach(records, id: \.catalog) { record in
-                    MacCreditRow {
-                        MacLinkText(
-                            text: String(
-                                localized:
-                                    "Open on \(bridgeCatalogName(catalog: record.catalog))"
-                            )
-                        ) { openURL(record.url) }
-                    } role: {
-                        EmptyView()
-                    }
-                }
-            }
-        case .files(let files):
-            MacCreditSection(title: "Files") {
-                ForEach(files, id: \.id) { file in
-                    MacCreditRow(tracks: file.fileSizeText) {
-                        MacLinkText(text: file.name) { openDocument(file) }
-                    } role: {
-                        Text(verbatim: file.kind.text)
-                    }
-                }
-            }
-        }
     }
 
     private func open(_ link: BridgePersonLink) {
@@ -124,15 +39,6 @@ struct MacReleaseDetails: View {
     private func openWork(_ workId: String) {
         uiStore.dismissAllModals()
         uiStore.navigateToWork(workId)
-    }
-
-    /// Open the file in the document viewer.
-    private func openDocument(_ file: BridgeFile) {
-        let read = releaseEditor.readReleaseDocument
-        let releaseId = releaseId
-        uiStore.openDocument(name: file.name) {
-            try await read(releaseId, file.id)
-        }
     }
 
     private func show() {
@@ -153,5 +59,68 @@ struct MacReleaseDetails: View {
             )
         self.reader = reader
         reader.show(releaseId)
+    }
+}
+
+/// What the Details sheet draws: the release's cover and its catalogs' links
+/// at the left, the album's head with the release's lines over the credits at
+/// the right, and Done in the top right corner. The sheet lists no files.
+struct MacReleaseDetailsView: View {
+    let details: BridgeReleaseDetails?
+    var error: DisplayError?
+    let onDone: () -> Void
+    let onOpen: (BridgePersonLink) -> Void
+    let onOpenWork: (String) -> Void
+
+    /// The left column's width, and the cover's side.
+    private static let sideWidth: CGFloat = 300
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            if let error {
+                MacNotice(error: error, look: .centered)
+            }
+            else if let details {
+                content(details)
+            }
+            MacButton("Done") { onDone() }
+                .keyboardShortcut(.cancelAction)
+                .padding(ThemeSpace.section)
+        }
+    }
+
+    private func content(_ details: BridgeReleaseDetails) -> some View {
+        ScrollView {
+            HStack(alignment: .top, spacing: ThemeSpace.section) {
+                VStack(alignment: .leading, spacing: ThemeSpace.section) {
+                    Artwork(
+                        imageRef: details.cover,
+                        pointSize: Self.sideWidth,
+                        cornerRadius: ThemeRadius.cover
+                    )
+                    .frame(width: Self.sideWidth, height: Self.sideWidth)
+                    MacSiteLinks(links: details.catalogLinks)
+                }
+                .frame(width: Self.sideWidth, alignment: .leading)
+                VStack(alignment: .leading, spacing: ThemeSpace.section) {
+                    MacAlbumHead(
+                        title: details.title,
+                        artist: details.artistLine.text,
+                        year: details.releasedYear,
+                        lines: details.headLines
+                    ) {}
+                    // The head stands lower than Done's top, as the board
+                    // draws it.
+                    .padding(.top, ThemeSpace.related)
+                    MacDetailsCredits(
+                        sections: details.creditSections,
+                        onOpen: onOpen,
+                        onOpenWork: onOpenWork
+                    )
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(ThemeSpace.section)
+        }
     }
 }

@@ -11,4 +11,4 @@ The Details sheet's content, drawn in a `MacModal` 1100pt wide, in two columns 2
 
 The tracks are left out when a credit covers every track ("Tracks 1, 3, and 7", "Tracks 1 to 6", "Track 10"). Every name, work and writer opens its page and is in the accent, the album's artist in the head included, and roles, instruments and tracks are grey. `hover` draws the named link underlined, as it is under the pointer. The sheet lists no files.
 
-**In the code:** macOS: none yet.
+**In the code:** macOS: `MacReleaseDetails` (`Views/Library/AlbumDetail/MacReleaseDetails.swift`) follows the release's live read and draws it with `MacReleaseDetailsView`; `MacDetailsCredits` draws the credits and `MacAlbumHead` the head.

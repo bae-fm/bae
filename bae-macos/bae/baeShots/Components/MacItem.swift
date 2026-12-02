@@ -72,6 +72,16 @@ extension ShotScene {
         component("mac.component.item.center-trail", height: 60) {
             itemCentered()
         },
+        component("mac.component.item.start-lead", height: 60) {
+            MacItem(startLead: true) {
+                StatusGlyph(.danger).themeIcon(.medium)
+                    .accessibilityHidden(true)
+            } content: {
+                Text("Download failed")
+            } trail: {
+                Text("2m ago")
+            }
+        },
         component("mac.component.item.wide", height: 60) {
             MacItem(wide: true) {
                 StatusGlyph(.danger).themeIcon(.medium)

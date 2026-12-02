@@ -1,0 +1,126 @@
+import BaeKit
+import SwiftUI
+
+/// The sites that have a mark of their own. A website at any other address
+/// draws the globe.
+enum SiteMarkKind: String, CaseIterable {
+    case wikipedia
+    case wikidata
+    case discogs
+    case musicbrainz
+    case allmusic
+    case applemusic
+    case bandcamp
+    case deezer
+    case facebook
+    case genius
+    case instagram
+    case musiksammler
+    case rateyourmusic
+    case soundcloud
+    case spotify
+    case youtube
+    case website
+
+    init(catalog: BridgeCatalog) {
+        switch catalog {
+        case .musicBrainz: self = .musicbrainz
+        case .discogs: self = .discogs
+        case .allMusic: self = .allmusic
+        case .appleMusic: self = .applemusic
+        case .bandcamp: self = .bandcamp
+        case .deezer: self = .deezer
+        case .genius: self = .genius
+        case .musikSammler: self = .musiksammler
+        case .rateYourMusic: self = .rateyourmusic
+        case .spotify: self = .spotify
+        case .wikidata: self = .wikidata
+        }
+    }
+}
+
+/// The mark of a site a link goes to, in the secondary text colour, `size`
+/// points across. Every mark is scaled and centred to the same visual size
+/// in a 16 by 16 grid. Each is a template image of the asset catalog's
+/// `SiteMarks`, except Rate Your Music's, whose stripes cut through its disc.
+struct SiteMark: View {
+    let kind: SiteMarkKind
+    var size: CGFloat = 14
+
+    var body: some View {
+        mark
+            .frame(width: size, height: size)
+            .foregroundStyle(Theme.textSecondary)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var mark: some View {
+        if kind == .rateyourmusic {
+            RateYourMusicMark()
+        }
+        else {
+            Image("SiteMarks/\(kind.rawValue)")
+                .resizable()
+                .renderingMode(.template)
+                .scaledToFit()
+        }
+    }
+}
+
+/// Rate Your Music's disc with two stripes and a dot cut out of it, drawn in a
+/// 24 by 24 grid that sits scaled in the mark's 16 by 16 one.
+private struct RateYourMusicMark: View {
+    var body: some View {
+        Canvas { context, size in
+            let unit = size.width / 16 * 0.6364
+            let origin = size.width / 16 * 0.364
+            func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: origin + x * unit, y: origin + y * unit)
+            }
+            context.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        origin: point(1, 1),
+                        size: CGSize(width: 22 * unit, height: 22 * unit)
+                    )
+                ),
+                with: .foreground
+            )
+            var stripes = Path()
+            stripes.move(to: point(0.5, 10))
+            stripes.addCurve(
+                to: point(12, 8.5),
+                control1: point(5, 6.5),
+                control2: point(9, 9.5)
+            )
+            stripes.addCurve(
+                to: point(23.5, 6.5),
+                control1: point(15, 7.5),
+                control2: point(18, 4.5)
+            )
+            stripes.move(to: point(0.5, 15.5))
+            stripes.addCurve(
+                to: point(14, 13),
+                control1: point(6, 11.5),
+                control2: point(10, 14.5)
+            )
+            stripes.addCurve(
+                to: point(23.5, 12),
+                control1: point(18, 11.5),
+                control2: point(19.5, 10)
+            )
+            context.blendMode = .clear
+            context.stroke(stripes, with: .foreground, lineWidth: 1.6 * unit)
+            context.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        origin: point(14.5, 14),
+                        size: CGSize(width: 4 * unit, height: 4 * unit)
+                    )
+                ),
+                with: .foreground
+            )
+        }
+    }
+}

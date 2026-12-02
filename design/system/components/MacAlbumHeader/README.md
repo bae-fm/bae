@@ -11,4 +11,4 @@ The open album's head, beside its cover, from the top:
 
 Rating, and every other action beyond Play and Details, is an item of the ⋯ menu: Rate opens a submenu (decision #1217).
 
-**In the code:** macOS: `MacAlbumHeader` (`Views/Library/AlbumDetail/MacAlbumHeader.swift`) inside `MacAlbumPanel`.
+**In the code:** macOS: `MacAlbumHeader` (`Views/Library/AlbumDetail/MacAlbumHeader.swift`) inside `MacAlbumPanel`, and `MacAlbumHead` in the same file, which draws the head with no buttons for the Details sheet.
