@@ -2,20 +2,25 @@ import BaeKit
 import SwiftUI
 
 /// The open album's head: its title, then the artist and the year on one line,
-/// then the release's lines in detail type when given, then the album page's
-/// release picker and buttons unless the header has no actions, as the
-/// Details sheet draws it.
+/// then what stands under them: the album page's release picker and buttons,
+/// or, in the Details sheet, the release's lines in detail type and no
+/// buttons.
 struct MacAlbumHeader: View {
+    /// What stands under the title, artist and year. The page has actions and
+    /// no release lines, and the Details sheet has release lines and no
+    /// actions.
+    private enum Under {
+        case page(MacAlbumActions)
+        case details(BridgeReleaseHead?)
+    }
+
     let title: String
     let artist: String
     let year: Int32?
-    /// What the release states, for its edition, copy and audio lines.
-    var release: BridgeReleaseHead?
-    /// The picker and buttons under the lines; `nil` for a header with no
-    /// actions.
-    private let actions: MacAlbumActions?
+    private let under: Under
 
-    /// A header with no actions.
+    /// The Details sheet's header, with the release's lines when it has them
+    /// and no actions.
     init(
         title: String,
         artist: String,
@@ -25,8 +30,7 @@ struct MacAlbumHeader: View {
         self.title = title
         self.artist = artist
         self.year = year
-        self.release = release
-        self.actions = nil
+        self.under = .details(release)
     }
 
     /// A header with the album page's actions.
@@ -46,16 +50,17 @@ struct MacAlbumHeader: View {
         self.title = title
         self.artist = artist
         self.year = year
-        self.release = nil
-        self.actions = MacAlbumActions(
-            detail: detail,
-            currentReleaseId: currentReleaseId,
-            onSelectRelease: onSelectRelease,
-            onPlay: onPlay,
-            onShowDetails: onShowDetails,
-            rating: rating,
-            showsUnplayableHelp: showsUnplayableHelp,
-            menu: menu
+        self.under = .page(
+            MacAlbumActions(
+                detail: detail,
+                currentReleaseId: currentReleaseId,
+                onSelectRelease: onSelectRelease,
+                onPlay: onPlay,
+                onShowDetails: onShowDetails,
+                rating: rating,
+                showsUnplayableHelp: showsUnplayableHelp,
+                menu: menu
+            )
         )
     }
 
@@ -76,10 +81,14 @@ struct MacAlbumHeader: View {
             }
             .themeText(.heading)
             .lineLimit(1)
-            if let release {
+            switch under {
+            case .page(let actions):
+                actions
+            case .details(let release?):
                 MacReleaseLines(release: release)
+            case .details(nil):
+                EmptyView()
             }
-            actions
         }
     }
 }

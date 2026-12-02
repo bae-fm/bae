@@ -46,19 +46,9 @@ extension ShotScene {
             "mac.component.album-header.no-year",
             panelDetail(year: nil)
         ),
-        // The head the Details sheet draws: with the release's lines, and with
-        // none, and no buttons.
-        noActionsHeader(
-            "mac.component.album-header.release-lines",
-            panelDetail(),
-            height: 150,
-            release: releaseDetailsRow().head
-        ),
-        noActionsHeader(
-            "mac.component.album-header.no-actions",
-            panelDetail(),
-            height: 150
-        ),
+        // The head the Details sheet draws: with the release's lines and no
+        // buttons.
+        detailsHead("mac.component.album-header.details-head", panelDetail()),
     ]
 
     private static func albumHeader(
@@ -110,18 +100,15 @@ extension ShotScene {
         }
     }
 
-    private static func noActionsHeader(
-        _ id: String,
-        _ detail: AlbumDetail,
-        height: CGFloat,
-        release: BridgeReleaseHead? = nil
-    ) -> ShotScene {
-        component(id, width: 540, height: height) {
+    private static func detailsHead(_ id: String, _ detail: AlbumDetail)
+        -> ShotScene
+    {
+        component(id, width: 540, height: 150) {
             MacAlbumHeader(
                 title: detail.album.title,
                 artist: detail.album.artistLine.text,
                 year: detail.album.year,
-                release: release
+                release: releaseDetailsRow().head
             )
             .frame(width: 540, alignment: .leading)
         }
