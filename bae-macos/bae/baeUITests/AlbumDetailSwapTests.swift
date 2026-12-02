@@ -92,10 +92,7 @@ final class AlbumDetailSwapTests: XCTestCase {
         // The card is on screen before the click, which the grid shows once
         // its scroll has laid the card out in view.
         XCTAssertTrue(waitUntil { grid.shows(album) }, "\(album) is in view")
-        grid.scrollView.staticTexts
-            .matching(NSPredicate(format: "value == %@", album))
-            .firstMatch
-            .click()
+        grid.clickCard(of: album)
         XCTAssertTrue(
             waitUntil {
                 grid.laidOutFrames(of: album).count == 2

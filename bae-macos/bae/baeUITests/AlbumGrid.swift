@@ -96,6 +96,22 @@ struct AlbumGrid {
         return rows.map(\.titles)
     }
 
+    /// Click the middle of the first text reading `text` where the grid lays
+    /// it out, which the grid's own frames give, so the click needs no
+    /// answer from the element about whether it can be hit.
+    func clickCard(of text: String) {
+        guard let frame = laidOutFrames(of: text).first else { return }
+        let origin = scrollView.frame.origin
+        scrollView.coordinate(withNormalizedOffset: .zero)
+            .withOffset(
+                CGVector(
+                    dx: frame.midX - origin.x,
+                    dy: frame.midY - origin.y
+                )
+            )
+            .click()
+    }
+
     /// Scroll the grid by `deltaY` points: down when negative.
     func scroll(by deltaY: CGFloat) {
         scrollView.scroll(byDeltaX: 0, deltaY: deltaY)
