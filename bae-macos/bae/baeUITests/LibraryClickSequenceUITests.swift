@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 /// The person clicks one card again and again, as fast as a hand does, in
@@ -114,7 +115,10 @@ final class LibraryClickSequenceUITests: XCTestCase {
                 after: before
             )
 
-        // The same clicks a second apart: close, then open.
+        // The same clicks a second apart: close, then open. A click inside
+        // the system's double-click interval of the last one is a double
+        // click, which is not the click the sequence makes.
+        Thread.sleep(forTimeInterval: NSEvent.doubleClickInterval)
         _ = try run.click(
             card: first.title,
             expecting: .detailClosed(first.title)
