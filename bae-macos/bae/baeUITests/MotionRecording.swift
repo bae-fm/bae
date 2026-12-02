@@ -34,6 +34,24 @@ struct MotionRecording {
             slots.filter { $0.value.intersects(visible) }
         }
 
+        /// Whether a picture of the window shows this pass differently from
+        /// `other`: a slot in view that moved or resized by half a point, a
+        /// slot that came into view or left it, or another scroll offset. A
+        /// smaller change draws the same pixels.
+        func looksDifferent(from other: Pass) -> Bool {
+            if abs(offset - other.offset) >= 0.5 { return true }
+            let mine = shown
+            let theirs = other.shown
+            if Set(mine.keys) != Set(theirs.keys) { return true }
+            return mine.contains { key, frame in
+                guard let was = theirs[key] else { return true }
+                return abs(frame.minX - was.minX) >= 0.5
+                    || abs(frame.minY - was.minY) >= 0.5
+                    || abs(frame.width - was.width) >= 0.5
+                    || abs(frame.height - was.height) >= 0.5
+            }
+        }
+
         /// The tallest detail slot: the open one while a closing one shrinks.
         var detail: CGRect? {
             slots.filter { $0.key.hasPrefix("detail") }.values
