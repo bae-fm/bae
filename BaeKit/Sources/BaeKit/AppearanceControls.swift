@@ -14,6 +14,10 @@ public struct AppearanceControls: View {
         Text("Tone", tableName: "Appearance", bundle: .module)
     }
 
+    private var accentLabel: Text {
+        Text("Accent", tableName: "Appearance", bundle: .module)
+    }
+
     public var body: some View {
         #if os(macOS)
             MacRow {
@@ -59,19 +63,41 @@ public struct AppearanceControls: View {
             }
         #endif
 
-        HStack(alignment: .center, spacing: ThemeSpace.group) {
-            VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                Text("Accent", tableName: "Appearance", bundle: .module)
-                Text(preferences.accent.title)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
+        #if os(macOS)
+            MacRow {
+                HStack(spacing: ThemeSpace.group) {
+                    // The name is the control's value, as a pop-up shows
+                    // its value beside its button. VoiceOver reads the
+                    // swatches as the Accent radio group, so it skips the
+                    // name.
+                    Text(verbatim: preferences.accent.title)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .accessibilityHidden(true)
+                    MacAccentPicker(
+                        selected: preferences.accent,
+                        onSelect: { preferences.accent = $0 }
+                    )
+                }
+            } label: {
+                accentLabel
             }
-            Spacer(minLength: 0)
-            MacAccentPicker(
-                selected: preferences.accent,
-                onSelect: { preferences.accent = $0 }
-            )
-        }
+        #else
+            HStack(alignment: .center, spacing: ThemeSpace.group) {
+                VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+                    accentLabel
+                    Text(preferences.accent.title)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer(minLength: 0)
+                MacAccentPicker(
+                    selected: preferences.accent,
+                    onSelect: { preferences.accent = $0 }
+                )
+            }
+        #endif
     }
 }
 
