@@ -1,0 +1,76 @@
+package fm.bae.app.ui.library
+
+import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BridgeFixtures
+import fm.bae.app.HANG_GUARD_MS
+import fm.bae.app.data.LocalImageStore
+import fm.bae.app.openTestLibrary
+import fm.bae.app.playback.FakeAppHandle
+import fm.bae.app.ui.TestTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Search's tracks draw the track row: a tap or Go to album opens the album at the track's release. */
+@RunWith(BaeRobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class SearchTrackRowsTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val opened = mutableListOf<Pair<String, String?>>()
+
+    private fun showResults() {
+        val handle =
+            FakeAppHandle(
+                searchResults = {
+                    val track = BridgeFixtures.trackSearchResult(id = "trk-1", releaseId = "rel-7", albumId = "alb-3")
+                    BridgeFixtures.searchResults(tracks = listOf(track))
+                },
+            )
+        val session = openTestLibrary(handle)
+        val opens = CatalogOpens(album = { albumId, releaseId -> opened += albumId to releaseId }, work = {}, person = {})
+        compose.setContent {
+            TestTheme {
+                CompositionLocalProvider(LocalImageStore provides session.imageStore, LocalCatalogOpens provides opens) {
+                    SearchResultsScreen(
+                        session = session,
+                        query = "track",
+                        onSelectAlbum = {},
+                        onSelectArtist = {},
+                        onSelectComposer = {},
+                        onSelectWork = {},
+                    )
+                }
+            }
+        }
+        compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodesWithText("Track Title").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun aTapOpensTheTracksAlbumAtItsRelease() {
+        showResults()
+        compose.onNodeWithText("Track Title").performClick()
+
+        assertEquals(listOf("alb-3" to "rel-7"), opened)
+    }
+
+    @Test
+    fun theMenuOffersGoToAlbumAndPlayAndOpensTheSameAlbum() {
+        showResults()
+        compose.onNodeWithContentDescription("Options for Track Title").performClick()
+        compose.onNodeWithText("Play").assertExists()
+        compose.onNodeWithText("Go to album").performClick()
+
+        assertEquals(listOf("alb-3" to "rel-7"), opened)
+    }
+}
