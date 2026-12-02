@@ -66,6 +66,7 @@
 /* The album's head: the cover beside the column of the title, the artist and the facts, the actions at the column's foot, aligned to its start. */
 .bae-i-albumhead { display: flex; align-items: flex-start; gap: var(--space-edge); padding: var(--space-related) var(--space-edge) var(--space-section); }
 .bae-i-albumhead-text { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
+.bae-i-albumhead-cover { flex: none; display: flex; }
 .bae-i-albumhead-title { font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
 .bae-i-albumhead-artist { color: var(--text-secondary); }
 .bae-i-albumhead-fact { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }

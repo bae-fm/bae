@@ -164,7 +164,7 @@
   function IosAlbumHeader(props) {
     var mark = albumMark(props.rating, props.ratingSystem, 13, 'bae-i-albumhead-mark', 'mac');
     return h('div', { className: 'bae-i-albumhead' },
-      h(Artwork, { title: props.title, size: 150, radius: 'radius-cover', missing: props.noCover }),
+      h('div', { className: 'bae-i-albumhead-cover', role: props.noCover ? null : 'button', 'aria-label': props.noCover ? null : props.title }, h(Artwork, { title: props.title, size: 150, radius: 'radius-cover', missing: props.noCover })),
       h('div', { className: 'bae-i-albumhead-text' },
       h('div', { className: 'bae-i-albumhead-title' }, props.title),
       h('div', { className: 'bae-i-albumhead-artist' }, props.artist),
