@@ -173,7 +173,15 @@ extension ShotScene {
             ShotWelcome()
                 .stage(
                     FailedScreen(
-                        failure: ScreenFailure(step: .startup, error: nil),
+                        failure: ScreenFailure(
+                            step: .startup,
+                            error: shown(
+                                BridgeError.Diagnostic(
+                                    category: .database,
+                                    detail: "the application folder could not be opened"
+                                )
+                            )
+                        ),
                         onRetry: {}
                     ),
                     reads: 0
