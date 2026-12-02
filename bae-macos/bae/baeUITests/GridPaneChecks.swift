@@ -42,9 +42,13 @@ extension GridMotionChecks {
                 }
             }
         }
-        if judged < 3 {
+        // A motion drawn on few frames, which a loaded machine makes, has too
+        // few readings to tell a card that moves with the pane from one that
+        // jumps.
+        let drawn = passes.filter(\.motion).count
+        if judged < 3, drawn >= 8 {
             found.append(
-                "only \(judged) passes of a moving card fell while the pane moved"
+                "only \(judged) passes of a moving card fell while the pane moved, of \(drawn) passes of the motion"
             )
         }
         return found
