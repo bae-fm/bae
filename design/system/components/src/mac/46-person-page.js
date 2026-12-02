@@ -5,7 +5,7 @@
     var links = list(props.links);
     if (!links.length) return null;
     return h('div', { className: 'bae-m-sitelinks' },
-      links.map(function (l) { return h(MacItem, { key: l, lead: h(SiteMark, { site: l }) }, h('a', { className: 'bae-m-person-link', role: 'link' }, l)); }));
+      links.map(function (l) { return h('div', { key: l, className: 'bae-m-sitelink' }, h('span', { className: 'bae-m-sitelink-mark' }, h(SiteMark, { site: l })), h('a', { className: 'bae-m-person-link', role: 'link' }, l)); }));
   }
 
   // A person's page in the browse split's card: a sidebar down the right from the top, with the page's ⋯ menu (Edit…, Merge…) and the person's links, each with its site's mark and no web address, with no label over them; beside it the header (the round picture and the name, nothing else, and the person's other names under the name when they have some, `aka`), the bio in secondary text with its source (`bio`, `source`: From Wikipedia), then the page's sections as children: `MacSectionHeader`s with a count over tiles (`MacArtistAlbumGrid`) or rows (`MacLibraryRow`).

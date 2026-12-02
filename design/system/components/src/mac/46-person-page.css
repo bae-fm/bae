@@ -16,4 +16,5 @@
 .bae-m-person-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .bae-m-person-pin { position: absolute; top: 0; left: 0; right: 0; z-index: 1; background: var(--surface); padding-bottom: var(--space-related); }
 .bae-m-sitelinks { display: flex; flex-direction: column; gap: var(--space-row); }
-.bae-m-sitelinks .bae-m-item-lead { justify-content: flex-start; }
+.bae-m-sitelink { display: flex; align-items: center; gap: var(--space-related); }
+.bae-m-sitelink-mark { flex: none; width: var(--size-lead); display: flex; align-items: center; }

@@ -14,15 +14,16 @@
   var works = 'Low Tide Suite|Ada Lindqvist; + I. Ebb||Track 4; + II. Slack Water||Track 5; + III. Flood||Track 6; Harbor Waltz|Ada Lindqvist|Track 9; Slow Morning|Juno Vale and Leo Brandt|Track 10';
   var production = 'Ines Varga|Producer; Pell Marsh|Engineer; Pell Marsh|Mixer|Tracks 1 to 6; Ada Lindqvist|Arranger|Tracks 2 and 5; Leo Brandt|Mastering';
   var other = 'Ines Hart|Liner notes; Mara Quill|Photography; Ada Morrow|Design';
+  var catalogs = 'MusicBrainz,Discogs,AllMusic,Apple Music,Bandcamp,Deezer,Genius,Musik-Sammler,Rate Your Music,Spotify,Wikidata';
   var album = { title: 'Low Tide Hours', artist: 'Mara Quill' };
-  var all = Object.assign({ release: release, catalogs: 'MusicBrainz,Discogs,AllMusic,Apple Music,Bandcamp,Deezer,Genius,Musik-Sammler,Rate Your Music,Spotify,Wikidata', musicians: musicians, works: works, production: production, other: other }, album);
+  var all = Object.assign({ release: release, catalogs: catalogs, musicians: musicians, works: works, production: production, other: other }, album);
   function sheet(props) { return h('div', { className: 'bae-m-face-sheet bae-m-modal', style: { width: 1100, height: 780 } }, h(B.MacReleaseDetails, props)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Resting', sheet(all)),
     W('A link under the pointer', sheet(Object.assign({}, all, { hover: 'Slow Morning' }))),
     W('A name with no page', sheet(Object.assign({}, all, { plain: 'Northlight String Quartet' }))),
     W('Sections left out', sheet({ title: 'Low Tide Hours', artist: 'Mara Quill', release: 'Released|1992; Medium|CD; Length|52 min; Audio|FLAC · 44.1 kHz · 16-bit · Stereo', musicians: 'Juno Vale|Piano', production: 'Ines Varga|Producer' })),
-    W('No credits', sheet({ title: 'Low Tide Hours', artist: 'Mara Quill', release: release, catalogs: 'MusicBrainz,Discogs' }))));
+    W('No credits', sheet({ title: 'Low Tide Hours', artist: 'Mara Quill', release: release, catalogs: catalogs }))));
 </script>
 </body>
 </html>
