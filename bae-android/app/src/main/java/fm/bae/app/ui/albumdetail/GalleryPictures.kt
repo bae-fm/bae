@@ -46,7 +46,7 @@ internal fun Context.galleryPictures(
     val groups =
         gallery.groups.map { group ->
             GalleryGroup(
-                name = groupName(group.kind),
+                name = groupName(group.kind, bugs),
                 pictures = group.pictures.map { picture(it, typeKey, bugs) },
             )
         }
@@ -71,16 +71,32 @@ private fun Context.picture(
     return GalleryPicture(picture.key, pictureNameText(picture.name, typeKey), content)
 }
 
-private fun Context.groupName(kind: BridgeGalleryGroupKind): String =
+private fun Context.groupName(
+    kind: BridgeGalleryGroupKind,
+    bugs: BugReports,
+): String =
     when (kind) {
-        BridgeGalleryGroupKind.Cover -> coreString("core.gallery.cover")
-        BridgeGalleryGroupKind.ReleaseFiles -> getString(R.string.gallery_group_your_files)
-        BridgeGalleryGroupKind.Embedded -> getString(R.string.gallery_group_embedded)
-        is BridgeGalleryGroupKind.Catalog -> error(PHONE_HAS_NO_CATALOG)
+        BridgeGalleryGroupKind.Cover -> {
+            coreString("core.gallery.cover")
+        }
+
+        BridgeGalleryGroupKind.ReleaseFiles -> {
+            getString(R.string.gallery_group_your_files)
+        }
+
+        BridgeGalleryGroupKind.Embedded -> {
+            getString(R.string.gallery_group_embedded)
+        }
+
+        is BridgeGalleryGroupKind.Catalog -> {
+            bugs.report("draw a phone's gallery", IllegalStateException(PHONE_HAS_NO_CATALOG))
+            kind.sourceName
+        }
     }
 
 /** What a picture shows, in the app's language: the cover, an image file by its filename or an embedded picture by
- *  its type. The group above it names the source, so no name carries one. */
+ *  its type. The group above it names the source, so no name carries one. A catalog's picture is core's bug on a
+ *  phone, which [picture] reports with the picture's image, and it has no name. */
 internal fun Context.pictureNameText(
     name: BridgePictureName,
     typeKey: (BridgeCoverImageType) -> String,
@@ -89,7 +105,7 @@ internal fun Context.pictureNameText(
         BridgePictureName.Cover -> coreString("core.gallery.cover")
         is BridgePictureName.File -> name.name
         is BridgePictureName.Embedded -> coreString(typeKey(name.pictureType))
-        is BridgePictureName.Catalog -> error(PHONE_HAS_NO_CATALOG)
+        is BridgePictureName.Catalog -> ""
     }
 
 private const val PHONE_HAS_NO_CATALOG =
