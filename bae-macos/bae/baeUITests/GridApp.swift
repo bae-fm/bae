@@ -48,6 +48,9 @@ struct GridApp {
     /// returns the time of the click.
     @discardableResult
     func click(card title: String) throws -> CFTimeInterval {
+        let recording = self.recording
+        // The card can arrive after the grid's first rows.
+        _ = recording.wait { recording.card(title) != nil }
         let card = try XCTUnwrap(
             recording.card(title),
             "\(title) is not drawn in view"
