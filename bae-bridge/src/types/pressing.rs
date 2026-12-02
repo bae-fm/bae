@@ -530,10 +530,13 @@ pub enum BridgeFactTerm {
     /// More than one of a medium: the surface words it with
     /// `core.pressing.media_count`, its `count` and the medium's label.
     Counted { count: u32, label: BridgeTermLabel },
+    /// A year, which the platform writes in the reader's digits, without a
+    /// thousands separator.
+    Year { year: i32 },
     /// The labels of an edition line: each label with its own catalog
     /// numbers, the surface joining the labels, and a label's numbers, with
-    /// `separator`.
-    Labels { separator: BridgeTermLabel, labels: Vec<BridgeEditionLabel> },
+    /// `core.label.list_separator`.
+    Labels { labels: Vec<BridgeEditionLabel> },
 }
 
 /// One label of an edition line, or a catalog number stated with no label.
@@ -556,16 +559,11 @@ mirror_struct! {
 /// the release was released. A part the release does not state is left out.
 #[uniffi::export]
 pub fn bridge_edition_terms(
-    year: Option<String>,
+    year: Option<BridgeFactTerm>,
     labels: Vec<BridgeEditionLabel>,
     area: Option<BridgeReleaseArea>,
 ) -> Vec<BridgeFactTerm> {
-    let year =
-        year.map(|year| BridgeFactTerm::Worded { label: BridgeTermLabel::Verbatim { text: year } });
-    let labels = (!labels.is_empty()).then(|| BridgeFactTerm::Labels {
-        separator: localized("core.label.list_separator"),
-        labels,
-    });
+    let labels = (!labels.is_empty()).then_some(BridgeFactTerm::Labels { labels });
     year.into_iter().chain(labels).chain(area.map(bridge_area_term)).collect()
 }
 

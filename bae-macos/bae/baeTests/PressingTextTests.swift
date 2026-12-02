@@ -77,7 +77,7 @@ struct PressingTextTests {
     func labelsCarryTheirNumbers() {
         let within = localizedCoreString("core.label.list_separator")
         let terms = bridgeEditionTerms(
-            year: "2001",
+            year: .year(year: 2001),
             labels: [
                 BridgeEditionLabel(
                     name: "Harbor Records",

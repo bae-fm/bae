@@ -487,8 +487,8 @@ extension ShotScene {
                 )
             },
             labels: [
-                BridgeLabelLine(
-                    names: [label],
+                BridgeEditionLabel(
+                    name: label,
                     catalogNumbers: catalog.map { [$0] } ?? []
                 )
             ],

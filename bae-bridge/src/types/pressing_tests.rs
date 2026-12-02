@@ -93,11 +93,10 @@ fn the_edition_line_is_the_year_the_labels_then_the_area() {
     }];
     let us = Some(BridgeReleaseArea::Country { code: "US".to_string() });
     assert_eq!(
-        bridge_edition_terms(Some("2001".to_string()), labels.clone(), us.clone()),
+        bridge_edition_terms(Some(BridgeFactTerm::Year { year: 2001 }), labels.clone(), us.clone()),
         vec![
-            BridgeFactTerm::Worded { label: verbatim("2001") },
+            BridgeFactTerm::Year { year: 2001 },
             BridgeFactTerm::Labels {
-                separator: localized("core.label.list_separator"),
                 labels: vec![BridgeEditionLabel {
                     name: Some("Harbor Records".to_string()),
                     catalog_numbers: vec!["HR-1042".to_string()],

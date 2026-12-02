@@ -26,8 +26,8 @@ extension PreviewData {
                 )
             ],
             labels: [
-                BridgeLabelLine(
-                    names: ["Label Name"],
+                BridgeEditionLabel(
+                    name: "Label Name",
                     catalogNumbers: ["1871-2"]
                 )
             ],
@@ -67,8 +67,8 @@ extension PreviewData {
                 ),
             ],
             labels: [
-                BridgeLabelLine(
-                    names: ["Label Name"],
+                BridgeEditionLabel(
+                    name: "Label Name",
                     catalogNumbers: ["6006-2"]
                 )
             ],
@@ -180,8 +180,8 @@ extension PreviewData {
                                 )
                             ],
                             labels: [
-                                BridgeLabelLine(
-                                    names: ["Label Name"],
+                                BridgeEditionLabel(
+                                    name: "Label Name",
                                     catalogNumbers: ["6006-2"]
                                 )
                             ],
@@ -208,8 +208,8 @@ extension PreviewData {
                                 )
                             ],
                             labels: [
-                                BridgeLabelLine(
-                                    names: ["Another Label"],
+                                BridgeEditionLabel(
+                                    name: "Another Label",
                                     catalogNumbers: ["AL-1234"]
                                 )
                             ],
@@ -281,8 +281,8 @@ extension PreviewData {
                                 ),
                             ],
                             labels: [
-                                BridgeLabelLine(
-                                    names: ["Reissue Records"],
+                                BridgeEditionLabel(
+                                    name: "Reissue Records",
                                     catalogNumbers: ["RR-500"]
                                 )
                             ],
@@ -341,8 +341,8 @@ extension PreviewData {
                             )
                         ],
                         labels: [
-                            BridgeLabelLine(
-                                names: ["Label A"],
+                            BridgeEditionLabel(
+                                name: "Label A",
                                 catalogNumbers: ["AAA-001"]
                             )
                         ],
@@ -393,8 +393,8 @@ extension PreviewData {
                             )
                         ],
                         labels: [
-                            BridgeLabelLine(
-                                names: ["Label B"],
+                            BridgeEditionLabel(
+                                name: "Label B",
                                 catalogNumbers: ["BBB-002"]
                             )
                         ],

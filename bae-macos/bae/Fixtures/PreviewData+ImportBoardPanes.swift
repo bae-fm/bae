@@ -714,7 +714,7 @@ extension PreviewData {
         BridgePressing(
             releases: [record],
             labels: [
-                BridgeLabelLine(names: [label], catalogNumbers: [catalog])
+                BridgeEditionLabel(name: label, catalogNumbers: [catalog])
             ],
             pick: BridgePressingLink(
                 record: BridgeLookupRef(

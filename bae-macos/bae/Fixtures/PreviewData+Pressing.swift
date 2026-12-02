@@ -38,7 +38,7 @@ extension BridgePressing {
     /// reading it as identification's own pick.
     init(
         releases: [BridgeMetadataResult],
-        labels: [BridgeLabelLine] = [],
+        labels: [BridgeEditionLabel] = [],
         documentFailure: BridgeLookupFailure? = nil,
         pick: BridgePressingLink,
         chosen: Bool = false,
@@ -53,7 +53,7 @@ extension BridgePressing {
             releases: releases,
             labels: labels.map { line in
                 BridgeStatedLabelLine(
-                    names: line.names,
+                    names: line.name.map { [$0] } ?? [],
                     catalogNumbers: line.catalogNumbers.map {
                         BridgeTextStatement(text: $0, catalogs: [])
                     }

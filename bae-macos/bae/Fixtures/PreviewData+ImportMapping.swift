@@ -351,7 +351,8 @@ extension PreviewData {
         let pressing = edit.pressing
         return BridgeDraftReleaseLines(
             editionTerms: bridgeEditionTerms(
-                year: pressing.year.isEmpty ? nil : pressing.year,
+                year: pressing.year.isEmpty
+                    ? nil : .worded(label: .verbatim(text: pressing.year)),
                 labels: pressing.labels.map {
                     BridgeEditionLabel(
                         name: $0.label.name.isEmpty ? nil : $0.label.name,

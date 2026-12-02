@@ -96,7 +96,6 @@ internal val harborRelease: BridgeRelease =
             editionTerms =
                 listOf(
                     BridgeFactTerm.Labels(
-                        BridgeTermLabel.Localized("core.label.list_separator"),
                         listOf(BridgeEditionLabel(name = "Harbor Records", catalogNumbers = listOf("HR-1042"))),
                     ),
                     us,

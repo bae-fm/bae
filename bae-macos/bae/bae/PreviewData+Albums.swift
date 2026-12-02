@@ -180,7 +180,7 @@
                     ),
                 editionTerms: bridgeEditionTerms(
                     year: fixture.year.flatMap {
-                        $0 == album.year ? nil : String($0)
+                        $0 == album.year ? nil : .year(year: $0)
                     },
                     labels: fixture.identifiers?.labels ?? [],
                     area: facts.area

@@ -51,8 +51,12 @@ fun BridgeFactTerm.text(context: Context): String =
             label.text(context)
         }
 
+        is BridgeFactTerm.Year -> {
+            context.yearText(year)
+        }
+
         is BridgeFactTerm.Labels -> {
-            val within = separator.text(context)
+            val within = context.coreString("core.label.list_separator")
             labels.joinToString(within) { label ->
                 listOfNotNull(label.name, label.catalogNumbers.joinToString(within).ifEmpty { null })
                     .joinToString(" ")

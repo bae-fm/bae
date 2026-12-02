@@ -132,7 +132,6 @@ enum BoardAlbum {
             name: .named(name: "Low Tide Hours"),
             editionTerms: [
                 .labels(
-                    separator: .localized(key: "core.label.list_separator"),
                     labels: [
                         BridgeEditionLabel(name: "Harbor Records", catalogNumbers: ["HR-1042"])
                     ]

@@ -160,7 +160,7 @@ impl BridgeRelease {
         // whole.
         let facts = crate::types::BridgePressingFacts::from_core(facts);
         let edition_terms = crate::types::bridge_edition_terms(
-            distinct_year.map(|year| year.to_string()),
+            distinct_year.map(|year| crate::types::BridgeFactTerm::Year { year }),
             bae_types::pressing::edition_labels(&labels)
                 .into_iter()
                 .map(crate::types::BridgeEditionLabel::from_core)

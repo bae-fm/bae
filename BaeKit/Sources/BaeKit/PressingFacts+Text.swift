@@ -61,9 +61,12 @@ extension BridgeFactTerm {
                 Int(count),
                 label.text
             )
-        case .labels(let separator, let labels):
-            labels.map { $0.text(separator: separator.text) }
-                .joined(separator: separator.text)
+        case .year(let year):
+            PressingText.year(year)
+        case .labels(let labels):
+            let separator = localizedCoreString("core.label.list_separator")
+            labels.map { $0.text(separator: separator) }
+                .joined(separator: separator)
         }
     }
 }

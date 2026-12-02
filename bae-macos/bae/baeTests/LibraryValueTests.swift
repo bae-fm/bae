@@ -51,7 +51,7 @@ func makeBridgeRelease(
         albumId: albumId,
         name: .named(name: displayName),
         editionTerms: bridgeEditionTerms(
-            year: distinctYear.map { String($0) },
+            year: distinctYear.map { .year(year: $0) },
             labels: [],
             area: facts.area
         ),

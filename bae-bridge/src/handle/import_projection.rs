@@ -831,7 +831,9 @@ impl crate::types::BridgeDraftReleaseLines {
         let facts = crate::types::BridgePressingFacts::from_core(facts);
         Self {
             edition_terms: crate::types::bridge_edition_terms(
-                year,
+                year.map(|text| crate::types::BridgeFactTerm::Worded {
+                    label: crate::types::BridgeTermLabel::Verbatim { text },
+                }),
                 labels.into_iter().map(crate::types::BridgeEditionLabel::from_core).collect(),
                 facts.area.clone(),
             ),

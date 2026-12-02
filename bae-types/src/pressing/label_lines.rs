@@ -2,7 +2,7 @@
 //! number once.
 
 use super::ReleaseLabel;
-use crate::text_match::{catalog_key, same_label_name};
+use crate::text_match::catalog_key;
 
 /// One line of a label list: the names the numbers are released on, then the
 /// catalog numbers they share. A name stated with several numbers shows once
@@ -20,22 +20,10 @@ pub struct LabelLine {
 /// the same as an earlier name's beside that name. A number stated with no
 /// name is its own line.
 pub fn label_lines(labels: &[ReleaseLabel]) -> Vec<LabelLine> {
-    let mut by_name: Vec<LabelLine> = Vec::new();
-    for label in labels {
-        let number = label.catalog_number().map(str::to_string);
-        let named = label.name().and_then(|name| {
-            by_name
-                .iter_mut()
-                .find(|line| line.names.first().is_some_and(|shown| same_label_name(shown, name)))
-        });
-        match named {
-            Some(line) => line.catalog_numbers.extend(number),
-            None => by_name.push(LabelLine {
-                names: label.name().map(str::to_string).into_iter().collect(),
-                catalog_numbers: number.into_iter().collect(),
-            }),
-        }
-    }
+    let by_name = super::edition_labels(labels).into_iter().map(|entry| LabelLine {
+        names: entry.name.into_iter().collect(),
+        catalog_numbers: entry.catalog_numbers,
+    });
     let mut lines: Vec<LabelLine> = Vec::new();
     for line in by_name {
         let shared = (!line.names.is_empty() && !line.catalog_numbers.is_empty())

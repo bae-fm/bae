@@ -150,7 +150,6 @@ object PreviewData {
             editionTerms =
                 listOf(
                     BridgeFactTerm.Labels(
-                        BridgeTermLabel.Localized("core.label.list_separator"),
                         listOf(BridgeEditionLabel(name = "Label A", catalogNumbers = listOf("AB 100"))),
                     ),
                     BridgeFactTerm.Worded(BridgeTermLabel.Localized("core.pressing.country.us")),
