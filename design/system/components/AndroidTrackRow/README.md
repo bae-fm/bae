@@ -13,4 +13,4 @@ TalkBack offers the menu's actions on the row. The menu offers Play, Play next, 
 
 The row draws its lead with `AndroidTrackLead`.
 
-**In the code:** Android: `AndroidTrackRow` (`ui/components/AndroidTrackRow.kt`), with `TrackOptionsMenu`.
+**In the code:** Android: `AndroidTrackRow` (`ui/albumdetail/AndroidTrackRow.kt`), with `TrackOptionsMenu`.
