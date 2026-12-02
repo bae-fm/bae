@@ -55,8 +55,11 @@ enum GridMotionChecks {
         guard moving.count > 3 else { return [] }
         let all = zip(moving, moving.dropFirst())
             .map { ($1.time - $0.time, $1) }
-        let start = all[0].0
-        let gaps = Array(all.dropFirst())
+        // The first two gaps are the start: the change's own work, and for
+        // the side pane the mount of its content, run before the spring
+        // begins.
+        let start = all[0].0 + all[1].0
+        let gaps = Array(all.dropFirst(2))
         let frame = gaps.map(\.0).sorted()[gaps.count / 2]
         let longest = gaps.map(\.0).max() ?? 0
         let slowest = moving.map(\.seconds).max() ?? 0
@@ -69,10 +72,10 @@ enum GridMotionChecks {
                 let tick = ticks.last { $0.began <= gap.1.time }
                 let busy = tick.map { Int($0.seconds * 1000) } ?? -1
                 let late =
-                    tick.map { Int(($0.began - moving[index + 1].time) * 1000) }
+                    tick.map { Int(($0.began - moving[index + 2].time) * 1000) }
                     ?? -1
                 return
-                    "\(step) \(at(gap.1)): pass \(index + 3) of \(moving.count) came \(Int(gap.0 * 1000)) ms after the one before; its tick began \(late) ms after that pass and took \(busy) ms with the slots; display frame \(Int(frame * 1000)) ms"
+                    "\(step) \(at(gap.1)): pass \(index + 4) of \(moving.count) came \(Int(gap.0 * 1000)) ms after the one before; its tick began \(late) ms after that pass and took \(busy) ms with the slots; display frame \(Int(frame * 1000)) ms"
             }
     }
 

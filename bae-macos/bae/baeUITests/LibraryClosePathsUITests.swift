@@ -21,7 +21,7 @@ final class LibraryClosePathsUITests: XCTestCase {
 
     @MainActor
     func testEscapeClosesOnTheSpring() throws {
-        try close { run in run.window.typeKey(.escape, modifierFlags: []) }
+        try close { run in run.app.typeKey(.escape, modifierFlags: []) }
     }
 
     @MainActor

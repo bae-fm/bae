@@ -144,14 +144,26 @@ extension GridApp {
     func scroll(to place: Place) throws {
         let pass = try XCTUnwrap(recording.passes().last)
         let span = max(0, pass.content - pass.visible.height)
-        let delta: Double
         switch place {
         case .top: return
-        case .middle: delta = span / 2
-        case .end: delta = span
+        case .middle:
+            app.scrollViews["album-grid"]
+                .scroll(byDeltaX: 0, deltaY: -span / 2)
+        case .end:
+            // The end key scrolls with no overshoot to bounce back from.
+            app.scrollViews["album-grid"].click()
+            app.typeKey(.end, modifierFlags: [])
         }
-        app.scrollViews["album-grid"].scroll(byDeltaX: 0, deltaY: -delta)
         recording.settle()
+        if place == .end {
+            let last = try XCTUnwrap(recording.passes().last)
+            XCTAssertEqual(
+                last.offset,
+                max(0, last.content - last.visible.height),
+                accuracy: 1,
+                "the grid did not scroll to its end"
+            )
+        }
     }
 
     /// Opens the side pane or closes it, and waits for the app to announce

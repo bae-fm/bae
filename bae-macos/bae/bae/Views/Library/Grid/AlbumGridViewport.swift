@@ -569,6 +569,12 @@ extension AlbumGridViewport {
                 contentHeight: scrollView.documentView?.frame.height ?? 0
             )
         )
+        #if DEBUG
+            // A scroll that needs no new rows runs no layout pass: the UI
+            // test's recording still shows where the scroll stands.
+            (scrollView.documentView as? AlbumGridDocumentView)?
+                .recordPass(began: CACurrentMediaTime())
+        #endif
     }
 
     /// The scroll stands at `offset` and the person put it there: the slot on
