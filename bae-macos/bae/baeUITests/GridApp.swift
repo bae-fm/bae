@@ -74,6 +74,16 @@ struct GridApp {
         let mark = recording.mark()
         let time = CACurrentMediaTime()
         try change()
+        // A click that the app never received, such as one that lands as the
+        // window changes screen, draws no pass: make it again.
+        let recording = self.recording
+        let started = recording.wait(timeout: 8) {
+            (recording.passes().last?.time ?? 0) > time
+                || recording.has(event, since: mark)
+        }
+        if !started {
+            try change()
+        }
         XCTAssertTrue(
             recording.waitFor(event, since: mark),
             "the app did not announce \(event)"
