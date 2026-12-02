@@ -33,11 +33,6 @@ struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
     @ViewBuilder
     let found: Found
 
-    /// The height the found rows take, which the list is as tall as, up to
-    /// `foundHeight`.
-    @State
-    private var foundContentHeight: CGFloat = 0
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             picked
@@ -47,15 +42,11 @@ struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
                 .accessibilityLabel(Text(fieldLabel))
                 .padding(.horizontal, ThemeSpace.related)
                 .onSubmit(onAdd)
-            ScrollView {
+            ContentSizedScrollView(maxHeight: Self.foundHeight) {
                 VStack(alignment: .leading, spacing: 0) {
                     found
                 }
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                    foundContentHeight = $0
-                }
             }
-            .frame(height: min(foundContentHeight, Self.foundHeight))
             if let add {
                 Button(action: onAdd) {
                     AddEntryLabel(words: add)

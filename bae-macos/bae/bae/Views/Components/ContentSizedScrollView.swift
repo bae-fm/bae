@@ -1,0 +1,24 @@
+import SwiftUI
+
+/// A scroll view as tall as its content, up to `maxHeight`, where it
+/// scrolls. Until the content has been measured it takes the height its
+/// container proposes.
+struct ContentSizedScrollView<Content: View>: View {
+    let maxHeight: CGFloat
+    @ViewBuilder
+    let content: Content
+
+    @State
+    private var contentHeight: CGFloat?
+
+    var body: some View {
+        ScrollView {
+            content
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
+                    contentHeight = $0
+                }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: contentHeight.map { min($0, maxHeight) })
+    }
+}

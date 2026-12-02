@@ -157,25 +157,14 @@ private struct ActivityPanel<Content: View>: View {
     private static var maxHeight: CGFloat { 480 }
     private static var inset: CGFloat { 14 }
 
-    /// The list's height, which the popover takes up to `maxHeight`.
-    @State
-    private var contentHeight: CGFloat?
-
     var body: some View {
-        ScrollView {
+        ContentSizedScrollView(maxHeight: Self.maxHeight) {
             content
                 .padding(.top, ThemeSpace.inline)
                 .padding(.horizontal, Self.inset)
                 .padding(.bottom, Self.inset)
                 .frame(width: Self.width)
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                    contentHeight = $0
-                }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(
-            width: Self.width,
-            height: contentHeight.map { min($0, Self.maxHeight) }
-        )
+        .frame(width: Self.width)
     }
 }
