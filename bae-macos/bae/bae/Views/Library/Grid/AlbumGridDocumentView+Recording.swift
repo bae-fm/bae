@@ -17,7 +17,15 @@
                 ]
             }
             let visible = scroll.convert(scroll.contentView.frame, to: nil)
+            // What the grid keeps where it is on screen.
+            var anchor = ""
+            switch viewport.state.anchor?.shows {
+            case .album(let albumId, _, _, _): anchor = "album \(albumId)"
+            case .detail: anchor = "detail"
+            case .placeholder, nil: break
+            }
             recorder.pass([
+                "anchor": anchor,
                 "time": CACurrentMediaTime(),
                 // How long the pass took, in seconds.
                 "seconds": CACurrentMediaTime() - began,

@@ -124,26 +124,34 @@ final class LibraryListChangeUITests: XCTestCase {
         if let end, end.offset > 0.5,
             end.offset < end.content - end.visible.height - 0.5
         {
-            // The grid keeps the detail where it stands while the detail
-            // covers the top of the view, else the card on top.
-            if let detail = before.detail, detail.minY <= before.visible.minY,
-                detail.maxY > before.visible.minY
-            {
+            // The grid keeps its anchor where it stands on screen: the
+            // detail, or the card of an album.
+            if before.anchor == "detail" {
                 found += GridMotionChecks.keepsDetail(
                     change.passes,
                     before: before
                 )
             }
-            else if let top = GridMotionChecks.topCard(before) {
+            else if before.anchor.hasPrefix("album "),
+                let held = GridMotionChecks.card(
+                    ofAlbum: String(before.anchor.dropFirst(6)),
+                    in: before
+                )
+            {
                 found += GridMotionChecks.steady(
-                    top.key,
+                    held.key,
                     change.passes,
                     before: before,
                     after: before
                 )
             }
         }
-        if !found.isEmpty, let top = GridMotionChecks.topCard(before) {
+        if !found.isEmpty,
+            let top = GridMotionChecks.card(
+                ofAlbum: String(before.anchor.dropFirst(6)),
+                in: before
+            )
+        {
             // Where the card stands on every pass, for whoever reads it.
             let trace = change.passes.map { pass in
                 let y =
@@ -153,7 +161,7 @@ final class LibraryListChangeUITests: XCTestCase {
                     "\(GridMotionChecks.at(pass)) y\(y) off\(Int(pass.offset)) content\(Int(pass.content)) \(pass.motion ? "moving" : "still")"
             }
             print(
-                "TRACE \(step) card before at \(Int(top.frame.minY)): \(trace.joined(separator: " | "))"
+                "TRACE \(step) anchored card before at \(Int(top.frame.minY)): \(trace.joined(separator: " | "))"
             )
         }
         return found.map { "\(step) \($0)" }

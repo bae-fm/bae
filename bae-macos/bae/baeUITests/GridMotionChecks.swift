@@ -79,6 +79,15 @@ enum GridMotionChecks {
             }
     }
 
+    /// The card of the album `albumId` in the pass.
+    static func card(
+        ofAlbum albumId: String,
+        in pass: MotionRecording.Pass
+    ) -> (key: String, frame: CGRect)? {
+        cards(pass).first { $0.key.hasPrefix("album(\"\(albumId)\"") }
+            .map { ($0.key, $0.value) }
+    }
+
     /// The scroll stays inside the content on every pass.
     static func scroll(_ passes: [MotionRecording.Pass]) -> [String] {
         passes.compactMap { pass in

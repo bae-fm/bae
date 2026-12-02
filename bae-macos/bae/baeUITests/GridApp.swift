@@ -150,9 +150,8 @@ extension GridApp {
             app.scrollViews["album-grid"]
                 .scroll(byDeltaX: 0, deltaY: -span / 2)
         case .end:
-            // The end key scrolls with no overshoot to bounce back from.
-            app.scrollViews["album-grid"].click()
-            app.typeKey(.end, modifierFlags: [])
+            app.scrollViews["album-grid"]
+                .scroll(byDeltaX: 0, deltaY: -(span + 200))
         }
         recording.settle()
         if place == .end {
