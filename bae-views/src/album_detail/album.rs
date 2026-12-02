@@ -66,21 +66,10 @@ pub struct AlbumDetail {
     /// The items of the shown release's track list, which the apps that list
     /// the tracks in one column draw.
     pub shown_track_list: Vec<TrackListItem>,
-    /// Where the track the request named is, among `shown_track_list`.
-    pub revealed_track: RevealedTrack,
-}
-
-/// What the album page opens at.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RevealedTrack {
-    /// The request named no track: the page opens at its top.
-    NotAsked,
-    /// The request named a track the shown release holds, at this index among
-    /// the items of its track list.
-    At(u32),
-    /// The request named a track the album no longer holds, which happens in
-    /// normal use after an edit, a sync or a deleted release.
-    Gone,
+    /// The index among `shown_track_list` of the track the request named,
+    /// or `None` when the request named no track or the shown release does
+    /// not hold it: the page opens at its top.
+    pub revealed_track_item: Option<u32>,
 }
 
 /// An album's ratings as its page shows them under the library's rating

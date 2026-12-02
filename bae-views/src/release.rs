@@ -145,8 +145,10 @@ coven::read!(
     r#"
     SELECT viewed.*
     FROM @crate::release::ViewedRelease AS viewed
+    JOIN @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
+      ON ordered.ordered_id = viewed.detail_release_id
     WHERE viewed.album_id = :album
-    ORDER BY viewed.album_order, viewed.detail_release_id
+    ORDER BY ordered.ordered_index
 "#
 );
 

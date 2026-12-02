@@ -354,7 +354,7 @@ impl BridgeAlbumDetail {
             cover,
             rating,
             shown_track_list,
-            revealed_track,
+            revealed_track_item,
         } = detail;
         let release_ids: Vec<String> = releases.iter().map(|r| r.summary.id.clone()).collect();
         let bae_records::DbAlbum {
@@ -407,17 +407,7 @@ impl BridgeAlbumDetail {
                     }
                 })
                 .collect(),
-            revealed_track: match revealed_track {
-                bae_views::album_detail::RevealedTrack::NotAsked => {
-                    crate::types::BridgeRevealedTrack::NotAsked
-                }
-                bae_views::album_detail::RevealedTrack::At(item) => {
-                    crate::types::BridgeRevealedTrack::At { item }
-                }
-                bae_views::album_detail::RevealedTrack::Gone => {
-                    crate::types::BridgeRevealedTrack::Gone
-                }
-            },
+            revealed_track_item,
         }
     }
 }

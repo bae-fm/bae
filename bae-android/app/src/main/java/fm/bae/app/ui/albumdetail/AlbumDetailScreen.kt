@@ -60,7 +60,6 @@ import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleasePlayability
-import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeStars
 
 internal data class AlbumPlaybackState(
@@ -359,9 +358,9 @@ internal fun AlbumDetailPage(
         )
     // The page's blocks, then core's track list: a revealed track's index is among the list's items.
     val state = rememberLazyListState()
-    val revealed = detail.revealedTrack
+    val revealed = detail.revealedTrackItem
     LaunchedEffect(shown.id, revealed) {
-        if (revealed is BridgeRevealedTrack.At) state.scrollToItem(leadingBlocks.size + revealed.item.toInt())
+        if (revealed != null) state.scrollToItem(leadingBlocks.size + revealed.toInt())
     }
     AndroidAlbumDetailContent(state) {
         leadingBlocks.forEach { block(it) }

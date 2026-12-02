@@ -181,7 +181,7 @@ enum BoardAlbum {
             showsReleaseChoices: false,
             rating: .stars(mine: nil, raters: nil),
             shownTrackList: [],
-            revealedTrack: .notAsked
+            revealedTrackItem: nil
         )
     }
 }

@@ -85,10 +85,10 @@ async fn album_detail_shows_the_chosen_release_or_the_primary_one() {
 
 /// A request that names a track shows the release that holds the track and
 /// gives the track's index among the items of the shown release's track list,
-/// and a track the album does not hold is Gone, which still reads the album.
+/// and a track the album does not hold reveals nothing and still reads the album.
 #[tokio::test]
 async fn album_detail_gives_where_the_requested_track_is() {
-    use crate::album_detail::{RevealedTrack, TrackListItem};
+    use crate::album_detail::TrackListItem;
     let (db, _temp) =
         bae_records::test_fixtures::aggregate_ordering::release_detail_db(crate::TEST_SCHEMA).await;
     let read = |track_id: Option<&str>| {
@@ -106,15 +106,19 @@ async fn album_detail_gives_where_the_requested_track_is() {
     };
 
     let held = read(Some(bae_records::test_fixtures::TRACK_B)).await;
-    assert_eq!(held.revealed_track, RevealedTrack::At(1));
+    assert_eq!(held.revealed_track_item, Some(1));
     assert!(matches!(
         &held.shown_track_list[1],
         TrackListItem::Track(track) if track.id == bae_records::test_fixtures::TRACK_B
     ));
-    assert_eq!(read(None).await.revealed_track, RevealedTrack::NotAsked);
+    assert_eq!(read(None).await.revealed_track_item, None);
     let gone = read(Some("track-of-no-release")).await;
-    assert_eq!(gone.revealed_track, RevealedTrack::Gone);
-    assert_eq!(gone.shown_track_list.len(), 2, "a Gone track still shows the release's tracks");
+    assert_eq!(gone.revealed_track_item, None);
+    assert_eq!(
+        gone.shown_track_list.len(),
+        2,
+        "a track the album lacks still shows the release's tracks"
+    );
 }
 
 #[tokio::test]

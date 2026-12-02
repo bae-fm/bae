@@ -339,19 +339,10 @@ fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail 
     // One read returned the releases and the shown release's place among
     // them, so the place always names one of them.
     let shown_release = releases[raw.shown_release_index as usize].clone();
-    let requested = match &raw.requested_track {
-        RequestedTrack::Held(track) => Some(track.as_str()),
-        RequestedTrack::NotAsked | RequestedTrack::Gone => None,
-    };
-    let (shown_track_list, revealed_item) =
-        crate::album_detail::TrackListItem::list_of(&shown_release.track_groups, requested);
-    let revealed_track = match raw.requested_track {
-        RequestedTrack::NotAsked => crate::album_detail::RevealedTrack::NotAsked,
-        RequestedTrack::Gone => crate::album_detail::RevealedTrack::Gone,
-        RequestedTrack::Held(_) => crate::album_detail::RevealedTrack::At(
-            revealed_item.expect("the shown release the read says holds the track lists it"),
-        ),
-    };
+    let (shown_track_list, revealed_track_item) = crate::album_detail::TrackListItem::list_of(
+        &shown_release.track_groups,
+        raw.requested_track_id.as_deref(),
+    );
     crate::album_detail::AlbumDetail {
         album: raw.album,
         artists: raw.artists,
@@ -365,7 +356,7 @@ fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail 
         cover,
         rating: crate::album_detail::AlbumRating::of(raw.album_rating_system, raw.ratings),
         shown_track_list,
-        revealed_track,
+        revealed_track_item,
     }
 }
 
@@ -463,11 +454,6 @@ impl AlbumDetailRows {
         let place = head.shown.index();
         let shown_release_index = u32::try_from(place)
             .map_err(|_error| DbError::unreadable("a release's place", place))?;
-        let requested_track = match self.track_id {
-            None => RequestedTrack::NotAsked,
-            Some(track) if head.shown.holds_track() => RequestedTrack::Held(track),
-            Some(_) => RequestedTrack::Gone,
-        };
         let (album_rating_system, ratings) = head.ratings.into_ratings()?;
         let shows_release_choices = head.detailed.has_release_choices();
         Ok(Some(DbAlbumDetail {
@@ -481,7 +467,7 @@ impl AlbumDetailRows {
             primary_cover_version,
             ratings,
             album_rating_system,
-            requested_track,
+            requested_track_id: self.track_id,
         }))
     }
 }

@@ -51,8 +51,10 @@ pub struct BridgeAlbumDetail {
     /// The items of the shown release's track list, which the Android app
     /// draws in one column.
     pub shown_track_list: Vec<BridgeTrackListItem>,
-    /// Where the track the request named is, among `shown_track_list`.
-    pub revealed_track: BridgeRevealedTrack,
+    /// The index among `shown_track_list` of the track the request named, or
+    /// `None` when the request named none or the shown release does not hold
+    /// it: the page opens at its top.
+    pub revealed_track_item: Option<u32>,
 }
 
 /// One item of a release's track list.
@@ -69,17 +71,4 @@ pub enum BridgeTrackListItem {
     SideTime {
         time: super::BridgeDurationUnits,
     },
-}
-
-/// What the album page opens at.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeRevealedTrack {
-    /// The request named no track: the page opens at its top.
-    NotAsked,
-    /// The request named a track the shown release holds, at this index among
-    /// the items of its track list.
-    At { item: u32 },
-    /// The request named a track the album no longer holds: the page opens at
-    /// its top.
-    Gone,
 }
