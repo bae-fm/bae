@@ -26,11 +26,28 @@ struct AlbumGrid {
     /// scrolled out of it, top to bottom: the grid lays out the rows near
     /// the ones in view too.
     func laidOutFrames(of text: String) -> [CGRect] {
-        scrollView.staticTexts
-            .matching(NSPredicate(format: "value == %@", text))
-            .allElementsBoundByIndex
+        texts()
+            .filter { $0.text == text }
             .map(\.frame)
             .sorted { $0.minY < $1.minY }
+    }
+
+    /// Every static text laid out in the grid with its words and frame, from
+    /// one snapshot of the grid: reading each element's value and frame
+    /// through its own query costs a round trip to the app for each.
+    private func texts() -> [(text: String, frame: CGRect)] {
+        guard let snapshot = try? scrollView.snapshot() else { return [] }
+        var found: [(text: String, frame: CGRect)] = []
+        func collect(_ element: any XCUIElementSnapshot) {
+            if element.elementType == .staticText,
+                let text = element.value as? String
+            {
+                found.append((text, element.frame))
+            }
+            element.children.forEach(collect)
+        }
+        collect(snapshot)
+        return found
     }
 
     /// Whether text reading `text` is drawn inside the grid's visible area.
@@ -52,11 +69,8 @@ struct AlbumGrid {
     /// with `prefix`.
     func rowsFromTop(titledFrom prefix: String) -> [[String]] {
         let top = scrollView.frame.minY
-        let titles = scrollView.staticTexts
-            .matching(NSPredicate(format: "value BEGINSWITH %@", prefix))
-            .allElementsBoundByIndex
-            .map { (text: $0.value as? String ?? "", frame: $0.frame) }
-            .filter { $0.frame.minY >= top }
+        let titles = texts()
+            .filter { $0.text.hasPrefix(prefix) && $0.frame.minY >= top }
             .sorted {
                 ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX)
             }
@@ -80,9 +94,11 @@ struct AlbumGrid {
 
 extension XCTestCase {
     /// Whether `condition` holds within the hang guard, checked as the app
-    /// runs.
+    /// runs. A condition that already holds returns at once, without
+    /// spending the expectation's polling interval.
     @MainActor
     func waitUntil(_ condition: @escaping () -> Bool) -> Bool {
+        if condition() { return true }
         let expectation = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in condition() },
             object: nil
@@ -99,7 +115,7 @@ extension XCTestCase {
         let field = app.searchFields
             .matching(NSPredicate(format: "label == %@", "Search"))
             .firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: HangGuard.seconds))
+        XCTAssertTrue(field.appears())
         field.click()
         field.typeText(title)
         // A result's label is its title, then what its subtitle says.
@@ -107,7 +123,7 @@ extension XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "\(title),"))
             .firstMatch
         XCTAssertTrue(
-            result.waitForExistence(timeout: HangGuard.seconds),
+            result.appears(),
             title
         )
         result.click()
