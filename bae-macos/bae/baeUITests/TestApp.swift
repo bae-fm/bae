@@ -165,6 +165,19 @@ extension XCTestCase {
         return arguments
     }
 
+    /// Launches `app` and brings it to the front, and prints where the time
+    /// went.
+    @MainActor
+    static func start(_ app: XCUIApplication) {
+        let launching = CACurrentMediaTime()
+        app.launch()
+        let launched = CACurrentMediaTime()
+        app.activate()
+        print(
+            "LAUNCH launch \(Int((launched - launching) * 1000)) ms, activate \(Int((CACurrentMediaTime() - launched) * 1000)) ms"
+        )
+    }
+
     /// Ends `app` at once. The test's library is thrown away with its home
     /// folder, so the app needs no graceful quit, which closes the library
     /// and takes seconds that the next test's launch would wait for.
@@ -222,8 +235,7 @@ extension XCTestCase {
             library: library,
             defaults: defaults
         )
-        app.launch()
-        app.activate()
+        Self.start(app)
         addTeardownBlock { Self.end(app) }
         // XCTest runs teardown blocks in reverse order, so this block runs
         // before the one that ends the app, while the app is still running.

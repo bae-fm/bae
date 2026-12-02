@@ -104,7 +104,16 @@ struct GridApp {
         let mark = recording.mark()
         let time = CACurrentMediaTime()
         try change()
+        let performed = CACurrentMediaTime()
         let announced = recording.waitFor(event, since: mark)
+        let seen = CACurrentMediaTime()
+        defer {
+            let posted = recording.events().dropFirst(mark).last
+            func ms(_ value: Double) -> Int { Int((value - time) * 1000) }
+            print(
+                "TIMING \(event): change returned at \(ms(performed)) ms, event posted at \((posted?["posted"] as? Double).map(ms) ?? -1) ms, written at \((posted?["written"] as? Double).map(ms) ?? -1) ms, seen at \(ms(seen)) ms, step ends at \(ms(CACurrentMediaTime())) ms"
+            )
+        }
         if !announced {
             // What the app said and where its grid stands, for whoever reads
             // the failure.
@@ -202,7 +211,14 @@ extension GridApp {
             max(0, pass.content - pass.visible.height)
         }
         func wheel(_ delta: Double) {
+            let began = CACurrentMediaTime()
             app.scrollViews["album-grid"].scroll(byDeltaX: 0, deltaY: -delta)
+            let scrolled = CACurrentMediaTime()
+            defer {
+                print(
+                    "WHEEL scroll call \(Int((scrolled - began) * 1000)) ms, settle \(Int((CACurrentMediaTime() - scrolled) * 1000)) ms"
+                )
+            }
             XCTAssertTrue(
                 recording.settle(),
                 "the grid kept laying out for 4 s after a scroll"

@@ -1,5 +1,6 @@
 #if DEBUG
     import Foundation
+    import QuartzCore
 
     /// The events a UI test waits for. Under the UI-testing environment, the
     /// app writes one line to the file `BAE_UI_TESTING_EVENTS` names at the
@@ -33,6 +34,7 @@
         /// change drew.
         func emit() {
             let object: [String: String]
+            let posted = CACurrentMediaTime()
             switch self {
             case .gridReady: object = ["event": "grid_ready"]
             case .detailOpened(let id):
@@ -50,6 +52,12 @@
                 let path = baeAppProcessEnvironment["BAE_UI_TESTING_EVENTS"]
             else { return }
             DispatchQueue.main.async {
+                // The times, on `CACurrentMediaTime`'s clock, that the change
+                // finished showing and that the line was written, which a
+                // test compares with when it saw the line.
+                var object: [String: Any] = object
+                object["posted"] = posted
+                object["written"] = CACurrentMediaTime()
                 guard
                     var line = try? JSONSerialization.data(
                         withJSONObject: object,
