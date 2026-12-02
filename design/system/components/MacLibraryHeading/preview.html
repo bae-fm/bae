@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Library" height=540 -->
+<!-- @dsCard section="macOS" group="Library" height=420 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacLibraryHeading</title></head>
@@ -13,10 +13,8 @@
     W('Top', h(B.MacLibraryHeading, { view: 'Albums' })),
     W('Scrolled', h(B.MacLibraryHeading, { view: 'Albums', collapsed: true })),
     W('Controls', h(B.MacLibraryHeading, { view: 'Albums', collapsed: true }, slot('Group and sort'))),
-    W('Back beside the artists list', h(B.MacLibraryHeading, { view: 'Artists', collapsed: true, back: 'artists' })),
-    W('Back beside the composers list', h(B.MacLibraryHeading, { view: 'Composers', collapsed: true, back: 'composers' })),
-    W('Back alone, to an album', h(B.MacLibraryHeading, { back: 'Low Tide Hours' })),
-    W('Back alone, to a view', h(B.MacLibraryHeading, { back: 'albums' }))));
+    W('Back beside a list', h(B.MacLibraryHeading, { view: 'Artists', collapsed: true, back: 'artists' })),
+    W('Back alone', h(B.MacLibraryHeading, { back: 'Low Tide Hours' }))));
 </script>
 </body>
 </html>
