@@ -48,8 +48,8 @@ extension BridgeAlbumHeadDetail {
     /// The words Appearance names this choice by.
     var title: String {
         switch self {
-        case .less: String(localized: "Less")
-        case .more: String(localized: "More")
+        case .less: String(localized: "album-head-detail.less")
+        case .more: String(localized: "album-head-detail.more")
         }
     }
 }

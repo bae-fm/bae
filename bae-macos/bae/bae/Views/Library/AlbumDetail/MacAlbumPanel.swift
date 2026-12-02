@@ -7,8 +7,6 @@ struct MacAlbumPanel: View {
     /// The album and its releases as its detail read returned them; the
     /// release picker names each release from here.
     let detail: AlbumDetail
-    /// Appearance's Detail setting, which the header shows.
-    let albumHeadDetail: BridgeAlbumHeadDetail
     let onBrowseImages: () -> Void
     /// Show the release with this id, which the person picked in the release
     /// picker.
@@ -92,7 +90,6 @@ struct MacAlbumPanel: View {
                         year: album.year,
                         detail: detail,
                         currentReleaseId: currentReleaseId,
-                        albumHeadDetail: albumHeadDetail,
                         onSelectRelease: onSelectRelease,
                         onPlay: onPlay,
                         onShowDetails: onShowDetails,

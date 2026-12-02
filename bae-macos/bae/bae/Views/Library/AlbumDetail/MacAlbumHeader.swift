@@ -10,7 +10,7 @@ struct MacAlbumHeader: View {
     /// when Detail is More, the release's edition and copy lines; the Details
     /// sheet has release lines and no actions.
     private enum Under {
-        case page(MacAlbumActions, lines: [String])
+        case page(MacAlbumActions, release: ReleaseDetail)
         case details(BridgeReleaseHead)
     }
 
@@ -39,7 +39,6 @@ struct MacAlbumHeader: View {
         year: Int32?,
         detail: AlbumDetail,
         currentReleaseId: String?,
-        albumHeadDetail: BridgeAlbumHeadDetail,
         onSelectRelease: @escaping (String) -> Void,
         onPlay: @escaping () -> Void,
         onShowDetails: @escaping () -> Void,
@@ -61,10 +60,7 @@ struct MacAlbumHeader: View {
                 showsUnplayableHelp: showsUnplayableHelp,
                 menu: menu
             ),
-            lines: Self.releaseLines(
-                detail.shownRelease,
-                at: albumHeadDetail
-            )
+            release: detail.shownRelease
         )
     }
 
@@ -100,8 +96,8 @@ struct MacAlbumHeader: View {
             .themeText(.heading)
             .lineLimit(1)
             switch under {
-            case .page(let actions, let lines):
-                MacHeadLines(lines: lines)
+            case .page(let actions, let release):
+                MacHeadLines(release: release)
                 actions
             case .details(let release):
                 MacReleaseLines(release: release)
@@ -110,12 +106,18 @@ struct MacAlbumHeader: View {
     }
 }
 
-/// The lines the page's head shows under the artist and year at More, in
-/// detail type as the Details sheet shows them.
+/// The lines the page's head shows under the artist and year when Appearance's
+/// Detail setting is More, in detail type as the Details sheet shows them.
 private struct MacHeadLines: View {
-    let lines: [String]
+    let release: ReleaseDetail
+    @Environment(ConfigStore.self)
+    private var configStore
 
     var body: some View {
+        let lines = MacAlbumHeader.releaseLines(
+            release,
+            at: configStore.config.albumHeadDetail
+        )
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
                 ForEach(lines, id: \.self) { line in

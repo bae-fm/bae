@@ -45,10 +45,18 @@ struct MacPictureChoice<Value: Hashable, Picture: View>: View {
                 groupLabel: label,
                 labels: values.map(title),
                 frames: values.indices.map { frames[$0] },
-                selectedIndex: values.firstIndex(of: selected) ?? 0,
+                selectedIndex: selectedIndex,
                 select: { onSelect(values[$0]) }
             )
         }
+    }
+
+    /// The chosen option's place among the options.
+    private var selectedIndex: Int {
+        guard let index = values.firstIndex(of: selected) else {
+            preconditionFailure("the chosen option is one of the options")
+        }
+        return index
     }
 
     private func option(_ index: Int, _ value: Value) -> some View {
@@ -59,17 +67,16 @@ struct MacPictureChoice<Value: Hashable, Picture: View>: View {
             VStack(spacing: ThemeSpace.related) {
                 picture(value)
                     .overlay {
-                        if chosen {
-                            RoundedRectangle(
-                                cornerRadius: ThemeRadius.control
-                                    + Self.ringGap + Self.ringWidth / 2
-                            )
-                            .stroke(
-                                accent.fillColor,
-                                lineWidth: Self.ringWidth
-                            )
-                            .padding(-(Self.ringGap + Self.ringWidth / 2))
-                        }
+                        RoundedRectangle(
+                            cornerRadius: ThemeRadius.control
+                                + Self.ringGap + Self.ringWidth / 2
+                        )
+                        .stroke(
+                            accent.fillColor,
+                            lineWidth: Self.ringWidth
+                        )
+                        .padding(-(Self.ringGap + Self.ringWidth / 2))
+                        .opacity(chosen ? 1 : 0)
                     }
                 HStack(spacing: ThemeSpace.compact) {
                     MacRadioMark(checked: chosen)

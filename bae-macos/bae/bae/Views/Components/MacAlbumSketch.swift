@@ -17,14 +17,32 @@ struct MacAlbumSketch: View {
     private static let width: CGFloat = 112
     private static let height: CGFloat = 52
 
+    /// The sample lines are formed as a release's are, so they read in the
+    /// person's language.
+    private static let editionLine = PressingText.editionLine(
+        year: nil,
+        labels: [
+            BridgeLabelLine(
+                names: ["Harbor Records"],
+                catalogNumbers: ["HR-1042"]
+            )
+        ],
+        area: [.country(code: "US")]
+    )
+    private static let copyLine = PressingText.copyLine(
+        media: [.worded(label: .verbatim(text: "CD"))],
+        details: [],
+        length: .minutesOnly(minutes: 52)
+    )
+
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.compact) {
             bar(width: 104, height: 14, fill: Theme.textPrimary)
             bar(width: 68, height: 7, fill: Theme.textSecondary)
             if level == .more {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: "Harbor Records HR-1042 · US")
-                    Text(verbatim: "CD · 52 min")
+                    Text(verbatim: Self.editionLine)
+                    Text(verbatim: Self.copyLine)
                 }
                 .themeText(.detail)
                 .foregroundStyle(Theme.textTertiary)

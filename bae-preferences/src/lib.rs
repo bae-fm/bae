@@ -112,10 +112,9 @@ pub enum ReplayGainMode {
 
 /// How much of a release the Mac's album page shows under its artist and
 /// year: the Detail setting in Appearance.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AlbumHeadDetail {
     /// The title, the artist and the year only.
-    #[default]
     Less,
     /// The release's edition line and copy line as well.
     More,

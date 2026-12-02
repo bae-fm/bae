@@ -69,7 +69,6 @@ struct AlbumDetailView: View {
                 let selectedReleaseId = selectedDetail.id
                 MacAlbumPanel(
                     detail: detail,
-                    albumHeadDetail: configStore.config.albumHeadDetail,
                     onBrowseImages: {
                         presentImages(release: selectedDetail)
                     },

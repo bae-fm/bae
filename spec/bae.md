@@ -7683,7 +7683,9 @@ On the Mac, VoiceOver reads the accent swatches as a radio group named
 as selected.
 On the Mac, Appearance then offers Detail, which sets how much the album page's
 head shows: Less, which the app starts with, or More. Each option is a sketch
-of the head, with no cover, over a radio and the option's name. The choice is
+of the head, with no cover, over a radio and the option's name. On the Mac,
+VoiceOver reads the options as a radio group named *Detail*, with one radio
+button for each option, and reads the chosen one as selected. The choice is
 the library's `album_head_detail` setting (Appendix C), not an app preference.
 
 On the Mac, the app indicates which item a pop-up currently selects.
