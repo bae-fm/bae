@@ -2,6 +2,8 @@ import BaeKit
 import Foundation
 import Testing
 
+@testable import bae
+
 /// Exercises the shared `LibrarySessionOpener` decision flow through its two
 /// injected seams — a fake `LibrarySessionHandle` (standing in for the global
 /// `initApp` the opener can't otherwise run in a test) and a `makeService`
