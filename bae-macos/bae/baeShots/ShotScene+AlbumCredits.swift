@@ -267,7 +267,7 @@ extension ShotScene {
             albumId: detail.album.id,
             title: detail.album.title,
             artistLine: detail.album.artistLine,
-            cover: detail.shownRelease.summary.cover,
+            cover: detail.shownRelease.cover,
             head: BridgeReleaseHead(
                 year: 1992,
                 edition: BridgeEditionLine(
