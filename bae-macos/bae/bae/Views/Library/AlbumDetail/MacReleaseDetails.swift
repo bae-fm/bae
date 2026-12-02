@@ -24,13 +24,13 @@ struct MacReleaseDetails: View {
             }
             MacButton("Done") { onDone() }
                 .keyboardShortcut(.cancelAction)
-                .padding(ThemeSpace.section)
+                .padding(ThemeSpace.page)
         }
     }
 
     private func content(_ details: BridgeReleaseDetails) -> some View {
         ScrollView {
-            HStack(alignment: .top, spacing: ThemeSpace.section) {
+            HStack(alignment: .top, spacing: ThemeSpace.page) {
                 VStack(alignment: .leading, spacing: ThemeSpace.section) {
                     Artwork(
                         imageRef: details.cover,
@@ -69,7 +69,7 @@ struct MacReleaseDetails: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(ThemeSpace.section)
+            .padding(ThemeSpace.page)
         }
     }
 }
