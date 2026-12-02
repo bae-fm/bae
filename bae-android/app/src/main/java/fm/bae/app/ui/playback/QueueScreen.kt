@@ -25,6 +25,7 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
+import fm.bae.app.durationClockLabel
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.playback.QueueProjection
 import fm.bae.app.playback.library
@@ -50,6 +51,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueLane
+import uniffi.bae_bridge.bridgeClock
 
 private const val TAG = "bae.QueueScreen"
 private val logger = BaeLogger(TAG)
@@ -340,15 +342,13 @@ private fun LazyListScope.queueRows(
     }
 }
 
-/**
- * The playing track's row: its cover, title and line, with no length, which the playing track's value does not carry.
- */
+/** The playing track's row: its cover, title, line and length, which is not known until core has prepared the track. */
 private fun Context.nowPlayingRow(nowPlaying: NowPlaying): TrackRowData {
     val shown = nowPlaying.display.library
     return TrackRowData(
         title = nowPlaying.display.title(this),
         line = shown?.let(::trackLine),
-        duration = null,
+        duration = bridgeClock(nowPlaying.durationMs)?.let(::durationClockLabel),
         mark = TrackMark.CURRENT,
         listing = TrackListing(shown?.coverImage),
     )

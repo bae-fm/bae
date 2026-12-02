@@ -13,11 +13,13 @@ import uniffi.bae_bridge.bridgeSidePauseKeepPausingKey
 import uniffi.bae_bridge.bridgeSidePauseTitleKey
 
 /** The track the in-app player shows: its id, what the library shows of it or that the library no longer holds it,
- *  and the prompt of a pause between sides. */
+ *  its length and the prompt of a pause between sides. */
 data class NowPlaying(
     val trackId: String,
     val display: BridgeNowPlayingDisplay,
     val sidePausePrompt: SidePausePrompt?,
+    /** The track's length in milliseconds, null until core has prepared the track. */
+    val durationMs: Long? = null,
 )
 
 /** What the library shows of the track, or null when the library no longer holds it. */

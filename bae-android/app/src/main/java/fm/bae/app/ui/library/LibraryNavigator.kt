@@ -241,7 +241,7 @@ private fun personOpensOf(onPush: (LibraryDestination) -> Unit) =
 /** What a track's menu opens, pushed on the library's stack. */
 internal fun catalogOpensOf(onPush: (LibraryDestination) -> Unit) =
     CatalogOpens(
-        album = { albumId, releaseId -> onPush(LibraryDestination.Album(AlbumTarget(albumId, releaseId))) },
+        album = { onPush(LibraryDestination.Album(it)) },
         work = { onPush(LibraryDestination.Work(it)) },
         person = { onPush(it.destination()) },
     )

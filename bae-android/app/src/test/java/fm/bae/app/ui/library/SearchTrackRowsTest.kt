@@ -38,7 +38,7 @@ class SearchTrackRowsTest {
                 },
             )
         val session = openTestLibrary(handle)
-        val opens = CatalogOpens(album = { albumId, releaseId -> opened += albumId to releaseId }, work = {}, person = {})
+        val opens = CatalogOpens(album = { opened += it.albumId to it.initialReleaseId }, work = {}, person = {})
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides session.imageStore, LocalCatalogOpens provides opens) {

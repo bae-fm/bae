@@ -9,7 +9,7 @@ internal val noTrackActions =
         onAddToQueue = {},
         addToPlaylist = { {} },
         onCredits = {},
-        onOpenAlbum = { _, _ -> },
+        onOpenAlbum = {},
         onPlayRelease = { _, _ -> },
     )
 

@@ -80,6 +80,8 @@ class BaeCorePlayer(
         val trackId: String,
         /** What the library shows of the track; a queue entry's is always in the library. */
         val display: BridgeNowPlayingDisplay,
+        /** The track's length in milliseconds, when core has prepared the track. */
+        val durationMs: Long? = null,
     ) {
         /** The playlist item's id, which Media3 requires unique in a playlist: a
          *  queue entry's id, or the current track's. A track queued twice is two
@@ -469,6 +471,7 @@ class BaeCorePlayer(
                 entryId = null,
                 trackId = track.track.trackId,
                 display = track.display,
+                durationMs = track.track.durationMs?.toLong(),
             )
     }
 
@@ -540,7 +543,7 @@ class BaeCorePlayer(
         invalidateState()
         val meta = currentMeta
         _nowPlaying.value =
-            meta?.let { NowPlaying(it.trackId, it.display, sidePausePrompt) }
+            meta?.let { NowPlaying(it.trackId, it.display, sidePausePrompt, it.durationMs) }
         _isPlaying.value = transport == Transport.READY && playWhenReady
         _isPlayingOrLoading.value = playWhenReady
         _waitsOnStorage.value = loadWaitsOnStorage

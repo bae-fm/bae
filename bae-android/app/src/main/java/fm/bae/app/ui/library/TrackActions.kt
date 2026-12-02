@@ -20,17 +20,17 @@ import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePersonLink
 
 /**
- * What a track's menu opens, pushed on the library's stack: an album, optionally at one of its releases, a work or
+ * What a track's menu opens, pushed on the library's stack: an album at one of its releases, a work or
  * a person. [LocalCatalogOpens] gives every list its own. Outside the library's stack, in a test or a shot, nothing
  * opens.
  */
 internal class CatalogOpens(
-    val album: (albumId: String, releaseId: String?) -> Unit,
+    val album: (AlbumTarget) -> Unit,
     val work: (workId: String) -> Unit,
     val person: (BridgePersonLink) -> Unit,
 ) {
     companion object {
-        val None = CatalogOpens(album = { _, _ -> }, work = {}, person = {})
+        val None = CatalogOpens(album = {}, work = {}, person = {})
     }
 }
 
@@ -50,14 +50,14 @@ internal class TrackActions(
      */
     private val addToPlaylist: () -> ((trackId: String) -> Unit)?,
     private val onCredits: (TrackCreditsTarget) -> Unit,
-    private val onOpenAlbum: (albumId: String, releaseId: String?) -> Unit,
+    private val onOpenAlbum: (AlbumTarget) -> Unit,
     private val onPlayRelease: (releaseId: String, trackId: String) -> Unit,
 ) {
     /** Plays [track]'s release from [track]. */
     fun playRelease(track: BridgeListedTrack) = onPlayRelease(track.display.releaseId, track.trackId)
 
     /** Opens [track]'s album at the release [track] is on. */
-    fun openAlbum(track: BridgeListedTrack) = onOpenAlbum(track.display.albumId, track.display.releaseId)
+    fun openAlbum(track: BridgeListedTrack) = onOpenAlbum(AlbumTarget(track.display.albumId, track.display.releaseId))
 
     /**
      * The menu of the track [trackId], titled [title]. [onPlay] is its Play, null when the menu has none, [album] is
@@ -67,7 +67,7 @@ internal class TrackActions(
         trackId: String,
         title: String,
         onPlay: (() -> Unit)?,
-        album: AlbumPlace? = null,
+        album: AlbumTarget? = null,
         removal: TrackRemoval? = null,
     ) = TrackMenuActions(
         onPlay = onPlay,
@@ -75,7 +75,7 @@ internal class TrackActions(
         onAddToQueue = { onAddToQueue(trackId) },
         onAddToPlaylist = addToPlaylist()?.let { add -> { add(trackId) } },
         onCredits = { onCredits(TrackCreditsTarget(trackId, title)) },
-        onGoToAlbum = album?.let { place -> { onOpenAlbum(place.albumId, place.releaseId) } },
+        onGoToAlbum = album?.let { target -> { onOpenAlbum(target) } },
         removal = removal,
     )
 
@@ -88,7 +88,7 @@ internal class TrackActions(
         trackId = track.trackId,
         title = track.display.title,
         onPlay = onPlay,
-        album = AlbumPlace(track.display.albumId, track.display.releaseId),
+        album = AlbumTarget(track.display.albumId, track.display.releaseId),
         removal = removal,
     )
 }
@@ -103,15 +103,9 @@ internal fun TrackActions.nowPlayingMenu(nowPlaying: NowPlaying): TrackMenuActio
         trackId = nowPlaying.trackId,
         title = shown.title,
         onPlay = null,
-        album = AlbumPlace(shown.albumId, shown.releaseId),
+        album = AlbumTarget(shown.albumId, shown.releaseId),
     )
 }
-
-/** Where Go to album opens: the album, at the release the track is on. */
-internal class AlbumPlace(
-    val albumId: String,
-    val releaseId: String?,
-)
 
 /**
  * The [TrackActions] of a screen that lists tracks, wired to [session], with the sheets they open: the Add to playlist
@@ -146,8 +140,8 @@ internal fun rememberTrackActions(
             onAddToQueue = { session.runTrackQueueCommand(it, "addToQueue", session.appHandle::addToQueue) },
             addToPlaylist = { if (adding.offered) adding::ask else null },
             onCredits = { creditsFor = it },
-            onOpenAlbum = { albumId, releaseId ->
-                opens.album(albumId, releaseId)
+            onOpenAlbum = {
+                opens.album(it)
                 latestAfterOpening()
             },
             onPlayRelease = { releaseId, trackId ->

@@ -118,8 +118,8 @@ internal class TrackRowData(
 )
 
 /** The line under a track's title in every list but the album page: its credit line and its album joined by a comma. */
-internal fun Context.trackLine(display: BridgeTrackDisplay): String =
-    namesLine(listOf(creditLineText(display.artistLine), display.albumTitle))
+internal fun Context.trackLine(display: BridgeTrackDisplay): String? =
+    namesLine(listOf(creditLineText(display.artistLine), display.albumTitle)).takeIf { it.isNotEmpty() }
 
 /**
  * What a list shows of [track], which every list but the album page gives as every list does: its release cover, its
@@ -224,7 +224,7 @@ private fun TrackTexts(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (!data.line.isNullOrBlank()) {
+        if (data.line != null) {
             Text(
                 text = data.line,
                 style = ThemeText.detail.style,
