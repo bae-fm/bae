@@ -549,6 +549,8 @@
     <string name="album_files">Soubory</string>
     <string name="release_details_work">Dílo</string>
     <string name="track_menu_credits">Kredity</string>
+    <string name="track_menu_go_to_album">Přejít na album</string>
+    <string name="track_menu_remove_from_queue">Odebrat z fronty</string>
     <string name="release_details_release">Vydání</string>
     <string name="release_details_catalogs">Katalogy</string>
     <string name="release_details_musicians">Hudebníci</string>

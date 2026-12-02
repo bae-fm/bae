@@ -175,7 +175,6 @@ private fun CatalogDestinationScreen(
     onPush: (LibraryDestination) -> Unit,
 ) {
     val pushWork: (String) -> Unit = { onPush(LibraryDestination.Work(it)) }
-    val pushPerson: (BridgePersonLink) -> Unit = { onPush(it.destination()) }
     val pushAlbum: (String, String) -> Unit = { albumId, releaseId ->
         onPush(LibraryDestination.Album(AlbumTarget(albumId, releaseId)))
     }
@@ -189,8 +188,6 @@ private fun CatalogDestinationScreen(
                 initialReleaseId = target.initialReleaseId,
                 onBack = onBack,
                 backLabel = backLabel,
-                onOpenWork = pushWork,
-                onOpenPerson = pushPerson,
                 onShowDetails = { onPush(LibraryDestination.ReleaseDetails(it)) },
             )
         }
@@ -241,6 +238,14 @@ private fun personOpensOf(onPush: (LibraryDestination) -> Unit) =
         onPerson = { onPush(LibraryDestination.Person(it)) },
     )
 
+/** What a track's menu opens, pushed on the library's stack. */
+internal fun catalogOpensOf(onPush: (LibraryDestination) -> Unit) =
+    CatalogOpens(
+        album = { albumId, releaseId -> onPush(LibraryDestination.Album(AlbumTarget(albumId, releaseId))) },
+        work = { onPush(LibraryDestination.Work(it)) },
+        person = { onPush(it.destination()) },
+    )
+
 /** The page a name opens. */
 private fun BridgePersonLink.destination(): LibraryDestination =
     when (this) {
@@ -281,17 +286,7 @@ private fun PersonalDestinationScreen(
 ) {
     when (destination) {
         is LibraryDestination.Playlist -> {
-            PlaylistScreen(
-                session,
-                destination.playlistId,
-                onBack,
-                backLabel,
-                opens =
-                    rememberDetailsOpens(
-                        openPerson = { onPush(it.destination()) },
-                        openWork = { onPush(LibraryDestination.Work(it)) },
-                    ),
-            )
+            PlaylistScreen(session, destination.playlistId, onBack, backLabel)
         }
 
         LibraryDestination.Playlists -> {

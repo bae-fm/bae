@@ -1,6 +1,5 @@
 package fm.bae.app.ui.library
 
-import android.content.Context
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -11,18 +10,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import fm.bae.app.R
-import fm.bae.app.creditLineText
-import fm.bae.app.durationClockLabel
-import fm.bae.app.factsLine
-import fm.bae.app.ui.albumdetail.TrackCreditsTarget
-import fm.bae.app.ui.components.AndroidListRow
-import fm.bae.app.ui.components.TrackMenuActions
-import fm.bae.app.ui.components.TrackOptionsMenu
+import fm.bae.app.ui.components.AndroidTrackRow
+import fm.bae.app.ui.components.TrackRemoval
+import fm.bae.app.ui.components.listedTrackRow
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -31,21 +27,11 @@ import uniffi.bae_bridge.BridgeEntryPlace
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistEntryRow
 
-/** What a track's menu items do to the track a playlist entry plays, as the track's id names it. */
-internal class EntryTrackActions(
-    val onPlayNext: (trackId: String) -> Unit,
-    val onAddToQueue: (trackId: String) -> Unit,
-    /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
-    val onAddToPlaylist: ((trackId: String) -> Unit)?,
-    /** Opens the Credits sheet of a track. */
-    val onCredits: (TrackCreditsTarget) -> Unit,
-)
-
 /** What a playlist's page does: its buttons, and the menu of each entry. */
 internal class PlaylistEntryActions(
     /** Play the playlist from the entry [startPositionId] names, or from its first, shuffled or not. */
     val onPlay: (startPositionId: String?) -> Unit,
-    val track: EntryTrackActions,
+    val track: TrackActions,
     /** Take the entry named by its position id out of the playlist. */
     val onRemove: (positionId: String) -> Unit,
     /**
@@ -54,16 +40,17 @@ internal class PlaylistEntryActions(
      */
     val onMove: (positionId: String, place: BridgeEntryPlace, onReturned: () -> Unit) -> Unit,
 ) {
-    /** What [entry]'s menu runs: Remove from playlist too when the playlist is the person's own ([yours]). */
+    /**
+     * What [entry]'s menu runs: its Play plays the playlist from the entry, and Remove from playlist is there when
+     * the playlist is the person's own ([yours]).
+     */
     fun menu(
         entry: BridgePlaylistEntryRow,
         yours: Boolean,
-    ) = TrackMenuActions(
-        onPlayNext = { track.onPlayNext(entry.track.trackId) },
-        onAddToQueue = { track.onAddToQueue(entry.track.trackId) },
-        onAddToPlaylist = track.onAddToPlaylist?.let { add -> { add(entry.track.trackId) } },
-        onCredits = { track.onCredits(TrackCreditsTarget(entry.track.trackId, entry.track.display.title)) },
-        onRemove = if (yours) ({ onRemove(entry.positionId) }) else null,
+    ) = track.menu(
+        track = entry.track,
+        onPlay = { onPlay(entry.positionId) },
+        removal = if (yours) TrackRemoval(R.string.playlist_remove_entry) { onRemove(entry.positionId) } else null,
     )
 }
 
@@ -178,12 +165,12 @@ internal fun LazyListScope.playlistEntries(
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,
     reorderState: ReorderableLazyListState,
-    context: Context,
+    currentTrackId: String?,
 ) {
     val yours = detail.summary.yours
     items(reorder.shown, key = { it.positionId }) { entry ->
         ReorderableItem(reorderState, key = entry.positionId, enabled = yours) { lifted ->
-            PlaylistEntry(entry, lifted, yours, actions, reorder, context)
+            PlaylistEntry(entry, lifted, yours, actions, reorder, currentTrackId)
         }
     }
 }
@@ -195,19 +182,15 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
     yours: Boolean,
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,
-    context: Context,
+    currentTrackId: String?,
 ) {
+    val context = LocalContext.current
     val latestReorder by rememberUpdatedState(reorder)
     val moveUp = stringResource(R.string.playlist_move_up)
     val moveDown = stringResource(R.string.playlist_move_down)
-    AndroidListRow(
-        title = entry.track.display.title,
-        subtitle =
-            context.factsLine(
-                listOf(context.creditLineText(entry.track.display.artistLine), entry.track.display.albumTitle),
-            ),
-        trailing = context.durationClockLabel(entry.track.durationClock),
-        art = entry.track.display.coverImage,
+    AndroidTrackRow(
+        data = context.listedTrackRow(entry.track, current = entry.track.trackId == currentTrackId),
+        menu = actions.menu(entry, yours),
         onClick = { actions.onPlay(entry.positionId) },
         dragging = lifted,
         modifier =
@@ -221,9 +204,6 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
             } else {
                 Modifier
             },
-        menu = {
-            TrackOptionsMenu(title = entry.track.display.title, actions = actions.menu(entry, yours))
-        },
     )
 }
 

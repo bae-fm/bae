@@ -15,6 +15,10 @@ import fm.bae.app.text
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidEyebrow
+import fm.bae.app.ui.components.AndroidTrackRow
+import fm.bae.app.ui.components.TrackLead
+import fm.bae.app.ui.components.TrackMark
+import fm.bae.app.ui.components.TrackRowData
 import uniffi.bae_bridge.BridgeRelease
 
 /**
@@ -40,30 +44,32 @@ internal fun LazyListScope.albumTrackGroups(
             AndroidTrackRow(
                 data =
                     TrackRowData(
-                        positionLabel = track.positionText,
                         title = track.title,
-                        artistNames = track.displayArtist?.let(context::creditLineText),
-                        durationLabel = context.durationClockLabel(track.durationClock),
-                        isCurrent = isCurrent,
-                        isPlaying = playback.isPlaying,
-                    ),
-                callbacks =
-                    TrackRowCallbacks(
-                        onClick = {
-                            if (isCurrent) {
-                                callbacks.onTogglePlayPause()
+                        line = track.displayArtist?.let(context::creditLineText),
+                        duration = context.durationClockLabel(track.durationClock),
+                        lead = TrackLead.Position(track.positionText, positionColumnWidth),
+                        mark =
+                            if (!isCurrent) {
+                                TrackMark.NONE
+                            } else if (playback.isPlaying) {
+                                TrackMark.PLAYING
                             } else {
-                                callbacks.onPlayTrack(track.id)
-                            }
-                        },
-                        onPlayNext = { callbacks.onPlayTrackNext(track.id) },
-                        onAddToQueue = { callbacks.onAddTrackToQueue(track.id) },
-                        onAddToPlaylist = callbacks.onAddTrackToPlaylist?.let { add -> { add(track.id) } },
-                        onShowCredits = {
-                            callbacks.onShowTrackCredits(TrackCreditsTarget(track.id, track.title))
-                        },
+                                TrackMark.CURRENT
+                            },
                     ),
-                positionColumnWidth = positionColumnWidth,
+                menu =
+                    callbacks.track.menu(
+                        trackId = track.id,
+                        title = track.title,
+                        onPlay = { callbacks.onPlayTrack(track.id) },
+                    ),
+                onClick = {
+                    if (isCurrent) {
+                        callbacks.onTogglePlayPause()
+                    } else {
+                        callbacks.onPlayTrack(track.id)
+                    }
+                },
             )
         }
         // The header shows the total, so the list shows a side's play time

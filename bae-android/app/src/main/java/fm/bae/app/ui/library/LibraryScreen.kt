@@ -2,10 +2,12 @@ package fm.bae.app.ui.library
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.LibraryListing
@@ -46,6 +48,32 @@ internal fun LibraryScreen(
         }
     }
     BackHandler(enabled = navigator.entries.isNotEmpty()) { popEntry() }
+    val catalogOpens = remember(navigator) { catalogOpensOf(navigator::push) }
+    CompositionLocalProvider(LocalCatalogOpens provides catalogOpens) {
+        LibraryScreenContent(
+            session,
+            libraries,
+            launchProblems,
+            browserState,
+            navigator,
+            stateHolder,
+            popEntry,
+            actions,
+        )
+    }
+}
+
+@Composable
+private fun LibraryScreenContent(
+    session: OpenLibrary,
+    libraries: StateFlow<LibraryListing>,
+    launchProblems: List<AppProblem>,
+    browserState: LibraryBrowserState,
+    navigator: LibraryNavigator,
+    stateHolder: SaveableStateHolder,
+    popEntry: () -> Unit,
+    actions: SessionActions,
+) {
     when (val entry = navigator.top) {
         null -> {
             AndroidLibraryScreenContainer(

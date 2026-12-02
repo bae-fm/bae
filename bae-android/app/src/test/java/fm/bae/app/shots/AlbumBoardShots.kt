@@ -330,9 +330,7 @@ internal val noAlbumCallbacks =
         onShuffleRelease = {},
         onPlayReleaseNext = {},
         onAddReleaseToQueue = {},
-        onPlayTrackNext = {},
-        onAddTrackToQueue = {},
         onRateAlbum = {},
         onShowDetails = {},
-        onShowTrackCredits = {},
+        track = noTrackActions,
     )

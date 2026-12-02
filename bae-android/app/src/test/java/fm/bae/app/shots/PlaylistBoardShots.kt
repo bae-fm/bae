@@ -14,7 +14,6 @@ import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.TrackMenuItems
 import fm.bae.app.ui.library.AndroidDetailScreen
-import fm.bae.app.ui.library.EntryTrackActions
 import fm.bae.app.ui.library.PlaylistAddRows
 import fm.bae.app.ui.library.PlaylistContent
 import fm.bae.app.ui.library.PlaylistEntryActions
@@ -66,7 +65,7 @@ class PlaylistBoardShots : BaeBoardShot() {
     private val actions =
         PlaylistEntryActions(
             onPlay = {},
-            track = EntryTrackActions(onPlayNext = {}, onAddToQueue = {}, onAddToPlaylist = {}, onCredits = {}),
+            track = noTrackActions,
             onRemove = {},
             onMove = { _, _, _ -> },
         )
@@ -80,7 +79,9 @@ class PlaylistBoardShots : BaeBoardShot() {
                 nowPlayingBar = { Bar(playingLowTideHours) },
                 actions = { PlaylistOptionsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
             ) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) { PlaylistContent(detail = detail, actions = actions) }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    PlaylistContent(detail = detail, actions = actions, currentTrackId = null)
+                }
             }
         }
     }

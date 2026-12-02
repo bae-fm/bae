@@ -1,5 +1,6 @@
 package fm.bae.app.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,17 +11,26 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
 
+/** The item that takes a track out of the list it is in: [label] names the list, and [run] takes it out. */
+internal class TrackRemoval(
+    @StringRes val label: Int,
+    val run: () -> Unit,
+)
+
 /**
- * What a track's menu runs: Play next, Add to queue, then Add to playlist… when [onAddToPlaylist] is set (the menu
- * offers it), Credits when [onCredits] is set, and Remove from playlist when [onRemove] is set (a track in a playlist
- * of the person's own).
+ * What a track's menu runs: Play when [onPlay] is set (the now-playing track's menu has none), Play next, Add to
+ * queue, Add to playlist… when [onAddToPlaylist] is set (the menu offers it), Credits, Go to album when [onGoToAlbum]
+ * is set (every list but the album page) and, under a line, [removal] when the list lets the track be taken out (a
+ * playlist of the person's own, the queue).
  */
 internal data class TrackMenuActions(
+    val onPlay: (() -> Unit)?,
     val onPlayNext: () -> Unit,
     val onAddToQueue: () -> Unit,
+    val onCredits: () -> Unit,
     val onAddToPlaylist: (() -> Unit)? = null,
-    val onCredits: (() -> Unit)? = null,
-    val onRemove: (() -> Unit)? = null,
+    val onGoToAlbum: (() -> Unit)? = null,
+    val removal: TrackRemoval? = null,
 )
 
 /**
@@ -52,9 +62,14 @@ internal fun TrackMenuItems(
     actions: TrackMenuActions,
     close: () -> Unit,
 ) {
+    actions.onPlay?.let { AndroidMenuAction(stringResource(R.string.play), close, it) }
     AndroidMenuAction(stringResource(R.string.play_next), close, actions.onPlayNext)
     AndroidMenuAction(stringResource(R.string.add_to_queue), close, actions.onAddToQueue)
     actions.onAddToPlaylist?.let { AndroidMenuAction(stringResource(R.string.playlist_add_entry), close, it) }
-    actions.onCredits?.let { AndroidMenuAction(stringResource(R.string.track_menu_credits), close, it) }
-    actions.onRemove?.let { AndroidMenuAction(stringResource(R.string.playlist_remove_entry), close, it) }
+    AndroidMenuAction(stringResource(R.string.track_menu_credits), close, actions.onCredits)
+    actions.onGoToAlbum?.let { AndroidMenuAction(stringResource(R.string.track_menu_go_to_album), close, it) }
+    actions.removal?.let {
+        AndroidMenuDivider()
+        AndroidMenuAction(stringResource(it.label), close, it.run)
+    }
 }

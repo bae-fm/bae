@@ -1,5 +1,18 @@
 package fm.bae.app.shots
 
+import fm.bae.app.ui.library.TrackActions
+
+/** A track menu's commands as a shot or a unit test draws them: each does nothing. */
+internal val noTrackActions =
+    TrackActions(
+        onPlayNext = {},
+        onAddToQueue = {},
+        addToPlaylist = { {} },
+        onCredits = {},
+        onOpenAlbum = { _, _ -> },
+        onPlayRelease = { _, _ -> },
+    )
+
 /** A track as the boards list it: its title, the album it is on, which names its artist, and its length. */
 internal class BoardTrack(
     val title: String,

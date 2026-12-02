@@ -34,9 +34,6 @@ import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
 import fm.bae.app.factsLine
-import fm.bae.app.ui.albumdetail.DetailsOpens
-import fm.bae.app.ui.albumdetail.TrackCreditsSheet
-import fm.bae.app.ui.albumdetail.TrackCreditsTarget
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -51,7 +48,6 @@ import fm.bae.app.ui.components.rememberPageDeletion
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
-import fm.bae.app.ui.runTrackQueueCommand
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistSummary
@@ -65,7 +61,6 @@ internal fun PlaylistScreen(
     playlistId: String,
     onBack: () -> Unit,
     backLabel: String,
-    opens: DetailsOpens,
 ) {
     val query by session.libraryQueries.playlist.state
         .collectAsState()
@@ -97,7 +92,7 @@ internal fun PlaylistScreen(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 detail != null -> {
-                    PlaylistPage(session = session, detail = detail, opens = opens)
+                    PlaylistPage(session = session, detail = detail)
                 }
 
                 loadError != null -> {
@@ -152,29 +147,15 @@ private fun OpenLibrary.playPlaylist(
 internal fun PlaylistPage(
     session: OpenLibrary,
     detail: BridgePlaylistDetail,
-    opens: DetailsOpens,
 ) {
     val playlistId = detail.summary.id
-    val addToPlaylist = rememberTrackPlaylistAdd(session)
-    TrackPlaylistAddShown(session, addToPlaylist)
-    var creditsFor by remember(playlistId) { mutableStateOf<TrackCreditsTarget?>(null) }
-    creditsFor?.let { TrackCreditsSheet(session, it, opens, onDismiss = { creditsFor = null }) }
+    val nowPlaying by session.playback.nowPlaying.collectAsState()
     PlaylistContent(
         detail = detail,
         actions =
             PlaylistEntryActions(
                 onPlay = { startPositionId -> session.playPlaylist(playlistId, startPositionId, shuffle = false) },
-                track =
-                    EntryTrackActions(
-                        onPlayNext = { trackId ->
-                            session.runTrackQueueCommand(trackId, "addNext", session.appHandle::addNext)
-                        },
-                        onAddToQueue = { trackId ->
-                            session.runTrackQueueCommand(trackId, "addToQueue", session.appHandle::addToQueue)
-                        },
-                        onAddToPlaylist = if (addToPlaylist.offered) addToPlaylist::ask else null,
-                        onCredits = { creditsFor = it },
-                    ),
+                track = rememberTrackActions(session),
                 onRemove = { positionId ->
                     session.messages.perform("remove $positionId from playlist $playlistId") {
                         session.appHandle.removePlaylistEntry(playlistId, positionId)
@@ -190,6 +171,7 @@ internal fun PlaylistPage(
                     }
                 },
             ),
+        currentTrackId = nowPlaying?.trackId,
     )
 }
 
@@ -201,8 +183,8 @@ internal fun PlaylistPage(
 internal fun PlaylistContent(
     detail: BridgePlaylistDetail,
     actions: PlaylistEntryActions,
+    currentTrackId: String?,
 ) {
-    val context = LocalContext.current
     val summary = detail.summary
     val reorder = rememberPlaylistReorder(detail, actions.onMove)
     val latestReorder by rememberUpdatedState(reorder)
@@ -216,7 +198,7 @@ internal fun PlaylistContent(
         item {
             AndroidPlaylistHeader(summary = summary, onPlay = { actions.onPlay(null) })
         }
-        playlistEntries(detail, actions, reorder, reorderState, context)
+        playlistEntries(detail, actions, reorder, reorderState, currentTrackId)
     }
 }
 

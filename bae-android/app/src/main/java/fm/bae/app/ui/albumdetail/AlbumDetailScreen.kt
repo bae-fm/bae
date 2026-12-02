@@ -47,18 +47,15 @@ import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.components.PageDeletionShown
 import fm.bae.app.ui.components.rememberPageDeletion
 import fm.bae.app.ui.library.AndroidDetailScreen
-import fm.bae.app.ui.library.TrackPlaylistAdd
-import fm.bae.app.ui.library.TrackPlaylistAddShown
-import fm.bae.app.ui.library.rememberTrackPlaylistAdd
+import fm.bae.app.ui.library.TrackActions
+import fm.bae.app.ui.library.rememberTrackActions
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
-import fm.bae.app.ui.runTrackQueueCommand
 import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgePersonLink
 import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleasePlayability
@@ -69,11 +66,10 @@ internal data class AlbumPlaybackState(
     val isPlaying: Boolean,
 )
 
-/** What the album page opens: another release, the shown release's Details and a track's Credits. */
+/** What the album page opens: another release and the shown release's Details. */
 internal class AlbumPageOpens(
     val release: (String) -> Unit,
     val details: () -> Unit,
-    val trackCredits: (TrackCreditsTarget) -> Unit,
 )
 
 internal data class AlbumDetailCallbacks(
@@ -84,15 +80,11 @@ internal data class AlbumDetailCallbacks(
     val onShuffleRelease: () -> Unit,
     val onPlayReleaseNext: () -> Unit,
     val onAddReleaseToQueue: () -> Unit,
-    val onPlayTrackNext: (String) -> Unit,
-    val onAddTrackToQueue: (String) -> Unit,
     val onRateAlbum: (BridgeStars?) -> Unit,
     /** Opens the Details page of the shown release. */
     val onShowDetails: () -> Unit,
-    /** Opens the Credits sheet of a track. */
-    val onShowTrackCredits: (TrackCreditsTarget) -> Unit,
-    /** Opens the Add to playlist sheet; null when the menu leaves the item out (TrackPlaylistAdd.offered). */
-    val onAddTrackToPlaylist: ((String) -> Unit)? = null,
+    /** What the items of a track's menu do. */
+    val track: TrackActions,
 )
 
 /**
@@ -106,8 +98,6 @@ fun AlbumDetailScreen(
     initialReleaseId: String? = null,
     onBack: () -> Unit,
     backLabel: String,
-    onOpenWork: (String) -> Unit,
-    onOpenPerson: (BridgePersonLink) -> Unit,
     onShowDetails: (releaseId: String) -> Unit,
 ) {
     val query by session.libraryQueries.album.state
@@ -121,10 +111,8 @@ fun AlbumDetailScreen(
         rememberPageDeletion<BridgeAlbum>(session, "delete album $albumId", rememberScreenScope(), onBack) {
             session.appHandle.deleteAlbum(albumId)
         }
-    val adding = rememberTrackPlaylistAdd(session)
+    val track = rememberTrackActions(session)
     val unpin = rememberReleaseUnpin(session)
-    var creditsFor by remember(albumId) { mutableStateOf<TrackCreditsTarget?>(null) }
-    val opens = rememberDetailsOpens(onOpenPerson, onOpenWork)
     val stars = detail?.rating as? BridgeAlbumRating.Stars
     var rating by remember(albumId, stars != null) { mutableStateOf(false) }
     ActivateAlbumQuery(session, albumId, selectedReleaseId)
@@ -134,9 +122,8 @@ fun AlbumDetailScreen(
         AlbumPageOpens(
             release = { selectedReleaseId = it },
             details = { detail?.let { onShowDetails(it.shownRelease.id) } },
-            trackCredits = { creditsFor = it },
         )
-    val loaded = detail?.let { loadedAlbum(session, it, heart, adding, pageOpens) }
+    val loaded = detail?.let { loadedAlbum(session, it, heart, track, pageOpens) }
     AndroidDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
@@ -156,8 +143,7 @@ fun AlbumDetailScreen(
             }
         },
     ) {
-        AlbumPageOverlays(session, deletion, unpin, adding)
-        creditsFor?.let { TrackCreditsSheet(session, it, opens, onDismiss = { creditsFor = null }) }
+        AlbumPageOverlays(deletion, unpin)
         if (rating && stars != null && loaded != null) {
             AlbumRatingSheet(rating = stars, onRate = loaded.callbacks.onRateAlbum, onDismiss = { rating = false })
         }
@@ -171,11 +157,11 @@ private fun loadedAlbum(
     session: OpenLibrary,
     detail: BridgeAlbumDetail,
     heart: AlbumHeartChoice,
-    adding: TrackPlaylistAdd,
+    track: TrackActions,
     opens: AlbumPageOpens,
 ) = LoadedAlbum(
     detail,
-    buildAlbumDetailCallbacks(session, detail.shownRelease, adding, opens),
+    buildAlbumDetailCallbacks(session, detail.shownRelease, track, opens),
     heart.rememberShownRating(detail.rating),
 )
 
@@ -237,24 +223,21 @@ private fun ActivateAlbumQuery(
     }
 }
 
-/** What the page opens over its content: the delete and unpin confirmations, the playlist choice and their errors. */
+/** What the page opens over its content: the delete and unpin confirmations and their errors. */
 @Composable
 private fun AlbumPageOverlays(
-    session: OpenLibrary,
     deletion: PageDeletion<BridgeAlbum>,
     unpin: ReleaseUnpin,
-    adding: TrackPlaylistAdd,
 ) {
     PageDeletionShown(deletion) { _, onConfirm, onDismiss -> DeleteAlbumDialog(onConfirm, onDismiss) }
     ReleaseUnpinShown(unpin)
-    TrackPlaylistAddShown(session, adding)
 }
 
 /** The page's commands, each run in the session, which shows a failure as a message. */
 private fun buildAlbumDetailCallbacks(
     session: OpenLibrary,
     release: BridgeRelease,
-    addToPlaylist: TrackPlaylistAdd,
+    track: TrackActions,
     opens: AlbumPageOpens,
 ): AlbumDetailCallbacks {
     fun runPlayReleaseCommand(
@@ -280,7 +263,6 @@ private fun buildAlbumDetailCallbacks(
     return AlbumDetailCallbacks(
         onSelectRelease = opens.release,
         onShowDetails = opens.details,
-        onShowTrackCredits = opens.trackCredits,
         onTogglePlayPause = { session.playback.togglePlayPause() },
         onPlayTrack = { trackId ->
             runPlayReleaseCommand(
@@ -309,18 +291,12 @@ private fun buildAlbumDetailCallbacks(
         onAddReleaseToQueue = {
             runReleaseTransportCommand("addReleaseToQueue", session.appHandle::addReleaseToQueue)
         },
-        onPlayTrackNext = { trackId ->
-            session.runTrackQueueCommand(trackId, "addNext", session.appHandle::addNext)
-        },
-        onAddTrackToQueue = { trackId ->
-            session.runTrackQueueCommand(trackId, "addToQueue", session.appHandle::addToQueue)
-        },
         onRateAlbum = { stars ->
             session.messages.perform("setRating album ${release.albumId}") {
                 session.appHandle.setRating(BridgeRatingTarget.Album(release.albumId), stars)
             }
         },
-        onAddTrackToPlaylist = if (addToPlaylist.offered) addToPlaylist::ask else null,
+        track = track,
     )
 }
 

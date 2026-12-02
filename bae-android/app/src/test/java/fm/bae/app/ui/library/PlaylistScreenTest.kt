@@ -21,7 +21,6 @@ import fm.bae.app.openTestLibrary
 import fm.bae.app.playback.FakeAppHandle
 import fm.bae.app.playback.FakeDetailRead
 import fm.bae.app.ui.TestTheme
-import fm.bae.app.ui.albumdetail.DetailsOpens
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -112,13 +111,7 @@ class PlaylistScreenTest {
                     LocalImageStore provides ImageStore.unresolved(),
                     LocalBugReports provides session.bugs,
                 ) {
-                    PlaylistScreen(
-                        session = session,
-                        playlistId = detail.summary.id,
-                        onBack = {},
-                        backLabel = "Back to library",
-                        opens = DetailsOpens(person = {}, work = {}, catalog = {}),
-                    )
+                    PlaylistScreen(session = session, playlistId = detail.summary.id, onBack = {}, backLabel = "Back to library")
                 }
             }
         }
