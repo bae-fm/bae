@@ -20,97 +20,45 @@ import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.TrackMark
 import fm.bae.app.ui.components.TrackRowData
-import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeTrack
-
-/** One item of the album's track list: a side's header, a track row or a side's play time. */
-private sealed interface AlbumTrackItem {
-    data class Side(
-        val header: String,
-    ) : AlbumTrackItem
-
-    data class Track(
-        val track: BridgeTrack,
-    ) : AlbumTrackItem
-
-    data class SideTime(
-        val label: String,
-    ) : AlbumTrackItem
-}
-
-/**
- * The items of a release's tracks by side: each side's header, its rows touching, and its play time when there are
- * several sides. Core counts the same items to give a track's index in the album read.
- */
-internal class AlbumTrackList private constructor(
-    private val items: List<AlbumTrackItem>,
-) {
-    internal fun LazyListScope.draw(
-        positionColumnWidth: Dp,
-        playback: AlbumPlaybackState,
-        callbacks: AlbumDetailCallbacks,
-        context: android.content.Context,
-    ) {
-        itemsIndexed(items, key = { index, item -> item.key(index) }) { _, item ->
-            when (item) {
-                is AlbumTrackItem.Side -> {
-                    AndroidEyebrow(text = item.header)
-                }
-
-                is AlbumTrackItem.Track -> {
-                    AlbumTrackRow(item.track, positionColumnWidth, playback, callbacks, context)
-                }
-
-                is AlbumTrackItem.SideTime -> {
-                    Text(
-                        text = item.label,
-                        style = ThemeText.detail.style,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = ThemeSpace.related),
-                    )
-                }
-            }
-        }
-    }
-
-    companion object {
-        fun of(
-            release: BridgeRelease,
-            context: android.content.Context,
-        ): AlbumTrackList =
-            AlbumTrackList(
-                buildList {
-                    release.trackGroups.forEach { group ->
-                        val header = group.side.headingText(context)
-                        if (header.isNotEmpty()) add(AlbumTrackItem.Side(header))
-                        group.tracks.forEach { add(AlbumTrackItem.Track(it)) }
-                        // The header shows the total, so the list shows a side's play time
-                        // only when core sets showsTime on its group.
-                        val groupDurationLabel = context.durationUnitsText(group.totalDuration)
-                        if (group.showsTime && groupDurationLabel.isNotEmpty()) {
-                            add(AlbumTrackItem.SideTime(groupDurationLabel))
-                        }
-                    }
-                },
-            )
-    }
-}
+import uniffi.bae_bridge.BridgeTrackListItem
 
 /** The key of the item at [index]: a track's id, so its row keeps its place, and the index for the rest. */
-private fun AlbumTrackItem.key(index: Int): String =
+private fun BridgeTrackListItem.key(index: Int): String =
     when (this) {
-        is AlbumTrackItem.Track -> track.id
+        is BridgeTrackListItem.Track -> track.id
         else -> "item:$index"
     }
 
-/** The release's tracks by side, drawn from [list]. */
+/** The release's track list as core gives its [items]: each side's heading, its rows and its play time. */
 internal fun LazyListScope.albumTrackGroups(
-    list: AlbumTrackList,
+    items: List<BridgeTrackListItem>,
     positionColumnWidth: Dp,
     playback: AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     context: android.content.Context,
-) = with(list) { draw(positionColumnWidth, playback, callbacks, context) }
+) {
+    itemsIndexed(items, key = { index, item -> item.key(index) }) { _, item ->
+        when (item) {
+            is BridgeTrackListItem.Side -> {
+                AndroidEyebrow(text = item.side.headingText(context))
+            }
+
+            is BridgeTrackListItem.Track -> {
+                AlbumTrackRow(item.track, positionColumnWidth, playback, callbacks, context)
+            }
+
+            is BridgeTrackListItem.SideTime -> {
+                Text(
+                    text = context.durationUnitsText(item.time),
+                    style = ThemeText.detail.style,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = ThemeSpace.related),
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun AlbumTrackRow(

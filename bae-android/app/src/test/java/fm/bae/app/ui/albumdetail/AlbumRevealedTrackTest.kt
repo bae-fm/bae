@@ -14,6 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge.BridgeRevealedTrack
 
 /** The album page opens at the track item its read reveals, below the blocks above the track list. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -24,7 +25,7 @@ class AlbumRevealedTrackTest {
 
     private val album = BridgeFixtures.album(id = "alb-1")
 
-    private fun showPage(revealedItem: UInt?) {
+    private fun showPage(revealed: BridgeRevealedTrack) {
         val tracks = (1..60).map { PreviewData.track("trk-$it", "Track number $it", it) }
         val release =
             BridgeFixtures.release(
@@ -32,7 +33,7 @@ class AlbumRevealedTrackTest {
                 albumId = album.id,
                 trackGroups = listOf(PreviewData.trackGroup(tracks)),
             )
-        val detail = BridgeFixtures.albumDetail(album, listOf(release), revealedTrackItem = revealedItem)
+        val detail = BridgeFixtures.albumDetail(album, listOf(release), revealedTrack = revealed)
         compose.setContent {
             TestTheme {
                 Covers {
@@ -52,14 +53,14 @@ class AlbumRevealedTrackTest {
 
     @Test
     fun aRevealedTrackIsScrolledIntoView() {
-        showPage(49u)
+        showPage(BridgeRevealedTrack.At(49u))
 
         compose.onNodeWithText("Track number 50").assertIsDisplayed()
     }
 
     @Test
     fun withNoRevealedTrackThePageOpensAtItsTop() {
-        showPage(null)
+        showPage(BridgeRevealedTrack.NotAsked)
 
         compose.onNodeWithText("Track number 1").assertIsDisplayed()
     }
