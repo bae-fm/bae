@@ -9,7 +9,7 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, N('Second chosen', h(B.MacPictureChoice, { label: 'Detail', options: 'Less,More', selected: 'More' }, h(B.MacAlbumSketch, { level: 'less' }), h(B.MacAlbumSketch, { level: 'more' }))), N('First chosen', h(B.MacPictureChoice, { label: 'Detail', options: 'Less,More', selected: 'Less' }, h(B.MacAlbumSketch, { level: 'less' }), h(B.MacAlbumSketch, { level: 'more' })))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, N('Second chosen', h(B.MacPictureChoice, { label: 'Detail', options: 'Less,More', selected: 'More' }, slot('Picture'), slot('Picture'))), N('First chosen', h(B.MacPictureChoice, { label: 'Detail', options: 'Less,More', selected: 'Less' }, slot('Picture'), slot('Picture')))));
   </script>
 </body>
 </html>
