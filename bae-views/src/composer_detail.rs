@@ -86,7 +86,6 @@ impl LibraryViews {
     pub fn subscribe_composer_detail_window(
         &self,
         artist_id: &str,
-        parts: PageParts,
         initial: ListWindow,
     ) -> coven::ReconfigurableLiveQuery<
         ListWindow,
@@ -96,7 +95,7 @@ impl LibraryViews {
         let artist_id = artist_id.to_string();
         self.store
             .subscribe_reconfigurable(initial, move |window| {
-                composer_page_window_read(&artist_id, parts, window)
+                composer_page_window_read(&artist_id, PageParts::Whole, window)
             })
             .process(composer_page_window_of)
     }
@@ -485,7 +484,7 @@ pub(crate) fn composer_page_window_read(
 
 /// The `window` of a composer's page as its read returned it, each row with
 /// its key.
-fn composer_page_window_of(
+pub(crate) fn composer_page_window_of(
     window: &ListWindow,
     rows: Vec<(ComposerPageEntry, OrderKey)>,
 ) -> Result<WindowRead<DbComposerDetailRow>, DbError> {

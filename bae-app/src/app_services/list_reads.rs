@@ -63,17 +63,12 @@ impl AppServices {
     }
 
     /// The reads of `artist_id`'s composer page.
-    pub fn composer_page_list(
-        &self,
-        artist_id: String,
-        parts: bae_views::composer_detail::PageParts,
-    ) -> ListReads {
+    pub fn composer_page_list(&self, artist_id: String) -> ListReads {
+        let parts = bae_views::composer_detail::PageParts::Whole;
         let (window_id, position_id) = (artist_id.clone(), artist_id.clone());
         list_reads(
             self,
-            move |services, window| {
-                services.subscribe_composer_page_window(&window_id, parts, window)
-            },
+            move |services, window| services.subscribe_composer_page_window(&window_id, window),
             move |services, key| {
                 services.subscribe_composer_page_position(&position_id, parts, key)
             },
@@ -508,12 +503,11 @@ impl AppServices {
     pub fn subscribe_composer_page_window(
         &self,
         artist_id: &str,
-        parts: bae_views::composer_detail::PageParts,
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
             &self.inner.manager,
-            self.inner.views.subscribe_composer_detail_window(artist_id, parts, window),
+            self.inner.views.subscribe_composer_detail_window(artist_id, window),
             bae_views::composer_detail::resolve_composer_detail_window,
         )
     }

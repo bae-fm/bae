@@ -408,13 +408,13 @@ impl LibraryViews {
                 )
             })
             .process(|window, rows| {
-                let rows = rows
+                let read = crate::composer_detail::composer_page_window_of(window, rows)?;
+                let rows = read
+                    .rows
                     .into_iter()
-                    .map(|(entry, key)| {
-                        Ok((person_work_of(crate::composer_detail::row_of_entry(entry)?)?, key))
-                    })
+                    .map(|(row, key)| Ok((person_work_of(row)?, key)))
                     .collect::<Result<_, DbError>>()?;
-                Ok(WindowRead { window: window.clone(), rows })
+                Ok(WindowRead { window: read.window, rows })
             })
     }
 

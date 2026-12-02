@@ -167,7 +167,7 @@ async fn each_part_of_the_page_opens_its_heading() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     write_page(&db).await;
     let views = LibraryViews::new(db.clone());
-    let mut live = views.subscribe_composer_detail_window(COMPOSER, PageParts::Whole, top_window());
+    let mut live = views.subscribe_composer_detail_window(COMPOSER, top_window());
     let window = crate::composer_detail::resolve_composer_detail_window(
         live.next_inline().await.expect("the query stays open").result.unwrap(),
     );
@@ -270,11 +270,8 @@ async fn the_page_rows_follow_writes_in_their_windows() {
         .await
         .unwrap()
         .expect("a row at 8");
-    let mut live = views.subscribe_composer_detail_window(
-        COMPOSER,
-        PageParts::Whole,
-        ListWindow { from: Some(from), limit: 50 },
-    );
+    let mut live = views
+        .subscribe_composer_detail_window(COMPOSER, ListWindow { from: Some(from), limit: 50 });
     let mut count = views.subscribe_composer_detail_count(COMPOSER, PageParts::Whole);
     let first = live.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 12);

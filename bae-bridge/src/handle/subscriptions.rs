@@ -27,9 +27,7 @@ impl AppHandle {
             BridgeList::Composers { sort } => {
                 services.composer_list(BridgeList::composer_sort(sort))
             }
-            BridgeList::ComposerPage { artist_id } => {
-                services.composer_page_list(artist_id, bae_views::composer_detail::PageParts::Whole)
-            }
+            BridgeList::ComposerPage { artist_id } => services.composer_page_list(artist_id),
             BridgeList::PersonSection { artist_id, section } => {
                 services.person_section_list(artist_id, section.into_core()?)
             }
