@@ -19,7 +19,7 @@ pub struct BridgePersonHead {
     /// editor lists under *Linked to* and opens at their catalog pages.
     pub linked: Vec<BridgeLinkedRecord>,
     /// The catalogs the person links no record in, which the editor offers
-    /// **Link <catalog>…** for.
+    /// **`Link <catalog>…`** for.
     pub unlinked: Vec<crate::types::BridgeLookupCatalog>,
 }
 

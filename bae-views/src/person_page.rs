@@ -30,7 +30,7 @@ pub struct PersonHead {
     /// The catalog records the person links, one in each catalog.
     pub linked: Vec<bae_records::LinkedRecord>,
     /// The catalogs the person links no record in, which the editor offers
-    /// **Link <catalog>…** for.
+    /// **`Link <catalog>…`** for.
     pub unlinked: Vec<bae_catalogs::catalog::LookupCatalog>,
 }
 
