@@ -24,7 +24,7 @@ struct LightboxItem: LightboxImage {
         self.image = image
     }
 
-    var sourceLabel: String { String(localized: "Your files") }
+    var sourceLabel: String { BridgeGalleryGroupKind.releaseFiles.title }
 }
 
 /// The images before and after the one a lightbox shows, wrapping around the
