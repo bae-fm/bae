@@ -9,8 +9,8 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Opened in place', h('div', { style: { height: 360, display: 'flex', flexDirection: 'column' } }, h(B.MacLibraryHeading, { back: 'Low Tide Hours' }), h('div', { style: { flex: 1, minHeight: 0 } }, h(B.MacLibraryPage, null, slot('The person’s or the work’s page'))))),
-    W('Beside a list', h('div', { style: { height: 360, display: 'flex' } }, h('div', { style: { width: 320, flex: 'none' } }, slot('The list')), h(B.MacLibraryPage, { besideList: true }, slot('The person’s page'))))));
+    W('Opened in place', h('div', { style: { height: 360, display: 'flex', flexDirection: 'column' } }, h(B.MacLibraryHeading, { back: 'Low Tide Hours' }), h('div', { style: { flex: 1, minHeight: 0 } }, h(B.MacLibraryPage, null, slot('The page'))))),
+    W('Beside a list', h('div', { style: { height: 360, display: 'flex' } }, h('div', { style: { width: 320, flex: 'none' } }, slot('The list')), h(B.MacLibraryPage, { besideList: true }, slot('The page'))))));
 </script>
 </body>
 </html>
