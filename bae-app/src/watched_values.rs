@@ -4,6 +4,9 @@
 use bae_library::CancellationToken;
 use tokio::sync::watch;
 
+/// How a pull turns what a channel holds into the value it answers with.
+type Shown<W, V> = Box<dyn Fn(&W) -> Option<V> + Send + Sync>;
+
 /// One subscriber's pulls of what a channel holds as `W`: each value `V` it
 /// has not answered with.
 pub struct WatchedValues<W, V> {
@@ -11,7 +14,7 @@ pub struct WatchedValues<W, V> {
     stop: CancellationToken,
     /// The value a pull answers with, `None` while the channel holds nothing
     /// to answer with.
-    shown: fn(&W) -> Option<V>,
+    shown: Shown<W, V>,
 }
 
 /// Nothing more is pulled: the values were cancelled, or every sender of the
@@ -27,10 +30,10 @@ impl<W, V> WatchedValues<W, V> {
     pub fn new(
         mut values: watch::Receiver<W>,
         stop: CancellationToken,
-        shown: fn(&W) -> Option<V>,
+        shown: impl Fn(&W) -> Option<V> + Send + Sync + 'static,
     ) -> Self {
         values.mark_changed();
-        Self { values: tokio::sync::Mutex::new(values), stop, shown }
+        Self { values: tokio::sync::Mutex::new(values), stop, shown: Box::new(shown) }
     }
 
     /// The next value this subscriber has not been answered with.

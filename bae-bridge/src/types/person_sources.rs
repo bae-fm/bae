@@ -1,5 +1,5 @@
-//! What the sources a person's linked records lead to say of them, and the
-//! artists a catalog lists under a name.
+//! What the sources a person's linked records give the person's editor, and
+//! the artists a catalog lists under a name.
 
 /// A source a person's fields can take a value from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -15,103 +15,161 @@ mirror_enum! { BridgeFetchedSource = bae_catalogs::person_sources::FetchedSource
     variants: { MusicBrainz, Discogs, Wikipedia, Commons },
 }
 
-/// A bio a source has, in one language.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSourceBio {
-    /// A language tag in its canonical form.
-    pub language: String,
-    pub text: String,
-}
-
-/// An address a source gives for a person.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSourceLink {
-    /// The language the link is for; none for a link in every language.
-    pub language: Option<String>,
-    pub url: String,
-}
-
-/// What a source says of a person, by field. A field the source has nothing
-/// for is none or empty.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSourceValues {
-    pub name: Option<String>,
-    pub bios: Vec<BridgeSourceBio>,
-    pub links: Vec<BridgeSourceLink>,
-    pub other_names: Vec<String>,
-    /// The addresses of the source's pictures of the person, which a Keep
-    /// copies.
-    pub pictures: Vec<String>,
-    /// How many pictures the source shows, which its section's heading
-    /// counts.
-    pub picture_count: u32,
-}
-
-/// Where one source's answer stands.
+/// What a source gives a field.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeSourceState {
+pub enum BridgeFieldValue {
+    /// The name, or the bio in the shown language.
+    Text { text: String },
+    /// The links for the shown language, in the order the source gives them.
+    Links { urls: Vec<String> },
+}
+
+/// Where one source's answer for a field stands.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeMenuRowState {
     Asking,
-    Answered {
-        values: BridgeSourceValues,
+    /// The source's value for the field, which a pick fills the field with.
+    Gives {
+        value: BridgeFieldValue,
     },
-    /// The person links a Discogs record, which cannot be asked without a
-    /// stored key.
+    /// The source answered with nothing for the field, which its row shows
+    /// as none.
+    Nothing,
+    /// The source is Discogs, which is not asked without a stored key.
     NeedsKey,
-    /// The source could not be reached, or answered with an error.
-    Unreachable,
 }
 
-/// A source and where its answer stands.
+/// One row of a field's source menu.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSourceEntry {
-    pub source: BridgeFetchedSource,
-    pub state: BridgeSourceState,
+pub struct BridgeMenuRow {
+    /// The source a pick of the row stores for the field.
+    pub source: crate::types::BridgePersonSource,
+    pub state: BridgeMenuRowState,
 }
 
-/// Every source asked for a person, in the order sources show; none when the
-/// person links no record.
+/// A field's source menu: a row for each source that can be asked, in the
+/// order sources show, and the sources that could not be reached, which the
+/// menu names in one line ("bae can't reach Wikipedia or Discogs offline, so
+/// the bio stays as it is.") and gives no row.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonSources {
-    pub sources: Vec<BridgeSourceEntry>,
+pub struct BridgeFieldMenu {
+    pub rows: Vec<BridgeMenuRow>,
+    pub unreachable: Vec<crate::types::BridgePersonSource>,
 }
 
-impl BridgePersonSources {
-    pub(crate) fn from_core(snapshot: bae_catalogs::person_sources::SourcesSnapshot) -> Self {
-        use bae_catalogs::person_sources::SourceState;
+/// The source menus of the name, the bio and the links of a person's editor,
+/// for the library language it shows.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgePersonSourceMenus {
+    pub name: BridgeFieldMenu,
+    pub bio: BridgeFieldMenu,
+    pub links: BridgeFieldMenu,
+}
+
+impl BridgeFieldValue {
+    fn from_core(value: bae_app::FieldValue) -> Self {
+        match value {
+            bae_app::FieldValue::Text(text) => Self::Text { text },
+            bae_app::FieldValue::Links(urls) => Self::Links { urls },
+        }
+    }
+}
+
+impl BridgeFieldMenu {
+    fn from_core(menu: bae_app::FieldMenu) -> Self {
+        use bae_app::MenuState;
         Self {
-            sources: snapshot
-                .sources
+            rows: menu
+                .rows
                 .into_iter()
-                .map(|(source, state)| BridgeSourceEntry {
-                    source: BridgeFetchedSource::from_core(source),
-                    state: match state {
-                        SourceState::Asking => BridgeSourceState::Asking,
-                        SourceState::NeedsKey => BridgeSourceState::NeedsKey,
-                        SourceState::Unreachable => BridgeSourceState::Unreachable,
-                        SourceState::Answered(values) => BridgeSourceState::Answered {
-                            values: BridgeSourceValues {
-                                name: values.name,
-                                bios: values
-                                    .bios
-                                    .into_iter()
-                                    .map(|(language, text)| BridgeSourceBio { language, text })
-                                    .collect(),
-                                links: values
-                                    .links
-                                    .into_iter()
-                                    .map(|link| BridgeSourceLink {
-                                        language: link.language,
-                                        url: link.url,
-                                    })
-                                    .collect(),
-                                other_names: values.other_names,
-                                picture_count: u32::try_from(values.pictures.len())
-                                    .expect("a source shows fewer than 2^32 pictures"),
-                                pictures: values.pictures,
-                            },
+                .map(|row| BridgeMenuRow {
+                    source: crate::types::BridgePersonSource::from_core(row.source),
+                    state: match row.state {
+                        MenuState::Asking => BridgeMenuRowState::Asking,
+                        MenuState::Gives(value) => {
+                            BridgeMenuRowState::Gives { value: BridgeFieldValue::from_core(value) }
+                        }
+                        MenuState::Nothing => BridgeMenuRowState::Nothing,
+                        MenuState::NeedsKey => BridgeMenuRowState::NeedsKey,
+                    },
+                })
+                .collect(),
+            unreachable: menu
+                .unreachable
+                .into_iter()
+                .map(crate::types::BridgePersonSource::from_core)
+                .collect(),
+        }
+    }
+}
+
+impl BridgePersonSourceMenus {
+    pub(crate) fn from_core(menus: bae_app::SourceMenus) -> Self {
+        Self {
+            name: BridgeFieldMenu::from_core(menus.name),
+            bio: BridgeFieldMenu::from_core(menus.bio),
+            links: BridgeFieldMenu::from_core(menus.links),
+        }
+    }
+}
+
+/// Where one source's pictures stand.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgePictureSectionState {
+    Asking,
+    /// The addresses of the source's pictures in its order, which a Keep
+    /// copies and the source picture's bytes are fetched by.
+    Pictures {
+        urls: Vec<String>,
+        /// How many pictures the source shows, which its section's heading
+        /// counts.
+        count: u32,
+    },
+    /// The source is Discogs, which is not asked without a stored key.
+    NeedsKey,
+}
+
+/// The section of the pictures screen for a source that gives pictures.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgePictureSection {
+    pub source: BridgeFetchedSource,
+    pub state: BridgePictureSectionState,
+}
+
+/// The sections of the pictures screen after the kept pictures, in the order
+/// sources show, and the sources that could not be reached, which the screen
+/// names in one line ("bae can't reach Wikimedia Commons or Discogs offline,
+/// so only kept pictures show.") and gives no section.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgePersonSourcePictures {
+    pub sections: Vec<BridgePictureSection>,
+    pub unreachable: Vec<BridgeFetchedSource>,
+}
+
+impl BridgePersonSourcePictures {
+    pub(crate) fn from_core(pictures: bae_app::SourcePictureSections) -> Self {
+        use bae_app::PicturesState;
+        Self {
+            sections: pictures
+                .sections
+                .into_iter()
+                .map(|section| BridgePictureSection {
+                    source: BridgeFetchedSource::from_core(section.source),
+                    state: match section.state {
+                        PicturesState::Asking => BridgePictureSectionState::Asking,
+                        PicturesState::NeedsKey => BridgePictureSectionState::NeedsKey,
+                        PicturesState::Pictures(urls) => BridgePictureSectionState::Pictures {
+                            count: u32::try_from(urls.len())
+                                .expect("a source shows fewer than 2^32 pictures"),
+                            urls,
                         },
                     },
                 })
+                .collect(),
+            unreachable: pictures
+                .unreachable
+                .into_iter()
+                .map(BridgeFetchedSource::from_core)
                 .collect(),
         }
     }

@@ -11,7 +11,8 @@ import uniffi.bae_bridge.PersonHeadSubscription
 import uniffi.bae_bridge.PersonPicturesSubscription
 import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
-import uniffi.bae_bridge.PersonSourcesSubscription
+import uniffi.bae_bridge.PersonSourceMenusSubscription
+import uniffi.bae_bridge.PersonSourcePicturesSubscription
 
 /**
  * The person page's calls of the bridge handle the Android tests run against:
@@ -55,7 +56,15 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
         tilesPerRow: ULong,
     ): PersonSectionsSubscription = FakePersonSectionsSubscription()
 
-    override suspend fun subscribePersonSources(artistId: String): PersonSourcesSubscription = FakePersonSourcesSubscription()
+    override suspend fun subscribePersonSourceMenus(
+        artistId: String,
+        language: String,
+    ): PersonSourceMenusSubscription = FakePersonSourceMenusSubscription()
+
+    override suspend fun subscribePersonSourcePictures(artistId: String): PersonSourcePicturesSubscription =
+        FakePersonSourcePicturesSubscription()
+
+    override suspend fun sourcePictureBytes(url: String): ByteArray = unfaked("sourcePictureBytes")
 
     override fun subscribeKeptSourcePictures(
         artistId: String,

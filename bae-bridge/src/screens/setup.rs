@@ -134,7 +134,7 @@ impl<S> SetupStateWatch<S> {
     /// then each change.
     fn read(&self) -> SetupStates<S>
     where
-        S: Clone,
+        S: Clone + Send + Sync + 'static,
     {
         WatchedValues::new(self.states.subscribe(), CancellationToken::new(), Option::clone)
     }

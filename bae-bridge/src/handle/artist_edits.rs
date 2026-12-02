@@ -46,13 +46,30 @@ forward! { async this => {
         Ok(this.services.keep_artist_picture_from_url(&artist_id, &url).await?)
     }
 
-    /// What the sources the records of the person `artist_id` lead to say of
-    /// them, each as it answers; bios in each of the library's languages.
-    fn subscribe_person_sources(
+    /// The source menus of the editor of the person `artist_id` for the
+    /// library language `language`, each source's row as it answers. Asking
+    /// again for another language asks the sources again.
+    fn subscribe_person_source_menus(
         artist_id: String,
-    ) -> std::sync::Arc<crate::PersonSourcesSubscription> {
-        let watch = this.services.subscribe_person_sources(&artist_id).await?;
-        Ok(crate::screens::person_sources(watch, this.runtime.clone()))
+        language: String,
+    ) -> std::sync::Arc<crate::PersonSourceMenusSubscription> {
+        let watch = this.services.subscribe_person_source_menus(&artist_id, &language).await?;
+        Ok(crate::screens::person_source_menus(watch, this.runtime.clone()))
+    }
+
+    /// The pictures the sources the records of the person `artist_id` lead to
+    /// show, each section as its source answers.
+    fn subscribe_person_source_pictures(
+        artist_id: String,
+    ) -> std::sync::Arc<crate::PersonSourcePicturesSubscription> {
+        let watch = this.services.subscribe_person_source_pictures(&artist_id).await?;
+        Ok(crate::screens::person_source_pictures(watch, this.runtime.clone()))
+    }
+
+    /// The bytes of the picture a source shows at `url`, which core fetches
+    /// and caches on every platform.
+    fn source_picture_bytes(url: String) -> Vec<u8> {
+        Ok(this.services.source_picture_bytes(&url).await?)
     }
 
     /// Search `catalog` for the artists listed under `name`, for a person to

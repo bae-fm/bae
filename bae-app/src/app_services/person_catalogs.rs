@@ -27,11 +27,18 @@ pub enum PersonCatalogError {
     Image(#[from] bae_catalogs::remote_image::RemoteImageError),
     #[error(transparent)]
     Library(#[from] bae_library::LibraryError),
+    /// The language is no language tag.
+    #[error(transparent)]
+    InvalidLanguage(#[from] bae_util::name_key::InvalidLanguage),
 }
 
-/// What each source says of a person, pulled as the asks publish it; once
-/// every source has answered, the pulls end, and cancelling them ends the asks.
-pub type PersonSourcesWatch = crate::WatchedValues<SourcesSnapshot, SourcesSnapshot>;
+/// The menus of a person's editor, pulled as the sources answer; once every
+/// source has answered, the pulls end, and cancelling them ends the asks.
+pub type PersonSourceMenusWatch = crate::WatchedValues<SourcesSnapshot, SourceMenus>;
+
+/// The pictures the sources of a person show, pulled as the sources answer,
+/// ended as the menus are.
+pub type PersonSourcePicturesWatch = crate::WatchedValues<SourcesSnapshot, SourcePictureSections>;
 
 /// Where a search of a catalog's artists stands, pulled as it changes.
 pub type CatalogSearchWatch = crate::WatchedValues<CatalogSearchState, CatalogSearchState>;
@@ -46,6 +53,7 @@ impl PersonCatalogError {
             #[cfg(desktop)]
             Self::Session(_) => C::Config,
             Self::Library(error) => error.category(),
+            Self::InvalidLanguage(_) => C::Config,
         }
     }
 }
@@ -68,12 +76,39 @@ impl AppServices {
         }
     }
 
-    /// Ask the sources the records `artist_id` links lead to what they say of
-    /// the person, bios in each of the library's languages.
-    pub async fn subscribe_person_sources(
+    /// The menus of the editor of the person `artist_id` for the library
+    /// language `language`, as the sources the person's linked records lead to
+    /// answer.
+    pub async fn subscribe_person_source_menus(
         &self,
         artist_id: &str,
-    ) -> Result<PersonSourcesWatch, PersonCatalogError> {
+        language: &str,
+    ) -> Result<PersonSourceMenusWatch, PersonCatalogError> {
+        let language = bae_util::name_key::NameKeys::for_language(language)?.tag().to_string();
+        self.watch_person_sources(artist_id, move |snapshot| {
+            Some(SourceMenus::of(snapshot, &language))
+        })
+        .await
+    }
+
+    /// The pictures the sources the person `artist_id`'s linked records lead
+    /// to show, as they answer.
+    pub async fn subscribe_person_source_pictures(
+        &self,
+        artist_id: &str,
+    ) -> Result<PersonSourcePicturesWatch, PersonCatalogError> {
+        self.watch_person_sources(artist_id, |snapshot| Some(SourcePictureSections::of(snapshot)))
+            .await
+    }
+
+    /// Ask the sources the records `artist_id` links lead to what they say of
+    /// the person, bios in each of the library's languages, and pull each
+    /// state the asks publish as `shown` turns it.
+    async fn watch_person_sources<V>(
+        &self,
+        artist_id: &str,
+        shown: impl Fn(&SourcesSnapshot) -> Option<V> + Send + Sync + 'static,
+    ) -> Result<crate::WatchedValues<SourcesSnapshot, V>, PersonCatalogError> {
         let linked = self
             .inner
             .views
@@ -101,7 +136,7 @@ impl AppServices {
             async move { session.ask_person_sources(request, &sender).await },
             |_| {},
         )?;
-        Ok(crate::WatchedValues::new(states, stop, |states| Some(states.clone())))
+        Ok(crate::WatchedValues::new(states, stop, shown))
     }
 
     /// Search `catalog` for the artists listed under `name`, which the
@@ -125,6 +160,12 @@ impl AppServices {
             |_| {},
         )?;
         Ok(crate::WatchedValues::new(states, stop, |state| Some(state.clone())))
+    }
+
+    /// The bytes of the picture a source shows at `url`, which core fetches
+    /// and caches on every platform.
+    pub async fn source_picture_bytes(&self, url: &str) -> Result<Vec<u8>, PersonCatalogError> {
+        Ok(self.inner.remote_images.fetch_required(url).await?.bytes)
     }
 
     /// Keep the picture at `url`, which a source shows, for the person

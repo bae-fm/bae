@@ -720,8 +720,13 @@ survivor's, with both their instruments, and an artist is never its own member.
 and show offline, and one of them is the main picture their page shows.
 **Browse sources…** in Edit opens *Pictures*: the kept pictures first, then each
 linked source's pictures (Wikimedia Commons, Discogs), which bae fetches as the
-sheet opens and never stores. Each section's heading counts its pictures.
-Offline, only the kept pictures show. **Keep** copies a source's picture into
+sheet opens and never stores. Each section's heading counts its pictures. Only Discogs and Wikimedia Commons
+give pictures, so the sections are theirs, and a source that gave none has no
+section; a Discogs section without a stored key says it needs the key. Offline,
+only the kept pictures show, and one line under them names every source bae
+can't reach ("bae can't reach Wikimedia Commons or Discogs offline, so only
+kept pictures show."). bae fetches the bytes of each source picture on every
+platform, a phone included. **Keep** copies a source's picture into
 the library, and shows *Kept*, off, once the library holds a copy; the copy
 is the kept picture that names the source picture's address, and a Keep from
 another source's address, or a picture added from a file, leaves a source
@@ -755,12 +760,20 @@ field's stores that source. A merge gives the survivor the other artist's links
 with their source where the survivor has none, and the survivor takes the
 kept name with that name's source, the survivor's own or the other artist's. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
-now, and each source shows a spinner until it answers. Picking a source fills
-the field with its value, and a source with nothing for the field shows dimmed.
-A linked Discogs record asks nothing without a stored Discogs key, and the
-menu shows Discogs as needing the key; a phone stores no key, so on a phone
-Discogs always needs it. Offline, the menu only says bae can't
-reach the sources, and the field stays as it is. The editor has no *Edited* choice and no note that a source has changed.
+now, and each source shows a spinner until it answers. The menu has a row
+for each linked source that can give the field, Wikimedia Commons, which gives
+pictures only, never among them. A row shows the source's value for the
+field in the library language the editor shows: the name; the bio in that
+language; the links the source gives for that language, with those it gives
+for no language counting for every language. A source with nothing for the
+field shows dimmed, as none. Picking a row fills the field with its value and
+stores the row's source with it. A linked Discogs record asks nothing without
+a stored Discogs key, and the menu shows Discogs as needing the key; a phone
+stores no key, so on a phone Discogs always needs it. A source bae can't reach
+has no row: the menu says in one line which sources, naming every one of them
+("bae can't reach Wikipedia or Discogs offline, so the bio stays as it is."),
+and the field stays as it is. Switching the language asks the sources
+again. The editor has no *Edited* choice and no note that a source has changed.
 The write holds only what the person changed, so a field they left alone stays
 as the library holds it. A bio keeps its source unless the person picks another
 source's, so every bio has the source it came from, and bae refuses a new bio

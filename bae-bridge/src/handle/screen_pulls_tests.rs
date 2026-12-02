@@ -142,13 +142,22 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     // The sources are asked for people of the library only, and Discogs
     // needs a stored key to be searched.
     assert!(matches!(
-        handle.runtime.block_on(
-            handle
-                .clone()
-                .subscribe_person_sources("00000000-0000-4000-8000-000000000098".to_string())
-        ),
+        handle.runtime.block_on(handle.clone().subscribe_person_source_menus(
+            "00000000-0000-4000-8000-000000000098".to_string(),
+            "en".to_string()
+        )),
         Err(crate::types::BridgeError::Diagnostic {
             category: crate::types::BridgeErrorCategory::ChangedMeanwhile,
+            ..
+        })
+    ));
+    assert!(matches!(
+        handle.runtime.block_on(handle.clone().subscribe_person_source_menus(
+            "00000000-0000-4000-8000-000000000098".to_string(),
+            "not a tag!".to_string()
+        )),
+        Err(crate::types::BridgeError::Diagnostic {
+            category: crate::types::BridgeErrorCategory::Config,
             ..
         })
     ));

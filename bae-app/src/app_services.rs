@@ -931,7 +931,14 @@ mod list_reads;
 #[cfg(desktop)]
 mod pane;
 mod person_catalogs;
-pub use person_catalogs::{CatalogSearchWatch, PersonCatalogError, PersonSourcesWatch};
+pub use person_catalogs::{
+    CatalogSearchWatch, PersonCatalogError, PersonSourceMenusWatch, PersonSourcePicturesWatch,
+};
+mod person_source_menus;
+pub use person_source_menus::{
+    FieldMenu, FieldValue, MenuRow, MenuState, PictureSection, PicturesState, SourceMenus,
+    SourcePictureSections,
+};
 mod picture_tiles;
 #[cfg(desktop)]
 pub use picture_tiles::OutsidePicture;

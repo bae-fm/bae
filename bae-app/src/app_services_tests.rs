@@ -365,17 +365,20 @@ async fn the_release_files_read_answers_the_request_it_is_set_to() {
     assert!(answer(request("no-such-release")).await.is_none());
 }
 
-/// A person's sources are listed as the records the person links lead to,
-/// each asking at first, and each ends unreachable when the catalogs can't be
-/// reached; a person linking no record has none.
+/// A person's source menus list the sources the records the person links lead
+/// to, each asking at first, and name every source they cannot reach in one
+/// line once the catalogs can't be reached; a person linking no record has
+/// none.
 #[tokio::test]
-async fn a_persons_sources_follow_their_linked_records_until_each_answers() {
-    use bae_catalogs::person_sources::{FetchedSource, SourceState};
+async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
+    use crate::MenuState;
+    use bae_records::PersonSource;
     let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
     let artist = bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf");
 
-    let unlinked = services.subscribe_person_sources(&artist).await.unwrap();
-    assert!(unlinked.next().await.unwrap().sources.is_empty());
+    let unlinked = services.subscribe_person_source_menus(&artist, "en").await.unwrap();
+    let nobody = unlinked.next().await.unwrap();
+    assert!(nobody.name.rows.is_empty() && nobody.name.unreachable.is_empty());
 
     services
         .link_artist_catalog_record(
@@ -385,16 +388,33 @@ async fn a_persons_sources_follow_their_linked_records_until_each_answers() {
         )
         .await
         .unwrap();
-    let watch = services.subscribe_person_sources(&artist).await.unwrap();
+    let watch = services.subscribe_person_source_menus(&artist, "en").await.unwrap();
     let first = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
-    let listed: Vec<_> = first.sources.iter().map(|(source, _)| *source).collect();
-    assert_eq!(
-        listed,
-        [FetchedSource::MusicBrainz, FetchedSource::Wikipedia, FetchedSource::Commons]
-    );
+    let listed: Vec<_> = first.name.rows.iter().map(|row| row.source).collect();
+    assert_eq!(listed, [PersonSource::MusicBrainz, PersonSource::Wikipedia]);
+    assert!(first.name.rows.iter().all(|row| row.state == MenuState::Asking));
     let mut last = first;
-    while last.sources.iter().any(|(_, state)| *state == SourceState::Asking) {
+    while !last.name.rows.is_empty() {
         last = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
     }
-    assert!(last.sources.iter().all(|(_, state)| *state == SourceState::Unreachable), "{last:?}");
+    assert_eq!(last.bio.unreachable, [PersonSource::MusicBrainz, PersonSource::Wikipedia]);
+
+    let pictures = services.subscribe_person_source_pictures(&artist).await.unwrap();
+    let mut shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();
+    while !shown.sections.is_empty() {
+        shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();
+    }
+    assert_eq!(shown.unreachable, [bae_catalogs::person_sources::FetchedSource::Commons]);
+}
+
+/// A source picture's bytes come from core's cache on every platform, and a
+/// picture it can't fetch is an error, not an empty picture.
+#[tokio::test]
+async fn a_source_pictures_bytes_come_from_the_cache() {
+    let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
+    let url = "https://img.example.test/one.jpg";
+    services.inner.remote_images.put_for_test(url, b"jpeg bytes").await;
+
+    assert_eq!(services.source_picture_bytes(url).await.unwrap(), b"jpeg bytes");
+    assert!(services.source_picture_bytes("https://img.example.test/none.jpg").await.is_err());
 }

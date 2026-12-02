@@ -89,13 +89,23 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// What the sources a person's linked records lead to say of them, as
-    /// each answers.
-    PersonSourcesSubscription:
-        bae_app::PersonSourcesWatch
-            => crate::types::BridgePersonSources,
-    converted by crate::types::BridgePersonSources::from_core,
-    built by person_sources
+    /// The source menus of a person's editor for the library language it
+    /// shows, as each source answers.
+    PersonSourceMenusSubscription:
+        bae_app::PersonSourceMenusWatch
+            => crate::types::BridgePersonSourceMenus,
+    converted by crate::types::BridgePersonSourceMenus::from_core,
+    built by person_source_menus
+}
+
+pulled_read! {
+    /// The pictures the sources of a person's linked records show, as each
+    /// source answers.
+    PersonSourcePicturesSubscription:
+        bae_app::PersonSourcePicturesWatch
+            => crate::types::BridgePersonSourcePictures,
+    converted by crate::types::BridgePersonSourcePictures::from_core,
+    built by person_source_pictures
 }
 
 pulled_read! {
