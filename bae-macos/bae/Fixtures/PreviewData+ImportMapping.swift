@@ -350,14 +350,17 @@ extension PreviewData {
     ) -> BridgeDraftReleaseLines {
         let pressing = edit.pressing
         return BridgeDraftReleaseLines(
-            year: pressing.year.isEmpty ? nil : pressing.year,
-            labels: pressing.labels.map {
-                BridgeLabelLine(
-                    names: [$0.label.name],
-                    catalogNumbers: [$0.label.catalogNumber]
-                )
-            },
-            areaTerms: bridgeAreaTerms(facts: pressing.facts),
+            editionTerms: bridgeEditionTerms(
+                year: pressing.year.isEmpty ? nil : pressing.year,
+                labels: pressing.labels.map {
+                    BridgeEditionLabel(
+                        name: $0.label.name.isEmpty ? nil : $0.label.name,
+                        catalogNumbers: $0.label.catalogNumber.isEmpty
+                            ? [] : [$0.label.catalogNumber]
+                    )
+                },
+                area: pressing.facts.area
+            ),
             mediaTerms: bridgeMediaTerms(media: pressing.facts.media),
             pressingDetails: bridgePressingDetails(facts: pressing.facts),
             totalDuration: minutes.map { .minutesOnly(minutes: $0) }

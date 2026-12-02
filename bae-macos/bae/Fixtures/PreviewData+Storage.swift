@@ -804,10 +804,12 @@ extension PreviewData {
             id: row.release.id,
             albumId: row.release.albumId,
             name: .named(name: row.album.title),
-            distinctYear: nil,
-            labels: [],
+            editionTerms: bridgeEditionTerms(
+                year: nil,
+                labels: [],
+                area: facts.area
+            ),
             facts: facts,
-            areaTerms: bridgeAreaTerms(facts: facts),
             mediaTerms: bridgeMediaTerms(media: facts.media),
             pressingDetails: bridgePressingDetails(facts: facts),
             storageState: row.release.storageState,

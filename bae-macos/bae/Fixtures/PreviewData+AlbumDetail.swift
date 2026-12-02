@@ -91,15 +91,17 @@ extension PreviewData {
                 year: 2019,
                 media: bridgeMediaTerms(media: PreviewData.media(.cd))
             ),
-            distinctYear: nil,
-            labels: [
-                BridgeLabelLine(
-                    names: ["Some Label"],
-                    catalogNumbers: ["CAT-0001"]
-                )
-            ],
+            editionTerms: bridgeEditionTerms(
+                year: nil,
+                labels: [
+                    BridgeEditionLabel(
+                        name: "Some Label",
+                        catalogNumbers: ["CAT-0001"]
+                    )
+                ],
+                area: facts.area
+            ),
             facts: facts,
-            areaTerms: bridgeAreaTerms(facts: facts),
             mediaTerms: bridgeMediaTerms(media: facts.media),
             pressingDetails: bridgePressingDetails(facts: facts),
             storageState: storageState,

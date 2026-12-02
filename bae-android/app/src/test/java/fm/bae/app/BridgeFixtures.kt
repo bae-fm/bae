@@ -102,8 +102,7 @@ object BridgeFixtures {
             id = id,
             albumId = albumId,
             name = BridgeReleaseName.Numbered(1),
-            distinctYear = null,
-            labels = emptyList(),
+            editionTerms = emptyList(),
             facts =
                 BridgePressingFacts(
                     area = null,
@@ -112,7 +111,6 @@ object BridgeFixtures {
                     packaging = null,
                     discogsDetails = emptyList(),
                 ),
-            areaTerms = emptyList(),
             mediaTerms = emptyList(),
             pressingDetails = emptyList(),
             storageState = BridgeReleaseStorageState.OnOneDevice,

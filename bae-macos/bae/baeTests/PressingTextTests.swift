@@ -72,4 +72,25 @@ struct PressingTextTests {
             summary(facts) != "core.pressing.region.uk_and_europe"
         )
     }
+
+    @Test("each label is followed by its own catalog numbers")
+    func labelsCarryTheirNumbers() {
+        let within = localizedCoreString("core.label.list_separator")
+        let terms = bridgeEditionTerms(
+            year: "2001",
+            labels: [
+                BridgeEditionLabel(
+                    name: "Harbor Records",
+                    catalogNumbers: ["HR-1", "HR-2"]
+                ),
+                BridgeEditionLabel(name: nil, catalogNumbers: ["TW-7"]),
+            ],
+            area: nil
+        )
+        #expect(
+            PressingText.line(terms)
+                == ["2001", "Harbor Records HR-1\(within)HR-2\(within)TW-7"]
+                .joined(separator: separator)
+        )
+    }
 }

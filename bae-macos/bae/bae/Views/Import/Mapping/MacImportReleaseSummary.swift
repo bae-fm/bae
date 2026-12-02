@@ -28,13 +28,7 @@ struct ImportReleaseSummary {
             : bridgeCreditLine(credits: values.albumArtistAssignments).text
         let lines = draft.releaseLines
         editionLine =
-            lines.map {
-                PressingText.editionLine(
-                    year: $0.year,
-                    labels: $0.labels,
-                    area: $0.areaTerms
-                )
-            } ?? ""
+            lines.map { PressingText.line($0.editionTerms) } ?? ""
         copyLine =
             lines.map {
                 PressingText.copyLine(

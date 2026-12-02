@@ -64,12 +64,16 @@ extension ShotScene {
         release.facts = facts
         release.mediaTerms = bridgeMediaTerms(media: facts.media)
         release.pressingDetails = bridgePressingDetails(facts: facts)
-        release.labels = [
-            BridgeLabelLine(
-                names: ["Harbor Records"],
-                catalogNumbers: ["HR-1042"]
-            )
-        ]
+        release.editionTerms = bridgeEditionTerms(
+            year: nil,
+            labels: [
+                BridgeEditionLabel(
+                    name: "Harbor Records",
+                    catalogNumbers: ["HR-1042"]
+                )
+            ],
+            area: facts.area
+        )
         release.sourceAudio = PreviewData.boardSourceAudio
         release.totalDuration = .minutesOnly(minutes: 52)
         release.cover = covered ? cover("Low Tide Hours") : nil

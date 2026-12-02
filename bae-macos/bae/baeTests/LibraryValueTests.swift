@@ -50,10 +50,12 @@ func makeBridgeRelease(
         id: id,
         albumId: albumId,
         name: .named(name: displayName),
-        distinctYear: distinctYear,
-        labels: [],
+        editionTerms: bridgeEditionTerms(
+            year: distinctYear.map { String($0) },
+            labels: [],
+            area: facts.area
+        ),
         facts: facts,
-        areaTerms: bridgeAreaTerms(facts: facts),
         mediaTerms: bridgeMediaTerms(media: facts.media),
         pressingDetails: bridgePressingDetails(facts: facts),
         storageState: storageState,

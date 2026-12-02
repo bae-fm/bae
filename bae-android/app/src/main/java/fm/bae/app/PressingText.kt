@@ -51,6 +51,14 @@ fun BridgeFactTerm.text(context: Context): String =
             label.text(context)
         }
 
+        is BridgeFactTerm.Labels -> {
+            val within = separator.text(context)
+            labels.joinToString(within) { label ->
+                listOfNotNull(label.name, label.catalogNumbers.joinToString(within).ifEmpty { null })
+                    .joinToString(" ")
+            }
+        }
+
         is BridgeFactTerm.Counted -> {
             context.coreString(
                 "core.pressing.media_count",

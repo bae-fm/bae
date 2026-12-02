@@ -10,8 +10,8 @@ public struct ReleaseDetail: Identifiable, Sendable {
     /// locale.
     public var displayName: String
     /// What is printed on the release: its year when it differs from the
-    /// album's, each label with its catalog numbers, then its country, as in
-    /// "Harbor Records · HR-1042 · US". Empty when the release states none of
+    /// album's, each label with its catalog numbers, then its country, as core
+    /// words them: "Harbor Records HR-1042 · US". Empty when the release states none of
     /// it.
     public var editionLine: String
     /// What the person has: the media and details, then the play time, as in
@@ -60,11 +60,7 @@ public struct ReleaseDetail: Identifiable, Sendable {
     public init(bridge: BridgeRelease) {
         summary = ReleaseSummary(from: bridge)
         displayName = bridge.name.text
-        editionLine = PressingText.editionLine(
-            year: bridge.distinctYear.map { PressingText.year($0) },
-            labels: bridge.labels,
-            area: bridge.areaTerms
-        )
+        editionLine = PressingText.line(bridge.editionTerms)
         copyLine = PressingText.copyLine(
             media: bridge.mediaTerms,
             details: bridge.pressingDetails,

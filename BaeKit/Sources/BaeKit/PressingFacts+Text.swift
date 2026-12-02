@@ -24,21 +24,6 @@ public enum PressingText {
         Locale.current.localizedString(forRegionCode: code) ?? code
     }
 
-    /// The edition line: what is printed on the release. Its year when the
-    /// line names one, each label with its catalog numbers, then where it was
-    /// released, as in "2001 · Harbor Records · HR-1042 · US".
-    public static func editionLine(
-        year: String?,
-        labels: [BridgeLabelLine],
-        area: [BridgeFactTerm]
-    ) -> String {
-        FactList.joined([
-            year,
-            labelsText(labels),
-            line(area),
-        ])
-    }
-
     /// The copy line: what the person has. The media and details, then the
     /// play time in the words core chose for it, as in "2×LP · Remastered ·
     /// 52 min".
@@ -48,20 +33,6 @@ public enum PressingText {
         length: BridgeDurationUnits?
     ) -> String {
         FactList.joined([line(media), line(details), length?.text])
-    }
-
-    /// Each line core grouped: its names, then the catalog numbers they
-    /// share, the lines one after another.
-    static func labelsText(_ lines: [BridgeLabelLine]) -> String {
-        let within = localizedCoreString("core.label.list_separator")
-        return FactList.joined(
-            lines.map { line in
-                FactList.joined([
-                    line.names.joined(separator: within),
-                    line.catalogNumbers.joined(separator: within),
-                ])
-            }
-        )
     }
 }
 
@@ -90,7 +61,21 @@ extension BridgeFactTerm {
                 Int(count),
                 label.text
             )
+        case .labels(let separator, let labels):
+            labels.map { $0.text(separator: separator.text) }
+                .joined(separator: separator.text)
         }
+    }
+}
+
+extension BridgeEditionLabel {
+    /// The label's name, then its catalog numbers after a space, the numbers
+    /// joined with `separator`; a number with no label stands alone.
+    func text(separator: String) -> String {
+        [name, catalogNumbers.joined(separator: separator)]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 }
 

@@ -130,10 +130,12 @@ struct CoverPickerTests {
             id: "release-test",
             albumId: "album-test",
             name: .named(name: "Release"),
-            distinctYear: nil,
-            labels: [],
+            editionTerms: bridgeEditionTerms(
+                year: nil,
+                labels: [],
+                area: facts.area
+            ),
             facts: facts,
-            areaTerms: bridgeAreaTerms(facts: facts),
             mediaTerms: bridgeMediaTerms(media: facts.media),
             pressingDetails: bridgePressingDetails(facts: facts),
             storageState: .inStorage(pinned: false),

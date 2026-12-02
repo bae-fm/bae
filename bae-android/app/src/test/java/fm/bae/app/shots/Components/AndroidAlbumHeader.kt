@@ -11,9 +11,9 @@ import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeDurationUnits
+import uniffi.bae_bridge.BridgeEditionLabel
 import uniffi.bae_bridge.BridgeFactTerm
 import uniffi.bae_bridge.BridgeHearter
-import uniffi.bae_bridge.BridgeLabelLine
 import uniffi.bae_bridge.BridgeMediaCount
 import uniffi.bae_bridge.BridgeMedium
 import uniffi.bae_bridge.BridgeOtherDevice
@@ -93,10 +93,15 @@ internal val harborRelease: BridgeRelease =
     PreviewData.release().let { release ->
         release.copy(
             cover = PreviewData.imageRef("Low Tide Hours"),
-            distinctYear = null,
-            labels = listOf(BridgeLabelLine(names = listOf("Harbor Records"), catalogNumbers = listOf("HR-1042"))),
+            editionTerms =
+                listOf(
+                    BridgeFactTerm.Labels(
+                        BridgeTermLabel.Localized("core.label.list_separator"),
+                        listOf(BridgeEditionLabel(name = "Harbor Records", catalogNumbers = listOf("HR-1042"))),
+                    ),
+                    us,
+                ),
             facts = release.facts.copy(area = BridgeReleaseArea.Country("US"), media = listOf(BridgeMediaCount(BridgeMedium.CD, 1u))),
-            areaTerms = listOf(us),
             mediaTerms = listOf(cd),
             totalDuration = BridgeDurationUnits.MinutesOnly(52u),
         )

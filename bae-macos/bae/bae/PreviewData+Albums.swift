@@ -89,8 +89,8 @@
         }
 
         private struct ReleaseIdentifiers {
-            /// As core groups them: names that share a number show it once.
-            let labels: [BridgeLabelLine]
+            /// Each label with its own catalog numbers, as the edition line prints them.
+            let labels: [BridgeEditionLabel]
             let area: BridgeReleaseArea
         }
 
@@ -178,12 +178,14 @@
                         year: year,
                         media: bridgeMediaTerms(media: fixture.media)
                     ),
-                distinctYear: fixture.year.flatMap {
-                    $0 == album.year ? nil : $0
-                },
-                labels: fixture.identifiers?.labels ?? [],
+                editionTerms: bridgeEditionTerms(
+                    year: fixture.year.flatMap {
+                        $0 == album.year ? nil : String($0)
+                    },
+                    labels: fixture.identifiers?.labels ?? [],
+                    area: facts.area
+                ),
                 facts: facts,
-                areaTerms: bridgeAreaTerms(facts: facts),
                 mediaTerms: bridgeMediaTerms(media: facts.media),
                 pressingDetails: bridgePressingDetails(facts: facts),
                 storageState: .onOneDevice,
@@ -287,8 +289,8 @@
                     tracks: .flat(tracks.map(\.0)),
                     identifiers: ReleaseIdentifiers(
                         labels: [
-                            BridgeLabelLine(
-                                names: ["Harbor Records"],
+                            BridgeEditionLabel(
+                                name: "Harbor Records",
                                 catalogNumbers: [catalogNumber]
                             )
                         ],
@@ -363,12 +365,16 @@
                     tracks: .twoPart(first: first, second: second),
                     identifiers: ReleaseIdentifiers(
                         labels: [
-                            BridgeLabelLine(
-                                names: ["Label A", "Label B"],
+                            BridgeEditionLabel(
+                                name: "Label A",
                                 catalogNumbers: ["AB 100"]
                             ),
-                            BridgeLabelLine(
-                                names: ["Label C"],
+                            BridgeEditionLabel(
+                                name: "Label B",
+                                catalogNumbers: ["AB 100"]
+                            ),
+                            BridgeEditionLabel(
+                                name: "Label C",
                                 catalogNumbers: ["CL 719"]
                             ),
                         ],

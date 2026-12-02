@@ -18,6 +18,7 @@ import uniffi.bae_bridge.BridgeDownloadQueueActivity
 import uniffi.bae_bridge.BridgeDownloadState
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
 import uniffi.bae_bridge.BridgeDurationClock
+import uniffi.bae_bridge.BridgeEditionLabel
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFactTerm
@@ -25,7 +26,6 @@ import uniffi.bae_bridge.BridgeFormerDevice
 import uniffi.bae_bridge.BridgeFormerDeviceState
 import uniffi.bae_bridge.BridgeHistorySharing
 import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgeLabelLine
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryImageType
 import uniffi.bae_bridge.BridgeLibraryState
@@ -147,8 +147,14 @@ object PreviewData {
             id = id,
             albumId = albumId,
             name = BridgeReleaseName.Named("Release"),
-            distinctYear = null,
-            labels = listOf(BridgeLabelLine(names = listOf("Label A"), catalogNumbers = listOf("AB 100"))),
+            editionTerms =
+                listOf(
+                    BridgeFactTerm.Labels(
+                        BridgeTermLabel.Localized("core.label.list_separator"),
+                        listOf(BridgeEditionLabel(name = "Label A", catalogNumbers = listOf("AB 100"))),
+                    ),
+                    BridgeFactTerm.Worded(BridgeTermLabel.Localized("core.pressing.country.us")),
+                ),
             facts =
                 BridgePressingFacts(
                     area = BridgeReleaseArea.Country("US"),
@@ -159,7 +165,6 @@ object PreviewData {
                 ),
             // What core words from the facts above, written out because a
             // shot cannot call the bridge.
-            areaTerms = listOf(BridgeFactTerm.Worded(BridgeTermLabel.Localized("core.pressing.country.us"))),
             mediaTerms = listOf(BridgeFactTerm.Worded(BridgeTermLabel.Localized("core.pressing.medium.vinyl"))),
             pressingDetails = emptyList(),
             storageState = BridgeReleaseStorageState.OnOneDevice,

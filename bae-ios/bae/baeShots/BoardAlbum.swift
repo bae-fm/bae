@@ -130,8 +130,15 @@ enum BoardAlbum {
             id: album.primaryReleaseId,
             albumId: album.id,
             name: .named(name: "Low Tide Hours"),
-            distinctYear: nil,
-            labels: [BridgeLabelLine(names: ["Harbor Records"], catalogNumbers: ["HR-1042"])],
+            editionTerms: [
+                .labels(
+                    separator: .localized(key: "core.label.list_separator"),
+                    labels: [
+                        BridgeEditionLabel(name: "Harbor Records", catalogNumbers: ["HR-1042"])
+                    ]
+                ),
+                .worded(label: .localized(key: "core.pressing.country.us")),
+            ],
             facts: BridgePressingFacts(
                 area: .country(code: "US"),
                 media: [],
@@ -139,7 +146,6 @@ enum BoardAlbum {
                 packaging: nil,
                 discogsDetails: []
             ),
-            areaTerms: [.worded(label: .localized(key: "core.pressing.country.us"))],
             mediaTerms: [media],
             pressingDetails: [],
             storageState: .onOneDevice,
