@@ -58,7 +58,8 @@ struct ListedTrackActions {
     /// Turn the person's heart on the track on or off, returning once the
     /// write does.
     let setHearted: (_ trackId: String, Bool) async -> Void
-    /// Ask where to save the track and save it.
+    /// Ask where to save the track and save it. The save stops when the
+    /// window closes, and a new save replaces one still running.
     let saveAs: (String) -> Void
     /// The playlists the menu can add a track to, as the library reads them
     /// when the menu opens.
@@ -136,10 +137,15 @@ private struct InstallsListedTrackActions: ViewModifier {
     @Environment(PlaybackStore.self)
     private var playbackStore
 
+    /// The save a menu of the window started.
+    @State
+    private var saves = TrackSaveTask()
+
     func body(content: Content) -> some View {
         content
             .environment(\.listedTrackActions, actions)
             .environment(\.playingTrackId, playbackStore.nowPlaying.trackId)
+            .onDisappear { saves.cancel() }
     }
 
     private var actions: ListedTrackActions {
@@ -148,6 +154,7 @@ private struct InstallsListedTrackActions: ViewModifier {
         let library = library
         let uiStore = uiStore
         let libraryProjections = libraryProjections
+        let saves = saves
         let saveAs = TrackSaveAs(
             export: export,
             configStore: configStore,
@@ -186,14 +193,12 @@ private struct InstallsListedTrackActions: ViewModifier {
                 )
             },
             saveAs: { trackId in
-                // The save is the person's, so it finishes even when the
-                // list scrolls the row away; nothing holds the task.
-                Task {
+                saves.start {
                     do {
                         try await saveAs.run(trackId: trackId)
                     }
                     catch is CancellationError {
-                        // The save ended with the app; the guard cleaned up.
+                        // The window closed mid-save; the guard cleaned up.
                     }
                     catch {
                         uiStore.showError(error)
@@ -211,5 +216,21 @@ private struct InstallsListedTrackActions: ViewModifier {
             openLink: { uiStore.navigate(to: $0) },
             openWork: { uiStore.navigateToWork($0) }
         )
+    }
+}
+
+/// The save that one of a window's track menus started: it stops when the
+/// window closes, and a new save replaces one still running.
+@MainActor
+final class TrackSaveTask {
+    private var task: Task<Void, Never>?
+
+    func start(_ work: @escaping @MainActor () async -> Void) {
+        task?.cancel()
+        task = Task { await work() }
+    }
+
+    func cancel() {
+        task?.cancel()
     }
 }
