@@ -132,6 +132,19 @@ final class LibraryListChangeUITests: XCTestCase {
                 after: before
             )
         }
+        if !found.isEmpty, let top = GridMotionChecks.topCard(before) {
+            // Where the card stands on every pass, for whoever reads it.
+            let trace = change.passes.map { pass in
+                let y =
+                    GridMotionChecks.slot(top.key, in: pass)
+                    .map { String(Int($0.minY)) } ?? "-"
+                return
+                    "\(GridMotionChecks.at(pass)) y\(y) off\(Int(pass.offset)) content\(Int(pass.content)) \(pass.motion ? "moving" : "still")"
+            }
+            print(
+                "TRACE \(step) card before at \(Int(top.frame.minY)): \(trace.joined(separator: " | "))"
+            )
+        }
         return found.map { "\(step) \($0)" }
     }
 }

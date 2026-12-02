@@ -53,9 +53,9 @@ enum GridMotionChecks {
         print(
             "FRAMES \(step): \(moving.count) passes, display frame \(Int(frame * 1000)) ms, longest gap \(Int(longest * 1000)) ms, slowest pass \(Int(slowest * 1000)) ms"
         )
-        var found = gaps.filter { $0.0 > frame * 1.5 }
-            .map {
-                "\(step) \(at($0.1)): \(Int($0.0 * 1000)) ms since the pass before, display frame \(Int(frame * 1000)) ms, the pass took \(Int($0.1.seconds * 1000)) ms"
+        var found = gaps.enumerated().filter { $0.element.0 > frame * 1.5 }
+            .map { index, gap in
+                "\(step) \(at(gap.1)): pass \(index + 2) of \(moving.count) came \(Int(gap.0 * 1000)) ms after the one before, display frame \(Int(frame * 1000)) ms, the pass took \(Int(gap.1.seconds * 1000)) ms"
             }
         found += moving.filter { $0.seconds > frame }
             .map {

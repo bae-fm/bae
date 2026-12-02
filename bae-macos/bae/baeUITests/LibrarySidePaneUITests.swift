@@ -58,7 +58,11 @@ final class LibrarySidePaneUITests: XCTestCase {
                     before: before,
                     after: after
                 )
-                + GridMotionChecks.headingFollowsCards(change.passes)
+                + GridMotionChecks.headingFollowsCards(
+                    change.passes,
+                    before: before,
+                    after: after
+                )
                 + GridMotionChecks.blankCards(change))
                 .map { "\(step) \($0)" }
             if !opening {

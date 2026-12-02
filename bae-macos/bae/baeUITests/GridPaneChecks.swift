@@ -50,33 +50,34 @@ extension GridMotionChecks {
         return found
     }
 
-    /// The heading's left edge stands where the cards' do on every pass,
-    /// and the heading's last place is its place at rest.
+    /// The heading's left edge stands where the cards' of the first column
+    /// do on every pass: the cards that stand in the first column before
+    /// and after the toggle show how far the heading stands from them.
     static func headingFollowsCards(
-        _ passes: [MotionRecording.Pass]
+        _ passes: [MotionRecording.Pass],
+        before: MotionRecording.Pass,
+        after: MotionRecording.Pass
     ) -> [String] {
-        passes.compactMap { pass in
-            guard let heading = pass.heading,
-                let left = cards(pass).values.map(\.minX).min(),
-                // A card's own padding stands between its frame and its art.
-                left <= pass.visible.maxX
+        func firstColumn(_ pass: MotionRecording.Pass) -> Set<String> {
+            let cards = cards(pass).filter { pass.visible.contains($0.value) }
+            guard let left = cards.values.map(\.minX).min() else { return [] }
+            return Set(cards.filter { $0.value.minX < left + 1 }.keys)
+        }
+        guard
+            let key = firstColumn(before).intersection(firstColumn(after))
+                .sorted().first,
+            let rest = after.heading.flatMap({ heading in
+                after.slots[key].map { heading.minX - $0.minX }
+            })
+        else { return [] }
+        return passes.compactMap { pass in
+            guard let heading = pass.heading, let card = pass.slots[key]
             else { return nil }
-            let inset = heading.minX - left
-            return abs(inset - restInset(passes)) > 2
-                ? "\(at(pass)): the heading is \(Int(inset)) right of the cards' left edge, not \(Int(restInset(passes)))"
+            let inset = heading.minX - card.minX
+            return abs(inset - rest) > 1
+                ? "\(at(pass)): the heading is \(Int(inset)) right of its card's left edge, not \(Int(rest))"
                 : nil
         }
-    }
-
-    /// How far right of the cards' left edge the heading stands on the
-    /// last pass.
-    fileprivate static func restInset(_ passes: [MotionRecording.Pass])
-        -> Double
-    {
-        guard let last = passes.last, let heading = last.heading,
-            let left = cards(last).values.map(\.minX).min()
-        else { return 0 }
-        return heading.minX - left
     }
 
     /// No picture of the window shows a card as blank: each card the
