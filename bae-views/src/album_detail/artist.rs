@@ -10,8 +10,9 @@ use crate::DbArtistSummary;
 pub struct ArtistSearchResult {
     pub artist: bae_records::DbArtist,
     pub image: Option<ImageRef>,
-    /// The artist's other printed names, which the picker offers under it.
-    pub credit_names: Vec<bae_records::credits::ArtistCreditName>,
+    /// The artist's other printed name that the search text matched, which
+    /// explains why the picker found the artist.
+    pub matched_credit_name: Option<String>,
 }
 
 #[derive(Debug, Clone)]

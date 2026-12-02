@@ -328,13 +328,7 @@ mod conversion_roundtrip {
     #[test]
     fn artist_search_result_keeps_identity_fields() {
         let core = bae_views::album_detail::ArtistSearchResult {
-            credit_names: vec![bae_records::credits::ArtistCreditName {
-                artist_id: "artist-1".to_string(),
-                credit: bae_records::credits::CreditName {
-                    key: "printed name".to_string(),
-                    name: "Printed Name".to_string(),
-                },
-            }],
+            matched_credit_name: Some("Printed Name".to_string()),
             artist: bae_records::DbArtist {
                 id: "artist-1".to_string(),
                 name: "Artist Name".to_string(),
@@ -357,16 +351,7 @@ mod conversion_roundtrip {
         assert_eq!(bridge.artist.discogs_artist_id.as_deref(), Some("discogs-1"));
         assert_eq!(bridge.artist.musicbrainz_artist_id.as_deref(), Some("musicbrainz-1"));
         assert_eq!(bridge.image.map(|image| image.id), Some("artist-1".to_string()));
-        assert_eq!(
-            bridge.credit_names,
-            [BridgeArtistCreditName {
-                artist_id: "artist-1".to_string(),
-                credit: BridgeCreditName {
-                    key: "printed name".to_string(),
-                    name: "Printed Name".to_string(),
-                },
-            }]
-        );
+        assert_eq!(bridge.matched_credit_name.as_deref(), Some("Printed Name"));
     }
 
     #[test]

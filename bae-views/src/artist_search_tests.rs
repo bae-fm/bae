@@ -183,8 +183,8 @@ async fn a_new_artist_lands_in_the_window_its_range_holds_and_the_count_follows(
     assert_eq!(counted, 4);
 }
 
-/// A new artist the text finds, and another printed name of a found artist,
-/// each wake the search with what it now finds.
+/// A new artist the text finds, and another printed name of a found artist
+/// that the text matches, each wake the search with what it now finds.
 #[tokio::test]
 async fn artist_search_follows_writes_to_what_it_finds() {
     let (db, _tmp) = seeded().await;
@@ -194,7 +194,7 @@ async fn artist_search_follows_writes_to_what_it_finds() {
     let mut count = views.subscribe_artist_search_count(query("artist name"));
     let initial = live.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 3);
-    assert!(initial.rows.iter().all(|(row, _key)| row.credit_names.is_empty()));
+    assert!(initial.rows.iter().all(|(row, _key)| row.matched_credit_name.is_none()));
 
     records.find_or_create_artists(&[credit("Artist Name D")]).await.unwrap();
     let added = tokio::time::timeout(HANG_GUARD, live.next_inline())
@@ -207,7 +207,7 @@ async fn artist_search_follows_writes_to_what_it_finds() {
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 4);
 
     records
-        .add_artist_credit_name(FIRST, &bae_store::EnteredName::parse("Artist Alias").unwrap())
+        .add_artist_credit_name(FIRST, &bae_store::EnteredName::parse("Artist Name Alias").unwrap())
         .await
         .unwrap();
     let named = tokio::time::timeout(HANG_GUARD, live.next_inline())
@@ -216,19 +216,19 @@ async fn artist_search_follows_writes_to_what_it_finds() {
         .expect("the query stays open")
         .result
         .unwrap();
-    let names = &named
+    let matched = named
         .rows
         .iter()
         .find(|(row, _key)| row.artist.id == FIRST)
         .expect("the artist is found")
         .0
-        .credit_names;
-    assert_eq!(names.len(), 1);
-    assert_eq!(names[0].credit.name, "Artist Alias");
+        .matched_credit_name
+        .as_deref();
+    assert_eq!(matched, Some("Artist Name Alias"));
 }
 
-/// A found artist carries, in its own row, its image's version and its other
-/// printed names in name order.
+/// A found artist carries, in its own row, its image's version and, when the
+/// text matched its other printed names, the first of them in name order.
 #[tokio::test]
 async fn a_found_artist_reads_its_image_and_names_in_its_row() {
     let (db, _tmp) = seeded().await;
@@ -243,17 +243,14 @@ async fn a_found_artist_reads_its_image_and_names_in_its_row() {
         .unwrap();
     let image = write_artist_image(&records, FIRST, "artist image bytes").await;
 
-    let found = found(&db, "artist name").await;
+    let found = found(&db, "alias").await;
     let (first, _key) = found
         .rows
         .iter()
         .find(|(row, _key)| row.artist.id == FIRST)
         .expect("the search finds the artist");
     assert_eq!(first.image_version.as_deref(), Some(image.as_str()));
-    assert_eq!(
-        first.credit_names.iter().map(|name| name.credit.name.as_str()).collect::<Vec<_>>(),
-        ["Alpha Alias", "Zed Alias"]
-    );
+    assert_eq!(first.matched_credit_name.as_deref(), Some("Alpha Alias"));
 }
 
 /// The picker folds case as library search does, past ASCII: a lowercase

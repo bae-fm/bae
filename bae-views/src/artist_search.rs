@@ -59,7 +59,8 @@ coven::fragment!(
 );
 
 // The window of what the text finds: the artists from the window's first key
-// on, by rank, name and id, each with its key, image and other printed names.
+// on, by rank, name and id, each with its key, image and the other printed
+// name the text matched, if it matched one.
 // The subquery picks the window's artists, so only their rows are read.
 coven::read!(
     writer ArtistSearchWindow(
@@ -75,7 +76,8 @@ coven::read!(
         order_name: Vec<u8>,
         order_id: String,
         album_count: i64,
-        sections: json<Vec<crate::person_page::SectionEntry>>
+        sections: json<Vec<crate::person_page::SectionEntry>>,
+        matched_credit_name: Option<String>
     },
     r#"
     SELECT picked.match_rank AS order_rank, picked.ranked_name_key AS order_name,
@@ -89,7 +91,7 @@ coven::read!(
                                              section.section_role_words)
             FROM @crate::person_page::PersonSectionRow AS section
             WHERE section.section_holder = picked.ranked_artist_id) AS sections,
-           artist.*, image.*, names.*
+           artist.*, image.*, matched.matched_name AS matched_credit_name
     FROM (SELECT ranked.ranked_artist_id, ranked.match_rank, ranked.ranked_name_key
           FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
           WHERE (ranked.match_rank, ranked.ranked_name_key, ranked.ranked_artist_id)
@@ -100,8 +102,8 @@ coven::read!(
             ON artist.artist_id = picked.ranked_artist_id
     LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
            ON image.id = picked.ranked_artist_id
-    CROSS JOIN @bae_records::records::artist_credit_names::ArtistOtherNames AS names
-            ON names.names_artist_id = picked.ranked_artist_id
+    LEFT JOIN @crate::album_search::MatchedOtherName(pattern: :pattern) AS matched
+           ON matched.matched_artist_id = picked.ranked_artist_id
     LEFT JOIN artist_listing AS listing ON listing.artist_id = picked.ranked_artist_id
     ORDER BY picked.match_rank, picked.ranked_name_key, picked.ranked_artist_id
 "#
@@ -119,7 +121,8 @@ coven::read!(
         order_name: Vec<u8>,
         order_id: String,
         album_count: i64,
-        sections: json<Vec<crate::person_page::SectionEntry>>
+        sections: json<Vec<crate::person_page::SectionEntry>>,
+        matched_credit_name: Option<String>
     },
     r#"
     SELECT picked.match_rank AS order_rank, picked.ranked_name_key AS order_name,
@@ -133,7 +136,7 @@ coven::read!(
                                              section.section_role_words)
             FROM @crate::person_page::PersonSectionRow AS section
             WHERE section.section_holder = picked.ranked_artist_id) AS sections,
-           artist.*, image.*, names.*
+           artist.*, image.*, matched.matched_name AS matched_credit_name
     FROM (SELECT ranked.ranked_artist_id, ranked.match_rank, ranked.ranked_name_key
           FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
           ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_artist_id
@@ -142,8 +145,8 @@ coven::read!(
             ON artist.artist_id = picked.ranked_artist_id
     LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
            ON image.id = picked.ranked_artist_id
-    CROSS JOIN @bae_records::records::artist_credit_names::ArtistOtherNames AS names
-            ON names.names_artist_id = picked.ranked_artist_id
+    LEFT JOIN @crate::album_search::MatchedOtherName(pattern: :pattern) AS matched
+           ON matched.matched_artist_id = picked.ranked_artist_id
     LEFT JOIN artist_listing AS listing ON listing.artist_id = picked.ranked_artist_id
     ORDER BY picked.match_rank, picked.ranked_name_key, picked.ranked_artist_id
 "#
@@ -226,14 +229,17 @@ impl ArtistSearchRequest {
     }
 }
 
-/// One artist an artist search found, with its image's version, its other
-/// printed names in name order and how many albums credit it, read in the
+/// One artist an artist search found, with its image's version, the other
+/// printed name the search matched and how many albums credit it, read in the
 /// artist's own row.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbArtistSearchRow {
     pub artist: DbArtist,
     pub image_version: Option<String>,
-    pub credit_names: Vec<bae_records::credits::ArtistCreditName>,
+    /// The artist's other printed name that the search text matched, which
+    /// explains why the picker found the artist; none when it found the artist
+    /// by anything else.
+    pub matched_credit_name: Option<String>,
     pub album_count: i64,
     /// The sections the artist's page has, in page order.
     pub sections: Vec<crate::person_page::PersonSectionKind>,
@@ -246,7 +252,7 @@ impl DbArtistSearchRow {
     ) -> (crate::album_detail::ArtistSearchResult, Vec<crate::person_page::PersonSectionKind>) {
         let result = crate::album_detail::ArtistSearchResult {
             image: bae_records::artist_image_ref(&self.artist.id, self.image_version),
-            credit_names: self.credit_names,
+            matched_credit_name: self.matched_credit_name,
             artist: self.artist,
         };
         (result, self.sections)
@@ -389,7 +395,7 @@ fn artist_search_window_on(
 type FoundArtist = (
     bae_records::records::browse_fragments::ArtistRecord,
     Option<ArtistImageVersion>,
-    bae_records::records::artist_credit_names::ArtistOtherNames,
+    Option<String>,
     i64,
     Vec<crate::person_page::SectionEntry>,
     OrderKey,
@@ -407,7 +413,7 @@ fn artist_search_window_read(
         ($statement:expr) => {
             coven::ReadAs::new($statement, |row| {
                 let key = artist_search_key(row.order_rank, row.order_name, row.order_id);
-                (row.artist, row.image, row.names, row.album_count, row.sections, key)
+                (row.artist, row.image, row.matched_credit_name, row.album_count, row.sections, key)
             })
         };
     }
@@ -435,11 +441,11 @@ fn artist_search_window_of(
 ) -> Result<WindowRead<DbArtistSearchRow>, DbError> {
     let rows = rows
         .into_iter()
-        .map(|(artist, image, names, album_count, sections, key)| {
+        .map(|(artist, image, matched_credit_name, album_count, sections, key)| {
             let found = DbArtistSearchRow {
                 artist: artist.into_artist()?,
                 image_version: image.and_then(ArtistImageVersion::into_version),
-                credit_names: names.into_names().0,
+                matched_credit_name,
                 album_count,
                 sections: sections
                     .iter()

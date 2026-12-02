@@ -206,17 +206,19 @@ pub struct BridgeArtistSummary {
 pub struct BridgeArtistSearchResult {
     pub artist: BridgeExistingArtist,
     pub image: Option<BridgeImageRef>,
-    /// The artist's other printed names, which the picker offers under it.
-    pub credit_names: Vec<BridgeArtistCreditName>,
+    /// The artist's other printed name that the search text matched, which
+    /// explains why the picker found the artist.
+    pub matched_credit_name: Option<String>,
 }
 
 impl BridgeArtistSearchResult {
     pub(crate) fn from_core(result: bae_views::album_detail::ArtistSearchResult) -> Self {
-        let bae_views::album_detail::ArtistSearchResult { artist, image, credit_names } = result;
+        let bae_views::album_detail::ArtistSearchResult { artist, image, matched_credit_name } =
+            result;
         Self {
             artist: BridgeExistingArtist::from_core(bae_records::ExistingArtist::from(artist)),
             image: image.map(BridgeImageRef::from_core),
-            credit_names: credit_names.into_iter().map(BridgeArtistCreditName::from_core).collect(),
+            matched_credit_name,
         }
     }
 }

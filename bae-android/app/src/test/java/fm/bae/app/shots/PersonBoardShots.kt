@@ -459,7 +459,7 @@ private fun mergeCandidate(
                     discogsArtistId = null,
                 ),
             image = if (withPicture) PreviewData.imageRef(name) else null,
-            creditNames = emptyList(),
+            matchedCreditName = null,
         ),
     sections = sections,
 )

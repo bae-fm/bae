@@ -21,6 +21,27 @@ coven::fragment!(
 "#
 );
 
+// For each shown artist the search pattern `pattern` finds by one of its other
+// printed names, the first such name by its printed form (an artist merged
+// into it contributes its names too): the name that explains why the artist
+// was found.
+coven::fragment!(
+    MatchedOtherName(pattern: Option<String>) {
+        matched_artist_id: String,
+        matched_name: String
+    },
+    r#"
+    SELECT shown.shown_artist_id AS matched_artist_id, MIN(printed.name) AS matched_name
+    FROM artist_credit_search AS matched
+    JOIN @bae_records::records::browse_fragments::ShownArtist AS shown
+      ON shown.artist_id = matched.artist_id
+    JOIN @bae_records::records::spread_fragments::ArtistCreditName AS printed
+      ON printed.artist_id = matched.artist_id AND printed.name_key = matched.name_key
+    WHERE matched.name GLOB :pattern
+    GROUP BY shown.shown_artist_id
+"#
+);
+
 // The ids of the albums library search finds (§2.3) for the search pattern
 // `pattern` (see [`bae_util::search_text::search_pattern`]), none for no
 // pattern: those whose title, or the name of an artist one of whose credits
