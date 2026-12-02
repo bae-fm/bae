@@ -102,14 +102,15 @@ coven::fragment!(
 );
 
 // The releases of the album `album` in the album's order, each with its place
-// in it. Every read of an album's releases takes the order from here.
+// in it, counted from 0. The order is [`AlbumReleaseIds`]'s, the one place
+// that writes it, so every read of an album's releases agrees on it.
 coven::fragment!(
     AlbumReleaseOrder(album: String) { ordered_id: String, ordered_index: i64 },
     r#"
-    SELECT release.id AS ordered_id,
-           ROW_NUMBER() OVER (ORDER BY release.album_order, release.id) - 1 AS ordered_index
-    FROM releases AS release
-    WHERE release.album_id = :album
+    SELECT CAST(listed.value AS TEXT) AS ordered_id, CAST(listed.key AS INTEGER) AS ordered_index
+    FROM albums AS owner,
+         json_each(@crate::records::fragments::AlbumReleaseIds(parent: owner)) AS listed
+    WHERE owner.id = :album
 "#
 );
 

@@ -236,9 +236,9 @@ coven::read!(
     r#"
     SELECT held.*
     FROM @crate::records::read::ReleaseColumns AS held
-    JOIN releases AS ordered ON ordered.id = held.columns_release_id
-    WHERE ordered.album_id = :album
-    ORDER BY ordered.album_order, ordered.id
+    JOIN @crate::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
+      ON ordered.ordered_id = held.columns_release_id
+    ORDER BY ordered.ordered_index
 "#
 );
 
