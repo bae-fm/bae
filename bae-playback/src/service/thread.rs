@@ -408,10 +408,11 @@ impl PlaybackService {
         clock: crate::PlaybackClockRef,
         audio_focus: crate::AudioFocus,
         replay_gain_mode: bae_preferences::ReplayGainMode,
-        arbiter: Arc<FetchArbiter>,
+        fetch_window: u64,
     ) -> PlaybackHandle {
         let replay_gain_mode = crate::ReplayGainModeCell::new(replay_gain_mode);
         let (progress_tx, progress_rx) = tokio_mpsc::unbounded_channel();
+        let arbiter = FetchArbiter::with_window(fetch_window);
         let (playing_bytes, playing_bytes_rx) = tokio::sync::watch::channel(None);
         let (local_zone_tx, local_zone) =
             tokio::sync::watch::channel::<Option<crate::LocalZoneRef>>(None);

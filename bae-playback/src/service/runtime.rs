@@ -685,7 +685,7 @@ impl PlaybackService {
             clock,
             audio_focus,
             replay_gain_mode,
-            FetchArbiter::new(),
+            bae_track_audio::data_source::FILL_WINDOW_SIZE,
         )
     }
 
@@ -773,7 +773,7 @@ impl PlaybackService {
             // These tests play on the desktop, where nothing shares the speaker.
             crate::AudioFocus::Unshared,
             replay_gain_mode,
-            FetchArbiter::with_window(fetch_window),
+            fetch_window,
         );
         // These tests have no app to tell a time zone.
         handle.set_local_zone(Arc::new(crate::UtcZone));

@@ -1011,7 +1011,7 @@ task_types = [
 "bae-track-audio/src/data_source.rs" = [
     "CovenFileReader::for_playback",
     "CovenFileReader::new",
-    "FetchArbiter::new",
+    "FetchArbiter::with_window",
 ]
 "bae-track-audio/src/data_source/local.rs" = ["LocalReader::new"]
 "bae-track-audio/src/storage_fetch.rs" = ["StorageFetches::new"]

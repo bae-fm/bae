@@ -48,19 +48,17 @@ pub struct FetchArbiter {
 }
 
 impl FetchArbiter {
-    pub fn new() -> Arc<Self> {
-        Self::on_window(FILL_WINDOW_SIZE)
-    }
-
-    /// An arbiter whose playback readers fetch `window` bytes at a time, where
-    /// [`Self::new`]'s fetch [`FILL_WINDOW_SIZE`]: a test that streams a file
-    /// larger than a window uses a file a few windows long, however small.
+    /// An arbiter whose playback readers fetch [`FILL_WINDOW_SIZE`] bytes at a
+    /// time, as the app's do.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn with_window(window: u64) -> Arc<Self> {
-        Self::on_window(window)
+    pub fn new() -> Arc<Self> {
+        Self::with_window(FILL_WINDOW_SIZE)
     }
 
-    fn on_window(window: u64) -> Arc<Self> {
+    /// An arbiter whose playback readers fetch `window` bytes at a time: the
+    /// app's [`FILL_WINDOW_SIZE`], or a smaller one for a test that streams a
+    /// file larger than a window from a file a few windows long.
+    pub fn with_window(window: u64) -> Arc<Self> {
         Arc::new(Self {
             fetches: Arc::new(StorageFetches::new()),
             foreground_inflight: AtomicU64::new(0),
