@@ -11,11 +11,13 @@ final class PlaylistTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        // The drag test makes its playlist and adds two tracks through the
-        // screens before it drags, which takes longer than the 60 seconds
-        // that test.sh allows each test.
+        // The drag test makes its playlist, adds two tracks to it and opens
+        // it through the screens before it drags, 47 seconds of taps and
+        // waits that a fixture playlist would drop, and its drag presses
+        // for a second, moves slowly and holds half a second. test.sh
+        // allows each test 60 seconds.
         if name.contains("testALongPressAndADragMovesAnEntry") {
-            executionTimeAllowance = 180
+            executionTimeAllowance = 90
         }
     }
 
