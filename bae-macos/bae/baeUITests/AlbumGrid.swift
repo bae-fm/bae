@@ -100,7 +100,12 @@ struct AlbumGrid {
     /// it out, which the grid's own frames give, so the click needs no
     /// answer from the element about whether it can be hit.
     func clickCard(of text: String) {
-        guard let frame = laidOutFrames(of: text).first else { return }
+        guard let frame = laidOutFrames(of: text).first else {
+            XCTFail(
+                "\(text) is not laid out in the grid, so it cannot be clicked"
+            )
+            return
+        }
         let origin = scrollView.frame.origin
         scrollView.coordinate(withNormalizedOffset: .zero)
             .withOffset(
