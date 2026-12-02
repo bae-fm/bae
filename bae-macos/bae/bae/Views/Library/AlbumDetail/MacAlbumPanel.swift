@@ -84,19 +84,22 @@ struct MacAlbumPanel: View {
                     .contentShape(Rectangle())
                     .onTapGesture(perform: onBrowseImages)
                 VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                    MacAlbumHeaderContainer(
-                        title: album.title,
-                        artist: album.artistLine.text,
-                        year: album.year,
-                        detail: detail,
-                        currentReleaseId: currentReleaseId,
-                        onSelectRelease: onSelectRelease,
-                        onPlay: onPlay,
-                        onShowDetails: onShowDetails,
-                        rating: shownRating,
-                        showsUnplayableHelp: showsUnplayableHelp
-                    ) {
-                        albumMenuItems
+                    MacAlbumHeaderContainer { albumHeadDetail in
+                        MacAlbumHeader(
+                            title: album.title,
+                            artist: album.artistLine.text,
+                            year: album.year,
+                            detail: detail,
+                            currentReleaseId: currentReleaseId,
+                            albumHeadDetail: albumHeadDetail,
+                            onSelectRelease: onSelectRelease,
+                            onPlay: onPlay,
+                            onShowDetails: onShowDetails,
+                            rating: shownRating,
+                            showsUnplayableHelp: showsUnplayableHelp
+                        ) {
+                            albumMenuItems
+                        }
                     }
                     MacTrackColumns(
                         release: selectedRelease,
