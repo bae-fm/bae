@@ -126,45 +126,10 @@ extension ShotScene {
     // MARK: - Details for the component's shots
 
     /// The board's Details with every kind of credit, or none, as
-    /// `MacReleaseDetails`' preview draws them, with no page for the name
-    /// `withoutPage`.
-    static func releaseDetailsRow(
-        credits: Bool = true,
-        withoutPage: String? = nil
-    ) -> BridgeReleaseDetails {
-        var details = credits ? creditedBoardDetails() : boardDetails()
-        guard let withoutPage else { return details }
-        func unlinked(_ people: [BridgeNameLink]) -> [BridgeNameLink] {
-            people.map {
-                $0.name == withoutPage
-                    ? BridgeNameLink(name: $0.name, link: nil, picture: nil)
-                    : $0
-            }
-        }
-        func unlinked(_ credits: [BridgeDetailsCredit])
-            -> [BridgeDetailsCredit]
-        {
-            credits.map {
-                BridgeDetailsCredit(
-                    role: $0.role,
-                    people: unlinked($0.people),
-                    tracks: $0.tracks
-                )
-            }
-        }
-        details.creditSections = details.creditSections.map { section in
-            switch section {
-            case .musicians(let credits):
-                .musicians(credits: unlinked(credits))
-            case .production(let credits):
-                .production(credits: unlinked(credits))
-            case .other(let credits):
-                .other(credits: unlinked(credits))
-            case .works(let heading, let works):
-                .works(heading: heading, works: works)
-            }
-        }
-        return details
+    /// `MacReleaseDetails`' preview draws them.
+    static func releaseDetailsRow(credits: Bool = true) -> BridgeReleaseDetails
+    {
+        credits ? creditedBoardDetails() : boardDetails()
     }
 
     /// A release that states no label, country or catalog and has one
