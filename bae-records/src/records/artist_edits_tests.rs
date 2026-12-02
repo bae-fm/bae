@@ -165,3 +165,40 @@ async fn a_merge_or_edit_of_an_artist_not_its_own_is_refused() {
     );
     assert_eq!(artist(&records, SECOND).await.name, "Second Name");
 }
+
+/// A save that leaves the name as it is leaves the source the name was
+/// picked from, and a new name has none.
+#[tokio::test]
+async fn a_save_that_keeps_the_name_keeps_its_source() {
+    let (records, _temp) = two_artists().await;
+    let named = crate::PersonEdit {
+        name: Some(crate::NameEdit {
+            name: entered("Picked Name"),
+            source: Some(crate::PersonSource::Discogs),
+        }),
+        ..crate::PersonEdit::default()
+    };
+    records.edit_person(FIRST, named).await.unwrap();
+
+    records.edit_artist(FIRST, &entered("Picked Name"), ArtistPictureEdit::Keep).await.unwrap();
+    let kept = records.find_artist_by_id(FIRST).await.unwrap().unwrap();
+    assert_eq!(kept.name, "Picked Name");
+    let rows = records
+        .store
+        .read_rows(crate::records::person_edit::NameSourceOfArtistParams {
+            artist: FIRST.to_string(),
+        })
+        .await
+        .unwrap();
+    assert_eq!(rows[0].name_source.as_deref(), Some("discogs"));
+
+    records.edit_artist(FIRST, &entered("Another Name"), ArtistPictureEdit::Keep).await.unwrap();
+    let rows = records
+        .store
+        .read_rows(crate::records::person_edit::NameSourceOfArtistParams {
+            artist: FIRST.to_string(),
+        })
+        .await
+        .unwrap();
+    assert_eq!(rows[0].name_source, None);
+}

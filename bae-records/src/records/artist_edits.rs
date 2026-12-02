@@ -145,14 +145,17 @@ pub(super) fn name_artist_on(
 
 /// Rename the artist `held` to `name`, as a person's edit does: the new name
 /// keeps the sort name only when it folds to the old one, since a sort name
-/// sorts the name it was given for.
+/// sorts the name it was given for, and the source only when the name is the
+/// same.
 pub(super) fn rename_artist_on(
     conn: &WriteContext<'_>,
     held: &ArtistToEditRow,
     name: &CreditName,
 ) -> Result<(), DbError> {
     let sort_name = held.sort_name.as_deref().filter(|_| held.name_key == name.key);
-    name_artist_on(conn, &held.id, name, sort_name, None)
+    // A name left as it is keeps its source; a new name has none.
+    let name_source = held.name_source.as_deref().filter(|_| held.name == name.name);
+    name_artist_on(conn, &held.id, name, sort_name, name_source)
 }
 
 /// The one of two artists that survives their merge: the one with the smaller
