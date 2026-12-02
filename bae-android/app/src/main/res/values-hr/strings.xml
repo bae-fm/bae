@@ -590,8 +590,6 @@
     <string name="artist_options">Više</string>
     <string name="artist_edit">Uredi…</string>
     <string name="artist_merge">Spoji…</string>
-    <string name="artist_edit_title">Uredi izvođača</string>
-    <string name="artist_change_picture">Promijeni sliku…</string>
     <string name="artist_name">Ime</string>
     <string name="artist_merge_title">Spoji %1$s s</string>
     <string name="artist_merge_field">Ime</string>
@@ -624,4 +622,20 @@
     <string name="site_instagram">Instagram</string>
     <string name="site_soundcloud">SoundCloud</string>
     <string name="site_facebook">Facebook</string>
+    <string name="person_edit_title">Uredi</string>
+    <string name="person_pictures">Slike</string>
+    <string name="person_edit_main">Glavna</string>
+    <string name="person_edit_browse_sources">Pregledaj izvore…</string>
+    <string name="person_edit_add_picture">Dodaj sliku…</string>
+    <string name="person_edit_bio">Biografija</string>
+    <string name="person_edit_other_names">Druga imena</string>
+    <string name="person_edit_other_name">Drugo ime</string>
+    <string name="person_edit_another_name">Još jedno ime</string>
+    <string name="person_edit_linked_to">Povezano s</string>
+    <string name="person_edit_link_fix">Pogrešna poveznica dolazi iz navoda izdanja i ispravlja se na Discogsu ili MusicBrainzu.</string>
+    <string name="person_pictures_kept">Spremljene</string>
+    <string name="person_pictures_kept_where">Spremljena u vašoj fonoteci</string>
+    <string name="person_pictures_use_as_main">Koristi kao glavnu</string>
+    <string name="person_edit_remove">Ukloni</string>
+    <string name="person_edit_add_name">Dodaj</string>
 </resources>

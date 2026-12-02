@@ -579,8 +579,6 @@
     <string name="artist_options">Lisää</string>
     <string name="artist_edit">Muokkaa…</string>
     <string name="artist_merge">Yhdistä…</string>
-    <string name="artist_edit_title">Muokkaa esittäjää</string>
-    <string name="artist_change_picture">Vaihda kuva…</string>
     <string name="artist_name">Nimi</string>
     <string name="artist_merge_title">Yhdistä %1$s esittäjään</string>
     <string name="artist_merge_field">Nimi</string>
@@ -613,4 +611,20 @@
     <string name="site_instagram">Instagram</string>
     <string name="site_soundcloud">SoundCloud</string>
     <string name="site_facebook">Facebook</string>
+    <string name="person_edit_title">Muokkaa</string>
+    <string name="person_pictures">Kuvat</string>
+    <string name="person_edit_main">Pääkuva</string>
+    <string name="person_edit_browse_sources">Selaa lähteitä…</string>
+    <string name="person_edit_add_picture">Lisää kuva…</string>
+    <string name="person_edit_bio">Elämäkerta</string>
+    <string name="person_edit_other_names">Muut nimet</string>
+    <string name="person_edit_other_name">Muu nimi</string>
+    <string name="person_edit_another_name">Vielä yksi nimi</string>
+    <string name="person_edit_linked_to">Linkitetty</string>
+    <string name="person_edit_link_fix">Väärä linkki tulee julkaisun tekijätiedoista, ja se korjataan Discogsissa tai MusicBrainzissa.</string>
+    <string name="person_pictures_kept">Säilytetyt</string>
+    <string name="person_pictures_kept_where">Säilytetty kirjastossasi</string>
+    <string name="person_pictures_use_as_main">Käytä pääkuvana</string>
+    <string name="person_edit_remove">Poista</string>
+    <string name="person_edit_add_name">Lisää</string>
 </resources>

@@ -13,6 +13,8 @@ import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
+import uniffi.bae_bridge.BridgePersonEditText
+import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgeReleaseDetails
@@ -249,6 +251,14 @@ internal class LibraryQueryStores(
 
     /** A person's page header, which the person page opens for the person it shows. */
     val person = DetailQueryStore<String, BridgePersonHead>(scope, library::personHead)
+
+    /** The text the person editor's fields show, which the editor opens for the person and language it shows. */
+    val personEditText =
+        DetailQueryStore<BridgePersonEditTextRequest, BridgePersonEditText>(
+            scope,
+            library::personEditText,
+            sameItem = { a, b -> a.artistId == b.artistId },
+        )
     val work = DetailQueryStore<String, BridgeWorkDetail>(scope, library::workDetail)
     val playlist = DetailQueryStore<String, BridgePlaylistDetail>(scope, library::playlistDetail)
     val search = SearchQueryStore(library, scope)

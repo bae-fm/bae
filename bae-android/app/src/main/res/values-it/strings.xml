@@ -588,8 +588,6 @@
     <string name="artist_options">Altro</string>
     <string name="artist_edit">Modifica…</string>
     <string name="artist_merge">Unisci…</string>
-    <string name="artist_edit_title">Modifica artista</string>
-    <string name="artist_change_picture">Cambia immagine…</string>
     <string name="artist_name">Nome</string>
     <string name="artist_merge_title">Unisci %1$s con</string>
     <string name="artist_merge_field">Nome</string>
@@ -622,4 +620,20 @@
     <string name="site_instagram">Instagram</string>
     <string name="site_soundcloud">SoundCloud</string>
     <string name="site_facebook">Facebook</string>
+    <string name="person_edit_title">Modifica</string>
+    <string name="person_pictures">Immagini</string>
+    <string name="person_edit_main">Principale</string>
+    <string name="person_edit_browse_sources">Sfoglia le fonti…</string>
+    <string name="person_edit_add_picture">Aggiungi immagine…</string>
+    <string name="person_edit_bio">Bio</string>
+    <string name="person_edit_other_names">Altri nomi</string>
+    <string name="person_edit_other_name">Altro nome</string>
+    <string name="person_edit_another_name">Un altro nome</string>
+    <string name="person_edit_linked_to">Collegato a</string>
+    <string name="person_edit_link_fix">Un link sbagliato deriva dai crediti di un’uscita e si corregge su Discogs o MusicBrainz.</string>
+    <string name="person_pictures_kept">Conservate</string>
+    <string name="person_pictures_kept_where">Conservata nella tua libreria</string>
+    <string name="person_pictures_use_as_main">Usa come principale</string>
+    <string name="person_edit_remove">Rimuovi</string>
+    <string name="person_edit_add_name">Aggiungi</string>
 </resources>

@@ -588,8 +588,6 @@
     <string name="artist_options">Mai mult</string>
     <string name="artist_edit">Editează…</string>
     <string name="artist_merge">Unește…</string>
-    <string name="artist_edit_title">Editează artistul</string>
-    <string name="artist_change_picture">Schimbă imaginea…</string>
     <string name="artist_name">Nume</string>
     <string name="artist_merge_title">Unește %1$s cu</string>
     <string name="artist_merge_field">Nume</string>
@@ -622,4 +620,20 @@
     <string name="site_instagram">Instagram</string>
     <string name="site_soundcloud">SoundCloud</string>
     <string name="site_facebook">Facebook</string>
+    <string name="person_edit_title">Editează</string>
+    <string name="person_pictures">Imagini</string>
+    <string name="person_edit_main">Principală</string>
+    <string name="person_edit_browse_sources">Răsfoiește sursele…</string>
+    <string name="person_edit_add_picture">Adaugă imagine…</string>
+    <string name="person_edit_bio">Bio</string>
+    <string name="person_edit_other_names">Alte nume</string>
+    <string name="person_edit_other_name">Alt nume</string>
+    <string name="person_edit_another_name">Încă un nume</string>
+    <string name="person_edit_linked_to">Legat de</string>
+    <string name="person_edit_link_fix">Un link greșit vine din creditul unei lansări și se corectează pe Discogs sau MusicBrainz.</string>
+    <string name="person_pictures_kept">Păstrate</string>
+    <string name="person_pictures_kept_where">Păstrată în biblioteca ta</string>
+    <string name="person_pictures_use_as_main">Folosește ca principală</string>
+    <string name="person_edit_remove">Elimină</string>
+    <string name="person_edit_add_name">Adaugă</string>
 </resources>

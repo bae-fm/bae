@@ -16,12 +16,16 @@ import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
+import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePreview
+import uniffi.bae_bridge.BridgePersonEditText
+import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
+import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgePersonShownText
@@ -159,6 +163,24 @@ class Library(
                 free = read::close,
             )
         }
+
+    /** The text the person editor's fields show, read for the person and library language it asks. */
+    internal fun personEditText(): DetailRead<BridgePersonEditTextRequest, BridgePersonEditText> =
+        handle.subscribePersonEditText().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    /** The pictures kept for [artistId], in the order they were kept. */
+    internal fun personPictures(artistId: String): PulledSubscription<BridgePersonPictures> =
+        handle.subscribePersonPictures(artistId).let { pulled(it::next, it::cancel) }
+
+    /** The library's languages in order, each with its name in its own language. */
+    internal fun libraryLanguages(): PulledSubscription<BridgeLibraryLanguages> =
+        handle.subscribeLibraryLanguages().let { pulled(it::next, it::cancel) }
 
     /** The sections the page of [artistId] has, with their counts and how many rows the page shows of each. */
     internal fun personSections(artistId: String): PulledSubscription<BridgePersonSections> =

@@ -572,8 +572,6 @@
     <string name="artist_options">更多</string>
     <string name="artist_edit">编辑…</string>
     <string name="artist_merge">合并…</string>
-    <string name="artist_edit_title">编辑艺人</string>
-    <string name="artist_change_picture">更改图片…</string>
     <string name="artist_name">名称</string>
     <string name="artist_merge_title">将 %1$s 合并到</string>
     <string name="artist_merge_field">名称</string>
@@ -606,4 +604,20 @@
     <string name="site_instagram">Instagram</string>
     <string name="site_soundcloud">SoundCloud</string>
     <string name="site_facebook">Facebook</string>
+    <string name="person_edit_title">编辑</string>
+    <string name="person_pictures">图片</string>
+    <string name="person_edit_main">主图</string>
+    <string name="person_edit_browse_sources">浏览来源…</string>
+    <string name="person_edit_add_picture">添加图片…</string>
+    <string name="person_edit_bio">简介</string>
+    <string name="person_edit_other_names">其他名称</string>
+    <string name="person_edit_other_name">其他名称</string>
+    <string name="person_edit_another_name">再添加一个名称</string>
+    <string name="person_edit_linked_to">已关联到</string>
+    <string name="person_edit_link_fix">错误的链接来自某个发行版的署名，请在 Discogs 或 MusicBrainz 上修正。</string>
+    <string name="person_pictures_kept">已保留</string>
+    <string name="person_pictures_kept_where">已保留在你的音乐库中</string>
+    <string name="person_pictures_use_as_main">设为主图</string>
+    <string name="person_edit_remove">移除</string>
+    <string name="person_edit_add_name">添加</string>
 </resources>

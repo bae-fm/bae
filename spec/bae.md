@@ -732,8 +732,8 @@ source's, so every bio has the source it came from, and bae refuses a new bio
 from no source.
 The fields are the name, and for each library language the bio and the links
 (§5.3); a control that lists the library's languages, each by its name in its
-own language ("Svenska"), switches the per-language fields. After the fields the editor shows the person's kept pictures with
-**Browse sources…** and **Add picture…** (above, "A person's pictures"), then the
+own language ("Svenska"), switches the per-language fields. The editor shows the person's kept pictures with
+**Browse sources…** and **Add picture…** (above, "A person's pictures") after the fields, and on Android before them; then the
 other names their credits print, then **Linked to**: the catalog records the
 person links to. The other names section lists each name in a field with
 **Remove**, and a field that adds one. A name the artist and an artist merged

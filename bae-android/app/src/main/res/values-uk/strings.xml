@@ -599,8 +599,6 @@
     <string name="artist_options">Більше</string>
     <string name="artist_edit">Редагувати…</string>
     <string name="artist_merge">Об’єднати…</string>
-    <string name="artist_edit_title">Редагувати виконавця</string>
-    <string name="artist_change_picture">Змінити зображення…</string>
     <string name="artist_name">Назва</string>
     <string name="artist_merge_title">Об’єднати %1$s з</string>
     <string name="artist_merge_field">Назва</string>
@@ -633,4 +631,20 @@
     <string name="site_instagram">Instagram</string>
     <string name="site_soundcloud">SoundCloud</string>
     <string name="site_facebook">Facebook</string>
+    <string name="person_edit_title">Редагувати</string>
+    <string name="person_pictures">Зображення</string>
+    <string name="person_edit_main">Основне</string>
+    <string name="person_edit_browse_sources">Переглянути джерела…</string>
+    <string name="person_edit_add_picture">Додати зображення…</string>
+    <string name="person_edit_bio">Біографія</string>
+    <string name="person_edit_other_names">Інші імена</string>
+    <string name="person_edit_other_name">Інше ім’я</string>
+    <string name="person_edit_another_name">Ще одне ім’я</string>
+    <string name="person_edit_linked_to">Пов’язано з</string>
+    <string name="person_edit_link_fix">Хибне посилання походить із зазначення у випуску й виправляється в Discogs або MusicBrainz.</string>
+    <string name="person_pictures_kept">Збережені</string>
+    <string name="person_pictures_kept_where">Збережено у вашій фонотеці</string>
+    <string name="person_pictures_use_as_main">Використати як основне</string>
+    <string name="person_edit_remove">Видалити</string>
+    <string name="person_edit_add_name">Додати</string>
 </resources>

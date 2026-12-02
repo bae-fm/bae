@@ -590,8 +590,6 @@
     <string name="artist_options">עוד</string>
     <string name="artist_edit">עריכה…</string>
     <string name="artist_merge">מיזוג…</string>
-    <string name="artist_edit_title">עריכת האמן</string>
-    <string name="artist_change_picture">שינוי התמונה…</string>
     <string name="artist_name">שם</string>
     <string name="artist_merge_title">מיזוג %1$s עם</string>
     <string name="artist_merge_field">שם</string>
@@ -624,4 +622,20 @@
     <string name="site_instagram">Instagram</string>
     <string name="site_soundcloud">SoundCloud</string>
     <string name="site_facebook">Facebook</string>
+    <string name="person_edit_title">עריכה</string>
+    <string name="person_pictures">תמונות</string>
+    <string name="person_edit_main">ראשית</string>
+    <string name="person_edit_browse_sources">עיון במקורות…</string>
+    <string name="person_edit_add_picture">הוספת תמונה…</string>
+    <string name="person_edit_bio">ביוגרפיה</string>
+    <string name="person_edit_other_names">שמות אחרים</string>
+    <string name="person_edit_other_name">שם אחר</string>
+    <string name="person_edit_another_name">עוד שם</string>
+    <string name="person_edit_linked_to">מקושר אל</string>
+    <string name="person_edit_link_fix">קישור שגוי מגיע מהקרדיט של הוצאה, ומתקנים אותו ב-Discogs או ב-MusicBrainz.</string>
+    <string name="person_pictures_kept">שמורות</string>
+    <string name="person_pictures_kept_where">שמורה בספרייה שלך</string>
+    <string name="person_pictures_use_as_main">שימוש כתמונה ראשית</string>
+    <string name="person_edit_remove">הסר</string>
+    <string name="person_edit_add_name">הוספה</string>
 </resources>

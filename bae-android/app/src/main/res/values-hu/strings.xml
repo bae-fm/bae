@@ -579,8 +579,6 @@
     <string name="artist_options">Több</string>
     <string name="artist_edit">Szerkesztés…</string>
     <string name="artist_merge">Összevonás…</string>
-    <string name="artist_edit_title">Előadó szerkesztése</string>
-    <string name="artist_change_picture">Kép módosítása…</string>
     <string name="artist_name">Név</string>
     <string name="artist_merge_title">%1$s összevonása ezzel:</string>
     <string name="artist_merge_field">Név</string>
@@ -613,4 +611,20 @@
     <string name="site_instagram">Instagram</string>
     <string name="site_soundcloud">SoundCloud</string>
     <string name="site_facebook">Facebook</string>
+    <string name="person_edit_title">Szerkesztés</string>
+    <string name="person_pictures">Képek</string>
+    <string name="person_edit_main">Fő</string>
+    <string name="person_edit_browse_sources">Források böngészése…</string>
+    <string name="person_edit_add_picture">Kép hozzáadása…</string>
+    <string name="person_edit_bio">Életrajz</string>
+    <string name="person_edit_other_names">További nevek</string>
+    <string name="person_edit_other_name">További név</string>
+    <string name="person_edit_another_name">Még egy név</string>
+    <string name="person_edit_linked_to">Társítva:</string>
+    <string name="person_edit_link_fix">A hibás hivatkozás egy kiadás közreműködői adatából jön, és a Discogson vagy a MusicBrainzen javítható.</string>
+    <string name="person_pictures_kept">Megtartott</string>
+    <string name="person_pictures_kept_where">Megtartva a könyvtáradban</string>
+    <string name="person_pictures_use_as_main">Beállítás főképként</string>
+    <string name="person_edit_remove">Eltávolítás</string>
+    <string name="person_edit_add_name">Hozzáadás</string>
 </resources>

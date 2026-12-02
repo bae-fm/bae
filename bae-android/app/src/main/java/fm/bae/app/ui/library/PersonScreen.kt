@@ -80,6 +80,10 @@ internal fun PersonScreen(
     val listState = rememberLazyListState()
     val head = query.answer
     var task by remember(artistId) { mutableStateOf<ArtistTask>(ArtistTask.None) }
+    if (head != null && task == ArtistTask.Editing) {
+        PersonEditScreen(session = session, head = head, onClose = { task = ArtistTask.None })
+        return
+    }
     if (head != null && task == ArtistTask.PickingMerge) {
         PersonMergeScreen(
             session = session,
@@ -125,19 +129,6 @@ private fun PersonTaskDialogs(
     onDone: () -> Unit,
 ) {
     when (task) {
-        ArtistTask.Editing -> {
-            ArtistEditDialog(
-                artist = person,
-                onSave = { name, picture ->
-                    session.messages.perform("edit artist ${person.artistId}") {
-                        session.appHandle.editArtist(person.artistId, name, picture)
-                    }
-                },
-                onDismiss = onDone,
-                onUnreadablePicture = session.messages::show,
-            )
-        }
-
         is ArtistTask.ConfirmingMerge -> {
             PersonMergeDialog(
                 session = session,
@@ -153,7 +144,7 @@ private fun PersonTaskDialogs(
             )
         }
 
-        ArtistTask.None, ArtistTask.PickingMerge -> {}
+        ArtistTask.None, ArtistTask.Editing, ArtistTask.PickingMerge -> {}
     }
 }
 
@@ -210,7 +201,7 @@ private fun PersonPageOf(
 
 /** One live read of [artistId]'s page, open while the page shows, with Retry when it fails. */
 @Composable
-private fun <Value> rememberPersonRead(
+internal fun <Value> rememberPersonRead(
     session: OpenLibrary,
     artistId: String,
     what: String,

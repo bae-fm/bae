@@ -579,8 +579,6 @@
     <string name="artist_options">Mer</string>
     <string name="artist_edit">Rediger…</string>
     <string name="artist_merge">Slå sammen…</string>
-    <string name="artist_edit_title">Rediger artist</string>
-    <string name="artist_change_picture">Endre bilde…</string>
     <string name="artist_name">Navn</string>
     <string name="artist_merge_title">Slå sammen %1$s med</string>
     <string name="artist_merge_field">Navn</string>
@@ -613,4 +611,20 @@
     <string name="site_instagram">Instagram</string>
     <string name="site_soundcloud">SoundCloud</string>
     <string name="site_facebook">Facebook</string>
+    <string name="person_edit_title">Rediger</string>
+    <string name="person_pictures">Bilder</string>
+    <string name="person_edit_main">Hoved</string>
+    <string name="person_edit_browse_sources">Bla gjennom kilder…</string>
+    <string name="person_edit_add_picture">Legg til bilde…</string>
+    <string name="person_edit_bio">Bio</string>
+    <string name="person_edit_other_names">Andre navn</string>
+    <string name="person_edit_other_name">Annet navn</string>
+    <string name="person_edit_another_name">Enda et navn</string>
+    <string name="person_edit_linked_to">Knyttet til</string>
+    <string name="person_edit_link_fix">En feil lenke kommer fra en utgivelses kreditering og rettes på Discogs eller MusicBrainz.</string>
+    <string name="person_pictures_kept">Beholdt</string>
+    <string name="person_pictures_kept_where">Beholdt i biblioteket ditt</string>
+    <string name="person_pictures_use_as_main">Bruk som hovedbilde</string>
+    <string name="person_edit_remove">Fjern</string>
+    <string name="person_edit_add_name">Legg til</string>
 </resources>

@@ -23,8 +23,8 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 
 /**
- * A screen: its bar, with the [title], the way back named by [backLabel], and the screen's
- * own [actions] at the end, over [content] in a column of [modifier]'s shape.
+ * A screen: its bar, with the [title], the way back named by [backLabel] (a Close ✕ for a screen that [closes] a task),
+ * and the screen's own [actions] at the end, over [content] in a column of [modifier]'s shape.
  */
 @Composable
 internal fun AndroidScreen(
@@ -32,11 +32,12 @@ internal fun AndroidScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     backLabel: String = stringResource(R.string.back),
+    closes: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier) {
-        AndroidTopBar(onBack = onBack, title = title, backLabel = backLabel, actions = actions)
+        AndroidTopBar(onBack = onBack, title = title, backLabel = backLabel, closes = closes, actions = actions)
         content()
     }
 }
@@ -54,6 +55,7 @@ internal fun AndroidTopBar(
     backLabel: String = stringResource(R.string.back),
     titleContent: (@Composable () -> Unit)? = null,
     tinted: () -> Boolean = { false },
+    closes: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val tint = MaterialTheme.colorScheme.surfaceContainer
@@ -68,7 +70,7 @@ internal fun AndroidTopBar(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AndroidIconButton(SymbolIcons.ArrowBack, backLabel, onClick = onBack)
+        AndroidIconButton(if (closes) SymbolIcons.Close else SymbolIcons.ArrowBack, backLabel, onClick = onBack)
         if (title != null) {
             Text(text = title, style = ThemeText.androidBarTitle.style)
         }

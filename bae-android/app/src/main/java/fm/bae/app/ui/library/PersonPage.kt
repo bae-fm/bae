@@ -199,7 +199,7 @@ private fun PersonBio(bio: BridgePersonBio) {
 private const val BIO_LINES = 4
 
 @Composable
-private fun BridgePersonSource.siteName(): String =
+internal fun BridgePersonSource.siteName(): String =
     stringResource(
         when (this) {
             BridgePersonSource.WIKIPEDIA -> R.string.site_wikipedia
