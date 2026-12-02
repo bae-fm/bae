@@ -101,12 +101,17 @@ test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 test-time mac:ui 45s 20s
 # Types a seven-letter query into the search field one key at a time, and after
 # each key opens the Edit menu to read its items, over a library of 300 albums.
+# The test checks the menu between keystrokes while results arrive, so it
+# cannot skip a key or a menu read.
 test-time mac:ui testSearchFieldsTextCopiesWhileResultsArrive 60s
 # Selects all of a 120-row import list three times, through the keyboard and the
-# Edit menu, and reads the selected count after each.
+# Edit menu, and reads the selected count after each. Each way of selecting is
+# the behavior under test, so the test cannot drop one.
 test-time mac:ui testSelectAllReachesEveryListedRowAndStillSelectsText 55s
 # Launches a library of 241 albums, searches twice and scrolls the grid by
-# steps back to its top, each step a scroll the grid has to lay out.
+# steps back to its top, each step a scroll the grid has to lay out. The far
+# album and the return to the top are the behavior under test, so the library
+# cannot be smaller than the distance the grid has to scroll.
 test-time mac:ui testPickedResultFarDownTheGridIsScrolledIntoView 60s
 test-time mac:ui testSelectAllReachesEveryListedRowAndStillSelectsText 55s
 # The UI tests launch the app and drive its windows, baeTests hosts views in
