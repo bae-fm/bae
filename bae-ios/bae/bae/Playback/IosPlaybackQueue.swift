@@ -14,14 +14,35 @@ private let logger = Logger.bae("IosPlaybackQueue")
 /// until the move returns. The tracks playing from are as long as what plays, so the sheet
 /// reads the rows near those on screen and draws the rest as placeholders.
 struct IosPlaybackQueue: View {
+    @Environment(\.dismiss)
+    private var dismiss
+    @Environment(\.openLibraryRoute)
+    private var open
+
+    var body: some View {
+        TrackMenuHost { opener in IosQueueSheet(opener: opener) }
+            // A page a track's menu or its Credits opens shows under the
+            // sheet, so the sheet closes first.
+            .environment(
+                \.openLibraryRoute,
+                { route in
+                    dismiss()
+                    open(route)
+                }
+            )
+    }
+}
+
+/// The queue sheet's list, with the opener of the track menus its rows have.
+private struct IosQueueSheet: View {
+    let opener: TrackMenuOpener
+
     @Environment(PlaybackStore.self)
     private var playbackStore
     @Environment(Queue.self)
     private var queue
     @Environment(\.dismiss)
     private var dismiss
-    @Environment(\.openLibraryRoute)
-    private var open
     @Environment(BugReports.self)
     private var bugReports
 
@@ -40,16 +61,6 @@ struct IosPlaybackQueue: View {
     }
 
     var body: some View {
-        TrackMenuHost { sheet }
-            // A page a track's menu or its Credits opens shows under the
-            // sheet, so the sheet closes first.
-            .environment(\.openLibraryRoute) { route in
-                dismiss()
-                open(route)
-            }
-    }
-
-    private var sheet: some View {
         IosSheet(Text("Queue"), end: .done) {
             List {
                 if let failure {
@@ -101,7 +112,7 @@ struct IosPlaybackQueue: View {
         if let track = playbackStore.nowPlaying.nowPlayingTrack {
             IosListHeading(Text("Now playing"))
                 .queueListRow()
-            NowPlayingQueueRow(track: track)
+            NowPlayingQueueRow(track: track, opener: opener)
                 .queueListRow()
         }
     }
@@ -176,13 +187,15 @@ struct IosPlaybackQueue: View {
     }
 
     private func row(_ entry: BridgeQueueEntry, first: Bool) -> some View {
-        TrackRow(
+        let remove = {
+            send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
+        }
+        return TrackRow(
             listed: entry.track,
+            opener: opener,
             current: .never,
             first: first,
-            remove: IosTrackRemoval(label: Text("Remove from queue")) {
-                send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
-            },
+            remove: IosTrackRemoval(label: Text("Remove from queue"), run: remove),
             tap: .plays {
                 send("Skip to \(entry.entryId)", then: { dismiss() }) {
                     try await queue.skipToEntry(entry.entryId)
@@ -190,9 +203,7 @@ struct IosPlaybackQueue: View {
             }
         )
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
-            } label: {
+            Button(role: .destructive, action: remove) {
                 Text("Remove")
             }
         }
@@ -277,6 +288,7 @@ struct IosPlaybackQueue: View {
 /// the library no longer holds shows its title alone, with no menu.
 private struct NowPlayingQueueRow: View {
     let track: BridgeNowPlayingTrack
+    let opener: TrackMenuOpener
 
     @Environment(Playback.self)
     private var playback
@@ -294,6 +306,7 @@ private struct NowPlayingQueueRow: View {
                     releaseId: display.releaseId,
                     albumId: display.albumId
                 ),
+                opener: opener,
                 cover: .cover(display.coverImage.map(ImageContent.libraryImage)),
                 title: display.title,
                 line: display.creditAndAlbumLine,

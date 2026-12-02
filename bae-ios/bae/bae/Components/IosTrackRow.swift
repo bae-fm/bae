@@ -109,7 +109,7 @@ struct IosTrackRow: View {
                 Text(verbatim: title)
                     .themeText(.body)
                     .foregroundStyle(isCurrent ? Theme.accent : Theme.textPrimary)
-                if let line, !line.isEmpty {
+                if let line {
                     Text(verbatim: line)
                         .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)

@@ -29,7 +29,7 @@ struct ComposerPageContainer: View {
                         retry: retry
                     )
                 case .read(let detail):
-                    TrackMenuHost {
+                    TrackMenuHost { opener in
                         LazyVStack(alignment: .leading, spacing: 0) {
                             IosLibraryRow(
                                 title: detail.composer.name,
@@ -44,7 +44,7 @@ struct ComposerPageContainer: View {
                                     onError: { [messages] in messages.show($0) }
                                 )
                             } content: { rows in
-                                ComposerPageRows(rows: rows)
+                                ComposerPageRows(rows: rows, opener: opener)
                             }
                         }
                     }
@@ -59,6 +59,7 @@ struct ComposerPageContainer: View {
 /// The composer page's rows in core's order, a heading over each part.
 private struct ComposerPageRows: View {
     let rows: ComposerDetailRowList
+    let opener: TrackMenuOpener
 
     @Environment(\.openLibraryRoute)
     private var open
@@ -119,7 +120,7 @@ private struct ComposerPageRows: View {
                 open(.album(id: credit.albumId))
             }
         case .trackCredit(let credit):
-            TrackRow(listed: credit.track, first: first, tap: .opensAlbum)
+            TrackRow(listed: credit.track, opener: opener, first: first, tap: .opensAlbum)
         }
     }
 

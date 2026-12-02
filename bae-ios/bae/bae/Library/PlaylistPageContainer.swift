@@ -15,8 +15,8 @@ struct PlaylistPageContainer: View {
 
     var body: some View {
         DetailReadContainer(id: playlistId, open: library.playlistDetail) { state, retry in
-            TrackMenuHost {
-                PlaylistScreen(back: back, state: state, retry: retry)
+            TrackMenuHost { opener in
+                PlaylistScreen(back: back, state: state, retry: retry, opener: opener)
             }
         }
     }
@@ -33,6 +33,7 @@ private struct PlaylistScreen: View {
     let back: Text
     let state: DetailReadState<BridgePlaylistDetail>
     let retry: () -> Void
+    let opener: TrackMenuOpener
 
     @Environment(Library.self)
     private var library
@@ -77,7 +78,7 @@ private struct PlaylistScreen: View {
                             )
                         }
                     case .read(let detail):
-                        PlaylistEntries(detail: detail) {
+                        PlaylistEntries(detail: detail, opener: opener) {
                             deleteFailureNotice
                         }
                     }

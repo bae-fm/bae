@@ -108,12 +108,15 @@ struct SearchResultsContainer: View {
     }
 
     private func results(_ results: BridgeSearchResults) -> some View {
-        TrackMenuHost {
-            resultRows(results)
+        TrackMenuHost { opener in
+            resultRows(results, opener: opener)
         }
     }
 
-    private func resultRows(_ results: BridgeSearchResults) -> some View {
+    private func resultRows(
+        _ results: BridgeSearchResults,
+        opener: TrackMenuOpener
+    ) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             if results.sectionCounts.albums > 0 {
                 IosListHeading(Text("Albums"))
@@ -125,7 +128,7 @@ struct SearchResultsContainer: View {
             }
             if results.sectionCounts.tracks > 0 {
                 IosListHeading(Text("Tracks"))
-                tracks(results.tracks)
+                tracks(results.tracks, opener: opener)
             }
             if results.sectionCounts.composers > 0 {
                 IosListHeading(Text("Composers"))
@@ -168,9 +171,9 @@ struct SearchResultsContainer: View {
 
     /// Each track as the track row with the track menu; a tap opens its
     /// album at the track.
-    private func tracks(_ tracks: [BridgeListedTrack]) -> some View {
+    private func tracks(_ tracks: [BridgeListedTrack], opener: TrackMenuOpener) -> some View {
         ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
-            TrackRow(listed: track, first: index == 0, tap: .opensAlbum)
+            TrackRow(listed: track, opener: opener, first: index == 0, tap: .opensAlbum)
         }
     }
 

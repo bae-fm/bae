@@ -46,7 +46,7 @@ struct IosHistory: View {
                             failed: Text("Could not read your library"),
                             empty: menu?.emptyTitle ?? Text("No plays yet")
                         ) {
-                            TrackMenuHost { HistoryPlays(list: list) }
+                            TrackMenuHost { opener in HistoryPlays(list: list, opener: opener) }
                         }
                     }
                 }
@@ -110,6 +110,7 @@ private struct HistoryMenu {
 /// keeping the list reading it.
 private struct HistoryPlays: View {
     let list: HistoryList
+    let opener: TrackMenuOpener
 
     @Environment(\.currentMoment)
     private var currentMoment
@@ -144,6 +145,7 @@ private struct HistoryPlays: View {
                 }
                 TrackRow(
                     listed: play.track,
+                    opener: opener,
                     lead: .time(HistoryWords.time(play.startedAt)),
                     who: play.person,
                     current: .never,

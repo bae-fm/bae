@@ -58,9 +58,10 @@ enum TrackRowCurrent {
 
 /// A track of any list, as its place shows it: the one track row with the
 /// one track menu. The menu's actions and the tap run through the screen's
-/// playback, queue, track menu host and navigation.
+/// playback, queue, navigation and `opener`, which its track menu host gives.
 struct TrackRow: View {
     let track: TrackMenuTrack
+    let opener: TrackMenuOpener
     var lead: IosTrackRowLead = .none
     let cover: IosLibraryRowArt
     let title: String
@@ -68,7 +69,6 @@ struct TrackRow: View {
     let duration: String
     var who: BridgePersonRef?
     var current: TrackRowCurrent = .byPlayback
-    var dragging = false
     let first: Bool
     var onAlbumPage = false
     var remove: IosTrackRemoval?
@@ -80,8 +80,6 @@ struct TrackRow: View {
     private var playbackStore
     @Environment(Queue.self)
     private var queue
-    @Environment(\.trackMenuOpener)
-    private var opener
     @Environment(\.openLibraryRoute)
     private var open
 
@@ -102,7 +100,6 @@ struct TrackRow: View {
             who: who,
             current: isCurrent,
             playing: isCurrent && nowPlaying.isPlaying,
-            dragging: dragging,
             first: first,
             menu: IosTrackMenuActions(
                 track,
@@ -137,6 +134,7 @@ extension TrackRow {
     /// line and album, and its length.
     init(
         listed: BridgeListedTrack,
+        opener: TrackMenuOpener,
         lead: IosTrackRowLead = .none,
         who: BridgePersonRef? = nil,
         current: TrackRowCurrent = .byPlayback,
@@ -151,6 +149,7 @@ extension TrackRow {
                 releaseId: display.releaseId,
                 albumId: display.albumId
             ),
+            opener: opener,
             lead: lead,
             cover: .cover(display.coverImage.map(ImageContent.libraryImage)),
             title: display.title,

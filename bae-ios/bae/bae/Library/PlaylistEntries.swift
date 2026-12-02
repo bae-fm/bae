@@ -13,6 +13,7 @@ private let logger = Logger.bae("PlaylistEntries")
 /// puts the row back.
 struct PlaylistEntries<Notice: View>: View {
     let detail: BridgePlaylistDetail
+    let opener: TrackMenuOpener
     let notice: Notice
 
     @Environment(Library.self)
@@ -27,9 +28,11 @@ struct PlaylistEntries<Notice: View>: View {
 
     init(
         detail: BridgePlaylistDetail,
+        opener: TrackMenuOpener,
         @ViewBuilder notice: () -> Notice
     ) {
         self.detail = detail
+        self.opener = opener
         self.notice = notice()
     }
 
@@ -82,6 +85,7 @@ struct PlaylistEntries<Notice: View>: View {
         let yours = detail.summary.yours
         return TrackRow(
             listed: entry.track,
+            opener: opener,
             first: first,
             remove: yours
                 ? IosTrackRemoval(label: Text("Remove from playlist")) {

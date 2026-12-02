@@ -10,26 +10,32 @@ enum IosFullPlayerVolume {
     case setOn(receiver: String)
 }
 
+/// What the full player shows of a track the library holds beyond its title:
+/// its artist, its cover (nil draws the cover's tile with no picture) and
+/// its track menu.
+struct IosFullPlayerLibraryTrack {
+    let artist: String?
+    let cover: ImageContent?
+    let menu: IosTrackMenuActions
+}
+
 /// The full player, as an iPhone opens it from the mini player: a card over
 /// the whole screen with its grabber, the cover, the title over the artist
 /// with More beside them, the line of how far the track has played with the time played and the
 /// time left, previous, play or pause and next, the volume, and at its foot
 /// Play on…, the queue and repeat. `waiting` turns a spinner in play's place
-/// while the track waits on storage; a track with no `cover` draws the
-/// cover's tile with no picture; with no `playOn` action the foot has no Play
+/// while the track waits on storage; a track the library no longer holds
+/// (`library` nil) draws its title with the cover's tile and no More; with no `playOn` action the foot has no Play
 /// on…, as while playing on other devices is off; `casting` draws Play on in
 /// the accent while a receiver plays; a receiver that takes no volume from
 /// bae names where the volume is set in place of the slider. More opens the
-/// track menu (`menu`), which a track the library no longer holds leaves out
-/// (`nil`).
+/// track menu of a track the library holds.
 struct IosFullPlayer: View {
     private let title: String
-    private let artist: String?
-    private let cover: ImageContent?
+    private let library: IosFullPlayerLibraryTrack?
     private let isPlaying: Bool
     private let isWaiting: Bool
     private let isCasting: Bool
-    private let menu: IosTrackMenuActions?
     private let position: LatestSource<BridgeTrackPosition>?
     private let volume: IosFullPlayerVolume
     private let repeatMode: BridgeRepeatMode
@@ -37,24 +43,20 @@ struct IosFullPlayer: View {
 
     init(
         title: String,
-        artist: String?,
-        cover: ImageContent?,
+        library: IosFullPlayerLibraryTrack?,
         playing: Bool,
         waiting: Bool,
         casting: Bool,
-        menu: IosTrackMenuActions?,
         position: LatestSource<BridgeTrackPosition>?,
         volume: IosFullPlayerVolume,
         repeatMode: BridgeRepeatMode,
         actions: IosFullPlayerActions
     ) {
         self.title = title
-        self.artist = artist
-        self.cover = cover
+        self.library = library
         self.isPlaying = playing
         self.isWaiting = waiting
         self.isCasting = casting
-        self.menu = menu
         self.position = position
         self.volume = volume
         self.repeatMode = repeatMode
@@ -73,12 +75,12 @@ struct IosFullPlayer: View {
                 .padding(.top, ThemeSpace.compact)
                 .accessibilityHidden(true)
             VStack(spacing: 0) {
-                Artwork(cover, cornerRadius: ThemeRadius.cover)
+                Artwork(library?.cover, cornerRadius: ThemeRadius.cover)
                 HStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: title)
                             .themeText(.contentTitle)
-                        if let artist {
+                        if let artist = library?.artist {
                             Text(verbatim: artist)
                                 .themeText(.body)
                                 .foregroundStyle(Theme.textSecondary)
@@ -87,8 +89,8 @@ struct IosFullPlayer: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
-                    if let menu {
-                        IosTrackMore(label: Text("More"), icon: .large, actions: menu)
+                    if let library {
+                        IosTrackMore(label: Text("More"), icon: .large, actions: library.menu)
                     }
                 }
                 .padding(.top, ThemeSpace.page)

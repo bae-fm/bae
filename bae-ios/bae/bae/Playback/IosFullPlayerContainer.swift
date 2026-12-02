@@ -17,16 +17,21 @@ struct IosFullPlayerContainer: View {
     private var open
 
     var body: some View {
-        TrackMenuHost { IosFullPlayerScreen() }
-            .environment(\.openLibraryRoute) { route in
-                screens.closeFullPlayer()
-                open(route)
-            }
+        TrackMenuHost { opener in IosFullPlayerScreen(opener: opener) }
+            .environment(
+                \.openLibraryRoute,
+                { route in
+                    screens.closeFullPlayer()
+                    open(route)
+                }
+            )
     }
 }
 
 /// The full player's card and the sheets it opens.
 private struct IosFullPlayerScreen: View {
+    let opener: TrackMenuOpener
+
     @Environment(PlaybackStore.self)
     private var playbackStore
     @Environment(Playback.self)
@@ -43,8 +48,6 @@ private struct IosFullPlayerScreen: View {
     private var bugReports
     @Environment(Queue.self)
     private var queue
-    @Environment(\.trackMenuOpener)
-    private var opener
     @Environment(\.openLibraryRoute)
     private var open
 
@@ -98,25 +101,27 @@ private struct IosFullPlayerScreen: View {
         let library = track.display.library
         return IosFullPlayer(
             title: track.display.title,
-            artist: library?.artistLine.text,
-            cover: library?.coverImage.map(ImageContent.libraryImage),
+            library: library.map { display in
+                IosFullPlayerLibraryTrack(
+                    artist: display.artistLine.text,
+                    cover: display.coverImage.map(ImageContent.libraryImage),
+                    menu: IosTrackMenuActions(
+                        TrackMenuTrack(
+                            trackId: track.track.trackId,
+                            releaseId: display.releaseId,
+                            albumId: display.albumId
+                        ),
+                        playsRelease: false,
+                        playback: playback,
+                        queue: queue,
+                        opener: opener,
+                        open: open
+                    )
+                )
+            },
             playing: nowPlaying.isPlaying,
             waiting: nowPlaying.waitsOnStorage,
             casting: castStore.castingDeviceName != nil,
-            menu: library.map { display in
-                IosTrackMenuActions(
-                    TrackMenuTrack(
-                        trackId: track.track.trackId,
-                        releaseId: display.releaseId,
-                        albumId: display.albumId
-                    ),
-                    playsRelease: false,
-                    playback: playback,
-                    queue: queue,
-                    opener: opener,
-                    open: open
-                )
-            },
             position: playbackStore.trackPosition(forTrack: nowPlaying.trackId),
             volume: castStore.receiverWithoutVolume.map { IosFullPlayerVolume.setOn(receiver: $0) }
                 ?? .level(settings.volume),

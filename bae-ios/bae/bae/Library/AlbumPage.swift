@@ -15,6 +15,8 @@ struct AlbumPage: View {
     let onPickRelease: (_ releaseId: String) -> Void
     /// The track the page scrolls to, when a track opened it.
     let focus: String?
+    /// What a track's menu opens.
+    let opener: TrackMenuOpener
     /// Open the Details page of the shown release.
     let onDetails: () -> Void
 
@@ -65,6 +67,7 @@ struct AlbumPage: View {
                             track: track,
                             albumId: detail.album.id,
                             releaseId: shown.id,
+                            opener: opener,
                             first: index == 0
                         )
                     }
@@ -116,6 +119,7 @@ private struct AlbumTrackRow: View {
     let track: Track
     let albumId: String
     let releaseId: String
+    let opener: TrackMenuOpener
     let first: Bool
 
     @Environment(Playback.self)
@@ -126,6 +130,7 @@ private struct AlbumTrackRow: View {
     var body: some View {
         TrackRow(
             track: TrackMenuTrack(trackId: track.id, releaseId: releaseId, albumId: albumId),
+            opener: opener,
             lead: .position(track.positionText),
             cover: .none,
             title: track.title,

@@ -27,7 +27,7 @@ struct WorkPageContainer: View {
                         retry: retry
                     )
                 case .read(let detail):
-                    TrackMenuHost { page(detail) }
+                    TrackMenuHost { opener in page(detail, opener: opener) }
                 }
             }
         } nowPlaying: {
@@ -35,7 +35,7 @@ struct WorkPageContainer: View {
         }
     }
 
-    private func page(_ detail: BridgeWorkDetail) -> some View {
+    private func page(_ detail: BridgeWorkDetail, opener: TrackMenuOpener) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             IosLibraryRow(
                 title: detail.work.title,
@@ -77,7 +77,7 @@ struct WorkPageContainer: View {
             if !detail.tracks.isEmpty {
                 IosListHeading(Text("Recordings"))
                 ForEach(Array(detail.tracks.enumerated()), id: \.element.trackId) { index, track in
-                    TrackRow(listed: track, first: index == 0, tap: .opensAlbum)
+                    TrackRow(listed: track, opener: opener, first: index == 0, tap: .opensAlbum)
                 }
             }
         }

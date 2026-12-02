@@ -37,13 +37,14 @@ struct AlbumPageContainer: View {
             id: BridgeAlbumDetailRequest(albumId: albumId, chosenReleaseId: chosenReleaseId),
             open: library.albumDetail
         ) { state, retry in
-            TrackMenuHost {
+            TrackMenuHost { opener in
                 AlbumScreen(
                     albumId: albumId,
                     back: back,
                     state: state,
                     retry: retry,
                     focus: focus,
+                    opener: opener,
                     onPickRelease: { chosenReleaseId = $0 }
                 )
             }
@@ -62,6 +63,7 @@ private struct AlbumScreen: View {
     let state: DetailReadState<BridgeAlbumDetail>
     let retry: () -> Void
     let focus: AlbumTrackFocus?
+    let opener: TrackMenuOpener
     let onPickRelease: (String) -> Void
 
     @Environment(Library.self)
@@ -131,6 +133,7 @@ private struct AlbumScreen: View {
                     rating: shownRating(detail.rating),
                     onPickRelease: onPickRelease,
                     focus: focus?.trackId,
+                    opener: opener,
                     onDetails: { detailsRelease = detail.shownRelease.id }
                 )
             }
