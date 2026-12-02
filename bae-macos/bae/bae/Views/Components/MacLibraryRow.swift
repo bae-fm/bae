@@ -9,7 +9,10 @@ import SwiftUI
 /// 8pt past the layout on each side, so the text lines up with the page's
 /// headings. `credit` is the text-only row of a credit or recording, which
 /// opens nothing. `part` indents a work under its group's heading work.
-/// `hover` fills the row, `selected` tints it while its page is open beside
+/// `chip` is a status in the accent after the title (*New*, on a person a
+/// credit adds); `chevron` ends the row in › when clicking it picks what it
+/// names; `remove` ends it in a ✕ button that removes the row, which then
+/// opens nothing. `hover` fills the row, `selected` tints it while its page is open beside
 /// the list, `dropping` draws it in the accent while tracks dragged over it
 /// would go into it when let go (a playlist in the side pane), and `loading`
 /// is the row before it has arrived.
@@ -20,6 +23,9 @@ struct MacLibraryRow: View {
     var title: String?
     var subtitle: String?
     var trailing: String?
+    var chip: String?
+    var chevron = false
+    var remove: (() -> Void)?
     var hover = false
     var selected = false
     var dropping = false
@@ -82,6 +88,17 @@ struct MacLibraryRow: View {
                         .monospacedDigit()
                         .foregroundStyle(Theme.textSecondary)
                 }
+                if chevron {
+                    Image(systemName: "chevron.right")
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                if let remove {
+                    Button(action: remove) {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.accentBorderless)
+                    .accessibilityLabel(Text("Remove"))
+                }
             }
         }
     }
@@ -123,12 +140,18 @@ struct MacLibraryRow: View {
         }
         else {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                StableOptionalText(
-                    text: title,
-                    role: .rowTitle,
-                    foreground: .primary,
-                    lineLimit: 1
-                )
+                HStack(spacing: ThemeSpace.inline) {
+                    StableOptionalText(
+                        text: title,
+                        role: .rowTitle,
+                        foreground: .primary,
+                        lineLimit: 1
+                    )
+                    if let chip {
+                        StatusChip(verbatim: chip, tone: .accent)
+                            .fixedSize()
+                    }
+                }
                 StableOptionalText(
                     text: subtitle,
                     role: .detail,
@@ -160,6 +183,8 @@ struct MacLibraryRowButton: View {
     var title: String?
     var subtitle: String?
     var trailing: String?
+    var chip: String?
+    var chevron = false
     var selected = false
     var dropping = false
     var loading = false
@@ -181,6 +206,8 @@ struct MacLibraryRowButton: View {
                 title: title,
                 subtitle: subtitle,
                 trailing: trailing,
+                chip: chip,
+                chevron: chevron,
                 hover: hovering || showsHover,
                 selected: selected,
                 dropping: dropping,

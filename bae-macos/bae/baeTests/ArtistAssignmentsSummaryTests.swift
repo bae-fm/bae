@@ -85,7 +85,7 @@ struct ArtistAssignmentsSummaryTests {
         )
         #expect(
             summary.identityBadge
-                == ArtistsBadge(label: "2 new", tone: .neutral)
+                == ArtistsBadge(label: "2 new", tone: .accent)
         )
     }
 

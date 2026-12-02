@@ -32,6 +32,46 @@ extension ShotScene {
             albumEditorStage(stage: .albumMenu)
         },
         ShotScene(
+            id: "mac.album.edit.artist",
+            size: albumEditorSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(
+                stage: .artistPicker(.open),
+                release: artistPickerRelease(.open)
+            )
+        },
+        ShotScene(
+            id: "mac.album.edit.artist-search",
+            size: albumEditorSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(
+                stage: .artistPicker(.searching),
+                release: artistPickerRelease(.searching)
+            )
+        },
+        ShotScene(
+            id: "mac.album.edit.artist-new",
+            size: albumEditorSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(
+                stage: .artistPicker(.typedNew),
+                release: artistPickerRelease(.typedNew)
+            )
+        },
+        ShotScene(
+            id: "mac.album.edit.artist-suggested",
+            size: albumEditorSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(
+                stage: .artistPicker(.suggested),
+                release: artistPickerRelease(.suggested)
+            )
+        },
+        ShotScene(
             id: "mac.album.edit.cue-image",
             size: albumEditorSize,
             frame: .window(title: "bae", titleBar: .hidden)
@@ -67,6 +107,8 @@ extension ShotScene {
         case editor
         case coverSheet
         case albumMenu
+        /// The album artist field open on its people picker.
+        case artistPicker(ArtistPickerExample)
         /// The editor's Save runs and never finishes.
         case saving
         case dropTracksAlert
@@ -81,6 +123,11 @@ extension ShotScene {
         id: "Northbound (2019 rip).flac",
         name: "Northbound (2019 rip).flac"
     )
+
+    /// What the album artist field's people picker shows: the credits of the
+    /// field alone, a search that found people, a typed new person, and the
+    /// people suggested for a new credit.
+    enum ArtistPickerExample { case open, searching, typedNew, suggested }
 
     private static let editedReleaseId = "rel-board-0"
 
@@ -379,6 +426,12 @@ extension ShotScene {
                     at: CGPoint(x: 258, y: 278),
                     over: editor
                 )
+            case .artistPicker(let example):
+                OverWindow.menu(
+                    artistPicker(example),
+                    at: CGPoint(x: 120, y: 158),
+                    over: editor
+                )
             default:
                 editor
             }
@@ -409,6 +462,95 @@ extension ShotScene {
                 )
             }
             .environment(images)
+        }
+    }
+
+    private static func person(
+        _ name: String,
+        id: String
+    ) -> BridgeExistingArtist {
+        BridgeExistingArtist(
+            artistId: id,
+            name: name,
+            sortName: nil,
+            musicbrainzArtistId: nil,
+            discogsArtistId: nil
+        )
+    }
+
+    /// The album artists the field of `example` holds.
+    private static func artistPickerField(_ example: ArtistPickerExample)
+        -> BridgeArtistField
+    {
+        let mara = BridgeStandingCredit(
+            credited: PreviewData.boardArtist("Mara Quill"),
+            standing: .library
+        )
+        func added(_ name: String, suggested: [BridgeExistingArtist]?)
+            -> BridgeStandingCredit
+        {
+            BridgeStandingCredit(
+                credited: PreviewData.artistCredit(name),
+                standing: .new(suggested: suggested)
+            )
+        }
+        switch example {
+        case .open, .searching:
+            return BridgeArtistField(standing: .library, credits: [mara])
+        case .typedNew:
+            return BridgeArtistField(
+                standing: .someNew(count: 1),
+                credits: [mara, added("Juno Vale", suggested: nil)]
+            )
+        case .suggested:
+            return BridgeArtistField(
+                standing: .new,
+                credits: [
+                    added(
+                        "Juno Vale",
+                        suggested: [
+                            person("Juno Vale", id: "juno-vale-1"),
+                            person("Juno Vale", id: "juno-vale-2"),
+                        ]
+                    )
+                ]
+            )
+        }
+    }
+
+    /// The edited release with its album artist field as `example` holds it.
+    private static func artistPickerRelease(_ example: ArtistPickerExample)
+        -> PreviewReleaseEdit
+    {
+        var release = editedRelease
+        release.draft.albumArtists = artistPickerField(example)
+        return release
+    }
+
+    /// The people picker, hanging from the album artist field.
+    private static func artistPicker(_ example: ArtistPickerExample)
+        -> some View
+    {
+        let found = [
+            BridgeArtistSearchResult(
+                artist: person("Mara Quill", id: "board-artist-Mara Quill"),
+                image: nil,
+                matchedCreditName: "Mara Quil"
+            ),
+            BridgeArtistSearchResult(
+                artist: person("Mara Quill Quartet", id: "mara-quill-quartet"),
+                image: nil,
+                matchedCreditName: nil
+            ),
+        ]
+        return MacPopoverInPlace(arrowSide: .top, arrowOffset: 40) {
+            MacPeoplePicker(
+                field: artistPickerField(example),
+                artistSearch: { _ in .fixed(found) },
+                query: example == .searching ? "Mara" : "",
+                onChange: { _ in },
+                onClose: {}
+            )
         }
     }
 

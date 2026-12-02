@@ -148,16 +148,6 @@ extension BridgeCredited {
     }
 }
 
-extension BridgeArtistStanding {
-    /// The badge naming how one artist stands to the library.
-    var label: String {
-        switch self {
-        case .library: String(localized: "Library")
-        case .new: String(localized: "New")
-        }
-    }
-}
-
 /// A badge beside an artist field's names: its words and its tone.
 struct ArtistsBadge: Equatable {
     let label: String
@@ -166,8 +156,8 @@ struct ArtistsBadge: Equatable {
 
 extension BridgeArtistsStanding {
     /// The badge naming how a whole field's artists stand to the library,
-    /// which is none when every artist is in the library. New draws in the
-    /// accent, since the import adds every artist; each count is neutral.
+    /// which is none when every artist is in the library. New and the count
+    /// of the new artists draw in the accent, since the import adds them.
     var badge: ArtistsBadge? {
         switch self {
         case .library: nil
@@ -175,7 +165,7 @@ extension BridgeArtistsStanding {
         case .someNew(let count):
             ArtistsBadge(
                 label: String(localized: "\(Int(count)) new"),
-                tone: .neutral
+                tone: .accent
             )
         }
     }
@@ -194,73 +184,5 @@ struct ArtistAssignmentsSummary: Equatable {
         guard let field else { return nil }
         names = bridgeCreditLine(credits: field.credits.map(\.credited)).text
         identityBadge = field.standing.badge
-    }
-}
-
-struct ArtistAssignmentLabel: View {
-    let assignment: BridgeArtistAssignment
-    let standing: BridgeArtistStanding
-
-    var body: some View {
-        HStack(spacing: ThemeSpace.inline) {
-            Text(assignment.displayName)
-                .cutLine(.prose)
-            StatusChip(verbatim: standing.label)
-                .fixedSize()
-        }
-    }
-}
-
-struct ArtistSearchResultLabel: View {
-    let artist: BridgeExistingArtist
-
-    var body: some View {
-        Text(artist.name)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// One library artist the search found, with its other printed names under
-/// it; a row whose page has not answered yet holds its place.
-struct ArtistSearchResultRow: View {
-    let result: BridgeArtistSearchResult?
-    /// Credit the artist, by its own name or one of its other names.
-    let onPick: (BridgeCredited) -> Void
-    let onViewArtist: (String) -> Void
-
-    var body: some View {
-        if let result {
-            VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
-                Button {
-                    onPick(.picked(result.artist))
-                } label: {
-                    ArtistSearchResultLabel(artist: result.artist)
-                }
-                .buttonStyle(.accentPlain)
-                // The artist's other printed names, under it: picking one
-                // credits the artist printed by that name.
-                ForEach(result.creditNames, id: \.credit.key) { name in
-                    Button {
-                        onPick(.picked(result.artist, creditName: name.credit))
-                    } label: {
-                        Text(verbatim: name.credit.name)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.accentPlain)
-                    .padding(.leading, ThemeSpace.group)
-                }
-                MacButton("View in library", kind: .borderless) {
-                    onViewArtist(result.artist.artistId)
-                }
-                .themeText(.detail)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        else {
-            // A name's line, so the list keeps its height while the page
-            // loads.
-            Text(verbatim: " ")
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
     }
 }

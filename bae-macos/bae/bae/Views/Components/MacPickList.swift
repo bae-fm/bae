@@ -1,0 +1,60 @@
+import BaeKit
+import SwiftUI
+
+/// The dropdown for picking several things and adding new ones: the rows of
+/// what is picked, each ending in ✕, the sections of rows the person may pick
+/// instead (each with its own label), a Search label over the search field,
+/// what the search found, and an Add row last. Every slot draws only the rows
+/// its caller gives it, and the Add row only has words while there is
+/// something to add.
+///
+/// It is the content of a `macPopover` that hangs from the middle of the
+/// bottom of what opens it. Its padding above the first row equals its
+/// padding under the last line, and the labels and the Add row start where
+/// the rows' pictures start.
+struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
+    /// The dropdown's width.
+    static var width: CGFloat { 360 }
+    /// The tallest the found rows draw before they scroll.
+    static var foundHeight: CGFloat { 280 }
+
+    @Binding
+    var query: String
+    let placeholder: LocalizedStringKey
+    /// The Add row's words, or `nil` for no Add row.
+    let add: String?
+    let onAdd: () -> Void
+    @ViewBuilder
+    let picked: Picked
+    @ViewBuilder
+    let suggested: Suggested
+    @ViewBuilder
+    let found: Found
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            picked
+            suggested
+            MacSearchSection("Search")
+            BoxedField(placeholder: placeholder, text: $query)
+                .padding(.horizontal, ThemeSpace.related)
+                .onSubmit(onAdd)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    found
+                }
+            }
+            .frame(maxHeight: Self.foundHeight)
+            if let add {
+                Button(action: onAdd) {
+                    AddEntryLabel(words: add)
+                }
+                .buttonStyle(.accentPlain)
+                .padding(.horizontal, ThemeSpace.related)
+                .padding(.top, ThemeSpace.related)
+            }
+        }
+        .padding(ThemeSpace.related)
+        .frame(width: Self.width, alignment: .leading)
+    }
+}
