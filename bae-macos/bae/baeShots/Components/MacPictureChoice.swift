@@ -30,7 +30,6 @@ extension ShotScene {
                         )
                 }
             )
-            .padding(ThemeSpace.edge)
         }
     }
 }
