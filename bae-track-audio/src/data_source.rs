@@ -43,14 +43,29 @@ pub struct FetchArbiter {
     foreground_inflight: AtomicU64,
     /// Wakes waiting preload fetches when the foreground goes idle or changes.
     idle: Notify,
+    /// How much each playback reader's fill fetches at a time.
+    window: u64,
 }
 
 impl FetchArbiter {
     pub fn new() -> Arc<Self> {
+        Self::on_window(FILL_WINDOW_SIZE)
+    }
+
+    /// An arbiter whose playback readers fetch `window` bytes at a time, where
+    /// [`Self::new`]'s fetch [`FILL_WINDOW_SIZE`]: a test that streams a file
+    /// larger than a window uses a file a few windows long, however small.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn with_window(window: u64) -> Arc<Self> {
+        Self::on_window(window)
+    }
+
+    fn on_window(window: u64) -> Arc<Self> {
         Arc::new(Self {
             fetches: Arc::new(StorageFetches::new()),
             foreground_inflight: AtomicU64::new(0),
             idle: Notify::new(),
+            window,
         })
     }
 
@@ -60,6 +75,11 @@ impl FetchArbiter {
     pub fn set_foreground(&self, buffer_ids: Vec<u64>, track_id: &str) {
         self.fetches.set_foreground(buffer_ids, track_id);
         self.idle.notify_waiters();
+    }
+
+    /// How much each playback reader's fill fetches at a time.
+    fn window(&self) -> u64 {
+        self.window
     }
 
     fn is_foreground(&self, buffer_id: u64) -> bool {
@@ -398,6 +418,10 @@ impl AudioDataReader for CovenFileReader {
             // The length coven proved when it opened the stream, not a number the
             // caller tracked: it bounds the prefetch windows below.
             let source_size = stream.plaintext_size();
+            // Playback fetches the window its arbiter names; a read nobody
+            // waits to hear fetches the production window.
+            let window =
+                playback.as_ref().map_or(FILL_WINDOW_SIZE, |playback| playback.arbiter.window());
 
             if let Some(playback) = &playback {
                 let prefetch = |start: u64, what: &'static str| {
@@ -433,8 +457,8 @@ impl AudioDataReader for CovenFileReader {
                 // the same way, waiting for the fill to come round to a tail nobody
                 // had demanded yet. Skipped when the file is a single window (the
                 // fill covers it).
-                if playback.prefetch_file_end && source_size > CLOUD_STREAM_READ_SIZE {
-                    prefetch(source_size - CLOUD_STREAM_READ_SIZE, "file-end");
+                if playback.prefetch_file_end && source_size > window {
+                    prefetch(source_size - window, "file-end");
                 }
             }
 
@@ -446,7 +470,7 @@ impl AudioDataReader for CovenFileReader {
             let fetched = AtomicU64::new(0);
             let started = Instant::now();
             buffer
-                .fill_on_demand(FILL_WINDOW_SIZE, |src_off, len| {
+                .fill_on_demand(window, |src_off, len| {
                     let stream = &stream;
                     let playback = playback.as_ref();
                     let fetched = &fetched;
@@ -489,7 +513,6 @@ impl AudioDataReader for CovenFileReader {
 // own bytes and nothing more, and the window size is purely a
 // readahead-vs-memory choice rather than a way to amortize per-call overhead.
 // 4 MiB keeps both modest.
-const CLOUD_STREAM_READ_SIZE: u64 = FILL_WINDOW_SIZE;
 
 /// Fetch one window starting at `off` up front, in parallel with the demuxer's
 /// header probe, and append it to `buffer` so a later read finds it buffered
@@ -512,7 +535,7 @@ fn spawn_window_prefetch(
 ) {
     let buffer_id = buffer.id();
     let weak = Arc::downgrade(buffer);
-    let window = CLOUD_STREAM_READ_SIZE.min(source_size - off);
+    let window = arbiter.window().min(source_size - off);
     let started = Instant::now();
     diagnostics.spawn_reported(
         runtime,

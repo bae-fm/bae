@@ -81,7 +81,7 @@ impl RemoteMultiWindowPlayback {
             .map(|track| track.id)
             .collect();
         let (playback_handle, capture_stream_rx, audio_clock) =
-            start_capture_service(&library).await;
+            start_multi_window_service(&library).await;
         let progress_rx = playback_handle.subscribe_progress();
         Ok(Self {
             playback_handle,
@@ -315,27 +315,27 @@ async fn seek_within_the_last_track_over_remote_cloud() {
     .await;
 }
 
-/// No single ranged read may exceed this. The fill asks for one 4 MiB window at a
-/// time and coven serves the chunks covering it, so the largest read is a window
-/// plus chunk alignment; the slack here is for that alignment, not for a second
-/// window. This is the assertion that states the property — *a range costs its own
-/// bytes* — and it holds however many windows the fill happens to pull.
-const SEEK_LARGEST_RANGE_BOUND: u64 = 5 * 1024 * 1024;
+/// No single ranged read may exceed this. The fill asks for one window
+/// ([`MULTI_WINDOW_FETCH`]) at a time and coven serves the chunks covering it, so
+/// the largest read is a window plus chunk alignment; the slack here, a quarter
+/// window, is for that alignment, not for a second window. This is the assertion
+/// that states the property — *a range costs its own bytes* — and it holds however
+/// many windows the fill happens to pull.
+const SEEK_LARGEST_RANGE_BOUND: u64 = MULTI_WINDOW_FETCH + MULTI_WINDOW_FETCH / 4;
 
-/// Everything the seek's ranged reads move, together, must stay under this — half
-/// the fixture's 31,922,637-byte file. Loose on purpose: the fill keeps reading
-/// ahead while the seek settles, so the total lands on a whole number of 4 MiB
-/// windows (measured at one or two, 4,195,328 or 8,521,760 bytes, depending on
-/// how far read-ahead got before the counter was read). The point it pins is only
-/// that a seek never drags the file across, so it is bounded well above that
-/// race and well below the file.
-const SEEK_RANGE_BYTES_BOUND: u64 = 16 * 1024 * 1024;
+/// Everything the seek's ranged reads move, together, must stay under this — four
+/// windows, a third of the fixture's file. Loose on purpose: the fill keeps reading
+/// ahead while the seek settles, so the total lands on a whole number of windows
+/// (one or two, depending on how far read-ahead got before the counter was read).
+/// The point it pins is only that a seek never drags the file across, so it is
+/// bounded well above that race and well below the file.
+const SEEK_RANGE_BYTES_BOUND: u64 = 4 * MULTI_WINDOW_FETCH;
 
 /// A seek over remote storage costs the chunks its range touches, not the
 /// whole file. coven seals a file per chunk and authenticates each chunk on its
 /// own, so a ranged read fetches only the chunks covering it: seeking near the end
-/// of the last track moves 4,195,328 bytes — the fill's one 4 MiB window and a
-/// kilobyte of probe — out of a 31,922,637-byte file.
+/// of the last track moves the fill's one window and a kilobyte of probe out of a
+/// file that is eleven windows long.
 ///
 /// Before chunked ranges, opening a remote stream downloaded, decrypted and hashed
 /// the entire file before it could serve a byte. The byte count is what pins the
@@ -400,7 +400,7 @@ async fn seek_over_remote_cloud_costs_chunks_not_the_whole_file() {
             largest <= SEEK_LARGEST_RANGE_BOUND,
             "the seek's largest single ranged read was {largest} bytes (bound \
          {SEEK_LARGEST_RANGE_BOUND}); a chunked range must cost the chunks it covers, not the \
-         31,922,637-byte file. All reads: {reads:?}",
+         whole file. All reads: {reads:?}",
         );
         assert!(
             range_bytes < SEEK_RANGE_BYTES_BOUND,
@@ -415,8 +415,8 @@ async fn seek_over_remote_cloud_costs_chunks_not_the_whole_file() {
 /// A relaunch that resumes the last track 50 s in reads its file from where
 /// that decode starts, not from the track's start: the fresh buffer's first
 /// window is the one the decode reads first. The track starts at 2:00 of the
-/// file, about 21 MB in, and the resumed point is about 9 MB past that, more
-/// than two fill windows away, so no read the resumed decode needs lies near
+/// file, about 1.9 MB in, and the resumed point is about 0.8 MB past that, more
+/// than two fetch windows away, so no read the resumed decode needs lies near
 /// the track's start.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_resume_at_a_position_reads_from_there_not_the_track_start() {
@@ -444,7 +444,8 @@ async fn a_resume_at_a_position_reads_from_there_not_the_track_start() {
         playback.library.manager().evict_file_for_test(flac.id()).await.expect("evict the FLAC");
         let first_read = playback.cloud.reads().await.len();
 
-        let (handle, _capture_rx, audio_clock) = start_capture_service(&playback.library).await;
+        let (handle, _capture_rx, audio_clock) =
+            start_multi_window_service(&playback.library).await;
         let mut progress_rx = handle.subscribe_progress();
         wait_for_state_on(
             &mut progress_rx,
@@ -463,7 +464,7 @@ async fn a_resume_at_a_position_reads_from_there_not_the_track_start() {
             .iter()
             .filter(|(object, _, _)| *object == playback.flac_object)
             .filter(|(_, offset, _)| {
-                (track_start.saturating_sub(64 * 1024)..track_start + 2 * 1024 * 1024)
+                (track_start.saturating_sub(64 * 1024)..track_start + MULTI_WINDOW_FETCH / 2)
                     .contains(offset)
             })
             .collect::<Vec<_>>();

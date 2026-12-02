@@ -449,7 +449,7 @@ pub(super) fn create_side_pause_test_album(format: &str, positions: [&str; 3]) -
 }
 
 /// A 3-track CUE album over one FLAC large enough that the streaming reader's
-/// fetch windows (4 MiB each) cover only slices of it — playing one track
+/// fetch windows ([`MULTI_WINDOW_FETCH`] each) cover only slices of it — playing one track
 /// buffers the file head (container probe) and a window at that track's byte
 /// offset, leaving the other tracks' regions unfetched.
 ///
@@ -463,7 +463,7 @@ pub(super) fn generate_multi_window_cue_flac_files(
     folder: &bae_util::test_files::TestFolder,
     dir: &std::path::Path,
 ) {
-    folder.write(dir.join("Multi Window Album.flac"), MULTI_WINDOW_FLAC.as_slice());
+    folder.write(dir.join("Multi Window Album.flac"), multi_window_flac());
 
     let cue = "\
 PERFORMER \"Test Artist\"
@@ -532,7 +532,7 @@ impl MultiWindowPlayback {
         let album_dir = imported.album_dir;
         let track_ids = imported.track_ids;
         let (playback_handle, capture_stream_rx, audio_clock) =
-            start_capture_service(&library).await;
+            start_multi_window_service(&library).await;
         let progress_rx = playback_handle.subscribe_progress();
         Self {
             playback_handle,
@@ -559,51 +559,76 @@ impl PlaybackFixture for MultiWindowPlayback {
     }
 }
 
-/// One ~30 MiB noise FLAC shared by every multi-window test. Encoded once —
-/// per-test encoding would dominate the suite's wall time. White noise
-/// compresses poorly, so 3 minutes of it stays near raw PCM size.
-pub(super) static MULTI_WINDOW_FLAC: std::sync::LazyLock<Vec<u8>> =
-    std::sync::LazyLock::new(|| {
-        use rand::{Rng, SeedableRng};
+/// How much the multi-window tests' playback fetches at a time, where the app
+/// fetches 4 MiB: the FLAC below is several windows long at this size, and
+/// stays a few hundred KiB.
+pub(super) const MULTI_WINDOW_FETCH: u64 = 256 * 1024;
 
-        bae_audio::init();
+/// A playback service over `library` that fetches [`MULTI_WINDOW_FETCH`] bytes at
+/// a time, with a capture device whose audio plays only as the test lets it.
+pub(super) async fn start_multi_window_service(
+    library: &TestLibrary,
+) -> (bae_playback::PlaybackHandle, bae_playback::test_capture::CaptureStreamRx, AudioClock) {
+    start_multi_window_service_with_restore(library, true).await
+}
 
-        const SAMPLE_RATE: u32 = 44_100;
-        const TRACK_SECONDS: u32 = 60;
-        const TRACKS: u32 = 3;
-
-        let frames = (SAMPLE_RATE * TRACK_SECONDS * TRACKS) as usize;
-        // The pregap region (0:58-1:00, track 2's INDEX 00 gap) is silence, like a
-        // real rip's pregap. Silence compresses to a few KB, so the pregap becomes
-        // a tiny segment whose decode must read past its own end byte (raw-FLAC
-        // frame parsing needs lookahead) -- the fill has to serve a reader at its
-        // read-ahead ceiling or the preload decoder deadlocks.
-        let pregap_samples = (SAMPLE_RATE * 58) as usize * 2..(SAMPLE_RATE * 60) as usize * 2;
-        let mut rng = rand::rngs::StdRng::seed_from_u64(0x0bae);
-        let samples: Vec<i32> =
-            (0..frames * 2)
-                .map(|i| {
-                    if pregap_samples.contains(&i) {
-                        0
-                    } else {
-                        (rng.random::<i16>() as i32) << 16
-                    }
-                })
-                .collect();
-        let flac = bae_audio::encode_i32(
-            bae_audio::EncodeFormat::Flac { bits_per_sample: 16 },
-            &samples,
-            SAMPLE_RATE,
-            2,
+/// [`start_multi_window_service`] with the platform's "Restore on launch"
+/// preference explicit.
+pub(super) async fn start_multi_window_service_with_restore(
+    library: &TestLibrary,
+    restore_playback: bool,
+) -> (bae_playback::PlaybackHandle, bae_playback::test_capture::CaptureStreamRx, AudioClock) {
+    let (device, capture_stream_rx, audio_clock) =
+        bae_playback::test_capture::manual_capture_device();
+    let handle = library
+        .start_playback_fetching(
+            device,
+            bae_playback::test_capture::wall_playback_clock(),
+            restore_playback,
+            MULTI_WINDOW_FETCH,
         )
-        .expect("encode the multi-window noise FLAC");
-        assert!(
-            flac.len() > 24 * 1024 * 1024,
-            "the fixture must span several 4 MiB fetch windows, got {} bytes",
-            flac.len()
-        );
-        flac
-    });
+        .await;
+    (handle, capture_stream_rx, audio_clock)
+}
+
+/// Three minutes of mono white noise at 8 kHz, as a FLAC of about 2.9 MB:
+/// larger than eleven [`MULTI_WINDOW_FETCH`] windows. White noise compresses
+/// poorly, so the file stays near raw PCM size, and a low sample rate keeps
+/// that size small while each track still lasts a minute.
+fn multi_window_flac() -> Vec<u8> {
+    use rand::{Rng, SeedableRng};
+
+    bae_audio::init();
+
+    const SAMPLE_RATE: u32 = 8_000;
+    const TRACK_SECONDS: u32 = 60;
+    const TRACKS: u32 = 3;
+
+    let frames = (SAMPLE_RATE * TRACK_SECONDS * TRACKS) as usize;
+    // The pregap region (0:58-1:00, track 2's INDEX 00 gap) is silence, like a
+    // real rip's pregap. Silence compresses to a few KB, so the pregap becomes
+    // a tiny segment whose decode must read past its own end byte (raw-FLAC
+    // frame parsing needs lookahead) -- the fill has to serve a reader at its
+    // read-ahead ceiling or the preload decoder deadlocks.
+    let pregap_samples = (SAMPLE_RATE * 58) as usize..(SAMPLE_RATE * 60) as usize;
+    let mut rng = rand::rngs::StdRng::seed_from_u64(0x0bae);
+    let samples: Vec<i32> = (0..frames)
+        .map(|i| if pregap_samples.contains(&i) { 0 } else { (rng.random::<i16>() as i32) << 16 })
+        .collect();
+    let flac = bae_audio::encode_i32(
+        bae_audio::EncodeFormat::Flac { bits_per_sample: 16 },
+        &samples,
+        SAMPLE_RATE,
+        1,
+    )
+    .expect("encode the multi-window noise FLAC");
+    assert!(
+        flac.len() as u64 > 8 * MULTI_WINDOW_FETCH,
+        "the fixture must span several fetch windows, got {} bytes",
+        flac.len()
+    );
+    flac
+}
 
 /// An imported test library with no playback service running, so a test can
 /// write a `playback_state` row and then start its own service to exercise

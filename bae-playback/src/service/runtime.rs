@@ -685,6 +685,7 @@ impl PlaybackService {
             clock,
             audio_focus,
             replay_gain_mode,
+            FetchArbiter::new(),
         )
     }
 
@@ -709,6 +710,50 @@ impl PlaybackService {
         clock: crate::PlaybackClockRef,
         replay_gain_mode: bae_preferences::ReplayGainMode,
     ) -> PlaybackHandle {
+        Self::start_with_audio_device_fetching(
+            store,
+            records,
+            people,
+            ids,
+            files,
+            queue_tables,
+            now_row,
+            timeline_row,
+            diagnostics,
+            runtime_handle,
+            position_update_interval_ms,
+            restore_playback,
+            audio_device,
+            clock,
+            replay_gain_mode,
+            bae_track_audio::data_source::FILL_WINDOW_SIZE,
+        )
+    }
+
+    /// [`Self::start_with_audio_device`] whose readers fetch `fetch_window`
+    /// bytes at a time, where the app's fetch
+    /// [`FILL_WINDOW_SIZE`](bae_track_audio::data_source::FILL_WINDOW_SIZE): a test that
+    /// streams a file larger than a window uses a file a few windows long,
+    /// however small.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn start_with_audio_device_fetching(
+        store: bae_store::Store,
+        records: bae_records::Records,
+        people: bae_people::People,
+        ids: coven::IdSourceRef,
+        files: coven::FileBudget,
+        queue_tables: crate::tables::PlaybackQueueTables,
+        now_row: crate::tables::PlaybackNowRow,
+        timeline_row: crate::tables::PlaybackTimelineRow,
+        diagnostics: Diagnostics,
+        runtime_handle: tokio::runtime::Handle,
+        position_update_interval_ms: u32,
+        restore_playback: bool,
+        audio_device: Box<dyn AudioOutputDevice>,
+        clock: crate::PlaybackClockRef,
+        replay_gain_mode: bae_preferences::ReplayGainMode,
+        fetch_window: u64,
+    ) -> PlaybackHandle {
         let audio_device: Arc<dyn AudioOutputDevice> = Arc::from(audio_device);
         let handle = Self::start_inner(
             store,
@@ -728,6 +773,7 @@ impl PlaybackService {
             // These tests play on the desktop, where nothing shares the speaker.
             crate::AudioFocus::Unshared,
             replay_gain_mode,
+            FetchArbiter::with_window(fetch_window),
         );
         // These tests have no app to tell a time zone.
         handle.set_local_zone(Arc::new(crate::UtcZone));

@@ -103,7 +103,7 @@ pub(super) async fn next_fill_error(
     error_rx.recv().await.expect(context).to_string()
 }
 
-pub(super) const WINDOW: u64 = CLOUD_STREAM_READ_SIZE;
+pub(super) const WINDOW: u64 = FILL_WINDOW_SIZE;
 
 /// The OS error kind a failed buffer carries, when it failed on an I/O error.
 pub(super) fn failure_kind(buffer: &SharedSparseBuffer) -> Option<std::io::ErrorKind> {

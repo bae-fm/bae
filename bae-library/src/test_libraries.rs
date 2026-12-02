@@ -329,6 +329,7 @@ impl TestLibrary {
             Arc::new(bae_playback::WallPlaybackClock::new(self.clock.clone())),
             50,
             false,
+            bae_track_audio::data_source::FILL_WINDOW_SIZE,
         )
         .await
     }
@@ -343,7 +344,29 @@ impl TestLibrary {
         clock: bae_playback::PlaybackClockRef,
         restore_playback: bool,
     ) -> bae_playback::PlaybackHandle {
-        self.start_playback_reporting(device, clock, 100, restore_playback).await
+        self.start_playback_reporting(
+            device,
+            clock,
+            100,
+            restore_playback,
+            bae_track_audio::data_source::FILL_WINDOW_SIZE,
+        )
+        .await
+    }
+
+    /// [`Self::start_playback_on`] whose readers fetch `fetch_window` bytes at
+    /// a time, where the app's fetch
+    /// [`FILL_WINDOW_SIZE`](bae_track_audio::data_source::FILL_WINDOW_SIZE):
+    /// a test that streams a file larger than a window uses a file a few
+    /// windows long, however small.
+    pub async fn start_playback_fetching(
+        &self,
+        device: Box<dyn bae_playback::AudioOutputDevice>,
+        clock: bae_playback::PlaybackClockRef,
+        restore_playback: bool,
+        fetch_window: u64,
+    ) -> bae_playback::PlaybackHandle {
+        self.start_playback_reporting(device, clock, 100, restore_playback, fetch_window).await
     }
 
     #[expect(
@@ -356,12 +379,13 @@ impl TestLibrary {
         clock: bae_playback::PlaybackClockRef,
         position_update_interval_ms: u32,
         restore_playback: bool,
+        fetch_window: u64,
     ) -> bae_playback::PlaybackHandle {
         self.manager
             .settle_playback_queue(restore_playback)
             .await
             .expect("settle the playback queue");
-        bae_playback::PlaybackService::start_with_audio_device(
+        bae_playback::PlaybackService::start_with_audio_device_fetching(
             self.store.clone(),
             self.records.clone(),
             self.people.clone(),
@@ -380,6 +404,7 @@ impl TestLibrary {
                 .await
                 .expect("read the preferences")
                 .replay_gain_mode,
+            fetch_window,
         )
     }
 }
