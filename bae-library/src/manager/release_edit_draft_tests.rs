@@ -195,7 +195,12 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
             })
         }
     };
-    draft_until(&draft, "the picked artist", stands(bae_import::ArtistStanding::Library)).await;
+    draft_until(
+        &draft,
+        "the picked artist",
+        stands(bae_import::ArtistStanding::Library { image: None }),
+    )
+    .await;
 
     manager.delete_release(&other_release).await.unwrap();
     assert_eq!(manager.records.find_artist_by_id(&artist.id).await.unwrap(), None);

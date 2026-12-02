@@ -46,7 +46,7 @@ struct MacPeoplePicker: View {
                 index,
                 credit in
                 MacLibraryRow(
-                    picture: credit.image,
+                    picture: credit.standing.image,
                     title: credit.credited.artist.displayName,
                     chip: credit.standing.chip,
                     remove: { remove(at: index) }
@@ -173,6 +173,15 @@ struct MacPeoplePicker: View {
 }
 
 extension BridgeArtistStanding {
+    /// The picture of the library artist a credit names, which a credit that
+    /// adds a person has none of.
+    var image: BridgeImageRef? {
+        switch self {
+        case .library(let image): image
+        case .new: nil
+        }
+    }
+
     /// The chip after a credit's name: New for a person the credit adds.
     var chip: String? {
         switch self {

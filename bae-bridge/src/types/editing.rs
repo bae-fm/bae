@@ -145,12 +145,11 @@ pub struct BridgeArtistCredit {
 /// Mirror of `bae_import::ArtistStanding`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeArtistStanding {
-    Library,
+    /// `image` is the library artist's picture.
+    Library { image: Option<BridgeImageRef> },
     /// A new artist; `suggested` are the library artists that go by its name,
     /// which the person may pick instead, none when no library artist does.
-    New {
-        suggested: Option<Vec<BridgeSuggestedArtist>>,
-    },
+    New { suggested: Option<Vec<BridgeSuggestedArtist>> },
 }
 
 /// One library artist a new credit suggests, with its picture. Mirror of
@@ -185,8 +184,6 @@ pub struct BridgeArtistField {
 pub struct BridgeStandingCredit {
     pub credited: BridgeCredited,
     pub standing: BridgeArtistStanding,
-    /// The picture of the library artist the credit names.
-    pub image: Option<BridgeImageRef>,
 }
 
 /// The line a credit list prints: each credit's printed name, with its join,

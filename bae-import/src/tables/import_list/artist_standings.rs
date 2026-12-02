@@ -20,7 +20,8 @@ struct StandingCreditJson {
     /// empty list.
     #[serde(deserialize_with = "Option::<Vec<SuggestedArtistJson>>::deserialize")]
     suggested: Option<Vec<SuggestedArtistJson>>,
-    /// The library artist the credit names, and the version of its picture.
+    /// For a credit in the library: the artist it names, and the version of
+    /// the artist's picture.
     library_artist_id: Option<String>,
     image_version: Option<String>,
 }
@@ -58,7 +59,11 @@ impl ArtistFieldJson {
             .into_iter()
             .map(|credit| {
                 let standing = match (credit.kind.as_str(), credit.suggested) {
-                    ("library", None) => ArtistStanding::Library,
+                    ("library", None) => ArtistStanding::Library {
+                        image: credit.library_artist_id.and_then(|artist| {
+                            bae_records::artist_image_ref(&artist, credit.image_version)
+                        }),
+                    },
                     ("new", suggested) => ArtistStanding::New {
                         suggested: suggested.map(|suggested| {
                             suggested
@@ -80,10 +85,7 @@ impl ArtistFieldJson {
                         )))
                     }
                 };
-                let image = credit.library_artist_id.and_then(|artist| {
-                    bae_records::artist_image_ref(&artist, credit.image_version)
-                });
-                Ok(StandingCredit { credited: credit.credit.credited()?, standing, image })
+                Ok(StandingCredit { credited: credit.credit.credited()?, standing })
             })
             .collect::<Result<_, DbError>>()?;
         Ok(ArtistField { standing, credits })

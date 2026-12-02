@@ -107,7 +107,8 @@ impl TrackArtistAssignments {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArtistStanding {
     /// The artist is in the library: picked there, or credited to one there.
-    Library,
+    /// `image` is the artist's picture, none when it has none.
+    Library { image: Option<bae_records::ImageRef> },
     /// Committing creates the artist, even where library artists go by its
     /// name: only a catalog id names a library artist for a credit.
     /// `suggested` are the library artists that go by its name, which the
@@ -132,13 +133,11 @@ pub struct SuggestedArtist {
 }
 
 /// One credit of an artist field, with how it stands to the library: what its
-/// badge says. `image` is the picture of the library artist the credit names,
-/// none for a new credit and for an artist without a picture.
+/// badge says.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StandingCredit {
     pub credited: Credited,
     pub standing: ArtistStanding,
-    pub image: Option<bae_records::ImageRef>,
 }
 
 /// How a whole artist field — an album's artists, or a track's — stands to

@@ -484,16 +484,14 @@ extension ShotScene {
     {
         let mara = BridgeStandingCredit(
             credited: PreviewData.boardArtist("Mara Quill"),
-            standing: .library,
-            image: nil,
+            standing: .library(image: nil)
         )
         func added(_ name: String, suggested: [BridgeSuggestedArtist]?)
             -> BridgeStandingCredit
         {
             BridgeStandingCredit(
                 credited: PreviewData.artistCredit(name),
-                standing: .new(suggested: suggested),
-                image: nil,
+                standing: .new(suggested: suggested)
             )
         }
         switch example {

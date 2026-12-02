@@ -28,7 +28,7 @@ mirror_enum! {
     BridgeArtistStanding = bae_import::ArtistStanding,
     from_core: fn,
     variants: {
-        Library,
+        Library { image: (opt BridgeImageRef) },
         New { suggested: (opt each BridgeSuggestedArtist) },
     },
 }
@@ -58,11 +58,7 @@ mirror_struct! {
 mirror_struct! {
     BridgeStandingCredit = bae_import::StandingCredit,
     from_core: fn,
-    fields: {
-        credited: (BridgeCredited),
-        standing: (BridgeArtistStanding),
-        image: (opt BridgeImageRef),
-    },
+    fields: { credited: (BridgeCredited), standing: (BridgeArtistStanding) },
 }
 
 mirror_enum! {

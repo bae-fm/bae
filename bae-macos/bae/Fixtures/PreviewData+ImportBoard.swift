@@ -235,8 +235,7 @@ extension PreviewData {
             credits: [
                 BridgeStandingCredit(
                     credited: boardArtist(name),
-                    standing: .library,
-                    image: nil,
+                    standing: .library(image: nil)
                 )
             ]
         )

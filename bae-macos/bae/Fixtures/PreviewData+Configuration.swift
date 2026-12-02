@@ -20,13 +20,11 @@ extension PreviewData {
         credits: [
             BridgeStandingCredit(
                 credited: pickedArtist("Artist Name", artistId: "artist-1"),
-                standing: .library,
-                image: nil,
+                standing: .library(image: nil)
             ),
             BridgeStandingCredit(
                 credited: artistCredit("New Artist Name"),
-                standing: .new(suggested: nil),
-                image: nil,
+                standing: .new(suggested: nil)
             ),
         ]
     )
@@ -97,19 +95,16 @@ extension PreviewData {
                         "Artist Name \(n)",
                         artistId: "artist-\(n)"
                     ),
-                    standing: .library,
-                    image: nil,
+                    standing: .library(image: nil)
                 )
             } + [
                 BridgeStandingCredit(
                     credited: artistCredit("New Artist One"),
-                    standing: .new(suggested: nil),
-                    image: nil,
+                    standing: .new(suggested: nil)
                 ),
                 BridgeStandingCredit(
                     credited: artistCredit("New Artist Two"),
-                    standing: .new(suggested: nil),
-                    image: nil,
+                    standing: .new(suggested: nil)
                 ),
             ]
     )

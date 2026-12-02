@@ -44,7 +44,7 @@ fn field_of(standing: ArtistsStanding, credits: Vec<(Credited, ArtistStanding)>)
         standing,
         credits: credits
             .into_iter()
-            .map(|(credited, standing)| StandingCredit { credited, standing, image: None })
+            .map(|(credited, standing)| StandingCredit { credited, standing })
             .collect(),
     }
 }
@@ -109,9 +109,9 @@ async fn each_field_counts_how_its_artists_stand() {
     };
     let new = || suggest(&[]);
 
-    use ArtistStanding::Library;
+    let library = || ArtistStanding::Library { image: None };
     for (standing, credits) in [
-        (ArtistsStanding::Library, vec![(picked(), Library), (held_by_id(), Library)]),
+        (ArtistsStanding::Library, vec![(picked(), library()), (held_by_id(), library())]),
         (ArtistsStanding::New, vec![(named("New One"), new())]),
         (
             ArtistsStanding::SomeNew { count: 2 },
@@ -126,7 +126,7 @@ async fn each_field_counts_how_its_artists_stand() {
         ),
         (
             ArtistsStanding::SomeNew { count: 1 },
-            vec![(picked(), Library), (named("New One"), new())],
+            vec![(picked(), library()), (named("New One"), new())],
         ),
     ] {
         let album: Vec<Credited> = credits.iter().map(|(credited, _)| credited.clone()).collect();
@@ -138,8 +138,7 @@ async fn each_field_counts_how_its_artists_stand() {
 }
 
 /// A credit in the library carries the picture of the artist it names, and a
-/// suggested artist its own; an artist without a picture, and a new credit,
-/// carry none.
+/// suggested artist its own; an artist without a picture carries none.
 #[tokio::test]
 async fn credits_and_suggestions_carry_their_artists_pictures() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
@@ -181,8 +180,13 @@ async fn credits_and_suggestions_carry_their_artists_pictures() {
 
     let (album, _) = fields_of(&db).await;
     let credits = album.expect("the album has artists").credits;
-    let images: Vec<_> =
-        credits.iter().map(|credit| credit.image.as_ref().map(|image| image.id.as_str())).collect();
+    let images: Vec<_> = credits
+        .iter()
+        .map(|credit| match &credit.standing {
+            ArtistStanding::Library { image } => image.as_ref().map(|image| image.id.as_str()),
+            ArtistStanding::New { .. } => None,
+        })
+        .collect();
     assert_eq!(images, [Some("pictured"), None, None]);
     let ArtistStanding::New { suggested: Some(suggested) } = &credits[2].standing else {
         panic!("the typed name suggests the library artist, got {:?}", credits[2].standing);
