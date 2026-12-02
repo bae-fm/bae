@@ -31,6 +31,7 @@ import uniffi.bae_bridge.BridgePeopleLine
 import uniffi.bae_bridge.BridgePersonLink
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseFact
+import uniffi.bae_bridge.BridgeReleaseHead
 import uniffi.bae_bridge.BridgeReleaseRecord
 import uniffi.bae_bridge.BridgeReleaseSection
 import uniffi.bae_bridge.BridgeSourceAudioDescriptor
