@@ -90,7 +90,7 @@ struct GridApp {
             // the failure.
             let last = recording.passes().last
             print(
-                "EVENTS after \(mark): \(recording.events().dropFirst(mark)); last pass motion \(last?.motion ?? false), anchor \(last?.anchor ?? "-"), detail height \(Int(last?.detail?.height ?? -1)), ids \(recording.albumIds().count)"
+                "EVENTS after \(mark): \(recording.events().dropFirst(mark)); last pass motion \(last?.motion ?? false), anchor \(last?.anchor ?? "-"), detail height \(Int(last?.detail?.height ?? -1)), ids \(recording.albumIds().count); the titles of the announced album: \(recording.albumIds().filter { $0.value == (recording.events().last?["album_id"] as? String) }.map(\.key)); expected \(event)"
             )
         }
         XCTAssertTrue(announced, "the app did not announce \(event)")
