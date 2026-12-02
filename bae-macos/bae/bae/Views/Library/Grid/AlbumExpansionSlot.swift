@@ -21,11 +21,15 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
     private var reading = true
     @State
     private var height: CGFloat = 0
+    /// The album the detail draws now, which is another's while the detail
+    /// that stands in this row has not yet read the album it changed to.
+    @State
+    private var showing: String?
 
     /// The height, once the detail has what it shows and has laid out: a
     /// detail built again can say it has its content before its first layout.
     private func giveHeight() {
-        if !reading, height > 0 { onHeight(height) }
+        if !reading, height > 0, showing == albumId { onHeight(height) }
     }
 
     var body: some View {
@@ -43,6 +47,10 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .onPreferenceChange(AlbumExpansionReadingKey.self) {
                         reading = $0
+                        giveHeight()
+                    }
+                    .onPreferenceChange(AlbumExpansionShowingKey.self) {
+                        showing = $0
                         giveHeight()
                     }
                     .onGeometryChange(for: CGFloat.self) {
@@ -74,7 +82,22 @@ struct AlbumExpansionReadingKey: PreferenceKey {
     }
 }
 
+/// The album a detail draws: the one it has read, which stays the last one
+/// while it reads another.
+struct AlbumExpansionShowingKey: PreferenceKey {
+    static let defaultValue: String? = nil
+
+    static func reduce(value: inout String?, nextValue: () -> String?) {
+        value = nextValue() ?? value
+    }
+}
+
 extension View {
+    /// Tells the grid's detail slot which album this detail draws.
+    func albumExpansionShowing(_ albumId: String?) -> some View {
+        preference(key: AlbumExpansionShowingKey.self, value: albumId)
+    }
+
     /// Tells the grid's detail slot whether this detail still reads what it
     /// shows.
     func albumExpansionReading(_ reading: Bool) -> some View {

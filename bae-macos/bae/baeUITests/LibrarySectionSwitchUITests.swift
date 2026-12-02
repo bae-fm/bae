@@ -18,48 +18,26 @@ final class LibrarySectionSwitchUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        executionTimeAllowance = 240
     }
 
     @MainActor
     func testLibraryComesBackWithItsDetailOpenAndNothingMoving() throws {
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(
-            at: folder,
-            withIntermediateDirectories: true
+        let run = try GridApp(self, albums: Self.albums)
+        let first = try XCTUnwrap(run.recording.cardRows().first?.first)
+        _ = try run.click(
+            card: first.title,
+            expecting: .detailOpened(first.title)
         )
-        addTeardownBlock { try FileManager.default.removeItem(at: folder) }
-        let recording = MotionRecording(folder: folder)
-        let app = try launchApp(
-            library: LibraryFixture(albums: Self.albums),
-            recordingMotionIn: folder
-        )
-        let grid = AlbumGrid(app: app)
-        XCTAssertTrue(
-            waitUntil {
-                recording.started
-                    && !grid.rowsFromTop(titledFrom: "Album ").isEmpty
-            }
-        )
-        let first = try XCTUnwrap(
-            grid.rowsFromTop(titledFrom: "Album ").first?.first
-        )
-        _ = recording.afterRest(in: self) {
-            grid.scrollView.staticTexts
-                .matching(NSPredicate(format: "value == %@", first))
-                .firstMatch.click()
-        }
-        let open = try XCTUnwrap(recording.passes().last?.detail)
+        let open = try XCTUnwrap(run.recording.passes().last?.detail)
         XCTAssertGreaterThan(open.height, 40, "the detail opened")
-        let window = app.windows.firstMatch
 
         for round in 1...2 {
-            window.sectionTab("Import").click()
-            // Import draws no grid, so no pass says when it has appeared.
-            Thread.sleep(forTimeInterval: 1)
-            let back = recording.afterRest(in: self) {
-                window.sectionTab("Library").click()
+            _ = try run.change(expecting: .sectionShown("import")) {
+                run.window.sectionTab("Import").click()
+            }
+            // The library is built again: its grid shows its first rows.
+            let back = try run.change(expecting: .gridReady) {
+                run.window.sectionTab("Library").click()
             }
             let found = Self.problems(of: back.passes, open: open)
             XCTAssertTrue(

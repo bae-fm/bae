@@ -1,0 +1,187 @@
+import Foundation
+import XCTest
+
+extension MotionRecording {
+    /// Has `app` record its window and write its events here.
+    func configure(_ app: XCUIApplication) {
+        app.launchEnvironment["BAE_UI_TESTING_MOTION_FOLDER"] = folder.path
+        // The app writes the events a test waits for to this file.
+        FileManager.default.createFile(atPath: eventsFile.path, contents: nil)
+        app.launchEnvironment["BAE_UI_TESTING_EVENTS"] = eventsFile.path
+    }
+
+    // MARK: Events
+
+    /// What the app announces once a change has finished showing, with the
+    /// album's title, or the section's name.
+    enum Event: Equatable {
+        case gridReady
+        case detailOpened(String)
+        case detailClosed(String)
+        case detailSwitched(String)
+        case sidePaneOpened
+        case sidePaneClosed
+        case sectionShown(String)
+    }
+
+    var eventsFile: URL { folder.appendingPathComponent("events.jsonl") }
+
+    private func lines(of file: URL) -> [[String: Any]] {
+        guard let text = try? String(contentsOf: file, encoding: .utf8) else {
+            return []
+        }
+        return text.split(separator: "\n")
+            .compactMap {
+                try? JSONSerialization.jsonObject(with: Data($0.utf8))
+                    as? [String: Any]
+            }
+    }
+
+    /// The events written so far, as core writes them.
+    func events() -> [[String: Any]] { lines(of: eventsFile) }
+
+    /// How many events there are now: the point a test waits after.
+    func mark() -> Int { events().count }
+
+    /// The album id of each title the grid has drawn.
+    func albumIds() -> [String: String] {
+        var ids: [String: String] = [:]
+        for line in lines(of: folder.appendingPathComponent("facts.jsonl")) {
+            if let id = line["albumId"] as? String,
+                let title = line["title"] as? String
+            {
+                ids[title] = id
+            }
+        }
+        return ids
+    }
+
+    /// Whether `event` is among the events after the first `mark`.
+    func has(_ event: Event, since mark: Int = 0) -> Bool {
+        let ids = albumIds()
+        let name: String
+        var field: (String, String?)?
+        switch event {
+        case .gridReady: name = "grid_ready"
+        case .detailOpened(let title):
+            name = "detail_opened"
+            field = ("album_id", ids[title])
+        case .detailClosed(let title):
+            name = "detail_closed"
+            field = ("album_id", ids[title])
+        case .detailSwitched(let title):
+            name = "detail_switched"
+            field = ("album_id", ids[title])
+        case .sidePaneOpened: name = "side_pane_opened"
+        case .sidePaneClosed: name = "side_pane_closed"
+        case .sectionShown(let section):
+            name = "section_shown"
+            field = ("section", section)
+        }
+        return events().dropFirst(mark)
+            .contains { line in
+                guard line["event"] as? String == name else { return false }
+                guard let (key, value) = field else { return true }
+                return value != nil && line[key] as? String == value
+            }
+    }
+
+    /// Wakes the test on each write to the app's files, and returns once
+    /// `condition` holds: no polling, and no wait for a time without change.
+    /// `timeout` is the hang guard.
+    func wait(
+        timeout: TimeInterval = HangGuard.seconds,
+        until condition: @escaping @Sendable () -> Bool
+    ) -> Bool {
+        if condition() { return true }
+        let woken = DispatchSemaphore(value: 0)
+        var sources: [DispatchSourceFileSystemObject] = []
+        var descriptors: [Int32] = []
+        for url in [
+            folder.appendingPathComponent("facts.jsonl"), eventsFile,
+            folder.appendingPathComponent("frames"),
+        ] {
+            let descriptor = open(url.path, O_EVTONLY)
+            guard descriptor >= 0 else { continue }
+            descriptors.append(descriptor)
+            let source = DispatchSource.makeFileSystemObjectSource(
+                fileDescriptor: descriptor,
+                eventMask: [.write, .extend],
+                queue: .global()
+            )
+            source.setEventHandler { woken.signal() }
+            source.resume()
+            sources.append(source)
+        }
+        defer {
+            for source in sources { source.cancel() }
+            for descriptor in descriptors { close(descriptor) }
+        }
+        let deadline = DispatchTime.now() + timeout
+        while !condition() {
+            if woken.wait(timeout: deadline) == .timedOut {
+                return condition()
+            }
+        }
+        return true
+    }
+
+    /// Waits for `event` to be written after the first `mark` events, then
+    /// for the pictures of the window to catch up with the grid's last pass.
+    func waitFor(_ event: Event, since mark: Int = 0) -> Bool {
+        let found = wait { self.has(event, since: mark) }
+        guard found else { return false }
+        return wait {
+            guard let pass = self.passes().last else { return true }
+            return (self.frames().last?.time ?? 0) > pass.time
+        }
+    }
+
+    // MARK: Cards
+
+    /// One card in the grid's last pass, in points from the window's top left.
+    struct Card {
+        let title: String
+        let frame: CGRect
+    }
+
+    /// The cards the last pass draws wholly inside the visible area, row by
+    /// row from the top, each row left to right.
+    func cardRows() -> [[Card]] {
+        guard let pass = passes().last else { return [] }
+        let titleOf = Dictionary(
+            albumIds().map { ($0.value, $0.key) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let cards = pass.slots
+            .compactMap { key, frame -> Card? in
+                // An album's slot is named `album("<id>", sectionId: nil)`.
+                let parts = key.split(separator: "\"")
+                guard key.hasPrefix("album("), parts.count > 1,
+                    let title = titleOf[String(parts[1])],
+                    pass.visible.contains(frame)
+                else { return nil }
+                return Card(title: title, frame: frame)
+            }
+            .sorted {
+                ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX)
+            }
+        var rows: [[Card]] = []
+        for card in cards {
+            if let last = rows.last?.first,
+                abs(last.frame.minY - card.frame.minY) < 2
+            {
+                rows[rows.count - 1].append(card)
+            }
+            else {
+                rows.append([card])
+            }
+        }
+        return rows
+    }
+
+    /// The card titled `title` in the last pass.
+    func card(_ title: String) -> Card? {
+        cardRows().flatMap { $0 }.first { $0.title == title }
+    }
+}

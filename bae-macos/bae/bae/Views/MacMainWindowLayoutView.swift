@@ -118,6 +118,12 @@ final class MacMainWindowLayoutView: NSView {
             paneShare = CGFloat(track.to)
             clock.paneTrack = nil
             clock.stopFollowing(self)
+            #if DEBUG
+                // After this frame's layout, which draws the pane at rest.
+                let event: UiTestEvent =
+                    sidePaneShown ? .sidePaneOpened : .sidePaneClosed
+                event.emit()
+            #endif
             return paneShare
         }
         return CGFloat(track.value(at: clock.time))

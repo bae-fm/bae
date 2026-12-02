@@ -277,10 +277,9 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             }
             .onChange(of: openCard) { _, card in
                 // The detail stands under its album's card wherever core
-                // places it, and an album of the detail's row takes its slot
-                // at once.
+                // places it.
                 guard let card, let held = detailCard,
-                    held.albumId == card.albumId || sharesSlot(with: card)
+                    held.albumId == card.albumId
                 else { return }
                 detailCard = AlbumGridOpenCard(
                     albumId: card.albumId,
@@ -485,6 +484,9 @@ extension MacAlbumGrid {
             return { AnyView(AlbumCardPlaceholder(width: $0)) }
         }
         let album = appearance.album
+        #if DEBUG
+            MotionRecorder.shared?.title(album.title, ofAlbum: albumId)
+        #endif
         let isExpanded =
             uiStore.selectedAlbumId == albumId
             && (!groupByArtist || expandedSectionId == sectionId)
@@ -703,6 +705,27 @@ extension MacAlbumGrid {
         }
     }
 
+    #if DEBUG
+        /// The grid came to rest with the detail standing as the open album
+        /// asks: a UI test learns which change finished, once the pass that
+        /// shows it is recorded.
+        private func announceRest() {
+            guard detailCard?.albumId == uiStore.selectedAlbumId else { return }
+            let now = detailCard?.albumId
+            let before = held.restedAlbum
+            held.restedAlbum = now
+            let event: UiTestEvent
+            switch (before, now) {
+            case (nil, let now?): event = .detailOpened(albumId: now)
+            case (let before?, nil): event = .detailClosed(albumId: before)
+            case (let before?, let now?) where before != now:
+                event = .detailSwitched(albumId: now)
+            default: return
+            }
+            event.emit()
+        }
+    #endif
+
     /// The detail of `albumId` has laid out at `height`. The detail that
     /// stands in another row closes, and this one opens, on one spring; a
     /// detail that is closing reports the height it had, which is no news.
@@ -724,16 +747,6 @@ extension MacAlbumGrid {
                 key: key
             )
         }
-    }
-
-    /// Whether the detail of `card`'s album takes the slot of the detail
-    /// that stands: the card is in the same row.
-    private func sharesSlot(with card: AlbumGridOpenCard) -> Bool {
-        guard let columns = viewport.metrics?.columnCount else { return false }
-        let layout = cells(columnCount: columns)
-        guard let index = layout.index(of: .detail(albumId: card.albumId))
-        else { return false }
-        return layout.detailKey(atSlot: index) == detailCard?.key
     }
 
     /// A detail closes: its album's card stays where it is on screen, as it
@@ -759,6 +772,9 @@ extension MacAlbumGrid {
         // The person scrolling ends the reveal: the grid no longer shows
         // what they asked to see.
         viewport.onWheel = { reveal = nil }
+        #if DEBUG
+            viewport.onRest = { announceRest() }
+        #endif
     }
 
     /// Where core places the album the grid keeps on top, once it answers.

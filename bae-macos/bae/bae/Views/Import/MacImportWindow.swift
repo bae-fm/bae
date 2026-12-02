@@ -104,6 +104,11 @@ struct MacImportWindow: View {
                 candidateMutationTasks.removeAll()
             }
         }
+        .onAppear {
+            #if DEBUG
+                UiTestEvent.sectionShown(section: "import").emit()
+            #endif
+        }
         .macAlert(item: $candidateActionConfirmation) { offer in
             (
                 MacAlertWords(

@@ -198,6 +198,8 @@ final class AlbumGridViewport {
     var onPhase: (ScrollPhase) -> Void = { _ in }
     /// The person scrolled with a wheel or a trackpad.
     var onWheel: () -> Void = {}
+    /// An animated change came to rest, or moved no row.
+    var onRest: () -> Void = {}
 
     private enum RevealScroll: Equatable {
         /// Scrolling the album's card to the top, at this offset.
@@ -449,6 +451,7 @@ final class AlbumGridViewport {
         guard animating else { return }
         animating = false
         applyPending = true
+        onRest()
     }
 }
 

@@ -22,32 +22,13 @@ final class LibraryPanelMotionUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        executionTimeAllowance = 240
     }
 
     @MainActor
     func testPanelStaysAtTheTopOfItsRowAsItOpensAndCloses() throws {
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(
-            at: folder,
-            withIntermediateDirectories: true
-        )
-        addTeardownBlock { try FileManager.default.removeItem(at: folder) }
-        let recording = MotionRecording(folder: folder)
-        let app = try launchApp(
-            library: LibraryFixture(albums: Self.albums),
-            recordingMotionIn: folder
-        )
-        let grid = AlbumGrid(app: app)
-        XCTAssertTrue(waitUntil { recording.started && grid.shows("Album 11") })
-        // The newest album is first in the grid.
+        let run = try GridApp(self, albums: Self.albums)
         let title = "Album 11"
-        let card = grid.scrollView.staticTexts
-            .matching(NSPredicate(format: "value == %@", title))
-            .firstMatch
-
-        let opened = recording.clickAndRest(card, grid: grid, in: self)
+        let opened = try run.click(card: title, expecting: .detailOpened(title))
         let slot = try XCTUnwrap(opened.passes.last?.detail)
         let x = Int(slot.maxX) - 12
         let last = try XCTUnwrap(opened.frames.last?.pixels())
@@ -60,7 +41,7 @@ final class LibraryPanelMotionUITests: XCTestCase {
         var found = opened.offTop("open", panel: panel, x: x, inset: inset)
 
         // The open card, clicked again, closes the detail.
-        let closed = recording.afterRest(in: self) { card.click() }
+        let closed = try run.click(card: title, expecting: .detailClosed(title))
         found += closed.offTop("close", panel: panel, x: x, inset: inset)
         XCTAssertTrue(
             found.isEmpty,
@@ -69,11 +50,7 @@ final class LibraryPanelMotionUITests: XCTestCase {
     }
 }
 
-/// The recording of one change: the frames and passes from the change on.
-struct RecordedChange {
-    let frames: [MotionRecording.Frame]
-    let passes: [MotionRecording.Pass]
-
+extension RecordedChange {
     /// The pictures whose panel, found by its colour down column `x`, has its
     /// top anywhere but at its slot's top.
     func offTop(_ step: String, panel: [UInt8], x: Int, inset: Int)
@@ -83,7 +60,7 @@ struct RecordedChange {
         return frames.compactMap { frame in
             guard
                 let pass = passes.last(where: { $0.time <= frame.time }),
-                let slot = pass.detail, slot.height > Double(inset) + 24,
+                let slot = pass.detail, slot.height > 100,
                 let pixels = frame.pixels(),
                 let run = pixels.run(
                     x: x,
@@ -99,52 +76,5 @@ struct RecordedChange {
                 ? "\(step) t=\(Int((frame.time - first) * 1000))ms: the panel's top is at \(Int(top)), its slot's at \(Int(slotTop))"
                 : nil
         }
-    }
-}
-
-extension MotionRecording {
-    /// Clicks `element`, waits until the grid rests, and returns what was
-    /// recorded from the click on.
-    @MainActor
-    func clickAndRest(
-        _ element: XCUIElement,
-        grid: AlbumGrid,
-        in test: XCTestCase
-    ) -> RecordedChange {
-        afterRest(in: test) { element.click() }
-    }
-
-    /// Runs `change`, waits until the grid has not changed for half a second,
-    /// and returns what was recorded from the change on.
-    @MainActor
-    func afterRest(
-        in test: XCTestCase,
-        _ change: () -> Void
-    ) -> RecordedChange {
-        let before = CACurrentMediaTime()
-        change()
-        // Passes run on while a motion runs; the grid rests once no pass came
-        // for half a second and its last one shows no motion.
-        let rested = XCTWaiter.wait(
-            for: [
-                XCTNSPredicateExpectation(
-                    predicate: NSPredicate { _, _ in
-                        let passes = self.passes().filter { $0.time >= before }
-                        guard let last = passes.last else { return false }
-                        return CACurrentMediaTime() - last.time > 0.5
-                            && !last.motion
-                    },
-                    object: nil
-                )
-            ],
-            timeout: 20
-        )
-        if rested != .completed {
-            XCTFail("the grid did not rest within 20 seconds of the change")
-        }
-        return RecordedChange(
-            frames: frames().filter { $0.time >= before },
-            passes: passes().filter { $0.time >= before }
-        )
     }
 }

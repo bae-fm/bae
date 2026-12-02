@@ -55,6 +55,11 @@ struct LibraryView: View {
             }
         }
         .task { libraryProjections.activatePlaylists() }
+        .onAppear {
+            #if DEBUG
+                UiTestEvent.sectionShown(section: "library").emit()
+            #endif
+        }
         .onDisappear { retryRead.cancel() }
         .onChange(of: libraryProjections.composer.value) { _, detail in
             guard let detail,

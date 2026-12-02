@@ -36,4 +36,9 @@ final class AlbumGridState {
     /// detail slot is a new view that measures itself and reports its height,
     /// also when a detail that is still closing is opened again.
     var openCount = 0
+    #if DEBUG
+        /// The album whose detail stood when the grid last came to rest,
+        /// which says what a UI test's next event announces.
+        var restedAlbum: String?
+    #endif
 }

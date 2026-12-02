@@ -100,6 +100,19 @@
 
         /// Appends the facts of one layout pass.
         func pass(_ facts: [String: Any]) {
+            append(facts)
+        }
+
+        /// Tells which title an album's cards show.
+        func title(_ title: String, ofAlbum albumId: String) {
+            guard titles[albumId] != title else { return }
+            titles[albumId] = title
+            append(["albumId": albumId, "title": title])
+        }
+
+        private var titles: [String: String] = [:]
+
+        private func append(_ facts: [String: Any]) {
             guard
                 var line = try? JSONSerialization.data(
                     withJSONObject: facts,

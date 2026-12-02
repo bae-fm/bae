@@ -178,9 +178,4 @@ struct MotionRecording {
             atPath: folder.appendingPathComponent("recording").path
         )
     }
-
-    /// The last pass at or before `time`.
-    func pass(at time: Double, in passes: [Pass]) -> Pass? {
-        passes.last { $0.time <= time }
-    }
 }

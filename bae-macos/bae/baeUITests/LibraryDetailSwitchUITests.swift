@@ -27,17 +27,17 @@ final class LibraryDetailSwitchUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        executionTimeAllowance = 240
     }
 
     @MainActor
     func testAnotherAlbumOfTheSameRowTakesTheSlot() throws {
-        let run = try Run(self, albums: Self.albums(count: 12, tracks: 3))
-        let rows = run.grid.rowsFromTop(titledFrom: "Album ")
-        let first = rows[0][0]
-        let beside = rows[0][1]
-        run.open(first)
-        let switched = try run.click(beside)
+        let run = try GridApp(self, albums: Self.albums(count: 12, tracks: 3))
+        let first = try XCTUnwrap(run.recording.cardRows().first)
+        _ = try run.click(
+            card: first[0].title,
+            expecting: .detailOpened(first[0].title)
+        )
+        let switched = try run.switching(to: first[1].title)
         var found = switched.clickedCardMoves()
         let keys = Set(
             switched.passes.flatMap { $0.slots.keys }
@@ -54,12 +54,15 @@ final class LibraryDetailSwitchUITests: XCTestCase {
 
     @MainActor
     func testAnotherRowClosesTheOldDetailWhileTheNewOneOpens() throws {
-        let run = try Run(self, albums: Self.albums(count: 40, tracks: 3))
-        let rows = run.grid.rowsFromTop(titledFrom: "Album ")
+        let run = try GridApp(self, albums: Self.albums(count: 40, tracks: 3))
+        let rows = run.recording.cardRows()
         // The detail of the second row's album is open; the first row's
         // album, above it, is clicked.
-        run.open(rows[1][0])
-        let switched = try run.click(rows[0][0])
+        _ = try run.click(
+            card: rows[1][0].title,
+            expecting: .detailOpened(rows[1][0].title)
+        )
+        let switched = try run.switching(to: rows[0][0].title)
         var found = switched.clickedCardMoves()
         found += switched.panelMovesFromItsCard(clicked: switched.clickedKey)
         found += switched.opensAndClosesTogether()
@@ -68,14 +71,32 @@ final class LibraryDetailSwitchUITests: XCTestCase {
 
     @MainActor
     func testOldDetailAboveTheViewClosesThereAndOnlyTheOpeningShows() throws {
-        let run = try Run(self, albums: Self.albums(count: 40, tracks: 20))
-        let rows = run.grid.rowsFromTop(titledFrom: "Album ")
-        run.open(rows[0][0])
+        let run = try GridApp(self, albums: Self.albums(count: 40, tracks: 20))
+        let first = try XCTUnwrap(run.recording.cardRows().first?.first)
+        _ = try run.click(
+            card: first.title,
+            expecting: .detailOpened(first.title)
+        )
         // Scroll until the open detail stands above the view.
-        run.scrollUntilDetailIsAbove()
-        let visible = run.grid.rowsFromTop(titledFrom: "Album ")
-        let middle = try XCTUnwrap(visible[visible.count / 2].first)
-        let switched = try run.click(middle)
+        let pass = try XCTUnwrap(run.recording.passes().last)
+        let detail = try XCTUnwrap(pass.detail)
+        run.app.scrollViews["album-grid"]
+            .scroll(
+                byDeltaX: 0,
+                deltaY: -(detail.maxY - pass.visible.minY + 60)
+            )
+        XCTAssertTrue(
+            run.recording.wait {
+                guard let pass = run.recording.passes().last,
+                    let detail = pass.detail
+                else { return false }
+                return detail.maxY < pass.visible.minY
+            },
+            "the detail did not scroll out of view"
+        )
+        let rows = run.recording.cardRows()
+        let middle = try XCTUnwrap(rows[rows.count / 2].first)
+        let switched = try run.switching(to: middle.title)
         var found = switched.clickedCardMoves()
         found += switched.panelMovesFromItsCard(clicked: switched.clickedKey)
         found += switched.oldDetailStaysOutOfView()
@@ -83,92 +104,31 @@ final class LibraryDetailSwitchUITests: XCTestCase {
     }
 }
 
-/// One launch of the app on a library, with its recording.
-@MainActor
-private struct Run {
-    let test: XCTestCase
-    let app: XCUIApplication
-    let grid: AlbumGrid
-    let recording: MotionRecording
-
-    init(_ test: XCTestCase, albums: [LibraryFixture.Album]) throws {
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(
-            at: folder,
-            withIntermediateDirectories: true
-        )
-        test.addTeardownBlock {
-            try FileManager.default.removeItem(at: folder)
-        }
-        let recording = MotionRecording(folder: folder)
-        let app = try test.launchApp(
-            library: LibraryFixture(albums: albums),
-            recordingMotionIn: folder
-        )
-        let grid = AlbumGrid(app: app)
-        XCTAssertTrue(
-            test.waitUntil {
-                recording.started
-                    && !grid.rowsFromTop(titledFrom: "Album ").isEmpty
-            }
-        )
-        self.recording = recording
-        self.app = app
-        self.grid = grid
-        self.test = test
-    }
-
-    private func card(_ title: String) -> XCUIElement {
-        grid.scrollView.staticTexts
-            .matching(NSPredicate(format: "value == %@", title))
-            .firstMatch
-    }
-
-    /// Clicks the card titled `title` and waits for the grid to rest.
-    func open(_ title: String) {
-        _ = recording.afterRest(in: test) { card(title).click() }
-    }
-
-    /// Clicks the card titled `title` and returns what the grid recorded.
-    func click(_ title: String) throws -> Switch {
-        let element = card(title)
-        let point = CGPoint(x: element.frame.midX, y: element.frame.midY)
-        let window = app.windows.firstMatch.frame
-        let inWindow = CGPoint(
-            x: point.x - window.minX,
-            y: point.y - window.minY
-        )
+extension GridApp {
+    /// Clicks the card titled `title` while a detail is open and waits for
+    /// the app to announce the switch.
+    func switching(to title: String) throws -> Switch {
         let before = recording.passes().last
-        let change = recording.afterRest(in: test) { element.click() }
+        let card = try XCTUnwrap(recording.card(title))
+        let change = try change(expecting: .detailSwitched(title)) {
+            try click(card: title)
+        }
         let key = before.flatMap { pass in
             pass.slots.first {
-                $0.key.hasPrefix("album") && $0.value.contains(inWindow)
+                $0.key.hasPrefix("album") && $0.value == card.frame
             }?
             .key
         }
         return Switch(
             change: change,
             before: before,
-            clickedKey: try XCTUnwrap(key, "no card slot at \(inWindow)")
+            clickedKey: try XCTUnwrap(key, "no slot for \(title)")
         )
-    }
-
-    /// Scrolls the grid down until the open detail stands above the view.
-    func scrollUntilDetailIsAbove() {
-        for _ in 0..<4 {
-            guard let pass = recording.passes().last,
-                let detail = pass.detail
-            else { return }
-            if detail.maxY < pass.visible.minY { return }
-            grid.scroll(by: -(detail.maxY - pass.visible.minY + 60))
-            Thread.sleep(forTimeInterval: 1)
-        }
     }
 }
 
 /// What the grid did for one click on a card while a detail was open.
-private struct Switch {
+struct Switch {
     let change: RecordedChange
     let before: MotionRecording.Pass?
     let clickedKey: String
@@ -182,7 +142,7 @@ private struct Switch {
         return passes.compactMap { pass in
             guard let card = pass.slots[clickedKey] else { return nil }
             return abs(card.minY - start.minY) > 1
-                ? "the clicked card moved from \(Int(start.minY)) to \(Int(card.minY)) at \(String(format: "%.3f", pass.time))"
+                ? "the clicked card moved from \(Int(start.minY)) to \(Int(card.minY)) at \(String(format: "%.3f", pass.time)), offset \(Int(pass.offset)), shift \(Int(pass.shift)), motion \(pass.motion)"
                 : nil
         }
     }

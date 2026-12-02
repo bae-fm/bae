@@ -52,6 +52,10 @@ final class AlbumGridDocumentView: NSView {
     /// builds and lays out the slots it needs, which can take longer than a
     /// frame, so the spring begins at the frame after it.
     private var motionBegins = false
+    #if DEBUG
+        /// The grid has shown its first rows, which a UI test waits for.
+        private var announcedReady = false
+    #endif
 
     init(clock: MotionClock) {
         self.clock = clock
@@ -166,6 +170,10 @@ final class AlbumGridDocumentView: NSView {
         }
         #if DEBUG
             recordPass()
+            if rows != nil, !announcedReady {
+                announcedReady = true
+                UiTestEvent.gridReady.emit()
+            }
         #endif
     }
 

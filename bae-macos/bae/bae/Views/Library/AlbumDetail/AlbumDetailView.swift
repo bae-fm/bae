@@ -161,6 +161,7 @@ struct AlbumDetailView: View {
         .albumExpansionReading(
             albumRead.value == nil && albumRead.error == nil
         )
+        .albumExpansionShowing(albumRead.value?.album.id)
         .onAppear { showAlbum() }
         .onChange(of: albumRequest) { showAlbum() }
         // The picks are tracks of the release the page shows, so the page

@@ -147,6 +147,23 @@ private func cuePosition(seconds: Int) -> String {
 }
 
 extension XCTestCase {
+    /// The arguments that state `defaults` to the app, and with a playing
+    /// album, "Restore on launch", without which the app opens on nothing
+    /// playing whatever the library last played.
+    static func launchArguments(
+        library: LibraryFixture,
+        defaults: [String: String]
+    ) -> [String] {
+        var arguments: [String] = []
+        if library.playing != nil {
+            arguments += ["-persistPlayback", "YES"]
+        }
+        for (name, value) in defaults.sorted(by: { $0.key < $1.key }) {
+            arguments += ["-\(name)", value]
+        }
+        return arguments
+    }
+
     /// Launch the app on a library of its own, under a fresh `HOME`, holding
     /// the state `library` names, with `defaults` read in place of the app's
     /// user defaults of those names, and return once the library is open. The
@@ -166,9 +183,7 @@ extension XCTestCase {
             at: home,
             withIntermediateDirectories: true
         )
-        addTeardownBlock {
-            try FileManager.default.removeItem(at: root)
-        }
+        addTeardownBlock { try FileManager.default.removeItem(at: root) }
 
         let app = XCUIApplication()
         app.launchEnvironment["HOME"] = home.path
@@ -179,8 +194,7 @@ extension XCTestCase {
         let appLog = root.appendingPathComponent("app.log")
         app.launchEnvironment["BAE_UI_TESTING_LOG"] = appLog.path
         if let motionFolder {
-            app.launchEnvironment["BAE_UI_TESTING_MOTION_FOLDER"] =
-                motionFolder.path
+            MotionRecording(folder: motionFolder).configure(app)
         }
         if !library.isEmpty {
             let fixture = root.appendingPathComponent("library.json")
@@ -191,14 +205,10 @@ extension XCTestCase {
             app.launchEnvironment["BAE_UI_TESTING_LIBRARY_FIXTURE"] =
                 fixture.path
         }
-        if library.playing != nil {
-            // "Restore on launch", without which the app opens on nothing
-            // playing whatever the library last played.
-            app.launchArguments += ["-persistPlayback", "YES"]
-        }
-        for (name, value) in defaults.sorted(by: { $0.key < $1.key }) {
-            app.launchArguments += ["-\(name)", value]
-        }
+        app.launchArguments += Self.launchArguments(
+            library: library,
+            defaults: defaults
+        )
         app.launch()
         app.activate()
         addTeardownBlock { app.terminate() }
@@ -219,6 +229,12 @@ extension XCTestCase {
                     "---- accessibility tree of \(name) ----\n\(shown)\n---- end ----"
                 )
             }
+        }
+        // A recording's app says when the grid shows its first rows.
+        if let motionFolder {
+            guard MotionRecording(folder: motionFolder).waitFor(.gridReady)
+            else { throw LibraryDidNotOpen() }
+            return app
         }
         // The window says "Loading…" until the library opens, and only then
         // shows the title bar's Library section.
