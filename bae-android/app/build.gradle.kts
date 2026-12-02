@@ -1,5 +1,7 @@
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.ide.common.vectordrawable.Svg2Vector
+import org.gradle.api.tasks.testing.TestDescriptor
+import org.gradle.api.tasks.testing.TestResult
 
 buildscript {
     repositories {
@@ -250,6 +252,12 @@ extensions.configure<ApplicationAndroidComponentsExtension> {
 tasks.withType<Test>().configureEach {
     // A failing test's message, not only its exception's name, so a shot that fails says why.
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    // Each test's time, so CI logs show the Android tests' times as the other platforms' do.
+    afterTest(
+        KotlinClosure2<TestDescriptor, TestResult, Unit>({ test, result ->
+            println("TEST TIME ${result.endTime - result.startTime} ms ${result.resultType} ${test.className}.${test.name}")
+        }),
+    )
     providers.gradleProperty("builds.shotsDir").orNull?.let { dir ->
         systemProperty("builds.shotsDir", dir)
         listOf("builds.shotsSelect", "builds.shotsBoardSizes").forEach { name ->
