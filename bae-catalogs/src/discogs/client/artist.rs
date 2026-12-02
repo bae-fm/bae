@@ -108,7 +108,10 @@ impl DiscogsClient {
             Ok(DiscogsArtistDocument {
                 id: artist.id.to_string(),
                 name: without_suffix(&artist.name),
-                profile: artist.profile.map(|profile| shown_text(&profile)),
+                profile: artist
+                    .profile
+                    .map(|profile| shown_text(&profile))
+                    .filter(|profile| !profile.trim().is_empty()),
                 links: artist.urls.iter().filter_map(|link| trimmed(link)).collect(),
                 name_variations: artist.namevariations,
                 pictures: pictures.into_iter().map(|(_, uri)| uri).collect(),

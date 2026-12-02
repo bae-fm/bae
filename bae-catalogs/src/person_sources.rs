@@ -168,11 +168,6 @@ fn commons_file_address(file: &str) -> String {
     url.to_string()
 }
 
-/// Whether a source's text says anything: a name or bio of blanks is no value.
-fn is_written(text: &str) -> bool {
-    !text.trim().is_empty()
-}
-
 /// Ask the sources the records of `request` lead to, publishing each one's
 /// state on `states` (which starts as [`SourcesSnapshot::asking`]) as it
 /// answers. Returns once every source has.
@@ -194,11 +189,11 @@ pub(crate) async fn ask_sources(
         let answer =
             providers.lookup_musicbrainz_artist(id, CallClass::REQUESTED).await.map(|artist| {
                 let mut bios = BTreeMap::new();
-                if let Some(annotation) = artist.annotation.filter(|text| is_written(text)) {
+                if let Some(annotation) = artist.annotation {
                     bios.insert(ENGLISH.to_string(), annotation);
                 }
                 SourceValues {
-                    name: Some(artist.name).filter(|name| is_written(name)),
+                    name: Some(artist.name),
                     bios,
                     links: artist
                         .links
@@ -218,11 +213,11 @@ pub(crate) async fn ask_sources(
             Some(client) => {
                 let answer = client.get_artist(id, CallClass::REQUESTED).await.map(|artist| {
                     let mut bios = BTreeMap::new();
-                    if let Some(profile) = artist.profile.filter(|text| is_written(text)) {
+                    if let Some(profile) = artist.profile {
                         bios.insert(ENGLISH.to_string(), profile);
                     }
                     SourceValues {
-                        name: Some(artist.name).filter(|name| is_written(name)),
+                        name: Some(artist.name),
                         bios,
                         links: artist
                             .links
@@ -295,9 +290,7 @@ async fn ask_wikimedia(
         };
         match providers.fetch_wikipedia_summary(language, title, CallClass::REQUESTED).await {
             Ok(Some(summary)) => {
-                if is_written(&summary.extract) {
-                    values.bios.insert(language.clone(), summary.extract);
-                }
+                values.bios.insert(language.clone(), summary.extract);
                 values
                     .links
                     .push(SourceLink { language: Some(language.clone()), url: summary.url });
