@@ -1,4 +1,4 @@
-<!-- @dsCard section="Android" group="Library" height=400 -->
+<!-- @dsCard section="Android" group="Library" height=560 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AndroidLibraryRow</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
@@ -9,7 +9,7 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Artist', h(B.AndroidLibraryRow, { title: 'Mara Quill', subtitle: '12 albums' })), W('No picture', h(B.AndroidLibraryRow, { title: 'Odile Fen', subtitle: '3 albums', missing: true })), W('Album', h(B.AndroidLibraryRow, { title: 'Low Tide Hours', subtitle: 'Mara Quill · 1992' })), W('Track', h(B.AndroidLibraryRow, { title: 'Harbor Lights', subtitle: 'Mara Quill, Low Tide Hours', trailing: '4:32', noArt: true })), W('Work', h(B.AndroidLibraryRow, { title: 'Low Tide Suite', subtitle: 'Ada Lindqvist', art: 'Blue Room Sessions', inset: true })), W('Part', h(B.AndroidLibraryRow, { title: 'II. Slack Water', subtitle: 'Ada Lindqvist', art: 'Blue Room Sessions', inset: true, part: true }))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Artist', h(B.AndroidLibraryRow, { title: 'Mara Quill', subtitle: '12 albums' })), W('No picture', h(B.AndroidLibraryRow, { title: 'Odile Fen', subtitle: '3 albums', missing: true })), W('Album', h(B.AndroidLibraryRow, { title: 'Low Tide Hours', subtitle: 'Mara Quill · 1992' })), W('Track', h(B.AndroidLibraryRow, { title: 'Harbor Lights', subtitle: 'Mara Quill, Low Tide Hours', trailing: '4:32', noArt: true })), W('Work', h(B.AndroidLibraryRow, { title: 'Low Tide Suite', subtitle: 'Ada Lindqvist', art: 'Blue Room Sessions', inset: true })), W('Part', h(B.AndroidLibraryRow, { title: 'II. Slack Water', subtitle: 'Ada Lindqvist', art: 'Blue Room Sessions', inset: true, part: true })), W('Person', h(B.AndroidLibraryRow, { title: 'Mara Quill', subtitle: '12 albums', round: true })), W('Accent', h(B.AndroidLibraryRow, { title: 'Mara Quill', subtitle: '12 albums', accent: true }))));
 </script>
 </body>
 </html>
