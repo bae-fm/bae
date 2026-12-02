@@ -1,11 +1,11 @@
 import BaeKit
 import SwiftUI
 
-/// The alert that asks which name the merge of `artist` and `other` keeps:
-/// a button that keeps each name, `artist`'s preferred, and Cancel. A Keep
+/// The alert that asks which name the merge of the page's person, `name`, and
+/// `other` keeps: a button that keeps each name, the person's preferred, and Cancel. A Keep
 /// button hands its choice to `onMerge`.
 struct ArtistMergeAlert: View {
-    let artist: BridgeArtistSummary
+    let name: String
     let other: BridgeArtistSummary
     @Binding
     var isPresented: Bool
@@ -13,13 +13,13 @@ struct ArtistMergeAlert: View {
 
     var body: some View {
         IosAlert(
-            Text("Merge \(artist.name) and \(other.name)?"),
+            Text("Merge \(name) and \(other.name)?"),
             message: Text(
                 "Their albums, tracks and credits show under one artist. Choose the name it keeps."
             ),
             isPresented: $isPresented,
             buttons: [
-                IosAlertButton(Text("Keep \(artist.name)"), preferred: true) {
+                IosAlertButton(Text("Keep \(name)"), preferred: true) {
                     onMerge(.this)
                 },
                 IosAlertButton(Text("Keep \(other.name)")) { onMerge(.other) },

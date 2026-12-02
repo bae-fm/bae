@@ -7,7 +7,8 @@ import SwiftUI
 /// hands it to `onPick`; Cancel closes the sheet. The field opens with
 /// `text`, which is empty as the page opens the sheet.
 struct ArtistMergeSheet: View {
-    let artist: BridgeArtistSummary
+    let artistId: String
+    let name: String
     let onPick: (BridgeArtistSummary) -> Void
 
     @State
@@ -21,17 +22,19 @@ struct ArtistMergeSheet: View {
     private var isFieldFocused: Bool
 
     init(
-        artist: BridgeArtistSummary,
+        artistId: String,
+        name: String,
         text: String = "",
         onPick: @escaping (BridgeArtistSummary) -> Void
     ) {
-        self.artist = artist
+        self.artistId = artistId
+        self.name = name
         self._text = State(initialValue: text)
         self.onPick = onPick
     }
 
     var body: some View {
-        IosSheet(Text("Merge \(artist.name) with"), end: .cancel) {
+        IosSheet(Text("Merge \(name) with"), end: .cancel) {
             ScrollView {
                 IosSection {
                     IosList {
@@ -45,7 +48,7 @@ struct ArtistMergeSheet: View {
                 }
                 PaginatedListContainer(key: text) {
                     PaginatedList(
-                        queries: library.artistMergeSearch(artist.artistId, text),
+                        queries: library.artistMergeSearch(artistId, text),
                         onError: { [messages] in messages.show($0) }
                     )
                 } content: { list in

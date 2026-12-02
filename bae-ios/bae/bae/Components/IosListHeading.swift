@@ -4,29 +4,72 @@ import SwiftUI
 /// A heading over a run of rows in a plain list, such as Albums on an
 /// artist's page. `lead` sets it in to the covers' edge, over rows that lead
 /// with a column. `quiet` draws it in secondary text at the footnote's size,
-/// for a count over the list.
+/// for a count over the list. `count` follows the title in tertiary text:
+/// how many rows the section lists, on a person's page. `seeAll` draws See
+/// all at the heading's end for a section that lists more than it shows, and
+/// runs when it is pressed. `pinned` fills the heading with the screen's
+/// background, for a heading the list holds under the bar while its rows
+/// scroll beneath it.
 struct IosListHeading: View {
     private let title: Text
     private let isLead: Bool
     private let isQuiet: Bool
+    private let isPinned: Bool
+    private let count: Int?
+    private let seeAll: (() -> Void)?
 
-    init(_ title: Text, lead: Bool = false, quiet: Bool = false) {
+    init(
+        _ title: Text,
+        lead: Bool = false,
+        quiet: Bool = false,
+        pinned: Bool = false,
+        count: Int? = nil,
+        seeAll: (() -> Void)? = nil
+    ) {
         self.title = title
         self.isLead = lead
         self.isQuiet = quiet
+        self.isPinned = pinned
+        self.count = count
+        self.seeAll = seeAll
     }
 
     var body: some View {
-        title
-            .themeText(isQuiet ? .detail : .heading)
-            .foregroundStyle(isQuiet ? Theme.textSecondary : Theme.textPrimary)
-            .multilineTextAlignment(.leading)
-            .accessibilityAddTraits(.isHeader)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, isQuiet ? ThemeSpace.related : ThemeSpace.section)
-            .padding(.bottom, ThemeSpace.compact)
-            .padding(.leading, leading)
-            .padding(.trailing, ThemeSpace.edge)
+        HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.inline) {
+            headline
+            Spacer(minLength: ThemeSpace.related)
+            if let seeAll {
+                Button(action: seeAll) {
+                    Text("See all")
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.accent)
+                        .padding(.vertical, ThemeSpace.compact)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.top, isQuiet ? ThemeSpace.related : ThemeSpace.section)
+        .padding(.bottom, ThemeSpace.compact)
+        .padding(.leading, leading)
+        .padding(.trailing, ThemeSpace.edge)
+        .background(isPinned ? AnyShapeStyle(Theme.background) : AnyShapeStyle(.clear))
+    }
+
+    private var headline: some View {
+        HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.related) {
+            title
+                .themeText(isQuiet ? .detail : .heading)
+                .foregroundStyle(isQuiet ? Theme.textSecondary : Theme.textPrimary)
+            if let count {
+                Text(verbatim: String(count))
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textTertiary)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var leading: CGFloat {

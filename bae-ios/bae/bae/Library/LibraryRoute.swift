@@ -1,3 +1,4 @@
+import BaeKit
 import SwiftUI
 
 /// A screen the library pushes over its views.
@@ -8,6 +9,8 @@ enum LibraryRoute: Hashable {
     case albumTrack(albumId: String, releaseId: String, trackId: String)
     case artist(id: String)
     case composer(id: String)
+    /// One section of a person's page, whole.
+    case personSection(artistId: String, kind: BridgePersonSectionKind)
     case work(id: String)
     case libraries
     case history
@@ -38,7 +41,7 @@ extension LibraryRoute {
         case .settings: Text("Settings")
         case .settingsPage(let page): page.title
         case .pinning: Text("Pinning")
-        case .album, .albumTrack, .artist, .composer, .work, .playlist: nil
+        case .album, .albumTrack, .artist, .composer, .personSection, .work, .playlist: nil
         // These screens' titles are too long for the back button, which says
         // Back, as the boards draw it.
         case .people, .person, .devices, .listeningHistory: nil

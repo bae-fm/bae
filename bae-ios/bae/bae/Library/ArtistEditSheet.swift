@@ -10,7 +10,8 @@ private let logger = Logger.bae("ArtistEditSheet")
 /// there is one, over the artist's name. Save, off while the name is
 /// blank, writes both and closes the sheet.
 struct ArtistEditSheet: View {
-    let artist: BridgeArtistSummary
+    let artistId: String
+    let picture: BridgeImageRef?
 
     @Environment(Library.self)
     private var library
@@ -22,7 +23,7 @@ struct ArtistEditSheet: View {
     @State
     private var name: String
     @State
-    private var picture = PictureChoice.kept
+    private var choice = PictureChoice.kept
     @State
     private var isPickerShown = false
     /// The read of the photo the person picked last.
@@ -32,9 +33,10 @@ struct ArtistEditSheet: View {
     /// The side of the sheet's picture, which the board draws as a circle.
     private static var pictureSize: CGFloat { 96 }
 
-    init(artist: BridgeArtistSummary) {
-        self.artist = artist
-        self._name = State(initialValue: artist.name)
+    init(artistId: String, name: String, picture: BridgeImageRef?) {
+        self.artistId = artistId
+        self.picture = picture
+        self._name = State(initialValue: name)
     }
 
     var body: some View {
@@ -54,7 +56,7 @@ struct ArtistEditSheet: View {
                         }
                         if showsPicture {
                             IosButton(Text("Remove picture"), kind: .plain) {
-                                picture = .removed
+                                choice = .removed
                             }
                         }
                     }
@@ -80,14 +82,14 @@ struct ArtistEditSheet: View {
     /// artist's own, else the missing picture's tile.
     @ViewBuilder
     private var shownPicture: some View {
-        switch picture {
+        switch choice {
         case .picked(_, let image):
             Image(uiImage: image)
                 .resizable()
                 .scaledToFill()
                 .clipShape(Circle())
         case .kept:
-            Artwork(artist.image.map(ImageContent.libraryImage), round: true)
+            Artwork(picture.map(ImageContent.libraryImage), round: true)
         case .removed:
             Artwork(nil, round: true)
         }
@@ -96,9 +98,9 @@ struct ArtistEditSheet: View {
     /// Whether the sheet shows a picture, which Remove picture then takes
     /// away.
     private var showsPicture: Bool {
-        switch picture {
+        switch choice {
         case .picked: true
-        case .kept: artist.image != nil
+        case .kept: picture != nil
         case .removed: false
         }
     }
@@ -133,7 +135,7 @@ struct ArtistEditSheet: View {
                 messages.show(DisplayError(line: String(localized: "Could not read that picture.")))
                 return
             }
-            picture = .picked(bytes, image)
+            choice = .picked(bytes, image)
         }
         catch {
             guard !Task.isCancelled else { return }
@@ -148,7 +150,7 @@ struct ArtistEditSheet: View {
     }
 
     private func save() {
-        let (artistId, name, change) = (artist.artistId, name, picture.change)
+        let (artistId, name, change) = (artistId, name, choice.change)
         let edit = library.artistWrites.edit
         messages.perform("edit artist \(artistId)") {
             try await edit(artistId, name, change)

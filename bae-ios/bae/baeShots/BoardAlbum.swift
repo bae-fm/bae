@@ -35,17 +35,26 @@ enum BoardAlbum {
     )
 
     /// A track the boards play in the bar: its id, the album whose title it
-    /// shares, by Mara Quill, and its length.
+    /// shares, its artist (Mara Quill unless the board names another), and its
+    /// length.
     struct Playing {
         let trackId: String
         let album: String
         let durationMs: UInt64
+        var artist = "Mara Quill"
 
         /// Low Tide Hours, 5:03, which most boards play.
         static let lowTideHours = Playing(
             trackId: playingTrackId,
             album: "Low Tide Hours",
             durationMs: 303_000
+        )
+        /// Glass Weather by Juno Vale, 4:41, which the person boards play.
+        static let glassWeather = Playing(
+            trackId: BoardLibrary.id("Glass Weather track"),
+            album: "Glass Weather",
+            durationMs: 281_000,
+            artist: "Juno Vale"
         )
         /// Northbound, 4:51, which the boards play while Low Tide Hours is
         /// not on this iPhone.
@@ -69,7 +78,7 @@ enum BoardAlbum {
             display: .library(
                 display: BridgeTrackDisplay(
                     title: playing.album,
-                    artistLine: .named("Mara Quill"),
+                    artistLine: .named(playing.artist),
                     albumId: BoardLibrary.id(playing.album),
                     releaseId: BoardLibrary.id("\(playing.album) release"),
                     albumTitle: playing.album,

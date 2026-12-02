@@ -136,6 +136,8 @@ public final class Library: Sendable, Observable {
     public let playlistWrites: PlaylistWrites
     /// The writes that edit an artist and merge two.
     public let artistWrites: ArtistWrites
+    /// The reads of a person's page.
+    public let personReads: PersonReads
     /// The tracks from the anchor to the target, both included, in the order
     /// their release lists them, which core reads: what a shift-click picks.
     public let trackIdsBetween:
@@ -270,6 +272,7 @@ public final class Library: Sendable, Observable {
             },
         playlistWrites: PlaylistWrites = PlaylistWrites(),
         artistWrites: ArtistWrites = ArtistWrites(),
+        personReads: PersonReads = PersonReads(),
         trackIdsBetween:
             @escaping @Sendable (String, String) async throws -> [String] = {
                 _,
@@ -307,6 +310,7 @@ public final class Library: Sendable, Observable {
         self.setAlbumHeadDetail = setAlbumHeadDetail
         self.playlistWrites = playlistWrites
         self.artistWrites = artistWrites
+        self.personReads = personReads
         self.trackIdsBetween = trackIdsBetween
         self.albumWrites = albumWrites
     }
@@ -378,6 +382,7 @@ extension Library {
             },
             playlistWrites: .live(handle),
             artistWrites: .live(handle),
+            personReads: PersonReads(handle: handle),
             trackIdsBetween: Self.trackIdsBetween(handle),
             albumWrites: .live(handle)
         )

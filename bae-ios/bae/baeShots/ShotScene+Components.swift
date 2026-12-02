@@ -16,7 +16,6 @@ extension ShotScene {
             iosAlbumTileScenes,
             iosAlertScenes,
             iosArtistGroupHeadingScenes,
-            iosArtistOtherNamesScenes,
             iosButtonScenes,
             iosCastRowScenes,
             iosCloudHomeScenes,

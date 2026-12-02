@@ -15,6 +15,7 @@ struct IosScreen<Trailing: View, Content: View>: View {
     private let isLarge: Bool
     private let back: Text?
     private let backLabel: Text?
+    private let person: IosBarPerson?
     private let trailing: Trailing
     private let content: Content
 
@@ -23,6 +24,7 @@ struct IosScreen<Trailing: View, Content: View>: View {
         large: Bool = false,
         back: Text? = nil,
         backLabel: Text? = nil,
+        person: IosBarPerson? = nil,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder content: () -> Content
     ) {
@@ -30,6 +32,7 @@ struct IosScreen<Trailing: View, Content: View>: View {
         self.isLarge = large
         self.back = back
         self.backLabel = backLabel
+        self.person = person
         self.trailing = trailing()
         self.content = content()
     }
@@ -41,7 +44,8 @@ struct IosScreen<Trailing: View, Content: View>: View {
                     title,
                     large: isLarge,
                     back: back,
-                    backLabel: backLabel
+                    backLabel: backLabel,
+                    person: person
                 ) {
                     trailing
                 }

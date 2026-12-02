@@ -108,10 +108,11 @@ struct InvitePersonSheet: View {
         .onChange(of: configStore.storage == nil, initial: true) { _, missing in
             guard missing else { return }
             let detail = "the open library has no storage to invite a person to"
-            logger.error("\(detail)")
-            bugReports.report(operation: "invite a person", detail: detail)
-            messages.show(
-                DisplayError(line: localizedCoreString("core.error.category.internal"))
+            bugReports.reportAndTell(
+                "invite a person",
+                detail: detail,
+                messages: messages,
+                logger: logger
             )
             dismiss()
         }

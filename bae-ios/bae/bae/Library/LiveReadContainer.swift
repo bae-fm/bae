@@ -11,9 +11,12 @@ enum LiveReadState<Value> {
 
 /// Reads the values of the read `open` makes while the view shows, and
 /// draws what the read answered with `content`, which gets Retry for a
-/// failed read: Retry opens the read again.
+/// failed read: Retry opens the read again. A read that asks for something
+/// else, such as another person's, names it by `key`: a new key opens the
+/// read again. `open` may throw, which ends the read as a failed one.
 struct LiveReadContainer<Value: Sendable, Content: View>: View {
-    private let open: () -> PulledValues<Value>
+    private let key: AnyHashable
+    private let open: () throws -> PulledValues<Value>
     private let content: (LiveReadState<Value>, _ retry: @escaping () -> Void) -> Content
 
     @State
@@ -23,10 +26,12 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
     private var reading: ScreenSubscription<PulledValues<Value>>?
 
     init(
-        open: @escaping () -> PulledValues<Value>,
+        key: AnyHashable = 0,
+        open: @escaping () throws -> PulledValues<Value>,
         @ViewBuilder content:
             @escaping (LiveReadState<Value>, _ retry: @escaping () -> Void) -> Content
     ) {
+        self.key = key
         self.open = open
         self.content = content
     }
@@ -38,7 +43,8 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
             Color.clear.frame(height: 0)
             content(state, read)
         }
-        .task {
+        .task(id: key) {
+            state = .reading
             read()
             await Task.untilCancelled()
             reading?.stop()
@@ -49,13 +55,21 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
     /// Open the read, in place of the one that runs.
     private func read() {
         reading?.stop()
-        reading = ScreenSubscription(
-            open(),
-            onValue: { state = .read($0) },
-            onError: { error in
-                guard let shown = DisplayError(error) else { return }
-                state = .failed(shown)
-            }
-        )
+        reading = nil
+        do {
+            reading = ScreenSubscription(
+                try open(),
+                onValue: { state = .read($0) },
+                onError: { fail($0) }
+            )
+        }
+        catch {
+            fail(error)
+        }
+    }
+
+    private func fail(_ error: any Error) {
+        guard let shown = DisplayError(error) else { return }
+        state = .failed(shown)
     }
 }
