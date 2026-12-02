@@ -8,8 +8,9 @@ extension View {
     /// Cmd-click picks or unpicks the row, shift-click picks the rows from the
     /// last pick to this one, and a plain click clears the picks. `order`
     /// gives the ids of the list's rows in the order it shows them, as far
-    /// as the list holds them; a drag carries the picked tracks in that
-    /// order. `drags` is false in a list whose rows move by dragging them.
+    /// as the list holds them, which a shift-click's range follows. A drag
+    /// carries the picked tracks, which core orders where it takes them.
+    /// `drags` is false in a list whose rows move by dragging them.
     func picksTrack(
         _ trackId: String,
         among order: @escaping () -> [String],
@@ -57,9 +58,7 @@ private struct PicksTrack: ViewModifier {
                 DragsTracks(
                     enabled: drags,
                     payload: {
-                        TrackDragPayload.encode(
-                            picks.targets(for: trackId, in: order())
-                        )
+                        TrackDragPayload.encode(picks.targets(for: trackId))
                     }
                 )
             )

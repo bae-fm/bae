@@ -45,8 +45,8 @@ struct ListedTrackActions {
     /// at the end of the queue.
     let addNext: ([String]) -> Void
     let addToQueue: ([String]) -> Void
-    /// Play the tracks in this order, from the first.
-    let playTracks: ([String]) -> Void
+    /// Play the tracks picked together, which core puts in order.
+    let playPicked: ([String]) -> Void
     /// The tracks picked together in the list on screen.
     let picks: PickedTracks
     /// Play the track's release from the track.
@@ -73,7 +73,7 @@ struct ListedTrackActions {
         ListedTrackActions(
             addNext: { _ in },
             addToQueue: { _ in },
-            playTracks: { _ in },
+            playPicked: { _ in },
             picks: PickedTracks(),
             playRelease: { _ in },
             goToAlbum: { _ in },
@@ -159,7 +159,7 @@ private struct InstallsListedTrackActions: ViewModifier {
         return ListedTrackActions(
             addNext: { queue.addNext($0) },
             addToQueue: { queue.addToQueue($0) },
-            playTracks: { playback.playTracks($0, 0) },
+            playPicked: { playback.playPickedTracks($0) },
             picks: uiStore.pickedTracks,
             playRelease: {
                 playback.playRelease($0.display.releaseId, $0.id, false)

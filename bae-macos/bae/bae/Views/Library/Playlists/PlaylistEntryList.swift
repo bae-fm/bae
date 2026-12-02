@@ -388,7 +388,7 @@ private struct PlaylistEntryRow: View {
             entry.track,
             play: play,
             removal: remove.map { .fromPlaylist($0) },
-            among: order
+            picksTracks: true
         )
     }
 }

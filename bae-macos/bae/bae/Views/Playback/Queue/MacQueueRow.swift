@@ -37,7 +37,7 @@ struct MacQueueRow: View {
             item.track,
             play: { onSkipTo(item.id) },
             removal: .fromQueue { onRemove(item.id) },
-            among: order
+            picksTracks: true
         )
     }
 }

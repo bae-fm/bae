@@ -93,7 +93,6 @@ struct MacTrackColumns: View {
 
     private func trackColumn(tracks: [Track]) -> some View {
         let height = isCompilation ? rowHeightCompilation : rowHeight
-        let order = release.tracks.map(\.id)
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(tracks, id: \.id) { track in
                 TrackRowView(
@@ -111,8 +110,7 @@ struct MacTrackColumns: View {
                     onRate: { onRateTrack(track.id, $0) },
                     onSetHearted: { await onSetTrackHearted(track.id, $0) },
                     playlists: playlists,
-                    picking: picking,
-                    order: order
+                    picking: picking
                 )
                 .id(track.id)
                 .frame(height: height)

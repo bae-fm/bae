@@ -192,6 +192,6 @@ private struct SearchTrackRow: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onSelect() }
         .picksTrack(track.trackId, among: order)
-        .listedTrackMenu(track, among: order)
+        .listedTrackMenu(track, picksTracks: true)
     }
 }

@@ -237,6 +237,6 @@ private struct HistoryPlayRow: View {
         .onHover { hovering = $0 }
         .opensAlbumOnDoubleClick(play.track)
         .picksTrack(play.track.trackId, among: order)
-        .listedTrackMenu(play.track, among: order)
+        .listedTrackMenu(play.track, picksTracks: true)
     }
 }

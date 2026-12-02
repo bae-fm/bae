@@ -7,14 +7,14 @@ extension View {
     /// plays from its own place (a playlist from the entry, the queue from
     /// the entry); `nil` plays the track's release from the track.
     /// `removal` is what takes the track out of the list, where the person
-    /// can. `order` gives the ids of the list's rows in the order it shows
-    /// them, in a list where the person picks several tracks: the menu of a
-    /// row among them acts on all of them in that order.
+    /// can. `picksTracks` is whether the list lets the person pick several
+    /// tracks: the menu of a row among them acts on all of them, and core
+    /// orders them.
     func listedTrackMenu(
         _ track: BridgeListedTrack,
         play: (() -> Void)? = nil,
         removal: TrackRemoval? = nil,
-        among order: (() -> [String])? = nil
+        picksTracks: Bool = false
     ) -> some View {
         modifier(
             ListedTrackMenu(
@@ -22,7 +22,7 @@ extension View {
                 play: play,
                 playing: false,
                 removal: removal,
-                order: order
+                picksTracks: picksTracks
             )
         )
     }
@@ -39,7 +39,7 @@ extension View {
                     play: nil,
                     playing: true,
                     removal: nil,
-                    order: nil
+                    picksTracks: false
                 )
             )
         }
@@ -63,9 +63,8 @@ private struct ListedTrackMenu: ViewModifier {
     /// Whether this is the playing track's menu, which has no Play.
     let playing: Bool
     let removal: TrackRemoval?
-    /// The ids of the list's rows in the order it shows them; nil in a list
-    /// where the person cannot pick tracks.
-    let order: (() -> [String])?
+    /// Whether the person picks several tracks in the list.
+    let picksTracks: Bool
 
     @Environment(\.listedTrackActions)
     private var actions
@@ -81,19 +80,15 @@ private struct ListedTrackMenu: ViewModifier {
             .macContextMenu {
                 TrackMenu(
                     trackId: track.id,
-                    targets: order.map {
-                        actions.picks.targets(for: track.id, in: $0())
-                    } ?? [track.id],
-                    picking: order.map { order in
-                        TrackPicking(
-                            onExtend: { targetId in
-                                actions.picks.extend(to: targetId, in: order())
-                            },
-                            onPlay: actions.playTracks,
+                    targets: picksTracks
+                        ? actions.picks.targets(for: track.id) : [track.id],
+                    picking: picksTracks
+                        ? TrackPicking(
+                            onExtend: { actions.picks.set($0, picked: true) },
+                            onPlay: actions.playPicked,
                             onAddNext: actions.addNext,
                             onAddToQueue: actions.addToQueue
-                        )
-                    },
+                        ) : nil,
                     onPlay: playing
                         ? nil : play ?? { actions.playRelease(track) },
                     onAddNext: { actions.addNext([$0]) },

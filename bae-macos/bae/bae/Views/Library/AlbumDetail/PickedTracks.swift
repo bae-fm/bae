@@ -93,19 +93,6 @@ final class PickedTracks {
     }
 }
 
-extension PickedTracks {
-    /// What a menu on the row `clickedId` acts on in a list that shows its rows
-    /// in `order`: the picked tracks in that order when the row is among
-    /// several, otherwise the row alone.
-    func targets(for clickedId: String, in order: [String]) -> [String] {
-        guard ids.contains(clickedId), ids.count > 1 else {
-            return [clickedId]
-        }
-        var seen = Set<String>()
-        return order.filter { ids.contains($0) && seen.insert($0).inserted }
-    }
-}
-
 /// What a track list does with picked tracks: what a shift-click on a row
 /// picks, and what a menu on several picked tracks does, each action taking
 /// the picked ids in no order. The picks themselves are the page's, in

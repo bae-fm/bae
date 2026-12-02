@@ -32,9 +32,6 @@ struct TrackRowView: View {
     /// person cannot pick tracks in this list. `UiStore` holds the page's
     /// picked tracks.
     var picking: TrackPicking?
-    /// The ids of the release's tracks in the order the page lists them,
-    /// which a drag of several picked tracks follows.
-    var order: [String] = []
 
     @State
     private var isShowingCredits = false
@@ -105,7 +102,7 @@ struct TrackRowView: View {
             TrackDragPayload.encode(
                 picking == nil
                     ? [track.id]
-                    : uiStore.pickedTracks.targets(for: track.id, in: order)
+                    : uiStore.pickedTracks.targets(for: track.id)
             )
         )
     }

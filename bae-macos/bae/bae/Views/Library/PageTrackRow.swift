@@ -30,6 +30,6 @@ struct PageTrackRow: View {
         .onHover { hovering = $0 }
         .opensAlbumOnDoubleClick(track)
         .picksTrack(track.trackId, among: order)
-        .listedTrackMenu(track, among: order)
+        .listedTrackMenu(track, picksTracks: true)
     }
 }
