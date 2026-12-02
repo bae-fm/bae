@@ -636,7 +636,6 @@
     <string name="person_edit_source_needs_key">Discogs anahtarı gerekir</string>
     <string name="person_edit_source_unreachable">Çevrimdışı olduğu için bae ona ulaşamıyor</string>
     <string name="person_pictures_fetching">Resimler getiriliyor…</string>
-    <string name="person_pictures_unreachable">Çevrimdışı olduğu için bae bu kaynağa ulaşamıyor.</string>
     <string name="person_pictures_from">%1$s kaynağından, saklanmadı</string>
     <string name="person_pictures_keep">Sakla</string>
     <string name="person_edit_link_catalog">%1$s ile bağla…</string>

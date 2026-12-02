@@ -634,7 +634,6 @@
     <string name="person_edit_source_needs_key">Tarvitsee Discogs-avaimen</string>
     <string name="person_edit_source_unreachable">Offline-tilassa bae ei tavoita sitä</string>
     <string name="person_pictures_fetching">Haetaan kuvia…</string>
-    <string name="person_pictures_unreachable">Offline-tilassa bae ei tavoita tätä lähdettä.</string>
     <string name="person_pictures_from">Lähde %1$s, ei säilytetty</string>
     <string name="person_pictures_keep">Säilytä</string>
     <string name="person_edit_link_catalog">Linkitä %1$s…</string>

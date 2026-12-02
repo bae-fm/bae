@@ -634,7 +634,6 @@
     <string name="person_edit_source_needs_key">Behöver en Discogs-nyckel</string>
     <string name="person_edit_source_unreachable">Offline, så bae kan inte nå den</string>
     <string name="person_pictures_fetching">Hämtar bilder…</string>
-    <string name="person_pictures_unreachable">bae kan inte nå den här källan offline.</string>
     <string name="person_pictures_from">Från %1$s, inte sparad</string>
     <string name="person_pictures_keep">Spara</string>
     <string name="person_edit_link_catalog">Länka till %1$s…</string>

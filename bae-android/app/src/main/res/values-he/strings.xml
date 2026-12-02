@@ -645,7 +645,6 @@
     <string name="person_edit_source_needs_key">נדרש מפתח של Discogs</string>
     <string name="person_edit_source_unreachable">אין חיבור, ולכן bae לא מצליח להגיע אליו</string>
     <string name="person_pictures_fetching">מביא תמונות…</string>
-    <string name="person_pictures_unreachable">אין חיבור, ולכן bae לא מצליח להגיע למקור הזה.</string>
     <string name="person_pictures_from">מתוך %1$s, לא נשמרה</string>
     <string name="person_pictures_keep">שמירה</string>
     <string name="person_edit_link_catalog">קישור אל %1$s…</string>

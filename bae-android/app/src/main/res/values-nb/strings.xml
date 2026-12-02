@@ -634,7 +634,6 @@
     <string name="person_edit_source_needs_key">Trenger en Discogs-nøkkel</string>
     <string name="person_edit_source_unreachable">Frakoblet, så bae kan ikke nå den</string>
     <string name="person_pictures_fetching">Henter bilder…</string>
-    <string name="person_pictures_unreachable">bae kan ikke nå denne kilden frakoblet.</string>
     <string name="person_pictures_from">Fra %1$s, ikke beholdt</string>
     <string name="person_pictures_keep">Behold</string>
     <string name="person_edit_link_catalog">Knytt til %1$s…</string>

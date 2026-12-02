@@ -698,7 +698,6 @@
     <string name="person_edit_source_needs_key">Needs a Discogs key</string>
     <string name="person_edit_source_unreachable">Offline, so bae cannot reach it</string>
     <string name="person_pictures_fetching">Fetching pictures…</string>
-    <string name="person_pictures_unreachable">bae cannot reach this source offline.</string>
     <string name="person_pictures_from">From %1$s, not kept</string>
     <string name="person_pictures_keep">Keep</string>
     <string name="person_edit_link_catalog">Link %1$s…</string>

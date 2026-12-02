@@ -634,7 +634,6 @@
     <string name="person_edit_source_needs_key">Χρειάζεται κλειδί Discogs</string>
     <string name="person_edit_source_unreachable">Εκτός σύνδεσης, το bae δεν μπορεί να την προσεγγίσει</string>
     <string name="person_pictures_fetching">Λήψη εικόνων…</string>
-    <string name="person_pictures_unreachable">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει αυτήν την πηγή.</string>
     <string name="person_pictures_from">Από %1$s, δεν διατηρείται</string>
     <string name="person_pictures_keep">Διατήρηση</string>
     <string name="person_edit_link_catalog">Σύνδεση με %1$s…</string>

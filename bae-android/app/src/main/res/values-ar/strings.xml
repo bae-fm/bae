@@ -672,7 +672,6 @@
     <string name="person_edit_source_needs_key">يحتاج إلى مفتاح Discogs</string>
     <string name="person_edit_source_unreachable">دون اتصال، فلا يستطيع bae الوصول إليه</string>
     <string name="person_pictures_fetching">جارٍ جلب الصور…</string>
-    <string name="person_pictures_unreachable">لا يستطيع bae الوصول إلى هذا المصدر دون اتصال.</string>
     <string name="person_pictures_from">من %1$s، غير محفوظة</string>
     <string name="person_pictures_keep">حفظ</string>
     <string name="person_edit_link_catalog">ربط %1$s…</string>

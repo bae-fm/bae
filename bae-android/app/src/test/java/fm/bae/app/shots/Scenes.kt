@@ -413,6 +413,7 @@ internal fun Covers(content: @Composable () -> Unit) =
                 fetchLibraryImageBytes = { ref, _ ->
                     boardArtwork(ref.id)
                 },
+                fetchSourcePictureBytes = { address -> boardArtwork(address.substringAfterLast('/')) },
                 dispatcher = Dispatchers.Unconfined,
             ),
         content = content,

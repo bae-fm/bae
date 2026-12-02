@@ -643,7 +643,6 @@
     <string name="person_edit_source_needs_key">Necesita una clave de Discogs</string>
     <string name="person_edit_source_unreachable">Sin conexión, bae no puede alcanzarla</string>
     <string name="person_pictures_fetching">Obteniendo imágenes…</string>
-    <string name="person_pictures_unreachable">Sin conexión, bae no puede alcanzar esta fuente.</string>
     <string name="person_pictures_from">De %1$s, sin guardar</string>
     <string name="person_pictures_keep">Guardar</string>
     <string name="person_edit_link_catalog">Vincular %1$s…</string>

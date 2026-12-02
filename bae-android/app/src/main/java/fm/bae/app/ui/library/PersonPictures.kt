@@ -3,8 +3,7 @@ package fm.bae.app.ui.library
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,9 +22,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
@@ -218,11 +219,21 @@ internal fun KeptPictureGrid(
                 picture = picture.image,
                 size = PICTURE_TILE,
                 main = picture.isMain,
-                modifier = Modifier.clickable(role = Role.Button) { onOpen(picture) },
+                modifier = Modifier.opens { onOpen(picture) },
             )
         }
     }
 }
+
+/** A tap that opens a picture, which leaves the tile's own words, such as its chip, as they are. */
+private fun Modifier.opens(open: () -> Unit): Modifier =
+    pointerInput(open) { detectTapGestures { open() } }
+        .semantics(mergeDescendants = false) {
+            onClick {
+                open()
+                true
+            }
+        }
 
 /** Three-wide rows of picture tiles. */
 @Composable
@@ -244,10 +255,10 @@ internal fun SourcePictures(
     kept: List<Boolean>,
     onOpen: (String) -> Unit,
 ) {
-    val answer = entry.state as? BridgeSourceState.Answered
-    AndroidSearchSection(title = entry.source.siteName(), count = answer?.values?.pictureCount?.toInt())
+    val name = entry.source.siteName()
     when (val state = entry.state) {
         BridgeSourceState.Asking -> {
+            AndroidSearchSection(title = name)
             AndroidSpinner(
                 text = stringResource(R.string.person_pictures_fetching),
                 modifier = Modifier.padding(horizontal = ThemeSpace.edge),
@@ -255,35 +266,34 @@ internal fun SourcePictures(
         }
 
         is BridgeSourceState.Answered -> {
+            AndroidSearchSection(title = name, count = state.values.pictureCount.toInt())
             PictureGrid {
                 state.values.pictures.forEachIndexed { index, address ->
                     PictureTile(
                         content = ImageContent.SourcePicture(address),
                         size = PICTURE_TILE,
                         chip = stringResource(R.string.person_pictures_kept).takeIf { kept.getOrNull(index) == true },
-                        modifier = Modifier.clickable(role = Role.Button) { onOpen(address) },
+                        modifier = Modifier.opens { onOpen(address) },
                     )
                 }
             }
         }
 
         BridgeSourceState.NeedsKey -> {
-            SourceNote(R.string.person_edit_source_needs_key)
+            SourceNote(stringResource(R.string.person_edit_source_needs_key))
         }
 
         BridgeSourceState.Unreachable -> {
-            SourceNote(R.string.person_pictures_unreachable)
+            SourceNote(stringResource(R.string.person_link_unreachable, name))
         }
     }
 }
 
-/** The words under a source's heading that say why it shows no pictures. */
+/** The words that say why a source shows no pictures. */
 @Composable
-private fun SourceNote(
-    @StringRes words: Int,
-) {
+private fun SourceNote(words: String) {
     Text(
-        text = stringResource(words),
+        text = words,
         style = ThemeText.body.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = ThemeSpace.edge),

@@ -643,7 +643,6 @@
     <string name="person_edit_source_needs_key">Are nevoie de o cheie Discogs</string>
     <string name="person_edit_source_unreachable">Offline, bae nu o poate atinge</string>
     <string name="person_pictures_fetching">Se aduc imaginile…</string>
-    <string name="person_pictures_unreachable">Offline, bae nu poate atinge această sursă.</string>
     <string name="person_pictures_from">Din %1$s, nepăstrată</string>
     <string name="person_pictures_keep">Păstrează</string>
     <string name="person_edit_link_catalog">Leagă de %1$s…</string>

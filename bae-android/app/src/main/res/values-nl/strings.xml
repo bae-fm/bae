@@ -636,7 +636,6 @@
     <string name="person_edit_source_needs_key">Heeft een Discogs-sleutel nodig</string>
     <string name="person_edit_source_unreachable">Offline, dus bae kan de bron niet bereiken</string>
     <string name="person_pictures_fetching">Afbeeldingen ophalen…</string>
-    <string name="person_pictures_unreachable">Offline kan bae deze bron niet bereiken.</string>
     <string name="person_pictures_from">Van %1$s, niet bewaard</string>
     <string name="person_pictures_keep">Bewaren</string>
     <string name="person_edit_link_catalog">Koppelen aan %1$s…</string>

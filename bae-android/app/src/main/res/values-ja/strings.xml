@@ -627,7 +627,6 @@
     <string name="person_edit_source_needs_key">Discogsのキーが必要です</string>
     <string name="person_edit_source_unreachable">オフラインのため、baeは接続できません</string>
     <string name="person_pictures_fetching">画像を取得中…</string>
-    <string name="person_pictures_unreachable">オフラインのため、baeはこのソースに接続できません。</string>
     <string name="person_pictures_from">%1$sから、未保存</string>
     <string name="person_pictures_keep">保存</string>
     <string name="person_edit_link_catalog">%1$sとリンク…</string>

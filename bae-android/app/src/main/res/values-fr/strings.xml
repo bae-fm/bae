@@ -643,7 +643,6 @@
     <string name="person_edit_source_needs_key">Nécessite une clé Discogs</string>
     <string name="person_edit_source_unreachable">Hors ligne, bae ne peut pas l’atteindre</string>
     <string name="person_pictures_fetching">Récupération des images…</string>
-    <string name="person_pictures_unreachable">Hors ligne, bae ne peut pas atteindre cette source.</string>
     <string name="person_pictures_from">De %1$s, non conservée</string>
     <string name="person_pictures_keep">Conserver</string>
     <string name="person_edit_link_catalog">Lier à %1$s…</string>

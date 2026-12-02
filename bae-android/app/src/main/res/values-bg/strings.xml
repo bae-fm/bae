@@ -636,7 +636,6 @@
     <string name="person_edit_source_needs_key">Изисква ключ на Discogs</string>
     <string name="person_edit_source_unreachable">Офлайн е и bae не може да го достигне</string>
     <string name="person_pictures_fetching">Извличане на снимки…</string>
-    <string name="person_pictures_unreachable">Офлайн bae не може да достигне този източник.</string>
     <string name="person_pictures_from">От %1$s, не е запазена</string>
     <string name="person_pictures_keep">Запазване</string>
     <string name="person_edit_link_catalog">Свързване с %1$s…</string>

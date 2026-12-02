@@ -89,7 +89,7 @@ class PersonEditBoardShots : BaeBoardShot() {
     /** The pictures screen: the kept pictures and each source's. */
     @Test
     fun androidLibraryPersonPictures() =
-        shot("android.library.person-pictures", EDIT_BOARD) { Covers { ScreenScene { Pictures(sources(asking = false)) } } }
+        shot("android.library.person-pictures", EDIT_BOARD) { Covers { ScreenScene { Pictures(pictureSources()) } } }
 
     /** A kept picture open over the pictures screen. */
     @Test
@@ -97,7 +97,7 @@ class PersonEditBoardShots : BaeBoardShot() {
         shot("android.library.person-pictures.kept-open", EDIT_BOARD) {
             Covers {
                 ScreenScene {
-                    Pictures(sources(asking = false))
+                    Pictures(pictureSources())
                     PersonPictureViewer(ViewedPicture.Kept(kept(2, isMain = false)), kept = false, onClose = {}, onAct = {})
                 }
             }
@@ -109,7 +109,7 @@ class PersonEditBoardShots : BaeBoardShot() {
         shot("android.library.person-pictures.source-open", EDIT_BOARD) {
             Covers {
                 ScreenScene {
-                    Pictures(sources(asking = false))
+                    Pictures(pictureSources())
                     PersonPictureViewer(
                         ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES[0]),
                         kept = false,
@@ -123,7 +123,9 @@ class PersonEditBoardShots : BaeBoardShot() {
     /** The pictures screen with no source reachable: only the kept pictures show. */
     @Test
     fun androidLibraryPersonPicturesOffline() =
-        shot("android.library.person-pictures.offline", EDIT_BOARD) { Covers { ScreenScene { Pictures(unreachable()) } } }
+        shot("android.library.person-pictures.offline", EDIT_BOARD) {
+            Covers { ScreenScene { Pictures(unreachable(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS)) } }
+        }
 
     /** The screen that links a MusicBrainz record, with the artists the search found. */
     @Test
@@ -212,12 +214,13 @@ private fun pictures() = BridgePersonPictures(pictures = listOf(kept(1, isMain =
 private fun values(
     bio: String?,
     pictureCount: UInt = 0u,
+    pictures: List<String> = emptyList(),
 ) = BridgeSourceValues(
     name = null,
     bios = listOfNotNull(bio?.let { BridgeSourceBio("en", it) }),
     links = emptyList(),
     otherNames = emptyList(),
-    pictures = if (pictureCount == 0u) emptyList() else DISCOGS_PICTURES,
+    pictures = pictures,
     pictureCount = pictureCount,
 )
 
@@ -233,19 +236,32 @@ private fun sources(asking: Boolean): BridgePersonSources {
                 BridgeFetchedSource.WIKIPEDIA,
                 values("Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano."),
             ),
-            answer(BridgeFetchedSource.DISCOGS, values("Singer and pianist from Bergen.", pictureCount = 4u)),
+            answer(BridgeFetchedSource.DISCOGS, values("Singer and pianist from Bergen.")),
             answer(BridgeFetchedSource.MUSIC_BRAINZ, values(null)),
         ),
     )
 }
 
-/** Every source out of reach. */
-private fun unreachable() =
+/** The sources that show pictures, answered: Wikimedia Commons with three, Discogs with four. */
+private fun pictureSources() =
     BridgePersonSources(
-        listOf(BridgeFetchedSource.WIKIPEDIA, BridgeFetchedSource.DISCOGS, BridgeFetchedSource.MUSIC_BRAINZ).map {
-            BridgeSourceEntry(it, BridgeSourceState.Unreachable)
-        },
+        listOf(
+            BridgeSourceEntry(
+                BridgeFetchedSource.COMMONS,
+                BridgeSourceState.Answered(values(null, 3u, DISCOGS_PICTURES.take(3))),
+            ),
+            BridgeSourceEntry(BridgeFetchedSource.DISCOGS, BridgeSourceState.Answered(values(null, 4u, DISCOGS_PICTURES))),
+        ),
     )
+
+/** The [sources] out of reach, or the three that give a field's value when none is named. */
+private fun unreachable(vararg sources: BridgeFetchedSource): BridgePersonSources {
+    val named = sources.toList().ifEmpty { listOf(WIKIPEDIA_SOURCE, BridgeFetchedSource.DISCOGS, MUSIC_BRAINZ_SOURCE) }
+    return BridgePersonSources(named.map { BridgeSourceEntry(it, BridgeSourceState.Unreachable) })
+}
+
+private val WIKIPEDIA_SOURCE = BridgeFetchedSource.WIKIPEDIA
+private val MUSIC_BRAINZ_SOURCE = BridgeFetchedSource.MUSIC_BRAINZ
 
 private fun head(otherNames: List<String>) =
     BridgePersonHead(

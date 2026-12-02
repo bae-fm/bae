@@ -654,7 +654,6 @@
     <string name="person_edit_source_needs_key">Wymaga klucza Discogs</string>
     <string name="person_edit_source_unreachable">Offline, więc bae nie może go osiągnąć</string>
     <string name="person_pictures_fetching">Pobieranie zdjęć…</string>
-    <string name="person_pictures_unreachable">Offline bae nie może połączyć się z tym źródłem.</string>
     <string name="person_pictures_from">Z %1$s, niezachowane</string>
     <string name="person_pictures_keep">Zachowaj</string>
     <string name="person_edit_link_catalog">Powiąż z %1$s…</string>

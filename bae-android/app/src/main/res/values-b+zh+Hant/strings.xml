@@ -627,7 +627,6 @@
     <string name="person_edit_source_needs_key">需要 Discogs 金鑰</string>
     <string name="person_edit_source_unreachable">已離線，bae 無法連線</string>
     <string name="person_pictures_fetching">正在取得圖片…</string>
-    <string name="person_pictures_unreachable">離線時 bae 無法連線此來源。</string>
     <string name="person_pictures_from">來自 %1$s，未保留</string>
     <string name="person_pictures_keep">保留</string>
     <string name="person_edit_link_catalog">連結 %1$s…</string>

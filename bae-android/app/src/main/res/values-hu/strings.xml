@@ -634,7 +634,6 @@
     <string name="person_edit_source_needs_key">Discogs-kulcs szükséges</string>
     <string name="person_edit_source_unreachable">Offline, ezért a bae nem éri el</string>
     <string name="person_pictures_fetching">Képek lekérése…</string>
-    <string name="person_pictures_unreachable">Offline a bae nem éri el ezt a forrást.</string>
     <string name="person_pictures_from">Forrás: %1$s, nincs megtartva</string>
     <string name="person_pictures_keep">Megtartás</string>
     <string name="person_edit_link_catalog">Társítás: %1$s…</string>

@@ -652,7 +652,6 @@
     <string name="person_edit_source_needs_key">Potrebuje kľúč Discogs</string>
     <string name="person_edit_source_unreachable">Offline, bae sa k nemu nedostane</string>
     <string name="person_pictures_fetching">Načítavajú sa obrázky…</string>
-    <string name="person_pictures_unreachable">Offline sa bae k tomuto zdroju nedostane.</string>
     <string name="person_pictures_from">Z %1$s, neuložené</string>
     <string name="person_pictures_keep">Uložiť</string>
     <string name="person_edit_link_catalog">Prepojiť s %1$s…</string>

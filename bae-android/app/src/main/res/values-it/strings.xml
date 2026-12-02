@@ -643,7 +643,6 @@
     <string name="person_edit_source_needs_key">Serve una chiave Discogs</string>
     <string name="person_edit_source_unreachable">Offline, bae non può raggiungerla</string>
     <string name="person_pictures_fetching">Recupero delle immagini…</string>
-    <string name="person_pictures_unreachable">Offline, bae non può raggiungere questa fonte.</string>
     <string name="person_pictures_from">Da %1$s, non conservata</string>
     <string name="person_pictures_keep">Conserva</string>
     <string name="person_edit_link_catalog">Collega a %1$s…</string>

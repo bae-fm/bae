@@ -645,7 +645,6 @@
     <string name="person_edit_source_needs_key">Treba ključ za Discogs</string>
     <string name="person_edit_source_unreachable">Izvan mreže, bae ga ne može dohvatiti</string>
     <string name="person_pictures_fetching">Dohvaćanje slika…</string>
-    <string name="person_pictures_unreachable">Izvan mreže, bae ne može dohvatiti ovaj izvor.</string>
     <string name="person_pictures_from">Iz izvora %1$s, nije spremljena</string>
     <string name="person_pictures_keep">Spremi</string>
     <string name="person_edit_link_catalog">Poveži s %1$s…</string>
