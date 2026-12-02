@@ -8,6 +8,14 @@ impl Store {
         Self::new(self.inner.handle.clone(), clock, self.inner.bugs.clone())
     }
 
+    /// Lower the most parameters one statement of this store can bind to
+    /// `parameters`, so a test of a list longer than that passes a few dozen
+    /// ids, not more than SQLite's limit. Install it after the test's seeding
+    /// and before the read it checks.
+    pub async fn limit_bound_parameters_for_test(&self, parameters: i32) -> Result<(), DbError> {
+        self.inner.handle.test_limit_bound_parameters(parameters).await.map_err(DbError::from)
+    }
+
     /// Count the work this store's connections run from here on into the
     /// counter returned: what a test of a write's or a read's cost measures.
     pub async fn track_work_for_test(&self) -> Result<coven::WorkCounter, DbError> {
