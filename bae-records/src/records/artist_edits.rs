@@ -74,7 +74,7 @@ pub enum KeptName {
 }
 
 // The artist `artist` as a person's change to it reads it: its name with the
-// name's key and sort name, and the artist it shows as; no row when the
+// name's key, sort name and source, and the artist it shows as; no row when the
 // library holds no such artist.
 coven::read!(
     writer ArtistToEdit(artist: String) {
@@ -82,10 +82,12 @@ coven::read!(
         name: String,
         name_key: String,
         sort_name: Option<String>,
+        name_source: Option<String>,
         shown_artist_id: String,
     },
     r#"
-    SELECT artist.id, artist.name, artist.name_key, artist.sort_name, shown.shown_artist_id
+    SELECT artist.id, artist.name, artist.name_key, artist.sort_name, artist.name_source,
+           shown.shown_artist_id
     FROM artists AS artist
     JOIN artist_shown_as AS shown ON shown.artist_id = artist.id
     WHERE artist.id = :artist
@@ -106,16 +108,22 @@ pub(super) fn artist_to_edit_on(
 }
 
 coven::write!(
-    NameArtist(id: &'p str, name: &'p str, name_key: &'p str, sort_name: Option<&'p str>),
+    NameArtist(
+        id: &'p str,
+        name: &'p str,
+        name_key: &'p str,
+        sort_name: Option<&'p str>,
+        name_source: Option<&'p str>,
+    ),
     r#"
     UPDATE artists
-    SET name_source = CASE WHEN name = :name THEN name_source END,
-        name = :name, name_key = :name_key, sort_name = :sort_name
+    SET name = :name, name_key = :name_key, sort_name = :sort_name, name_source = :name_source
     WHERE id = :id
 "#
 );
 
-/// Give the artist `artist` the name `name`, sorted as `sort_name`. A printed
+/// Give the artist `artist` the name `name`, sorted as `sort_name` and picked
+/// from `name_source`. A printed
 /// name of it, or of an artist merged into it, that folds to the new name is
 /// no other name any more: its credits print the artist's own name.
 pub(super) fn name_artist_on(
@@ -123,8 +131,15 @@ pub(super) fn name_artist_on(
     artist: &str,
     name: &CreditName,
     sort_name: Option<&str>,
+    name_source: Option<&str>,
 ) -> Result<(), DbError> {
-    conn.run(&NameArtistParams { id: artist, name: &name.name, name_key: &name.key, sort_name })?;
+    conn.run(&NameArtistParams {
+        id: artist,
+        name: &name.name,
+        name_key: &name.key,
+        sort_name,
+        name_source,
+    })?;
     super::artist_credit_names::drop_credit_names_of_own_name(conn, artist, &name.key)
 }
 
@@ -137,7 +152,7 @@ pub(super) fn rename_artist_on(
     name: &CreditName,
 ) -> Result<(), DbError> {
     let sort_name = held.sort_name.as_deref().filter(|_| held.name_key == name.key);
-    name_artist_on(conn, &held.id, name, sort_name)
+    name_artist_on(conn, &held.id, name, sort_name, None)
 }
 
 /// The one of two artists that survives their merge: the one with the smaller
@@ -253,8 +268,15 @@ impl Records {
                 };
                 let name = CreditName { key: named.name_key.clone(), name: named.name.clone() };
                 let sort_name = named.sort_name.clone();
+                let name_source = named.name_source.clone();
                 let survivor = merge_pair_on(&sql, &this.id, &other.id)?;
-                name_artist_on(&sql, &survivor, &name, sort_name.as_deref())?;
+                name_artist_on(
+                    &sql,
+                    &survivor,
+                    &name,
+                    sort_name.as_deref(),
+                    name_source.as_deref(),
+                )?;
                 Ok(())
             })
             .await

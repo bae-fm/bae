@@ -732,11 +732,29 @@ async fn a_name_keeps_the_source_it_was_picked_from() {
     // A new name with no source has none.
     records.edit_person(PERSON, named("Other Name", None)).await.unwrap();
     assert_eq!(name_source(&records, PERSON).await, None);
+}
 
-    // A merge that keeps the survivor's own name keeps its source; one that
-    // takes the other artist's name leaves none.
-    records.edit_person(PERSON, named("Picked Again", Some(PersonSource::Discogs))).await.unwrap();
-    RecordsFixture::new().artist(OTHER, "Merged Name").write(&records).await;
-    records.merge_artists(PERSON, OTHER, crate::KeptName::This).await.unwrap();
-    assert_eq!(name_source(&records, PERSON).await.as_deref(), Some("discogs"));
+/// A merge gives the survivor the name it keeps with that name's source: the
+/// survivor's own, or the other artist's.
+#[tokio::test]
+async fn a_merge_keeps_the_source_of_the_name_it_keeps() {
+    for (kept, expected) in [
+        (crate::KeptName::This, ("Survivor Name", "discogs")),
+        (crate::KeptName::Other, ("Other Name", "musicbrainz")),
+    ] {
+        let (records, _temp) = person().await;
+        RecordsFixture::new().artist(OTHER, "Merged Name").write(&records).await;
+        let named = |name: &str, source| PersonEdit {
+            name: Some(NameEdit { name: entered(name), source: Some(source) }),
+            ..PersonEdit::default()
+        };
+        records.edit_person(PERSON, named("Survivor Name", PersonSource::Discogs)).await.unwrap();
+        records.edit_person(OTHER, named("Other Name", PersonSource::MusicBrainz)).await.unwrap();
+
+        records.merge_artists(PERSON, OTHER, kept).await.unwrap();
+
+        assert_eq!(name_source(&records, PERSON).await.as_deref(), Some(expected.1));
+        let shown = records.find_artist_by_id(PERSON).await.unwrap().unwrap().name;
+        assert_eq!(shown, expected.0);
+    }
 }
