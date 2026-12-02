@@ -18,11 +18,11 @@ internal data class PersonEditDraft(
     val adding: String = "",
 ) {
     /** The names the editor lists: [original] names the person has not removed, then the names added here. */
-    fun names(original: List<BridgeCreditName>): List<OtherName> =
+    fun names(original: List<BridgeCreditName>): List<BridgeCreditName> =
         original
             .filter { it.key !in removed }
-            .map { OtherName(it.key, renamed[it.key] ?: it.name) } +
-            added.mapIndexedNotNull { index, name -> name?.let { OtherName(ADDED_KEY + index, it) } }
+            .map { BridgeCreditName(it.key, renamed[it.key] ?: it.name) } +
+            added.mapIndexedNotNull { index, name -> name?.let { BridgeCreditName(ADDED_KEY + index, it) } }
 
     fun rename(
         key: String,
@@ -49,7 +49,7 @@ internal data class PersonEditDraft(
     fun add(): PersonEditDraft = if (adding.isBlank()) this else copy(added = added + adding.trim(), adding = "")
 
     /** Whether every listed name has words, which core needs to save it. */
-    fun savable(original: List<BridgeCreditName>): Boolean = names(original).none { it.text.isBlank() }
+    fun savable(original: List<BridgeCreditName>): Boolean = names(original).none { it.name.isBlank() }
 
     /**
      * The edit that saves the draft, or none when the person changed nothing. It names each renamed name as typed;

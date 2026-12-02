@@ -206,7 +206,7 @@ internal fun PersonPictureViewer(
         )
         Row(
             modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
-            horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             AndroidButton(onClick = onRemove, kind = ButtonKind.TEXT) {
                 Text(stringResource(R.string.person_edit_remove))

@@ -34,6 +34,7 @@ import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.components.ButtonKind
+import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLinkedRecord
 import uniffi.bae_bridge.BridgeLookupCatalog
@@ -136,7 +137,7 @@ internal fun KeptPictures(
 /** The names the credits print besides the person's own, each in a field with Remove, then the field that adds one. */
 @Composable
 internal fun OtherNames(
-    names: List<OtherName>,
+    names: List<BridgeCreditName>,
     onRename: (String, String) -> Unit,
     onRemove: (String) -> Unit,
     adding: String,
@@ -148,7 +149,7 @@ internal fun OtherNames(
             NameRow {
                 Box(modifier = Modifier.weight(1f)) {
                     AndroidTextField(
-                        value = name.text,
+                        value = name.name,
                         onValueChange = { onRename(name.key, it) },
                         label = stringResource(R.string.person_edit_other_name),
                     )
@@ -221,12 +222,6 @@ internal fun BridgeLookupCatalog.catalogName(): String =
             BridgeLookupCatalog.DISCOGS -> R.string.site_discogs
         },
     )
-
-/** One of the person's other printed names as the editor shows it: the [key] an edit names it by, and its [text]. */
-internal data class OtherName(
-    val key: String,
-    val text: String,
-)
 
 /** A field with the button at its end. */
 @Composable

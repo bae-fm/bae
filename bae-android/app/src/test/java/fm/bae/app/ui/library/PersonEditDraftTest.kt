@@ -27,7 +27,7 @@ class PersonEditDraftTest {
         assertEquals(1, edit.nameChanges.filterValues { it is BridgeNameChange.Rename }.size)
         assertTrue(edit.nameChanges["b"] is BridgeNameChange.Remove)
         assertEquals(listOf("Juno"), edit.addedNames)
-        assertEquals(listOf("J. V."), draft.names(original).map { it.text }.take(1))
+        assertEquals(listOf("J. V."), draft.names(original).map { it.name }.take(1))
     }
 
     @Test
