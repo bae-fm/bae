@@ -10,7 +10,6 @@ pub struct BridgeAlbumDetailRequest {
     /// primary release.
     pub chosen_release_id: Option<String>,
     /// The track the person opened the page at, or none to open at its top.
-    #[uniffi(default = None)]
     pub track_id: Option<String>,
 }
 
@@ -49,17 +48,8 @@ pub struct BridgeAlbumDetail {
     pub shows_release_choices: bool,
     /// Who rated the album, and whether this person can.
     pub rating: super::BridgeAlbumRating,
-    /// Where the request's track sits among the shown release's track groups,
-    /// or none when the request named no track or the release holds none by
-    /// that id.
-    pub revealed_track: Option<BridgeTrackPlace>,
-}
-
-/// Where a track sits among a release's track groups.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeTrackPlace {
-    /// The place of the track's group among the release's groups.
-    pub group: u32,
-    /// The place of the track among its group's tracks.
-    pub track: u32,
+    /// The index among the items of the shown release's track list of the
+    /// track the request named, or none when it named no track. The shown
+    /// release is the one that holds the track.
+    pub revealed_track_item: Option<u32>,
 }

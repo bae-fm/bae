@@ -218,7 +218,8 @@ struct AlbumDetailView: View {
     private var albumRequest: BridgeAlbumDetailRequest {
         BridgeAlbumDetailRequest(
             albumId: albumId,
-            chosenReleaseId: uiStore.selectedReleaseIdByAlbum[albumId]
+            chosenReleaseId: uiStore.selectedReleaseIdByAlbum[albumId],
+            trackId: nil
         )
     }
 

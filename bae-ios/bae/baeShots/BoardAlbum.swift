@@ -180,7 +180,7 @@ enum BoardAlbum {
             shownReleaseCanBecomePrimary: false,
             showsReleaseChoices: false,
             rating: .stars(mine: nil, raters: nil),
-            revealedTrack: nil
+            revealedTrackItem: nil
         )
     }
 }

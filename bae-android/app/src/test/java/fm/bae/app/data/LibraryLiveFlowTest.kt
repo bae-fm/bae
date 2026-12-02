@@ -124,5 +124,5 @@ class LibraryLiveFlowTest {
     private fun request(
         albumId: String,
         chosenReleaseId: String? = null,
-    ) = BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = chosenReleaseId)
+    ) = BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = chosenReleaseId, trackId = null)
 }

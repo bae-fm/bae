@@ -178,13 +178,27 @@ pub struct ReleaseDetail {
 }
 
 impl ReleaseDetail {
-    /// Where the track [track_id] sits among this release's track groups, or
-    /// `None` when the release holds no track by that id.
-    pub fn track_place(&self, track_id: &str) -> Option<TrackPlace> {
-        self.track_groups.iter().enumerate().find_map(|(group, tracks)| {
-            let track = tracks.tracks.iter().position(|track| track.id == track_id)?;
-            Some(TrackPlace { group: group as u32, track: track as u32 })
-        })
+    /// The index of the track [track_id] among the items of this release's
+    /// track list, or `None` when the release holds no track by that id. The
+    /// list has, for each group, a heading when the group's side has one, an
+    /// item for each track, and the group's play time when it shows one.
+    pub fn track_list_item(&self, track_id: &str) -> Option<u32> {
+        let mut item = 0u32;
+        for group in &self.track_groups {
+            if !matches!(group.side, bae_types::mediums::TrackSide::Flat) {
+                item += 1;
+            }
+            if let Some(place) = group.tracks.iter().position(|track| track.id == track_id) {
+                return Some(item + u32::try_from(place).ok()?);
+            }
+            item += u32::try_from(group.tracks.len()).ok()?;
+            if group.shows_time
+                && bae_util::duration::DurationUnits::from_millis(group.total_duration_ms).is_some()
+            {
+                item += 1;
+            }
+        }
+        None
     }
 
     /// Joins each track's shown artist names, projects each

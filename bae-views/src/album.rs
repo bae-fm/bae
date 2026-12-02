@@ -335,8 +335,8 @@ fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail 
     // One read returned the releases and the shown release's place among
     // them, so the place always names one of them.
     let shown_release = releases[raw.shown_release_index as usize].clone();
-    let revealed_track =
-        raw.requested_track_id.and_then(|requested| shown_release.track_place(&requested));
+    let revealed_track_item =
+        raw.requested_track_id.and_then(|requested| shown_release.track_list_item(&requested));
     crate::album_detail::AlbumDetail {
         album: raw.album,
         artists: raw.artists,
@@ -349,7 +349,7 @@ fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail 
         primary_release_id,
         cover,
         rating: crate::album_detail::AlbumRating::of(raw.album_rating_system, raw.ratings),
-        revealed_track,
+        revealed_track_item,
     }
 }
 
@@ -417,8 +417,9 @@ struct AlbumDetailRows {
 }
 
 impl AlbumDetailRows {
-    /// The album's detail, showing the chosen release while the album holds it
-    /// and the primary release otherwise; `None` for an unknown album, or one
+    /// The album's detail, showing the release that holds the requested track,
+    /// else the chosen release while the album holds it, and the primary
+    /// release otherwise; `None` for an unknown album, or one
     /// with no releases.
     fn process(self) -> Result<Option<DbAlbumDetail>, DbError> {
         let releases: Vec<ReleaseDetailRead> =
@@ -442,8 +443,21 @@ impl AlbumDetailRows {
             reason = "kept finding: finds where the chosen release sits among the album's releases"
         )]
         let shown = self
-            .chosen_release_id
-            .and_then(|chosen| releases.iter().position(|held| held.detail.release.id == chosen))
+            .track_id
+            .as_deref()
+            .and_then(|track| {
+                releases.iter().position(|held| {
+                    held.detail
+                        .track_groups
+                        .iter()
+                        .any(|group| group.tracks.iter().any(|held| held.id == track))
+                })
+            })
+            .or_else(|| {
+                self.chosen_release_id.and_then(|chosen| {
+                    releases.iter().position(|held| held.detail.release.id == chosen)
+                })
+            })
             .unwrap_or(0);
         let shown_release_index = u32::try_from(shown)
             .map_err(|_error| DbError::unreadable("an album's count of releases", shown))?;

@@ -34,7 +34,11 @@ struct AlbumPageContainer: View {
 
     var body: some View {
         DetailReadContainer(
-            id: BridgeAlbumDetailRequest(albumId: albumId, chosenReleaseId: chosenReleaseId),
+            id: BridgeAlbumDetailRequest(
+                albumId: albumId,
+                chosenReleaseId: chosenReleaseId,
+                trackId: nil
+            ),
             open: library.albumDetail
         ) { state, retry in
             TrackMenuHost { opener in

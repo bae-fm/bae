@@ -62,10 +62,10 @@ pub struct AlbumDetail {
     pub cover: Option<ImageRef>,
     /// How the page shows the album's ratings, and who gave them.
     pub rating: AlbumRating,
-    /// Where the track the request named sits among the shown release's track
-    /// groups, or `None` when the request named no track or the shown release
-    /// holds none by that id.
-    pub revealed_track: Option<TrackPlace>,
+    /// The index among the items of the shown release's track list of the
+    /// track the request named, or `None` when the request named no track.
+    /// The shown release is the one that holds the track.
+    pub revealed_track_item: Option<u32>,
 }
 
 /// An album's ratings as its page shows them under the library's rating

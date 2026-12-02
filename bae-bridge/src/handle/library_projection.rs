@@ -353,7 +353,7 @@ impl BridgeAlbumDetail {
             primary_release_id,
             cover,
             rating,
-            revealed_track,
+            revealed_track_item,
         } = detail;
         let release_ids: Vec<String> = releases.iter().map(|r| r.summary.id.clone()).collect();
         let bae_records::DbAlbum {
@@ -386,10 +386,7 @@ impl BridgeAlbumDetail {
             shown_release_can_become_primary,
             shows_release_choices,
             rating: crate::types::BridgeAlbumRating::from_core(rating),
-            revealed_track: revealed_track.map(|place| crate::types::BridgeTrackPlace {
-                group: place.group,
-                track: place.track,
-            }),
+            revealed_track_item,
         }
     }
 }
