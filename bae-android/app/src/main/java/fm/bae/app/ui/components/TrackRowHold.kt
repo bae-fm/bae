@@ -21,8 +21,8 @@ import fm.bae.app.ui.appearance.ThemeSpace
 
 /**
  * What a track row does when the person holds it: a tap runs [onClick], a long press opens the [menu] through [open],
- * the screen reader lists the menu's actions on the row, and the row draws the pressed layer while the menu is open
- * (or [pressed], for a shot). A [reorderable] row closes the menu once the finger moves, which moves the row.
+ * the screen reader lists the menu's actions on the row, and the row draws the pressed layer while the menu is open.
+ * A [reorderable] row closes the menu once the finger moves, which moves the row.
  */
 @Composable
 internal fun Modifier.heldForMenu(
@@ -31,12 +31,11 @@ internal fun Modifier.heldForMenu(
     title: String,
     inset: Dp,
     open: MutableState<Boolean>,
-    pressed: Boolean,
     reorderable: Boolean,
 ): Modifier =
     this
         .then(if (reorderable) Modifier.closesMenuOnMove({ open.value }) { open.value = false } else Modifier)
-        .then(if (pressed || open.value) Modifier.pressedLayer(inset) else Modifier)
+        .then(if (open.value) Modifier.pressedLayer(inset) else Modifier)
         .then(menu?.let { Modifier.menuActionsForScreenReaders(it) } ?: Modifier)
         .then(opensMenuOnLongPress(onClick, menu?.let { { open.value = true } }, title))
 

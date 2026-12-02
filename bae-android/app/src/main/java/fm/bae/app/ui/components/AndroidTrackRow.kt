@@ -144,7 +144,7 @@ internal fun Context.listedTrackRow(
  * The row every Android track list draws, as the board draws it for each place: [data]'s lead, cover, title and line,
  * the listener and the length. The row has no ⋮ and no drag handle: a long press opens the track's [menu] (a track
  * with none, as a removed one, has none to open), and a tap runs [onClick] when it has one. While the menu is open
- * ([pressed] draws it for a shot) the row is drawn pressed: the accent tint behind it, 8dp past its contents, so the
+ * the row is drawn pressed: the accent tint behind it, 8dp past its contents, so the
  * contents never move. A [reorderable] row is one the person moves by holding it: moving the finger while it holds
  * the row closes the menu and moves the row, which is [dragging] and so raised over the rows on the elevated colour,
  * with a shadow and rounded corners.
@@ -157,7 +157,6 @@ internal fun AndroidTrackRow(
     onClick: (() -> Unit)? = null,
     dragging: Boolean = false,
     reorderable: Boolean = false,
-    pressed: Boolean = false,
 ) {
     // A row with a listing is spaced as a list row is; the album page's row is not.
     val listed = data.listing != null
@@ -173,7 +172,7 @@ internal fun AndroidTrackRow(
                     // A group of its own, so the lead's traversal index puts it first within its row and not ahead of
                     // the page above the row.
                     .semantics { isTraversalGroup = true }
-                    .heldForMenu(menu, onClick, data.title, inset, menuOpen, pressed, reorderable)
+                    .heldForMenu(menu, onClick, data.title, inset, menuOpen, reorderable)
                     .padding(if (listed) LIST_ROW_PADDING else ALBUM_ROW_PADDING),
             horizontalArrangement = if (listed) Arrangement.spacedBy(ThemeSpace.group) else Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
