@@ -25,6 +25,7 @@ struct IosLibraryRow: View {
     private let trailing: String?
     private let art: IosLibraryRowArt
     private let isPart: Bool
+    private let isAccent: Bool
     private let isFirst: Bool
     private let action: (() -> Void)?
 
@@ -34,6 +35,7 @@ struct IosLibraryRow: View {
         trailing: String? = nil,
         art: IosLibraryRowArt,
         part: Bool = false,
+        accent: Bool = false,
         first: Bool,
         action: (() -> Void)?
     ) {
@@ -42,6 +44,7 @@ struct IosLibraryRow: View {
         self.trailing = trailing
         self.art = art
         self.isPart = part
+        self.isAccent = accent
         self.isFirst = first
         self.action = action
     }
@@ -73,7 +76,7 @@ struct IosLibraryRow: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: title)
                     .themeText(.body)
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(isAccent ? Theme.accent : Theme.textPrimary)
                 if let subtitle {
                     Text(verbatim: subtitle)
                         .themeText(.detail)
