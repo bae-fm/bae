@@ -74,7 +74,10 @@ internal class AlbumPageOpens(
 
 internal data class AlbumDetailCallbacks(
     val onSelectRelease: (String) -> Unit,
-    val onTogglePlayPause: () -> Unit,
+    /** Pauses the playing track the page shows. */
+    val onPause: () -> Unit,
+    /** Plays the paused track the page shows on. */
+    val onResume: () -> Unit,
     val onPlayTrack: (String) -> Unit,
     val onPlayRelease: () -> Unit,
     val onShuffleRelease: () -> Unit,
@@ -119,7 +122,6 @@ fun AlbumDetailScreen(
     val stars = detail?.rating as? BridgeAlbumRating.Stars
     var rating by remember(albumId, stars != null) { mutableStateOf(false) }
     ActivateAlbumQuery(session, albumId, selectedReleaseId, requestedTrackId)
-    ReportMissingTrack(session, requestedTrackId, detail)
 
     val loadError = (query as? LiveQueryState.Failed)?.error?.let(LocalContext.current::displayError)
     val pageOpens =
@@ -272,7 +274,8 @@ private fun buildAlbumDetailCallbacks(
     return AlbumDetailCallbacks(
         onSelectRelease = opens.release,
         onShowDetails = opens.details,
-        onTogglePlayPause = { session.playback.togglePlayPause() },
+        onPause = { session.playback.pause() },
+        onResume = { session.playback.play() },
         onPlayTrack = { trackId ->
             runPlayReleaseCommand(
                 operation = { "playRelease ${it.id} track $trackId" },
@@ -354,9 +357,9 @@ internal fun AlbumDetailPage(
     // The page's blocks and its track list are the list's items, so a track's place gives its index.
     val trackList = remember(shown, context) { AlbumTrackList.of(shown, context) }
     val state = rememberLazyListState()
-    val revealed = detail.revealedTrack
+    val revealed = detail.revealedTrackItem
     LaunchedEffect(shown.id, revealed) {
-        if (revealed != null) state.scrollToItem(leadingBlocks.size + trackList.indexOf(revealed))
+        if (revealed != null) state.scrollToItem(leadingBlocks.size + revealed.toInt())
     }
     AndroidAlbumDetailContent(state) {
         leadingBlocks.forEach { block(it) }

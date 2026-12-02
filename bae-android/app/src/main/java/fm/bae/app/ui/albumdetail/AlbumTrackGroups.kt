@@ -22,7 +22,6 @@ import fm.bae.app.ui.components.TrackMark
 import fm.bae.app.ui.components.TrackRowData
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeTrack
-import uniffi.bae_bridge.BridgeTrackPlace
 
 /** One item of the album's track list: a side's header, a track row or a side's play time. */
 private sealed interface AlbumTrackItem {
@@ -32,7 +31,6 @@ private sealed interface AlbumTrackItem {
 
     data class Track(
         val track: BridgeTrack,
-        val place: BridgeTrackPlace,
     ) : AlbumTrackItem
 
     data class SideTime(
@@ -42,18 +40,11 @@ private sealed interface AlbumTrackItem {
 
 /**
  * The items of a release's tracks by side: each side's header, its rows touching, and its play time when there are
- * several sides. [albumTrackGroups] draws them and [indexOf] finds a track's, so the two agree on the list.
+ * several sides. Core counts the same items to give a track's index in the album read.
  */
 internal class AlbumTrackList private constructor(
     private val items: List<AlbumTrackItem>,
 ) {
-    /** The index among the list's items of the track at [place]. */
-    fun indexOf(place: BridgeTrackPlace): Int {
-        val index = items.indexOfFirst { it is AlbumTrackItem.Track && it.place == place }
-        check(index >= 0) { "the release has no track at $place" }
-        return index
-    }
-
     internal fun LazyListScope.draw(
         positionColumnWidth: Dp,
         playback: AlbumPlaybackState,
@@ -89,13 +80,10 @@ internal class AlbumTrackList private constructor(
         ): AlbumTrackList =
             AlbumTrackList(
                 buildList {
-                    release.trackGroups.forEachIndexed { groupIndex, group ->
+                    release.trackGroups.forEach { group ->
                         val header = group.side.headingText(context)
                         if (header.isNotEmpty()) add(AlbumTrackItem.Side(header))
-                        group.tracks.forEachIndexed { trackIndex, track ->
-                            val place = BridgeTrackPlace(groupIndex.toUInt(), trackIndex.toUInt())
-                            add(AlbumTrackItem.Track(track, place))
-                        }
+                        group.tracks.forEach { add(AlbumTrackItem.Track(it)) }
                         // The header shows the total, so the list shows a side's play time
                         // only when core sets showsTime on its group.
                         val groupDurationLabel = context.durationUnitsText(group.totalDuration)
@@ -157,7 +145,7 @@ private fun AlbumTrackRow(
             ),
         onClick = {
             if (isCurrent) {
-                callbacks.onTogglePlayPause()
+                if (playback.isPlaying) callbacks.onPause() else callbacks.onResume()
             } else {
                 callbacks.onPlayTrack(track.id)
             }

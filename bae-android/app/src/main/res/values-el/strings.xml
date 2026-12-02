@@ -529,7 +529,6 @@
     <string name="release_details_work">Έργο</string>
     <string name="track_menu_credits">Συντελεστές</string>
     <string name="track_menu_go_to_album">Μετάβαση στο άλμπουμ</string>
-    <string name="album_track_not_on_release">Αυτό το κομμάτι δεν υπάρχει πια σε αυτή την κυκλοφορία.</string>
     <string name="track_menu_remove_from_queue">Αφαίρεση από την ουρά</string>
     <string name="release_details_release">Κυκλοφορία</string>
     <string name="release_details_catalogs">Κατάλογοι</string>

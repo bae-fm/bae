@@ -324,7 +324,8 @@ private fun AlbumPageContent(
 internal val noAlbumCallbacks =
     AlbumDetailCallbacks(
         onSelectRelease = {},
-        onTogglePlayPause = {},
+        onPause = {},
+        onResume = {},
         onPlayTrack = {},
         onPlayRelease = {},
         onShuffleRelease = {},

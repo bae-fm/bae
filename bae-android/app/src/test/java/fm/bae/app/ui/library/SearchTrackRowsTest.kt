@@ -38,7 +38,7 @@ class SearchTrackRowsTest {
                 },
             )
         val session = openTestLibrary(handle)
-        val opens = CatalogOpens(album = { opened += it.albumId to it.initialReleaseId }, work = {}, person = {})
+        val opens = CatalogOpens(album = { opened += it.albumId to it.initialTrackId }, work = {}, person = {})
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides session.imageStore, LocalCatalogOpens provides opens) {
@@ -57,11 +57,11 @@ class SearchTrackRowsTest {
     }
 
     @Test
-    fun aTapOpensTheTracksAlbumAtItsRelease() {
+    fun aTapOpensTheTracksAlbumAtTheTrack() {
         showResults()
         compose.onNodeWithText("Track Title").performClick()
 
-        assertEquals(listOf("alb-3" to "rel-7"), opened)
+        assertEquals(listOf("alb-3" to "trk-1"), opened)
     }
 
     @Test
@@ -71,6 +71,6 @@ class SearchTrackRowsTest {
         compose.onNodeWithText("Play").assertExists()
         compose.onNodeWithText("Go to album").performClick()
 
-        assertEquals(listOf("alb-3" to "rel-7"), opened)
+        assertEquals(listOf("alb-3" to "trk-1"), opened)
     }
 }
