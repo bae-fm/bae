@@ -1,5 +1,6 @@
 package fm.bae.app.ui.library
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,13 +24,13 @@ import fm.bae.app.coreString
 import fm.bae.app.creditLineText
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.displayError
-import fm.bae.app.durationClockLabel
 import fm.bae.app.factsLine
-import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.NoticeLook
+import fm.bae.app.ui.components.listedTrackRow
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeListedTrack
@@ -51,6 +52,8 @@ fun SearchResultsScreen(
 ) {
     val state by session.libraryQueries.search.state
         .collectAsState()
+    val track = rememberTrackActions(session)
+    val nowPlaying by session.playback.nowPlaying.collectAsState()
 
     LaunchedEffect(query, session) {
         session.libraryQueries.search.activate(query)
@@ -89,6 +92,8 @@ fun SearchResultsScreen(
                 } else {
                     SearchResultsList(
                         results = results,
+                        track = track,
+                        currentTrackId = nowPlaying?.trackId,
                         onSelectAlbum = onSelectAlbum,
                         onSelectArtist = onSelectArtist,
                         onSelectComposer = onSelectComposer,
@@ -103,6 +108,8 @@ fun SearchResultsScreen(
 @Composable
 private fun SearchResultsList(
     results: BridgeSearchResults,
+    track: TrackActions,
+    currentTrackId: String?,
     onSelectAlbum: (String) -> Unit,
     onSelectArtist: (String) -> Unit,
     onSelectComposer: (String) -> Unit,
@@ -136,7 +143,7 @@ private fun SearchResultsList(
                 )
             }
         }
-        if (results.sectionCounts.tracks > 0u) trackResults(results.tracks, onSelectAlbum)
+        if (results.sectionCounts.tracks > 0u) trackResults(results.tracks, track, currentTrackId, context)
         if (results.sectionCounts.composers > 0u) {
             item { AndroidSearchSection(stringResource(R.string.search_section_composers)) }
             items(results.composers, key = { "composer:${it.artistId}" }) { composer ->
@@ -163,21 +170,19 @@ private fun SearchResultsList(
     }
 }
 
+/** The matching tracks, each a track row: a tap opens the track's album at the track's release. */
 private fun LazyListScope.trackResults(
     tracks: List<BridgeListedTrack>,
-    onSelectAlbum: (String) -> Unit,
+    track: TrackActions,
+    currentTrackId: String?,
+    context: Context,
 ) {
     item { AndroidSearchSection(stringResource(R.string.search_section_tracks)) }
-    items(tracks, key = { "track:${it.trackId}" }) { track ->
-        AndroidLibraryRow(
-            title = track.display.title,
-            subtitle =
-                LocalContext.current.let {
-                    it.namesLine(listOf(it.creditLineText(track.display.artistLine), track.display.albumTitle))
-                },
-            trailing = LocalContext.current.durationClockLabel(track.durationClock),
-            noArt = true,
-            onClick = { onSelectAlbum(track.display.albumId) },
+    items(tracks, key = { "track:${it.trackId}" }) { found ->
+        AndroidTrackRow(
+            data = context.listedTrackRow(found, current = found.trackId == currentTrackId),
+            menu = track.menu(found, onPlay = { track.playRelease(found) }),
+            onClick = { track.openAlbum(found) },
         )
     }
 }
