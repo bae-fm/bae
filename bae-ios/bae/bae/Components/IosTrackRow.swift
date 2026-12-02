@@ -5,7 +5,8 @@ import SwiftUI
 enum IosTrackRowLead {
     /// Nothing: the cover leads, or the words on a row with no cover.
     case none
-    /// The track's number, as the album page leads its rows: on the current
+    /// The track's number, as the album page leads its rows, starting at its
+    /// column's start: on the current
     /// track the speaker while it plays and play while it is paused.
     case position(String)
     /// The time the track played, right-aligned in a column before the cover,
@@ -154,7 +155,7 @@ struct IosTrackRow: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
-            .frame(width: ThemeSize.lead)
+            .frame(width: ThemeSize.lead, alignment: .leading)
         case .time(let time):
             Text(verbatim: time)
                 .themeText(.detail)
