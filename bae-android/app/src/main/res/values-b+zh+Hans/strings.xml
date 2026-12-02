@@ -635,5 +635,5 @@
     <string name="person_link_needs_key">搜索 Discogs 需要 Discogs 密钥。</string>
     <string name="person_link_unreachable">离线时 bae 无法连接 %1$s。</string>
     <string name="person_link_dates">%1$s 至 %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>

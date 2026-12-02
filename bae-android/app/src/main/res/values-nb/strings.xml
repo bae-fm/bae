@@ -642,5 +642,5 @@
     <string name="person_link_needs_key">Søk i Discogs trenger en Discogs-nøkkel.</string>
     <string name="person_link_unreachable">bae kan ikke nå %1$s frakoblet.</string>
     <string name="person_link_dates">%1$s til %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>

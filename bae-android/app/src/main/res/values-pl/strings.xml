@@ -662,5 +662,5 @@
     <string name="person_link_needs_key">Szukanie w Discogs wymaga klucza Discogs.</string>
     <string name="person_link_unreachable">Offline bae nie może połączyć się z %1$s.</string>
     <string name="person_link_dates">%1$s do %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>

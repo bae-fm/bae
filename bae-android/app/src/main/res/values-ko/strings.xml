@@ -635,5 +635,5 @@
     <string name="person_link_needs_key">Discogs 검색에는 Discogs 키가 필요합니다.</string>
     <string name="person_link_unreachable">오프라인이라 bae가 %1$s에 연결할 수 없습니다.</string>
     <string name="person_link_dates">%1$s ~ %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>

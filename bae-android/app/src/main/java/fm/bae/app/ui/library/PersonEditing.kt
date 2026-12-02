@@ -49,7 +49,7 @@ internal class LanguageChoice(
 /** The field whose source menu is open, with what the sources answer while it is. */
 internal class OpenMenu(
     val field: EditField,
-    val sources: BridgePersonSources?,
+    val sources: SourcesShown,
 )
 
 /** What the person editor shows of one person, as its reads answer. */
@@ -99,7 +99,7 @@ internal fun PersonEditScreen(
                 text = reads.text,
                 pictures = reads.pictures.value,
                 language = LanguageChoice(reads.languages.value, reads.text?.language),
-                menu = openField?.let { OpenMenu(it, reads.sources?.value) },
+                menu = openField?.let { OpenMenu(it, reads.sourcesShown()) },
             ),
         draft = draft,
         failure = reads.failure,
@@ -140,6 +140,9 @@ private class EditReads(
         get() =
             failedText
                 ?: listOf(languages.state, pictures.state).firstNotNullOfOrNull { it as? LiveValue.Failed }?.error
+
+    /** What the open field's menu draws of the sources read. */
+    fun sourcesShown() = SourcesShown(sources?.value, sources?.state as? LiveValue.Failed) { sources?.watch() }
 
     fun retry() {
         retryText()
@@ -308,9 +311,17 @@ private fun NameField(
         expanded = shown.menu?.field == EditField.NAME,
         onExpand = { open -> actions.onOpenField(if (open) EditField.NAME else null) },
     ) {
-        SourceMenuItems(shown.menu?.sources, EditField.NAME, shown.text?.language, source) { picked, value ->
-            actions.onOpenField(null)
-            (value as? SourceValue.Text)?.let { actions.onDraft(draft.pickName(PickedText(it.text, picked))) }
+        shown.menu?.let { menu ->
+            SourceMenuItems(
+                sources = menu.sources,
+                valueOf = { it.name },
+                shown = { it },
+                none = stringResource(R.string.person_edit_none_name),
+                checked = source,
+            ) { picked, value ->
+                actions.onOpenField(null)
+                actions.onDraft(draft.pickName(PickedText(value, picked)))
+            }
         }
     }
 }
@@ -336,10 +347,16 @@ private fun TextFields(
         expanded = shown.menu?.field == EditField.BIO,
         onExpand = { open -> actions.onOpenField(if (open) EditField.BIO else null) },
     ) {
-        SourceMenuItems(shown.menu?.sources, EditField.BIO, language, bioSource) { picked, value ->
-            actions.onOpenField(null)
-            if (language != null && value is SourceValue.Text) {
-                actions.onDraft(draft.pickBio(language, PickedText(value.text, picked)))
+        shown.menu?.let { menu ->
+            SourceMenuItems(
+                sources = menu.sources,
+                valueOf = { it.bioIn(language) },
+                shown = { it },
+                none = stringResource(R.string.person_edit_none_bio),
+                checked = bioSource,
+            ) { picked, value ->
+                actions.onOpenField(null)
+                if (language != null) actions.onDraft(draft.pickBio(language, PickedText(value, picked)))
             }
         }
     }
@@ -354,10 +371,16 @@ private fun TextFields(
         expanded = shown.menu?.field == EditField.LINKS,
         onExpand = { open -> actions.onOpenField(if (open) EditField.LINKS else null) },
     ) {
-        SourceMenuItems(shown.menu?.sources, EditField.LINKS, language, linksSource) { picked, value ->
-            actions.onOpenField(null)
-            if (language != null && value is SourceValue.Urls) {
-                actions.onDraft(draft.pickLinks(language, PickedLinks(value.urls, picked)))
+        shown.menu?.let { menu ->
+            SourceMenuItems(
+                sources = menu.sources,
+                valueOf = { it.linksIn(language) },
+                shown = { context.namesLine(it) },
+                none = stringResource(R.string.person_edit_none_links),
+                checked = linksSource,
+            ) { picked, value ->
+                actions.onOpenField(null)
+                if (language != null) actions.onDraft(draft.pickLinks(language, PickedLinks(value, picked)))
             }
         }
     }

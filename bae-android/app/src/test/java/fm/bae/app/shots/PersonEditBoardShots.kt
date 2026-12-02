@@ -11,11 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.library.EditField
 import fm.bae.app.ui.library.LanguageChoice
 import fm.bae.app.ui.library.PersonEditActions
 import fm.bae.app.ui.library.PersonEditDraft
@@ -27,7 +28,9 @@ import fm.bae.app.ui.library.PersonPicturesPage
 import fm.bae.app.ui.library.PictureActions
 import fm.bae.app.ui.library.SourceMenuItems
 import fm.bae.app.ui.library.SourcePictures
+import fm.bae.app.ui.library.SourcesShown
 import fm.bae.app.ui.library.ViewedPicture
+import fm.bae.app.ui.library.bioIn
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCatalogArtistMatch
 import uniffi.bae_bridge.BridgeCatalogSays
@@ -315,7 +318,13 @@ private fun EditorWithMenu(sources: BridgePersonSources) {
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(ThemeSpace.compact),
         ) {
-            SourceMenuItems(sources, EditField.BIO, "en", BridgePersonSource.WIKIPEDIA) { _, _ -> }
+            SourceMenuItems(
+                sources = SourcesShown(sources, null) {},
+                valueOf = { it.bioIn("en") },
+                shown = { it },
+                none = stringResource(R.string.person_edit_none_bio),
+                checked = BridgePersonSource.WIKIPEDIA,
+            ) { _, _ -> }
         }
     }
 }

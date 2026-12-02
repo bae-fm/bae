@@ -59,12 +59,12 @@ NAMES = {
     "Account", "AirPlay", "Amaray", "Amazon", "Android", "Apple", "Backblaze",
     "Cast", "Cloudflare", "Disc", "Discogs", "Dropbox", "Edison", "Edisona",
     "Finder", "Google", "Keychain", "Klíčenk", "Mac", "Microsoft", "MusicBrainz",
-    "OneDrive", "Settings", "Subsonic", "System", "Едісона",
+    "OneDrive", "Settings", "Subsonic", "System", "Wikimedia", "Commons", "Едісона",
 }
 # These words are names only inside these phrases: alone they are ordinary
 # words.
-NAME_PHRASES = ("System Settings", "iCloud Keychain", "Apple Account", "Disc ID")
-PHRASE_ONLY = {"Settings", "System", "Account", "Keychain", "Disc"}
+NAME_PHRASES = ("System Settings", "iCloud Keychain", "Apple Account", "Disc ID", "Wikimedia Commons")
+PHRASE_ONLY = {"Settings", "System", "Account", "Keychain", "Disc", "Commons"}
 
 # Controls a string names by their label: a button whose label is an icon, so
 # no catalog value holds its name ("Press Play to continue"), and the setting

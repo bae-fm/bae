@@ -257,3 +257,30 @@ it	Per album
 nl	Per album
 sv	Per album
 nb	Per album
+de	person_source_commons
+fr	person_source_commons
+es	person_source_commons
+it	person_source_commons
+nl	person_source_commons
+pl	person_source_commons
+cs	person_source_commons
+sk	person_source_commons
+hu	person_source_commons
+ro	person_source_commons
+el	person_source_commons
+bg	person_source_commons
+hr	person_source_commons
+uk	person_source_commons
+tr	person_source_commons
+he	person_source_commons
+ar	person_source_commons
+pt-BR	person_source_commons
+pt-PT	person_source_commons
+sv	person_source_commons
+da	person_source_commons
+nb	person_source_commons
+fi	person_source_commons
+ja	person_source_commons
+ko	person_source_commons
+zh-Hans	person_source_commons
+zh-Hant	person_source_commons

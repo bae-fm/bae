@@ -642,5 +642,5 @@
     <string name="person_link_needs_key">A Discogs keresése Discogs-kulcsot igényel.</string>
     <string name="person_link_unreachable">Offline a bae nem éri el ezt: %1$s.</string>
     <string name="person_link_dates">%1$s – %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>

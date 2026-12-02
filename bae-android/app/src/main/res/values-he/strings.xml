@@ -653,5 +653,5 @@
     <string name="person_link_needs_key">חיפוש ב-Discogs דורש מפתח של Discogs.</string>
     <string name="person_link_unreachable">אין חיבור, ולכן bae לא מצליח להגיע אל %1$s.</string>
     <string name="person_link_dates">%1$s עד %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>

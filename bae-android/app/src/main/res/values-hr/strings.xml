@@ -653,5 +653,5 @@
     <string name="person_link_needs_key">Traženje u Discogsu treba ključ za Discogs.</string>
     <string name="person_link_unreachable">Izvan mreže, bae ne može dohvatiti %1$s.</string>
     <string name="person_link_dates">%1$s do %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>

@@ -680,5 +680,5 @@
     <string name="person_link_needs_key">يحتاج البحث في Discogs إلى مفتاح Discogs.</string>
     <string name="person_link_unreachable">لا يستطيع bae الوصول إلى %1$s دون اتصال.</string>
     <string name="person_link_dates">%1$s إلى %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>

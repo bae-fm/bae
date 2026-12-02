@@ -7,14 +7,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
-import fm.bae.app.namesLine
+import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidSpinner
+import fm.bae.app.ui.settings.ReadFailure
 import uniffi.bae_bridge.BridgeFetchedSource
 import uniffi.bae_bridge.BridgePersonSource
 import uniffi.bae_bridge.BridgePersonSources
@@ -24,39 +24,22 @@ import uniffi.bae_bridge.BridgeSourceValues
 /** The fields of the editor that take a value from a source's menu. */
 internal enum class EditField { NAME, BIO, LINKS }
 
-/** What a source says for a field: the text of a name or a bio, or the addresses of links. */
-internal sealed interface SourceValue {
-    class Text(
-        val text: String,
-    ) : SourceValue
+/** The bio a source gives in the library language [language]; none when it has none. */
+internal fun BridgeSourceValues.bioIn(language: String?): String? = bios.firstOrNull { it.language == language }?.text
 
-    class Urls(
-        val urls: List<String>,
-    ) : SourceValue
-}
+/** The addresses of the links a source gives for the library language [language]; none when it has none. */
+internal fun BridgeSourceValues.linksIn(language: String?): List<String>? =
+    links
+        .filter { it.language == null || it.language == language }
+        .map { it.url }
+        .takeIf { it.isNotEmpty() }
 
-/** The value a source gives [field], in the library language [language]; none when it has nothing for it. */
-internal fun BridgeSourceValues.valueFor(
-    field: EditField,
-    language: String?,
-): SourceValue? =
-    when (field) {
-        EditField.NAME -> {
-            name?.let { SourceValue.Text(it) }
-        }
-
-        EditField.BIO -> {
-            bios.firstOrNull { it.language == language }?.let { SourceValue.Text(it.text) }
-        }
-
-        EditField.LINKS -> {
-            links
-                .filter { it.language == null || it.language == language }
-                .map { it.url }
-                .takeIf { it.isNotEmpty() }
-                ?.let { SourceValue.Urls(it) }
-        }
-    }
+/** The sources' answer a field's menu draws: what they say, or why the read has no answer, with its Retry. */
+internal class SourcesShown(
+    val answer: BridgePersonSources?,
+    val failure: LiveValue.Failed?,
+    val onRetry: () -> Unit,
+)
 
 /** The source a fetched source stands for in a stored value; Wikimedia Commons gives pictures only, so none. */
 internal fun BridgeFetchedSource.personSource(): BridgePersonSource? =
@@ -75,23 +58,30 @@ internal fun BridgeFetchedSource.siteName(): String {
 }
 
 /**
- * The rows of a field's source menu: each source that gives the field a value, with the value it gives, the one the
- * field's value came from checked, a source with nothing for the field dimmed, a source still answering with a spinner,
- * and one that cannot be asked or reached saying so. Picking a row hands the source and its value to [onPick].
+ * The rows of a field's source menu: each source that gives the field a value ([valueOf] reads it from a source's
+ * answer, and [shown] says it in words), the one the field's value came from checked, a source with nothing for the
+ * field dimmed with [none], a source still answering with a spinner, and one that cannot be asked or reached saying
+ * so. A failed read shows its failure with Retry. Picking a row hands the source and its value to [onPick].
  */
 @Composable
-internal fun ColumnScope.SourceMenuItems(
-    sources: BridgePersonSources?,
-    field: EditField,
-    language: String?,
+internal fun <Value> ColumnScope.SourceMenuItems(
+    sources: SourcesShown,
+    valueOf: (BridgeSourceValues) -> Value?,
+    shown: @Composable (Value) -> String,
+    none: String,
     checked: BridgePersonSource?,
-    onPick: (BridgePersonSource, SourceValue) -> Unit,
+    onPick: (BridgePersonSource, Value) -> Unit,
 ) {
-    if (sources == null) {
+    sources.failure?.let {
+        ReadFailure(error = it.error, onRetry = sources.onRetry)
+        return
+    }
+    val answer = sources.answer
+    if (answer == null) {
         AndroidSpinner(modifier = Modifier.padding(ThemeSpace.group))
         return
     }
-    sources.sources.forEach { entry ->
+    answer.sources.forEach { entry ->
         val source = entry.source.personSource() ?: return@forEach
         val name = entry.source.siteName()
         when (val state = entry.state) {
@@ -100,13 +90,13 @@ internal fun ColumnScope.SourceMenuItems(
             }
 
             is BridgeSourceState.Answered -> {
-                val value = state.values.valueFor(field, language)
+                val value = valueOf(state.values)
                 SourceRow(
                     title = name,
                     checked = source == checked,
                     enabled = value != null,
                     onClick = { value?.let { onPick(source, it) } },
-                ) { Text(text = value?.shown() ?: field.noneText(), style = ThemeText.detail.style) }
+                ) { Text(text = value?.let { shown(it) } ?: none, style = ThemeText.detail.style) }
             }
 
             BridgeSourceState.NeedsKey -> {
@@ -145,22 +135,3 @@ private fun SourceRow(
         modifier = Modifier.padding(vertical = ThemeSpace.compact),
     )
 }
-
-/** What the person reads of a source's value in its menu row. */
-@Composable
-internal fun SourceValue.shown(): String =
-    when (this) {
-        is SourceValue.Text -> text
-        is SourceValue.Urls -> LocalContext.current.namesLine(urls)
-    }
-
-/** The words a menu row shows for a source with nothing for this field. */
-@Composable
-private fun EditField.noneText(): String =
-    stringResource(
-        when (this) {
-            EditField.NAME -> R.string.person_edit_none_name
-            EditField.BIO -> R.string.person_edit_none_bio
-            EditField.LINKS -> R.string.person_edit_none_links
-        },
-    )

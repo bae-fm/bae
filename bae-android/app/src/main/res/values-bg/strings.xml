@@ -644,5 +644,5 @@
     <string name="person_link_needs_key">Търсенето в Discogs изисква ключ на Discogs.</string>
     <string name="person_link_unreachable">Офлайн bae не може да достигне %1$s.</string>
     <string name="person_link_dates">%1$s до %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>

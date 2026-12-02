@@ -651,5 +651,5 @@
     <string name="person_link_needs_key">Căutarea în Discogs necesită o cheie Discogs.</string>
     <string name="person_link_unreachable">Offline, bae nu poate atinge %1$s.</string>
     <string name="person_link_dates">%1$s până în %2$s</string>
-    <string name="person_source_commons">Commons</string>
+    <string name="person_source_commons">Wikimedia Commons</string>
 </resources>
