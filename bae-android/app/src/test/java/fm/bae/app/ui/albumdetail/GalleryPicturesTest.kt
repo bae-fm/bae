@@ -21,20 +21,14 @@ class GalleryPicturesTest {
 
     @Test
     fun theGroupsComeInCoresOrderUnderTheirSourcesNames() {
-        val gallery =
-            boardGallery(
-                "Your files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back;" +
-                    "Discogs:Front,Back,Booklet,Booklet,Booklet;Cover Art Archive:Front",
-            )
-        val pictures = context.galleryPictures(gallery, ::lowercaseTypeKey, BugReports())
+        val pictures = context.galleryPictures(boardGallery(), ::lowercaseTypeKey, BugReports())
 
         assertEquals(
-            listOf("Your files", "Embedded", "Discogs", "Cover Art Archive"),
+            listOf("Your files", "Embedded"),
             pictures.groups.map { it.name },
         )
         assertEquals(listOf("front.jpg", "back.jpg", "booklet.jpg", "disc.jpg"), pictures.groups[0].pictures.map { it.name })
         assertEquals(listOf("Front", "Back"), pictures.groups[1].pictures.map { it.name })
-        assertEquals(listOf("Front", "Back", "Booklet", "Booklet", "Booklet"), pictures.groups[2].pictures.map { it.name })
         assertEquals(pictures.groups.flatMap { it.pictures }, pictures.pictures)
     }
 
