@@ -46,19 +46,18 @@ extension ShotScene {
             "mac.component.album-header.no-year",
             panelDetail(year: nil)
         ),
-        // The release's lines under the title, over the buttons, and the head
-        // the Details sheet draws, with no buttons.
-        releaseLinesHeader(
+        // The head the Details sheet draws: with the release's lines, and with
+        // none, and no buttons.
+        noActionsHeader(
             "mac.component.album-header.release-lines",
             panelDetail(),
-            height: 260,
-            actions: true
+            height: 150,
+            release: releaseDetailsRow().head
         ),
-        releaseLinesHeader(
+        noActionsHeader(
             "mac.component.album-header.no-actions",
             panelDetail(),
-            height: 150,
-            actions: false
+            height: 150
         ),
     ]
 
@@ -111,38 +110,20 @@ extension ShotScene {
         }
     }
 
-    private static func releaseLinesHeader(
+    private static func noActionsHeader(
         _ id: String,
         _ detail: AlbumDetail,
         height: CGFloat,
-        actions: Bool
+        release: BridgeReleaseHead? = nil
     ) -> ShotScene {
         component(id, width: 540, height: height) {
-            if actions {
-                MacAlbumHeader(
-                    title: detail.album.title,
-                    artist: detail.album.artistLine.text,
-                    year: detail.album.year,
-                    release: releaseDetailsRow().head,
-                    detail: detail,
-                    currentReleaseId: nil,
-                    onSelectRelease: { _ in },
-                    onPlay: {},
-                    onShowDetails: {},
-                    rating: detail.rating
-                ) {
-                    MacMenuItem("Edit…") {}
-                }
-                .frame(width: 540, alignment: .leading)
-            }
-            else {
-                MacAlbumHeader(
-                    title: detail.album.title,
-                    artist: detail.album.artistLine.text,
-                    year: detail.album.year
-                )
-                .frame(width: 540, alignment: .leading)
-            }
+            MacAlbumHeader(
+                title: detail.album.title,
+                artist: detail.album.artistLine.text,
+                year: detail.album.year,
+                release: release
+            )
+            .frame(width: 540, alignment: .leading)
         }
     }
 }

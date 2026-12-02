@@ -34,7 +34,6 @@ struct MacAlbumHeader: View {
         title: String,
         artist: String,
         year: Int32?,
-        release: BridgeReleaseHead? = nil,
         detail: AlbumDetail,
         currentReleaseId: String?,
         onSelectRelease: @escaping (String) -> Void,
@@ -47,7 +46,7 @@ struct MacAlbumHeader: View {
         self.title = title
         self.artist = artist
         self.year = year
-        self.release = release
+        self.release = nil
         self.actions = MacAlbumActions(
             detail: detail,
             currentReleaseId: currentReleaseId,
