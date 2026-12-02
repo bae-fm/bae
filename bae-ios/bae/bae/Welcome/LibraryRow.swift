@@ -82,7 +82,10 @@ struct LibraryRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // The words are read before the spinner, whose box is taller.
+            // The words are one container, read before the spinner, whose box
+            // is taller: a sort priority reaches only a sibling element, not
+            // the progress view's label inside the container.
+            .accessibilityElement(children: .contain)
             .accessibilitySortPriority(1)
             IosSpinner()
                 .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
