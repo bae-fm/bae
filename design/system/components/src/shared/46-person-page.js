@@ -27,6 +27,11 @@
     return h('svg', { className: 'bae-sitemark', viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': true, dangerouslySetInnerHTML: { __html: SITE_MARKS[props.site] || SITE_MARKS.Website } });
   }
 
+  // A phone's link to a site, the row a person's page and an album page's details list their links with (`platform`: 'ios' or 'android'): the site's mark, then its name in the accent, with no web address.
+  function phoneSiteLink(platform, site) {
+    return h('a', { key: site, className: cx('bae-sitelink', 'bae-sitelink-' + platform), role: 'link' }, h(SiteMark, { site: site, size: 18 }), h('span', null, site));
+  }
+
   // A person's bio in `className`'s type: the text cut at four lines, and More on a line under it only when the text is cut, as the apps show it.
   function PersonBio(props) {
     var ref = React.useRef(null), cut = React.useState(false), setCut = cut[1];
@@ -53,7 +58,7 @@
       props.source ? h('div', { className: 'bae-pp-src' }, 'From ' + props.source) : null,
       props.children,
       links.length ? h(p.Heading, { title: 'Links' }) : null,
-      links.map(function (l) { return h('a', { key: l, className: 'bae-pp-link', role: 'link' }, h(SiteMark, { site: l, size: 18 }), h('span', null, l)); }));
+      links.map(function (l) { return phoneSiteLink(p.platform, l); }));
     if (!props.scrolled) return page;
     return h('div', { className: 'bae-pp-scroll' },
       pin ? h('div', { className: 'bae-pp-pin' }, h(p.Heading, { title: pin[0], count: pin[1] })) : null,
