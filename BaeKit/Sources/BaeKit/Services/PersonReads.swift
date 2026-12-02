@@ -44,9 +44,7 @@ public struct PersonReads: Sendable {
             -> BridgeListQueries<BridgePersonMember>
     /// The works section of the page of `artistId`, each work with its parts.
     public let works:
-        @Sendable (_ artistId: String) -> BridgeListQueries<
-            BridgeComposerDetailRow
-        >
+        @Sendable (_ artistId: String) -> BridgeListQueries<BridgePersonWork>
 
     public init(
         head: @escaping @Sendable () -> DetailQuery<BridgePersonHead> = {
@@ -79,9 +77,9 @@ public struct PersonReads: Sendable {
                 fatalError("Library person members are not installed")
             },
         works:
-            @escaping @Sendable (String) -> BridgeListQueries<
-                BridgeComposerDetailRow
-            > = { _ in
+            @escaping @Sendable (String) -> BridgeListQueries<BridgePersonWork> =
+            {
+                _ in
                 fatalError("Library person works are not installed")
             }
     ) {
@@ -144,7 +142,7 @@ public struct PersonReads: Sendable {
                     handle: handle,
                     list: .personSection(artistId: artistId, section: .works)
                 ) { rows in
-                    guard case .composerPage(let works) = rows else {
+                    guard case .personWorks(let works) = rows else {
                         preconditionFailure(
                             "a person's works section delivered other rows"
                         )

@@ -202,24 +202,14 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
     let (db, _tmp) = seeded().await;
     let views = LibraryViews::new(db.clone());
     let read = views
-        .subscribe_composer_detail_window(
-            PERSON,
-            PageParts::WorksOnly,
-            ListWindow { from: None, limit: 5 },
-        )
+        .subscribe_person_works_window(PERSON, ListWindow { from: None, limit: 5 })
         .next_inline()
         .await
         .unwrap()
         .result
         .unwrap();
-    let works: Vec<_> = read
-        .rows
-        .into_iter()
-        .map(|(row, _key)| match row.item {
-            DbComposerDetailItem::Work { work, part } => (work.work.id, part),
-            _ => panic!("only works"),
-        })
-        .collect();
+    let works: Vec<_> =
+        read.rows.into_iter().map(|(row, _key)| (row.work.work.id, row.part)).collect();
     assert_eq!(works, [(WORK.to_string(), false), (PART.to_string(), true)]);
     let count = views
         .subscribe_composer_detail_count(PERSON, PageParts::WorksOnly)

@@ -42,6 +42,9 @@ pub enum ListRows {
     Composers(Vec<crate::DbComposerSummary>),
     /// A composer's page's rows: its works, then its unlinked credits.
     ComposerPage(Vec<crate::album_detail::ComposerDetailRow>),
+    /// The *Works* section of a person's page: its works, each with the
+    /// parts beneath it.
+    PersonWorks(Vec<crate::person_page::PersonWork>),
     /// A membership section of a person's page: the members of a band, or
     /// the bands of a member.
     PersonMembers(Vec<crate::person_members::PersonMember>),

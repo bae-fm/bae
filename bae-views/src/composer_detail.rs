@@ -434,7 +434,7 @@ fn page_key_values(key: &OrderKey) -> Result<[SortValue; 9], DbError> {
 
 /// The read of the `window` of `artist_id`'s page, each row with its key: from
 /// the page's first row for a window from its top, else from the window's key.
-fn composer_page_window_read(
+pub(crate) fn composer_page_window_read(
     artist_id: &str,
     parts: PageParts,
     window: &ListWindow,

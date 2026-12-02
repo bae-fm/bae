@@ -1,8 +1,5 @@
 import BaeKit
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("PersonSections")
 
 extension BridgePersonSectionKind {
     /// The section's name, which heads it on the page and on its own screen.
@@ -110,7 +107,7 @@ struct PersonSectionRows: View {
                     onError: { [messages] in messages.show($0) }
                 )
             } content: { list in
-                PersonWorkRows(list: list, works: shown)
+                PersonWorkRows(list: list, limit: shown)
             }
         case .members, .memberOf:
             PaginatedListContainer(key: kind) {
@@ -232,72 +229,31 @@ private struct PersonAlbumRows: View {
     }
 }
 
-/// The works section's rows, each work with its parts beneath it: every row
-/// when `works` is nil, else the rows of the first `works` works.
+/// The works section's rows, each work with its parts beneath it, as core
+/// hands them: the first `limit` rows, or every row when `limit` is nil.
 private struct PersonWorkRows: View {
-    let list: PaginatedList<BridgeComposerDetailRow>
-    let works: Int?
+    let list: PaginatedList<BridgePersonWork>
+    let limit: Int?
 
     @Environment(\.openLibraryRoute)
     private var open
-    @Environment(BugReports.self)
-    private var bugReports
-    @Environment(SessionMessages.self)
-    private var messages
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(0..<shownPositions, id: \.self) { position in
-                row(list.row(at: position), first: position == 0)
-                    .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                        await list.holdPage(containing: position)
-                    }
-            }
-        }
-    }
-
-    /// How many rows the section draws: those before the first row of the
-    /// work after the last one shown. A row not read yet counts as a part,
-    /// so the rows after the shown works read before they are cut off.
-    private var shownPositions: Int {
-        guard let works else { return list.positionCount }
-        var started = 0
-        for position in 0..<list.positionCount {
-            if let row = list.row(at: position), case .work(_, let part) = row.item, !part {
-                started += 1
-                if started > works { return position }
-            }
-        }
-        return list.positionCount
-    }
-
-    @ViewBuilder
-    private func row(_ row: BridgeComposerDetailRow?, first: Bool) -> some View {
-        switch row?.item {
-        case .work(let work, let part):
-            IosLibraryRow(
-                title: work.title,
-                subtitle: work.composerNames,
-                art: .cover(work.representativeCover.map(ImageContent.libraryImage)),
-                part: part,
-                first: first
-            ) {
-                open(.work(id: work.workId))
-            }
-        case nil:
-            Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
-        case .releaseCredit, .trackCredit:
-            // The works section lists works alone; a credit row is a bug.
-            Color.clear
-                .frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
-                .task {
-                    bugReports.reportAndTell(
-                        "show the works of a person",
-                        detail: "the works section listed a row that is no work",
-                        messages: messages,
-                        logger: logger
-                    )
+        PersonRowList(list: list, limit: limit) { row, first in
+            if let row {
+                IosLibraryRow(
+                    title: row.work.title,
+                    subtitle: row.work.composerNames,
+                    art: .cover(row.work.representativeCover.map(ImageContent.libraryImage)),
+                    part: row.part,
+                    first: first
+                ) {
+                    open(.work(id: row.work.workId))
                 }
+            }
+            else {
+                Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
+            }
         }
     }
 }

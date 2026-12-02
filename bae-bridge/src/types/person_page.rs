@@ -162,6 +162,27 @@ impl BridgePersonSections {
     }
 }
 
+/// One row of a person's *Works* section: a work, or a part listed beneath
+/// the work it is part of.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgePersonWork {
+    /// What a screen tells the row apart by.
+    pub id: i64,
+    pub work: crate::types::BridgeWorkSummary,
+    /// Whether the row is a part, which the section draws beneath its work.
+    pub part: bool,
+}
+
+impl BridgePersonWork {
+    pub(crate) fn from_core(row: bae_views::person_page::PersonWork) -> Self {
+        Self {
+            id: row.id,
+            work: crate::types::BridgeWorkSummary::from_core(row.work),
+            part: row.part,
+        }
+    }
+}
+
 /// One row of a *Members* or *Member of* section: a person, or a band, with
 /// what the member plays there.
 #[derive(Debug, Clone, uniffi::Record)]

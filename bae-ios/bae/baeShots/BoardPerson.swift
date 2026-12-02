@@ -38,7 +38,7 @@ enum BoardPerson {
         let shownText: BridgePersonShownText
         let albums: [BridgePersonSectionKind: [BridgeAlbumAppearance]]
         let people: [BridgePersonSectionKind: [BridgePersonMember]]
-        let works: [BridgeComposerDetailRow]
+        let works: [BridgePersonWork]
     }
 
     static let juno = page(
@@ -187,22 +187,19 @@ enum BoardPerson {
     private static func workRows(
         _ works: [(title: String, part: Bool)],
         by composer: String
-    ) -> [BridgeComposerDetailRow] {
+    ) -> [BridgePersonWork] {
         works.enumerated()
             .map { index, work in
-                BridgeComposerDetailRow(
+                BridgePersonWork(
                     id: Int64(index),
-                    heading: nil,
-                    item: .work(
-                        work: BridgeWorkSummary(
-                            workId: BoardLibrary.id(work.title),
-                            title: work.title,
-                            composerNames: composer,
-                            linkedReleaseCount: 1,
-                            representativeCover: BoardArtwork.ref("Low Tide Hours")
-                        ),
-                        part: work.part
-                    )
+                    work: BridgeWorkSummary(
+                        workId: BoardLibrary.id(work.title),
+                        title: work.title,
+                        composerNames: composer,
+                        linkedReleaseCount: 1,
+                        representativeCover: BoardArtwork.ref("Low Tide Hours")
+                    ),
+                    part: work.part
                 )
             }
     }

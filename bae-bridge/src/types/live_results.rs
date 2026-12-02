@@ -132,6 +132,9 @@ pub enum BridgeListRows {
     ComposerPage {
         rows: Vec<crate::types::BridgeComposerDetailRow>,
     },
+    PersonWorks {
+        rows: Vec<crate::types::BridgePersonWork>,
+    },
     PersonMembers {
         rows: Vec<crate::types::BridgePersonMember>,
     },

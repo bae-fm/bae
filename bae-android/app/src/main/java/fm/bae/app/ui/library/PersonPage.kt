@@ -246,12 +246,12 @@ internal fun PersonRowContent(
 
         is PersonRow.Work -> {
             AndroidLibraryRow(
-                title = row.item.work.title,
-                subtitle = row.item.work.composerNames,
-                art = row.item.work.representativeCover,
-                part = row.item.part,
+                title = row.work.work.title,
+                subtitle = row.work.work.composerNames,
+                art = row.work.work.representativeCover,
+                part = row.work.part,
                 inset = true,
-                onClick = { opens.onWork(row.item.work.workId) },
+                onClick = { opens.onWork(row.work.work.workId) },
             )
         }
     }

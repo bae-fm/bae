@@ -9,8 +9,6 @@ import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 import uniffi.bae_bridge.BridgeArtistSummary
-import uniffi.bae_bridge.BridgeComposerDetailItem
-import uniffi.bae_bridge.BridgeComposerDetailRow
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
@@ -189,8 +187,8 @@ class Library(
         handle.subscribePersonShownText(artistId, deviceLanguage).let { pulled(it::next, it::cancel) }
 
     /**
-     * The rows of one section of [artistId]'s page: albums for the Albums and role sections, a composer page's
-     * rows for Works, people for Members and Member of.
+     * The rows of one section of [artistId]'s page: albums for the Albums and role sections, the works with their
+     * parts for Works, people for Members and Member of.
      */
     internal fun personSectionList(
         artistId: String,
@@ -199,7 +197,7 @@ class Library(
         listReads(BridgeList.PersonSection(artistId, section)) { rows ->
             when (section) {
                 BridgePersonSectionKind.Works -> {
-                    composerPageRows(rows).map(::workRow)
+                    personWorkRows(rows).map(PersonRow::Work)
                 }
 
                 BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
@@ -300,15 +298,3 @@ private class BridgeLibrarySearch(
 
 /** How many tiles fit in a row of a phone's page: its tiles are rows. */
 private const val PHONE_TILES_PER_ROW = 1UL
-
-/** The work a Works section row names; the section lists works only, so another kind of row is a bug. */
-private fun workRow(row: BridgeComposerDetailRow): PersonRow.Work =
-    when (val item = row.item) {
-        is BridgeComposerDetailItem.Work -> {
-            PersonRow.Work(item, row.id)
-        }
-
-        is BridgeComposerDetailItem.ReleaseCredit, is BridgeComposerDetailItem.TrackCredit -> {
-            error("a person's Works section delivered a row that is no work")
-        }
-    }

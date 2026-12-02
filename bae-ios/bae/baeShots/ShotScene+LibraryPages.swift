@@ -107,7 +107,7 @@ extension ShotScene {
         // waits for the list's answer only when the page has one.
         let works =
             page.works.isEmpty
-            ? BridgeListQueries<BridgeComposerDetailRow>.fixed([], answers: UnansweredCount())
+            ? BridgeListQueries<BridgePersonWork>.fixed([], answers: UnansweredCount())
             : shot.awaited(BridgeListQueries.fixed(page.works, answers: shot.answers))
         var albums: [BridgePersonSectionKind: BridgeListQueries<BridgeAlbumAppearance>] = [:]
         for (kind, rows) in page.albums {

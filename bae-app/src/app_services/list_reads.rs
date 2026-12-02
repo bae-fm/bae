@@ -96,7 +96,26 @@ impl AppServices {
         let (window_kind, position_kind) = (kind.clone(), kind.clone());
         match kind {
             bae_views::person_page::PersonSectionKind::Works => {
-                self.composer_page_list(artist_id, bae_views::composer_detail::PageParts::WorksOnly)
+                let parts = bae_views::composer_detail::PageParts::WorksOnly;
+                list_reads(
+                    self,
+                    move |services, window| {
+                        services.subscribe_person_works_window(&window_id, window)
+                    },
+                    move |services, key| {
+                        services.subscribe_composer_page_position(&position_id, parts, key)
+                    },
+                    move |services, position| {
+                        let artist_id = artist_id.clone();
+                        async move {
+                            services
+                                .inner
+                                .views
+                                .composer_detail_key_at(&artist_id, parts, position)
+                                .await
+                        }
+                    },
+                )
             }
             bae_views::person_page::PersonSectionKind::Members
             | bae_views::person_page::PersonSectionKind::MemberOf => {
@@ -536,6 +555,19 @@ impl AppServices {
             &self.inner.manager,
             self.inner.views.subscribe_person_album_window(artist_id, kind, window),
             bae_views::person_page::resolve_person_album_window,
+        )
+    }
+
+    /// One window of the *Works* section of the person `artist_id`'s page.
+    pub fn subscribe_person_works_window(
+        &self,
+        artist_id: &str,
+        window: bae_store::ListWindow,
+    ) -> bae_views::LiveListWindow {
+        list_window(
+            &self.inner.manager,
+            self.inner.views.subscribe_person_works_window(artist_id, window),
+            bae_views::person_page::resolve_person_works_window,
         )
     }
 

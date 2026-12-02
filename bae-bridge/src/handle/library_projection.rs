@@ -518,7 +518,7 @@ impl BridgeArtistDetail {
 }
 
 impl BridgeWorkSummary {
-    pub(super) fn from_core(s: bae_views::DbWorkSummary) -> Self {
+    pub(crate) fn from_core(s: bae_views::DbWorkSummary) -> Self {
         let bae_views::DbWorkSummary {
             work,
             representative_cover,

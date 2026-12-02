@@ -30,7 +30,6 @@ import fm.bae.app.ui.library.personMergeParts
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeArtistSearchResult
-import uniffi.bae_bridge.BridgeComposerDetailItem
 import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeCreditRole
 import uniffi.bae_bridge.BridgeExistingArtist
@@ -51,6 +50,7 @@ import uniffi.bae_bridge.BridgePersonSection
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSource
+import uniffi.bae_bridge.BridgePersonWork
 import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackSpan
@@ -294,15 +294,14 @@ private fun works(
 ): List<PersonRow?> =
     titles.mapIndexed { index, (title, part) ->
         PersonRow.Work(
-            item =
-                BridgeComposerDetailItem.Work(
-                    work =
-                        PreviewData
-                            .workSummary(workId = "$title-$index", title = title)
-                            .copy(composerNames = composer, representativeCover = PreviewData.imageRef(cover)),
-                    part = part,
-                ),
-            rowId = index.toLong(),
+            BridgePersonWork(
+                id = index.toLong(),
+                work =
+                    PreviewData
+                        .workSummary(workId = "$title-$index", title = title)
+                        .copy(composerNames = composer, representativeCover = PreviewData.imageRef(cover)),
+                part = part,
+            ),
         )
     }
 

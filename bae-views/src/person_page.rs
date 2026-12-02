@@ -15,6 +15,35 @@ use bae_store::list_windows::SortValue;
 use bae_store::statement_optional;
 use bae_types::credit_role::{CreditRole, CreditedAs};
 
+/// One row of a person's *Works* section: a work, or a part listed beneath
+/// the work it is part of.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PersonWork {
+    /// What a screen tells the row apart by: a work shows once for each work
+    /// it is part of.
+    pub id: i64,
+    pub work: DbWorkSummary,
+    /// Whether the row is a part, which the section draws beneath its work.
+    pub part: bool,
+}
+
+/// The row of the *Works* section that a composer page row is. A row of the
+/// section's reads is always a work, since they list the page's works part
+/// alone.
+fn person_work_of(row: DbComposerDetailRow) -> Result<PersonWork, DbError> {
+    match row.item {
+        DbComposerDetailItem::Work { work, part } => Ok(PersonWork { id: row.entry, work, part }),
+        DbComposerDetailItem::ReleaseCredit(_) | DbComposerDetailItem::TrackCredit(_) => {
+            Err(DbError::unreadable("a person page's works row", row.entry))
+        }
+    }
+}
+
+/// One delivery of the *Works* section's window as the page shows it.
+pub fn resolve_person_works_window(read: WindowRead<PersonWork>) -> crate::ListWindowValue {
+    crate::ListWindowValue::of(read, crate::ListRows::PersonWorks)
+}
+
 /// What a person's page shows above its sections.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PersonHead {
@@ -358,6 +387,35 @@ impl LibraryViews {
         at_most_one::<PersonHeadRowParams, _>(rows)?
             .map(|row| person_head_of(row.artist, row.names, row.image).map(|head| head.linked))
             .transpose()
+    }
+
+    /// Follow one window of the *Works* section of `artist`'s page: the rows
+    /// at or after a key of its order, each a work or a part listed beneath
+    /// one.
+    pub fn subscribe_person_works_window(
+        &self,
+        artist: &str,
+        initial: ListWindow,
+    ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<PersonWork>, bae_store::DbError>
+    {
+        let artist = artist.to_string();
+        self.store
+            .subscribe_reconfigurable(initial, move |window| {
+                crate::composer_detail::composer_page_window_read(
+                    &artist,
+                    crate::composer_detail::PageParts::WorksOnly,
+                    window,
+                )
+            })
+            .process(|window, rows| {
+                let rows = rows
+                    .into_iter()
+                    .map(|(entry, key)| {
+                        Ok((person_work_of(crate::composer_detail::row_of_entry(entry)?)?, key))
+                    })
+                    .collect::<Result<_, DbError>>()?;
+                Ok(WindowRead { window: window.clone(), rows })
+            })
     }
 
     /// Follow how long the Works list of `artist`'s page is: its rows, which
