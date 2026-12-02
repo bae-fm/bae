@@ -213,9 +213,25 @@
   }
   // A row's ellipsis button in the accent, and its menu under it when `open`: `items` as words joined by commas, `-` for a divider. `off` dims it while none of its actions can run. VoiceOver names it More, or `label` where several show at once, such as Options for Home music on each row of a list.
   function IosMoreMenu(props) {
+    var menuRef = React.useRef(null);
+    // An open menu is presented modally: VoiceOver reaches only the menu, so everything else on the page is hidden from readers while it is open.
+    React.useLayoutEffect(function () {
+      var menu = menuRef.current && menuRef.current.querySelector('[role=menu]');
+      if (!props.open || !menu) return undefined;
+      var hidden = [];
+      // A preview draws several rows on one page, so the climb stops in the row's own cell.
+      for (var node = menu; node && node !== document.body && node.parentNode; node = node.parentNode) {
+        var parent = node.parentNode, current = node;
+        Array.prototype.forEach.call(parent.children, function (sibling) {
+          if (sibling !== current && sibling.tagName !== 'SCRIPT' && sibling.tagName !== 'STYLE' && !sibling.hasAttribute('aria-hidden')) { sibling.setAttribute('aria-hidden', 'true'); hidden.push(sibling); }
+        });
+        if (parent.classList && parent.classList.contains('bae-preview-cell')) break;
+      }
+      return function () { hidden.forEach(function (el) { el.removeAttribute('aria-hidden'); }); };
+    }, [props.open]);
     var btn = h('button', { type: 'button', className: 'bae-i-more', 'aria-label': props.label || 'More', 'aria-haspopup': 'menu', disabled: !!props.off }, iosGlyph('ellipsis', 'icon-large'));
     if (!props.open) return btn;
-    return h('span', { className: 'bae-i-moremenu' }, btn, h(IosMenu, { top: 36, right: 0 }, list(props.items).map(function (t, i) {
+    return h('span', { className: 'bae-i-moremenu', ref: menuRef }, btn, h(IosMenu, { top: 36, right: 0 }, list(props.items).map(function (t, i) {
       return t === '-' ? h(IosMenuItem, { key: i, divider: true }) : h(IosMenuItem, { key: i }, t);
     })));
   }
