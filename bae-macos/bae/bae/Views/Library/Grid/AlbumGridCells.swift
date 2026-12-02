@@ -302,10 +302,24 @@ struct AlbumGridCells: RandomAccessCollection {
         open: AlbumGridOpenCard?
     ) {
         self.init(
-            positions: 0..<totalCount,
+            totalCount: totalCount,
             columnCount: columnCount,
             idAt: idAt,
             opens: open.map { [$0] } ?? []
+        )
+    }
+
+    init(
+        totalCount: Int,
+        columnCount: Int,
+        idAt: @escaping (Int) -> String?,
+        opens: [AlbumGridOpenCard]
+    ) {
+        self.init(
+            positions: 0..<totalCount,
+            columnCount: columnCount,
+            idAt: idAt,
+            opens: opens
         )
     }
 
