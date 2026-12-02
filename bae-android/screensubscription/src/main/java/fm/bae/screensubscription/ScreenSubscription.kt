@@ -35,6 +35,21 @@ fun <Value> pulled(
         override suspend fun cancel() = cancelPulls()
     }
 
+/**
+ * Pulls from a subscription that opens with a suspending call: the first [PulledSubscription.next] opens it, and
+ * [PulledSubscription.cancel] ends it once it is open.
+ */
+fun <Value> pulledAfterOpening(open: suspend () -> PulledSubscription<Value>): PulledSubscription<Value> =
+    object : PulledSubscription<Value> {
+        private var read: PulledSubscription<Value>? = null
+
+        override suspend fun next(): Value = (read ?: open().also { read = it }).next()
+
+        override suspend fun cancel() {
+            read?.cancel()
+        }
+    }
+
 /** These pulls, each value read through [transform]; cancelling the result cancels these. */
 fun <Value, Mapped> PulledSubscription<Value>.map(transform: (Value) -> Mapped): PulledSubscription<Mapped> =
     pulled({ transform(next()) }, this::cancel)

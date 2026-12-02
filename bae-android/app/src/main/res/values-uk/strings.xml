@@ -647,4 +647,21 @@
     <string name="person_pictures_use_as_main">Використати як основне</string>
     <string name="person_edit_remove">Видалити</string>
     <string name="person_edit_add_name">+ Додати</string>
+    <string name="person_edit_source">Джерело</string>
+    <string name="person_edit_none_name">Без імені</string>
+    <string name="person_edit_none_bio">Без біографії</string>
+    <string name="person_edit_none_links">Без посилань</string>
+    <string name="person_edit_source_needs_key">Потрібен ключ Discogs</string>
+    <string name="person_edit_source_unreachable">Офлайн, тому bae не може його досягти</string>
+    <string name="person_pictures_fetching">Отримання зображень…</string>
+    <string name="person_pictures_unreachable">Офлайн bae не може досягти цього джерела.</string>
+    <string name="person_pictures_from">З %1$s, не збережено</string>
+    <string name="person_pictures_keep">Зберегти</string>
+    <string name="person_edit_link_catalog">Пов’язати з %1$s…</string>
+    <string name="person_link_title">Пов’язати з %1$s</string>
+    <string name="person_link_searching">Пошук у %1$s…</string>
+    <string name="person_link_needs_key">Пошук у Discogs потребує ключа Discogs.</string>
+    <string name="person_link_unreachable">Офлайн bae не може досягти %1$s.</string>
+    <string name="person_link_dates">%1$s – %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

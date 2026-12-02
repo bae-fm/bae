@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,17 +25,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
+import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.BaeTheme
+import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
+import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidTextField
-import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.components.ImageSlot
 import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLinkedRecord
@@ -45,6 +52,9 @@ private val KEPT_TILE = 64.dp
 
 /** The width of the accent ring around the main picture's tile. */
 private val RING = 3.dp
+
+/** The side of the chevron after a source's name. */
+private val SOURCE_CHEVRON = 16.dp
 
 /**
  * One picture of a person: a square or [round] tile of [picture] [size] across, with the chip of the main picture
@@ -59,18 +69,41 @@ internal fun PictureTile(
     main: Boolean = false,
     selected: Boolean = false,
 ) {
+    PictureTile(
+        content = picture?.let { ImageContent.LibraryImage(it) },
+        size = size,
+        modifier = modifier,
+        round = round,
+        chip = if (main) stringResource(R.string.person_edit_main) else null,
+        selected = selected,
+    )
+}
+
+/**
+ * One picture of a person from any [content], a square or [round] tile [size] across, with a [chip] over its
+ * bottom-left corner when it has one, and the accent ring when it is [selected].
+ */
+@Composable
+internal fun PictureTile(
+    content: ImageContent?,
+    size: Dp,
+    chip: String?,
+    modifier: Modifier = Modifier,
+    round: Boolean = false,
+    selected: Boolean = false,
+) {
     val radius = if (round) size / 2 else ThemeRadius.artwork
     val ring = if (selected) Modifier.border(RING, MaterialTheme.colorScheme.primary, CircleShape) else Modifier
     Box(modifier = modifier.size(size)) {
-        Artwork(
-            cover = picture,
+        ImageSlot(
+            content = content,
             cornerRadius = radius,
             iconPadding = size / 4,
             modifier = Modifier.size(size).then(ring),
         )
-        if (main) {
+        if (chip != null) {
             Text(
-                text = stringResource(R.string.person_edit_main),
+                text = chip,
                 style = ThemeText.chip.style,
                 color = MaterialTheme.colorScheme.onPrimary,
                 modifier =
@@ -92,21 +125,57 @@ internal fun EditSection(title: String) {
 }
 
 /**
- * A field of the editor: its [label], with the [source] its value comes from at the end when the value has one, over
- * the [value] as text the person cannot type into.
+ * A field of the editor: its [label], with at the end the pop-up button that names the [source] its value comes from
+ * (none while the value has none), over the [value] as text the person cannot type into. The button opens the
+ * source menu, which [menu] draws.
  */
 @Composable
 internal fun SourceField(
     label: String,
     value: String,
     source: String?,
+    expanded: Boolean,
+    onExpand: (Boolean) -> Unit,
+    menu: @Composable ColumnScope.() -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
-        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(text = label, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            source?.let { Text(text = it, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.primary) }
+            Box {
+                SourceButton(source) { onExpand(true) }
+                AndroidMenu(expanded = expanded, onDismissRequest = { onExpand(false) }, content = menu)
+            }
         }
         Text(text = value, style = ThemeText.body.style)
+    }
+}
+
+/** The pop-up button at the end of a field's label: the source's name, when the value has one, and a chevron. */
+@Composable
+internal fun SourceButton(
+    source: String?,
+    onClick: () -> Unit,
+) {
+    val description = stringResource(R.string.person_edit_source)
+    Row(
+        modifier =
+            Modifier
+                .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+                .semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        source?.let { Text(text = it, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.primary) }
+        Icon(
+            imageVector = SymbolIcons.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(SOURCE_CHEVRON),
+        )
     }
 }
 
@@ -176,7 +245,11 @@ internal fun OtherNames(
 
 /** The catalog records the person links, each a chip that opens its catalog page, and why a wrong link stays. */
 @Composable
-internal fun LinkedRecords(records: List<BridgeLinkedRecord>) {
+internal fun LinkedRecords(
+    records: List<BridgeLinkedRecord>,
+    unlinked: List<BridgeLookupCatalog>,
+    onLink: (BridgeLookupCatalog) -> Unit,
+) {
     val uriHandler = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.group)) {
         FlowRow(
@@ -203,6 +276,14 @@ internal fun LinkedRecords(records: List<BridgeLinkedRecord>) {
                     Text(text = record.recordId, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
                     Text(text = "↗", style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
                 }
+            }
+            unlinked.forEach { catalog ->
+                Text(
+                    text = stringResource(R.string.person_edit_link_catalog, catalog.catalogName()),
+                    style = ThemeText.body.style,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable(role = Role.Button) { onLink(catalog) },
+                )
             }
         }
         Text(

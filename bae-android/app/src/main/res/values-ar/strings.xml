@@ -665,4 +665,21 @@
     <string name="person_pictures_use_as_main">استخدام كصورة رئيسية</string>
     <string name="person_edit_remove">إزالة</string>
     <string name="person_edit_add_name">+ إضافة</string>
+    <string name="person_edit_source">المصدر</string>
+    <string name="person_edit_none_name">لا اسم</string>
+    <string name="person_edit_none_bio">لا سيرة</string>
+    <string name="person_edit_none_links">لا روابط</string>
+    <string name="person_edit_source_needs_key">يحتاج إلى مفتاح Discogs</string>
+    <string name="person_edit_source_unreachable">دون اتصال، فلا يستطيع bae الوصول إليه</string>
+    <string name="person_pictures_fetching">جارٍ جلب الصور…</string>
+    <string name="person_pictures_unreachable">لا يستطيع bae الوصول إلى هذا المصدر دون اتصال.</string>
+    <string name="person_pictures_from">من %1$s، غير محفوظة</string>
+    <string name="person_pictures_keep">حفظ</string>
+    <string name="person_edit_link_catalog">ربط %1$s…</string>
+    <string name="person_link_title">ربط %1$s</string>
+    <string name="person_link_searching">جارٍ البحث في %1$s…</string>
+    <string name="person_link_needs_key">يحتاج البحث في Discogs إلى مفتاح Discogs.</string>
+    <string name="person_link_unreachable">لا يستطيع bae الوصول إلى %1$s دون اتصال.</string>
+    <string name="person_link_dates">%1$s إلى %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

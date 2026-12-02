@@ -647,4 +647,21 @@
     <string name="person_pictures_use_as_main">Użyj jako głównego</string>
     <string name="person_edit_remove">Usuń</string>
     <string name="person_edit_add_name">+ Dodaj</string>
+    <string name="person_edit_source">Źródło</string>
+    <string name="person_edit_none_name">Brak nazwy</string>
+    <string name="person_edit_none_bio">Brak biogramu</string>
+    <string name="person_edit_none_links">Brak linków</string>
+    <string name="person_edit_source_needs_key">Wymaga klucza Discogs</string>
+    <string name="person_edit_source_unreachable">Offline, więc bae nie może go osiągnąć</string>
+    <string name="person_pictures_fetching">Pobieranie zdjęć…</string>
+    <string name="person_pictures_unreachable">Offline bae nie może połączyć się z tym źródłem.</string>
+    <string name="person_pictures_from">Z %1$s, niezachowane</string>
+    <string name="person_pictures_keep">Zachowaj</string>
+    <string name="person_edit_link_catalog">Powiąż z %1$s…</string>
+    <string name="person_link_title">Powiąż z %1$s</string>
+    <string name="person_link_searching">Szukanie w %1$s…</string>
+    <string name="person_link_needs_key">Szukanie w Discogs wymaga klucza Discogs.</string>
+    <string name="person_link_unreachable">Offline bae nie może połączyć się z %1$s.</string>
+    <string name="person_link_dates">%1$s do %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

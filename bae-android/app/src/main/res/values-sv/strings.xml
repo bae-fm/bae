@@ -627,4 +627,21 @@
     <string name="person_pictures_use_as_main">Använd som huvudbild</string>
     <string name="person_edit_remove">Ta bort</string>
     <string name="person_edit_add_name">+ Lägg till</string>
+    <string name="person_edit_source">Källa</string>
+    <string name="person_edit_none_name">Inget namn</string>
+    <string name="person_edit_none_bio">Ingen bio</string>
+    <string name="person_edit_none_links">Inga länkar</string>
+    <string name="person_edit_source_needs_key">Behöver en Discogs-nyckel</string>
+    <string name="person_edit_source_unreachable">Offline, så bae kan inte nå den</string>
+    <string name="person_pictures_fetching">Hämtar bilder…</string>
+    <string name="person_pictures_unreachable">bae kan inte nå den här källan offline.</string>
+    <string name="person_pictures_from">Från %1$s, inte sparad</string>
+    <string name="person_pictures_keep">Spara</string>
+    <string name="person_edit_link_catalog">Länka till %1$s…</string>
+    <string name="person_link_title">Länka till %1$s</string>
+    <string name="person_link_searching">Söker i %1$s…</string>
+    <string name="person_link_needs_key">Sökning i Discogs kräver en Discogs-nyckel.</string>
+    <string name="person_link_unreachable">bae kan inte nå %1$s offline.</string>
+    <string name="person_link_dates">%1$s till %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

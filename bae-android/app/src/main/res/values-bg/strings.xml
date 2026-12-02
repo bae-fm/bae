@@ -629,4 +629,21 @@
     <string name="person_pictures_use_as_main">Използване като основна</string>
     <string name="person_edit_remove">Премахване</string>
     <string name="person_edit_add_name">+ Добавяне</string>
+    <string name="person_edit_source">Източник</string>
+    <string name="person_edit_none_name">Без име</string>
+    <string name="person_edit_none_bio">Без биография</string>
+    <string name="person_edit_none_links">Без връзки</string>
+    <string name="person_edit_source_needs_key">Изисква ключ на Discogs</string>
+    <string name="person_edit_source_unreachable">Офлайн е и bae не може да го достигне</string>
+    <string name="person_pictures_fetching">Извличане на снимки…</string>
+    <string name="person_pictures_unreachable">Офлайн bae не може да достигне този източник.</string>
+    <string name="person_pictures_from">От %1$s, не е запазена</string>
+    <string name="person_pictures_keep">Запазване</string>
+    <string name="person_edit_link_catalog">Свързване с %1$s…</string>
+    <string name="person_link_title">Свързване с %1$s</string>
+    <string name="person_link_searching">Търсене в %1$s…</string>
+    <string name="person_link_needs_key">Търсенето в Discogs изисква ключ на Discogs.</string>
+    <string name="person_link_unreachable">Офлайн bae не може да достигне %1$s.</string>
+    <string name="person_link_dates">%1$s до %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

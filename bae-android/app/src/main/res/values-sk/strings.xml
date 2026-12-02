@@ -645,4 +645,21 @@
     <string name="person_pictures_use_as_main">Použiť ako hlavný</string>
     <string name="person_edit_remove">Odstrániť</string>
     <string name="person_edit_add_name">+ Pridať</string>
+    <string name="person_edit_source">Zdroj</string>
+    <string name="person_edit_none_name">Bez mena</string>
+    <string name="person_edit_none_bio">Bez bia</string>
+    <string name="person_edit_none_links">Bez odkazov</string>
+    <string name="person_edit_source_needs_key">Potrebuje kľúč Discogs</string>
+    <string name="person_edit_source_unreachable">Offline, bae sa k nemu nedostane</string>
+    <string name="person_pictures_fetching">Načítavajú sa obrázky…</string>
+    <string name="person_pictures_unreachable">Offline sa bae k tomuto zdroju nedostane.</string>
+    <string name="person_pictures_from">Z %1$s, neuložené</string>
+    <string name="person_pictures_keep">Uložiť</string>
+    <string name="person_edit_link_catalog">Prepojiť s %1$s…</string>
+    <string name="person_link_title">Prepojiť s %1$s</string>
+    <string name="person_link_searching">Hľadá sa v %1$s…</string>
+    <string name="person_link_needs_key">Hľadanie v Discogs potrebuje kľúč Discogs.</string>
+    <string name="person_link_unreachable">Offline sa bae k %1$s nedostane.</string>
+    <string name="person_link_dates">%1$s až %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

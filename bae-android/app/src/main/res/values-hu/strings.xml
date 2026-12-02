@@ -627,4 +627,21 @@
     <string name="person_pictures_use_as_main">Beállítás főképként</string>
     <string name="person_edit_remove">Eltávolítás</string>
     <string name="person_edit_add_name">+ Hozzáadás</string>
+    <string name="person_edit_source">Forrás</string>
+    <string name="person_edit_none_name">Nincs név</string>
+    <string name="person_edit_none_bio">Nincs életrajz</string>
+    <string name="person_edit_none_links">Nincsenek hivatkozások</string>
+    <string name="person_edit_source_needs_key">Discogs-kulcs szükséges</string>
+    <string name="person_edit_source_unreachable">Offline, ezért a bae nem éri el</string>
+    <string name="person_pictures_fetching">Képek lekérése…</string>
+    <string name="person_pictures_unreachable">Offline a bae nem éri el ezt a forrást.</string>
+    <string name="person_pictures_from">Forrás: %1$s, nincs megtartva</string>
+    <string name="person_pictures_keep">Megtartás</string>
+    <string name="person_edit_link_catalog">Társítás: %1$s…</string>
+    <string name="person_link_title">Társítás: %1$s</string>
+    <string name="person_link_searching">Keresés itt: %1$s…</string>
+    <string name="person_link_needs_key">A Discogs keresése Discogs-kulcsot igényel.</string>
+    <string name="person_link_unreachable">Offline a bae nem éri el ezt: %1$s.</string>
+    <string name="person_link_dates">%1$s – %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

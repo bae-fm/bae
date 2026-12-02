@@ -691,4 +691,21 @@
     <string name="person_pictures_use_as_main">Use as main</string>
     <string name="person_edit_remove">Remove</string>
     <string name="person_edit_add_name">+ Add</string>
+    <string name="person_edit_source">Source</string>
+    <string name="person_edit_none_name">No name</string>
+    <string name="person_edit_none_bio">No bio</string>
+    <string name="person_edit_none_links">No links</string>
+    <string name="person_edit_source_needs_key">Needs a Discogs key</string>
+    <string name="person_edit_source_unreachable">Offline, so bae cannot reach it</string>
+    <string name="person_pictures_fetching">Fetching pictures…</string>
+    <string name="person_pictures_unreachable">bae cannot reach this source offline.</string>
+    <string name="person_pictures_from">From %1$s, not kept</string>
+    <string name="person_pictures_keep">Keep</string>
+    <string name="person_edit_link_catalog">Link %1$s…</string>
+    <string name="person_link_title">Link %1$s</string>
+    <string name="person_link_searching">Searching %1$s…</string>
+    <string name="person_link_needs_key">Searching Discogs needs a Discogs key.</string>
+    <string name="person_link_unreachable">bae cannot reach %1$s offline.</string>
+    <string name="person_link_dates">%1$s to %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

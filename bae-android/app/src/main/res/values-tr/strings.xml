@@ -629,4 +629,21 @@
     <string name="person_pictures_use_as_main">Ana resim olarak kullan</string>
     <string name="person_edit_remove">Kaldır</string>
     <string name="person_edit_add_name">+ Ekle</string>
+    <string name="person_edit_source">Kaynak</string>
+    <string name="person_edit_none_name">Ad yok</string>
+    <string name="person_edit_none_bio">Biyografi yok</string>
+    <string name="person_edit_none_links">Bağlantı yok</string>
+    <string name="person_edit_source_needs_key">Discogs anahtarı gerekir</string>
+    <string name="person_edit_source_unreachable">Çevrimdışı olduğu için bae ona ulaşamıyor</string>
+    <string name="person_pictures_fetching">Resimler getiriliyor…</string>
+    <string name="person_pictures_unreachable">Çevrimdışı olduğu için bae bu kaynağa ulaşamıyor.</string>
+    <string name="person_pictures_from">%1$s kaynağından, saklanmadı</string>
+    <string name="person_pictures_keep">Sakla</string>
+    <string name="person_edit_link_catalog">%1$s ile bağla…</string>
+    <string name="person_link_title">%1$s ile bağla</string>
+    <string name="person_link_searching">%1$s içinde aranıyor…</string>
+    <string name="person_link_needs_key">Discogs içinde arama için Discogs anahtarı gerekir.</string>
+    <string name="person_link_unreachable">Çevrimdışı olduğu için bae %1$s kaynağına ulaşamıyor.</string>
+    <string name="person_link_dates">%1$s - %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

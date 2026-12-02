@@ -636,4 +636,21 @@
     <string name="person_pictures_use_as_main">Utiliser comme principale</string>
     <string name="person_edit_remove">Supprimer</string>
     <string name="person_edit_add_name">+ Ajouter</string>
+    <string name="person_edit_source">Source</string>
+    <string name="person_edit_none_name">Aucun nom</string>
+    <string name="person_edit_none_bio">Aucune bio</string>
+    <string name="person_edit_none_links">Aucun lien</string>
+    <string name="person_edit_source_needs_key">Nécessite une clé Discogs</string>
+    <string name="person_edit_source_unreachable">Hors ligne, bae ne peut pas l’atteindre</string>
+    <string name="person_pictures_fetching">Récupération des images…</string>
+    <string name="person_pictures_unreachable">Hors ligne, bae ne peut pas atteindre cette source.</string>
+    <string name="person_pictures_from">De %1$s, non conservée</string>
+    <string name="person_pictures_keep">Conserver</string>
+    <string name="person_edit_link_catalog">Lier à %1$s…</string>
+    <string name="person_link_title">Lier à %1$s</string>
+    <string name="person_link_searching">Recherche dans %1$s…</string>
+    <string name="person_link_needs_key">La recherche dans Discogs nécessite une clé Discogs.</string>
+    <string name="person_link_unreachable">Hors ligne, bae ne peut pas atteindre %1$s.</string>
+    <string name="person_link_dates">%1$s à %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

@@ -627,4 +627,21 @@
     <string name="person_pictures_use_as_main">Χρήση ως κύρια</string>
     <string name="person_edit_remove">Αφαίρεση</string>
     <string name="person_edit_add_name">+ Προσθήκη</string>
+    <string name="person_edit_source">Πηγή</string>
+    <string name="person_edit_none_name">Χωρίς όνομα</string>
+    <string name="person_edit_none_bio">Χωρίς βιογραφικό</string>
+    <string name="person_edit_none_links">Χωρίς συνδέσμους</string>
+    <string name="person_edit_source_needs_key">Χρειάζεται κλειδί Discogs</string>
+    <string name="person_edit_source_unreachable">Εκτός σύνδεσης, το bae δεν μπορεί να την προσεγγίσει</string>
+    <string name="person_pictures_fetching">Λήψη εικόνων…</string>
+    <string name="person_pictures_unreachable">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει αυτήν την πηγή.</string>
+    <string name="person_pictures_from">Από %1$s, δεν διατηρείται</string>
+    <string name="person_pictures_keep">Διατήρηση</string>
+    <string name="person_edit_link_catalog">Σύνδεση με %1$s…</string>
+    <string name="person_link_title">Σύνδεση με %1$s</string>
+    <string name="person_link_searching">Αναζήτηση στο %1$s…</string>
+    <string name="person_link_needs_key">Η αναζήτηση στο Discogs χρειάζεται κλειδί Discogs.</string>
+    <string name="person_link_unreachable">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s.</string>
+    <string name="person_link_dates">%1$s έως %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

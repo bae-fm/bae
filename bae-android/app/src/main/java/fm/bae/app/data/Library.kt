@@ -3,20 +3,25 @@ package fm.bae.app.data
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
+import fm.bae.screensubscription.pulledAfterOpening
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 import uniffi.bae_bridge.BridgeArtistSummary
+import uniffi.bae_bridge.BridgeCatalogSearchState
 import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeHistoryPlay
+import uniffi.bae_bridge.BridgeKeptSourcePictures
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
+import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgeList
 import uniffi.bae_bridge.BridgeListRows
+import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgePersonEditText
@@ -26,6 +31,7 @@ import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgePersonShownText
+import uniffi.bae_bridge.BridgePersonSources
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistListing
 import uniffi.bae_bridge.BridgeReleaseDetails
@@ -174,6 +180,28 @@ class Library(
     /** The pictures kept for [artistId], in the order they were kept. */
     internal fun personPictures(artistId: String): PulledSubscription<BridgePersonPictures> =
         handle.subscribePersonPictures(artistId).let { pulled(it::next, it::cancel) }
+
+    /** What the sources the records of [artistId] lead to say of them, each as it answers; asks as it is read. */
+    internal fun personSources(artistId: String): PulledSubscription<BridgePersonSources> =
+        pulledAfterOpening { handle.subscribePersonSources(artistId).let { pulled(it::next, it::cancel) } }
+
+    /** Whether the library keeps a copy of each of the source picture [addresses] of [artistId], in their order. */
+    internal fun keptSourcePictures(
+        artistId: String,
+        addresses: List<String>,
+    ): PulledSubscription<BridgeKeptSourcePictures> =
+        handle.subscribeKeptSourcePictures(artistId, addresses).let { pulled(it::next, it::cancel) }
+
+    /** Where the search of [catalog]'s artists listed under [name] stands, from searching to the answer. */
+    internal fun catalogArtistSearch(
+        catalog: BridgeLookupCatalog,
+        name: String,
+    ): PulledSubscription<BridgeCatalogSearchState> =
+        pulledAfterOpening { handle.subscribeCatalogArtistSearch(catalog, name).let { pulled(it::next, it::cancel) } }
+
+    /** The library's languages in order, each with its name in its own language. */
+    internal fun libraryLanguages(): PulledSubscription<BridgeLibraryLanguages> =
+        handle.subscribeLibraryLanguages().let { pulled(it::next, it::cancel) }
 
     /** The sections the page of [artistId] has, with their counts and how many rows the page shows of each. */
     internal fun personSections(artistId: String): PulledSubscription<BridgePersonSections> =

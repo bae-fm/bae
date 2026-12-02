@@ -638,4 +638,21 @@
     <string name="person_pictures_use_as_main">Koristi kao glavnu</string>
     <string name="person_edit_remove">Ukloni</string>
     <string name="person_edit_add_name">+ Dodaj</string>
+    <string name="person_edit_source">Izvor</string>
+    <string name="person_edit_none_name">Bez imena</string>
+    <string name="person_edit_none_bio">Bez biografije</string>
+    <string name="person_edit_none_links">Bez poveznica</string>
+    <string name="person_edit_source_needs_key">Treba ključ za Discogs</string>
+    <string name="person_edit_source_unreachable">Izvan mreže, bae ga ne može dohvatiti</string>
+    <string name="person_pictures_fetching">Dohvaćanje slika…</string>
+    <string name="person_pictures_unreachable">Izvan mreže, bae ne može dohvatiti ovaj izvor.</string>
+    <string name="person_pictures_from">Iz izvora %1$s, nije spremljena</string>
+    <string name="person_pictures_keep">Spremi</string>
+    <string name="person_edit_link_catalog">Poveži s %1$s…</string>
+    <string name="person_link_title">Poveži s %1$s</string>
+    <string name="person_link_searching">Traženje u %1$s…</string>
+    <string name="person_link_needs_key">Traženje u Discogsu treba ključ za Discogs.</string>
+    <string name="person_link_unreachable">Izvan mreže, bae ne može dohvatiti %1$s.</string>
+    <string name="person_link_dates">%1$s do %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

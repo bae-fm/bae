@@ -3,25 +3,23 @@ package fm.bae.app.ui.library
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,21 +29,24 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
+import fm.bae.app.data.ImageContent
 import fm.bae.app.data.LiveValue
-import fm.bae.app.ui.BaeTheme
-import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
-import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidScreen
+import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
-import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
+import fm.bae.app.ui.settings.SettingsRead
 import kotlinx.coroutines.launch
+import uniffi.bae_bridge.BridgeKeptSourcePictures
 import uniffi.bae_bridge.BridgePersonPicture
+import uniffi.bae_bridge.BridgePersonPictures
+import uniffi.bae_bridge.BridgeSourceEntry
+import uniffi.bae_bridge.BridgeSourceState
 import java.io.IOException
 
 private val logger = BaeLogger("bae.PersonPictures")
@@ -84,8 +85,9 @@ internal fun rememberPictureAdder(
 }
 
 /**
- * The pictures screen of the person [artistId]: the pictures kept for them, which the person opens to make one the
- * main picture or remove it, and Add picture… in the bar. Close returns to the editor.
+ * The pictures screen of the person [artistId]: the pictures kept for them, then each linked source's pictures as it
+ * answers. The person opens a picture to make a kept one the main picture or remove it, or to keep a source's. Add
+ * picture… is in the bar, and Close returns to the editor.
  */
 @Composable
 internal fun PersonPicturesScreen(
@@ -94,46 +96,86 @@ internal fun PersonPicturesScreen(
     onClose: () -> Unit,
 ) {
     val read = rememberPersonRead(session, artistId, "a person's pictures") { it.personPictures(artistId) }
+    val sources = rememberPersonRead(session, artistId, "a person's sources") { it.personSources(artistId) }
     val add = rememberPictureAdder(session, artistId)
-    var opened by remember(artistId) { mutableStateOf<BridgePersonPicture?>(null) }
-    val pictures = read.value?.pictures.orEmpty()
+    var opened by remember(artistId) { mutableStateOf<ViewedPicture?>(null) }
     PersonPicturesPage(
-        pictures = pictures,
+        pictures = read.value,
         failure = read.state as? LiveValue.Failed,
         onRetry = read::watch,
         onClose = onClose,
         onAdd = add,
-        onOpen = { opened = it },
+        onOpen = { opened = ViewedPicture.Kept(it) },
+        sources = {
+            sources.value?.sources.orEmpty().forEach { entry ->
+                key(entry.source) {
+                    SourcePictures(
+                        entry = entry,
+                        kept = rememberKeptRead(session, artistId, entry.addresses()).value?.kept.orEmpty(),
+                        onOpen = { opened = ViewedPicture.Source(entry.source, it) },
+                    )
+                }
+            }
+        },
     )
-    opened?.let { picture ->
+    opened?.let { viewed ->
         PersonPictureViewer(
-            picture = picture,
+            viewed = viewed,
+            kept =
+                (viewed as? ViewedPicture.Source)
+                    ?.let { rememberKeptRead(session, artistId, listOf(it.address)) }
+                    ?.value
+                    ?.kept
+                    ?.firstOrNull() == true,
             onClose = { opened = null },
-            onUseAsMain = {
-                opened = null
-                session.messages.perform("make a picture of $artistId the main one") {
-                    session.appHandle.setMainPersonPicture(artistId, picture.pictureId)
-                }
-            },
-            onRemove = {
-                opened = null
-                session.messages.perform("remove a picture of $artistId") {
-                    session.appHandle.removePersonPicture(artistId, picture.pictureId)
-                }
+            onAct = { act ->
+                if (act != PictureAct.KEEP) opened = null
+                session.messages.perform("${act.name} a picture of $artistId") { act.run(session, artistId, viewed) }
             },
         )
     }
 }
 
-/** The pictures screen: Close, the title and Add picture… in its bar over the kept pictures, or a read's failure. */
+/** The addresses of the pictures a source's answer holds, as its section reads them. */
+private fun BridgeSourceEntry.addresses(): List<String> {
+    val answer = state as? BridgeSourceState.Answered
+    return answer?.values?.pictures.orEmpty()
+}
+
+/** One live read of whether the library keeps a copy of each of [addresses], open while the screen shows them. */
+@Composable
+private fun rememberKeptRead(
+    session: OpenLibrary,
+    artistId: String,
+    addresses: List<String>,
+): SettingsRead<BridgeKeptSourcePictures> {
+    val scope = rememberScreenScope()
+    val read =
+        remember(session, scope, artistId, addresses) {
+            SettingsRead("a person's kept source pictures", session.errors, scope) {
+                session.library.keptSourcePictures(artistId, addresses)
+            }
+        }
+    DisposableEffect(read) {
+        read.watch()
+        onDispose { read.stop() }
+    }
+    return read
+}
+
+/**
+ * The pictures screen: Close, the title and Add picture… in its bar over the Kept section and the [sources]
+ * sections, or a read's failure.
+ */
 @Composable
 internal fun PersonPicturesPage(
-    pictures: List<BridgePersonPicture>,
+    pictures: BridgePersonPictures?,
     failure: LiveValue.Failed?,
     onRetry: () -> Unit,
     onClose: () -> Unit,
     onAdd: () -> Unit,
     onOpen: (BridgePersonPicture) -> Unit,
+    sources: @Composable ColumnScope.() -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.person_pictures),
@@ -149,78 +191,99 @@ internal fun PersonPicturesPage(
         if (failure != null) {
             ReadFailure(error = failure.error, onRetry = onRetry)
         } else {
-            KeptPictureGrid(pictures, onOpen)
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = ThemeSpace.edge),
+                verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+            ) {
+                KeptPictureGrid(pictures, onOpen)
+                sources()
+            }
         }
     }
 }
 
-/** The Kept heading over the kept pictures' tiles. */
+/** The Kept heading with its count, over the kept pictures' tiles. */
 @Composable
 internal fun KeptPictureGrid(
-    pictures: List<BridgePersonPicture>,
+    pictures: BridgePersonPictures?,
     onOpen: (BridgePersonPicture) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = ThemeSpace.edge),
-        verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-    ) {
-        AndroidSearchSection(title = stringResource(R.string.person_pictures_kept))
-        FlowRow(
-            modifier = Modifier.padding(horizontal = ThemeSpace.edge),
-            horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-            verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-        ) {
-            pictures.forEach { picture ->
-                PictureTile(
-                    picture = picture.image,
-                    size = PICTURE_TILE,
-                    main = picture.isMain,
-                    modifier = Modifier.clickable(role = Role.Button) { onOpen(picture) },
-                )
-            }
+    AndroidSearchSection(title = stringResource(R.string.person_pictures_kept), count = pictures?.count?.toInt())
+    PictureGrid {
+        pictures?.pictures.orEmpty().forEach { picture ->
+            PictureTile(
+                picture = picture.image,
+                size = PICTURE_TILE,
+                main = picture.isMain,
+                modifier = Modifier.clickable(role = Role.Button) { onOpen(picture) },
+            )
         }
     }
+}
+
+/** Three-wide rows of picture tiles. */
+@Composable
+private fun PictureGrid(content: @Composable () -> Unit) {
+    FlowRow(
+        modifier = Modifier.padding(horizontal = ThemeSpace.edge),
+        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+    ) { content() }
 }
 
 /**
- * One kept picture over black, filling the screen's width, with where it is from under it and its actions at the
- * foot: Remove, and Use as main, which the main picture lacks.
+ * One source's section: its name and count as its answer says, then its pictures with the Kept chip on those the
+ * library holds a copy of ([kept], in the order of the pictures), or the words that say why it has none.
  */
 @Composable
-internal fun PersonPictureViewer(
-    picture: BridgePersonPicture,
-    onClose: () -> Unit,
-    onUseAsMain: () -> Unit,
-    onRemove: () -> Unit,
+internal fun SourcePictures(
+    entry: BridgeSourceEntry,
+    kept: List<Boolean>,
+    onOpen: (String) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize().background(BaeTheme.colors.imageViewer)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.inline)) {
-            AndroidIconButton(
-                SymbolIcons.Close,
-                stringResource(R.string.close),
-                onClick = onClose,
-                tone = IconTone.ON_FILL,
+    val answer = entry.state as? BridgeSourceState.Answered
+    AndroidSearchSection(title = entry.source.siteName(), count = answer?.values?.pictureCount?.toInt())
+    when (val state = entry.state) {
+        BridgeSourceState.Asking -> {
+            AndroidSpinner(
+                text = stringResource(R.string.person_pictures_fetching),
+                modifier = Modifier.padding(horizontal = ThemeSpace.edge),
             )
         }
-        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            PictureTile(picture = picture.image, size = maxWidth)
+
+        is BridgeSourceState.Answered -> {
+            PictureGrid {
+                state.values.pictures.forEachIndexed { index, address ->
+                    PictureTile(
+                        content = ImageContent.SourcePicture(address),
+                        size = PICTURE_TILE,
+                        chip = stringResource(R.string.person_pictures_kept).takeIf { kept.getOrNull(index) == true },
+                        modifier = Modifier.clickable(role = Role.Button) { onOpen(address) },
+                    )
+                }
+            }
         }
-        Text(
-            text = stringResource(R.string.person_pictures_kept_where),
-            style = ThemeText.detail.style,
-            color = BaeTheme.colors.onFillSecondary,
-            modifier = Modifier.padding(ThemeSpace.edge),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            AndroidButton(onClick = onRemove, kind = ButtonKind.TEXT, stage = true) {
-                Text(stringResource(R.string.person_edit_remove))
-            }
-            AndroidButton(onClick = onUseAsMain, kind = ButtonKind.TEXT, stage = true, enabled = !picture.isMain) {
-                Text(stringResource(R.string.person_pictures_use_as_main))
-            }
+
+        BridgeSourceState.NeedsKey -> {
+            SourceNote(R.string.person_edit_source_needs_key)
+        }
+
+        BridgeSourceState.Unreachable -> {
+            SourceNote(R.string.person_pictures_unreachable)
         }
     }
+}
+
+/** The words under a source's heading that say why it shows no pictures. */
+@Composable
+private fun SourceNote(
+    @StringRes words: Int,
+) {
+    Text(
+        text = stringResource(words),
+        style = ThemeText.body.style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = ThemeSpace.edge),
+    )
 }

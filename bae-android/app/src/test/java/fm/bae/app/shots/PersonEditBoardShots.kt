@@ -1,16 +1,41 @@
 package fm.bae.app.shots
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.appearance.ThemeRadius
+import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.library.EditField
+import fm.bae.app.ui.library.LanguageChoice
 import fm.bae.app.ui.library.PersonEditActions
 import fm.bae.app.ui.library.PersonEditDraft
 import fm.bae.app.ui.library.PersonEditPage
 import fm.bae.app.ui.library.PersonEditShown
+import fm.bae.app.ui.library.PersonLinkPage
 import fm.bae.app.ui.library.PersonPictureViewer
 import fm.bae.app.ui.library.PersonPicturesPage
+import fm.bae.app.ui.library.PictureActions
+import fm.bae.app.ui.library.SourceMenuItems
+import fm.bae.app.ui.library.SourcePictures
+import fm.bae.app.ui.library.ViewedPicture
 import org.junit.Test
+import uniffi.bae_bridge.BridgeCatalogArtistMatch
+import uniffi.bae_bridge.BridgeCatalogSays
+import uniffi.bae_bridge.BridgeCatalogSearchState
 import uniffi.bae_bridge.BridgeCreditName
+import uniffi.bae_bridge.BridgeFetchedSource
+import uniffi.bae_bridge.BridgeLibraryLanguage
+import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeLinkedRecord
 import uniffi.bae_bridge.BridgeLookupCatalog
@@ -18,7 +43,13 @@ import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonPicture
+import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSource
+import uniffi.bae_bridge.BridgePersonSources
+import uniffi.bae_bridge.BridgeSourceBio
+import uniffi.bae_bridge.BridgeSourceEntry
+import uniffi.bae_bridge.BridgeSourceState
+import uniffi.bae_bridge.BridgeSourceValues
 import uniffi.bae_bridge.BridgeWebLink
 
 /** The shots of a person's editor and pictures screen, drawn as their boards draw them. */
@@ -27,9 +58,38 @@ class PersonEditBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonEdit() = shot("android.library.person-edit", EDIT_BOARD) { Covers { ScreenScene { Editor() } } }
 
-    /** The pictures screen: the kept pictures. */
+    /** The editor of a person with two other names. */
     @Test
-    fun androidLibraryPersonPictures() = shot("android.library.person-pictures", EDIT_BOARD) { Covers { ScreenScene { Pictures() } } }
+    fun androidLibraryPersonEditOtherNames() =
+        shot("android.library.person-edit.other-names", EDIT_BOARD) {
+            Covers { ScreenScene { Editor(otherNames = listOf("J. Vale", "Juno V.")) } }
+        }
+
+    /** The editor with the bio's menu open on every source's answer. */
+    @Test
+    fun androidLibraryPersonEditSources() =
+        shot("android.library.person-edit.sources", EDIT_BOARD) {
+            Covers { ScreenScene { EditorWithMenu(sources(asking = false)) } }
+        }
+
+    /** The editor with the bio's menu open while each source is still answering. */
+    @Test
+    fun androidLibraryPersonEditLoading() =
+        shot("android.library.person-edit.loading", EDIT_BOARD) {
+            Covers { ScreenScene { EditorWithMenu(sources(asking = true)) } }
+        }
+
+    /** The editor with the bio's menu open while no source can be reached. */
+    @Test
+    fun androidLibraryPersonEditOffline() =
+        shot("android.library.person-edit.offline", EDIT_BOARD) {
+            Covers { ScreenScene { EditorWithMenu(unreachable()) } }
+        }
+
+    /** The pictures screen: the kept pictures and each source's. */
+    @Test
+    fun androidLibraryPersonPictures() =
+        shot("android.library.person-pictures", EDIT_BOARD) { Covers { ScreenScene { Pictures(sources(asking = false)) } } }
 
     /** A kept picture open over the pictures screen. */
     @Test
@@ -37,24 +97,90 @@ class PersonEditBoardShots : BaeBoardShot() {
         shot("android.library.person-pictures.kept-open", EDIT_BOARD) {
             Covers {
                 ScreenScene {
-                    Pictures()
-                    PersonPictureViewer(picture = kept(2, isMain = false), onClose = {}, onUseAsMain = {}, onRemove = {})
+                    Pictures(sources(asking = false))
+                    PersonPictureViewer(ViewedPicture.Kept(kept(2, isMain = false)), kept = false, onClose = {}, onAct = {})
                 }
             }
         }
 
-    /** The editor of a person with two other names. */
+    /** A source's picture open over the pictures screen, with Keep. */
     @Test
-    fun androidLibraryPersonEditOtherNames() =
-        shot("android.library.person-edit.other-names", EDIT_BOARD) {
-            Covers { ScreenScene { Editor(otherNames = listOf("J. Vale", "Juno V.")) } }
+    fun androidLibraryPersonPicturesSourceOpen() =
+        shot("android.library.person-pictures.source-open", EDIT_BOARD) {
+            Covers {
+                ScreenScene {
+                    Pictures(sources(asking = false))
+                    PersonPictureViewer(
+                        ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES[0]),
+                        kept = false,
+                        onClose = {},
+                        onAct = {},
+                    )
+                }
+            }
+        }
+
+    /** The pictures screen with no source reachable: only the kept pictures show. */
+    @Test
+    fun androidLibraryPersonPicturesOffline() =
+        shot("android.library.person-pictures.offline", EDIT_BOARD) { Covers { ScreenScene { Pictures(unreachable()) } } }
+
+    /** The screen that links a MusicBrainz record, with the artists the search found. */
+    @Test
+    fun androidLibraryPersonLink() =
+        shot("android.library.person.link", EDIT_BOARD) {
+            Covers {
+                ScreenScene {
+                    PersonLinkPage(
+                        catalog = BridgeLookupCatalog.MUSIC_BRAINZ,
+                        name = "Juno Vale",
+                        onNameChange = {},
+                        state = BridgeCatalogSearchState.Found(found),
+                        failure = null,
+                        onRetry = {},
+                        onBack = {},
+                        onPick = {},
+                    )
+                }
+            }
         }
 }
 
 private val EDIT_BOARD = 916.dp
 
+/** Where the bio's menu opens on the editor board, under the bio's label. */
+private val BIO_MENU_TOP = 412.dp
+
 private const val ENGLISH_BIO =
     "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since."
+
+private val DISCOGS_PICTURES = listOf("1", "2", "3", "4").map { "https://example.test/discogs/$it.jpg" }
+
+private val languages =
+    BridgeLibraryLanguages(
+        languages = listOf(BridgeLibraryLanguage("en", "English"), BridgeLibraryLanguage("sv", "Svenska")),
+        canChange = true,
+        showsLanguageControl = true,
+    )
+
+private val found =
+    listOf(
+        match("1", "Juno Vale", "Norwegian singer and pianist, born 1974", null, null),
+        match("2", "Juno Vale", "Drummer from Leeds", null, null),
+        match("3", "Juno Vale & the Low Hours", "Band", "2012", "2016"),
+    )
+
+private fun match(
+    id: String,
+    name: String,
+    note: String,
+    begin: String?,
+    end: String?,
+) = BridgeCatalogArtistMatch(
+    recordId = id,
+    name = name,
+    says = BridgeCatalogSays.MusicBrainz(note, null, null, begin, end),
+)
 
 private val linkSites =
     listOf(
@@ -81,37 +207,114 @@ private fun kept(
     originUrl = null,
 )
 
-private fun pictures() = listOf(kept(1, isMain = true), kept(2, isMain = false))
+private fun pictures() = BridgePersonPictures(pictures = listOf(kept(1, isMain = true), kept(2, isMain = false)), count = 2u)
 
-@Composable
-private fun Editor(otherNames: List<String> = emptyList()) {
-    val head =
-        BridgePersonHead(
-            artistId = "juno-vale",
-            name = "Juno Vale",
-            picture = PreviewData.imageRef("Juno Vale 1"),
-            alsoCreditedAs = otherNames.takeIf { it.isNotEmpty() }?.map { BridgeCreditName(it, it) },
-            linked = listOf(BridgeLinkedRecord(BridgeLookupCatalog.DISCOGS, "284731", "https://example.test/discogs/284731")),
-            unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ),
-        )
-    val text =
-        BridgePersonEditText(
-            nameSource = BridgePersonSource.DISCOGS,
-            linksSource = BridgePersonSource.DISCOGS,
-            language = "en",
-            bio = BridgePersonBio(ENGLISH_BIO, BridgePersonSource.WIKIPEDIA),
-            links = linkSites.map { BridgeWebLink("https://example.test/${it.name}", it, opensAtOnce = true) },
-        )
-    PersonEditPage(
-        shown = PersonEditShown(head, text, pictures()),
-        draft = PersonEditDraft(),
-        failure = null,
-        onRetry = {},
-        actions = PersonEditActions({}, {}, {}, {}, {}),
+private fun values(
+    bio: String?,
+    pictureCount: UInt = 0u,
+) = BridgeSourceValues(
+    name = null,
+    bios = listOfNotNull(bio?.let { BridgeSourceBio("en", it) }),
+    links = emptyList(),
+    otherNames = emptyList(),
+    pictures = if (pictureCount == 0u) emptyList() else DISCOGS_PICTURES,
+    pictureCount = pictureCount,
+)
+
+/** Each source's answer, or [asking] while none has answered. */
+private fun sources(asking: Boolean): BridgePersonSources {
+    fun answer(
+        source: BridgeFetchedSource,
+        values: BridgeSourceValues,
+    ) = BridgeSourceEntry(source, if (asking) BridgeSourceState.Asking else BridgeSourceState.Answered(values))
+    return BridgePersonSources(
+        listOf(
+            answer(
+                BridgeFetchedSource.WIKIPEDIA,
+                values("Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano."),
+            ),
+            answer(BridgeFetchedSource.DISCOGS, values("Singer and pianist from Bergen.", pictureCount = 4u)),
+            answer(BridgeFetchedSource.MUSIC_BRAINZ, values(null)),
+        ),
     )
 }
 
+/** Every source out of reach. */
+private fun unreachable() =
+    BridgePersonSources(
+        listOf(BridgeFetchedSource.WIKIPEDIA, BridgeFetchedSource.DISCOGS, BridgeFetchedSource.MUSIC_BRAINZ).map {
+            BridgeSourceEntry(it, BridgeSourceState.Unreachable)
+        },
+    )
+
+private fun head(otherNames: List<String>) =
+    BridgePersonHead(
+        artistId = "juno-vale",
+        name = "Juno Vale",
+        picture = PreviewData.imageRef("Juno Vale 1"),
+        alsoCreditedAs = otherNames.takeIf { it.isNotEmpty() }?.map { BridgeCreditName(it, it) },
+        linked = listOf(BridgeLinkedRecord(BridgeLookupCatalog.DISCOGS, "284731", "https://example.test/discogs/284731")),
+        unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ),
+    )
+
+private val text =
+    BridgePersonEditText(
+        nameSource = BridgePersonSource.DISCOGS,
+        linksSource = BridgePersonSource.DISCOGS,
+        language = "en",
+        bio = BridgePersonBio(ENGLISH_BIO, BridgePersonSource.WIKIPEDIA),
+        links = linkSites.map { BridgeWebLink("https://example.test/${it.name}", it, opensAtOnce = true) },
+    )
+
 @Composable
-private fun Pictures() {
-    PersonPicturesPage(pictures = pictures(), failure = null, onRetry = {}, onClose = {}, onAdd = {}, onOpen = {})
+private fun Editor(otherNames: List<String> = emptyList()) {
+    PersonEditPage(
+        shown =
+            PersonEditShown(
+                head = head(otherNames),
+                text = text,
+                pictures = pictures(),
+                language = LanguageChoice(languages, 0),
+                menu = null,
+            ),
+        draft = PersonEditDraft(),
+        failure = null,
+        onRetry = {},
+        actions = PersonEditActions({}, {}, {}, {}, {}, PictureActions({}, {}, {})),
+    )
+}
+
+/** The editor with the bio's source menu drawn over it, as its window would show it. */
+@Composable
+private fun EditorWithMenu(sources: BridgePersonSources) {
+    Box {
+        Editor()
+        Column(
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(y = BIO_MENU_TOP)
+                    .padding(end = ThemeSpace.section)
+                    .clip(RoundedCornerShape(ThemeRadius.card))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(ThemeSpace.compact),
+        ) {
+            SourceMenuItems(sources, EditField.BIO, "en", BridgePersonSource.WIKIPEDIA) { _, _ -> }
+        }
+    }
+}
+
+@Composable
+private fun Pictures(sources: BridgePersonSources) {
+    PersonPicturesPage(
+        pictures = pictures(),
+        failure = null,
+        onRetry = {},
+        onClose = {},
+        onAdd = {},
+        onOpen = {},
+        sources = {
+            sources.sources.forEach { SourcePictures(entry = it, kept = listOf(false, false, true, false), onOpen = {}) }
+        },
+    )
 }

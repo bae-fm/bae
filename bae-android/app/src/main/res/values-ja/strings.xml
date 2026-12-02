@@ -620,4 +620,21 @@
     <string name="person_pictures_use_as_main">メインに設定</string>
     <string name="person_edit_remove">削除</string>
     <string name="person_edit_add_name">+ 追加</string>
+    <string name="person_edit_source">ソース</string>
+    <string name="person_edit_none_name">名前なし</string>
+    <string name="person_edit_none_bio">プロフィールなし</string>
+    <string name="person_edit_none_links">リンクなし</string>
+    <string name="person_edit_source_needs_key">Discogsのキーが必要です</string>
+    <string name="person_edit_source_unreachable">オフラインのため、baeは接続できません</string>
+    <string name="person_pictures_fetching">画像を取得中…</string>
+    <string name="person_pictures_unreachable">オフラインのため、baeはこのソースに接続できません。</string>
+    <string name="person_pictures_from">%1$sから、未保存</string>
+    <string name="person_pictures_keep">保存</string>
+    <string name="person_edit_link_catalog">%1$sとリンク…</string>
+    <string name="person_link_title">%1$sとリンク</string>
+    <string name="person_link_searching">%1$sを検索中…</string>
+    <string name="person_link_needs_key">Discogsの検索にはDiscogsのキーが必要です。</string>
+    <string name="person_link_unreachable">オフラインのため、baeは%1$sに接続できません。</string>
+    <string name="person_link_dates">%1$s〜%2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

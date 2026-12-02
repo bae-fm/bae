@@ -627,4 +627,21 @@
     <string name="person_pictures_use_as_main">Brug som hovedbillede</string>
     <string name="person_edit_remove">Fjern</string>
     <string name="person_edit_add_name">+ Tilføj</string>
+    <string name="person_edit_source">Kilde</string>
+    <string name="person_edit_none_name">Intet navn</string>
+    <string name="person_edit_none_bio">Ingen bio</string>
+    <string name="person_edit_none_links">Ingen links</string>
+    <string name="person_edit_source_needs_key">Kræver en Discogs-nøgle</string>
+    <string name="person_edit_source_unreachable">Offline, så bae kan ikke nå den</string>
+    <string name="person_pictures_fetching">Henter billeder…</string>
+    <string name="person_pictures_unreachable">bae kan ikke nå denne kilde offline.</string>
+    <string name="person_pictures_from">Fra %1$s, ikke beholdt</string>
+    <string name="person_pictures_keep">Behold</string>
+    <string name="person_edit_link_catalog">Knyt til %1$s…</string>
+    <string name="person_link_title">Knyt til %1$s</string>
+    <string name="person_link_searching">Søger i %1$s…</string>
+    <string name="person_link_needs_key">Søgning i Discogs kræver en Discogs-nøgle.</string>
+    <string name="person_link_unreachable">bae kan ikke nå %1$s offline.</string>
+    <string name="person_link_dates">%1$s til %2$s</string>
+    <string name="person_source_commons">Commons</string>
 </resources>

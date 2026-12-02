@@ -1,22 +1,55 @@
 package fm.bae.app.ui.library
 
+import uniffi.bae_bridge.BridgeBioEdit
 import uniffi.bae_bridge.BridgeCreditName
+import uniffi.bae_bridge.BridgeLanguageTextEdit
+import uniffi.bae_bridge.BridgeLinksEdit
 import uniffi.bae_bridge.BridgeNameChange
+import uniffi.bae_bridge.BridgeNameEdit
 import uniffi.bae_bridge.BridgePersonEdit
+import uniffi.bae_bridge.BridgePersonSource
 
 /** The key of the first name the person added in this editor; the key of the next ends in its position. */
 private const val ADDED_KEY = "added:"
 
+/** A value the person picked from a source's menu, with the [source] it came from: a name, or a bio. */
+internal class PickedText(
+    val text: String,
+    val source: BridgePersonSource,
+)
+
+/** The addresses the person picked from a source's menu for a language's links, with the [source] they came from. */
+internal class PickedLinks(
+    val urls: List<String>,
+    val source: BridgePersonSource,
+)
+
 /**
- * What the person changed in the editor's other names so far: names renamed or removed by their key, names added, and
- * the text typed in the field that adds one. Save sends the changes as one edit.
+ * What the person changed in the editor so far: the name, bios and links picked from sources (the bio and links of
+ * each language by its tag), other names renamed or removed by their key, names added, and the text typed in the field
+ * that adds one. Save sends the changes as one edit.
  */
 internal data class PersonEditDraft(
     val renamed: Map<String, String> = emptyMap(),
     val removed: Set<String> = emptySet(),
     val added: List<String?> = emptyList(),
     val adding: String = "",
+    val name: PickedText? = null,
+    val bios: Map<String, PickedText> = emptyMap(),
+    val links: Map<String, PickedLinks> = emptyMap(),
 ) {
+    fun pickName(picked: PickedText): PersonEditDraft = copy(name = picked)
+
+    fun pickBio(
+        language: String,
+        picked: PickedText,
+    ): PersonEditDraft = copy(bios = bios + (language to picked))
+
+    fun pickLinks(
+        language: String,
+        picked: PickedLinks,
+    ): PersonEditDraft = copy(links = links + (language to picked))
+
     /** The names the editor lists: [original] names the person has not removed, then the names added here. */
     fun names(original: List<BridgeCreditName>): List<BridgeCreditName> =
         original
@@ -62,12 +95,21 @@ internal data class PersonEditDraft(
                 removed.forEach { put(it, BridgeNameChange.Remove) }
             }
         val names = (added.filterNotNull() + adding.trim()).filter { it.isNotBlank() }
-        if (changes.isEmpty() && names.isEmpty()) return null
+        val texts =
+            (bios.keys + links.keys).map { language ->
+                BridgeLanguageTextEdit(
+                    language = language,
+                    bio = bios[language]?.let { BridgeBioEdit(text = it.text, picked = it.source) },
+                    links = links[language]?.let { BridgeLinksEdit(urls = it.urls, source = it.source) },
+                )
+            }
+        val nothingPicked = name == null && texts.isEmpty()
+        if (changes.isEmpty() && names.isEmpty() && nothingPicked) return null
         return BridgePersonEdit(
-            name = null,
+            name = name?.let { BridgeNameEdit(name = it.text, source = it.source) },
             nameChanges = changes,
             addedNames = names,
-            texts = emptyList(),
+            texts = texts,
         )
     }
 }

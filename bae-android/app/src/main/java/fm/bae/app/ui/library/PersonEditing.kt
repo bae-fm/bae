@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,23 +29,42 @@ import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidScreen
+import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.settings.ReadFailure
+import uniffi.bae_bridge.BridgeLibraryLanguages
+import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
-import uniffi.bae_bridge.BridgePersonPicture
+import uniffi.bae_bridge.BridgePersonPictures
+import uniffi.bae_bridge.BridgePersonSources
+
+/** The library's languages, with the position the person picked in them. */
+internal class LanguageChoice(
+    val languages: BridgeLibraryLanguages?,
+    val index: Int,
+)
+
+/** The field whose source menu is open, with what the sources answer while it is. */
+internal class OpenMenu(
+    val field: EditField,
+    val sources: BridgePersonSources?,
+)
 
 /** What the person editor shows of one person, as its reads answer. */
 internal class PersonEditShown(
     val head: BridgePersonHead,
     val text: BridgePersonEditText?,
-    val pictures: List<BridgePersonPicture>,
+    val pictures: BridgePersonPictures?,
+    val language: LanguageChoice,
+    val menu: OpenMenu?,
 )
 
 /**
  * The editor of [head]'s person: their pictures, name, the bio and links of one library language, other names and
- * linked records. Close leaves with no change; Save writes the person's changed other names in one edit and leaves.
+ * linked records. Each field's menu takes a value from a source. Close leaves with no change; Save writes the
+ * person's changes in one edit and leaves.
  */
 @Composable
 internal fun PersonEditScreen(
@@ -54,45 +74,121 @@ internal fun PersonEditScreen(
 ) {
     val id = head.artistId
     var draft by remember(id) { mutableStateOf(PersonEditDraft()) }
-    var browsing by remember(id) { mutableStateOf(false) }
-    val texts = session.libraryQueries.personEditText
-    val text by texts.state.collectAsState()
-    DisposableEffect(id, session) {
-        val request = BridgePersonEditTextRequest(id, null)
-        texts.activate(request)
-        onDispose { texts.deactivate(request) }
-    }
-    val pictures = rememberPersonRead(session, id, "a person's pictures") { it.personPictures(id) }
-    val addPicture = rememberPictureAdder(session, id)
-    if (browsing) {
-        PersonPicturesScreen(session, id, onClose = { browsing = false })
-        return
-    }
-    val save = {
-        draft.edit()?.let { edit ->
-            session.messages.perform("edit person $id") { session.appHandle.editPerson(id, edit) }
+    var task by remember(id) { mutableStateOf<EditTask>(EditTask.None) }
+    var languageIndex by remember(id) { mutableIntStateOf(0) }
+    var openField by remember(id) { mutableStateOf<EditField?>(null) }
+    val reads = rememberEditReads(session, id, languageIndex, openField != null)
+    when (val shown = task) {
+        EditTask.BrowsingPictures -> {
+            PersonPicturesScreen(session, id, onClose = { task = EditTask.None })
+            return
         }
-        onClose()
+
+        is EditTask.Linking -> {
+            PersonLinkScreen(session, head, shown.catalog, onClose = { task = EditTask.None })
+            return
+        }
+
+        EditTask.None -> {}
     }
-    val context = LocalContext.current
-    val failure =
-        (text as? LiveQueryState.Failed)?.let { context.displayError(it.error) }
-            ?: (pictures.state as? LiveValue.Failed)?.error
+    val addPicture = rememberPictureAdder(session, id)
     PersonEditPage(
         shown =
             PersonEditShown(
                 head = head,
-                text = text.answer,
-                pictures = pictures.value?.pictures.orEmpty(),
+                text = reads.text,
+                pictures = reads.pictures.value,
+                language = LanguageChoice(reads.languages.value, languageIndex),
+                menu = openField?.let { OpenMenu(it, reads.sources?.value) },
             ),
         draft = draft,
-        failure = failure,
-        onRetry = {
-            texts.retry()
-            pictures.watch()
-        },
-        actions = PersonEditActions(onClose, save, { draft = it }, { browsing = true }, addPicture),
+        failure = reads.failure,
+        onRetry = reads::retry,
+        actions =
+            PersonEditActions(
+                onClose = onClose,
+                onSave = {
+                    draft.edit()?.let { edit ->
+                        session.messages.perform("edit person $id") { session.appHandle.editPerson(id, edit) }
+                    }
+                    onClose()
+                },
+                onDraft = { draft = it },
+                onLanguage = { languageIndex = it },
+                onOpenField = { openField = it },
+                pictures =
+                    PictureActions(
+                        onBrowse = { task = EditTask.BrowsingPictures },
+                        onAdd = addPicture,
+                        onLink = { task = EditTask.Linking(it) },
+                    ),
+            ),
     )
+}
+
+/** The reads the editor shows, open while it shows. */
+private class EditReads(
+    val text: BridgePersonEditText?,
+    val failedText: DisplayError?,
+    val languages: SettingsRead<BridgeLibraryLanguages>,
+    val pictures: SettingsRead<BridgePersonPictures>,
+    val sources: SettingsRead<BridgePersonSources>?,
+    private val retryText: () -> Unit,
+) {
+    /** The first read that failed, if one did. */
+    val failure: DisplayError?
+        get() =
+            failedText
+                ?: listOf(languages.state, pictures.state).firstNotNullOfOrNull { it as? LiveValue.Failed }?.error
+
+    fun retry() {
+        retryText()
+        languages.watch()
+        pictures.watch()
+    }
+}
+
+/** The editor's reads for [artistId]: the text of the language at [languageIndex], and the sources while [asks]. */
+@Composable
+private fun rememberEditReads(
+    session: OpenLibrary,
+    artistId: String,
+    languageIndex: Int,
+    asks: Boolean,
+): EditReads {
+    val languages = rememberPersonRead(session, artistId, "the library's languages") { it.libraryLanguages() }
+    val language =
+        languages.value
+            ?.languages
+            ?.getOrNull(languageIndex)
+            ?.tag
+    val texts = session.libraryQueries.personEditText
+    val text by texts.state.collectAsState()
+    DisposableEffect(artistId, language, session) {
+        val request = BridgePersonEditTextRequest(artistId, language)
+        texts.activate(request)
+        onDispose { texts.deactivate(request) }
+    }
+    val context = LocalContext.current
+    return EditReads(
+        text = text.answer,
+        failedText = (text as? LiveQueryState.Failed)?.let { context.displayError(it.error) },
+        languages = languages,
+        pictures = rememberPersonRead(session, artistId, "a person's pictures") { it.personPictures(artistId) },
+        sources = if (asks) rememberSourcesRead(session, artistId) else null,
+        retryText = texts::retry,
+    )
+}
+
+/** What the editor opens in its place: nothing, the pictures screen, or the search that links a catalog's record. */
+private sealed interface EditTask {
+    data object None : EditTask
+
+    data object BrowsingPictures : EditTask
+
+    data class Linking(
+        val catalog: BridgeLookupCatalog,
+    ) : EditTask
 }
 
 /** What the editor's controls do. */
@@ -100,8 +196,16 @@ internal class PersonEditActions(
     val onClose: () -> Unit,
     val onSave: () -> Unit,
     val onDraft: (PersonEditDraft) -> Unit,
+    val onLanguage: (Int) -> Unit,
+    val onOpenField: (EditField?) -> Unit,
+    val pictures: PictureActions,
+)
+
+/** What the editor's picture controls and its link controls do. */
+internal class PictureActions(
     val onBrowse: () -> Unit,
-    val onAddPicture: () -> Unit,
+    val onAdd: () -> Unit,
+    val onLink: (BridgeLookupCatalog) -> Unit,
 )
 
 /** The editor's screen: Close, the title and Save in its bar over the body, or the read's failure. */
@@ -152,10 +256,17 @@ private fun PersonEditBody(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
         Section(stringResource(R.string.person_pictures)) {
-            KeptPictures(shown.pictures, actions.onBrowse, actions.onAddPicture)
+            KeptPictures(shown.pictures?.pictures.orEmpty(), actions.pictures.onBrowse, actions.pictures.onAdd)
         }
-        SourceField(label = stringResource(R.string.artist_name), value = shown.head.name, source = null)
-        TextFields(shown.text)
+        NameField(shown, draft, actions)
+        shown.language.languages?.takeIf { it.showsLanguageControl }?.let { languages ->
+            AndroidSegmentedControl(
+                options = languages.languages.map { it.name },
+                selected = shown.language.index,
+                onSelect = actions.onLanguage,
+            )
+        }
+        TextFields(shown, draft, actions)
         Section(stringResource(R.string.person_edit_other_names)) {
             OtherNames(
                 names = draft.names(shown.head.alsoCreditedAs.orEmpty()),
@@ -166,7 +277,9 @@ private fun PersonEditBody(
                 onAdd = { onDraft(draft.add()) },
             )
         }
-        Section(stringResource(R.string.person_edit_linked_to)) { LinkedRecords(shown.head.linked) }
+        Section(stringResource(R.string.person_edit_linked_to)) {
+            LinkedRecords(shown.head.linked, shown.head.unlinked, actions.pictures.onLink)
+        }
     }
 }
 
@@ -182,17 +295,79 @@ private fun Section(
     }
 }
 
-/** The bio, with the source it came from, and the links of the language the editor shows. */
+/** The person's name, with the source it came from, and the menu that picks another source's name. */
 @Composable
-private fun TextFields(text: BridgePersonEditText?) {
+private fun NameField(
+    shown: PersonEditShown,
+    draft: PersonEditDraft,
+    actions: PersonEditActions,
+) {
+    val source = draft.name?.source ?: shown.text?.nameSource
+    SourceField(
+        label = stringResource(R.string.artist_name),
+        value = draft.name?.text ?: shown.head.name,
+        source = source?.siteName(),
+        expanded = shown.menu?.field == EditField.NAME,
+        onExpand = { open -> actions.onOpenField(if (open) EditField.NAME else null) },
+    ) {
+        SourceMenuItems(shown.menu?.sources, EditField.NAME, shown.text?.language, source) { picked, value ->
+            actions.onOpenField(null)
+            (value as? SourceValue.Text)?.let { actions.onDraft(draft.pickName(PickedText(it.text, picked))) }
+        }
+    }
+}
+
+/** The bio and the links of the language the editor shows, each with its source and the menu that picks another's. */
+@Composable
+private fun TextFields(
+    shown: PersonEditShown,
+    draft: PersonEditDraft,
+    actions: PersonEditActions,
+) {
+    val language = shown.text?.language
+    val bio = language?.let { draft.bios[it] }
+    val bioSource = bio?.source ?: shown.text?.bio?.source
     SourceField(
         label = stringResource(R.string.person_edit_bio),
-        value = text?.bio?.text.orEmpty(),
-        source = text?.bio?.source?.siteName(),
-    )
+        value =
+            bio?.text ?: shown.text
+                ?.bio
+                ?.text
+                .orEmpty(),
+        source = bioSource?.siteName(),
+        expanded = shown.menu?.field == EditField.BIO,
+        onExpand = { open -> actions.onOpenField(if (open) EditField.BIO else null) },
+    ) {
+        SourceMenuItems(shown.menu?.sources, EditField.BIO, language, bioSource) { picked, value ->
+            actions.onOpenField(null)
+            if (language != null && value is SourceValue.Text) {
+                actions.onDraft(draft.pickBio(language, PickedText(value.text, picked)))
+            }
+        }
+    }
+    val links = language?.let { draft.links[it] }
+    val linksSource = links?.source ?: shown.text?.linksSource
+    val storedLinks = shown.text?.links.orEmpty()
+    val context = LocalContext.current
     SourceField(
         label = stringResource(R.string.person_links),
-        value = LocalContext.current.namesLine(text?.links.orEmpty().map { it.site.name() }),
-        source = null,
-    )
+        value = links?.urls?.let(context::namesLine) ?: context.namesLine(storedLinks.map { it.site.name() }),
+        source = linksSource?.siteName(),
+        expanded = shown.menu?.field == EditField.LINKS,
+        onExpand = { open -> actions.onOpenField(if (open) EditField.LINKS else null) },
+    ) {
+        SourceMenuItems(shown.menu?.sources, EditField.LINKS, language, linksSource) { picked, value ->
+            actions.onOpenField(null)
+            if (language != null && value is SourceValue.Urls) {
+                actions.onDraft(draft.pickLinks(language, PickedLinks(value.urls, picked)))
+            }
+        }
+    }
 }
+
+/** The read of what the sources say of [artistId], open while a field's menu is open. */
+@Composable
+private fun rememberSourcesRead(
+    session: OpenLibrary,
+    artistId: String,
+) = rememberPersonRead(session, artistId, "a person's sources") { it.personSources(artistId) }

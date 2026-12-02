@@ -54,6 +54,11 @@ sealed interface ImageContent {
         val version: String,
     ) : ImageContent
 
+    /** A picture a source shows for a person, which the pictures screen draws from its address and never stores. */
+    data class SourcePicture(
+        val address: String,
+    ) : ImageContent
+
     /** The picture the viewer zooms, as core names it for its tiles; null for an artist's image or an avatar, which
      *  no viewer zooms. */
     val tiledSource: BridgeCoverImageSource?
@@ -67,7 +72,7 @@ sealed interface ImageContent {
                     BridgeCoverImageSource.ReleaseImage(releaseId, source)
                 }
 
-                is Avatar -> {
+                is Avatar, is SourcePicture -> {
                     null
                 }
             }
@@ -79,6 +84,7 @@ sealed interface ImageContent {
                 is LibraryImage -> "library image: ${image.imageType} ${image.id}"
                 is ReleaseImage -> "release image: $releaseId"
                 is Avatar -> "avatar of: $person"
+                is SourcePicture -> "source picture: $address"
             }
 }
 
@@ -131,6 +137,7 @@ internal fun boundedDecodeDispatcher(): CoroutineDispatcher = Dispatchers.Defaul
  * file on its file id (immutable — an import mints a fresh id per file, and a
  * re-import mints new ones rather than repointing an existing row).
  */
+@Suppress("LongParameterList")
 class ImageStore(
     /** Bytes of a curated library image for a slot [pixels] wide on its longer
      *  side (null: the largest copy), or null when no such image exists. Core picks
@@ -145,6 +152,8 @@ class ImageStore(
         { _, _, _ -> throw ImageStoreUnavailable() },
     /** Bytes of a person's avatar, or null when they have none. */
     private val fetchAvatarBytes: suspend (person: String) -> ByteArray? = { null },
+    /** Bytes of the picture a source shows at an address. */
+    private val fetchSourcePictureBytes: suspend (address: String) -> ByteArray = { throw ImageStoreUnavailable() },
     /** What the decoded cache holds at most, in bitmap bytes. */
     decodedBudget: Int = DECODED_IMAGE_BUDGET,
     /** Where fetches and decodes run. Injected so tests drive them on their own
@@ -160,6 +169,7 @@ class ImageStore(
             handle.fetchReleaseImageBytes(releaseId, source, pixels)
         },
         fetchAvatarBytes = { handle.avatar(it) },
+        fetchSourcePictureBytes = ::downloadSourcePicture,
     )
 
     private val decoded = bitmapCache(decodedBudget)
@@ -261,6 +271,10 @@ class ImageStore(
             is ImageContent.Avatar -> {
                 fetchAvatarBytes(content.person)
             }
+
+            is ImageContent.SourcePicture -> {
+                fetchSourcePictureBytes(content.address)
+            }
         }
 
     /**
@@ -299,6 +313,11 @@ class ImageStore(
             // A profile names a new avatar version whenever its bytes change.
             is ImageContent.Avatar -> {
                 "avatar:${content.person}:${content.version}"
+            }
+
+            // A source's address names the same picture until the source changes it; a cached decode lasts the session.
+            is ImageContent.SourcePicture -> {
+                "source:${content.address}"
             }
         }
 
