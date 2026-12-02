@@ -13,18 +13,21 @@ fn people_declarations_match_the_store_audience_and_file_contract() {
             "history",
             "ratings",
             "rating_systems",
+            "library_languages",
             "playlists",
             "playlist_entries"
         ])
     );
     for table in &tables {
-        let shared = matches!(table.name(), "people" | "ratings" | "rating_systems");
+        let shared =
+            matches!(table.name(), "people" | "ratings" | "rating_systems" | "library_languages");
         assert_eq!(
             table.identity(),
             if shared { &RowIdentity::SharedKey } else { &RowIdentity::IndependentUuid }
         );
         let keys: &[&str] = match table.name() {
             "playlist_entries" => &["playlist_id", "position_id"],
+            "library_languages" => &["code"],
             _ => &["id"],
         };
         assert_eq!(table.get_key_columns(), keys);
@@ -37,7 +40,7 @@ fn people_declarations_match_the_store_audience_and_file_contract() {
             (table.name() == "playlist_entries").then_some("playlist_id")
         );
         let permission = match table.name() {
-            "rating_systems" => coven::WritePermission::Admin,
+            "rating_systems" | "library_languages" => coven::WritePermission::Admin,
             _ => coven::WritePermission::Owner,
         };
         assert_eq!(table.write_permission(), permission, "{}", table.name());
