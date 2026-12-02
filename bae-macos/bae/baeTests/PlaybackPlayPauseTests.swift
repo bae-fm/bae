@@ -26,7 +26,12 @@ struct PlaybackPlayPauseTests {
                         albumTitle: "Album Title",
                         coverImage: nil
                     ),
-                    durationClock: .length(ms: 0),
+                    durationClock: BridgeDurationClock(
+                        negative: false,
+                        hours: nil,
+                        minutes: 0,
+                        seconds: 0
+                    ),
                     rating: .hidden
                 )
             )

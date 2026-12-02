@@ -433,7 +433,12 @@ private func nowPlayingTrack(
                     albumTitle: "Album Title",
                     coverImage: coverImage
                 ),
-                durationClock: .length(ms: 0),
+                durationClock: BridgeDurationClock(
+                    negative: false,
+                    hours: nil,
+                    minutes: 0,
+                    seconds: 0
+                ),
                 rating: .hidden
             )
         )
