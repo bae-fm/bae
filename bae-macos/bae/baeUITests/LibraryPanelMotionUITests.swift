@@ -51,12 +51,17 @@ final class LibraryPanelMotionUITests: XCTestCase {
         let x = Int(slot.maxX) - 12
         let last = try XCTUnwrap(opened.frames.last?.pixels())
         let panel = last.colour(x: x, y: Int(slot.minY) + 20)
-        var found = opened.offTop("open", panel: panel, x: x)
+        // The panel's drawn top stands a fixed distance below its slot's
+        // top at rest, which every frame keeps.
+        let inset =
+            try XCTUnwrap(last.run(x: x, colour: panel)).lowerBound
+            - Int(slot.minY)
+        var found = opened.offTop("open", panel: panel, x: x, inset: inset)
 
         let closed = recording.afterRest(in: self) {
             app.typeKey(.escape, modifierFlags: [])
         }
-        found += closed.offTop("close", panel: panel, x: x)
+        found += closed.offTop("close", panel: panel, x: x, inset: inset)
         XCTAssertTrue(
             found.isEmpty,
             "\(found.count) frames draw the panel off its slot's top: \(found.prefix(10).joined(separator: " / "))"
@@ -71,7 +76,9 @@ struct RecordedChange {
 
     /// The pictures whose panel, found by its colour down column `x`, has its
     /// top anywhere but at its slot's top.
-    func offTop(_ step: String, panel: [UInt8], x: Int) -> [String] {
+    func offTop(_ step: String, panel: [UInt8], x: Int, inset: Int)
+        -> [String]
+    {
         let first = frames.first?.time ?? 0
         return frames.compactMap { frame in
             guard
@@ -82,7 +89,7 @@ struct RecordedChange {
             else { return nil }
             // The panel draws only inside the visible area.
             let top = max(Double(run.lowerBound), pass.visible.minY)
-            let slotTop = max(slot.minY, pass.visible.minY)
+            let slotTop = max(slot.minY, pass.visible.minY) + Double(inset)
             return abs(top - slotTop) > 2
                 ? "\(step) t=\(Int((frame.time - first) * 1000))ms: the panel's top is at \(Int(top)), its slot's at \(Int(slotTop))"
                 : nil
