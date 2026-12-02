@@ -92,19 +92,28 @@ mod stored_title_keys {
         assert_eq!(found(&db, "work").await.1, [WORK_Z, WORK_AA, WORK_OE]);
     }
 
-    /// The tracks a search lists for picking come in the order its results
-    /// list them, in the device's language.
+    /// A range or a pick among the tracks a search finds comes in the order its
+    /// results list them, in the device's language.
     #[tokio::test]
-    async fn the_tracks_a_search_finds_come_in_the_order_its_results_list_them() {
+    async fn the_tracks_a_search_finds_range_and_pick_in_the_order_its_results_list_them() {
         let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
         titled_library().write(&test_records(&db)).await;
         let views = LibraryViews::new(db.clone());
         let query = LibrarySearchQuery::parse("track").expect("non-blank");
-        assert_eq!(views.search_track_ids(&query).await.unwrap(), [TRACK_AA, TRACK_OE, TRACK_Z]);
+        let range = |anchor: &str, target: &str| {
+            views.search_track_range(&query, anchor.into(), target.into())
+        };
+        let picked = |ids: &[&str]| {
+            views.search_picked_tracks(&query, ids.iter().map(|id| id.to_string()).collect())
+        };
+        assert_eq!(range(TRACK_Z, TRACK_AA).await.unwrap(), [TRACK_AA, TRACK_OE, TRACK_Z]);
+        assert_eq!(range("none", TRACK_OE).await.unwrap(), [TRACK_OE]);
+        assert_eq!(picked(&[TRACK_Z, TRACK_AA]).await.unwrap(), [TRACK_AA, TRACK_Z]);
 
         test_records(&db).set_sort_language("sv").await.unwrap();
 
-        assert_eq!(views.search_track_ids(&query).await.unwrap(), [TRACK_Z, TRACK_AA, TRACK_OE]);
+        assert_eq!(range(TRACK_Z, TRACK_OE).await.unwrap(), [TRACK_Z, TRACK_AA, TRACK_OE]);
+        assert_eq!(picked(&[TRACK_OE, TRACK_Z]).await.unwrap(), [TRACK_Z, TRACK_OE]);
     }
 
     #[tokio::test]

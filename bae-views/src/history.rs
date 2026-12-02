@@ -3,6 +3,7 @@
 //! list is long, so screens read it in windows along `history`'s indexes.
 
 use super::*;
+use crate::track_lists::track_ids;
 use bae_people::people::fragments::Profile;
 use bae_store::list_windows::{sql_bound, Keyed, SortValue};
 use bae_store::statement_optional;
@@ -215,25 +216,69 @@ coven::read!(
 "#
 );
 
-// The tracks of History's plays in its order, one row for each play,
-// everyone's or the person `person`'s.
-coven::read!(
-    writer HistoryTrackIds,
+// The plays of History numbered from 1 in its order, everyone's: the tracks it
+// lists, a track once for each play of it.
+coven::fragment!(
+    HistoryOrdered { track_id: String, place: i64 },
     r#"
-    SELECT play.track_id
+    SELECT play.track_id,
+           ROW_NUMBER() OVER (ORDER BY play.started_at DESC, play.id DESC) AS place
     FROM @bae_people::people::fragments::ListedPlay AS play
-    ORDER BY play.started_at DESC, play.id DESC
 "#
 );
 
-// [`HistoryTrackIds`] among the plays of the person `person`.
-coven::read!(
-    writer PersonHistoryTrackIds(person: coven::MemberId),
+// [`HistoryOrdered`] among the plays of the person `person`.
+coven::fragment!(
+    PersonHistoryOrdered(person: coven::MemberId) { track_id: String, place: i64 },
     r#"
-    SELECT play.track_id
+    SELECT play.track_id,
+           ROW_NUMBER() OVER (ORDER BY play.started_at DESC, play.id DESC) AS place
     FROM @bae_people::people::fragments::ListedPersonPlay AS play
     WHERE play.person_id = :person
-    ORDER BY play.started_at DESC, play.id DESC
+"#
+);
+
+// The tracks of History from `anchor` to `target` in its order.
+coven::read!(
+    writer HistoryTrackRange(anchor: String, target: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::TrackRangeIn(
+        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::history::HistoryOrdered AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks of the JSON array `picked` that History lists, in its order.
+coven::read!(
+    writer HistoryPickedTracks(picked: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::PickedTracksIn(
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::history::HistoryOrdered AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks of the person `person`'s History from `anchor` to `target` in its order.
+coven::read!(
+    writer PersonHistoryTrackRange(person: coven::MemberId, anchor: String, target: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::TrackRangeIn(
+        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::history::PersonHistoryOrdered(person: :person) AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks of the JSON array `picked` that the person `person`'s History lists, in its order.
+coven::read!(
+    writer PersonHistoryPickedTracks(person: coven::MemberId, picked: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::PickedTracksIn(
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::history::PersonHistoryOrdered(person: :person) AS listed)) AS shown
+    ORDER BY shown.place
 "#
 );
 
@@ -393,24 +438,38 @@ pub fn resolve_history_window(read: WindowRead<HistoryRow>) -> crate::ListWindow
 }
 
 impl LibraryViews {
-    /// The tracks of History's plays under `filter` in its order, newest
-    /// play first, a track once for each play of it.
-    pub async fn history_track_ids(&self, filter: HistoryFilter) -> Result<Vec<String>, DbError> {
+    /// The tracks of History's plays under `filter` from `anchor` to `target`
+    /// in its order, newest play first, each track once at its first play.
+    pub async fn history_track_range(
+        &self,
+        filter: HistoryFilter,
+        anchor: String,
+        target: String,
+    ) -> Result<Vec<String>, DbError> {
         Ok(match filter {
-            None => self
-                .store
-                .read_rows(HistoryTrackIdsParams {})
-                .await?
-                .into_iter()
-                .map(|row| row.track_id)
-                .collect(),
-            Some(person) => self
-                .store
-                .read_rows(PersonHistoryTrackIdsParams { person })
-                .await?
-                .into_iter()
-                .map(|row| row.track_id)
-                .collect(),
+            None => {
+                track_ids!(self.store.read_rows(HistoryTrackRangeParams { anchor, target }).await?)
+            }
+            Some(person) => track_ids!(
+                self.store
+                    .read_rows(PersonHistoryTrackRangeParams { person, anchor, target })
+                    .await?
+            ),
+        })
+    }
+
+    /// The tracks of `picked` that History lists under `filter`, in its order.
+    pub async fn history_picked_tracks(
+        &self,
+        filter: HistoryFilter,
+        picked: Vec<String>,
+    ) -> Result<Vec<String>, DbError> {
+        let picked = serde_json::json!(picked).to_string();
+        Ok(match filter {
+            None => track_ids!(self.store.read_rows(HistoryPickedTracksParams { picked }).await?),
+            Some(person) => track_ids!(
+                self.store.read_rows(PersonHistoryPickedTracksParams { person, picked }).await?
+            ),
         })
     }
 

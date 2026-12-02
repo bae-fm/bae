@@ -29,6 +29,43 @@ coven::fragment!(
 "#
 );
 
+// The tracks of the list `ordered`, which numbers its rows from 1 in the order
+// a screen shows them (a track can be in two rows), from the first row of
+// `anchor` to the first row of `target`, both included, whichever comes first,
+// each track once at its first row in the range, with that row's `place`. With
+// no row of `anchor`, the target alone; with no row of `target`, none.
+coven::fragment!(
+    TrackRangeIn(anchor: String, target: String)
+        with ordered(track_id TEXT, place INTEGER) { track_id: String, place: i64 },
+    r#"
+    SELECT shown.track_id, MIN(shown.place) AS place
+    FROM ordered AS shown
+    JOIN (SELECT (SELECT MIN(from_row.place) FROM ordered AS from_row
+                  WHERE from_row.track_id = :anchor) AS anchor_place,
+                 (SELECT MIN(to_row.place) FROM ordered AS to_row
+                  WHERE to_row.track_id = :target) AS target_place) AS bounds
+    WHERE bounds.target_place IS NOT NULL
+      AND CASE WHEN bounds.anchor_place IS NULL
+               THEN shown.track_id = :target
+               ELSE shown.place BETWEEN min(bounds.anchor_place, bounds.target_place)
+                                    AND max(bounds.anchor_place, bounds.target_place)
+          END
+    GROUP BY shown.track_id
+"#
+);
+
+// The tracks of the JSON array `picked` that the list `ordered` shows, each
+// once at its first row, with that row's `place`.
+coven::fragment!(
+    PickedTracksIn(picked: String) with ordered(track_id TEXT, place INTEGER) { track_id: String, place: i64 },
+    r#"
+    SELECT shown.track_id, MIN(shown.place) AS place
+    FROM ordered AS shown
+    JOIN json_each(:picked) AS wanted ON wanted.value = shown.track_id
+    GROUP BY shown.track_id
+"#
+);
+
 coven::read!(
     writer HeldGivenTracks(tracks: &'p str),
     r#"

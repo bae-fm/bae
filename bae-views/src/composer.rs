@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::album_detail::{WorkChild, WorkDetail, WorkReleaseSummary};
+use crate::track_lists::track_ids;
 use bae_records::records::browse_fragments::{WorkReleaseRow, WorkSummary};
 use bae_records::records::files::ArtistImageVersion;
 use bae_records::records::files::CoverVersion;
@@ -21,11 +22,29 @@ pub(crate) use list::{
 pub(crate) use list::{composer_page_on, composer_window_on, composers_before_on};
 
 impl LibraryViews {
-    /// The tracks that perform the work `work_id` in the order its page lists
-    /// them.
-    pub async fn work_track_ids(&self, work_id: String) -> Result<Vec<String>, DbError> {
-        let statement = WorkPerformedTrackIdsParams { work: work_id };
-        Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.track_id).collect())
+    /// The tracks that perform the work `work_id` from `anchor` to `target` in
+    /// the order its page lists them.
+    pub async fn work_track_range(
+        &self,
+        work_id: String,
+        anchor: String,
+        target: String,
+    ) -> Result<Vec<String>, DbError> {
+        let statement = WorkTrackRangeParams { work: work_id, anchor, target };
+        Ok(track_ids!(self.store.read_rows(statement).await?))
+    }
+
+    /// The tracks of `picked` that perform the work `work_id`, in the order its
+    /// page lists them.
+    pub async fn work_picked_tracks(
+        &self,
+        work_id: String,
+        picked: Vec<String>,
+    ) -> Result<Vec<String>, DbError> {
+        let picked = serde_json::json!(picked).to_string();
+        Ok(track_ids!(
+            self.store.read_rows(WorkPickedTracksParams { work: work_id, picked }).await?
+        ))
     }
 
     /// The composer list's rows at the places from `offset`, at most `limit`.
@@ -391,15 +410,39 @@ coven::read!(
 "#
 );
 
-// The tracks that perform the work `work` in the order its page lists them.
-coven::read!(
-    writer WorkPerformedTrackIds(work: String),
+// The tracks that perform the work `work` numbered from 1 in the order its page
+// lists them.
+coven::fragment!(
+    WorkTracksOrdered(work: String) { track_id: String, place: i64 },
     r#"
-    SELECT performed.track_id
+    SELECT performed.track_id,
+           ROW_NUMBER() OVER (ORDER BY performed.title_key, performed.order_album,
+                                       performed.album_order, performed.order_release,
+                                       performed.track_position, performed.position) AS place
     FROM @crate::composer::WorkPerformedTrack AS performed
     WHERE performed.performed_work_id = :work
-    ORDER BY performed.title_key, performed.order_album, performed.album_order,
-             performed.order_release, performed.track_position, performed.position
+"#
+);
+
+// The tracks that perform the work `work` from `anchor` to `target` in the order its page lists them.
+coven::read!(
+    writer WorkTrackRange(work: String, anchor: String, target: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::TrackRangeIn(
+        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::composer::WorkTracksOrdered(work: :work) AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks of the JSON array `picked` that perform the work `work`, in the order its page lists them.
+coven::read!(
+    writer WorkPickedTracks(work: String, picked: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::PickedTracksIn(
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::composer::WorkTracksOrdered(work: :work) AS listed)) AS shown
+    ORDER BY shown.place
 "#
 );
 

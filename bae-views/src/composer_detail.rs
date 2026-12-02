@@ -8,6 +8,7 @@
 use super::*;
 use crate::album_detail::{ComposerDetail, ComposerDetailItem, ComposerDetailRow, ComposerHeading};
 use crate::composer::work_summary;
+use crate::track_lists::track_ids;
 use bae_store::list_windows::SortValue;
 use bae_store::statement_optional;
 
@@ -30,14 +31,29 @@ impl PageParts {
 }
 
 impl LibraryViews {
-    /// The tracks of the composer `artist_id`'s unlinked track credits in the
-    /// order their page lists them, a track once for each credit.
-    pub async fn composer_credit_track_ids(
+    /// The tracks of the composer `artist_id`'s unlinked track credits from
+    /// `anchor` to `target` in the order their page lists them, each track
+    /// once at its first credit.
+    pub async fn composer_credit_track_range(
         &self,
         artist_id: String,
+        anchor: String,
+        target: String,
     ) -> Result<Vec<String>, DbError> {
-        let statement = ComposerCreditTrackIdsParams { artist: artist_id };
-        Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.track_id).collect())
+        let statement = ComposerCreditTrackRangeParams { artist: artist_id, anchor, target };
+        Ok(track_ids!(self.store.read_rows(statement).await?))
+    }
+
+    /// The tracks of `picked` that the composer `artist_id`'s page credits, in
+    /// the order it lists them.
+    pub async fn composer_credit_picked_tracks(
+        &self,
+        artist_id: String,
+        picked: Vec<String>,
+    ) -> Result<Vec<String>, DbError> {
+        let picked = serde_json::json!(picked).to_string();
+        let statement = ComposerCreditPickedTracksParams { artist: artist_id, picked };
+        Ok(track_ids!(self.store.read_rows(statement).await?))
     }
 
     #[cfg(test)]
@@ -297,12 +313,16 @@ coven::read!(
 "#
 );
 
-// The tracks of the composer `artist`'s page's track credits in its order, one
-// row for each credit.
-coven::read!(
-    writer ComposerCreditTrackIds(artist: String),
+// The track credits of the composer `artist`'s page numbered from 1 in its
+// order: the tracks of its unlinked track credits, one row for each credit.
+coven::fragment!(
+    ComposerCreditsOrdered(artist: String) { track_id: String, place: i64 },
     r#"
-    SELECT track_credit.track_id
+    SELECT track_credit.track_id,
+           ROW_NUMBER() OVER (ORDER BY listing.group_title_sort_key, listing.sort_group_album,
+                                       listing.sort_group_order, listing.group_id,
+                                       listing.sort_place, listing.sort_title,
+                                       listing.sort_position, listing.item_id) AS place
     FROM composer_detail_row AS listing
     JOIN @bae_records::records::browse_fragments::TrackRoleCredit AS track_credit
       ON track_credit.role_id = listing.item_id
@@ -310,7 +330,28 @@ coven::read!(
               FROM @bae_records::records::browse_fragments::ShownArtist AS asked
               WHERE asked.artist_id = :artist)
       AND listing.section = 2
-    ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
+"#
+);
+
+// The tracks of the composer `artist`'s track credits from `anchor` to `target` in the order its page lists them.
+coven::read!(
+    writer ComposerCreditTrackRange(artist: String, anchor: String, target: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::TrackRangeIn(
+        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::composer_detail::ComposerCreditsOrdered(artist: :artist) AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks of the JSON array `picked` that the composer `artist`'s page credits, in the order it lists them.
+coven::read!(
+    writer ComposerCreditPickedTracks(artist: String, picked: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::PickedTracksIn(
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::composer_detail::ComposerCreditsOrdered(artist: :artist) AS listed)) AS shown
+    ORDER BY shown.place
 "#
 );
 

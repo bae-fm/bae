@@ -1,9 +1,17 @@
 //! The tracks of a list a person picks from, in the order the list shows
 //! them: what a shift-click picks between two rows, and what an action on
-//! several picked tracks takes them in.
+//! several picked tracks takes them in. Each list's SQL ranks its rows in its
+//! own order, and the reads here return the range or the picks from that rank.
 
 use super::*;
-use std::collections::HashSet;
+
+/// The tracks `rows` name, in the order the read returned them.
+macro_rules! track_ids {
+    ($rows:expr) => {
+        $rows.into_iter().map(|row| row.track_id).collect::<Vec<String>>()
+    };
+}
+pub(crate) use track_ids;
 
 /// A list of tracks that a screen shows in an order of its own: each read
 /// gives its tracks in that order, a track once for each row it is in.
@@ -26,55 +34,64 @@ pub enum TrackListScope {
 }
 
 impl LibraryViews {
-    /// The tracks of `list` in the order its screen shows them.
-    pub async fn list_track_ids(&self, list: TrackListScope) -> Result<Vec<String>, DbError> {
+    /// The tracks of `list` from the first row of `anchor` to the first row of
+    /// `target`, both included, in the list's order whichever of them comes
+    /// first, each track once. The read returns only `target` when the list
+    /// lacks `anchor`, and nothing when it lacks `target`.
+    pub async fn list_track_range(
+        &self,
+        list: TrackListScope,
+        anchor: String,
+        target: String,
+    ) -> Result<Vec<String>, DbError> {
         match list {
-            TrackListScope::Playlist { playlist_id } => self.playlist_track_ids(playlist_id).await,
+            TrackListScope::Playlist { playlist_id } => {
+                self.playlist_track_range(playlist_id, anchor, target).await
+            }
             TrackListScope::UpNext => {
-                bae_playback::tables::queue_reads::up_next_track_ids(&self.store).await
+                bae_playback::tables::queue_reads::up_next_track_range(&self.store, anchor, target)
+                    .await
             }
             TrackListScope::Upcoming => {
-                bae_playback::tables::queue_reads::upcoming_track_ids(&self.store).await
+                bae_playback::tables::queue_reads::upcoming_track_range(&self.store, anchor, target)
+                    .await
             }
-            TrackListScope::History(filter) => self.history_track_ids(filter).await,
-            TrackListScope::Search(query) => self.search_track_ids(&query).await,
-            TrackListScope::Work { work_id } => self.work_track_ids(work_id).await,
+            TrackListScope::History(filter) => {
+                self.history_track_range(filter, anchor, target).await
+            }
+            TrackListScope::Search(query) => self.search_track_range(&query, anchor, target).await,
+            TrackListScope::Work { work_id } => {
+                self.work_track_range(work_id, anchor, target).await
+            }
             TrackListScope::ComposerCredits { artist_id } => {
-                self.composer_credit_track_ids(artist_id).await
+                self.composer_credit_track_range(artist_id, anchor, target).await
+            }
+        }
+    }
+
+    /// The tracks of `picked` that `list` shows, each once, in the list's
+    /// order. A pick the list does not show is not among them.
+    pub async fn list_picked_tracks(
+        &self,
+        list: TrackListScope,
+        picked: Vec<String>,
+    ) -> Result<Vec<String>, DbError> {
+        match list {
+            TrackListScope::Playlist { playlist_id } => {
+                self.playlist_picked_tracks(playlist_id, picked).await
+            }
+            TrackListScope::UpNext => {
+                bae_playback::tables::queue_reads::up_next_picked_tracks(&self.store, picked).await
+            }
+            TrackListScope::Upcoming => {
+                bae_playback::tables::queue_reads::upcoming_picked_tracks(&self.store, picked).await
+            }
+            TrackListScope::History(filter) => self.history_picked_tracks(filter, picked).await,
+            TrackListScope::Search(query) => self.search_picked_tracks(&query, picked).await,
+            TrackListScope::Work { work_id } => self.work_picked_tracks(work_id, picked).await,
+            TrackListScope::ComposerCredits { artist_id } => {
+                self.composer_credit_picked_tracks(artist_id, picked).await
             }
         }
     }
 }
-
-/// The tracks of `list` from the first row of `anchor` to the first row of
-/// `target`, both included, in the list's order whichever of them comes first.
-/// The function returns only `target` when the list lacks `anchor`, and
-/// nothing when it lacks `target`.
-pub fn range_between(list: &[String], anchor: &str, target: &str) -> Vec<String> {
-    let Some(to) = list.iter().position(|id| id == target) else {
-        return Vec::new();
-    };
-    let Some(from) = list.iter().position(|id| id == anchor) else {
-        return vec![target.to_string()];
-    };
-    let (first, last) = (from.min(to), from.max(to));
-    let mut range = Vec::new();
-    for id in &list[first..=last] {
-        if !range.contains(id) {
-            range.push(id.clone());
-        }
-    }
-    range
-}
-
-/// The picked tracks `list` has, each once at its first row, in the list's
-/// order. A pick the list lacks is not among them.
-pub fn picked_in_list_order(list: &[String], picked: &[String]) -> Vec<String> {
-    let wanted: HashSet<&String> = picked.iter().collect();
-    let mut seen = HashSet::new();
-    list.iter().filter(|id| wanted.contains(id) && seen.insert(*id)).cloned().collect()
-}
-
-#[cfg(test)]
-#[path = "track_lists_tests.rs"]
-mod tests;

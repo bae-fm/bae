@@ -3,7 +3,7 @@
 //! both from the list, in the order the list shows its rows.
 
 use super::*;
-use bae_views::track_lists::{picked_in_list_order, range_between, TrackListScope};
+use bae_views::track_lists::TrackListScope;
 
 /// The list a person picks tracks in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,8 +31,7 @@ impl AppServices {
                 Ok(self.inner.records.track_ids_between(anchor_id, target_id).await?)
             }
             PickList::Scope(scope) => {
-                let listed = self.inner.views.list_track_ids(scope).await?;
-                Ok(range_between(&listed, &anchor_id, &target_id))
+                Ok(self.inner.views.list_track_range(scope, anchor_id, target_id).await?)
             }
         }
     }
@@ -48,8 +47,7 @@ impl AppServices {
         match list {
             PickList::Release => Ok(bae_records::TrackList::picked(track_ids)),
             PickList::Scope(scope) => {
-                let listed = self.inner.views.list_track_ids(scope).await?;
-                let shown = picked_in_list_order(&listed, &track_ids);
+                let shown = self.inner.views.list_picked_tracks(scope, track_ids.clone()).await?;
                 Ok(bae_records::TrackList::picked_in_list(track_ids, shown))
             }
         }

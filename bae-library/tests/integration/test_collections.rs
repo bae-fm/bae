@@ -843,10 +843,10 @@ async fn next_detail_matching(
     }
 }
 
-/// A playlist lists its tracks for picking in the order of its entries, a
-/// track in two entries twice, and the order follows a move.
+/// A range or a pick among a playlist's tracks comes in the order of its
+/// entries, a track in two entries once, and follows a move.
 #[tokio::test]
-async fn a_playlists_track_ids_follow_its_entries() {
+async fn a_playlists_ranges_and_picks_follow_its_entries() {
     let directory = bae_util::test_files::TestFolder::new();
     let (library, _storage) = storage_library(
         directory.path(),
@@ -857,8 +857,7 @@ async fn a_playlists_track_ids_follow_its_entries() {
     let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
     own_profile(library.people()).await;
     let release = test_uuid("order-release");
-    let first = test_uuid("order-first");
-    let second = test_uuid("order-second");
+    let (first, second) = (test_uuid("order-first"), test_uuid("order-second"));
     bae_records::test_fixtures::album_with_tracks(
         library.records(),
         (&test_uuid("order-album"), "Order"),
@@ -880,16 +879,29 @@ async fn a_playlists_track_ids_follow_its_entries() {
     people.append_playlist_entry(id, b, second.clone()).await.unwrap();
     people.append_playlist_entry(id, c, first.clone()).await.unwrap();
     let views = bae_views::LibraryViews::new(library.store().clone());
+    let playlist = || id.to_string();
 
     assert_eq!(
-        views.playlist_track_ids(id.to_string()).await.unwrap(),
-        vec![first.clone(), second.clone(), first.clone()]
+        views.playlist_track_range(playlist(), second.clone(), first.clone()).await.unwrap(),
+        vec![first.clone(), second.clone()]
+    );
+    assert_eq!(
+        views
+            .playlist_picked_tracks(playlist(), vec![second.clone(), first.clone()])
+            .await
+            .unwrap(),
+        vec![first.clone(), second.clone()]
     );
 
     use bae_people::collections::{BesideEntry, EntryPlace};
     people.move_playlist_entry(id, b, EntryPlace::Beside(BesideEntry::Before(a))).await.unwrap();
     assert_eq!(
-        views.playlist_track_ids(id.to_string()).await.unwrap(),
-        vec![second, first.clone(), first]
+        views.playlist_track_range(playlist(), first.clone(), second.clone()).await.unwrap(),
+        vec![second.clone(), first.clone()]
     );
+    assert_eq!(
+        views.playlist_track_range(playlist(), "none".into(), first.clone()).await.unwrap(),
+        vec![first.clone()]
+    );
+    assert!(views.playlist_track_range(playlist(), first, "none".into()).await.unwrap().is_empty());
 }

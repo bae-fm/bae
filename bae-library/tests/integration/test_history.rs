@@ -346,10 +346,11 @@ async fn a_history_window_reads_from_its_key_and_reruns_for_its_own_plays() {
     library.manager().close().await.unwrap();
 }
 
-/// History lists its tracks for picking newest play first, a track once for
-/// each play of it, and a person's filter keeps that person's plays.
+/// A range or a pick among History's tracks comes in its order, newest play
+/// first, a track once at its newest play, and a person's filter keeps that
+/// person's plays.
 #[tokio::test]
-async fn history_track_ids_list_the_plays_newest_first() {
+async fn history_ranges_and_picks_follow_its_order() {
     let directory = bae_util::test_files::TestFolder::new();
     let (library, _storage) = storage_library(
         directory.path(),
@@ -389,10 +390,23 @@ async fn history_track_ids_list_the_plays_newest_first() {
         assert!(people.record_play(&play).await.unwrap());
     }
     let views = bae_views::LibraryViews::new(library.store().clone());
-    let newest_first = vec![first.clone(), second, first];
-
-    assert_eq!(views.history_track_ids(None).await.unwrap(), newest_first);
-    assert_eq!(views.history_track_ids(Some(person.id)).await.unwrap(), newest_first);
+    let both = vec![first.clone(), second.clone()];
     let other = coven::MemberId(uuid::Uuid::from_u128(99));
-    assert!(views.history_track_ids(Some(other)).await.unwrap().is_empty());
+
+    for filter in [None, Some(person.id)] {
+        assert_eq!(
+            views.history_track_range(filter, second.clone(), first.clone()).await.unwrap(),
+            both
+        );
+        assert_eq!(
+            views.history_picked_tracks(filter, vec![second.clone(), first.clone()]).await.unwrap(),
+            both
+        );
+    }
+    assert!(views
+        .history_track_range(Some(other), second.clone(), first.clone())
+        .await
+        .unwrap()
+        .is_empty());
+    assert!(views.history_picked_tracks(Some(other), both).await.unwrap().is_empty());
 }

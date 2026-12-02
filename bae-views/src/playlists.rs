@@ -3,6 +3,7 @@
 //! with its entries (§5.3).
 
 use super::*;
+use crate::track_lists::track_ids;
 pub use bae_people::collections::{PlaylistCover, PlaylistEntryRow, PlaylistSummary};
 
 /// The playlists this device holds, as the views that list them read them.
@@ -73,14 +74,35 @@ coven::read!(
 "#
 );
 
-// The tracks of the playlist `playlist`'s entries in its order, one row for
-// each entry.
-coven::read!(
-    writer PlaylistTrackIds(playlist: Option<String>),
+// The rows of the playlist `playlist`'s entries numbered from 1 in its order:
+// the tracks its page lists, a track once for each entry it is in.
+coven::fragment!(
+    PlaylistOrdered(playlist: Option<String>) { track_id: String, place: i64 },
     r#"
-    SELECT entry.track_id
+    SELECT entry.track_id, ROW_NUMBER() OVER (ORDER BY entry.position) AS place
     FROM @bae_people::people::playlist_fragments::PlaylistEntryTracks(playlist: :playlist) AS entry
-    ORDER BY entry.position
+"#
+);
+
+// The tracks of the playlist `playlist` from `anchor` to `target` in the order its page lists them.
+coven::read!(
+    writer PlaylistTrackRange(playlist: Option<String>, anchor: String, target: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::TrackRangeIn(
+        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::playlists::PlaylistOrdered(playlist: :playlist) AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks of the JSON array `picked` that the playlist `playlist` lists, in its order.
+coven::read!(
+    writer PlaylistPickedTracks(playlist: Option<String>, picked: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::PickedTracksIn(
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::playlists::PlaylistOrdered(playlist: :playlist) AS listed)) AS shown
+    ORDER BY shown.place
 "#
 );
 
@@ -123,11 +145,27 @@ fn playlist_detail_of(row: Option<PlaylistPageRow>) -> Result<Option<PlaylistDet
 }
 
 impl LibraryViews {
-    /// The tracks of the playlist `playlist`'s entries in the order its page
-    /// lists them, a track once for each entry it is in.
-    pub async fn playlist_track_ids(&self, playlist: String) -> Result<Vec<String>, DbError> {
-        let statement = PlaylistTrackIdsParams { playlist: Some(playlist) };
-        Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.track_id).collect())
+    /// The tracks of the playlist `playlist` from `anchor` to `target` in the
+    /// order its page lists them, each track once at its first entry.
+    pub async fn playlist_track_range(
+        &self,
+        playlist: String,
+        anchor: String,
+        target: String,
+    ) -> Result<Vec<String>, DbError> {
+        let statement = PlaylistTrackRangeParams { playlist: Some(playlist), anchor, target };
+        Ok(track_ids!(self.store.read_rows(statement).await?))
+    }
+
+    /// The tracks of `picked` that the playlist `playlist` lists, in its order.
+    pub async fn playlist_picked_tracks(
+        &self,
+        playlist: String,
+        picked: Vec<String>,
+    ) -> Result<Vec<String>, DbError> {
+        let picked = serde_json::json!(picked).to_string();
+        let statement = PlaylistPickedTracksParams { playlist: Some(playlist), picked };
+        Ok(track_ids!(self.store.read_rows(statement).await?))
     }
 
     /// Every playlist this device holds, live.

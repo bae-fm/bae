@@ -162,19 +162,31 @@ async fn a_composer_page_lists_each_work_under_every_work_it_is_part_of_then_its
     assert_eq!(detail.default_work_id.as_deref(), Some(ALPHA_PARENT));
 }
 
-/// The tracks of a composer's credits come in the order its page lists the
-/// credits, which is by track.
+/// A range or a pick among a composer's credited tracks comes in the order its
+/// page lists the credits, which is by track.
 #[tokio::test]
-async fn a_composers_credited_tracks_follow_the_order_of_its_page() {
+async fn a_composers_credited_track_ranges_and_picks_follow_the_order_of_its_page() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     write_page(&db).await;
     let views = LibraryViews::new(db.clone());
 
+    let both = vec![TRACK_ZERO.to_string(), TRACK_ONE.to_string()];
+    let range = |artist: &str, anchor: &str, target: &str| {
+        views.composer_credit_track_range(artist.into(), anchor.into(), target.into())
+    };
+    assert_eq!(range(COMPOSER, TRACK_ONE, TRACK_ZERO).await.unwrap(), both);
+    assert_eq!(range(COMPOSER, TRACK_ZERO, TRACK_ONE).await.unwrap(), both);
+    assert!(range(OTHER_COMPOSER, TRACK_ZERO, TRACK_ONE).await.unwrap().is_empty());
     assert_eq!(
-        views.composer_credit_track_ids(COMPOSER.to_string()).await.unwrap(),
-        vec![TRACK_ZERO.to_string(), TRACK_ONE.to_string()]
+        views
+            .composer_credit_picked_tracks(
+                COMPOSER.into(),
+                vec![TRACK_ONE.into(), TRACK_ZERO.into()]
+            )
+            .await
+            .unwrap(),
+        both
     );
-    assert!(views.composer_credit_track_ids(OTHER_COMPOSER.to_string()).await.unwrap().is_empty());
 }
 
 #[tokio::test]

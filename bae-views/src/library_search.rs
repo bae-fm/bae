@@ -3,6 +3,7 @@
 //! query plays.
 
 use super::*;
+use crate::track_lists::track_ids;
 
 impl LibraryViews {
     /// Search the library for a parsed, non-blank query. The result count is
@@ -42,14 +43,30 @@ impl LibraryViews {
             .await
     }
 
-    /// The tracks whose title `query` finds, in the order the search lists
-    /// them, which is title order with ties going by id.
-    pub async fn search_track_ids(
+    /// The tracks whose title `query` finds from `anchor` to `target` in the
+    /// order the search lists them, title order with ties going by id.
+    pub async fn search_track_range(
         &self,
         query: &crate::LibrarySearchQuery,
+        anchor: String,
+        target: String,
     ) -> Result<Vec<String>, DbError> {
-        let statement = FoundTrackIdsParams { pattern: Some(search_pattern(query.as_str())) };
-        Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.track_id).collect())
+        let statement =
+            FoundTrackRangeParams { pattern: Some(search_pattern(query.as_str())), anchor, target };
+        Ok(track_ids!(self.store.read_rows(statement).await?))
+    }
+
+    /// The tracks of `picked` that the search for `query` finds, in the order
+    /// it lists them.
+    pub async fn search_picked_tracks(
+        &self,
+        query: &crate::LibrarySearchQuery,
+        picked: Vec<String>,
+    ) -> Result<Vec<String>, DbError> {
+        let picked = serde_json::json!(picked).to_string();
+        let statement =
+            FoundPickedTracksParams { pattern: Some(search_pattern(query.as_str())), picked };
+        Ok(track_ids!(self.store.read_rows(statement).await?))
     }
 
     /// Follow the results of one library search. The request is the parsed
@@ -176,14 +193,37 @@ coven::fragment!(
 "#
 );
 
-// The tracks that hold the search pattern `pattern` in title order, ties going
-// by id: every one the search finds, which its results list the first of.
-coven::read!(
-    writer FoundTrackIds(pattern: Option<String>),
+// The tracks that hold the search pattern `pattern` numbered from 1 in the order
+// the search lists them: title order, ties going by id. Every track the search
+// finds, which its results list the first of.
+coven::fragment!(
+    FoundTracksOrdered(pattern: Option<String>) { track_id: String, place: i64 },
     r#"
-    SELECT found.track_id
+    SELECT found.track_id,
+           ROW_NUMBER() OVER (ORDER BY found.title_sort_key, found.track_id) AS place
     FROM @crate::library_search::TracksFoundByTitle(pattern: :pattern) AS found
-    ORDER BY found.title_sort_key, found.track_id
+"#
+);
+
+// The tracks the search `pattern` finds from `anchor` to `target` in the order its results list them.
+coven::read!(
+    writer FoundTrackRange(pattern: Option<String>, anchor: String, target: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::TrackRangeIn(
+        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::library_search::FoundTracksOrdered(pattern: :pattern) AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks of the JSON array `picked` that the search `pattern` finds, in the order its results list them.
+coven::read!(
+    writer FoundPickedTracks(pattern: Option<String>, picked: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::PickedTracksIn(
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::library_search::FoundTracksOrdered(pattern: :pattern) AS listed)) AS shown
+    ORDER BY shown.place
 "#
 );
 

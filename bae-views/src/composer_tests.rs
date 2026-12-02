@@ -894,10 +894,10 @@ async fn a_works_page_lists_its_albums_by_title_without_case_each_album_whole() 
     );
 }
 
-/// The tracks a work lists for picking come in the order its page shows its
-/// tracks, which is release by release by album title.
+/// A range or a pick among a work's tracks comes in the order its page shows
+/// them, which is release by release by album title.
 #[tokio::test]
-async fn a_works_track_ids_follow_the_order_of_its_page() {
+async fn a_works_ranges_and_picks_follow_the_order_of_its_page() {
     let (db, _tmp) = work_across_albums_db(work_across_albums()).await;
     let views = crate::LibraryViews::new(db.clone());
 
@@ -908,8 +908,27 @@ async fn a_works_track_ids_follow_the_order_of_its_page() {
         .expect("the work is in the library");
 
     let shown: Vec<String> = detail.tracks.iter().map(|track| track.track_id.clone()).collect();
-    assert!(shown.len() > 1, "the work has tracks on several releases");
-    assert_eq!(views.work_track_ids(WORK_ACROSS_ALBUMS.to_string()).await.unwrap(), shown);
+    assert!(shown.len() > 2, "the work has tracks on several releases");
+    let (first, last) = (shown[0].clone(), shown[shown.len() - 1].clone());
+    let work = || WORK_ACROSS_ALBUMS.to_string();
+    assert_eq!(views.work_track_range(work(), first.clone(), last.clone()).await.unwrap(), shown);
+    assert_eq!(views.work_track_range(work(), last.clone(), first.clone()).await.unwrap(), shown);
+    assert_eq!(
+        views.work_track_range(work(), "no-such-track".into(), last.clone()).await.unwrap(),
+        std::slice::from_ref(&last)
+    );
+    assert!(views
+        .work_track_range(work(), first.clone(), "no-such-track".into())
+        .await
+        .unwrap()
+        .is_empty());
+    assert_eq!(
+        views
+            .work_picked_tracks(work(), vec![last.clone(), "no-such-track".into(), first.clone()])
+            .await
+            .unwrap(),
+        [first, last]
+    );
 }
 
 /// Only the writing credits of a work make an artist its composer: an artist

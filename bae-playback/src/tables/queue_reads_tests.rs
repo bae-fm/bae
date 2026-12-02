@@ -80,28 +80,43 @@ async fn the_next_track_is_one_statement() {
     assert_eq!(counter.take().app_read_statements, 1);
 }
 
-/// Up Next lists its tracks in its order, and the upcoming list gives the
-/// context lane's tracks after the playing one in the order the lane reads in,
-/// shuffled or not: the tracks the queue's rows show, in their order.
+/// A range or a pick among Up Next's tracks comes in the order it plays them,
+/// and among the upcoming ones in the order the context lane reads in, shuffled
+/// or not.
 #[tokio::test]
-async fn the_lanes_list_their_tracks_in_the_order_they_show() {
+async fn the_lanes_range_and_pick_their_tracks_in_the_order_they_show() {
     for shuffled in [false, true] {
         let (db, _tmp, tracks) = release_db(6).await;
         up_next_with_both_lanes(&db, &tracks, shuffled).await;
+        let (a, b) = (tracks[4].clone(), tracks[5].clone());
 
-        assert_eq!(up_next_track_ids(&db).await.unwrap(), tracks[4..].to_vec());
-        let upcoming = upcoming_track_ids(&db).await.unwrap();
+        assert_eq!(
+            up_next_track_range(&db, b.clone(), a.clone()).await.unwrap(),
+            [a.clone(), b.clone()]
+        );
+        assert_eq!(
+            up_next_track_range(&db, "none".into(), b.clone()).await.unwrap(),
+            std::slice::from_ref(&b)
+        );
+        assert_eq!(up_next_picked_tracks(&db, vec![b.clone(), a.clone()]).await.unwrap(), [a, b]);
+
         let shown: Vec<String> = queue_upcoming::queue_upcoming(&db)
             .await
             .unwrap()
             .into_iter()
             .map(|item| item.track.track_id)
             .collect();
-        assert_eq!(upcoming, shown, "shuffled: {shuffled}");
-        assert!(!upcoming.is_empty(), "shuffled: {shuffled}");
-        if !shuffled {
-            assert_eq!(upcoming, tracks[2..].to_vec());
-        }
+        let (first, last) = (shown[0].clone(), shown[shown.len() - 1].clone());
+        assert_eq!(upcoming_track_range(&db, last.clone(), first.clone()).await.unwrap(), shown);
+        assert_eq!(
+            upcoming_picked_tracks(&db, vec![last.clone(), first.clone()]).await.unwrap(),
+            [first, last],
+            "shuffled: {shuffled}"
+        );
+        assert!(upcoming_track_range(&db, tracks[4].clone(), "none".into())
+            .await
+            .unwrap()
+            .is_empty());
     }
 }
 

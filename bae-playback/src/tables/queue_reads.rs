@@ -211,51 +211,117 @@ coven::read!(
 "#
 );
 
-// The tracks of the Up Next entries in order, one row for each entry.
-coven::read!(
-    writer UpNextTrackIds,
+// The rows of Up Next numbered from 1 in the order it plays them.
+coven::fragment!(
+    UpNextOrdered { track_id: String, place: i64 },
     r#"
-    SELECT manual.track_id
+    SELECT manual.track_id, ROW_NUMBER() OVER (ORDER BY manual.position) AS place
     FROM playback_manual AS manual
-    ORDER BY manual.position
 "#
 );
 
-// The tracks of the context lane's rows after the playing one, in the queue's
+// The context lane's rows after the playing one numbered from 1 in the queue's
 // current order: the lane's own, or its shuffled order while shuffle is on.
-// With no playing track the cursor is NULL and the read gives no rows.
-coven::read!(
-    writer UpcomingTrackIds,
+// With no playing track the cursor is NULL and the fragment gives no rows.
+coven::fragment!(
+    UpcomingTracksOrdered { track_id: String, place: i64 },
     r#"
-    SELECT lane.track_id
+    SELECT lane.track_id,
+           ROW_NUMBER() OVER (ORDER BY CASE queue.shuffled
+                                         WHEN 1 THEN lane.shuffled ELSE lane.ordered END) AS place
     FROM playback_queue AS queue
     JOIN playback_context AS lane
       ON CASE queue.shuffled WHEN 1 THEN lane.shuffled ELSE lane.ordered END
        > CASE queue.shuffled WHEN 1 THEN queue.shuffled_cursor ELSE queue.ordered_cursor END
-    ORDER BY CASE queue.shuffled WHEN 1 THEN lane.shuffled ELSE lane.ordered END
 "#
 );
 
-/// The tracks of Up Next's entries in the order the queue plays them, a track
-/// once for each entry.
-pub async fn up_next_track_ids(store: &Store) -> Result<Vec<String>, DbError> {
-    Ok(store
-        .read_rows(UpNextTrackIdsParams {})
-        .await?
-        .into_iter()
-        .map(|row| row.track_id)
-        .collect())
+// The tracks of Up Next from `anchor` to `target` in the order it plays them.
+coven::read!(
+    writer UpNextTrackRange(anchor: String, target: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::TrackRangeIn(
+        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::tables::queue_reads::UpNextOrdered AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks of the JSON array `picked` that Up Next holds, in the order it plays them.
+coven::read!(
+    writer UpNextPickedTracks(picked: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::PickedTracksIn(
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::tables::queue_reads::UpNextOrdered AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks after the playing one from `anchor` to `target` in the queue's order.
+coven::read!(
+    writer UpcomingTrackRange(anchor: String, target: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::TrackRangeIn(
+        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::tables::queue_reads::UpcomingTracksOrdered AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+// The tracks of the JSON array `picked` that come after the playing one, in the queue's order.
+coven::read!(
+    writer UpcomingPickedTracks(picked: String),
+    r#"
+    SELECT shown.track_id
+    FROM @bae_records::records::track_list::PickedTracksIn(
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::tables::queue_reads::UpcomingTracksOrdered AS listed)) AS shown
+    ORDER BY shown.place
+"#
+);
+
+/// The tracks of Up Next from `anchor` to `target`, each once at its first
+/// row, in the order the queue plays them.
+pub async fn up_next_track_range(
+    store: &Store,
+    anchor: String,
+    target: String,
+) -> Result<Vec<String>, DbError> {
+    let rows = store.read_rows(UpNextTrackRangeParams { anchor, target }).await?;
+    Ok(rows.into_iter().map(|row| row.track_id).collect())
 }
 
-/// The tracks after the playing one in the context lane, in the order the
-/// queue plays them, a track once for each row of the lane.
-pub async fn upcoming_track_ids(store: &Store) -> Result<Vec<String>, DbError> {
-    Ok(store
-        .read_rows(UpcomingTrackIdsParams {})
-        .await?
-        .into_iter()
-        .map(|row| row.track_id)
-        .collect())
+/// The tracks of `picked` that Up Next holds, in the order the queue plays
+/// them.
+pub async fn up_next_picked_tracks(
+    store: &Store,
+    picked: Vec<String>,
+) -> Result<Vec<String>, DbError> {
+    let picked = serde_json::json!(picked).to_string();
+    let rows = store.read_rows(UpNextPickedTracksParams { picked }).await?;
+    Ok(rows.into_iter().map(|row| row.track_id).collect())
+}
+
+/// The tracks of the context lane after the playing one from `anchor` to `target`, each once at its first
+/// row, in the order the queue plays them.
+pub async fn upcoming_track_range(
+    store: &Store,
+    anchor: String,
+    target: String,
+) -> Result<Vec<String>, DbError> {
+    let rows = store.read_rows(UpcomingTrackRangeParams { anchor, target }).await?;
+    Ok(rows.into_iter().map(|row| row.track_id).collect())
+}
+
+/// The tracks of `picked` that the context lane after the playing one holds, in the order the queue plays
+/// them.
+pub async fn upcoming_picked_tracks(
+    store: &Store,
+    picked: Vec<String>,
+) -> Result<Vec<String>, DbError> {
+    let picked = serde_json::json!(picked).to_string();
+    let rows = store.read_rows(UpcomingPickedTracksParams { picked }).await?;
+    Ok(rows.into_iter().map(|row| row.track_id).collect())
 }
 
 /// Follow the queue as its screens show it: Up Next whole, what the context
