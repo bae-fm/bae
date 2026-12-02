@@ -1,0 +1,38 @@
+import Observation
+import SwiftUI
+
+/// What the album grid keeps while the library is out of view: the scroll
+/// and the slot it keeps on top, the height of the open detail, where core
+/// placed the open and kept cards, the card the person opened and the width
+/// the columns stand in. The library session owns it, so the grid that is
+/// built again when the library comes back from another section starts from
+/// what it left, and its first frame shows the rows as they were.
+@MainActor
+@Observable
+final class AlbumGridState {
+    /// Where the grid's scroll stands, and the slot it keeps on top.
+    @ObservationIgnored
+    let viewport = AlbumGridViewport()
+    /// The list the grid draws, and where core places the kept and open
+    /// cards.
+    @ObservationIgnored
+    let lists = AlbumGridLists()
+    /// The card the person opened or a reveal scrolled to. An album grouped
+    /// by artist has a card in each of its artists' groups, and its detail
+    /// opens under the one opened; an album selected elsewhere opens under
+    /// its first card.
+    var openedCard: AlbumGridCard?
+    /// The last request of the open album that core answered: while the
+    /// person has opened another album that core has not placed yet, the
+    /// request of the album open before it, whose place the detail keeps.
+    var placedRequest: AlbumPlaceRequest?
+    /// The width the columns are laid out for: the main window's content's
+    /// width once the side pane comes to rest, so that the cards move to
+    /// their final columns on the pane's spring. Nil outside the main
+    /// window, where the grid's own width gives the columns.
+    var columnsWidth: CGFloat?
+    /// How many times a detail has opened where none stood: each open's
+    /// detail slot is a new view that measures itself and reports its height,
+    /// also when a detail that is still closing is opened again.
+    var openCount = 0
+}

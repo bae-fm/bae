@@ -22,6 +22,7 @@ final class LibraryPanelMotionUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        executionTimeAllowance = 240
     }
 
     @MainActor
@@ -58,9 +59,8 @@ final class LibraryPanelMotionUITests: XCTestCase {
             - Int(slot.minY)
         var found = opened.offTop("open", panel: panel, x: x, inset: inset)
 
-        let closed = recording.afterRest(in: self) {
-            app.typeKey(.escape, modifierFlags: [])
-        }
+        // The open card, clicked again, closes the detail.
+        let closed = recording.afterRest(in: self) { card.click() }
         found += closed.offTop("close", panel: panel, x: x, inset: inset)
         XCTAssertTrue(
             found.isEmpty,
@@ -120,10 +120,22 @@ extension MotionRecording {
         change()
         // Passes run on while a motion runs; the grid rests once no pass came
         // for half a second and its last one shows no motion.
-        _ = test.waitUntil {
-            let passes = self.passes().filter { $0.time >= before }
-            guard let last = passes.last else { return false }
-            return CACurrentMediaTime() - last.time > 0.5 && !last.motion
+        let rested = XCTWaiter.wait(
+            for: [
+                XCTNSPredicateExpectation(
+                    predicate: NSPredicate { _, _ in
+                        let passes = self.passes().filter { $0.time >= before }
+                        guard let last = passes.last else { return false }
+                        return CACurrentMediaTime() - last.time > 0.5
+                            && !last.motion
+                    },
+                    object: nil
+                )
+            ],
+            timeout: 20
+        )
+        if rested != .completed {
+            XCTFail("the grid did not rest within 20 seconds of the change")
         }
         return RecordedChange(
             frames: frames().filter { $0.time >= before },

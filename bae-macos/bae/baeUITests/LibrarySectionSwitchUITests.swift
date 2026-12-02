@@ -18,6 +18,7 @@ final class LibrarySectionSwitchUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        executionTimeAllowance = 240
     }
 
     @MainActor

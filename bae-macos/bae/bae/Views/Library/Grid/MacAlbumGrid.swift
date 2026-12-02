@@ -29,36 +29,17 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     let onAddNext: ([String]) -> Void
     /// Ask to delete one album.
     let onDeleteAlbum: (String) -> Void
+    /// What the grid keeps while the library is out of view: the library
+    /// session's, or the grid's own where no session gives one.
+    var state: AlbumGridState?
     @ViewBuilder
     let expansionContent: (_ albumId: String) -> ExpansionContent
 
-    /// Where the grid's scroll stands, and the slot it keeps on top.
     @State
-    private var viewport = AlbumGridViewport()
+    private var ownState = AlbumGridState()
     /// Where the header above the grid hears of the grid's scroll.
     @Environment(HeaderCollapse.self)
     private var headerCollapse: HeaderCollapse?
-    /// The card the person opened or a reveal scrolled to. An album grouped
-    /// by artist has a card in each of its artists' groups, and its detail
-    /// opens under the one opened; an album selected elsewhere opens under
-    /// its first card.
-    @State
-    private var openedCard: AlbumGridCard?
-    /// The last request of the open album that core answered: while the
-    /// person has opened another album that core has not placed yet, the
-    /// request of the album open before it, whose place the detail keeps.
-    @State
-    private var placedRequest: AlbumPlaceRequest?
-    /// The width the columns are laid out for: the main window's content's
-    /// width once the side pane comes to rest, so that the cards move to
-    /// their final columns on the pane's spring. Nil outside the main
-    /// window, where the grid's own width gives the columns.
-    @State
-    private var columnsWidth: CGFloat?
-    /// The list the grid draws, which is `source` once the grid can place
-    /// it, and where core places the kept and open cards.
-    @State
-    private var lists = AlbumGridLists()
     /// The reveal the grid took from `UiStore.albumReveals` and has not
     /// shown yet. It follows where core places the album's card, and ends
     /// once the grid has shown the card or flashed the row, or sooner when
@@ -66,18 +47,26 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// or the person scrolls, clicks a card or opens another album.
     @State
     private var reveal: AlbumReveal?
-    /// How many times a detail has opened where none stood: each open's
-    /// detail slot is a new view that measures itself and reports its height,
-    /// also when a detail that is still closing is opened again.
-    @State
-    private var openCount = 0
-    /// Whether the person has changed which album is open since the grid
-    /// appeared. A detail that was already open when the grid appeared, as
-    /// when the library comes back from another section, is not an open: its
-    /// row takes each height it learns at once, until the person opens or
-    /// changes an album.
-    @State
-    private var selectionChanged = false
+
+    private var held: AlbumGridState { state ?? ownState }
+    private var viewport: AlbumGridViewport { held.viewport }
+    private var lists: AlbumGridLists { held.lists }
+    private var openedCard: AlbumGridCard? {
+        get { held.openedCard }
+        nonmutating set { held.openedCard = newValue }
+    }
+    private var placedRequest: AlbumPlaceRequest? {
+        get { held.placedRequest }
+        nonmutating set { held.placedRequest = newValue }
+    }
+    private var columnsWidth: CGFloat? {
+        get { held.columnsWidth }
+        nonmutating set { held.columnsWidth = newValue }
+    }
+    private var openCount: Int {
+        get { held.openCount }
+        nonmutating set { held.openCount = newValue }
+    }
 
     private var drawn: AlbumGridSource { lists.drawn ?? source }
     private var list: AlbumList { drawn.list }
@@ -249,7 +238,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 }
             }
             .onChange(of: uiStore.selectedAlbumId) { closed, albumId in
-                selectionChanged = true
                 // Another album open, or none: the person moved on.
                 if let reveal, reveal.albumId != albumId {
                     self.reveal = nil
@@ -442,10 +430,6 @@ extension MacAlbumGrid {
             guard uiStore.selectedAlbumId == albumId,
                 height != viewport.heights.detail
             else { return }
-            if !selectionChanged {
-                viewport.applied { viewport.heights.detail = height }
-                return
-            }
             // The row opens, and takes each new height of the detail, on
             // the detail's spring.
             viewport.animated(.detail, armed: true) {
@@ -708,14 +692,7 @@ extension MacAlbumGrid {
         // what they asked to see.
         viewport.onWheel = { reveal = nil }
         lists.openPlaces.firstChange = { change in
-            // An album that was open when the grid appeared takes its place
-            // at once: that is not an open.
-            if selectionChanged {
-                viewport.animated(.detail, change)
-            }
-            else {
-                viewport.applied(change)
-            }
+            viewport.animated(.detail, change)
         }
     }
 

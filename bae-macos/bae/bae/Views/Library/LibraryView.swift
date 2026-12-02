@@ -208,6 +208,7 @@ extension LibraryView {
                         onDeleteAlbum: { albumId in
                             albumIdPendingDelete = albumId
                         },
+                        state: session.albumGrid
                     ) { albumId in
                         AlbumDetailView(albumId: albumId)
                     }

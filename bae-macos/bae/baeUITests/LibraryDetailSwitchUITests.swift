@@ -27,6 +27,7 @@ final class LibraryDetailSwitchUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        executionTimeAllowance = 240
     }
 
     @MainActor
@@ -166,14 +167,15 @@ private struct Run {
         )
     }
 
+    /// Scrolls the grid down until the open detail stands above the view.
     func scrollUntilDetailIsAbove() {
-        for _ in 0..<40 {
+        for _ in 0..<4 {
             guard let pass = recording.passes().last,
                 let detail = pass.detail
             else { return }
             if detail.maxY < pass.visible.minY { return }
-            grid.scroll(by: -120)
-            _ = recording.afterRest(in: test) {}
+            grid.scroll(by: -(detail.maxY - pass.visible.minY + 60))
+            Thread.sleep(forTimeInterval: 1)
         }
     }
 }

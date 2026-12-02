@@ -121,6 +121,8 @@ final class LibraryBrowseSession {
     /// Album-grid multi-selection, a browsing-session concern owned here (the
     /// Storage Manager precedent) and passed down to the grid.
     let albumSelection: AlbumGridSelection
+    /// What the album grid keeps while the library is out of view.
+    let albumGrid = AlbumGridState()
     /// The composers browser's detail-pane target. Views read it and call the
     /// `select…` methods below to change it — they never assign it directly.
     private(set) var detailSelection: ComposerPaneSelection = .none
