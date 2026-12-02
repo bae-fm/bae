@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +43,6 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
-import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.components.PageDeletionShown
 import fm.bae.app.ui.components.rememberPageDeletion
@@ -96,6 +96,7 @@ fun AlbumDetailScreen(
     session: OpenLibrary,
     albumId: String,
     initialReleaseId: String? = null,
+    initialTrackId: String? = null,
     onBack: () -> Unit,
     backLabel: String,
     onShowDetails: (releaseId: String) -> Unit,
@@ -107,6 +108,8 @@ fun AlbumDetailScreen(
     // right after navigation, so ignore any value for another album.
     val detail = query.answer?.takeIf { it.album.id == albumId }
     var selectedReleaseId by remember(albumId, initialReleaseId) { mutableStateOf(initialReleaseId) }
+    // The page scrolls to the track it opened at, not to it again on the release the person picks.
+    var requestedTrackId by remember(albumId, initialTrackId) { mutableStateOf(initialTrackId) }
     val deletion =
         rememberPageDeletion<BridgeAlbum>(session, "delete album $albumId", rememberScreenScope(), onBack) {
             session.appHandle.deleteAlbum(albumId)
@@ -115,12 +118,16 @@ fun AlbumDetailScreen(
     val unpin = rememberReleaseUnpin(session)
     val stars = detail?.rating as? BridgeAlbumRating.Stars
     var rating by remember(albumId, stars != null) { mutableStateOf(false) }
-    ActivateAlbumQuery(session, albumId, selectedReleaseId)
+    ActivateAlbumQuery(session, albumId, selectedReleaseId, requestedTrackId)
+    ReportMissingTrack(session, requestedTrackId, detail)
 
     val loadError = (query as? LiveQueryState.Failed)?.error?.let(LocalContext.current::displayError)
     val pageOpens =
         AlbumPageOpens(
-            release = { selectedReleaseId = it },
+            release = {
+                selectedReleaseId = it
+                requestedTrackId = null
+            },
             details = { detail?.let { onShowDetails(it.shownRelease.id) } },
         )
     val loaded = detail?.let { loadedAlbum(session, it, heart, track, pageOpens) }
@@ -215,8 +222,10 @@ private fun ActivateAlbumQuery(
     session: OpenLibrary,
     albumId: String,
     selectedReleaseId: String?,
+    requestedTrackId: String?,
 ) {
-    val request = BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId)
+    val request =
+        BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
     LaunchedEffect(request, session) { session.libraryQueries.album.activate(request) }
     DisposableEffect(albumId, session) {
         onDispose { session.libraryQueries.album.deactivate(request) }
@@ -332,33 +341,26 @@ internal fun AlbumDetailPage(
         )
     }
 
-    val positionColumnWidth =
-        rememberPositionColumnWidth(shown.tracks.map { it.positionText })
-
-    AndroidAlbumDetailContent {
-        block {
-            AndroidAlbumHeader(
-                detail = detail,
-                cover = cover,
-                galleryItemCount = shown.galleryItemCount,
-                onShowGallery = { showGallery = true },
-                onShowWhere = { showWhere = true },
-                onShowDetails = callbacks.onShowDetails,
-                shownRating = shownRating,
-                actions = {
-                    AndroidButton(onClick = callbacks.onPlayRelease) { Text(stringResource(R.string.play)) }
-                },
-            )
-        }
-
-        if (detail.showsReleaseChoices) {
-            block { AndroidReleasePicker(detail, onSelect = callbacks.onSelectRelease) }
-        }
-
-        if (shown.showsTransferLines) {
-            block { releaseDownloadControl(shown) }
-        }
-        albumTrackGroups(shown, positionColumnWidth, playback, callbacks, context)
+    val leadingBlocks =
+        albumLeadingBlocks(
+            detail = detail,
+            cover = cover,
+            callbacks = callbacks,
+            releaseDownloadControl = releaseDownloadControl,
+            shownRating = shownRating,
+            onShowGallery = { showGallery = true },
+            onShowWhere = { showWhere = true },
+        )
+    // The page's blocks and its track list are the list's items, so a track's place gives its index.
+    val trackList = remember(shown, context) { AlbumTrackList.of(shown, context) }
+    val state = rememberLazyListState()
+    val revealed = detail.revealedTrack
+    LaunchedEffect(shown.id, revealed) {
+        if (revealed != null) state.scrollToItem(leadingBlocks.size + trackList.indexOf(revealed))
+    }
+    AndroidAlbumDetailContent(state) {
+        leadingBlocks.forEach { block(it) }
+        albumTrackGroups(trackList, positionColumnWidth, playback, callbacks, context)
     }
 }
 

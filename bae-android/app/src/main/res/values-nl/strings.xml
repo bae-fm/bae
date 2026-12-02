@@ -531,6 +531,7 @@
     <string name="release_details_work">Werk</string>
     <string name="track_menu_credits">Credits</string>
     <string name="track_menu_go_to_album">Ga naar album</string>
+    <string name="album_track_not_on_release">Dat nummer staat niet meer op deze uitgave.</string>
     <string name="track_menu_remove_from_queue">Uit wachtrij verwijderen</string>
     <string name="release_details_release">Uitgave</string>
     <string name="release_details_catalogs">Catalogi</string>

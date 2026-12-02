@@ -549,6 +549,7 @@
     <string name="release_details_work">Твір</string>
     <string name="track_menu_credits">Автори</string>
     <string name="track_menu_go_to_album">Перейти до альбому</string>
+    <string name="album_track_not_on_release">Цієї композиції більше немає на цьому випуску.</string>
     <string name="track_menu_remove_from_queue">Вилучити з черги</string>
     <string name="release_details_release">Видання</string>
     <string name="release_details_catalogs">Каталоги</string>

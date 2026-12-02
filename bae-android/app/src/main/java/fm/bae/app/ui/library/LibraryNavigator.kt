@@ -26,9 +26,11 @@ internal enum class PersonOrigin {
     ELSEWHERE,
 }
 
+/** An album page's opening: the album, the release it shows first and the track it scrolls to. */
 internal data class AlbumTarget(
     val albumId: String,
     val initialReleaseId: String? = null,
+    val initialTrackId: String? = null,
 )
 
 internal sealed interface LibraryDestination {
@@ -186,6 +188,7 @@ private fun CatalogDestinationScreen(
                 session = session,
                 albumId = target.albumId,
                 initialReleaseId = target.initialReleaseId,
+                initialTrackId = target.initialTrackId,
                 onBack = onBack,
                 backLabel = backLabel,
                 onShowDetails = { onPush(LibraryDestination.ReleaseDetails(it)) },

@@ -617,6 +617,7 @@
     <string name="release_details_work">Work</string>
     <string name="track_menu_credits">Credits</string>
     <string name="track_menu_go_to_album">Go to album</string>
+    <string name="album_track_not_on_release">That track is no longer on this release.</string>
     <string name="track_menu_remove_from_queue">Remove from queue</string>
     <string name="release_details_release">Release</string>
     <string name="release_details_catalogs">Catalogs</string>

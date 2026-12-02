@@ -529,6 +529,7 @@
     <string name="release_details_work">Verk</string>
     <string name="track_menu_credits">Medvirkende</string>
     <string name="track_menu_go_to_album">Gå til album</string>
+    <string name="album_track_not_on_release">Det sporet er ikke lenger på denne utgivelsen.</string>
     <string name="track_menu_remove_from_queue">Fjern fra kø</string>
     <string name="release_details_release">Utgivelse</string>
     <string name="release_details_catalogs">Kataloger</string>
