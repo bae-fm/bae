@@ -29,15 +29,17 @@ struct LibraryArtworkBrowserTests {
             ),
             body: { window, host, lightbox in
                 // Space needs the preview, which shows once the first read
-                // arrives; the lookup can end before that read.
-                try await Wait.until {
-                    lookups.count > 0
-                        && (try? AccessibilityTree.read(
-                            of: window,
-                            subject: "the gallery"
-                        )
-                        .nodes.contains { $0.controlName == "View in lightbox" })
-                            == true
+                // arrives; the lookup can end before that read. The tree is
+                // not observable, so it is read again at each idle of the
+                // run loop.
+                try await Wait.until { lookups.count > 0 }
+                try await Wait.untilLaidOut(host) {
+                    (try? AccessibilityTree.read(
+                        of: window,
+                        subject: "the gallery"
+                    )
+                    .nodes.contains { $0.controlName == "View in lightbox" })
+                        == true
                 }
                 try await SnapshotTestSupport.settle(host)
                 try HostedInput.keyEquivalent(.space, in: host)
