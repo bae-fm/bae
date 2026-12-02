@@ -103,7 +103,7 @@ extension ShotScene {
     /// display's free area.
     private static let albumEditorSize = CGSize(width: 1_200, height: 1_100)
 
-    private enum AlbumEditorStage {
+    private enum AlbumEditorStage: Equatable {
         case editor
         case coverSheet
         case albumMenu
@@ -554,7 +554,8 @@ extension ShotScene {
         return MacPopoverInPlace(arrowSide: .top, arrowOffset: 180) {
             MacPeoplePicker(
                 field: artistPickerField(example),
-                artistSearch: { _ in .fixed(found) },
+                artistSearch: { _ in .fixed(found, answers: UnansweredCount())
+                },
                 query: example == .searching ? "Mara" : "",
                 onChange: { _ in },
                 onClose: {}
