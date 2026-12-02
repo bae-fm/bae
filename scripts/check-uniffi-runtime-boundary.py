@@ -197,7 +197,7 @@ def exported_methods(path: Path) -> list[tuple[str, bool]]:
 def check(root: Path) -> tuple[list[str], int]:
     """The violations, and the count of async exports. That an async export
     runs on its owner's runtime is checked by coven's typed lint
-    `async_export_off_runtime`, which the hook's clippy runs."""
+    `async_export_off_runtime`, which the landing's clippy runs."""
     violations: list[str] = []
     async_exports = set()
     for path in sorted((root / "bae-bridge" / "src").rglob("*.rs")):

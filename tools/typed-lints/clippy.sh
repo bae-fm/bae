@@ -9,9 +9,8 @@
 # metadata holds the bodies of its functions, which the typed lints read in
 # the crates after it. A mark for a typed lint, such as
 # `#[expect(clippy::reqwest_error_display, reason = "...")]`, is a lint clippy's
-# own driver does not know and warns about. The hook's clippy
-# (scripts/clippy-crates.sh), `builds land`'s compile check (.land-compile) and
-# CI's clippy runs on every platform go through here.
+# own driver does not know and warns about. `builds land`'s compile check (.land-compile) and CI's
+# clippy runs on every platform (scripts/clippy-crates.sh) go through here.
 #
 # cargo may run on another build machine: the program BUILDS_CARGO_BEFORE
 # names runs first on whichever machine runs it, and must point

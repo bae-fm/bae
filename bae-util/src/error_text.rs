@@ -6,7 +6,7 @@
 //! query string or a path never prints.
 //!
 //! bae prints every `reqwest::Error` through [`CauseChain`]; the typed lint
-//! `clippy::reqwest_error_display` (tools/typed-lints) fails the hook's clippy
+//! `clippy::reqwest_error_display` (tools/typed-lints) fails the landing's clippy
 //! wherever one prints with `Display` or `Debug` any other way.
 
 use std::error::Error;
