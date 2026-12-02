@@ -14,7 +14,8 @@ struct PressingTextTests {
     /// them onto its record.
     private func summary(_ facts: BridgePressingFacts) -> String {
         PressingText.line(
-            bridgeAreaTerms(facts: facts) + bridgeMediaTerms(media: facts.media)
+            bridgeEditionTerms(year: nil, labels: [], area: facts.area)
+                + bridgeMediaTerms(media: facts.media)
         )
     }
 

@@ -665,13 +665,6 @@ pub(crate) fn bridge_area_term(area: BridgeReleaseArea) -> BridgeFactTerm {
     }
 }
 
-/// Where a pressing was released, as the parts of a line: its country or
-/// region, and nothing when the release states none.
-#[uniffi::export]
-pub fn bridge_area_terms(facts: BridgePressingFacts) -> Vec<BridgeFactTerm> {
-    facts.area.map(bridge_area_term).into_iter().collect()
-}
-
 /// A pressing's details: how official it is where that is anything but
 /// the ordinary official release, what it is sold in, and the details
 /// Discogs states — "Promotion · Reissue".

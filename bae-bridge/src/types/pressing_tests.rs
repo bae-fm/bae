@@ -15,7 +15,7 @@ fn japan_cd() -> BridgePressingFacts {
 #[test]
 fn the_area_is_one_part_a_country_or_a_region() {
     assert_eq!(
-        bridge_area_terms(japan_cd()),
+        bridge_edition_terms(None, Vec::new(), japan_cd().area),
         vec![BridgeFactTerm::Country { code: "JP".to_string() }]
     );
     let europe = BridgePressingFacts {
@@ -23,10 +23,10 @@ fn the_area_is_one_part_a_country_or_a_region() {
         ..japan_cd()
     };
     assert_eq!(
-        bridge_area_terms(europe),
+        bridge_edition_terms(None, Vec::new(), europe.area),
         vec![BridgeFactTerm::Worded { label: localized("core.pressing.region.uk_and_europe") }]
     );
-    assert_eq!(bridge_area_terms(BridgePressingFacts { area: None, ..japan_cd() }), Vec::new());
+    assert_eq!(bridge_edition_terms(None, Vec::new(), None), Vec::new());
 }
 
 /// More than one of a medium carries its count.

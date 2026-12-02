@@ -212,7 +212,11 @@ extension ShotScene {
                             separator: .localized(
                                 key: "core.audio.list_separator"
                             ),
-                            terms: bridgeAreaTerms(facts: facts)
+                            terms: bridgeEditionTerms(
+                                year: nil,
+                                labels: [],
+                                area: facts.area
+                            )
                         )
                     ),
                     .released(year: 1992),

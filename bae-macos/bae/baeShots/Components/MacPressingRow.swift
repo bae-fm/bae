@@ -103,7 +103,11 @@ extension ShotScene {
             pick: pick("hr-1042", .musicBrainz),
             areas: [
                 BridgeTermsStatement(
-                    terms: bridgeAreaTerms(facts: cd),
+                    terms: bridgeEditionTerms(
+                        year: nil,
+                        labels: [],
+                        area: cd.area
+                    ),
                     catalogs: []
                 )
             ],

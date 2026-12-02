@@ -47,7 +47,7 @@ extension BridgePressing {
     ) {
         let lead = releases.first
         let facts = lead?.facts ?? PreviewData.pressingFacts()
-        let area = bridgeAreaTerms(facts: facts)
+        let area = bridgeEditionTerms(year: nil, labels: [], area: facts.area)
         let media = bridgeMediaTerms(media: facts.media)
         self.init(
             releases: releases,
