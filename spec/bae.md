@@ -547,9 +547,10 @@ the import left out because it lands on none of the release's discs (§3.6),
 which the release has no file of. A release's files come back whole on export
 (§4.6).
 
-A release's detail lists the files no track plays from, by the rule of the
-release's *Files* list (§3.8), in the release's file order. An image bae can
-show is in the release's images, never in that list.
+Only the release editor lists the files no track plays from, in its *Files*
+list (§3.8): a folder's import pane and the *Edit release* sheet show it, in
+the release's file order. Details and the album page list none of them on any
+platform. An image bae can show is in the release's images, never in that list.
 
 ### 2.3 Artists and credits
 
