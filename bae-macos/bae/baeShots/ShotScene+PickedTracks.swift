@@ -88,7 +88,7 @@ private struct PickedTrackMenu: View {
         MacMenuInPlace(
             {
                 TrackMenu(
-                    track: track,
+                    trackId: track.id,
                     targets: uiStore.pickedTracks.targets(for: track.id),
                     picking: TrackPicking(
                         onExtend: { _ in },
