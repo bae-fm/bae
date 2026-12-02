@@ -35,15 +35,15 @@ export default {
   rows: [
     {
       title: 'Folders to releases',
-      text: 'bae reads your rip logs, tags and cover scans, and identifies each release in MusicBrainz and Discogs:',
-      list: ['Disc IDs from rip logs', 'Barcodes from cover scans', 'Catalog numbers from covers, tags and file names', 'Tells CD rips from vinyl rips and downloads'],
+      text: 'bae matches each folder to its release. Releases of the same album are grouped together.',
     },
     {
-      title: 'Artwork and credits',
-      text: 'Each release gets:',
-      // Phones hide the list, so their sentence names what it holds.
-      phoneText: 'Each release gets cover art, artist photos and bios, track credits, and composers and works.',
-      list: ['Cover and album art', 'Artist photos and bios', 'Track credits', 'Composers and works'],
+      title: 'The bigger picture',
+      text: 'Each release gets its cover, back and booklet scans, so you can read the liner notes.',
+    },
+    {
+      title: 'Credits that connect',
+      text: 'Each release gets track credits, artist photos and bios, and composers and works, linked across your library.',
     },
     {
       title: 'Whole library, every device',
@@ -51,8 +51,7 @@ export default {
     },
     {
       title: 'Authentic playback',
-      text: 'bae plays each release the way it was made:',
-      list: ['CD pregaps', 'Pauses between sides', 'Pauses between discs'],
+      text: 'bae plays each release the way it was made.',
     },
   ],
   matchScene: {

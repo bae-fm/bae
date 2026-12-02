@@ -19,10 +19,7 @@ const { locale } = Astro.props;
 const localeMeta = localeInfo(locale);
 const text = landing[locale] ?? landing.en;
 // The feature rows, in English until a language has its own.
-// A row's sentence that ends in a colon leads into the row's list, which narrow
-// windows hide: there the row shows its phone sentence, or the colon shows as a
-// period.
-const rows = (text.rows ?? landing.en.rows).map((row) => ({ ...row, lead: row.text.replace(/:$/, ''), colon: row.text.endsWith(':') }));
+const rows = text.rows ?? landing.en.rows;
 const href = (path: string) => localizePath(locale, path);
 const localeLinks = LOCALES.map((entry) => ({
   ...entry,
@@ -186,8 +183,6 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   .fscene{display:flex;justify-content:center;width:100%;min-height:300px;}
   .fscene > *{width:100%;max-width:440px;}
   .fscene > .match-scene,.fscene > .details-scene{max-width:420px;}
-  .lead-period,.lead-phone{display:none;}
-  @media(max-width:860px){.lead-wide{display:none;}.lead-phone{display:inline;}}
   /* On narrow windows a row reads top to bottom: its title and sentence, then
      its scene. */
   @media(max-width:860px){
@@ -207,10 +202,6 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
     .center p{font-size:18px;line-height:1.45;}
     /* The scene's own top padding gives the space under the sentence. */
     .fcard .fscene{order:3;margin:0;padding:0 var(--space-group);box-sizing:border-box;}
-    /* The scene's step line names the clues as bae reads them, so on a phone the list would only repeat it. */
-    .fcard ul.checks{display:none;}
-    .fcard:has(ul.checks) .lead-colon{display:none;}
-    .fcard:has(ul.checks) .lead-period{display:inline;}
   }
   .ftext{max-width:520px;}
   @media(min-width:861px){
@@ -260,10 +251,6 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
   .scene-snap *{transition:none !important;}
   .fcard h3{margin:0 0 12px;}
   .fcard p{margin:0;color:var(--text-secondary);}
-  /* A row's list: each item after a pink check. */
-  .fcard ul.checks{list-style:none;margin:10px 0 0;padding:0;}
-  .fcard ul.checks li{position:relative;margin:4px 0 0;padding-left:26px;color:var(--text-secondary);font-size:16px;line-height:1.6;}
-  .fcard ul.checks li::before{content:"✓";position:absolute;left:2px;color:var(--accent-pink);}
 
   /* how it works diagram */
   .diagram{display:flex;align-items:stretch;gap:0;margin-top:var(--space-related);}
@@ -515,32 +502,35 @@ const PLATFORMS = [['macOS', 'macos'], ['iOS', 'ios'], ['Windows', 'windows'], [
       <div class="fscene"><MatchScene text={text.matchScene ?? landing.en.matchScene} /></div>
       <div class="ftext">
         <h3 class="web-title">{rows[0].title}</h3>
-        <p class="web-lead">{rows[0].phoneText ? <><span class="lead-wide">{rows[0].text}</span><span class="lead-phone">{rows[0].phoneText}</span></> : <>{rows[0].lead}{rows[0].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
-        {rows[0].list && <ul class="checks">{rows[0].list.map((item) => <li>{item}</li>)}</ul>}
+        <p class="web-lead">{rows[0].text}</p>
       </div>
     </div>
     <div class="fcard r">
       <div class="fscene"><DetailsScene /></div>
       <div class="ftext">
         <h3 class="web-title">{rows[1].title}</h3>
-        <p class="web-lead">{rows[1].phoneText ? <><span class="lead-wide">{rows[1].text}</span><span class="lead-phone">{rows[1].phoneText}</span></> : <>{rows[1].lead}{rows[1].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
-        {rows[1].list && <ul class="checks">{rows[1].list.map((item) => <li>{item}</li>)}</ul>}
+        <p class="web-lead">{rows[1].text}</p>
       </div>
     </div>
     <div class="fcard r">
       <div class="fscene"></div>
       <div class="ftext">
         <h3 class="web-title">{rows[2].title}</h3>
-        <p class="web-lead">{rows[2].phoneText ? <><span class="lead-wide">{rows[2].text}</span><span class="lead-phone">{rows[2].phoneText}</span></> : <>{rows[2].lead}{rows[2].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
-        {rows[2].list && <ul class="checks">{rows[2].list.map((item) => <li>{item}</li>)}</ul>}
+        <p class="web-lead">{rows[2].text}</p>
       </div>
     </div>
     <div class="fcard r">
       <div class="fscene"></div>
       <div class="ftext">
         <h3 class="web-title">{rows[3].title}</h3>
-        <p class="web-lead">{rows[3].phoneText ? <><span class="lead-wide">{rows[3].text}</span><span class="lead-phone">{rows[3].phoneText}</span></> : <>{rows[3].lead}{rows[3].colon && <><span class="lead-colon">:</span><span class="lead-period">.</span></>}</>}</p>
-        {rows[3].list && <ul class="checks">{rows[3].list.map((item) => <li>{item}</li>)}</ul>}
+        <p class="web-lead">{rows[3].text}</p>
+      </div>
+    </div>
+    <div class="fcard r">
+      <div class="fscene"></div>
+      <div class="ftext">
+        <h3 class="web-title">{rows[4].title}</h3>
+        <p class="web-lead">{rows[4].text}</p>
       </div>
     </div>
   </div>
