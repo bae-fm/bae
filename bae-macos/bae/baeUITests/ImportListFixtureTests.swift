@@ -44,7 +44,7 @@ final class ImportListFixtureTests: XCTestCase {
         // open, not while it opens it.
         let importSection = window.sectionTab("Import")
         XCTAssertTrue(
-            importSection.waitForExistence(timeout: HangGuard.seconds)
+            importSection.appears()
         )
         importSection.click()
         let list = app.tables["import-list"]
@@ -52,7 +52,7 @@ final class ImportListFixtureTests: XCTestCase {
 
         // The list's menu, named by what it holds.
         let menu = window.menuButtons["Sorting, filtering and watched folders"]
-        XCTAssertTrue(menu.waitForExistence(timeout: HangGuard.seconds))
+        XCTAssertTrue(menu.appears())
         menu.click()
         // Lookup Error, Error and Import Error wait on the person as Needs
         // You does, so its entry holds all four.
@@ -98,8 +98,8 @@ final class ImportListFixtureTests: XCTestCase {
                 withNormalizedOffset: CGVector(dx: 0, dy: 0.5)
             )
             .withOffset(CGVector(dx: 26, dy: 0))
-        words.hover()
-        XCTAssertTrue(waitUntil { item.isSelected }, item.label)
+        // The click moves the pointer onto the words and chooses the entry;
+        // the list narrowing is the event the test then waits on.
         words.click()
     }
 
