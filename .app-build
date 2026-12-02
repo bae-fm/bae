@@ -95,6 +95,14 @@ limit android-tests 10m
 test mac ./bae-macos/test.sh --run-only {class}
 test mac:shots ./bae-macos/test.sh --run-only --bundle baeShots {class}
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
+# A UI test takes its launch (about 6 s), its clicks and the app's answers; the
+# slower tests click and type more. Measured on the m1 host, each limit about
+# half again the slowest run.
+test-time mac:ui 15s 10s
+test-time mac:ui testSearchFieldsTextCopiesWhileResultsArrive 45s
+test-time mac:ui testSelectAllReachesEveryListedRowAndStillSelectsText 38s
+test-time mac:ui testPickedResultFarDownTheGridIsScrolledIntoView 30s
+test-time mac:ui testTogglingTheQueueKeepsTheGridsTopAlbum 18s
 # The UI tests launch the app and drive its windows, baeTests hosts views in
 # windows that a shot display added or removed at the same time moves onto a
 # real display, and the baeShots classes add and remove that shot display
