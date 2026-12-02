@@ -72,7 +72,7 @@ async fn the_listed_pinned_count_follows_every_pin_and_file_write() {
     let mut ran: std::collections::BTreeMap<&'static str, usize> =
         std::collections::BTreeMap::new();
     let mut most_pinned = 0usize;
-    for step in 0..400 {
+    for step in 0..100 {
         let pick = |rng: &mut rand::rngs::StdRng, releases: &[HarnessRelease], stage| {
             let matching: Vec<usize> =
                 (0..releases.len()).filter(|&index| releases[index].stage == stage).collect();

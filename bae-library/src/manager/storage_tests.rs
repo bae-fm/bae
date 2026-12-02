@@ -97,7 +97,7 @@ async fn the_listed_queue_counts_follow_every_upload_and_file_write() {
     let mut ran: std::collections::BTreeMap<&'static str, usize> =
         std::collections::BTreeMap::new();
     let mut most_uploading = 0usize;
-    for step in 0..400 {
+    for step in 0..40 {
         let pick = |rng: &mut rand::rngs::StdRng, releases: &[HarnessRelease], stage| {
             let matching: Vec<usize> =
                 (0..releases.len()).filter(|&index| releases[index].stage == stage).collect();

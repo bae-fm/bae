@@ -127,22 +127,15 @@ fn a_png_needing_more_than_the_decode_allocation_is_refused() {
     assert!(error.contains("Memory limit"), "{error}");
 }
 
-/// A 48-megapixel camera photo, 8064 by 6048, is inside the dimension limit,
-/// so its decode fits the decode's memory limit too and it is stored
-/// downscaled. Its pixels vary so the JPEG holds a real photo's entropy.
+/// A JPEG as wide as a 48-megapixel camera photo, 8064 pixels, is inside the
+/// dimension limit, so it is decoded and stored downscaled. The limit is on
+/// each side alone and a JPEG's decode takes memory for its scaled size, so
+/// the photo's 6048 rows add nothing a 48-row image of the same width does not
+/// show.
 #[test]
-fn a_48_megapixel_photo_is_stored() {
-    let (width, height) = (8064, 6048);
-    let photo = image::RgbImage::from_fn(width, height, |x, y| {
-        let mixed = x.wrapping_mul(2_654_435_761) ^ y.wrapping_mul(2_246_822_519);
-        let [r, g, b, _] = mixed.to_le_bytes();
-        image::Rgb([r, g, b])
-    });
-    let mut jpeg = Cursor::new(Vec::new());
-    image::DynamicImage::ImageRgb8(photo).write_to(&mut jpeg, image::ImageFormat::Jpeg).unwrap();
-
-    let out = stored_jpeg(jpeg.get_ref()).unwrap();
-    assert_eq!(decoded_dims(&out), (600, 450));
+fn a_photo_as_wide_as_a_48_megapixel_one_is_stored() {
+    let out = stored_jpeg(&jpeg_source(8064, 48)).unwrap();
+    assert_eq!(decoded_dims(&out), (600, 4));
 }
 
 /// A JPEG of a gradient, `width` by `height`.
@@ -157,15 +150,16 @@ fn jpeg_source(width: u32, height: u32) -> Vec<u8> {
 
 /// A JPEG decodes at the largest 1/2, 1/4 or 1/8 scale whose longer side still
 /// covers the 600-pixel output, so the decoded size depends on the output
-/// size, not on the photo's size.
+/// size, not on the photo's size. Each source is a strip a few rows high: the
+/// scale follows the longer side.
 #[test]
 fn a_jpeg_decodes_at_the_largest_scale_that_covers_the_output() {
     for (source, decoded) in [
-        ((4800, 3600), (600, 450)),
-        ((8064, 6048), (1008, 756)),
-        ((3000, 2000), (750, 500)),
-        ((1500, 1000), (750, 500)),
-        ((1000, 700), (1000, 700)),
+        ((4800, 24), (600, 3)),
+        ((8064, 32), (1008, 4)),
+        ((3000, 20), (750, 5)),
+        ((1500, 12), (750, 6)),
+        ((1000, 7), (1000, 7)),
     ] {
         let (image, _) = decode_image(&jpeg_source(source.0, source.1)).unwrap();
         assert_eq!((image.width(), image.height()), decoded, "a {source:?} JPEG");

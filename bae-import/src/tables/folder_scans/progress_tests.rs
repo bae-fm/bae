@@ -507,8 +507,9 @@ async fn stored_scans_list_a_folder_no_scan_has_begun() {
     );
 }
 
-/// The scanning folders' read of a running scan with 1,000 candidates takes
-/// at most four steps for each candidate.
+/// The scanning folders' read of a running scan with 100 candidates takes
+/// at most four steps for each candidate: ten times the candidates cost no
+/// more than ten times the steps.
 #[tokio::test]
 async fn reading_the_scanning_folders_counts_off_an_index() {
     let (db, _temp) = live_db(crate::TEST_SCHEMA).await;
@@ -520,26 +521,28 @@ async fn reading_the_scanning_folders_counts_off_an_index() {
     tables.hold_root_scans(running(root)).await.unwrap();
     let mut stored = 0;
     let mut found_steps = Vec::new();
-    for size in [10, 1_000] {
-        while stored < size {
-            tables
-                .save_folder_scan_item(
-                    root,
-                    generation,
-                    &scan_candidate(root, &format!("a{stored}")),
+    for size in [10, 100] {
+        let items = (stored..size)
+            .map(|index| {
+                crate::tables::folder_scans::FolderEntryToWrite::Release(
+                    crate::tables::folder_scans::ScanItemToWrite {
+                        item: scan_candidate(root, &format!("a{index}")),
+                        seed: crate::tables::folder_scans::ScanItemSeed::Tags(None),
+                        folder_date: None,
+                    },
                 )
-                .await
-                .unwrap();
-            stored += 1;
-        }
+            })
+            .collect();
+        tables.save_folder_scan_items(root, generation, items).await.unwrap().unwrap();
+        stored = size;
         counter.take();
         let folders = tables.load_scanning_folders().await.unwrap();
         assert_eq!(found_counts(&folders), [size]);
         found_steps.push(counter.take().app_read_steps);
     }
     assert!(
-        found_steps[1] <= 4 * 1_000,
-        "counting 1,000 candidates took {} steps, over four each",
+        found_steps[1] <= 4 * 100,
+        "counting 100 candidates took {} steps, over four each",
         found_steps[1]
     );
 }

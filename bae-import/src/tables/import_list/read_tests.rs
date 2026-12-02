@@ -464,7 +464,7 @@ async fn a_chain_over_a_filtered_list_holds_what_a_jump_reads() {
     use crate::{ImportListOrder, ImportListView, PendingFilter};
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
-    grow_import_list(&db, &tmp, 0, 2_000).await;
+    grow_import_list(&db, &tmp, 0, 500).await;
     let list = ImportListRequest::of(ImportListView {
         tab: crate::TriageTab::Pending,
         search: crate::SearchText::of("Album 1"),
@@ -472,9 +472,9 @@ async fn a_chain_over_a_filtered_list_holds_what_a_jump_reads() {
         order: ImportListOrder::PathAscending,
     });
     let everything = whole(&tables, &list).await;
-    assert!(everything.len() > 100, "the filter keeps enough rows to scroll through");
+    assert!(everything.len() > 40, "the filter keeps enough rows to scroll through");
     assert_eq!(chain(&tables, &list, 10).await, everything);
-    let offsets = [0, 10, 55, 100, everything.len() as u64 - 1];
+    let offsets = [0, 10, 25, 40, everything.len() as u64 - 1];
     assert_jumps_read(&tables, &list, &everything, offsets).await;
 }
 

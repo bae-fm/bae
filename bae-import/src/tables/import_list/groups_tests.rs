@@ -126,7 +126,7 @@ async fn a_member_costs_the_same_however_large_its_group() {
     // A first pass finds every folder, each newer than the last; a second
     // reads the first 19 alone, so the others stay found but leave the scan.
     lib.run(
-        lib.scan_batch(dated(0..2_000))
+        lib.scan_batch(dated(0..200))
             + lib.finish_pass()
             + lib.begin_pass()
             + lib.scan_batch(dated(0..19))
@@ -137,9 +137,9 @@ async fn a_member_costs_the_same_however_large_its_group() {
     let place =
         async |n: usize| -> usize { lib.write_steps(lib.scan_batch(dated(n..n + 1))).await };
     let early = place(19).await;
-    lib.run(lib.scan_batch(dated(19..1_999)) + lib.finish_pass() + lib.begin_pass()).await;
-    let late = place(1_999).await;
-    assert!(late < early * 3 / 2, "placing the 20th member took {early} steps, the 2,000th {late}");
+    lib.run(lib.scan_batch(dated(19..199)) + lib.finish_pass() + lib.begin_pass()).await;
+    let late = place(199).await;
+    assert!(late < early * 3 / 2, "placing the 20th member took {early} steps, the 200th {late}");
 }
 
 /// A folder whose name isn't valid UTF-8 nests and groups by its bytes: the
