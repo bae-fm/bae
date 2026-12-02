@@ -20,6 +20,12 @@ final class PickedTracks {
         ids.contains(id)
     }
 
+    /// Pick the row if it is not picked and unpick it if it is, and make it
+    /// the anchor.
+    func toggle(_ id: String) {
+        set(id, picked: !ids.contains(id))
+    }
+
     /// Set the row's membership and make it the anchor.
     func set(_ id: String, picked: Bool) {
         rangeRead?.cancel()

@@ -44,7 +44,7 @@ private struct PicksTrack: ViewModifier {
                     .onEnded {
                         let modifiers = NSEvent.modifierFlags
                         if modifiers.contains(.command) {
-                            picks.set(trackId, picked: !picks.contains(trackId))
+                            picks.toggle(trackId)
                         }
                         else if modifiers.contains(.shift) {
                             picks.extend(to: trackId, in: order())
