@@ -40,6 +40,38 @@ enum GridMotionChecks {
         return top.map { ($0.key, $0.value) }
     }
 
+    /// No frame of a motion takes longer than one display frame more than
+    /// the others: between two passes of the motion lies at most 1.5 times
+    /// the display frame, which is the median gap. The numbers go to the
+    /// test's output.
+    static func hitches(
+        _ step: String,
+        _ passes: [MotionRecording.Pass],
+        ticks: [(began: Double, seconds: Double)] = []
+    ) -> [String] {
+        let moving = passes.filter(\.motion)
+        guard moving.count > 3 else { return [] }
+        let gaps = zip(moving, moving.dropFirst())
+            .map { ($1.time - $0.time, $1) }
+        let frame = gaps.map(\.0).sorted()[gaps.count / 2]
+        let longest = gaps.map(\.0).max() ?? 0
+        let slowest = moving.map(\.seconds).max() ?? 0
+        print(
+            "FRAMES \(step): \(moving.count) passes, display frame \(Int(frame * 1000)) ms, longest gap \(Int(longest * 1000)) ms, slowest pass \(Int(slowest * 1000)) ms"
+        )
+        return gaps.enumerated().filter { $0.element.0 > frame * 1.5 }
+            .map { index, gap in
+                // The tick that drew this pass, with the grid's slots.
+                let tick = ticks.last { $0.began <= gap.1.time }
+                let busy = tick.map { Int($0.seconds * 1000) } ?? -1
+                let late =
+                    tick.map { Int(($0.began - moving[index].time) * 1000) }
+                    ?? -1
+                return
+                    "\(step) \(at(gap.1)): pass \(index + 2) of \(moving.count) came \(Int(gap.0 * 1000)) ms after the one before; its tick began \(late) ms after that pass and took \(busy) ms with the slots; display frame \(Int(frame * 1000)) ms"
+            }
+    }
+
     /// The scroll stays inside the content on every pass.
     static func scroll(_ passes: [MotionRecording.Pass]) -> [String] {
         passes.compactMap { pass in
