@@ -394,15 +394,25 @@ pub(super) async fn start_capture_service_with_restore(
     library: &TestLibrary,
     restore_playback: bool,
 ) -> (bae_playback::PlaybackHandle, bae_playback::test_capture::CaptureStreamRx, AudioClock) {
+    start_capture_service_fetching(library, restore_playback, None).await
+}
+
+/// `start_capture_service_with_restore` whose readers fetch `fetch_window`
+/// bytes at a time, where the app's fetch window when it is `None`.
+pub(super) async fn start_capture_service_fetching(
+    library: &TestLibrary,
+    restore_playback: bool,
+    fetch_window: Option<u64>,
+) -> (bae_playback::PlaybackHandle, bae_playback::test_capture::CaptureStreamRx, AudioClock) {
     let (device, capture_stream_rx, audio_clock) =
         bae_playback::test_capture::manual_capture_device();
-    let handle = library
-        .start_playback_on(
-            device,
-            bae_playback::test_capture::wall_playback_clock(),
-            restore_playback,
-        )
-        .await;
+    let clock = bae_playback::test_capture::wall_playback_clock();
+    let handle = match fetch_window {
+        Some(window) => {
+            library.start_playback_fetching(device, clock, restore_playback, window).await
+        }
+        None => library.start_playback_on(device, clock, restore_playback).await,
+    };
     (handle, capture_stream_rx, audio_clock)
 }
 

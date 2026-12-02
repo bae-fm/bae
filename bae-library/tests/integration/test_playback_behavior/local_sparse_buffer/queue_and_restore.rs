@@ -199,7 +199,7 @@ async fn restore_at_position_over_sparse_buffer_resumes_and_advances() {
         playback.playback_handle.shutdown().await;
 
         let (handle, _capture_rx, audio_clock) =
-            start_multi_window_service(&playback.library).await;
+            start_multi_window_service(&playback.library, true).await;
         let mut progress_rx = handle.subscribe_progress();
 
         wait_for_state_on(
@@ -247,7 +247,7 @@ async fn restore_off_starts_with_nothing_in_playback_and_forgets_the_session() {
 
         // Relaunch with the preference off.
         let (handle, _capture_rx, _audio_clock) =
-            start_multi_window_service_with_restore(&playback.library, false).await;
+            start_multi_window_service(&playback.library, false).await;
         let mut progress_rx = handle.subscribe_progress();
 
         // The service decides about restoring before it serves its first
@@ -303,7 +303,7 @@ async fn a_resumed_session_comes_back_at_its_volume_and_mute() {
         playback.playback_handle.shutdown().await;
 
         let (handle, _capture_rx, _audio_clock) =
-            start_multi_window_service_with_restore(&playback.library, true).await;
+            start_multi_window_service(&playback.library, true).await;
         // Restore runs on the service's thread once its audio device is open,
         // after this subscribes.
         let mut progress_rx = handle.subscribe_progress();

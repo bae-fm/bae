@@ -532,7 +532,7 @@ impl MultiWindowPlayback {
         let album_dir = imported.album_dir;
         let track_ids = imported.track_ids;
         let (playback_handle, capture_stream_rx, audio_clock) =
-            start_multi_window_service(&library).await;
+            start_multi_window_service(&library, true).await;
         let progress_rx = playback_handle.subscribe_progress();
         Self {
             playback_handle,
@@ -565,30 +565,13 @@ impl PlaybackFixture for MultiWindowPlayback {
 pub(super) const MULTI_WINDOW_FETCH: u64 = 256 * 1024;
 
 /// A playback service over `library` that fetches [`MULTI_WINDOW_FETCH`] bytes at
-/// a time, with a capture device whose audio plays only as the test lets it.
+/// a time, with a capture device whose audio plays only as the test lets it and
+/// the platform's "Restore on launch" preference as `restore_playback`.
 pub(super) async fn start_multi_window_service(
-    library: &TestLibrary,
-) -> (bae_playback::PlaybackHandle, bae_playback::test_capture::CaptureStreamRx, AudioClock) {
-    start_multi_window_service_with_restore(library, true).await
-}
-
-/// [`start_multi_window_service`] with the platform's "Restore on launch"
-/// preference explicit.
-pub(super) async fn start_multi_window_service_with_restore(
     library: &TestLibrary,
     restore_playback: bool,
 ) -> (bae_playback::PlaybackHandle, bae_playback::test_capture::CaptureStreamRx, AudioClock) {
-    let (device, capture_stream_rx, audio_clock) =
-        bae_playback::test_capture::manual_capture_device();
-    let handle = library
-        .start_playback_fetching(
-            device,
-            bae_playback::test_capture::wall_playback_clock(),
-            restore_playback,
-            MULTI_WINDOW_FETCH,
-        )
-        .await;
-    (handle, capture_stream_rx, audio_clock)
+    start_capture_service_fetching(library, restore_playback, Some(MULTI_WINDOW_FETCH)).await
 }
 
 /// Three minutes of mono white noise at 8 kHz, as a FLAC of about 2.9 MB:

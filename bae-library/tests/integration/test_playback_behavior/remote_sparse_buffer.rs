@@ -81,7 +81,7 @@ impl RemoteMultiWindowPlayback {
             .map(|track| track.id)
             .collect();
         let (playback_handle, capture_stream_rx, audio_clock) =
-            start_multi_window_service(&library).await;
+            start_multi_window_service(&library, true).await;
         let progress_rx = playback_handle.subscribe_progress();
         Ok(Self {
             playback_handle,
@@ -445,7 +445,7 @@ async fn a_resume_at_a_position_reads_from_there_not_the_track_start() {
         let first_read = playback.cloud.reads().await.len();
 
         let (handle, _capture_rx, audio_clock) =
-            start_multi_window_service(&playback.library).await;
+            start_multi_window_service(&playback.library, true).await;
         let mut progress_rx = handle.subscribe_progress();
         wait_for_state_on(
             &mut progress_rx,
