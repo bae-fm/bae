@@ -19,10 +19,11 @@ extension View {
         modifier(
             ListedTrackMenu(
                 track: MenuTrack(track),
-                play: play,
-                playing: false,
-                removal: removal,
-                picksTracks: picksTracks
+                kind: .listed(
+                    play: play,
+                    removal: removal,
+                    picksTracks: picksTracks
+                )
             )
         )
     }
@@ -33,15 +34,7 @@ extension View {
     @ViewBuilder
     func playingTrackMenu(_ track: MenuTrack?) -> some View {
         if let track {
-            modifier(
-                ListedTrackMenu(
-                    track: track,
-                    play: nil,
-                    playing: true,
-                    removal: nil,
-                    picksTracks: false
-                )
-            )
+            modifier(ListedTrackMenu(track: track, kind: .playing))
         }
         else {
             self
@@ -58,13 +51,23 @@ extension View {
 /// The track menu of a row in a track list other than the album page, or of
 /// the playing track.
 private struct ListedTrackMenu: ViewModifier {
+    /// Which track's menu this is.
+    enum Kind {
+        /// The playing track's menu, which has no Play or removal and acts
+        /// on the track alone.
+        case playing
+        /// A row of a list. `play` is nil where the track's release plays
+        /// from the track; `picksTracks` is whether the person picks several
+        /// tracks in the list.
+        case listed(
+            play: (() -> Void)?,
+            removal: TrackRemoval?,
+            picksTracks: Bool
+        )
+    }
+
     let track: MenuTrack
-    let play: (() -> Void)?
-    /// Whether this is the playing track's menu, which has no Play.
-    let playing: Bool
-    let removal: TrackRemoval?
-    /// Whether the person picks several tracks in the list.
-    let picksTracks: Bool
+    let kind: Kind
 
     @Environment(\.listedTrackActions)
     private var actions
@@ -89,8 +92,7 @@ private struct ListedTrackMenu: ViewModifier {
                             onAddNext: actions.addNext,
                             onAddToQueue: actions.addToQueue
                         ) : nil,
-                    onPlay: playing
-                        ? nil : play ?? { actions.playRelease(track) },
+                    onPlay: onPlay,
                     onAddNext: { actions.addNext([$0]) },
                     onAddToQueue: { actions.addToQueue([$0]) },
                     onExportTrack: actions.saveAs,
@@ -112,6 +114,28 @@ private struct ListedTrackMenu: ViewModifier {
             .macPopover(isPresented: $isShowingCredits, arrowEdge: .bottom) {
                 credits
             }
+    }
+
+    private var picksTracks: Bool {
+        if case .listed(_, _, let picksTracks) = kind { return picksTracks }
+        return false
+    }
+
+    private var removal: TrackRemoval? {
+        if case .listed(_, let removal, _) = kind { return removal }
+        return nil
+    }
+
+    /// What the menu's Play does: nothing for the playing track, which has no
+    /// Play, and otherwise the list's own play or the track's release from
+    /// the track.
+    private var onPlay: (() -> Void)? {
+        switch kind {
+        case .playing:
+            nil
+        case .listed(let play, _, _):
+            play ?? { actions.playRelease(track) }
+        }
     }
 
     /// The track's rating, with the heart the person just chose in place of
