@@ -51,6 +51,17 @@ pub struct AlbumSortCriterion {
     pub direction: SortDirection,
 }
 
+/// The track an album page's request named, as the read found it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RequestedTrack {
+    /// The request named no track.
+    NotAsked,
+    /// The track, which the shown release holds.
+    Held(String),
+    /// The request named a track the album does not hold.
+    Gone,
+}
+
 /// Raw album-detail aggregate, which the album views resolve into the
 /// display-ready `crate::album_detail::AlbumDetail`.
 #[derive(Debug, Clone, PartialEq)]
@@ -59,8 +70,9 @@ pub struct DbAlbumDetail {
     pub artists: Vec<bae_records::credits::LibraryCredit>,
     /// The album's releases in album order.
     pub releases: Vec<ReleaseDetailRead>,
-    /// The place in `releases` of the release the page shows: the one its
-    /// request chose while the album holds it, else the primary release.
+    /// The place in `releases` of the release the page shows: the one that
+    /// holds the track its request named, else the one its request chose while
+    /// the album holds it, else the primary release.
     pub shown_release_index: u32,
     /// Whether the shown release is not the primary release, so the person
     /// can make it the primary one.
@@ -76,7 +88,7 @@ pub struct DbAlbumDetail {
     /// How the library shows the ratings of albums.
     pub album_rating_system: bae_people::people::RatingSystem,
     /// The track the page's request opened it at.
-    pub requested_track_id: Option<String>,
+    pub requested_track: RequestedTrack,
 }
 
 /// One row of the album grid: an album, listed once when the grid is flat and

@@ -256,7 +256,8 @@
                 shownReleaseCanBecomePrimary: false,
                 showsReleaseChoices: releases.count > 1,
                 rating: .stars(mine: nil, raters: nil),
-                revealedTrackItem: nil,
+                shownTrackList: [],
+                revealedTrack: .notAsked,
             )
         }
 

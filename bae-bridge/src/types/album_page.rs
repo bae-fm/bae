@@ -48,8 +48,38 @@ pub struct BridgeAlbumDetail {
     pub shows_release_choices: bool,
     /// Who rated the album, and whether this person can.
     pub rating: super::BridgeAlbumRating,
-    /// The index among the items of the shown release's track list of the
-    /// track the request named, or none when it named no track. The shown
-    /// release holds the track, or the read fails.
-    pub revealed_track_item: Option<u32>,
+    /// The items of the shown release's track list, which the Android app
+    /// draws in one column.
+    pub shown_track_list: Vec<BridgeTrackListItem>,
+    /// Where the track the request named is, among `shown_track_list`.
+    pub revealed_track: BridgeRevealedTrack,
+}
+
+/// One item of a release's track list.
+#[derive(Debug, Clone, uniffi::Enum)]
+pub enum BridgeTrackListItem {
+    /// The heading of a side or disc, before its tracks.
+    Side {
+        side: super::BridgeTrackSide,
+    },
+    Track {
+        track: super::BridgeTrack,
+    },
+    /// The play time of the side before it.
+    SideTime {
+        time: super::BridgeDurationUnits,
+    },
+}
+
+/// What the album page opens at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeRevealedTrack {
+    /// The request named no track: the page opens at its top.
+    NotAsked,
+    /// The request named a track the shown release holds, at this index among
+    /// the items of its track list.
+    At { item: u32 },
+    /// The request named a track the album no longer holds: the page opens at
+    /// its top.
+    Gone,
 }

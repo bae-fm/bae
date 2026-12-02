@@ -44,6 +44,7 @@ import uniffi.bae_bridge.BridgeReleaseArea
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseStorageState
+import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeSideHeading
 import uniffi.bae_bridge.BridgeSidePausePrompt
 import uniffi.bae_bridge.BridgeStorageLocation
@@ -51,6 +52,7 @@ import uniffi.bae_bridge.BridgeSyncActivity
 import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeTrackGroup
+import uniffi.bae_bridge.BridgeTrackListItem
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSide
 import uniffi.bae_bridge.BridgeTransferBatch
@@ -192,6 +194,14 @@ object PreviewData {
             cover = cover,
         )
 
+    /** The items of [release]'s track list as core lists them: each side's heading, then its tracks. */
+    fun trackList(release: BridgeRelease): List<BridgeTrackListItem> =
+        release.trackGroups.flatMap { group ->
+            val side = group.side
+            val heading = if (side is BridgeTrackSide.Flat) emptyList() else listOf(BridgeTrackListItem.Side(side))
+            heading + group.tracks.map { BridgeTrackListItem.Track(it) }
+        }
+
     fun albumDetail(
         album: BridgeAlbum = album(),
         releases: List<BridgeRelease> = listOf(release(albumId = album().id)),
@@ -204,7 +214,8 @@ object PreviewData {
             shownReleaseCanBecomePrimary = false,
             showsReleaseChoices = releases.size > 1,
             rating = BridgeAlbumRating.Stars(mine = null, raters = null),
-            revealedTrackItem = null,
+            shownTrackList = trackList(releases.first()),
+            revealedTrack = BridgeRevealedTrack.NotAsked,
         )
 
     fun workSummary(

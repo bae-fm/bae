@@ -178,30 +178,6 @@ pub struct ReleaseDetail {
 }
 
 impl ReleaseDetail {
-    /// The index of the track [track_id] among the items of this release's
-    /// track list, or `None` when the release holds no track by that id. The
-    /// list has, for each group, a heading when the group's side has one, an
-    /// item for each track, and the group's play time when it shows one.
-    pub fn track_list_item(&self, track_id: &str) -> Option<u32> {
-        let mut item = 0usize;
-        for group in &self.track_groups {
-            if !matches!(group.side, bae_types::mediums::TrackSide::Flat) {
-                item += 1;
-            }
-            if let Some(place) = group.tracks.iter().position(|track| track.id == track_id) {
-                let index = item + place;
-                return Some(u32::try_from(index).expect("a release holds fewer than 2^32 items"));
-            }
-            item += group.tracks.len();
-            if group.shows_time
-                && bae_util::duration::DurationUnits::from_millis(group.total_duration_ms).is_some()
-            {
-                item += 1;
-            }
-        }
-        None
-    }
-
     /// Joins each track's shown artist names, projects each
     /// file's stored scan facts, groups tracks by side, builds the gallery, derives
     /// `name`, and composes the slim [`ReleaseSummary`].

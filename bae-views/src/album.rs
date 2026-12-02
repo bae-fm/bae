@@ -251,7 +251,9 @@ impl LibraryViews {
         let album_id = album_id.to_string();
         Ok(self
             .store
-            .read(move |sql| album_detail_of(sql.reads(&album_detail_read(&album_id))?, None, None))
+            .read(move |sql| {
+                album_detail_of(sql.reads(&album_detail_read(&album_id, None, None))?, None)
+            })
             .process(AlbumDetailRows::process)
             .await?
             .map(resolve_album_detail))
@@ -271,14 +273,16 @@ impl LibraryViews {
         self.store
             .subscribe_reconfigurable(initial, |request| {
                 Ok(coven::Maybe::new(request.clone(), |request| {
-                    album_detail_read(&request.album_id)
+                    album_detail_read(
+                        &request.album_id,
+                        request.chosen_release_id.as_deref(),
+                        request.track_id.as_deref(),
+                    )
                 }))
             })
             .process(|_, reads| {
                 let rows = reads
-                    .map(|(request, reads)| {
-                        album_detail_of(reads, request.chosen_release_id, request.track_id)
-                    })
+                    .map(|(request, reads)| album_detail_of(reads, request.track_id))
                     .transpose()?;
                 let detail = rows.map(AlbumDetailRows::process).transpose()?.flatten();
                 Ok(AlbumDetailProjection { detail })
@@ -335,8 +339,19 @@ fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail 
     // One read returned the releases and the shown release's place among
     // them, so the place always names one of them.
     let shown_release = releases[raw.shown_release_index as usize].clone();
-    let revealed_track_item =
-        raw.requested_track_id.and_then(|requested| shown_release.track_list_item(&requested));
+    let requested = match &raw.requested_track {
+        RequestedTrack::Held(track) => Some(track.as_str()),
+        RequestedTrack::NotAsked | RequestedTrack::Gone => None,
+    };
+    let (shown_track_list, revealed_item) =
+        crate::album_detail::TrackListItem::list_of(&shown_release.track_groups, requested);
+    let revealed_track = match raw.requested_track {
+        RequestedTrack::NotAsked => crate::album_detail::RevealedTrack::NotAsked,
+        RequestedTrack::Gone => crate::album_detail::RevealedTrack::Gone,
+        RequestedTrack::Held(_) => crate::album_detail::RevealedTrack::At(
+            revealed_item.expect("the shown release the read says holds the track lists it"),
+        ),
+    };
     crate::album_detail::AlbumDetail {
         album: raw.album,
         artists: raw.artists,
@@ -349,7 +364,8 @@ fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail 
         primary_release_id,
         cover,
         rating: crate::album_detail::AlbumRating::of(raw.album_rating_system, raw.ratings),
-        revealed_track_item,
+        shown_track_list,
+        revealed_track,
     }
 }
 
@@ -368,42 +384,51 @@ coven::read!(
 
 // The album `album` above its releases: its row, its credits and whether it
 // has releases to choose among, and the library's rating system for albums with
-// the ratings it shows; no row for an album the library does not hold.
+// the ratings it shows, with the release its page shows (the one that holds the
+// track `track`, else `chosen`, else the primary release; `track` and `chosen`
+// name nothing when empty); no row for an album the library does not hold or
+// that has no releases.
 coven::read!(
-    writer AlbumDetailHead(album: String),
+    writer AlbumDetailHead(album: String, chosen: String, track: String),
     r#"
-    SELECT album.*, detailed.*, ratings.*
+    SELECT album.*, detailed.*, ratings.*, shown.*
     FROM @bae_records::records::fragments::AlbumRow AS album
     JOIN @bae_records::records::fragments::DetailedAlbum AS detailed
       ON detailed.detailed_album_id = :album
     JOIN @bae_people::people::fragments::AlbumRatingsShown(album: :album) AS ratings ON 1
+    JOIN @bae_records::records::release_detail::ShownReleaseOfAlbum(
+        album: :album, chosen: :chosen, track: :track) AS shown ON 1
     WHERE album.row_album_id = :album
 "#
 );
 
 /// What [`AlbumDetailHead`] and the album's releases read of the album
-/// `album_id`, in one snapshot, for a page showing the release
-/// `chosen_release_id`.
+/// `album_id`, in one snapshot, for a page that chose the release
+/// `chosen_release_id` and opens at the track `track_id`.
 fn album_detail_read(
     album_id: &str,
+    chosen_release_id: Option<&str>,
+    track_id: Option<&str>,
 ) -> coven::Both<AlbumDetailHeadParams, crate::release::ViewedAlbumReleasesParams> {
     coven::Both(
-        AlbumDetailHeadParams { album: album_id.to_string() },
+        AlbumDetailHeadParams {
+            album: album_id.to_string(),
+            chosen: chosen_release_id.unwrap_or_default().to_string(),
+            track: track_id.unwrap_or_default().to_string(),
+        },
         album_releases_read(album_id),
     )
 }
 
-/// The album's rows as [`album_detail_read`] returned them, with the release
-/// the view chose.
+/// The album's rows as [`album_detail_read`] returned them, for a request that
+/// named `track_id`.
 fn album_detail_of(
     (head, releases): (Vec<AlbumDetailHeadRow>, Vec<crate::release::ViewedAlbumReleasesRow>),
-    chosen_release_id: Option<String>,
     track_id: Option<String>,
 ) -> Result<AlbumDetailRows, DbError> {
     Ok(AlbumDetailRows {
         head: bae_store::at_most_one::<AlbumDetailHeadParams, _>(head)?,
         releases: album_releases_of(releases),
-        chosen_release_id,
         track_id,
     })
 }
@@ -412,15 +437,12 @@ fn album_detail_of(
 struct AlbumDetailRows {
     head: Option<AlbumDetailHeadRow>,
     releases: Vec<ReleaseDetailRows>,
-    chosen_release_id: Option<String>,
     track_id: Option<String>,
 }
 
 impl AlbumDetailRows {
-    /// The album's detail, showing the chosen release while the album holds it
-    /// and the primary release otherwise, with the requested track's place in
-    /// the shown release, which must hold the track; `None` for an unknown album, or one
-    /// with no releases.
+    /// The album's detail, showing the release the read chose; `None` for an
+    /// unknown album, or one with no releases.
     fn process(self) -> Result<Option<DbAlbumDetail>, DbError> {
         let releases: Vec<ReleaseDetailRead> =
             self.releases.into_iter().map(ReleaseDetailRows::process).collect::<Result<_, _>>()?;
@@ -438,29 +460,14 @@ impl AlbumDetailRows {
                 None::<String>,
             ));
         };
-        #[expect(
-            clippy::read_pick,
-            reason = "kept finding: finds where the chosen release sits among the album's releases"
-        )]
-        let shown = self
-            .chosen_release_id
-            .and_then(|chosen| releases.iter().position(|held| held.detail.release.id == chosen))
-            .unwrap_or(0);
-        let shown_release_index = u32::try_from(shown)
-            .map_err(|_error| DbError::unreadable("an album's count of releases", shown))?;
-        if let Some(track) = self.track_id.as_deref() {
-            let shown_release = &releases[shown].detail;
-            if !shown_release
-                .track_groups
-                .iter()
-                .any(|group| group.tracks.iter().any(|held| held.id == track))
-            {
-                return Err(DbError::unreadable(
-                    format!("the track of release {}", shown_release.release.id),
-                    track,
-                ));
-            }
-        }
+        let place = head.shown.index();
+        let shown_release_index = u32::try_from(place)
+            .map_err(|_error| DbError::unreadable("a release's place", place))?;
+        let requested_track = match self.track_id {
+            None => RequestedTrack::NotAsked,
+            Some(track) if head.shown.holds_track() => RequestedTrack::Held(track),
+            Some(_) => RequestedTrack::Gone,
+        };
         let (album_rating_system, ratings) = head.ratings.into_ratings()?;
         let shows_release_choices = head.detailed.has_release_choices();
         Ok(Some(DbAlbumDetail {
@@ -474,7 +481,7 @@ impl AlbumDetailRows {
             primary_cover_version,
             ratings,
             album_rating_system,
-            requested_track_id: self.track_id,
+            requested_track,
         }))
     }
 }

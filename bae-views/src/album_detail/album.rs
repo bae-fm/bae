@@ -16,8 +16,8 @@ pub struct AlbumDetailRequest {
     /// The release the person chose on the album's page, or `None` to show
     /// the primary release.
     pub chosen_release_id: Option<String>,
-    /// The track the person opened the page at, on the chosen release, or
-    /// `None` when the page opens at its top.
+    /// The track the person opened the page at, or `None` when the page
+    /// opens at its top.
     pub track_id: Option<String>,
 }
 
@@ -42,8 +42,9 @@ pub struct AlbumDetail {
     pub artist_line: bae_types::credits::CreditLine,
     /// The album's releases in album order: the primary release first.
     pub releases: Vec<ReleaseDetail>,
-    /// The release the page shows: the one its request chose while the album
-    /// holds it, else the primary release.
+    /// The release the page shows: the one that holds the track its request
+    /// named while the album holds it, else the one its request chose while the
+    /// album holds it, else the primary release.
     pub shown_release: ReleaseDetail,
     /// The shown release's place in `releases`.
     pub shown_release_index: u32,
@@ -62,10 +63,24 @@ pub struct AlbumDetail {
     pub cover: Option<ImageRef>,
     /// How the page shows the album's ratings, and who gave them.
     pub rating: AlbumRating,
-    /// The index among the items of the shown release's track list of the
-    /// track the request named, or `None` when the request named no track.
-    /// The shown release holds the track, or the read fails.
-    pub revealed_track_item: Option<u32>,
+    /// The items of the shown release's track list, which the apps that list
+    /// the tracks in one column draw.
+    pub shown_track_list: Vec<TrackListItem>,
+    /// Where the track the request named is, among `shown_track_list`.
+    pub revealed_track: RevealedTrack,
+}
+
+/// What the album page opens at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RevealedTrack {
+    /// The request named no track: the page opens at its top.
+    NotAsked,
+    /// The request named a track the shown release holds, at this index among
+    /// the items of its track list.
+    At(u32),
+    /// The request named a track the album no longer holds, which happens in
+    /// normal use after an edit, a sync or a deleted release.
+    Gone,
 }
 
 /// An album's ratings as its page shows them under the library's rating

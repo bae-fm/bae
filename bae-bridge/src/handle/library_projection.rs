@@ -353,7 +353,8 @@ impl BridgeAlbumDetail {
             primary_release_id,
             cover,
             rating,
-            revealed_track_item,
+            shown_track_list,
+            revealed_track,
         } = detail;
         let release_ids: Vec<String> = releases.iter().map(|r| r.summary.id.clone()).collect();
         let bae_records::DbAlbum {
@@ -386,7 +387,37 @@ impl BridgeAlbumDetail {
             shown_release_can_become_primary,
             shows_release_choices,
             rating: crate::types::BridgeAlbumRating::from_core(rating),
-            revealed_track_item,
+            shown_track_list: shown_track_list
+                .into_iter()
+                .map(|item| match item {
+                    bae_views::album_detail::TrackListItem::Side(side) => {
+                        crate::types::BridgeTrackListItem::Side {
+                            side: crate::types::BridgeTrackSide::from_core(side),
+                        }
+                    }
+                    bae_views::album_detail::TrackListItem::Track(track) => {
+                        crate::types::BridgeTrackListItem::Track {
+                            track: BridgeTrack::from_core(track),
+                        }
+                    }
+                    bae_views::album_detail::TrackListItem::SideTime(time) => {
+                        crate::types::BridgeTrackListItem::SideTime {
+                            time: crate::types::BridgeDurationUnits::from_core(time),
+                        }
+                    }
+                })
+                .collect(),
+            revealed_track: match revealed_track {
+                bae_views::album_detail::RevealedTrack::NotAsked => {
+                    crate::types::BridgeRevealedTrack::NotAsked
+                }
+                bae_views::album_detail::RevealedTrack::At(item) => {
+                    crate::types::BridgeRevealedTrack::At { item }
+                }
+                bae_views::album_detail::RevealedTrack::Gone => {
+                    crate::types::BridgeRevealedTrack::Gone
+                }
+            },
         }
     }
 }

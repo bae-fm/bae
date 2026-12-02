@@ -101,6 +101,60 @@ coven::fragment!(
 "#
 );
 
+// Which release of the album `album` its page shows, and whether that release
+// holds the track `track`. The page shows the release that holds the track
+// while the album has it, else the release `chosen` while the album has it,
+// else the album's first release. `shown_release_index` is the release's
+// place among the album's releases in album order (the order of
+// `ViewedAlbumReleases`). `track` and `chosen` name nothing when empty. No row
+// for an album with no releases.
+coven::fragment!(
+    ShownReleaseOfAlbum(album: String, chosen: String, track: String) {
+        shown_release_id: String,
+        shown_release_index: i64,
+        holds_track: bool,
+    },
+    r#"
+    WITH ordered AS (
+        SELECT release.id AS ordered_id,
+               ROW_NUMBER() OVER (ORDER BY release.album_order, release.id) - 1 AS ordered_index
+        FROM releases AS release
+        WHERE release.album_id = :album
+    ),
+    shown AS (
+        SELECT COALESCE(
+            (SELECT ordered.ordered_id
+             FROM ordered JOIN tracks AS track ON track.release_id = ordered.ordered_id
+             WHERE track.id = :track),
+            (SELECT ordered.ordered_id FROM ordered WHERE ordered.ordered_id = :chosen),
+            (SELECT ordered.ordered_id FROM ordered WHERE ordered.ordered_index = 0)
+        ) AS shown_id
+    )
+    SELECT ordered.ordered_id AS shown_release_id,
+           ordered.ordered_index AS shown_release_index,
+           EXISTS (SELECT 1 FROM tracks AS track
+                   WHERE track.id = :track AND track.release_id = ordered.ordered_id) AS holds_track
+    FROM ordered JOIN shown ON shown.shown_id = ordered.ordered_id
+"#
+);
+
+impl ShownReleaseOfAlbum {
+    /// The shown release's id.
+    pub fn release_id(&self) -> &str {
+        &self.shown_release_id
+    }
+
+    /// The shown release's place among the album's releases in album order.
+    pub fn index(&self) -> i64 {
+        self.shown_release_index
+    }
+
+    /// Whether the shown release holds the requested track.
+    pub fn holds_track(&self) -> bool {
+        self.holds_track
+    }
+}
+
 impl ReleaseAlbumFacts {
     /// Whether the album is a compilation.
     pub fn is_compilation(&self) -> bool {
