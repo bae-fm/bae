@@ -11,7 +11,7 @@ struct MacAlbumHeader: View {
     /// actions.
     private enum Under {
         case page(MacAlbumActions)
-        case details(BridgeReleaseHead?)
+        case details(BridgeReleaseHead)
     }
 
     let title: String
@@ -19,13 +19,12 @@ struct MacAlbumHeader: View {
     let year: Int32?
     private let under: Under
 
-    /// The Details sheet's header, with the release's lines when it has them
-    /// and no actions.
+    /// The Details sheet's header, with the release's lines and no actions.
     init(
         title: String,
         artist: String,
         year: Int32?,
-        release: BridgeReleaseHead? = nil
+        release: BridgeReleaseHead
     ) {
         self.title = title
         self.artist = artist
@@ -84,10 +83,8 @@ struct MacAlbumHeader: View {
             switch under {
             case .page(let actions):
                 actions
-            case .details(let release?):
+            case .details(let release):
                 MacReleaseLines(release: release)
-            case .details(nil):
-                EmptyView()
             }
         }
     }
