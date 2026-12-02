@@ -23,6 +23,7 @@ extension ShotScene {
                 rating: .stars(mine: nil, raters: nil),
                 cover: picture("Low Tide Hours"),
                 onDetails: {},
+                onCover: {},
                 unplayable: {}
             ) {
                 EmptyView()
@@ -43,7 +44,8 @@ extension ShotScene {
                 year: "1992",
                 rating: rating,
                 cover: cover ? picture("Low Tide Hours") : nil,
-                onDetails: {}
+                onDetails: {},
+                onCover: cover ? {} : nil
             ) {
                 PreviewSlot("Actions")
             }
