@@ -22,26 +22,20 @@ pub enum BridgeGalleryGroupKind {
 }
 
 impl BridgeGalleryGroupKind {
-    #[cfg(desktop)]
+    /// The kind of a group of core's. A phone downloads no catalog picture, so
+    /// core sends it no catalog group: one that arrives is a bug, which the
+    /// bridge's runtime reports and answers as an internal error.
     pub(crate) fn from_core(kind: GalleryGroupKind) -> Self {
         match kind {
             GalleryGroupKind::Cover => Self::Cover,
             GalleryGroupKind::ReleaseFiles => Self::ReleaseFiles,
             GalleryGroupKind::Embedded => Self::Embedded,
+            #[cfg(desktop)]
             GalleryGroupKind::Catalog { source_name } => Self::Catalog { source_name },
-        }
-    }
-
-    /// The kind of a group of a release's gallery, which has no catalog group
-    /// on a phone: core sends it none, and a catalog group that arrives
-    /// anyway has no kind to carry it.
-    #[cfg(not(desktop))]
-    pub(crate) fn of_phone_group(kind: GalleryGroupKind) -> Option<Self> {
-        match kind {
-            GalleryGroupKind::Cover => Some(Self::Cover),
-            GalleryGroupKind::ReleaseFiles => Some(Self::ReleaseFiles),
-            GalleryGroupKind::Embedded => Some(Self::Embedded),
-            GalleryGroupKind::Catalog { .. } => None,
+            #[cfg(not(desktop))]
+            GalleryGroupKind::Catalog { .. } => {
+                unreachable!("core sends a phone's gallery no catalog group")
+            }
         }
     }
 }

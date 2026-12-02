@@ -128,10 +128,10 @@ impl BridgeCoverKey {
 }
 
 impl BridgeReleasePicture {
-    /// The picture of core's, none for a catalog's when this build has no
-    /// catalog picture: core sends a phone none, and one that arrives anyway
-    /// is logged.
-    fn from_core(release_id: &str, picture: bae_views::ReleasePicture) -> Option<Self> {
+    /// The picture of core's. A phone downloads no catalog picture, so core
+    /// sends it none: one that arrives is a bug, which the bridge's runtime
+    /// reports and answers as an internal error.
+    fn from_core(release_id: &str, picture: bae_views::ReleasePicture) -> Self {
         let release_image = |source| BridgeCoverImageSource::ReleaseImage {
             release_id: release_id.to_string(),
             source: BridgeGallerySource::from_core(source),
@@ -165,8 +165,7 @@ impl BridgeReleasePicture {
             ),
             #[cfg(not(desktop))]
             bae_views::ReleasePictureKind::Catalog { .. } => {
-                tracing::error!("core sent a phone's gallery a catalog picture");
-                return None;
+                unreachable!("core sends a phone's gallery no catalog picture")
             }
             #[cfg(desktop)]
             bae_views::ReleasePictureKind::Catalog { cover } => (
@@ -183,24 +182,7 @@ impl BridgeReleasePicture {
                 }),
             ),
         };
-        Some(Self { key, image, name, selection, is_cover: picture.is_cover })
-    }
-}
-
-/// The kind of a group of core's gallery, none for a catalog's group when this
-/// build has no catalog group, which is logged.
-fn group_kind(kind: bae_types::gallery_shown::GalleryGroupKind) -> Option<BridgeGalleryGroupKind> {
-    #[cfg(desktop)]
-    {
-        Some(BridgeGalleryGroupKind::from_core(kind))
-    }
-    #[cfg(not(desktop))]
-    {
-        let kind = BridgeGalleryGroupKind::of_phone_group(kind);
-        if kind.is_none() {
-            tracing::error!("core sent a phone's gallery a catalog group");
-        }
-        kind
+        Self { key, image, name, selection, is_cover: picture.is_cover }
     }
 }
 
@@ -211,14 +193,12 @@ impl BridgeReleaseGallery {
             groups: gallery
                 .groups
                 .into_iter()
-                .filter_map(|group| {
-                    Some(BridgeReleasePictureGroup {
-                        kind: group_kind(group.kind)?,
-                        count: group.count,
-                        #[cfg(desktop)]
-                        waiting: group.waiting,
-                        pictures: group.pictures.into_iter().filter_map(picture).collect(),
-                    })
+                .map(|group| BridgeReleasePictureGroup {
+                    kind: BridgeGalleryGroupKind::from_core(group.kind),
+                    count: group.count,
+                    #[cfg(desktop)]
+                    waiting: group.waiting,
+                    pictures: group.pictures.into_iter().map(picture).collect(),
                 })
                 .collect(),
             #[cfg(desktop)]
@@ -229,16 +209,14 @@ impl BridgeReleaseGallery {
             waiting: gallery.waiting,
             cover: gallery.cover.map(BridgeCoverKey::of_picture),
             shows_strip: gallery.shows_strip,
-            shown: gallery.shown.and_then(|shown| {
-                Some(BridgeReleaseShown {
-                    picture: picture(shown.picture)?,
-                    group: group_kind(shown.group)?,
-                    position: shown.position,
-                    total: shown.total,
-                    neighbours: shown.neighbours.map(|around| {
-                        BridgeGalleryNeighbours::from_core(around, BridgeCoverKey::of_picture)
-                    }),
-                })
+            shown: gallery.shown.map(|shown| BridgeReleaseShown {
+                picture: picture(shown.picture),
+                group: BridgeGalleryGroupKind::from_core(shown.group),
+                position: shown.position,
+                total: shown.total,
+                neighbours: shown.neighbours.map(|around| {
+                    BridgeGalleryNeighbours::from_core(around, BridgeCoverKey::of_picture)
+                }),
             }),
         }
     }
