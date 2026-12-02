@@ -110,7 +110,7 @@ internal fun PersonPageContent(
             }
             items(
                 count = section.section.shown.toInt(),
-                key = { index -> section.rowAt(index)?.key ?: "${section.title}-slot-$index" },
+                key = { index -> "${section.title}-${section.rowAt(index)?.key ?: "slot-$index"}" },
             ) { index ->
                 section.rowAt(index)?.let { PersonRowContent(it, opens) }
             }
