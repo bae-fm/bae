@@ -200,17 +200,21 @@ private fun PersonPageOf(
     }
 }
 
-/** One live read of [artistId]'s page, open while the page shows, with Retry when it fails. */
+/**
+ * One live read of [artistId]'s page, open while the page shows, with Retry when it fails. A change of [keys] starts
+ * a new read: they are what else the read depends on.
+ */
 @Composable
 internal fun <Value> rememberPersonRead(
     session: OpenLibrary,
     artistId: String,
     what: String,
-    subscribe: (Library) -> PulledSubscription<Value>,
+    keys: List<Any?> = emptyList(),
+    subscribe: suspend (Library) -> PulledSubscription<Value>,
 ): SettingsRead<Value> {
     val scope = rememberScreenScope()
     val read =
-        remember(session, scope, artistId) {
+        remember(session, scope, artistId, keys) {
             SettingsRead(what, session.errors, scope) { subscribe(session.library) }
         }
     DisposableEffect(read) {

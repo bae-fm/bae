@@ -8,7 +8,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +27,6 @@ import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.AndroidTextField
-import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
 import kotlinx.coroutines.delay
@@ -55,7 +53,7 @@ internal fun PersonLinkScreen(
         delay(SEARCH_DEBOUNCE_MS)
         searched = name
     }
-    val read = rememberCatalogSearch(session, catalog, searched)
+    val read = rememberCatalogSearch(session, head.artistId, catalog, searched)
     PersonLinkPage(
         catalog = catalog,
         name = name,
@@ -77,22 +75,13 @@ internal fun PersonLinkScreen(
 @Composable
 private fun rememberCatalogSearch(
     session: OpenLibrary,
+    artistId: String,
     catalog: BridgeLookupCatalog,
     name: String,
-): SettingsRead<BridgeCatalogSearchState> {
-    val scope = rememberScreenScope()
-    val read =
-        remember(session, scope, catalog, name) {
-            SettingsRead("a catalog's artists", session.errors, scope) {
-                session.library.catalogArtistSearch(catalog, name)
-            }
-        }
-    DisposableEffect(read) {
-        read.watch()
-        onDispose { read.stop() }
+): SettingsRead<BridgeCatalogSearchState> =
+    rememberPersonRead(session, artistId, "a catalog's artists", listOf(catalog, name)) {
+        it.catalogArtistSearch(catalog, name)
     }
-    return read
-}
 
 /** The screen's bar and field over what the search found, or why it found nothing yet. */
 @Composable

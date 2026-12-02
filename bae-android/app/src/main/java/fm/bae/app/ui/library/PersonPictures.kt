@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -151,20 +150,10 @@ private fun rememberKeptRead(
     session: OpenLibrary,
     artistId: String,
     addresses: List<String>,
-): SettingsRead<BridgeKeptSourcePictures> {
-    val scope = rememberScreenScope()
-    val read =
-        remember(session, scope, artistId, addresses) {
-            SettingsRead("a person's kept source pictures", session.errors, scope) {
-                session.library.keptSourcePictures(artistId, addresses)
-            }
-        }
-    DisposableEffect(read) {
-        read.watch()
-        onDispose { read.stop() }
+): SettingsRead<BridgeKeptSourcePictures> =
+    rememberPersonRead(session, artistId, "a person's kept source pictures", listOf(addresses)) {
+        it.keptSourcePictures(artistId, addresses)
     }
-    return read
-}
 
 /**
  * The pictures screen: Close, the title and Add picture… in its bar over the Kept section and the [sources]

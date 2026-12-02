@@ -67,17 +67,12 @@ internal fun BridgeFetchedSource.personSource(): BridgePersonSource? =
         BridgeFetchedSource.COMMONS -> null
     }
 
-/** A source's name. */
+/** A source's name; Commons is the one that is no person source. */
 @Composable
-internal fun BridgeFetchedSource.siteName(): String =
-    stringResource(
-        when (this) {
-            BridgeFetchedSource.WIKIPEDIA -> R.string.site_wikipedia
-            BridgeFetchedSource.DISCOGS -> R.string.site_discogs
-            BridgeFetchedSource.MUSIC_BRAINZ -> R.string.site_musicbrainz
-            BridgeFetchedSource.COMMONS -> R.string.person_source_commons
-        },
-    )
+internal fun BridgeFetchedSource.siteName(): String {
+    val person = personSource()
+    return if (person != null) person.siteName() else stringResource(R.string.person_source_commons)
+}
 
 /**
  * The rows of a field's source menu: each source that gives the field a value, with the value it gives, the one the

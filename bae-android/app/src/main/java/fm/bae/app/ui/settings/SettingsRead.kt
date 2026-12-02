@@ -20,7 +20,7 @@ internal class SettingsRead<Value>(
     what: String,
     errors: ErrorDisplays,
     scope: CoroutineScope,
-    subscribe: () -> PulledSubscription<Value>,
+    subscribe: suspend () -> PulledSubscription<Value>,
 ) {
     private var failure by mutableStateOf<DisplayError?>(null)
     private val read =
@@ -64,7 +64,7 @@ internal fun rememberRatingSystemsRead(session: OpenLibrary) =
 private fun <Value> rememberSettingsRead(
     session: OpenLibrary,
     what: String,
-    subscribe: () -> PulledSubscription<Value>,
+    subscribe: suspend () -> PulledSubscription<Value>,
 ): SettingsRead<Value> {
     val scope = rememberScreenScope()
     val read = remember(session, scope) { SettingsRead(what, session.errors, scope, subscribe) }

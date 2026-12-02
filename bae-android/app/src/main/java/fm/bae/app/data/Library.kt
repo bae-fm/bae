@@ -3,7 +3,6 @@ package fm.bae.app.data
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
-import fm.bae.screensubscription.pulledAfterOpening
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeAlbumDetail
@@ -182,8 +181,8 @@ class Library(
         handle.subscribePersonPictures(artistId).let { pulled(it::next, it::cancel) }
 
     /** What the sources the records of [artistId] lead to say of them, each as it answers; asks as it is read. */
-    internal fun personSources(artistId: String): PulledSubscription<BridgePersonSources> =
-        pulledAfterOpening { handle.subscribePersonSources(artistId).let { pulled(it::next, it::cancel) } }
+    internal suspend fun personSources(artistId: String): PulledSubscription<BridgePersonSources> =
+        handle.subscribePersonSources(artistId).let { pulled(it::next, it::cancel) }
 
     /** Whether the library keeps a copy of each of the source picture [addresses] of [artistId], in their order. */
     internal fun keptSourcePictures(
@@ -193,11 +192,11 @@ class Library(
         handle.subscribeKeptSourcePictures(artistId, addresses).let { pulled(it::next, it::cancel) }
 
     /** Where the search of [catalog]'s artists listed under [name] stands, from searching to the answer. */
-    internal fun catalogArtistSearch(
+    internal suspend fun catalogArtistSearch(
         catalog: BridgeLookupCatalog,
         name: String,
     ): PulledSubscription<BridgeCatalogSearchState> =
-        pulledAfterOpening { handle.subscribeCatalogArtistSearch(catalog, name).let { pulled(it::next, it::cancel) } }
+        handle.subscribeCatalogArtistSearch(catalog, name).let { pulled(it::next, it::cancel) }
 
     /** The library's languages in order, each with its name in its own language. */
     internal fun libraryLanguages(): PulledSubscription<BridgeLibraryLanguages> =

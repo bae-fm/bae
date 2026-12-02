@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,10 +40,10 @@ import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSources
 
-/** The library's languages, with the position the person picked in them. */
+/** The library's languages, with the tag of the one the fields show, as core's answer names it. */
 internal class LanguageChoice(
     val languages: BridgeLibraryLanguages?,
-    val index: Int,
+    val shown: String?,
 )
 
 /** The field whose source menu is open, with what the sources answer while it is. */
@@ -76,9 +75,9 @@ internal fun PersonEditScreen(
     val id = head.artistId
     var draft by remember(id) { mutableStateOf(PersonEditDraft()) }
     var task by remember(id) { mutableStateOf<EditTask>(EditTask.None) }
-    var languageIndex by remember(id) { mutableIntStateOf(0) }
+    var pickedLanguage by remember(id) { mutableStateOf<String?>(null) }
     var openField by remember(id) { mutableStateOf<EditField?>(null) }
-    val reads = rememberEditReads(session, id, languageIndex, openField != null)
+    val reads = rememberEditReads(session, id, pickedLanguage, openField != null)
     when (val shown = task) {
         EditTask.BrowsingPictures -> {
             PersonPicturesScreen(session, id, onClose = { task = EditTask.None })
@@ -99,7 +98,7 @@ internal fun PersonEditScreen(
                 head = head,
                 text = reads.text,
                 pictures = reads.pictures.value,
-                language = LanguageChoice(reads.languages.value, languageIndex),
+                language = LanguageChoice(reads.languages.value, reads.text?.language),
                 menu = openField?.let { OpenMenu(it, reads.sources?.value) },
             ),
         draft = draft,
@@ -115,7 +114,7 @@ internal fun PersonEditScreen(
                     onClose()
                 },
                 onDraft = { draft = it },
-                onLanguage = { languageIndex = it },
+                onLanguage = { pickedLanguage = it },
                 onOpenField = { openField = it },
                 pictures =
                     PictureActions(
@@ -149,20 +148,18 @@ private class EditReads(
     }
 }
 
-/** The editor's reads for [artistId]: the text of the language at [languageIndex], and the sources while [asks]. */
+/**
+ * The editor's reads for [artistId]: the text of the picked [language] (none until picked: core's first), and the
+ * sources while [asks].
+ */
 @Composable
 private fun rememberEditReads(
     session: OpenLibrary,
     artistId: String,
-    languageIndex: Int,
+    language: String?,
     asks: Boolean,
 ): EditReads {
     val languages = rememberPersonRead(session, artistId, "the library's languages") { it.libraryLanguages() }
-    val language =
-        languages.value
-            ?.languages
-            ?.getOrNull(languageIndex)
-            ?.tag
     val texts = session.libraryQueries.personEditText
     val text by texts.state.collectAsState()
     DisposableEffect(artistId, language, session) {
@@ -197,7 +194,7 @@ internal class PersonEditActions(
     val onClose: () -> Unit,
     val onSave: () -> Unit,
     val onDraft: (PersonEditDraft) -> Unit,
-    val onLanguage: (Int) -> Unit,
+    val onLanguage: (String) -> Unit,
     val onOpenField: (EditField?) -> Unit,
     val pictures: PictureActions,
 )
@@ -263,8 +260,8 @@ private fun PersonEditBody(
         shown.language.languages?.takeIf { it.showsLanguageControl }?.let { languages ->
             AndroidSegmentedControl(
                 options = languages.languages.map { it.name },
-                selected = shown.language.index,
-                onSelect = actions.onLanguage,
+                selected = languages.languages.indexOfFirst { it.tag == shown.language.shown },
+                onSelect = { actions.onLanguage(languages.languages[it].tag) },
             )
         }
         TextFields(shown, draft, actions)

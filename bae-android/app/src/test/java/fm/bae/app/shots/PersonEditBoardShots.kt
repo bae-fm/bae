@@ -290,7 +290,7 @@ private fun Editor(otherNames: List<String> = emptyList()) {
                 head = head(otherNames),
                 text = text,
                 pictures = pictures(),
-                language = LanguageChoice(languages, 0),
+                language = LanguageChoice(languages, "en"),
                 menu = null,
             ),
         draft = PersonEditDraft(),
