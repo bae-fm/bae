@@ -3,6 +3,7 @@ import Testing
 
 @testable import bae
 
+@MainActor
 @Suite("The album head's release lines")
 struct MacAlbumHeaderLinesTests {
     private var release: ReleaseDetail {
