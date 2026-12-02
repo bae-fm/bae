@@ -60,6 +60,15 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
             .onAppear {
                 scrollProxy.scrollTo(current, anchor: .center)
             }
+            // A source before the shown thumbnail that grows, or a change of
+            // the strip's width, moves the thumbnail along the strip, so it is
+            // put back at once, with no motion.
+            .onChange(of: groups) {
+                scrollProxy.scrollTo(current, anchor: .center)
+            }
+            .onChange(of: width) {
+                scrollProxy.scrollTo(current, anchor: .center)
+            }
             .onChange(of: current) { _, newId in
                 withAnimation(.easeInOut(duration: 0.2)) {
                     scrollProxy.scrollTo(newId, anchor: .center)
