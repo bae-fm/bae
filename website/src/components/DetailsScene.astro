@@ -1,158 +1,238 @@
 ---
-import coverUrl from '../../../design/system/assets/Artwork/Glass Weather.jpg?url';
-import photoUrl from '../../../design/system/assets/Artwork/Juno Vale.jpg?url';
-// The scene on the "Artwork and credits" row: the release the first
-// scene identified, as bae shows it, fills in. Each part pulses while bae
-// fetches it: the cover, then the artist's photo and bio, the track credits and a
-// track's composer and work, which each open a section of the card as a skeleton
-// that the details replace. Once all of it has filled in, the card swells and
-// glows for a moment. The artists, people, labels and works are made up.
-const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
+// The home page's scene of the release's pictures: the Mac app's open album
+// for the release the first scene identified, drawn small. It starts on the
+// album grid with Low Glass, the album's first track, playing in the bar, and
+// opens the album with a tap on its tile.
+//
+// A tap on the cover opens the lightbox on it. The folder came with
+// only its front, so the scene rests on that picture alone, then moves in on
+// the strip, where the Cover Art Archive and Discogs each show a spinner.
+// Their pictures arrive one after another while the camera follows them
+// toward Discogs. The camera pulls back, and presses of next browse the
+// package: a look at the credits and at the photo of the room, a glance at
+// the inner sleeve and at the back, then Ines Hart's essay, where the scene
+// ends. The strip puts the Cover Art Archive's pictures in that order, so the
+// essay comes after the pictures.
+//
+// The release, its people and its images are made up.
+import sfSymbolsJs from '../../../design/system/components/src/shared/05-sf-symbols.js?raw';
+const img = (name: string) => `/scenes/glass-weather/${name}.jpg`;
+// The lightbox strip's groups, in the app's order, each picture with its
+// width in the strip (a booklet spread is twice as wide as a cover). The
+// catalogs' groups start with a spinner; their pictures arrive in the order
+// `k` counts.
+const groups: [string, [string, number][], boolean][] = [
+  ['Your files', [['front', 1]], false],
+  ['Cover Art Archive', [['booklet-1', 2], ['booklet-3', 2], ['inner', 1], ['back', 1], ['booklet-2', 2], ['booklet-4', 2]], true],
+  ['Discogs', [['front-lp', 1], ['back', 1]], true],
+];
+// The pictures the lightbox shows in turn: their group and their name. The
+// scene leaves out the caption the app shows under each picture, which only
+// pulls the eye from the picture at this size.
+const shown: [string, string][] = [['Your files', 'front'], ['Cover Art Archive', 'booklet-1'], ['Cover Art Archive', 'booklet-3'], ['Cover Art Archive', 'inner'], ['Cover Art Archive', 'back'], ['Cover Art Archive', 'booklet-2']];
+let k = 0;
+const strip = groups.map(([label, pics, catalog]) => ({
+  label,
+  catalog,
+  pics: pics.map(([name, wide]) => ({ name, wide, k: catalog ? ++k : 0, ring: shown.findIndex(([g, n]) => g === label && n === name) })),
+}));
+// The album grid: the row that holds Glass Weather, then the next row, each
+// cover from the design system's artwork. A tap on Glass Weather opens it as
+// the Mac does: a slot under its row grows to the panel's height and reveals
+// the panel from its top edge, while the tile and its row stay still and the
+// next row moves down.
+const moreTiles: [string, string, string][] = [['Paper Lanterns', 'The Cold Assassins', '/scenes/covers/paper-lanterns.jpg'], ['Northbound', 'Mara Quill', '/scenes/covers/northbound.jpg'], ['Winter Kitchen', 'Odile Fen', '/scenes/covers/winter-kitchen.jpg'], ['Long Weekend', 'The Cold Assassins', '/scenes/covers/long-weekend.jpg']];
+const tiles: [string, string, string][] = [['Small Hours', 'Tomas Brell', '/scenes/covers/small-hours.jpg'], ['Glass Weather', 'Juno Vale', img('front')], ['Glass Harbor', 'Ines Varga Trio', '/scenes/covers/glass-harbor.jpg'], ['Copper Sky', 'Odile Fen', '/scenes/covers/copper-sky.jpg']];
+const tracks: [string, string][] = [['Low Glass', '4:12'], ['Salt Hours', '3:48'], ['The North Room', '5:06'], ['Coastline', '4:31'], ['Tide Song', '6:02'], ['Small Harbour', '3:55'], ['Weather Song', '5:20'], ['Glass Weather', '7:14']];
+// The speaker the Mac app marks the playing track with, the design system's
+// trace of the SF Symbol speaker.wave.2.fill, drawn at 24 points around
+// (12, 12) in the frame SwiftUI lays it out in.
+const speaker = sfSymbolsJs.match(/\n    speaker: \{ d: '([^']*)'/)![1];
+const Speaker = `<svg class="ds-spk" viewBox="-6 -1.125 36 26.25" aria-hidden="true"><path fill="currentColor" d="${speaker}"/></svg>`;
 ---
-<div class="details-scene" data-details-scene style={`--cover:url(${coverUrl});--photo:url(${photoUrl})`}>
-  <div class="dt-card">
-    <div class="dt-head">
-      <i class="dt-art"><i class="dt-art-sk"></i><i class="dt-art-img"></i></i>
-      <div class="dt-ht">
+<div class="details-scene" data-details-scene><svg viewBox="0 0 420 308" aria-hidden="true"><foreignObject x="0" y="0" width="420" height="308"><div class="ds-win"><div class="ds-cam">
+  <div class="ds-page">
+    <div class="ds-grid-row">{tiles.map(([title, artist, cover]) => <div class={title === 'Glass Weather' ? 'ds-gtile ds-gw' : 'ds-gtile'}><img src={cover} alt="" /><b>{title}</b><span>{artist}</span></div>)}</div>
+    <div class="ds-grid-row ds-row2">{moreTiles.map(([title, artist, cover]) => <div class="ds-gtile"><img src={cover} alt="" /><b>{title}</b><span>{artist}</span></div>)}</div>
+    <div class="ds-slot"><div class="ds-panel">
+      <i class="ds-close"></i>
+      <img class="ds-cover" src={img('front')} alt="" />
+      <div class="ds-head">
         <b>Glass Weather</b>
-        <span>Juno Vale · 2003</span>
-        <span class="dt-more">2013 · <span class="dt-long">Northlight Recordings</span><span class="dt-short">Northlight</span> · NL-0413</span>
-        <span class="dt-more">CD · Remastered · 47 min</span>
+        <span>Juno Vale <em>· 2003</em></span>
+        <div class="ds-actions"><i class="ds-play">Play</i><i class="ds-btn">Details</i><i class="ds-btn ds-more"></i></div>
       </div>
-    </div>
-    <div class="dt-sec" data-sec="artist">
-      <div class="dt-row dt-sk"><i class="dt-photo dt-pulse"></i><div class="dt-who" set:html={sk(90) + sk(200)} /></div>
-      <div class="dt-row dt-on"><i class="dt-photo dt-photo-img"></i><div class="dt-who"><b>Juno Vale</b><span>Singer and songwriter from the north coast</span></div></div>
-    </div>
-    <div class="dt-sec" data-sec="credits">
-      <div class="dt-row dt-sk"><div class="dt-creds" set:html={sk(66) + sk(90) + sk(66) + sk(80)} /></div>
-      <div class="dt-row dt-on"><div class="dt-creds"><em>Produced by</em><span>Ada Morrow</span><em>Mastered by</em><span>Leo Brandt</span></div></div>
-    </div>
-    <div class="dt-sec" data-sec="work">
-      <div class="dt-row dt-sk"><div class="dt-creds" set:html={sk(60) + sk(80) + sk(40) + sk(180)} /></div>
-      <div class="dt-row dt-on"><div class="dt-creds"><em>Composer</em><span>Juno Vale</span><em>Work</em><span>Tide Song, after a poem by Ines Hart</span></div></div>
-    </div>
+      <ol class="ds-tracks">{tracks.map(([title, time], k) => <li class={k === 0 ? 'ds-now' : ''}>{k === 0 ? <span set:html={Speaker} /> : <span>{k + 1}</span>}<b>{title}</b><em>{time}</em></li>)}</ol>
+    </div></div>
   </div>
-</div>
+
+  <div class="ds-np">
+    <div class="ds-npnow"><img src={img('front')} alt="" /><div><b>Low Glass</b><span>Juno Vale</span></div></div>
+    <i class="ds-pause"></i>
+    <div class="ds-prog"><small class="ds-elapsed">1:04</small><i><i class="ds-fill"></i></i><small>4:12</small></div>
+  </div>
+
+  <div class="ds-lb">
+    {shown.map(([, name], n) => <div class={`ds-stage ds-s${n}${name === 'booklet-2' ? ' ds-essay' : ''}`}><img src={img(name)} alt="" /></div>)}
+    <i class="ds-arrow ds-next"></i>
+    <div class="ds-strip">{strip.map((g) => <div class={g.catalog ? 'ds-group ds-cat' : 'ds-group'}><small>{g.label}</small><div>{g.catalog && <i class="ds-spin"></i>}{g.pics.map((p) => <i class={`ds-th ds-w${p.wide}` + (p.ring >= 0 ? ` ds-t${p.ring}` : '')} style={`--k:${p.k}`}><img src={img(p.name)} alt="" /></i>)}</div></div>)}</div>
+  </div>
+  </div>
+  <i class="ds-tap"></i><i class="ds-drag"></i><i class="ds-drag ds-drag2"></i>
+</div></foreignObject></svg></div>
 
 <style is:global>
-  /* The scene's area matches the first scene's: 308px tall, with the card at
-     its top, as wide as the first scene's card. */
-  .details-scene{position:relative;height:308px;box-sizing:border-box;padding:0 0 8px;display:flex;flex-direction:column;align-items:center;text-align:start;font-size:14px;}
-  /* On phones the row's sentence sits above the scene, and the card starts as far
-     below it as the first scene's folders do. */
-  @media(max-width:860px){.details-scene{padding-top:32px;}}
-  /* The card: the release as the first scene leaves it, as wide as its folder
-     there. Its sections open under it, each 9px below a hairline. */
-  .dt-card{align-self:center;width:calc(100% - 16px);box-sizing:border-box;border:1px solid var(--hairline);border-radius:14px;background:var(--surface);padding:12px;display:flex;flex-direction:column;}
-  .dt-head{display:flex;align-items:center;gap:14px;}
-  .dt-art{position:relative;width:84px;height:84px;border-radius:10px;flex:none;overflow:hidden;background:var(--hairline);}
-  /* Motion: a part arrives slower than it leaves. What leaves eases in and goes
-     quickly; what arrives eases out, settling the way a loaded image or a
-     revealed row settles, and the lines of a section follow one another. */
-  .details-scene{--dt-out:cubic-bezier(.22,1,.36,1);--dt-pop:cubic-bezier(.34,1.45,.64,1);}
-  .dt-art > i{position:absolute;inset:0;opacity:0;}
-  .dt-art-sk{transition:opacity .25s ease-in;}
-  .dt-art-img{transform:scale(1.08);transition:opacity .45s ease-out,transform .9s var(--dt-out);}
-  /* The cover's skeleton pulses its color, since its opacity shows and hides it. */
-  .dt-art-sk{background:var(--hairline);animation:dt-pulse-color 1.4s ease-in-out infinite;}
-  /* The sample cover from the design system's artwork. */
-  .dt-art-img{background:var(--cover) center/cover;}
-  .details-scene.dt-art-wait .dt-art-sk{opacity:1;}
-  .details-scene.dt-art-on .dt-art-sk{opacity:0;}
-  .details-scene.dt-art-on .dt-art-img{opacity:1;transform:none;}
-  .dt-ht{display:flex;flex-direction:column;gap:1px;min-width:0;}
-  .dt-ht b{font-weight:600;font-size:17px;}
-  .dt-ht > span{color:var(--text-secondary);}
-  .dt-ht .dt-more{font-size:13px;color:var(--text-tertiary);}
-  .dt-short{display:none;}
-  @media(max-width:860px){.dt-long{display:none;}.dt-short{display:inline;}}
-  /* A section has no height until bae starts fetching it; then it opens with a
-     skeleton, which the details replace in place. */
-  /* The skeleton and the details share one grid cell, so the section is as
-     tall as the taller of the two. */
-  .dt-sec{display:grid;max-height:0;overflow:hidden;opacity:0;transition:max-height .6s var(--dt-out),opacity .3s ease-out .1s;}
-  .dt-sec::before{content:"";grid-row:1;height:1px;margin-top:9px;background:var(--hairline);}
-  .dt-row{grid-row:2;grid-column:1;display:flex;align-items:center;gap:14px;min-width:0;padding-top:9px;}
-  .dt-sk{transition:opacity .2s ease-in;}
-  /* The details rise into place as they fade in: the photo pops, and each line
-     after the first follows 70ms behind the one before. */
-  .dt-on .dt-photo,.dt-on .dt-who > *,.dt-on .dt-creds > *{opacity:0;transform:translateY(5px);transition:opacity .4s ease-out,transform .55s var(--dt-out);}
-  .dt-on .dt-photo{transform:scale(.85);transition:opacity .3s ease-out,transform .5s var(--dt-pop);}
-  .dt-on .dt-who > :nth-child(2),.dt-on .dt-creds > :nth-child(-n+2){transition-delay:.07s;}
-  .dt-on .dt-creds > :nth-child(n+3){transition-delay:.14s;}
-  .dt-on .dt-who > :nth-child(2){transition-delay:.14s;}
-  .details-scene.dt-artist .dt-sec[data-sec="artist"],.details-scene.dt-credits .dt-sec[data-sec="credits"],.details-scene.dt-work .dt-sec[data-sec="work"]{max-height:64px;opacity:1;}
-  .details-scene.dt-artist-on .dt-sec[data-sec="artist"] .dt-sk,.details-scene.dt-credits-on .dt-sec[data-sec="credits"] .dt-sk,.details-scene.dt-work-on .dt-sec[data-sec="work"] .dt-sk{opacity:0;}
-  .details-scene.dt-artist-on .dt-sec[data-sec="artist"] .dt-on *,.details-scene.dt-credits-on .dt-sec[data-sec="credits"] .dt-on *,.details-scene.dt-work-on .dt-sec[data-sec="work"] .dt-on *{opacity:1;transform:none;}
-  /* The photo is centered in a space as wide as the cover, so the artist's text
-     starts where the album's does. */
-  .dt-photo{width:36px;height:36px;margin:0 24px;border-radius:50%;flex:none;}
-  .dt-pulse,.dt-skl{background:var(--hairline);animation:dt-pulse 1.4s ease-in-out infinite;}
-  .dt-skl{display:block;height:9px;border-radius:4px;}
-  /* The skeleton's pieces pulse out of step with one another. */
-  .dt-skl:nth-child(2){animation-delay:-.35s;}
-  .dt-skl:nth-child(3){animation-delay:-.7s;}
-  .dt-skl:nth-child(4){animation-delay:-1.05s;}
-  /* The sample artist photo from the design system's artwork. */
-  .dt-photo-img{background:var(--photo) center/cover;}
-  .dt-who{display:flex;flex-direction:column;gap:4px;min-width:0;}
-  .dt-on .dt-who{gap:1px;}
-  .dt-who b{font-weight:600;font-size:14px;}
-  .dt-who span{font-size:13px;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  /* Each credit's role ends at the cover's right edge, and the names start where
-     the album's and artist's text does. */
-  .dt-creds{display:grid;grid-template-columns:84px minmax(0,1fr);gap:1px 14px;align-items:center;font-size:13px;}
-  .dt-creds em{justify-self:end;font-style:normal;color:var(--text-secondary);white-space:nowrap;}
-  .dt-creds span{color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .dt-sk .dt-creds{row-gap:9px;}
-  .dt-creds .dt-skl:nth-child(odd){justify-self:end;}
-  /* When every part has filled in, the card swells a little as its border
-     lights up with a soft glow, then settles back. */
-  .details-scene.dt-twinkle .dt-card{animation:dt-confirm 1.1s cubic-bezier(.2,.8,.25,1);}
-  @keyframes dt-confirm{
-    25%{transform:scale(1.015);border-color:color-mix(in srgb,var(--accent) 55%,var(--hairline));box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent),0 0 24px color-mix(in srgb,var(--accent) 18%,transparent);}
-  }
-  @keyframes dt-pulse{50%{opacity:.45;}}
-  @keyframes dt-pulse-color{50%{background-color:color-mix(in srgb,var(--hairline) 45%,var(--surface));}}
+  /* The scene's area matches the first scene's: 420 by 308, scaled to the
+     row's width. */
+  .details-scene{width:100%;aspect-ratio:420/308;text-align:start;}
+  .details-scene svg{display:block;width:100%;height:100%;overflow:visible;}
+  .details-scene img{display:block;}
+  .details-scene i{font-style:normal;}
+  /* The camera: everything in the window but the finger, which the script
+     scales and moves to look closely at one part of it. */
+  .details-scene .ds-cam{position:absolute;inset:0;transform-origin:0 0;}
+  .details-scene .ds-win{position:relative;box-sizing:border-box;width:420px;height:308px;border:1px solid var(--hairline);border-radius:12px;background:var(--surface);overflow:hidden;font-size:10px;color:var(--text-primary);}
+
+  /* The open album, as the Mac draws it: under its row of the grid, whose
+     tile has the pink ring, a panel with Close in its corner, the cover, the
+     title, "artist · year", Play, Details and the menu, and the tracks in two
+     columns beside the cover. */
+  /* The open album's motion: the app's spring (response 0.3 s, damping
+     0.85), sampled over the half second it takes to rest. */
+  .details-scene{--ds-spring:linear(0, 0.069, 0.218, 0.388, 0.547, 0.681, 0.786, 0.864, 0.919, 0.956, 0.98, 0.994, 1.002, 1.005, 1.006, 1.006, 1.005, 1.004, 1.003, 1.002, 1.001, 1.001, 1.001, 1, 1, 1);}
+  .details-scene .ds-page{position:absolute;inset:0;}
+  .details-scene .ds-grid-row{position:absolute;left:18px;top:12px;display:flex;gap:16px;}
+  .details-scene .ds-row2{top:135px;transition:transform .5s var(--ds-spring);}
+  .details-scene.ds-open .ds-row2{transform:translateY(158px);}
+  .details-scene .ds-gtile{width:84px;display:flex;flex-direction:column;gap:1px;font-size:7.5px;}
+  .details-scene .ds-gtile img{width:84px;height:84px;border-radius:4px;margin-bottom:3px;}
+  .details-scene .ds-gtile b{font-weight:500;}
+  .details-scene .ds-gtile span{color:var(--text-secondary);}
+  /* The open tile's ring goes round its cover only, a gap outside its edge,
+     and shows at once. */
+  .details-scene.ds-open .ds-gw img{outline:1.3px solid var(--accent-pink-fill);outline-offset:2px;}
+  /* The slot under the row grows to the panel's height and clips it, so the
+     panel shows from its top edge down, at full size and full opacity. */
+  .details-scene .ds-slot{position:absolute;left:8px;right:8px;top:127px;height:0;overflow:hidden;transition:height .5s var(--ds-spring);}
+  .details-scene.ds-open .ds-slot{height:150px;}
+  .details-scene .ds-panel{position:absolute;left:0;right:0;top:0;height:150px;box-sizing:border-box;border:1px solid var(--hairline);border-radius:10px;background:color-mix(in srgb,var(--text-primary) 4%,var(--surface));}
+  .details-scene .ds-close{position:absolute;right:8px;top:8px;width:14px;height:14px;border-radius:50%;background:color-mix(in srgb,var(--text-primary) 10%,transparent);}
+  .details-scene .ds-close::before,.details-scene .ds-close::after{content:"";position:absolute;left:4px;top:6.5px;width:6px;height:1px;background:var(--text-secondary);transform:rotate(45deg);}
+  .details-scene .ds-close::after{transform:rotate(-45deg);}
+  .details-scene .ds-cover{position:absolute;left:12px;top:12px;width:124px;height:124px;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.35);}
+  .details-scene .ds-head{position:absolute;left:152px;top:14px;right:24px;display:flex;flex-direction:column;gap:2px;}
+  .details-scene .ds-head b{font-weight:700;font-size:16px;letter-spacing:-.01em;}
+  .details-scene .ds-head span{font-size:9.5px;font-weight:500;color:var(--text-secondary);}
+  .details-scene .ds-head em{font-style:normal;color:var(--text-tertiary);}
+  .details-scene .ds-actions{display:flex;gap:5px;margin-top:7px;}
+  .details-scene .ds-play,.details-scene .ds-btn{height:16px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 7px;border-radius:4px;font-size:8.5px;font-weight:500;}
+  .details-scene .ds-play{background:var(--accent-pink-selection);color:#fff;}
+  .details-scene .ds-btn{background:color-mix(in srgb,var(--text-primary) 10%,transparent);color:var(--text-primary);transition:background .15s;}
+  .details-scene .ds-more{width:16px;padding:0;justify-content:center;}
+  .details-scene .ds-more::before{content:"\2022\2022\2022";font-size:6px;letter-spacing:1px;}
+  .details-scene .ds-tracks{position:absolute;left:152px;right:14px;top:80px;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(4,14.5px);column-gap:12px;}
+  .details-scene .ds-tracks li{display:flex;align-items:center;gap:6px;min-width:0;font-size:8px;}
+  .details-scene .ds-tracks li span{width:9px;flex:none;display:flex;justify-content:flex-end;color:var(--text-tertiary);}
+  .details-scene .ds-tracks li b{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .details-scene .ds-tracks li em{font-style:normal;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
+
+  /* The lightbox: the picture large with its name under it, the arrows, and the
+     strip of every picture, grouped by source with a gap between groups, the
+     shown one ringed in pink. A click anywhere that is not a picture, a
+     thumbnail or an arrow closes it, and so does Close. */
+  .details-scene .ds-lb{position:absolute;inset:0;background:#06060a;box-shadow:0 0 0 400px #06060a;opacity:0;pointer-events:none;transition:opacity .4s ease-out;}
+  .details-scene.ds-lb-on .ds-lb{opacity:1;}
+  .details-scene .ds-arrow{z-index:1;position:absolute;top:144px;width:20px;height:20px;border-radius:50%;background:rgba(40,40,48,.78);opacity:0;transition:opacity .2s;}
+  .details-scene.ds-show-next .ds-next{opacity:1;}
+  .details-scene .ds-arrow::before{content:"";position:absolute;top:7px;width:5px;height:5px;border-top:1px solid rgba(255,255,255,.8);border-right:1px solid rgba(255,255,255,.8);}
+  .details-scene .ds-next{right:12px;}
+  .details-scene .ds-next::before{left:6px;transform:rotate(45deg);}
+  .details-scene .ds-stage{position:absolute;left:0;right:0;top:0;height:262px;box-sizing:border-box;padding:14px 32px 6px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;opacity:0;transition:opacity .12s ease-out;}
+  .details-scene .ds-stage img{max-width:356px;max-height:220px;box-shadow:0 4px 18px rgba(0,0,0,.5);transform-origin:6.46% 30.39%;transition:transform .45s cubic-bezier(.2,.8,.2,1);}
+  /* The pinch zooms the essay's spread in on the start of its first
+     paragraph, which the transform-origin names, and the script moves the
+     page while the fingers pinch and while the eye reads. */
+  .details-scene.ds-zoom .ds-essay img{transform:scale(2.5);}
+  /* The strip keeps the front's thumbnail at its centre for the whole scene,
+     so pictures that arrive and taps on thumbnails move nothing else. The
+     script sets --strip-x. */
+  .details-scene .ds-strip{z-index:1;position:absolute;left:0;bottom:12px;display:flex;align-items:flex-end;gap:9px;transform:translateX(var(--strip-x,0px));transition:transform .45s cubic-bezier(.2,.8,.2,1);}
+  .details-scene .ds-group{display:flex;flex-direction:column;gap:3px;}
+  .details-scene .ds-group > div{display:flex;gap:2px;}
+  .details-scene .ds-th{height:19px;border-radius:2px;outline:1.2px solid transparent;outline-offset:1px;overflow:hidden;opacity:.7;transition:outline-color .2s,opacity .2s;}
+  .details-scene .ds-th img{width:100%;height:100%;object-fit:cover;}
+  .details-scene .ds-w1{width:19px;}
+  .details-scene .ds-w2{width:38px;}
+  /* Which picture shows: the script marks its stage and its thumbnail
+     ds-on, so the stage shows and the thumbnail has the pink ring. */
+  .details-scene .ds-stage.ds-on{opacity:1;}
+  .details-scene .ds-th.ds-on{outline-color:var(--accent-pink-fill);opacity:1;}
+  /* Each group's source above its pictures. A catalog's group shows a spinner
+     until its list arrives (ds-listed), then a grey tile that pulses for each
+     picture until the picture arrives: the script counts the arrivals in
+     --got, and a picture shows once --got reaches its own --k. */
+  .details-scene .ds-group > small{font-size:6px;line-height:1;color:rgba(255,255,255,.55);white-space:nowrap;}
+  .details-scene .ds-spin{width:11px;height:11px;margin:4px;box-sizing:border-box;border-radius:50%;border:1.2px solid rgba(255,255,255,.25);border-top-color:rgba(255,255,255,.85);animation:ds-spin .8s linear infinite;}
+  @keyframes ds-spin{to{transform:rotate(360deg);}}
+  .details-scene .ds-cat .ds-th{display:none;overflow:visible;background:rgba(255,255,255,.14);animation:ds-pulse 1s ease-in-out infinite alternate;}
+  .details-scene.ds-listed .ds-cat .ds-th{display:block;}
+  .details-scene.ds-listed .ds-spin{display:none;}
+  @keyframes ds-pulse{to{background:rgba(255,255,255,.26);}}
+  .details-scene .ds-cat .ds-th img{opacity:clamp(0,calc(var(--got,0) - var(--k) + 1),1);transform:scale(calc(.92 + .08 * clamp(0,calc(var(--got,0) - var(--k) + 1),1)));transition:opacity .2s ease-out,transform .25s cubic-bezier(.2,.8,.2,1);}
+
+  /* The speaker that marks the playing track. */
+  .details-scene .ds-spk{display:block;width:11px;height:8px;color:var(--accent-pink);}
+  /* The playing track: the speaker in place of its number, its title in pink. */
+  .details-scene .ds-tracks li.ds-now b{color:var(--accent-pink);}
+
+  /* The now-playing bar along the window's bottom, as the Mac board draws it:
+     the cover, the title and artist, then Pause over the progress line. */
+  .details-scene .ds-np{position:absolute;left:0;right:0;bottom:0;height:38px;border-top:1px solid var(--hairline);background:var(--surface);}
+  .details-scene .ds-npnow{position:absolute;left:16px;top:7px;display:flex;align-items:center;gap:7px;}
+  .details-scene .ds-npnow img{width:24px;height:24px;border-radius:3px;object-fit:cover;box-shadow:0 1px 4px rgba(0,0,0,.4);}
+  .details-scene .ds-npnow div{display:flex;flex-direction:column;}
+  .details-scene .ds-npnow b{font-weight:500;font-size:8.5px;}
+  .details-scene .ds-npnow span{font-size:7.5px;color:var(--text-secondary);}
+  .details-scene .ds-pause{position:absolute;left:202px;top:4px;width:16px;height:16px;border-radius:50%;background:color-mix(in srgb,var(--text-primary) 10%,transparent);}
+  .details-scene .ds-pause::before,.details-scene .ds-pause::after{content:"";position:absolute;top:5px;width:1.6px;height:6px;background:var(--text-primary);border-radius:.5px;}
+  .details-scene .ds-pause::before{left:6px;}
+  .details-scene .ds-pause::after{left:8.6px;}
+  .details-scene .ds-prog{position:absolute;left:140px;right:140px;top:24px;display:flex;align-items:center;gap:5px;}
+  .details-scene .ds-prog small{font-size:6px;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
+  .details-scene .ds-prog > i{position:relative;flex:1;height:2px;border-radius:1px;background:color-mix(in srgb,var(--text-primary) 15%,transparent);overflow:hidden;}
+  .details-scene .ds-fill{position:absolute;left:0;top:0;bottom:0;background:var(--accent-pink);border-radius:1px;}
+  .details-scene .ds-fill{width:25.4%;}
+  /* The lightbox covers the now-playing bar; the finger draws over
+     everything. */
+  .details-scene .ds-lb{z-index:3;}
+  .details-scene .ds-tap,.details-scene .ds-drag{z-index:5;}
+
+  /* A tap: a soft ring that swells and fades where the scene taps. */
+  .details-scene .ds-tap{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 3px rgba(0,0,0,.18),0 2px 10px rgba(0,0,0,.35);transform:translate(var(--px,0),var(--py,0)) scale(.4);opacity:0;pointer-events:none;}
+  .details-scene.ds-tapping .ds-tap{animation:ds-tap .42s ease-out;}
+  /* A finger held down: the same ring. */
+  .details-scene .ds-drag{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 3px rgba(0,0,0,.18),0 2px 10px rgba(0,0,0,.35);transform:translate(var(--dx,0),var(--dy,0)) scale(.7);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;}
+  /* A pinch: two rings held down, moving apart. */
+  .details-scene .ds-drag2{transform:translate(var(--d2x,0),var(--d2y,0)) scale(.7);}
+  .details-scene.ds-pinch .ds-drag{opacity:1;transform:translate(var(--dx,0),var(--dy,0)) scale(1);transition:opacity .1s;}
+  .details-scene.ds-pinch .ds-drag2{transform:translate(var(--d2x,0),var(--d2y,0)) scale(1);}
+  @keyframes ds-tap{0%{opacity:0;transform:translate(var(--px),var(--py)) scale(.5);}18%{opacity:1;transform:translate(var(--px),var(--py)) scale(.9);}100%{opacity:0;transform:translate(var(--px),var(--py)) scale(1.6);}}
+  .details-scene.scene-snap *{transition:none !important;}
 </style>
 
 <script>
   import { playScene } from '../lib/scene-player';
+  import { detailsScene } from '../lib/details-scene';
 
-  function run(root: HTMLElement) {
-    const states = ['dt-art-wait', 'dt-art-on', 'dt-artist', 'dt-artist-on', 'dt-credits', 'dt-credits-on', 'dt-work', 'dt-work-on'];
-
+  for (const root of document.querySelectorAll<HTMLElement>('[data-details-scene]')) {
+    const scene = detailsScene(root);
     playScene(root, {
-      still() {
-        root.classList.add(...states.filter((s) => s !== 'dt-art-wait'));
-      },
-      reset() {
-        root.classList.remove('dt-twinkle', ...states);
-      },
-      async play(_step, _tween, rest) {
-        // Each part opens pulsing while bae fetches it, then fills in. Each fetch
-        // takes its own time, a little different on each play: the player
-        // varies each rest. The next part opens a moment after the last one
-        // fills in.
-        const parts: [string, string, number][] = [
-          ['dt-art-wait', 'dt-art-on', 1300],
-          ['dt-artist', 'dt-artist-on', 1000],
-          ['dt-credits', 'dt-credits-on', 800],
-          ['dt-work', 'dt-work-on', 1150],
-        ];
-        await rest(800);
-        for (const [open, fill, fetch] of parts) {
-          root.classList.add(open);
-          await rest(fetch);
-          root.classList.add(fill);
-          await rest(250);
-        }
-        await rest(300);
-        root.classList.add('dt-twinkle');
+      still: scene.still,
+      reset: scene.reset,
+      async play(step, tween, rest) {
+        scene.listen();
+        for (const part of scene.parts) await part.run(step, tween, rest);
       },
     });
   }
-
-  document.querySelectorAll<HTMLElement>('[data-details-scene]').forEach(run);
 </script>
