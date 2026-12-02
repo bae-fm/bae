@@ -194,6 +194,7 @@ private struct IosQueueSheet: View {
             listed: entry.track,
             opener: opener,
             current: .never,
+            dragging: moves.values.contains { $0.entryId == entry.entryId },
             first: first,
             remove: IosTrackRemoval(label: Text("Remove from queue"), run: remove),
             tap: .plays {

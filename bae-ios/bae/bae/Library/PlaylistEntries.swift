@@ -25,6 +25,10 @@ struct PlaylistEntries<Notice: View>: View {
     /// The order the page wrote, by entry, drawn until the write returns.
     @State
     private var held: [String]?
+    /// The entry whose move the page is writing, drawn raised until the
+    /// write returns.
+    @State
+    private var moving: String?
 
     init(
         detail: BridgePlaylistDetail,
@@ -86,6 +90,7 @@ struct PlaylistEntries<Notice: View>: View {
         return TrackRow(
             listed: entry.track,
             opener: opener,
+            dragging: moving == entry.positionId,
             first: first,
             remove: yours
                 ? IosTrackRemoval(label: Text("Remove from playlist")) {
@@ -142,6 +147,7 @@ struct PlaylistEntries<Notice: View>: View {
         let writes = library.playlistWrites
         let playlistId = detail.summary.id
         held = order
+        moving = positionId
         Task {
             do {
                 try await writes.moveEntry(playlistId, positionId, place)
@@ -151,6 +157,7 @@ struct PlaylistEntries<Notice: View>: View {
                 messages.show(error)
             }
             held = nil
+            moving = nil
         }
     }
 
