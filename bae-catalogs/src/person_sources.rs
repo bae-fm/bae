@@ -69,20 +69,12 @@ pub struct PersonSourcesRequest {
     pub discogs: Option<String>,
     /// Language tags, canonical, the library's and the device's.
     pub languages: Vec<String>,
-    /// The name the person has now.
-    pub current_name: String,
-    /// The links the person has now in each language, in order.
-    pub current_links: BTreeMap<String, Vec<String>>,
 }
 
 /// Every source asked, each with its state, in the order sources show.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcesSnapshot {
     pub sources: Vec<(FetchedSource, SourceState)>,
-    /// The name and links the person has now, which the sources' values are
-    /// held against.
-    current_name: String,
-    current_links: BTreeMap<String, Vec<String>>,
 }
 
 /// The language a source's English text is kept under.
@@ -104,50 +96,7 @@ impl SourcesSnapshot {
             asked.push(FetchedSource::Wikipedia);
             asked.push(FetchedSource::Commons);
         }
-        Self {
-            sources: asked.into_iter().map(|source| (source, SourceState::Asking)).collect(),
-            current_name: request.current_name.clone(),
-            current_links: request.current_links.clone(),
-        }
-    }
-
-    /// The first source that answered with the name the person has now,
-    /// which is the source the name came from; none when no answer has it.
-    pub fn name_source(&self) -> Option<FetchedSource> {
-        self.answers().find_map(|(source, values)| {
-            (values.name.as_deref() == Some(self.current_name.as_str())).then_some(source)
-        })
-    }
-
-    /// The first source that answered with the links the person has now in
-    /// `language`, in the order they have them, which is the source the
-    /// links came from; none when the person has no link there or no answer
-    /// has them. A link a source gives for no language is in every language.
-    pub fn links_source(&self, language: &str) -> Option<FetchedSource> {
-        let current = self.current_links.get(language).filter(|links| !links.is_empty())?;
-        self.answers().find_map(|(source, values)| {
-            let given = values
-                .links
-                .iter()
-                .filter(|link| link.language.as_deref().is_none_or(|own| own == language))
-                .map(|link| link.url.as_str());
-            given.eq(current.iter().map(String::as_str)).then_some(source)
-        })
-    }
-
-    /// The languages the person has links in.
-    pub fn link_languages(&self) -> impl Iterator<Item = &str> {
-        self.current_links
-            .iter()
-            .filter(|(_, links)| !links.is_empty())
-            .map(|(language, _)| language.as_str())
-    }
-
-    fn answers(&self) -> impl Iterator<Item = (FetchedSource, &SourceValues)> {
-        self.sources.iter().filter_map(|(source, state)| match state {
-            SourceState::Answered(values) => Some((*source, values)),
-            _ => None,
-        })
+        Self { sources: asked.into_iter().map(|source| (source, SourceState::Asking)).collect() }
     }
 
     fn publish(&mut self, source: FetchedSource, state: SourceState) {

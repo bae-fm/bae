@@ -108,6 +108,12 @@ impl From<bae_views::person_editor::PersonEditTextRequest> for BridgePersonEditT
 /// The bio and links the editor's fields show, in one library language.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonEditText {
+    /// The source the person picked the name from; none for a name any other
+    /// write gave.
+    pub name_source: Option<BridgePersonSource>,
+    /// The source the person picked the language's links from; none for links
+    /// any other write gave.
+    pub links_source: Option<BridgePersonSource>,
     /// The library language the fields show: the one asked for while the
     /// library keeps it, else the library's first.
     pub language: String,
@@ -117,8 +123,11 @@ pub struct BridgePersonEditText {
 }
 
 impl BridgePersonEditText {
-    pub(crate) fn from_core(text: bae_records::PersonText) -> Self {
+    pub(crate) fn from_core(edit: bae_views::person_editor::PersonEditText) -> Self {
+        let bae_views::person_editor::PersonEditText { name_source, text } = edit;
         Self {
+            name_source: name_source.map(BridgePersonSource::from_core),
+            links_source: text.links_source.map(BridgePersonSource::from_core),
             language: text.language,
             bio: text.bio.map(BridgePersonBio::from_core),
             links: text.links.into_iter().map(BridgeWebLink::from_core).collect(),
@@ -208,6 +217,9 @@ pub struct BridgeLanguageTextEdit {
     /// The field's web addresses, in order, which replace the language's
     /// links. Blank ones are no link.
     pub links: Option<Vec<String>>,
+    /// The source the person picked the links from. Links that change with no
+    /// source picked have none; links left as they are keep theirs.
+    pub links_source: Option<BridgePersonSource>,
 }
 
 /// What a person changed in a person's editor, which one write saves. What the
@@ -216,6 +228,10 @@ pub struct BridgeLanguageTextEdit {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonEdit {
     pub name: Option<String>,
+    /// The source the person picked the name from; it counts only with a
+    /// name. A name that changes with no source picked has none; a name left
+    /// as it is keeps its source.
+    pub name_source: Option<BridgePersonSource>,
     /// The changed other names, each by its key.
     pub name_changes: HashMap<String, BridgeNameChange>,
     /// The other names the person added.
@@ -230,6 +246,7 @@ impl BridgePersonEdit {
         let entered = |name: &str| bae_library::credit_name(name).map_err(BridgeError::from);
         Ok(bae_records::PersonEdit {
             name: self.name.as_deref().map(entered).transpose()?,
+            name_source: self.name_source.map(BridgePersonSource::into_core),
             name_changes: self
                 .name_changes
                 .into_iter()
@@ -258,6 +275,7 @@ impl BridgePersonEdit {
                         picked: bio.picked.map(BridgePersonSource::into_core),
                     }),
                     links: text.links,
+                    links_source: text.links_source.map(BridgePersonSource::into_core),
                 })
                 .collect(),
         })

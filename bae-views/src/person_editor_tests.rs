@@ -1,15 +1,11 @@
 //! The text a person's editor shows: one library language at a time.
 
-use crate::person_editor::PersonEditTextRequest;
+use crate::person_editor::{PersonEditText, PersonEditTextRequest};
 use crate::person_page_tests::{seeded, OTHER, PERSON};
 use crate::*;
 use bae_records::test_fixtures::test_records;
 
-async fn text_for(
-    db: &Store,
-    artist: &str,
-    language: Option<&str>,
-) -> Option<bae_records::PersonText> {
+async fn text_for(db: &Store, artist: &str, language: Option<&str>) -> Option<PersonEditText> {
     let request = PersonEditTextRequest {
         artist_id: artist.to_string(),
         language: language.map(str::to_string),
@@ -31,6 +27,7 @@ fn picked(language: &str, text: &str) -> bae_records::LanguageTextEdit {
             picked: Some(bae_records::PersonSource::Wikipedia),
         }),
         links: Some(vec![format!("https://example.test/{language}")]),
+        links_source: None,
     }
 }
 
@@ -54,20 +51,20 @@ async fn the_editor_shows_the_asked_library_language() {
     };
     test_records(&db).edit_person(PERSON, edit).await.unwrap();
 
-    let swedish = text_for(&db, PERSON, Some("sv")).await.unwrap();
+    let swedish = text_for(&db, PERSON, Some("sv")).await.unwrap().text;
     assert_eq!(swedish.language, "sv");
     assert_eq!(swedish.bio.unwrap().text, "Svenska ord.");
     assert_eq!(swedish.links[0].url, "https://example.test/sv");
 
     for asked in [None, Some("fr")] {
-        let first = text_for(&db, PERSON, asked).await.unwrap();
+        let first = text_for(&db, PERSON, asked).await.unwrap().text;
         assert_eq!(
             (first.language.as_str(), first.bio.unwrap().text.as_str()),
             ("en", "English words.")
         );
     }
 
-    let german = text_for(&db, PERSON, Some("de")).await.unwrap();
+    let german = text_for(&db, PERSON, Some("de")).await.unwrap().text;
     assert_eq!(german.language, "de");
     assert!(german.bio.is_none() && german.links.is_empty());
 }
@@ -83,6 +80,31 @@ async fn the_editor_follows_merges_and_misses_nobody() {
     records.edit_person(PERSON, edit).await.unwrap();
     records.merge_artists(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
 
-    assert_eq!(text_for(&db, OTHER, None).await.unwrap().bio.unwrap().text, "Words.");
+    assert_eq!(text_for(&db, OTHER, None).await.unwrap().text.bio.unwrap().text, "Words.");
     assert!(text_for(&db, "0a1b2c3d-0001-4000-8000-0000000000ff", None).await.is_none());
+}
+
+/// The editor names the source the person picked the name and the language's
+/// links from, and follows the person as they pick others.
+#[tokio::test]
+async fn the_editor_names_the_sources_of_the_name_and_links() {
+    let (db, _tmp) = seeded().await;
+    let records = test_records(&db);
+    let first = text_for(&db, PERSON, None).await.unwrap();
+    assert_eq!((first.name_source, first.text.links_source), (None, None));
+
+    let edit = bae_records::PersonEdit {
+        name: Some(bae_store::EnteredName::parse("Picked Name").unwrap()),
+        name_source: Some(bae_records::PersonSource::Discogs),
+        texts: vec![bae_records::LanguageTextEdit {
+            links_source: Some(bae_records::PersonSource::MusicBrainz),
+            ..picked("en", "Words.")
+        }],
+        ..Default::default()
+    };
+    records.edit_person(PERSON, edit).await.unwrap();
+
+    let shown = text_for(&db, PERSON, None).await.unwrap();
+    assert_eq!(shown.name_source, Some(bae_records::PersonSource::Discogs));
+    assert_eq!(shown.text.links_source, Some(bae_records::PersonSource::MusicBrainz));
 }

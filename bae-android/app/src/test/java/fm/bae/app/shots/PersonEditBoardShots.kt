@@ -76,6 +76,8 @@ private fun Editor() {
         )
     val text =
         BridgePersonEditText(
+            nameSource = BridgePersonSource.DISCOGS,
+            linksSource = BridgePersonSource.DISCOGS,
             language = "en",
             bio = BridgePersonBio(ENGLISH_BIO, BridgePersonSource.WIKIPEDIA),
             links = linkSites.map { BridgeWebLink("https://example.test/${it.name}", it, opensAtOnce = true) },

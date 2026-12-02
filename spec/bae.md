@@ -746,11 +746,12 @@ artist deleted or merged away meanwhile, is refused.
 **Editing a person.** **Edit…** opens a dialog on a Mac, a sheet on iOS and a
 screen on Android. A person's name, bio, links and other names change in one
 write. Each field shows its value as text the person can't type into, with a
-menu beside it that names the source the value came from: for the bio, the
-source it was stored with; for the name, the first linked source whose value is
-that name; for the links in a language, the first linked source whose links for
-that language are exactly those, in their order. The menu names none when
-no source's value is the field's, and while the sources are still asking. Opening the menu asks
+menu beside it that names the source the value came from: the source the
+person picked it from, which the library stores with the bio and with the
+links of each language, and with the name. A name or links that change with
+no source picked, as a rename or a merge changes them, have none, and the
+menu names none; a value left as it is keeps its source, and picking a
+source's value that equals the field's stores that source. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
 now, and each source shows a spinner until it answers. Picking a source fills
 the field with its value, and a source with nothing for the field shows dimmed.
@@ -7252,7 +7253,7 @@ All sync.
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |
 | `artist_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep or an import copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
 | `artist_main_pictures` | the one kept picture an artist's page shows, keyed by the artist. Owned by the records domain |
-| `artist_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
+| `artist_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), and the source the language's links were picked from, keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
 | `artist_links` | an artist's links in one language, each a web address with its position. Owned by the records domain |
 | `artist_members` | a membership: a band and one of its members, both artists, with what the member plays there as a JSON list of instruments, keyed by the band and the member (§2.3). Owned by the records domain |
 | `albums` | album: title, year, compilation flag |

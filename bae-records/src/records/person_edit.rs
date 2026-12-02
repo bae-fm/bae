@@ -68,6 +68,9 @@ pub struct LanguageTextEdit {
     /// The field's web addresses, in order, which replace the language's
     /// links. Blank ones are no link.
     pub links: Option<Vec<String>>,
+    /// The source the person picked the links from. Links that change with no
+    /// source picked have none; links left as they are keep theirs.
+    pub links_source: Option<PersonSource>,
 }
 
 /// A change to one of the person's other printed names.
@@ -84,6 +87,10 @@ pub enum NameChange {
 #[derive(Debug, Clone, Default)]
 pub struct PersonEdit {
     pub name: Option<bae_store::EnteredName>,
+    /// The source the person picked the name from; it counts only with a
+    /// name. A name that changes with no source picked has none; a name left
+    /// as it is keeps its source.
+    pub name_source: Option<PersonSource>,
     /// The changed other names, each by its key.
     pub name_changes: BTreeMap<String, NameChange>,
     /// The other names the person added.
@@ -97,6 +104,7 @@ pub struct LanguageText {
     pub language: String,
     pub bio: Option<String>,
     pub bio_source: Option<String>,
+    pub links_source: Option<String>,
     pub links: Vec<String>,
 }
 
@@ -108,11 +116,13 @@ coven::fragment!(
         text_language: String,
         text_bio: Option<String>,
         text_bio_source: Option<String>,
+        text_links_source: Option<String>,
         text_links: json<Vec<String>>
     },
     r#"
     SELECT asked.artist_id AS text_asked_artist, text.language AS text_language,
            text.bio AS text_bio, text.bio_source AS text_bio_source,
+           text.links_source AS text_links_source,
            (SELECT json_group_array(link.url ORDER BY link.position, link.id)
             FROM artist_links AS link
             WHERE link.artist_id = text.artist_id
@@ -122,6 +132,28 @@ coven::fragment!(
 "#
 );
 
+// The source the person picked the name of each artist from, as the artist it
+// shows as has it.
+coven::fragment!(
+    ShownArtistNameSource {
+        name_asked_artist: String,
+        name_source: Option<String>
+    },
+    r#"
+    SELECT asked.artist_id AS name_asked_artist, named.name_source AS name_source
+    FROM @crate::records::browse_fragments::ShownArtist AS asked
+    JOIN artists AS named ON named.id = asked.shown_artist_id
+"#
+);
+
+impl ShownArtistNameSource {
+    /// The source the name was picked from; none for a name any other write
+    /// gave.
+    pub fn into_source(self) -> Result<Option<PersonSource>, DbError> {
+        self.name_source.as_deref().map(PersonSource::from_key).transpose()
+    }
+}
+
 impl ShownArtistText {
     /// The text as stored.
     pub fn into_language(self) -> LanguageText {
@@ -129,6 +161,7 @@ impl ShownArtistText {
             language: self.text_language,
             bio: self.text_bio,
             bio_source: self.text_bio_source,
+            links_source: self.text_links_source,
             links: self.text_links,
         }
     }
@@ -146,6 +179,9 @@ pub struct PersonText {
     pub bio: Option<PersonBio>,
     /// The links in the order the person gave them, each with its site.
     pub links: Vec<PersonLink>,
+    /// The source the person picked the links from; none for links any other
+    /// write gave.
+    pub links_source: Option<PersonSource>,
 }
 
 impl LanguageText {
@@ -172,9 +208,18 @@ impl LanguageText {
                     .map_err(|error| DbError::unreadable("a person's link", error))
             })
             .collect::<Result<_, _>>()?;
-        Ok(PersonText { language: self.language, bio, links })
+        let links_source = self.links_source.as_deref().map(PersonSource::from_key).transpose()?;
+        Ok(PersonText { language: self.language, bio, links, links_source })
     }
 }
+
+// The source the person picked the name of the artist `artist` from, which a
+// test reads.
+#[cfg(test)]
+coven::read!(
+    writer NameSourceOfArtist(artist: String) { name_source: Option<String> },
+    "SELECT name_source FROM artists WHERE id = :artist"
+);
 
 // The ids of the links the artist `artist` keeps, which a test reads to
 // see whether a write rewrote them.
@@ -227,6 +272,19 @@ coven::write!(
 );
 
 coven::write!(
+    SetLinksSource(artist_id: &'p str, language: &'p str, links_source: Option<&'p str>),
+    r#"
+    UPDATE artist_texts SET links_source = :links_source
+    WHERE artist_id = :artist_id AND language = :language
+"#
+);
+
+coven::write!(
+    SetNameSource(artist_id: &'p str, name_source: &'p str),
+    "UPDATE artists SET name_source = :name_source WHERE id = :artist_id"
+);
+
+coven::write!(
     KeepArtistLink(id: &'p str, artist_id: &'p str, language: &'p str, url: &'p str, position: i64),
     r#"
     INSERT INTO artist_links (id, artist_id, language, url, position)
@@ -264,7 +322,7 @@ fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<LanguageTextEdit>, Artist
                         .collect::<Result<_, _>>()
                 })
                 .transpose()?;
-            Ok(LanguageTextEdit { language, bio: text.bio, links })
+            Ok(LanguageTextEdit { language, bio: text.bio, links, links_source: text.links_source })
         })
         .collect()
 }
@@ -321,7 +379,17 @@ fn edit_text_on(
 
     let bio_changes = bio.as_ref() != stored_bio;
     let links_change = links != stored_links;
-    if !bio_changes && !links_change {
+    let stored_links_source = stored.as_ref().and_then(|text| text.links_source);
+    let links_source = if links.is_empty() {
+        None
+    } else {
+        match &edit.links {
+            None => stored_links_source,
+            Some(_) => edit.links_source.or_else(|| stored_links_source.filter(|_| !links_change)),
+        }
+    };
+    let source_changes = links_source != stored_links_source;
+    if !bio_changes && !links_change && !source_changes {
         return Ok(());
     }
     if bio.is_none() && links.is_empty() {
@@ -349,6 +417,13 @@ fn edit_text_on(
             })?;
         }
     }
+    if links_change || source_changes {
+        conn.run(&SetLinksSourceParams {
+            artist_id: artist,
+            language,
+            links_source: links_source.map(PersonSource::as_str),
+        })?;
+    }
     Ok(())
 }
 
@@ -372,6 +447,8 @@ impl Records {
             .map(|_| self.ids.new_id().to_string())
             .collect();
         let artist = artist_id.to_owned();
+        let name_given = edit.name.is_some();
+        let name_source = edit.name_source;
         let name = edit.name.map(|name| CreditName::of(name.as_str()));
         let name_changes: BTreeMap<String, Option<CreditName>> = edit
             .name_changes
@@ -398,6 +475,12 @@ impl Records {
                 }
                 if let Some(name) = name {
                     rename_artist_on(&sql, &held, name)?;
+                }
+                if let (true, Some(source)) = (name_given, name_source) {
+                    sql.run(&SetNameSourceParams {
+                        artist_id: &artist,
+                        name_source: source.as_str(),
+                    })?;
                 }
                 let mut link_ids = link_ids.into_iter();
                 for text in &texts {

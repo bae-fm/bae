@@ -39,6 +39,12 @@ pub struct BridgeSourceValues {
     pub bios: Vec<BridgeSourceBio>,
     pub links: Vec<BridgeSourceLink>,
     pub other_names: Vec<String>,
+    /// The addresses of the source's pictures of the person, which a Keep
+    /// copies.
+    pub pictures: Vec<String>,
+    /// How many pictures the source shows, which its section's heading
+    /// counts.
+    pub picture_count: u32,
 }
 
 /// Where one source's answer stands.
@@ -62,43 +68,17 @@ pub struct BridgeSourceEntry {
     pub state: BridgeSourceState,
 }
 
-/// The source the links a person has in one language came from.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeLinksSource {
-    pub language: String,
-    pub source: BridgeFetchedSource,
-}
-
 /// Every source asked for a person, in the order sources show; none when the
 /// person links no record.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonSources {
     pub sources: Vec<BridgeSourceEntry>,
-    /// The source the name the person has came from: the first answer that
-    /// gives that name; none while no answer does.
-    pub name_source: Option<BridgeFetchedSource>,
-    /// For each language the person has links in, the source those links came
-    /// from: the first answer that gives exactly them; a language no answer
-    /// gives them for has none.
-    pub links_sources: Vec<BridgeLinksSource>,
 }
 
 impl BridgePersonSources {
     pub(crate) fn from_core(snapshot: bae_catalogs::person_sources::SourcesSnapshot) -> Self {
         use bae_catalogs::person_sources::SourceState;
-        let name_source = snapshot.name_source().map(BridgeFetchedSource::from_core);
-        let links_sources = snapshot
-            .link_languages()
-            .filter_map(|language| {
-                snapshot.links_source(language).map(|source| BridgeLinksSource {
-                    language: language.to_string(),
-                    source: BridgeFetchedSource::from_core(source),
-                })
-            })
-            .collect();
         Self {
-            name_source,
-            links_sources,
             sources: snapshot
                 .sources
                 .into_iter()
@@ -125,6 +105,9 @@ impl BridgePersonSources {
                                     })
                                     .collect(),
                                 other_names: values.other_names,
+                                picture_count: u32::try_from(values.pictures.len())
+                                    .expect("a source shows fewer than 2^32 pictures"),
+                                pictures: values.pictures,
                             },
                         },
                     },
@@ -202,72 +185,13 @@ impl From<bae_app::PersonCatalogError> for crate::types::BridgeError {
     }
 }
 
-/// A picture a source shows of a person.
+/// Whether the library keeps a copy of each of a list of source pictures for
+/// a person, as live as the person's kept pictures.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSourcePicture {
-    pub url: String,
-    /// Whether the library keeps a copy of it for the person, which the
-    /// picture shows as *Kept*, off.
-    pub kept: bool,
-}
-
-/// Where one source's pictures stand.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeSourcePicturesState {
-    Asking,
-    Answered {
-        pictures: Vec<BridgeSourcePicture>,
-        /// How many pictures the source shows, which its section's heading
-        /// counts.
-        count: u32,
-    },
-    NeedsKey,
-    Unreachable,
-}
-
-/// A source and where its pictures stand.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSourcePicturesEntry {
-    pub source: BridgeFetchedSource,
-    pub state: BridgeSourcePicturesState,
-}
-
-/// The pictures every source asked for a person shows, in the order sources
-/// show, as sources answer and as the person keeps pictures.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonSourcePictures {
-    pub sources: Vec<BridgeSourcePicturesEntry>,
-}
-
-impl BridgePersonSourcePictures {
-    pub(crate) fn from_core(pictures: bae_app::PersonSourcePictures) -> Self {
-        use bae_app::SourcePicturesState as State;
-        Self {
-            sources: pictures
-                .sources
-                .into_iter()
-                .map(|(source, state)| BridgeSourcePicturesEntry {
-                    source: BridgeFetchedSource::from_core(source),
-                    state: match state {
-                        State::Asking => BridgeSourcePicturesState::Asking,
-                        State::NeedsKey => BridgeSourcePicturesState::NeedsKey,
-                        State::Unreachable => BridgeSourcePicturesState::Unreachable,
-                        State::Answered(pictures) => BridgeSourcePicturesState::Answered {
-                            count: u32::try_from(pictures.len())
-                                .expect("a source shows fewer than 2^32 pictures"),
-                            pictures: pictures
-                                .into_iter()
-                                .map(|picture| BridgeSourcePicture {
-                                    url: picture.url,
-                                    kept: picture.kept,
-                                })
-                                .collect(),
-                        },
-                    },
-                })
-                .collect(),
-        }
-    }
+pub struct BridgeKeptSourcePictures {
+    /// For each asked address in order, whether a kept picture copies it,
+    /// which the picture shows as *Kept*, off.
+    pub kept: Vec<bool>,
 }
 
 /// Where a search of a catalog's artists stands.

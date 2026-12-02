@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS artists (
     sort_name TEXT,
     discogs_artist_id TEXT,
     musicbrainz_artist_id TEXT,
+    -- The source the person picked the name from in the editor ('wikipedia',
+    -- 'discogs' or 'musicbrainz'); none for a name any other write gave.
+    name_source TEXT CHECK (name_source IN ('wikipedia', 'discogs', 'musicbrainz')),
 
     created_at TEXT NOT NULL
 ) STRICT;
@@ -163,6 +166,9 @@ CREATE TABLE IF NOT EXISTS artist_texts (
     language TEXT NOT NULL CHECK (length(trim(language)) > 0),
     bio TEXT CHECK (bio IS NULL OR bio <> ''),
     bio_source TEXT CHECK (bio_source IN ('wikipedia', 'discogs', 'musicbrainz')),
+    -- The source the person picked the language's links from in the editor;
+    -- none for links any other write gave.
+    links_source TEXT CHECK (links_source IN ('wikipedia', 'discogs', 'musicbrainz')),
     CHECK ((bio IS NULL) = (bio_source IS NULL)),
     PRIMARY KEY (artist_id, language),
     FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE

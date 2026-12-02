@@ -48,6 +48,7 @@ fn text(language: &str, bio: Option<(&str, PersonSource)>, links: &[&str]) -> La
             None => BioEdit { text: String::new(), picked: None },
         }),
         links: Some(links.iter().map(ToString::to_string).collect()),
+        links_source: None,
     }
 }
 
@@ -61,6 +62,7 @@ fn english_edit(bio: Option<BioEdit>, links: Option<&[&str]>) -> LanguageTextEdi
         language: "en".to_string(),
         bio,
         links: links.map(|links| links.iter().map(ToString::to_string).collect()),
+        links_source: None,
     }
 }
 
@@ -118,6 +120,7 @@ fn english(bio: &str, source: &str, links: &[&str]) -> LanguageText {
         language: "en".to_string(),
         bio: Some(bio.to_string()),
         bio_source: Some(source.to_string()),
+        links_source: None,
         links: links.iter().map(ToString::to_string).collect(),
     }
 }
@@ -349,6 +352,7 @@ async fn the_name_and_other_names_change_in_the_same_write() {
             PERSON,
             PersonEdit {
                 name: Some(entered("New Name")),
+                name_source: None,
                 name_changes: [
                     (key("Alias One"), rename("Alias Uno")),
                     (key("Alias Two"), NameChange::Remove),
@@ -566,7 +570,10 @@ async fn a_merge_gives_the_survivor_the_texts_it_lacks_in_each_language() {
             PERSON,
             edit(vec![
                 text("en", Some(("Own English bio.", wikipedia)), &[]),
-                text("fr", None, &["https://example.com/own-fr"]),
+                LanguageTextEdit {
+                    links_source: Some(wikipedia),
+                    ..text("fr", None, &["https://example.com/own-fr"])
+                },
             ]),
         )
         .await
@@ -577,11 +584,14 @@ async fn a_merge_gives_the_survivor_the_texts_it_lacks_in_each_language() {
         .edit_person(
             OTHER,
             edit(vec![
-                text(
-                    "en",
-                    Some(("Other English bio.", discogs)),
-                    &["https://example.com/other-en"],
-                ),
+                LanguageTextEdit {
+                    links_source: Some(discogs),
+                    ..text(
+                        "en",
+                        Some(("Other English bio.", discogs)),
+                        &["https://example.com/other-en"],
+                    )
+                },
                 text("fr", Some(("Other French bio.", discogs)), &["https://example.com/other-fr"]),
                 text("de", Some(("Other German bio.", discogs)), &["https://example.com/other-de"]),
             ]),
@@ -591,10 +601,14 @@ async fn a_merge_gives_the_survivor_the_texts_it_lacks_in_each_language() {
 
     records.merge_artists(PERSON, OTHER, crate::KeptName::This).await.unwrap();
 
-    let language = |language: &str, bio: Option<(&str, &str)>, links: &[&str]| LanguageText {
+    let language = |language: &str,
+                    bio: Option<(&str, &str)>,
+                    links: &[&str],
+                    links_source: Option<&str>| LanguageText {
         language: language.to_string(),
         bio: bio.map(|(bio, _)| bio.to_string()),
         bio_source: bio.map(|(_, source)| source.to_string()),
+        links_source: links_source.map(ToString::to_string),
         links: links.iter().map(ToString::to_string).collect(),
     };
     assert_eq!(
@@ -603,14 +617,109 @@ async fn a_merge_gives_the_survivor_the_texts_it_lacks_in_each_language() {
             language(
                 "de",
                 Some(("Other German bio.", "discogs")),
-                &["https://example.com/other-de"]
+                &["https://example.com/other-de"],
+                None
             ),
             language(
                 "en",
                 Some(("Own English bio.", "wikipedia")),
-                &["https://example.com/other-en"]
+                &["https://example.com/other-en"],
+                Some("discogs")
             ),
-            language("fr", Some(("Other French bio.", "discogs")), &["https://example.com/own-fr"]),
+            language(
+                "fr",
+                Some(("Other French bio.", "discogs")),
+                &["https://example.com/own-fr"],
+                Some("wikipedia")
+            ),
         ]
     );
+}
+
+/// The source the artist's name was picked from, which a test reads.
+async fn name_source(records: &Records, artist: &str) -> Option<String> {
+    let rows = records
+        .store
+        .read_rows(NameSourceOfArtistParams { artist: artist.to_string() })
+        .await
+        .unwrap();
+    rows.into_iter().next().expect("the artist").name_source
+}
+
+/// Links stay with the source the person picked them from until they change
+/// without one; a source picked again for the same links is stored too.
+#[tokio::test]
+async fn links_keep_the_source_they_were_picked_from() {
+    let (records, _temp) = person().await;
+    let picked = |links: &[&str], source| LanguageTextEdit {
+        links_source: source,
+        ..english_edit(None, Some(links))
+    };
+    let source_of = || async { stored(&records, PERSON).await[0].links_source.clone() };
+
+    records
+        .edit_person(PERSON, edit(vec![picked(&["https://a.test"], Some(PersonSource::Discogs))]))
+        .await
+        .unwrap();
+    assert_eq!(source_of().await.as_deref(), Some("discogs"));
+
+    // An edit that leaves the links alone leaves their source.
+    records
+        .edit_person(
+            PERSON,
+            edit(vec![english_edit(typed_from("A bio.", PersonSource::Wikipedia), None)]),
+        )
+        .await
+        .unwrap();
+    assert_eq!(source_of().await.as_deref(), Some("discogs"));
+
+    // The same links picked from another source take that source.
+    records
+        .edit_person(
+            PERSON,
+            edit(vec![picked(&["https://a.test"], Some(PersonSource::MusicBrainz))]),
+        )
+        .await
+        .unwrap();
+    assert_eq!(source_of().await.as_deref(), Some("musicbrainz"));
+
+    // Links that change with no source picked have none.
+    records.edit_person(PERSON, edit(vec![picked(&["https://b.test"], None)])).await.unwrap();
+    assert_eq!(source_of().await, None);
+}
+
+fn typed_from(text: &str, source: PersonSource) -> Option<BioEdit> {
+    Some(BioEdit { text: text.to_string(), picked: Some(source) })
+}
+
+/// A name keeps the source the person picked it from until another write
+/// names the artist; picking the same name from a source stores the source.
+#[tokio::test]
+async fn a_name_keeps_the_source_it_was_picked_from() {
+    let (records, _temp) = person().await;
+    let named = |name: &str, source| PersonEdit {
+        name: Some(entered(name)),
+        name_source: source,
+        ..PersonEdit::default()
+    };
+    assert_eq!(name_source(&records, PERSON).await, None);
+
+    records.edit_person(PERSON, named("Picked Name", Some(PersonSource::Discogs))).await.unwrap();
+    assert_eq!(name_source(&records, PERSON).await.as_deref(), Some("discogs"));
+
+    // An edit with no name leaves it, and so does the same name with no source.
+    records.edit_person(PERSON, edit(vec![])).await.unwrap();
+    records.edit_person(PERSON, named("Picked Name", None)).await.unwrap();
+    assert_eq!(name_source(&records, PERSON).await.as_deref(), Some("discogs"));
+
+    // The same name from another source takes it.
+    records
+        .edit_person(PERSON, named("Picked Name", Some(PersonSource::MusicBrainz)))
+        .await
+        .unwrap();
+    assert_eq!(name_source(&records, PERSON).await.as_deref(), Some("musicbrainz"));
+
+    // A new name with no source has none.
+    records.edit_person(PERSON, named("Other Name", None)).await.unwrap();
+    assert_eq!(name_source(&records, PERSON).await, None);
 }

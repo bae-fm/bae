@@ -102,11 +102,11 @@ impl LibraryLanguage {
 }
 
 // The library's languages in order, with whether the member using this device
-// may change them.
+// may change them and whether there is more than one.
 coven::read!(
-    writer LibraryLanguagesToChange,
+    writer LibraryLanguagesToChange { several: bool },
     r#"
-    SELECT language.code, viewer.*
+    SELECT language.code, COUNT(*) OVER () > 1 AS several, viewer.*
     FROM library_languages AS language
     JOIN @crate::membership::fragments::SelfIsAdmin AS viewer ON 1
     ORDER BY language.position
@@ -126,6 +126,7 @@ impl People {
                 return Err(DbError::unreadable("the library's languages", "no language"));
             };
             let can_change = first.viewer.self_is_admin;
+            let shows_language_control = first.several;
             let languages: Vec<LibraryLanguageName> = rows
                 .into_iter()
                 .map(|row| {
@@ -135,11 +136,7 @@ impl People {
                     Ok(LibraryLanguageName { tag: row.code, name })
                 })
                 .collect::<Result<_, DbError>>()?;
-            Ok(LibraryLanguagesSettings {
-                shows_language_control: languages.len() > 1,
-                languages,
-                can_change,
-            })
+            Ok(LibraryLanguagesSettings { shows_language_control, languages, can_change })
         })
     }
 

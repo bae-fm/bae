@@ -61,30 +61,6 @@ impl PersonSectionKind {
     }
 }
 
-/// What a person's sources are asked and held against.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PersonSourceBasis {
-    /// The catalog records the person links, one in each catalog.
-    pub linked: Vec<bae_records::LinkedRecord>,
-    /// The name the person has.
-    pub name: String,
-    /// The links the person has in each language they keep a text in, in
-    /// the order they have them.
-    pub links: std::collections::BTreeMap<String, Vec<String>>,
-}
-
-// What the artist `artist` shows as keeps in each language, which the sources'
-// values are held against.
-coven::read!(
-    writer PersonLinksRow(artist: String),
-    r#"
-    SELECT shown.*
-    FROM @bae_records::records::person_edit::ShownArtistText AS shown
-    WHERE shown.text_asked_artist = :artist
-    ORDER BY shown.text_language
-"#
-);
-
 /// A section a page has, and how many tiles or rows it lists.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PersonSection {
@@ -134,6 +110,24 @@ coven::read!(
               SELECT asked.shown_artist_id
               FROM @bae_records::records::browse_fragments::ShownArtist AS asked
               WHERE asked.artist_id = :artist)
+"#
+);
+
+// For each address in the JSON array `:urls`, in order, whether a picture kept
+// for the artist `artist` shows as copies the source picture at it.
+coven::read!(
+    writer SourcePictureCopies(artist: String, urls: String) { kept: bool },
+    r#"
+    SELECT EXISTS (
+               SELECT 1
+               FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
+               WHERE kept.picture_artist = (
+                         SELECT asked.shown_artist_id
+                         FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+                         WHERE asked.artist_id = :artist)
+                 AND kept.picture_origin_url = address.value) AS kept
+    FROM json_each(:urls) AS address
+    ORDER BY address.key
 "#
 );
 
@@ -351,32 +345,19 @@ impl LibraryViews {
         })
     }
 
-    /// What the sources of the person `artist` are asked and held against,
-    /// read once: the catalog records the person links, the name they have
-    /// and the links they have in each language. `None` for an artist the
-    /// library doesn't hold.
-    pub async fn person_source_basis(
+    /// The catalog records the page of `artist` links, read once; `None` for
+    /// an artist the library doesn't hold.
+    pub async fn person_linked_records(
         &self,
         artist: &str,
-    ) -> Result<Option<PersonSourceBasis>, bae_store::DbError> {
+    ) -> Result<Option<Vec<bae_records::LinkedRecord>>, bae_store::DbError> {
         let rows = self
             .store
             .read_rows(PersonHeadRowParams { artist: artist.to_string(), also: None })
             .await?;
-        let Some(row) = at_most_one::<PersonHeadRowParams, _>(rows)? else {
-            return Ok(None);
-        };
-        let head = person_head_of(row.artist, row.names, row.image)?;
-        let texts =
-            self.store.read_rows(PersonLinksRowParams { artist: artist.to_string() }).await?;
-        let links = texts
-            .into_iter()
-            .map(|row| {
-                let text = row.shown.into_language();
-                (text.language, text.links)
-            })
-            .collect();
-        Ok(Some(PersonSourceBasis { linked: head.linked, name: head.artist.name, links }))
+        at_most_one::<PersonHeadRowParams, _>(rows)?
+            .map(|row| person_head_of(row.artist, row.names, row.image).map(|head| head.linked))
+            .transpose()
     }
 
     /// Follow how long the Works list of `artist`'s page is: its rows, which
@@ -415,6 +396,19 @@ impl LibraryViews {
                 count: list_count(exactly_one::<PersonPicturesCountParams, _>(count)?.pictures)?,
             })
         })
+    }
+
+    /// Follow, for each source picture address in `urls`, in order, whether the
+    /// library keeps a copy of it for `artist`.
+    pub fn subscribe_source_picture_copies(
+        &self,
+        artist: &str,
+        urls: &[String],
+    ) -> coven::LiveQuery<Vec<bool>, bae_store::DbError> {
+        let urls = serde_json::Value::from(urls.to_vec()).to_string();
+        self.store
+            .subscribe(SourcePictureCopiesParams { artist: artist.to_string(), urls })
+            .process(|rows| Ok(rows.into_iter().map(|row| row.kept).collect()))
     }
 
     /// Follow the bio and links `artist`'s page shows for a device set to

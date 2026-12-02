@@ -11,17 +11,29 @@ pub struct PersonEditTextRequest {
     pub language: Option<String>,
 }
 
+/// What the editor's fields show: the source the name was picked from, and the
+/// bio and links of one library language.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PersonEditText {
+    /// The source the person picked the name from; none for a name any other
+    /// write gave.
+    pub name_source: Option<bae_records::PersonSource>,
+    pub text: bae_records::PersonText,
+}
+
 // The text the artist `artist` shows as keeps in the library language
-// `selected`, else in the library's first language; the language is a row
-// even when the person keeps nothing in it, and no row for an artist the
-// library doesn't hold.
+// `selected`, else in the library's first language, with the source of the
+// artist's name; the language is a row even when the person keeps nothing in
+// it, and no row for an artist the library doesn't hold.
 coven::read!(
     writer PersonEditTextRow(artist: String, selected: Option<String>),
     r#"
-    SELECT language.*, shown.*
+    SELECT language.*, shown.*, named.*
     FROM @bae_people::people::library_languages::LibraryLanguage AS language
     JOIN @bae_records::records::browse_fragments::ShownArtist AS asked
       ON asked.artist_id = :artist
+    JOIN @bae_records::records::person_edit::ShownArtistNameSource AS named
+      ON named.name_asked_artist = asked.artist_id
     LEFT JOIN @bae_records::records::person_edit::ShownArtistText AS shown
            ON shown.text_asked_artist = asked.artist_id
           AND shown.text_language = language.language_code
@@ -45,7 +57,7 @@ impl LibraryViews {
         initial: Option<PersonEditTextRequest>,
     ) -> coven::ReconfigurableLiveQuery<
         Option<PersonEditTextRequest>,
-        Option<bae_records::PersonText>,
+        Option<PersonEditText>,
         bae_store::DbError,
     > {
         self.store
@@ -62,10 +74,17 @@ impl LibraryViews {
                     .flatten();
                 row.map(|row| {
                     let language = row.language.into_tag();
-                    Ok(match row.shown {
+                    let name_source = row.named.into_source()?;
+                    let text = match row.shown {
                         Some(shown) => shown.into_text()?,
-                        None => bae_records::PersonText { language, bio: None, links: Vec::new() },
-                    })
+                        None => bae_records::PersonText {
+                            language,
+                            bio: None,
+                            links: Vec::new(),
+                            links_source: None,
+                        },
+                    };
+                    Ok(PersonEditText { name_source, text })
                 })
                 .transpose()
             })

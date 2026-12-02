@@ -398,30 +398,3 @@ async fn a_persons_sources_follow_their_linked_records_until_each_answers() {
     }
     assert!(last.sources.iter().all(|(_, state)| *state == SourceState::Unreachable), "{last:?}");
 }
-
-/// A person's source pictures arrive once the sources and the kept pictures
-/// have each said something, and again when the person keeps a picture.
-#[tokio::test]
-async fn a_persons_source_pictures_follow_the_sources_and_the_kept_pictures() {
-    use crate::SourcePicturesState;
-    let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
-    let artist = bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf");
-    services
-        .link_artist_catalog_record(
-            &artist,
-            bae_catalogs::catalog::LookupCatalog::MusicBrainz,
-            "mb-1",
-        )
-        .await
-        .unwrap();
-
-    let watch = services.subscribe_person_source_pictures(&artist).await.unwrap();
-    let mut last = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
-    while last.sources.iter().any(|(_, state)| *state == SourcePicturesState::Asking) {
-        last = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
-    }
-    assert!(
-        last.sources.iter().all(|(_, state)| *state == SourcePicturesState::Unreachable),
-        "{last:?}"
-    );
-}

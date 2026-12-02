@@ -55,16 +55,6 @@ forward! { async this => {
         Ok(crate::screens::person_sources(watch, this.runtime.clone()))
     }
 
-    /// The pictures the sources the records of the person `artist_id` lead to
-    /// show, each marked kept once the library keeps a copy, as sources
-    /// answer and as the person keeps pictures.
-    fn subscribe_person_source_pictures(
-        artist_id: String,
-    ) -> std::sync::Arc<crate::PersonSourcePicturesSubscription> {
-        let watch = this.services.subscribe_person_source_pictures(&artist_id).await?;
-        Ok(crate::screens::person_source_pictures(watch, this.runtime.clone()))
-    }
-
     /// Search `catalog` for the artists listed under `name`, for a person to
     /// pick the artist to link: the search's state from searching to the
     /// artists, best match first, the missing Discogs key or a catalog out of

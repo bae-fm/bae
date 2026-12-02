@@ -99,14 +99,13 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// The pictures the sources of a person's linked records show, each
-    /// marked kept once the library keeps a copy, as sources answer and as
-    /// the person keeps pictures.
-    PersonSourcePicturesSubscription:
-        bae_app::PersonSourcePicturesWatch
-            => crate::types::BridgePersonSourcePictures,
-    converted by crate::types::BridgePersonSourcePictures::from_core,
-    built by person_source_pictures
+    /// Whether the library keeps a copy of each of a list of source pictures
+    /// for a person, read live.
+    KeptSourcePicturesSubscription:
+        bae_store::live_query::LiveValues<Vec<bool>>
+            => crate::types::BridgeKeptSourcePictures,
+    converted by |kept| crate::types::BridgeKeptSourcePictures { kept },
+    built by kept_source_pictures
 }
 
 pulled_read! {

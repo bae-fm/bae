@@ -63,6 +63,12 @@ internal data class PersonEditDraft(
             }
         val names = (added.filterNotNull() + adding.trim()).filter { it.isNotBlank() }
         if (changes.isEmpty() && names.isEmpty()) return null
-        return BridgePersonEdit(name = null, nameChanges = changes, addedNames = names, texts = emptyList())
+        return BridgePersonEdit(
+            name = null,
+            nameSource = null,
+            nameChanges = changes,
+            addedNames = names,
+            texts = emptyList(),
+        )
     }
 }

@@ -51,7 +51,10 @@ impl AppServices {
     /// person or language is a new request on the same read.
     pub fn subscribe_person_edit_text(
         &self,
-    ) -> LiveDetail<bae_records::PersonText, bae_views::person_editor::PersonEditTextRequest> {
+    ) -> LiveDetail<
+        bae_views::person_editor::PersonEditText,
+        bae_views::person_editor::PersonEditTextRequest,
+    > {
         live_reads::subscribe_person_edit_text(&self.inner.manager, &self.inner.views)
     }
 

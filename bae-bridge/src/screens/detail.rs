@@ -120,7 +120,7 @@ impl DetailValue for crate::types::BridgePersonHead {
 }
 
 impl DetailValue for crate::types::BridgePersonEditText {
-    type Core = bae_records::PersonText;
+    type Core = bae_views::person_editor::PersonEditText;
 }
 
 impl DetailValue for crate::types::BridgeComposerDetail {

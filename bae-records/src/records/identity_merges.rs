@@ -84,6 +84,22 @@ coven::write!(
 "#
 );
 
+// The survivor `to` takes the source of the links of the absorbed artist
+// `from` in each language where it is about to take the links.
+coven::write!(
+    TakeLinksSources(to: &'p str, from: &'p str),
+    r#"
+    UPDATE artist_texts SET links_source = (
+        SELECT absorbed.links_source FROM artist_texts AS absorbed
+        WHERE absorbed.artist_id = :from AND absorbed.language = artist_texts.language)
+    WHERE artist_id = :to
+      AND NOT EXISTS (SELECT 1 FROM artist_links AS kept
+                      WHERE kept.artist_id = :to AND kept.language = artist_texts.language)
+      AND EXISTS (SELECT 1 FROM artist_links AS taken
+                  WHERE taken.artist_id = :from AND taken.language = artist_texts.language)
+"#
+);
+
 // The links of the absorbed artist `from` become the survivor `to`'s in each
 // language where it has no link.
 coven::write!(
@@ -118,6 +134,7 @@ pub(crate) fn merge_artist_on(
     conn.run(&DeleteMainPictureParams { artist: merge.absorbed })?;
     conn.run(&AddArtistTextRowsParams { to: merge.survivor, from: merge.absorbed })?;
     conn.run(&FillArtistBiosParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&TakeLinksSourcesParams { to: merge.survivor, from: merge.absorbed })?;
     conn.run(&MoveArtistLinksParams { to: merge.survivor, from: merge.absorbed })?;
     conn.run(&DeleteArtistTextsParams { artist: merge.absorbed })?;
     let changed = super::write::update_artist_external_ids_row(

@@ -257,6 +257,17 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
         ]
     );
     assert!(kept.pictures.iter().all(|picture| picture.image.is_some()));
+    // A source picture is kept once a kept picture copies its address.
+    let copies = views
+        .subscribe_source_picture_copies(
+            PERSON,
+            &["https://example.test/p.jpg".to_string(), "https://example.test/q.jpg".to_string()],
+        )
+        .next_inline()
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(copies, [true, false]);
     let head = views
         .subscribe_person_head(Some(PERSON.into()))
         .next_inline()
@@ -277,6 +288,7 @@ fn english_bio() -> bae_records::LanguageTextEdit {
         language: "en".to_string(),
         bio: picked("A bio.", bae_records::PersonSource::Wikipedia),
         links: Some(vec!["https://en.wikipedia.org/wiki/X".to_string()]),
+        links_source: None,
     }
 }
 
@@ -289,6 +301,7 @@ fn german_bio() -> bae_records::LanguageTextEdit {
         language: "de".to_string(),
         bio: picked("Eine Biografie.", bae_records::PersonSource::Wikipedia),
         links: None,
+        links_source: None,
     }
 }
 
@@ -297,6 +310,7 @@ fn british_bio() -> bae_records::LanguageTextEdit {
         language: "en-GB".to_string(),
         bio: picked("A British bio.", bae_records::PersonSource::Discogs),
         links: Some(vec!["https://example.test/gb".to_string()]),
+        links_source: None,
     }
 }
 

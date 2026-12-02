@@ -108,7 +108,8 @@ pub(super) fn artist_to_edit_on(
 coven::write!(
     NameArtist(id: &'p str, name: &'p str, name_key: &'p str, sort_name: Option<&'p str>),
     r#"
-    UPDATE artists SET name = :name, name_key = :name_key, sort_name = :sort_name
+    UPDATE artists
+    SET name = :name, name_key = :name_key, sort_name = :sort_name, name_source = NULL
     WHERE id = :id
 "#
 );
