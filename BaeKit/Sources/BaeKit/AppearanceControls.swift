@@ -14,10 +14,6 @@ public struct AppearanceControls: View {
         Text("Tone", tableName: "Appearance", bundle: .module)
     }
 
-    private var accentLabel: Text {
-        Text("Accent", tableName: "Appearance", bundle: .module)
-    }
-
     public var body: some View {
         #if os(macOS)
             MacRow {
@@ -65,44 +61,19 @@ public struct AppearanceControls: View {
 
         #if os(macOS)
             MacRow {
-                HStack(spacing: ThemeSpace.group) {
-                    // The name is the control's value, as a pop-up shows
-                    // its value beside its button. VoiceOver reads the
-                    // swatches as the Accent radio group, so it skips the
-                    // name.
-                    Text(verbatim: preferences.accent.title)
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .accessibilityHidden(true)
-                    MacAccentPicker(
-                        selected: preferences.accent,
-                        onSelect: { preferences.accent = $0 }
-                    )
-                }
-            } label: {
-                accentLabel
-            }
-        #else
-            HStack(alignment: .center, spacing: ThemeSpace.group) {
-                VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                    accentLabel
-                    Text(preferences.accent.title)
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                Spacer(minLength: 0)
                 MacAccentPicker(
                     selected: preferences.accent,
                     onSelect: { preferences.accent = $0 }
                 )
+            } label: {
+                Text("Accent", tableName: "Appearance", bundle: .module)
             }
         #endif
     }
 }
 
-/// The accent swatches at the end of the Accent row: a disc of each colour,
-/// the chosen one ringed.
+/// The end of the Accent row: the chosen accent's name in secondary text, then
+/// a disc of each colour, the chosen one ringed.
 public struct MacAccentPicker: View {
     let selected: AccentChoice
     let onSelect: (AccentChoice) -> Void
@@ -121,9 +92,15 @@ public struct MacAccentPicker: View {
     }
 
     public var body: some View {
-        HStack(spacing: ThemeSpace.related) {
-            ForEach(AccentChoice.allCases, id: \.self) { accent in
-                swatch(accent)
+        HStack(spacing: ThemeSpace.related + ThemeSpace.compact) {
+            Text(verbatim: selected.title)
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+            HStack(spacing: ThemeSpace.related) {
+                ForEach(AccentChoice.allCases, id: \.self) { accent in
+                    swatch(accent)
+                }
             }
         }
         .coordinateSpace(.named(Self.space))
