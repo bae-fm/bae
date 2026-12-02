@@ -4,8 +4,9 @@
 //! for a credit whose catalog id a library artist holds, and none otherwise,
 //! so a credit is in the library or new. A new credit carries the library
 //! artists that go by its name, which the field suggests and never names on
-//! its own. A field's own standing counts its credits': every credit new, none
-//! new, or partly new.
+//! its own. A field's own standing counts its credits': *new* for the one
+//! credit of a field that adds a person, *some new* with the number of credits
+//! that add one for a field of several, and *library* when none does.
 
 coven::fragment!(
     ArtistFieldStanding with raw(part INTEGER, track_id TEXT, position INTEGER, assignment_kind TEXT,
@@ -68,9 +69,9 @@ coven::fragment!(
             FROM placed_standing
             GROUP BY part, track_id
     )
-    SELECT part, track_id, json_object('kind', CASE WHEN new_count = total THEN 'new'
+    SELECT part, track_id, json_object('kind', CASE WHEN total = 1 AND new_count = 1 THEN 'new'
             WHEN new_count = 0 THEN 'library' ELSE 'some_new' END, 'count', CASE
-            WHEN new_count = total OR new_count = 0 THEN NULL ELSE new_count END,
+            WHEN (total = 1 AND new_count = 1) OR new_count = 0 THEN NULL ELSE new_count END,
             'credits', json(credits)) AS field
     FROM field_counts
 "#);

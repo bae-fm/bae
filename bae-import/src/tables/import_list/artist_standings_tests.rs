@@ -53,7 +53,8 @@ fn field_of(standing: ArtistsStanding, credits: Vec<(Credited, ArtistStanding)>)
 /// resolved, beside its credit in the field's order, and only a catalog id a
 /// library artist holds puts a credit in the library: a credit that prints
 /// the name of library artists is new and suggests them. The field counts its
-/// artists: all in the library, all new, or some new.
+/// artists: all in the library, the one new artist of a field of one, or the
+/// number of new artists of a field of several.
 #[tokio::test]
 async fn each_field_counts_how_its_artists_stand() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
@@ -108,9 +109,13 @@ async fn each_field_counts_how_its_artists_stand() {
     use ArtistStanding::Library;
     for (standing, credits) in [
         (ArtistsStanding::Library, vec![(picked(), Library), (held_by_id(), Library)]),
-        (ArtistsStanding::New, vec![(named("New One"), new()), (named("New Two"), new())]),
+        (ArtistsStanding::New, vec![(named("New One"), new())]),
         (
-            ArtistsStanding::New,
+            ArtistsStanding::SomeNew { count: 2 },
+            vec![(named("New One"), new()), (named("New Two"), new())],
+        ),
+        (
+            ArtistsStanding::SomeNew { count: 2 },
             vec![
                 (named("library name"), suggest(&["library-artist"])),
                 (named("Shared Name"), suggest(&["shared-1", "shared-2"])),
@@ -169,7 +174,7 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
     assert_eq!(
         track,
         Some(field_of(
-            ArtistsStanding::New,
+            ArtistsStanding::SomeNew { count: 2 },
             vec![
                 (named("Guest One"), ArtistStanding::New { suggested: None }),
                 (named("Guest Two"), ArtistStanding::New { suggested: None })

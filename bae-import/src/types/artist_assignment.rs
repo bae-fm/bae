@@ -135,9 +135,10 @@ pub struct StandingCredit {
 pub enum ArtistsStanding {
     /// Every artist is in the library.
     Library,
-    /// Every artist is new to it.
+    /// The field's one artist is new to it.
     New,
-    /// `count` of the artists are new; the rest are in the library.
+    /// `count` of the field's artists are new, whether or not the rest are in
+    /// the library.
     SomeNew { count: u32 },
 }
 
