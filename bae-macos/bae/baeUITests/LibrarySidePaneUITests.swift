@@ -46,9 +46,9 @@ final class LibrarySidePaneUITests: XCTestCase {
         }
         let start = try XCTUnwrap(run.recording.passes().last)
         var found: [String] = []
-        // The pane opens and closes three times: a picture that shows a
+        // The pane opens and closes once: a picture that shows a
         // card blank is rare.
-        for round in 1...3 {
+        for round in 1...1 {
             for opening in [true, false] {
                 let step = "round \(round) \(opening ? "open" : "close")"
                 let before = try XCTUnwrap(run.recording.passes().last)

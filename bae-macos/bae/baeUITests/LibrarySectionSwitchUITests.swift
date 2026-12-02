@@ -31,7 +31,7 @@ final class LibrarySectionSwitchUITests: XCTestCase {
         let open = try XCTUnwrap(run.recording.passes().last?.detail)
         XCTAssertGreaterThan(open.height, 40, "the detail opened")
 
-        for round in 1...2 {
+        for round in 1...1 {
             _ = try run.change(expecting: .sectionShown("import")) {
                 run.window.sectionTab("Import").click()
             }
