@@ -1,27 +1,39 @@
 import BaeKit
 import SwiftUI
 
-/// The album page's head: the cover beside a column as tall as it, of the
-/// title, the artist, the year and the person's rating as the library's
-/// system shows it (`rating`), and the page's actions at the column's foot:
-/// the ones the page gives, such as Play, then Details, which runs
-/// `onDetails`. `onCover`: the cover opens the release's images.
+/// The releases of an album, and the one its page shows.
+struct IosAlbumReleaseChoice {
+    /// Each release's name, in the order the menu lists them.
+    let names: [String]
+    /// The place of the shown release among `names`.
+    let shown: Int
+    /// Runs with the place of the release the person chose.
+    let pick: (Int) -> Void
+}
+
+/// The album page's head, stacked and centred so its buttons never move with
+/// the title's length: the cover, which `onCover` opens as the release's
+/// images, then the title, then the artist and the year on one line with the
+/// person's rating as the library's system shows it (`rating`) after them.
+/// An album of several releases (`releases`) shows the release it shows as a
+/// pop-up button after the line, which wraps under the line when the line is
+/// long. Under them the page's actions, such as Play, span the page.
 /// `unplayable`: only another device holds the files, so Not on this device
-/// and the button that says where it is, which runs `unplayable`, stand
-/// where the page's actions stood, before Details.
+/// and the button that says where it is, which runs `unplayable`, stand where
+/// the page's actions stood.
 struct IosAlbumHeader<Actions: View>: View {
     private let title: String
     private let artist: String
     private let year: String?
     private let rating: BridgeAlbumRating
     private let cover: ImageContent?
-    private let onDetails: () -> Void
+    private let releases: IosAlbumReleaseChoice?
     private let onCover: (() -> Void)?
     private let unplayable: (() -> Void)?
     private let actions: Actions
 
     /// The cover's side, as the board draws it.
-    private static var coverSide: CGFloat { 150 }
+    private static var coverSide: CGFloat { 240 }
     /// The rating mark's size, as the board draws it.
     private static var markSize: CGFloat { 13 }
 
@@ -31,7 +43,7 @@ struct IosAlbumHeader<Actions: View>: View {
         year: String?,
         rating: BridgeAlbumRating,
         cover: ImageContent?,
-        onDetails: @escaping () -> Void,
+        releases: IosAlbumReleaseChoice? = nil,
         onCover: (() -> Void)? = nil,
         unplayable: (() -> Void)? = nil,
         @ViewBuilder actions: () -> Actions
@@ -41,41 +53,87 @@ struct IosAlbumHeader<Actions: View>: View {
         self.year = year
         self.rating = rating
         self.cover = cover
-        self.onDetails = onDetails
+        self.releases = releases
         self.onCover = onCover
         self.unplayable = unplayable
         self.actions = actions()
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: ThemeSpace.edge) {
+        VStack(spacing: ThemeSpace.inline) {
             coverView
                 .frame(width: Self.coverSide, height: Self.coverSide)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: title)
-                    .themeText(.title)
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Text(verbatim: artist)
-                    .themeText(.body)
-                    .foregroundStyle(Theme.textSecondary)
-                yearAndRating
-                Spacer(minLength: ThemeSpace.compact)
-                HStack(spacing: ThemeSpace.related) {
-                    if let unplayable {
-                        notOnThisDevice(unplayable)
-                    }
-                    else {
-                        actions
-                    }
-                    IosButton(Text("Details"), kind: .plain, action: onDetails)
+                .padding(.bottom, ThemeSpace.group)
+            Text(verbatim: title)
+                .themeText(.title)
+                .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            byline
+            VStack(spacing: 0) {
+                if let unplayable {
+                    notOnThisDevice(unplayable)
+                }
+                else {
+                    actions
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: Self.coverSide, alignment: .topLeading)
+            .frame(maxWidth: .infinity)
+            .padding(.top, ThemeSpace.group)
         }
+        .frame(maxWidth: .infinity)
         .padding(.top, ThemeSpace.related)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.section)
+    }
+
+    /// The artist, the year and the rating, then the release pop-up after
+    /// them, or under them when they leave it no room.
+    @ViewBuilder
+    private var byline: some View {
+        if let releases {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: ThemeSpace.related) {
+                    artistLine
+                    releaseButton(releases)
+                }
+                VStack(spacing: ThemeSpace.inline) {
+                    artistLine
+                    releaseButton(releases)
+                }
+            }
+        }
+        else {
+            artistLine
+        }
+    }
+
+    private var artistLine: some View {
+        HStack(spacing: 0) {
+            Text(verbatim: artist)
+                .themeText(.body)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+            if let year {
+                Text(verbatim: FactList.separator + year)
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            ratingMark
+        }
+    }
+
+    private func releaseButton(_ releases: IosAlbumReleaseChoice) -> some View {
+        IosPullDownButton(Text(verbatim: releases.names[releases.shown])) {
+            Picker(
+                selection: Binding(get: { releases.shown }, set: releases.pick),
+                label: Text("Release")
+            ) {
+                ForEach(releases.names.indices, id: \.self) { index in
+                    Text(verbatim: releases.names[index]).tag(index)
+                }
+            }
+        }
     }
 
     /// Not on this device, and the button that says where it is.
@@ -117,38 +175,20 @@ struct IosAlbumHeader<Actions: View>: View {
         }
     }
 
-    /// The year, then the person's stars, or a heart when they hearted the
-    /// album; nothing for a library that rates no albums.
+    /// The person's stars, or a heart when they hearted the album, after
+    /// the artist and the year; nothing for a library that rates no albums.
     @ViewBuilder
-    private var yearAndRating: some View {
-        let mark = RatingMark(rating)
-        if year != nil || mark != nil {
-            HStack(spacing: 0) {
-                if let year {
-                    fact(year, color: Theme.textSecondary)
-                }
-                if year != nil, mark != nil {
-                    // The board lists the year and the stars, not the dot.
-                    fact(FactList.separator, color: Theme.textSecondary)
-                        .accessibilityHidden(true)
-                }
-                switch mark {
-                case .stars(let stars):
-                    Stars(rating: stars, size: Self.markSize)
-                case .heart:
-                    Heart(on: true, size: Self.markSize)
-                case nil:
-                    EmptyView()
-                }
-            }
+    private var ratingMark: some View {
+        switch RatingMark(rating) {
+        case .stars(let stars):
+            Stars(rating: stars, size: Self.markSize)
+                .padding(.leading, ThemeSpace.related)
+        case .heart:
+            Heart(on: true, size: Self.markSize)
+                .padding(.leading, ThemeSpace.related)
+        case nil:
+            EmptyView()
         }
-    }
-
-    private func fact(_ text: String, color: Color) -> some View {
-        Text(verbatim: text)
-            .themeText(.detail)
-            .lineLimit(1)
-            .foregroundStyle(color)
     }
 }
 

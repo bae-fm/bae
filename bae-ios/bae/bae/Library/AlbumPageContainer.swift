@@ -94,9 +94,6 @@ private struct AlbumScreen: View {
     /// Whether an unpin runs, which takes Unpin from the menu.
     @State
     private var unpinning = false
-    /// The release whose Details page shows over the album's.
-    @State
-    private var detailsRelease: String?
 
     var body: some View {
         IosDetailScreen(back: back) {
@@ -137,15 +134,11 @@ private struct AlbumScreen: View {
                     rating: shownRating(detail.rating),
                     onPickRelease: onPickRelease,
                     focus: focus?.trackId,
-                    opener: opener,
-                    onDetails: { detailsRelease = detail.shownRelease.id }
+                    opener: opener
                 )
             }
         } nowPlaying: {
             IosNowPlayingBarContainer()
-        }
-        .navigationDestination(item: $detailsRelease) {
-            ReleaseDetailsContainer(releaseId: $0)
         }
         .confirmationDialog(
             Text("Delete this album?"),

@@ -6,7 +6,8 @@ import SwiftUI
 extension ShotScene {
     /// `IosAlbumHeader` with the preview's slot for its actions: with its
     /// cover; with four stars, a heart, and a library that rates no albums;
-    /// for an album only another device holds; and with no cover.
+    /// for an album only another device holds; with no cover; with two
+    /// releases; and with long words.
     static let iosAlbumHeaderScenes: [ShotScene] = [
         header("ios.component.album-header.default"),
         header("ios.component.album-header.rating", rating: .stars(mine: .four, raters: nil)),
@@ -22,7 +23,6 @@ extension ShotScene {
                 year: "1992",
                 rating: .stars(mine: nil, raters: nil),
                 cover: picture("Low Tide Hours"),
-                onDetails: {},
                 onCover: {},
                 unplayable: {}
             ) {
@@ -30,25 +30,42 @@ extension ShotScene {
             }
         },
         header("ios.component.album-header.no-cover", cover: false),
+        header(
+            "ios.component.album-header.two-releases",
+            releases: releases(["CD", "LP · 2014 reissue"])
+        ),
+        header(
+            "ios.component.album-header.long-words",
+            title: "Low Tide Hours and Other Songs from the Harbor",
+            artist: "Mara Quill and the Saltmarsh Brass Ensemble",
+            releases: releases(["LP · 2014 reissue", "CD"])
+        ),
     ]
 
     private static func header(
         _ id: String,
+        title: String = "Low Tide Hours",
+        artist: String = "Mara Quill",
         rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
+        releases: IosAlbumReleaseChoice? = nil,
         cover: Bool = true
     ) -> ShotScene {
         pictured(id) {
             IosAlbumHeader(
-                title: "Low Tide Hours",
-                artist: "Mara Quill",
+                title: title,
+                artist: artist,
                 year: "1992",
                 rating: rating,
                 cover: cover ? picture("Low Tide Hours") : nil,
-                onDetails: {},
+                releases: releases,
                 onCover: cover ? {} : nil
             ) {
                 PreviewSlot("Actions")
             }
         }
+    }
+
+    private static func releases(_ names: [String]) -> IosAlbumReleaseChoice {
+        IosAlbumReleaseChoice(names: names, shown: 0, pick: { _ in })
     }
 }

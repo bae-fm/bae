@@ -73,16 +73,6 @@ final class AlbumPageTests: XCTestCase {
     }
 
     @MainActor
-    func testDetailsOpensAPageAndBackReturnsToTheTracks() throws {
-        let app = try launchApp(library: library)
-        openAlbum(app, "Low Tide Hours", by: "Mara Quill")
-        app.buttons["Details"].tap()
-        XCTAssertTrue(app.staticTexts["Release"].appears(timeout: 30))
-        app.buttons["Back to Low Tide Hours"].tap()
-        XCTAssertTrue(app.buttons["Details"].appears(timeout: 30))
-    }
-
-    @MainActor
     func testATracksMenuOpensItsCreditsSheet() throws {
         let app = try launchApp(library: library)
         openAlbum(app, "Low Tide Hours", by: "Mara Quill")
@@ -90,6 +80,6 @@ final class AlbumPageTests: XCTestCase {
         app.buttons["Credits"].tap()
         XCTAssertTrue(app.staticTexts["Track 2"].appears(timeout: 30))
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Details"].appears(timeout: 30))
+        XCTAssertTrue(app.buttons["Play"].appears(timeout: 30))
     }
 }

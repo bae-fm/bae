@@ -2,10 +2,11 @@ import BaeKit
 import SwiftUI
 
 /// The album page below its bar, for the release it shows: its head with
-/// Play and Details, then the release picker, the transfer lines and the
-/// tracks under each side's or disc's heading. The cover opens the release's
-/// images, and a release only another device holds names the device in a
-/// sheet. A page opened at a track scrolls to it.
+/// Play and, for an album of several releases, the pop-up of its releases,
+/// then the transfer lines and the tracks under each side's or disc's
+/// heading. The cover opens the release's images, and a release only another
+/// device holds names the device in a sheet. A page opened at a track scrolls
+/// to it.
 struct AlbumPage: View {
     let detail: BridgeAlbumDetail
     /// The person's rating as the page shows it: a heart they chose shows
@@ -17,8 +18,6 @@ struct AlbumPage: View {
     let focus: String?
     /// What a track's menu opens.
     let opener: TrackMenuOpener
-    /// Open the Details page of the shown release.
-    let onDetails: () -> Void
 
     @Environment(Playback.self)
     private var playback
@@ -38,20 +37,17 @@ struct AlbumPage: View {
                     year: detail.album.year.map { PressingText.year($0) },
                     rating: rating,
                     cover: shown.cover.map(ImageContent.libraryImage),
-                    onDetails: onDetails,
+                    releases: detail.showsReleaseChoices
+                        ? IosAlbumReleaseChoice(
+                            names: detail.releases.map(\.name.text),
+                            shown: Int(detail.shownReleaseIndex),
+                            pick: { onPickRelease(detail.releases[$0].id) }
+                        ) : nil,
                     onCover: shown.cover == nil ? nil : { showsGallery = true },
                     unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
                 ) {
-                    IosButton(Text("Play")) {
+                    IosButton(Text("Play"), large: true) {
                         playback.playRelease(shown.id, nil, false)
-                    }
-                }
-                if detail.showsReleaseChoices {
-                    IosReleasePicker(
-                        releases: detail.releases.map(\.name.text),
-                        shown: Int(detail.shownReleaseIndex)
-                    ) { index in
-                        onPickRelease(detail.releases[index].id)
                     }
                 }
                 if shown.showsTransferLines {
