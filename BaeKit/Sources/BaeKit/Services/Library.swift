@@ -4,7 +4,7 @@ import Foundation
 /// storage-summary listing, prefetching release detail, resolving
 /// queue-input ids to flat track-id lists. The read side of bae-library's
 /// catalog, narrow to what view layers ask for — plus the library page's
-/// own display-preference write (`setLibraryFullWidth`).
+/// own display-preference writes (`setLibraryFullWidth`, `setAlbumHeadDetail`).
 public final class Library: Sendable, Observable {
     /// The album list under one sort and grouping: its view and count, each
     /// a live read of its own.
@@ -127,6 +127,11 @@ public final class Library: Sendable, Observable {
     /// config subscription re-renders the page through `ConfigStore`.
     public let setLibraryFullWidth:
         @Sendable (_ enabled: Bool) async throws -> Void
+    /// How much the album page's head shows of a release: the Detail setting.
+    /// The write's config subscription re-renders the page through
+    /// `ConfigStore`.
+    public let setAlbumHeadDetail:
+        @Sendable (_ detail: BridgeAlbumHeadDetail) async throws -> Void
     /// The writes that make a playlist and change one.
     public let playlistWrites: PlaylistWrites
     /// The writes that edit an artist and merge two.
@@ -259,6 +264,10 @@ public final class Library: Sendable, Observable {
         setLibraryFullWidth: @escaping @Sendable (Bool) async throws -> Void = {
             _ in throw StubError.notImplemented
         },
+        setAlbumHeadDetail:
+            @escaping @Sendable (BridgeAlbumHeadDetail) async throws -> Void = {
+                _ in throw StubError.notImplemented
+            },
         playlistWrites: PlaylistWrites = PlaylistWrites(),
         artistWrites: ArtistWrites = ArtistWrites(),
         trackIdsBetween:
@@ -295,6 +304,7 @@ public final class Library: Sendable, Observable {
         self.storageQueues = storageQueues
         self.resolveToTrackIds = resolveToTrackIds
         self.setLibraryFullWidth = setLibraryFullWidth
+        self.setAlbumHeadDetail = setAlbumHeadDetail
         self.playlistWrites = playlistWrites
         self.artistWrites = artistWrites
         self.trackIdsBetween = trackIdsBetween
@@ -362,6 +372,9 @@ extension Library {
             resolveToTrackIds: Self.resolveToTrackIds(handle),
             setLibraryFullWidth: {
                 try await handle.setLibraryFullWidth(enabled: $0)
+            },
+            setAlbumHeadDetail: {
+                try await handle.setAlbumHeadDetail(detail: $0)
             },
             playlistWrites: .live(handle),
             artistWrites: .live(handle),

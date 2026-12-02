@@ -105,6 +105,7 @@ every_build = [
     "AppHandle.retry_now",
     "AppHandle.retry_outbox",
     "AppHandle.save_sync_config",
+    "AppHandle.set_album_head_detail",
     "AppHandle.set_ask_before_unpinning",
     "AppHandle.set_avatar",
     "AppHandle.set_cache_limit",

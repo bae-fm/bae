@@ -58,6 +58,11 @@ pub struct BridgeConfig {
     /// preference, a column of this device's `preferences` row; the library
     /// page reads it and never stores a copy.
     pub library_full_width: bool,
+    /// How much the Mac's album page shows of a release under its artist and
+    /// year: the Detail setting. A per-device preference, a column of this
+    /// device's `preferences` row; the album page reads it and never stores a
+    /// copy.
+    pub album_head_detail: BridgeAlbumHeadDetail,
     /// Whether Unpin asks before removing a release's files from this
     /// device. Per device; Settings turns it back on after the dialog's
     /// "Don't show this again" turned it off.
@@ -135,6 +140,23 @@ mirror_enum! {
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: { Off, Track, Album },
+}
+
+/// How much of a release the album page's head shows under the artist and
+/// year: the Detail setting in Appearance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeAlbumHeadDetail {
+    /// The title, the artist and the year only.
+    Less,
+    /// The release's edition line and copy line as well.
+    More,
+}
+
+mirror_enum! {
+    BridgeAlbumHeadDetail = bae_preferences::AlbumHeadDetail,
+    from_core: pub(crate) fn,
+    into_core: pub(crate) fn,
+    variants: { Less, More },
 }
 
 /// What bae converts a track to for a Cast or UPnP device that can't be

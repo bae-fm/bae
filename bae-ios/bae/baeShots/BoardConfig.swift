@@ -28,6 +28,7 @@ enum BoardConfig {
         hasSourceToSearch: true,
         showRemainingTime: false,
         libraryFullWidth: false,
+        albumHeadDetail: .less,
         askBeforeUnpinning: true,
         savePresets: [flac],
         filenamePieces: [],

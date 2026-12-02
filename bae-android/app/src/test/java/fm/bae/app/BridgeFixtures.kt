@@ -3,6 +3,7 @@ package fm.bae.app
 import fm.bae.app.ui.PreviewData
 import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetail
+import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeArtistSummary
@@ -415,6 +416,7 @@ object BridgeFixtures {
             hasSourceToSearch = true,
             showRemainingTime = false,
             libraryFullWidth = false,
+            albumHeadDetail = BridgeAlbumHeadDetail.LESS,
             askBeforeUnpinning = true,
             savePresets =
                 listOf(

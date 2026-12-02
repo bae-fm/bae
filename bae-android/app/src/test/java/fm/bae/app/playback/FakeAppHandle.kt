@@ -17,6 +17,7 @@ import uniffi.bae_bridge.BridgeAddDeviceRequest
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetail
+import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumPlace
 import uniffi.bae_bridge.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeArtistPictureChange
@@ -691,6 +692,10 @@ internal open class FakeAppHandle(
 
     override suspend fun setLibraryFullWidth(enabled: Boolean) {
         unfaked("setLibraryFullWidth")
+    }
+
+    override suspend fun setAlbumHeadDetail(detail: BridgeAlbumHeadDetail) {
+        unfaked("setAlbumHeadDetail")
     }
 
     override suspend fun setCacheLimit(choice: BridgeCacheLimitChoice): Unit = unfaked("setCacheLimit")

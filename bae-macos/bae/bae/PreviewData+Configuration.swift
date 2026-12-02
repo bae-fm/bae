@@ -39,7 +39,8 @@
             ]
         }
 
-        /// A shot ConfigStore with the given library-width, side-pause,
+        /// A shot ConfigStore with the given library-width, album-head detail,
+        /// side-pause,
         /// casting, MCP server, identification, and Discogs settings — the
         /// shots that vary them build their own;
         /// everything else creates the default through `configStore()` above.
@@ -53,6 +54,7 @@
         @MainActor
         static func makeConfigStore(
             libraryFullWidth: Bool,
+            albumHeadDetail: BridgeAlbumHeadDetail = .less,
             pauseBetweenSides: Bool = false,
             castEnabled: Bool = false,
             mcpEnabled: Bool = false,
@@ -103,6 +105,7 @@
                         },
                         showRemainingTime: false,
                         libraryFullWidth: libraryFullWidth,
+                        albumHeadDetail: albumHeadDetail,
                         askBeforeUnpinning: true,
                         savePresets: savePresets,
                         filenamePieces: filenamePieces,

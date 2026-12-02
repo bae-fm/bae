@@ -110,6 +110,17 @@ pub enum ReplayGainMode {
     Album,
 }
 
+/// How much of a release the Mac's album page shows under its artist and
+/// year: the Detail setting in Appearance.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AlbumHeadDetail {
+    /// The title, the artist and the year only.
+    #[default]
+    Less,
+    /// The release's edition line and copy line as well.
+    More,
+}
+
 /// What bae converts a track to for a Cast or UPnP device that cannot be
 /// served the track as stored: a window of a CUE image, a track whose pregap
 /// lives in another file or is generated, or a codec the device doesn't
@@ -314,6 +325,9 @@ pub struct Preferences {
     /// centering its content in a width-capped column. Defaults to `false`
     /// (capped).
     pub library_full_width: bool,
+    /// How much the Mac's album page shows of the release under its artist
+    /// and year: the Detail setting. Defaults to `Less`.
+    pub album_head_detail: AlbumHeadDetail,
     /// Whether Unpin asks before removing a release's files from this device.
     /// Defaults to `true`; the dialog's "Don't show this again" turns it off
     /// and Settings turns it back on.
@@ -368,6 +382,7 @@ impl Default for Preferences {
             max_concurrent_downloads: default_transfer_concurrency(),
             show_remaining_time: false,
             library_full_width: false,
+            album_head_detail: AlbumHeadDetail::Less,
             ask_before_unpinning: true,
             import_destination: ImportDestination::default(),
             identification: IdentificationPreferences::default(),

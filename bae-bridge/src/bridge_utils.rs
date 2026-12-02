@@ -1,12 +1,12 @@
 #[cfg(desktop)]
 use crate::types::BridgeOutputKind;
 use crate::types::{
-    BridgeCastTranscodeFormat, BridgeConfig, BridgeDiscogsTokenStatus, BridgeImportDestination,
-    BridgeLookupCatalog, BridgeLookupCatalogSetting, BridgeLoudness, BridgeMcpConfig,
-    BridgeMemberAccess, BridgeNamePatternError, BridgeSaveBitDepth, BridgeSaveCodec,
-    BridgeSaveExtras, BridgeSaveFilenamePiece, BridgeSaveFilenameValue, BridgeSaveFolderPiece,
-    BridgeSaveFolderValue, BridgeSavePreset, BridgeSidePauseCountdown, BridgeSourceAvailability,
-    BridgeStorageLocation, BridgeSubsonicConfig, BridgeSubsonicNetwork,
+    BridgeAlbumHeadDetail, BridgeCastTranscodeFormat, BridgeConfig, BridgeDiscogsTokenStatus,
+    BridgeImportDestination, BridgeLookupCatalog, BridgeLookupCatalogSetting, BridgeLoudness,
+    BridgeMcpConfig, BridgeMemberAccess, BridgeNamePatternError, BridgeSaveBitDepth,
+    BridgeSaveCodec, BridgeSaveExtras, BridgeSaveFilenamePiece, BridgeSaveFilenameValue,
+    BridgeSaveFolderPiece, BridgeSaveFolderValue, BridgeSavePreset, BridgeSidePauseCountdown,
+    BridgeSourceAvailability, BridgeStorageLocation, BridgeSubsonicConfig, BridgeSubsonicNetwork,
 };
 
 mirror_enum! {
@@ -229,6 +229,7 @@ impl BridgeConfig {
             identification,
             show_remaining_time,
             library_full_width,
+            album_head_detail,
             ask_before_unpinning,
             cast_enabled,
             cast_transcode_format,
@@ -270,6 +271,7 @@ impl BridgeConfig {
             has_source_to_search: bae_preferences::asks_a_source(&config.prefs.metadata_sources()),
             show_remaining_time: *show_remaining_time,
             library_full_width: *library_full_width,
+            album_head_detail: BridgeAlbumHeadDetail::from_core(*album_head_detail),
             ask_before_unpinning: *ask_before_unpinning,
             save_presets: save_presets.iter().map(BridgeSavePreset::from_core).collect(),
             filename_pieces: save_filename_pattern

@@ -8,10 +8,10 @@
 //! settings show.
 
 use super::{
-    CastTranscodeFormat, Config, DiscogsValidation, IdentificationPreferences, ImportDestination,
-    LookupCatalogPreferences, McpConfig, NamePattern, NamePiece, Preferences, PreferencesError,
-    ReplayGainMode, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenameValue, SaveFolderValue,
-    SavePreset, SidePauseCountdown, SubsonicConfig, SubsonicNetwork,
+    AlbumHeadDetail, CastTranscodeFormat, Config, DiscogsValidation, IdentificationPreferences,
+    ImportDestination, LookupCatalogPreferences, McpConfig, NamePattern, NamePiece, Preferences,
+    PreferencesError, ReplayGainMode, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenameValue,
+    SaveFolderValue, SavePreset, SidePauseCountdown, SubsonicConfig, SubsonicNetwork,
 };
 use bae_store::WriteContext;
 use bae_store::{exactly_one, statement_row, DbError, Store, WriteStatements};
@@ -32,6 +32,7 @@ coven::fragment!(
         max_concurrent_downloads: std::num::NonZeroU32,
         show_remaining_time: bool,
         library_full_width: bool,
+        album_head_detail: crate::AlbumHeadDetail,
         ask_before_unpinning: bool,
         import_destination: crate::ImportDestination,
         identify_automatically: bool,
@@ -50,7 +51,8 @@ coven::fragment!(
         stored.save_embed_cover, stored.save_cover_file, stored.save_loudness_tags,
         stored.pause_between_sides, stored.side_pause_countdown_seconds,
         stored.max_concurrent_uploads, stored.max_concurrent_downloads,
-        stored.show_remaining_time, stored.library_full_width, stored.ask_before_unpinning,
+        stored.show_remaining_time, stored.library_full_width, stored.album_head_detail,
+        stored.ask_before_unpinning,
         stored.import_destination, stored.identify_automatically,
         stored.import_when_identified, stored.ask_musicbrainz, stored.ask_discogs,
         stored.cast_enabled, stored.cast_transcode_format, stored.mcp_enabled, stored.mcp_port,
@@ -229,6 +231,7 @@ coven::write!(
         max_concurrent_downloads: u32,
         show_remaining_time: bool,
         library_full_width: bool,
+        album_head_detail: &'static str,
         ask_before_unpinning: bool,
         import_destination: &'static str,
         identify_automatically: bool,
@@ -255,7 +258,7 @@ coven::write!(
         max_concurrent_uploads = :max_concurrent_uploads,
         max_concurrent_downloads = :max_concurrent_downloads,
         show_remaining_time = :show_remaining_time, library_full_width = :library_full_width,
-        ask_before_unpinning = :ask_before_unpinning, import_destination = :import_destination,
+        album_head_detail = :album_head_detail, ask_before_unpinning = :ask_before_unpinning, import_destination = :import_destination,
         identify_automatically = :identify_automatically,
         import_when_identified = :import_when_identified, ask_musicbrainz = :ask_musicbrainz,
         ask_discogs = :ask_discogs, cast_enabled = :cast_enabled,
@@ -442,6 +445,7 @@ fn preferences_of(rows: PreferenceRows) -> Result<Preferences, DbError> {
         max_concurrent_downloads: stored.max_concurrent_downloads,
         show_remaining_time: stored.show_remaining_time,
         library_full_width: stored.library_full_width,
+        album_head_detail: stored.album_head_detail,
         ask_before_unpinning: stored.ask_before_unpinning,
         import_destination: stored.import_destination,
         identification: IdentificationPreferences {
@@ -553,6 +557,7 @@ fn write_preferences_on(
         max_concurrent_downloads,
         show_remaining_time,
         library_full_width,
+        album_head_detail,
         ask_before_unpinning,
         import_destination,
         identification,
@@ -584,6 +589,10 @@ fn write_preferences_on(
         max_concurrent_downloads: max_concurrent_downloads.get(),
         show_remaining_time: *show_remaining_time,
         library_full_width: *library_full_width,
+        album_head_detail: match album_head_detail {
+            AlbumHeadDetail::Less => "less",
+            AlbumHeadDetail::More => "more",
+        },
         ask_before_unpinning: *ask_before_unpinning,
         import_destination: match import_destination {
             ImportDestination::ThisDevice => "this_device",
@@ -803,6 +812,16 @@ impl FromSql for ImportDestination {
         match column.as_str()? {
             "this_device" => Ok(Self::ThisDevice),
             "cloud" => Ok(Self::Cloud),
+            other => Err(invalid_column(other)),
+        }
+    }
+}
+
+impl FromSql for AlbumHeadDetail {
+    fn column_result(column: ValueRef<'_>) -> FromSqlResult<Self> {
+        match column.as_str()? {
+            "less" => Ok(Self::Less),
+            "more" => Ok(Self::More),
             other => Err(invalid_column(other)),
         }
     }

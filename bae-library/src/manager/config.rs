@@ -118,6 +118,13 @@ impl LibraryManager {
     );
 
     pref_setter!(
+        /// How much the Mac's album page shows of a release under its artist
+        /// and year: the Detail setting.
+        set_album_head_detail,
+        album_head_detail: bae_preferences::AlbumHeadDetail
+    );
+
+    pref_setter!(
         /// Whether Unpin asks before removing a release's files from this
         /// device.
         set_ask_before_unpinning,

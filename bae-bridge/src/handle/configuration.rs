@@ -130,6 +130,12 @@ forward! { async this => {
         Ok(this.services.set_library_full_width(enabled).await?)
     }
 
+    /// How much the Mac's album page shows of a release under its artist and
+    /// year: the Detail setting.
+    fn set_album_head_detail(detail: crate::types::BridgeAlbumHeadDetail) -> () {
+        Ok(this.services.set_album_head_detail(detail.into_core()).await?)
+    }
+
     /// Remove everything this device caches for the library; pinned releases
     /// stay.
     fn clear_cache() -> () {

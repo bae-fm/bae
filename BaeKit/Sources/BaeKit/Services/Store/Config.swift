@@ -59,6 +59,11 @@ public struct Config: Equatable {
     /// preference, a column of this device's `preferences` row, read here by
     /// the library page.
     public let libraryFullWidth: Bool
+    /// How much the Mac's album page shows of a release under its artist and
+    /// year: the Detail setting. A per-device preference, a column of this
+    /// device's `preferences` row, read here by the album page and by
+    /// Appearance.
+    public let albumHeadDetail: BridgeAlbumHeadDetail
     /// Whether Unpin asks before removing a release's files from this device.
     public let askBeforeUnpinning: Bool
     /// Configured export presets offered by release and track export.
@@ -108,6 +113,7 @@ public struct Config: Equatable {
         hasSourceToSearch = bridge.hasSourceToSearch
         showRemainingTime = bridge.showRemainingTime
         libraryFullWidth = bridge.libraryFullWidth
+        albumHeadDetail = bridge.albumHeadDetail
         askBeforeUnpinning = bridge.askBeforeUnpinning
         savePresets = bridge.savePresets
         filenamePieces = bridge.filenamePieces
