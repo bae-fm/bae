@@ -16,6 +16,7 @@ struct GridApp {
         albums: [LibraryFixture.Album],
         defaults: [String: String] = [:]
     ) throws {
+        _ = QuiescenceSkip.installed
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(
