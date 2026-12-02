@@ -16,13 +16,13 @@ final class PlayingFixtureTests: XCTestCase {
         // The now-playing bar names the track, paused: it offers Play.
         XCTAssertTrue(
             window.nowPlayingButton("Pregap Track")
-                .waitForExistence(timeout: HangGuard.seconds)
+                .appears()
         )
         XCTAssertTrue(window.buttons["Play"].exists)
         // The pregap's countdown: two seconds before the track starts.
         XCTAssertTrue(
             seekBarLabel("-0:02", in: window)
-                .waitForExistence(timeout: HangGuard.seconds)
+                .appears()
         )
     }
 
@@ -36,18 +36,18 @@ final class PlayingFixtureTests: XCTestCase {
         let window = app.windows.firstMatch
         XCTAssertTrue(
             window.nowPlayingButton("Pregap Track")
-                .waitForExistence(timeout: HangGuard.seconds)
+                .appears()
         )
         XCTAssertTrue(
             seekBarLabel("0:05", in: window)
-                .waitForExistence(timeout: HangGuard.seconds)
+                .appears()
         )
         let previous = window.buttons["Previous"]
 
         previous.click()
         XCTAssertTrue(
             seekBarLabel("0:00", in: window)
-                .waitForExistence(timeout: HangGuard.seconds),
+                .appears(),
             "the track starts over"
         )
         XCTAssertTrue(window.nowPlayingButton("Pregap Track").exists)
@@ -57,7 +57,7 @@ final class PlayingFixtureTests: XCTestCase {
         previous.click()
         XCTAssertTrue(
             window.nowPlayingButton("Opening Track")
-                .waitForExistence(timeout: HangGuard.seconds),
+                .appears(),
             "the track before plays"
         )
         XCTAssertFalse(window.nowPlayingButton("Pregap Track").exists)
@@ -92,7 +92,7 @@ final class PlayingFixtureTests: XCTestCase {
             )
         )
         XCTAssertTrue(
-            app.windows.firstMatch.waitForExistence(timeout: HangGuard.seconds)
+            app.windows.firstMatch.appears()
         )
         return app
     }

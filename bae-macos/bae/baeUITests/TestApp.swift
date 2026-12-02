@@ -219,7 +219,7 @@ extension XCTestCase {
         // shows the title bar's Library section.
         guard
             app.windows.firstMatch.sectionTab("Library")
-                .waitForExistence(timeout: HangGuard.seconds)
+                .appears()
         else {
             throw LibraryDidNotOpen()
         }
@@ -235,6 +235,19 @@ func storedDefault(json: String) -> String {
 }
 
 extension XCUIElement {
+    /// Whether the element exists within the hang guard. An element that
+    /// already exists returns at once: XCUIElement's own wait spends a
+    /// polling interval of about a second on it.
+    func appears() -> Bool {
+        exists || waitForExistence(timeout: HangGuard.seconds)
+    }
+
+    /// Whether the element is gone within the hang guard, at once when it
+    /// already is.
+    func disappears() -> Bool {
+        !exists || waitForNonExistence(timeout: HangGuard.seconds)
+    }
+
     /// The title bar's tab that selects the section named `name`: the strip
     /// reports each tab as a radio button with the tab subrole, which
     /// XCUITest reports as its own element type, `.tab`.

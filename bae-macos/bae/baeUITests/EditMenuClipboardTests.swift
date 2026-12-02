@@ -9,10 +9,10 @@ final class EditMenuClipboardTests: XCTestCase {
         let app = try launchApp()
         // Launch presents the primary window.
         XCTAssertTrue(
-            app.windows.firstMatch.waitForExistence(timeout: HangGuard.seconds)
+            app.windows.firstMatch.appears()
         )
         let edit = app.menuBars.menuBarItems["Edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: HangGuard.seconds))
+        XCTAssertTrue(edit.appears())
         // Nothing on the clipboard, so nothing can be pasted.
         NSPasteboard.general.clearContents()
 
@@ -32,13 +32,12 @@ final class EditMenuClipboardTests: XCTestCase {
 
         edit.click()
         edit.menuItems["Copy"].click()
-        let copied = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in
+        XCTAssertTrue(
+            waitUntil {
                 NSPasteboard.general.string(forType: .string) == "Album"
             },
-            object: nil
+            "the pasteboard holds the copied text"
         )
-        wait(for: [copied], timeout: HangGuard.seconds)
         XCTAssertEqual(
             enabled(["Paste"], under: edit, in: app),
             ["Paste": true]
@@ -57,7 +56,7 @@ final class EditMenuClipboardTests: XCTestCase {
         let newest = albums[albums.count - 1].title
         XCTAssertTrue(waitUntil { grid.shows(newest) })
         let edit = app.menuBars.menuBarItems["Edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: HangGuard.seconds))
+        XCTAssertTrue(edit.appears())
         NSPasteboard.general.clearContents()
 
         let query = "Album 1"
@@ -75,18 +74,17 @@ final class EditMenuClipboardTests: XCTestCase {
         edit.menuItems["Select All"].click()
         edit.click()
         edit.menuItems["Copy"].click()
-        let copied = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in
+        XCTAssertTrue(
+            waitUntil {
                 NSPasteboard.general.string(forType: .string) == query
             },
-            object: nil
+            "the pasteboard holds the copied text"
         )
-        wait(for: [copied], timeout: HangGuard.seconds)
         // The results for the whole query are listed.
         let result = app.buttons
             .matching(NSPredicate(format: "label BEGINSWITH %@", query))
             .firstMatch
-        XCTAssertTrue(result.waitForExistence(timeout: HangGuard.seconds))
+        XCTAssertTrue(result.appears())
         XCTAssertEqual(app.state, .runningForeground)
     }
 
@@ -103,7 +101,7 @@ final class EditMenuClipboardTests: XCTestCase {
         for title in titles {
             let item = edit.menuItems[title]
             XCTAssertTrue(
-                item.waitForExistence(timeout: HangGuard.seconds),
+                item.appears(),
                 title
             )
             states[title] = item.isEnabled

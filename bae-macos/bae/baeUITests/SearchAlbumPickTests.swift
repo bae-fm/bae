@@ -27,7 +27,7 @@ final class SearchAlbumPickTests: XCTestCase {
         // Import unmounts the library.
         window.sectionTab("Import").click()
         XCTAssertTrue(
-            grid.scrollView.waitForNonExistence(timeout: HangGuard.seconds)
+            grid.scrollView.disappears()
         )
         pickSearchResult(Self.picked, in: app)
         XCTAssertTrue(

@@ -37,7 +37,7 @@ final class EditMenuSelectAllTests: XCTestCase {
         // open, not while it opens it.
         let importSection = app.windows.firstMatch.sectionTab("Import")
         XCTAssertTrue(
-            importSection.waitForExistence(timeout: HangGuard.seconds)
+            importSection.appears()
         )
         importSection.click()
         let list = app.tables["import-list"]
@@ -45,7 +45,7 @@ final class EditMenuSelectAllTests: XCTestCase {
         // with Select All is the check that it lists every candidate.
         XCTAssertTrue(
             list.staticTexts["Album 000"]
-                .waitForExistence(timeout: HangGuard.seconds)
+                .appears()
         )
         // The top row.
         let topRow = list.coordinate(withNormalizedOffset: .zero)
@@ -53,30 +53,30 @@ final class EditMenuSelectAllTests: XCTestCase {
 
         topRow.click()
         app.typeKey("a", modifierFlags: .command)
-        XCTAssertTrue(selectedAll.waitForExistence(timeout: HangGuard.seconds))
+        XCTAssertTrue(selectedAll.appears())
 
         // One row selected: the all-rows selection is gone.
         topRow.click()
         XCTAssertTrue(
-            selectedAll.waitForNonExistence(timeout: HangGuard.seconds)
+            selectedAll.disappears()
         )
         app.menuBars.menuBarItems["Edit"].click()
         app.menuBars.menuItems["Select All"].click()
-        XCTAssertTrue(selectedAll.waitForExistence(timeout: HangGuard.seconds))
+        XCTAssertTrue(selectedAll.appears())
 
         // One row selected again: the import screen shows its filter field
         // beside the list, which it does not with several rows selected in a
         // window as narrow as the CI runner's.
         topRow.click()
         XCTAssertTrue(
-            selectedAll.waitForNonExistence(timeout: HangGuard.seconds)
+            selectedAll.disappears()
         )
         let filter = app.searchFields
             .matching(
                 NSPredicate(format: "label == %@", "Filter")
             )
             .firstMatch
-        XCTAssertTrue(filter.waitForExistence(timeout: HangGuard.seconds))
+        XCTAssertTrue(filter.appears())
         filter.click()
         filter.typeText("Album")
         app.typeKey("a", modifierFlags: .command)

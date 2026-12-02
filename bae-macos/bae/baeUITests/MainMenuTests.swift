@@ -27,7 +27,7 @@ final class MainMenuTests: XCTestCase {
         // Launch presents the primary window.
         let primaryWindow = app.windows.firstMatch
         XCTAssertTrue(
-            primaryWindow.waitForExistence(timeout: HangGuard.seconds)
+            primaryWindow.appears()
         )
         // At the library's width, or the screen's on one narrower than that.
         let screen = try XCTUnwrap(NSScreen.main)
@@ -38,7 +38,7 @@ final class MainMenuTests: XCTestCase {
         )
 
         let fileMenu = app.menuBars.menuBarItems["File"]
-        XCTAssertTrue(fileMenu.waitForExistence(timeout: HangGuard.seconds))
+        XCTAssertTrue(fileMenu.appears())
         let editMenu = app.menuBars.menuBarItems["Edit"]
         XCTAssertTrue(editMenu.exists)
         XCTAssertLessThan(fileMenu.frame.minX, editMenu.frame.minX)
@@ -53,7 +53,7 @@ final class MainMenuTests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
         XCTAssertTrue(
             app.staticTexts["Your music, everywhere"]
-                .waitForExistence(timeout: HangGuard.seconds)
+                .appears()
         )
         XCTAssertEqual(primaryWindow.frame.width, 690, accuracy: 2)
     }
@@ -86,7 +86,7 @@ final class MainMenuTests: XCTestCase {
         // Launch presents the primary window.
         let primaryWindow = app.windows.firstMatch
         XCTAssertTrue(
-            primaryWindow.waitForExistence(timeout: HangGuard.seconds),
+            primaryWindow.appears(),
             file: file,
             line: line
         )
@@ -95,7 +95,7 @@ final class MainMenuTests: XCTestCase {
         primaryWindow.sectionTab(start.segment).click()
         XCTAssertTrue(
             primaryWindow.staticTexts[start.shows]
-                .waitForExistence(timeout: HangGuard.seconds),
+                .appears(),
             file: file,
             line: line
         )
@@ -104,7 +104,7 @@ final class MainMenuTests: XCTestCase {
 
         XCTAssertTrue(
             app.staticTexts[target.shows]
-                .waitForExistence(timeout: HangGuard.seconds),
+                .appears(),
             file: file,
             line: line
         )

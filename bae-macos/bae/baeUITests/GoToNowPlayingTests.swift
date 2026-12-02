@@ -45,7 +45,7 @@ final class GoToNowPlayingTests: XCTestCase {
         let playing = Self.playingTracks[Self.playingNumber - 1].title
         XCTAssertTrue(
             window.nowPlayingButton(playing)
-                .waitForExistence(timeout: HangGuard.seconds)
+                .appears()
         )
         let oldest = Self.albums[0].title
         XCTAssertTrue(waitUntil { grid.shows(oldest) })
