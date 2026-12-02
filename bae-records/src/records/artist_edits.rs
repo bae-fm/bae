@@ -109,7 +109,8 @@ coven::write!(
     NameArtist(id: &'p str, name: &'p str, name_key: &'p str, sort_name: Option<&'p str>),
     r#"
     UPDATE artists
-    SET name = :name, name_key = :name_key, sort_name = :sort_name, name_source = NULL
+    SET name_source = CASE WHEN name = :name THEN name_source END,
+        name = :name, name_key = :name_key, sort_name = :sort_name
     WHERE id = :id
 "#
 );

@@ -732,4 +732,11 @@ async fn a_name_keeps_the_source_it_was_picked_from() {
     // A new name with no source has none.
     records.edit_person(PERSON, named("Other Name", None)).await.unwrap();
     assert_eq!(name_source(&records, PERSON).await, None);
+
+    // A merge that keeps the survivor's own name keeps its source; one that
+    // takes the other artist's name leaves none.
+    records.edit_person(PERSON, named("Picked Again", Some(PersonSource::Discogs))).await.unwrap();
+    RecordsFixture::new().artist(OTHER, "Merged Name").write(&records).await;
+    records.merge_artists(PERSON, OTHER, crate::KeptName::This).await.unwrap();
+    assert_eq!(name_source(&records, PERSON).await.as_deref(), Some("discogs"));
 }
