@@ -85481,7 +85481,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brug som cover"
+            "value" : "Brug som omslag"
           }
         },
         "de" : {
@@ -85505,7 +85505,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar como carátula"
+            "value" : "Usar como portada"
           }
         },
         "fi" : {
