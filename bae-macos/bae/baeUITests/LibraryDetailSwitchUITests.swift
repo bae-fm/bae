@@ -107,19 +107,22 @@ private struct Run {
         test.addTeardownBlock {
             try FileManager.default.removeItem(at: folder)
         }
-        recording = MotionRecording(folder: folder)
-        app = try test.launchApp(
+        let recording = MotionRecording(folder: folder)
+        let app = try test.launchApp(
             library: LibraryFixture(albums: albums),
             recordingMotionIn: folder
         )
-        grid = AlbumGrid(app: app)
-        self.test = test
+        let grid = AlbumGrid(app: app)
         XCTAssertTrue(
             test.waitUntil {
-                self.recording.started
-                    && !self.grid.rowsFromTop(titledFrom: "Album ").isEmpty
+                recording.started
+                    && !grid.rowsFromTop(titledFrom: "Album ").isEmpty
             }
         )
+        self.recording = recording
+        self.app = app
+        self.grid = grid
+        self.test = test
     }
 
     private func card(_ title: String) -> XCUIElement {
