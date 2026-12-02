@@ -156,7 +156,7 @@ struct TrackRowView: View {
     /// several, else on the row alone.
     private var menu: TrackMenu {
         TrackMenu(
-            track: track,
+            trackId: track.id,
             targets: picking == nil
                 ? [track.id] : uiStore.pickedTracks.targets(for: track.id),
             picking: picking,

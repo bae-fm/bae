@@ -7,8 +7,9 @@ import SwiftUI
 ///
 /// The row is padded 8pt. `bleed` is for a row on a page: the fill reaches
 /// 8pt past the layout on each side, so the text lines up with the page's
-/// headings. `credit` is the text-only row of a credit or recording, which
-/// opens nothing. `part` indents a work under its group's heading work.
+/// headings. `credit` is the text-only row of a credit or recording, with no
+/// cover; the list that draws it adds what a click opens and the track menu.
+/// `part` indents a work under its group's heading work.
 /// `chip` is a status in the accent after the title (*New*, on a person a
 /// credit adds); `chevron` ends the row in › when clicking it picks what it
 /// names; `remove` ends it in a ✕ button that removes the row, which then

@@ -2,8 +2,7 @@ import BaeKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A playlist's entries in order, each with the menu of a track in a
-/// playlist. The playlist's owner moves an entry by dragging its row: the row
+/// A playlist's entries in order, each with the track menu. The playlist's owner moves an entry by dragging its row: the row
 /// stays in place and dims, a copy follows the pointer, and a line marks the
 /// edge of the row the entry would go beside; letting go writes the move.
 /// Tracks or albums dragged from the window over the owner's rows draw the
@@ -12,8 +11,6 @@ import UniformTypeIdentifiers
 struct PlaylistEntryList: View {
     let detail: BridgePlaylistDetail
     let play: (BridgePlaylistEntryRow) -> Void
-    let playNext: (BridgePlaylistEntryRow) -> Void
-    let addToQueue: (BridgePlaylistEntryRow) -> Void
     let remove: (BridgePlaylistEntryRow) -> Void
     /// Move the entry `positionId` to `place`, where core finds the entry's
     /// new place in the playlist, returning when the write returns.
@@ -62,8 +59,6 @@ struct PlaylistEntryList: View {
                     lift: drag?.entry.positionId == entry.positionId
                         ? .lifted : .resting,
                     play: { play(entry) },
-                    playNext: { playNext(entry) },
-                    addToQueue: { addToQueue(entry) },
                     remove: canChange ? { remove(entry) } : nil
                 )
                 .background(
@@ -188,8 +183,6 @@ struct PlaylistEntryList: View {
             number: drag.entry.number,
             lift: .dragging,
             play: {},
-            playNext: {},
-            addToQueue: {},
             remove: nil
         )
         .offset(y: drag.pointerY - drag.grab)
@@ -347,8 +340,8 @@ private struct PlaylistEntryFramesKey: PreferenceKey {
 }
 
 /// One entry of a playlist: double-clicking plays the playlist from it, and
-/// its menu plays it, queues it, and takes it out of the playlist when
-/// `remove` is given.
+/// its track menu plays the playlist from it and takes it out of the playlist
+/// when `remove` is given.
 private struct PlaylistEntryRow: View {
     let entry: BridgePlaylistEntryRow
     /// The entry's number in the playlist, or nil to draw none.
@@ -356,8 +349,6 @@ private struct PlaylistEntryRow: View {
     /// Where the row is in the owner's drag of an entry.
     let lift: MacListRow.Lift
     let play: () -> Void
-    let playNext: () -> Void
-    let addToQueue: () -> Void
     let remove: (() -> Void)?
 
     @State
@@ -380,13 +371,10 @@ private struct PlaylistEntryRow: View {
         )
         .onHover { hovering = $0 }
         .onTapGesture(count: 2, perform: play)
-        .macContextMenu {
-            PlaylistEntryMenu(
-                play: play,
-                playNext: playNext,
-                addToQueue: addToQueue,
-                remove: remove
-            )
-        }
+        .listedTrackMenu(
+            entry.track,
+            play: play,
+            removal: remove.map { .fromPlaylist($0) }
+        )
     }
 }

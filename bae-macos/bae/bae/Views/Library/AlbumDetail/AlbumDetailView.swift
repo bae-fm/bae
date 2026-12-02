@@ -563,47 +563,16 @@ extension AlbumDetailView {
     }
 
     private func exportTrack(trackId: String) {
+        let saveAs = TrackSaveAs(
+            export: export,
+            configStore: configStore,
+            outputs: outputs,
+            openFormats: openSaveAsSettings
+        )
         exportTask?.cancel()
         exportTask = Task {
-            // Core renders the suggested stem from the library's one filename
-            // pattern; a failure surfaces rather than falling back to a raw
-            // title.
-            let stem: String
             do {
-                stem = try await export.suggestedName(trackId)
-            }
-            catch is CancellationError {
-                return
-            }
-            catch {
-                exportError = DisplayError(error)
-                return
-            }
-
-            let panel = TrackSavePanel.make(
-                suggestedStem: stem,
-                configStore: configStore,
-                outputs: outputs,
-                openFormats: openSaveAsSettings
-            )
-            defer { panel.picker.stop() }
-            let response = await withCheckedContinuation { continuation in
-                panel.savePanel.begin { continuation.resume(returning: $0) }
-            }
-            guard response == .OK else {
-                return  // user cancelled the save panel
-            }
-            guard let url = panel.savePanel.url else {
-                Logger.bae("export")
-                    .warning(
-                        "save panel returned .OK with no URL; skipping save"
-                    )
-                return
-            }
-
-            let presetId = panel.picker.selectedPresetId
-            do {
-                try await export.saveTrack(trackId, url, presetId)
+                try await saveAs.run(trackId: trackId)
             }
             catch is CancellationError {
                 // view dismissed mid-save; OutputFileGuard cleaned up

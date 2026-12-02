@@ -1,11 +1,25 @@
 import BaeKit
 
-extension AlbumDetailView {
-    /// The playlists a track's menu can add to, and what choosing one does.
-    var trackPlaylistChoices: TrackPlaylistChoices {
+extension TrackPlaylistChoices {
+    /// The playlists a track's menu can add to, from `listing`, and what
+    /// choosing one does: it adds the tracks to the end of the playlist, or
+    /// starts a playlist with them. When a write fails, `uiStore` shows the
+    /// error.
+    static func of(
+        listing: BridgePlaylistListing?,
+        library: Library,
+        uiStore: UiStore
+    ) -> TrackPlaylistChoices {
         TrackPlaylistChoices(
-            listing: libraryProjections?.playlists.value,
-            onAdd: addToPlaylist,
+            listing: listing,
+            onAdd: { trackIds, playlistId in
+                addToPlaylist(
+                    trackIds: trackIds,
+                    playlistId: playlistId,
+                    library: library,
+                    uiStore: uiStore
+                )
+            },
             onNewPlaylist: { trackIds in
                 uiStore.presentNewPlaylist(pickedTrackIds: trackIds)
             }
@@ -13,13 +27,16 @@ extension AlbumDetailView {
     }
 
     /// Add the picked `trackIds` to the end of the playlist `playlistId`, in
-    /// their release's order; if the write fails, the view shows the error and
-    /// adds no tracks.
-    private func addToPlaylist(trackIds: [String], playlistId: String) {
-        let library = library
-        let uiStore = uiStore
+    /// their release's order; if the write fails, `uiStore` shows the error
+    /// and no tracks are added.
+    private static func addToPlaylist(
+        trackIds: [String],
+        playlistId: String,
+        library: Library,
+        uiStore: UiStore
+    ) {
         // The write is the person's change to the playlist, so it finishes
-        // even after the album page closes; nothing holds the task.
+        // even after the list closes; nothing holds the task.
         Task {
             do {
                 try await library.playlistWrites.appendPicked(
@@ -28,8 +45,19 @@ extension AlbumDetailView {
                 )
             }
             catch {
-                uiStore.showError(error)
+                await uiStore.showError(error)
             }
         }
+    }
+}
+
+extension AlbumDetailView {
+    /// The playlists a track's menu can add to, and what choosing one does.
+    var trackPlaylistChoices: TrackPlaylistChoices {
+        .of(
+            listing: libraryProjections?.playlists.value,
+            library: library,
+            uiStore: uiStore
+        )
     }
 }

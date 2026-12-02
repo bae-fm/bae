@@ -24,6 +24,17 @@ extension ShotScene {
         ) {
             searchWindow(query: "zzz", results: noResults)
         },
+        ShotScene(
+            id: "mac.search.track-menu",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            searchWindow(
+                query: "low tide",
+                results: lowTideResults,
+                menuAt: CGPoint(x: 800, y: 318)
+            )
+        },
     ]
 
     /// What a search for "low tide" finds: an album, an artist and two
@@ -130,10 +141,12 @@ extension ShotScene {
     }
 
     /// The library window with `query` typed in the search field, which has
-    /// the keyboard focus, and `results` in the card under it.
+    /// the keyboard focus, `results` in the card under it, and a track's menu
+    /// open at `menuAt` when it is given.
     private static func searchWindow(
         query: String,
-        results: SearchResults
+        results: SearchResults,
+        menuAt: CGPoint? = nil
     ) -> ShotStage {
         let uiStore = UiStore()
         uiStore.searchResults = results
@@ -149,8 +162,10 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 760),
             window: AnyView(MacMainWindowContainer(searchText: query))
         )
+        let focused = window.environment(\.searchFocusRequests, focus.requests)
         return ShotStage(
-            window.environment(\.searchFocusRequests, focus.requests),
+            menuAt.map { AnyView(withTrackMenu(focused, at: $0)) }
+                ?? AnyView(focused),
             images: images,
             isReady: { (backing.session.albums.list?.positionCount ?? 0) > 0 },
             // The title bar focuses the field when it hears a request, which

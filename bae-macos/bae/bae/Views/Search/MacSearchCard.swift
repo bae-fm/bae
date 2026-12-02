@@ -92,6 +92,7 @@ struct MacSearchCard: View {
                     trailing: track.durationLabel,
                     action: { onSelectTrack(track) }
                 )
+                .listedTrackMenu(track)
             }
             writingSections(results)
         }

@@ -1,7 +1,8 @@
 import BaeKit
 import SwiftUI
 
-/// The list row for a queued track, with its playback and removal actions.
+/// The list row for a queued track, with its playback and removal actions and
+/// the track menu.
 struct MacQueueRow: View {
     let item: BridgeQueueEntry
     let isHovered: () -> Bool
@@ -27,10 +28,10 @@ struct MacQueueRow: View {
         .onTapGesture(count: 2) {
             onSkipTo(item.id)
         }
-        .macContextMenu {
-            MacMenuItem("Remove from queue") {
-                onRemove(item.id)
-            }
-        }
+        .listedTrackMenu(
+            item.track,
+            play: { onSkipTo(item.id) },
+            removal: .fromQueue { onRemove(item.id) }
+        )
     }
 }

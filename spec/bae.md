@@ -1129,7 +1129,8 @@ by their release in that order, then by place. The page leaves out a section
 with no rows. Core gives each recording its track as every list that shows
 tracks does (§9.7), so a recording has a length, and a composer's track
 credit has one too. On the phones each recording and track credit is the track
-row with the track menu (§5.3), and a tap opens its album at the track.
+row with the track menu (§5.3), and a tap opens its album at the track. On a
+Mac a recording and a composer's track credit offer the track menu (§5.3).
 On a Mac a work's page opens as a person's page does: from
 Details, a person's page, search or another page, in the Library in place of
 what it showed, at full width, with Back (§2.1, *Browsing*). A part opens the
@@ -4217,9 +4218,11 @@ from queue*, each under a line. The now-playing bar and the queue's now-playing
 card offer the same menu as a context menu without *Play* and *Remove*, and
 offer none while the playing track is removed from the library. A double-click
 plays within its list: the release from the track on the album page, the
-playlist from the entry, a skip to the entry in the queue. In History and a
-work's recordings a double-click opens the track's album at the track, as a
-click on a search result does.
+playlist from the entry, a skip to the entry in the queue. In History, a work's
+recordings and a composer's track credits a double-click opens the track's album
+at the track, as a click on a search result does. In History, search, a work's
+recordings and a composer's track credits the menu's *Play* plays the track's
+release from the track.
 On macOS each track also shows its playlist number, starting at 1. The
 numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist
@@ -4281,8 +4284,9 @@ its name and who sees it, and
 *Delete playlist…*, which asks first ("bae will delete this playlist from every
 device. Its tracks stay in the library.") and then deletes it on every device. Saving
 an edit writes the name and who sees it in one write, so a failure changes
-neither and leaves the dialog open with its error. A track's menu on a playlist's page offers Play
-next, Add to queue and Credits to everyone, and *Remove from playlist* to the owner. The
+neither and leaves the dialog open with its error. A track's menu on a playlist's page is the track menu
+(§9.7), with *Remove from playlist* added for the owner; *Play* plays the playlist
+from the entry. The
 owner reorders entries by dragging a row. The app indicates where the
 entry will go. Letting go moves it to the chosen place before or after
 another entry. On Android and iOS a screen reader also offers *Move up* and *Move down* on each of the
@@ -5840,7 +5844,9 @@ opens its album. On a Mac each queued track shows its cover, title, artists,
 album and length, with no number. Remove from queue appears while the pointer is
 over its row. On Android and iOS each queued track, and the track playing, is
 the track row with the track menu (§5.3), and *Remove from queue* is in the
-menu of each queued track. Core gives each queue entry its track as every list that shows
+menu of each queued track. On a Mac a queued track's context menu is the track
+menu (§5.3) with *Remove from queue* added; its *Play* skips to the entry, and
+*Play next* and *Add to queue* add the track again as a new entry. Core gives each queue entry its track as every list that shows
 tracks does (§9.7), beside the entry's id.
 
 What's playing from is a release, several releases in the order chosen, a
@@ -7096,7 +7102,9 @@ library's rating system for tracks (§5.3). Each list adds only its own fields:
 a playlist entry's position id, number and whether it moves up or down; a queue
 entry's id; a History play's id, start, day, whether it opens its day and whose
 it is; a composer's track credit's role and artist. Each list reads its own
-rows through its own live read.
+rows through its own live read. The value of the playing track, which the
+now-playing surfaces show, carries this person's rating of it too, so the
+playing track's menu can rate it.
 
 A track's Credits open from the track's id alone, so any list can open them:
 the read of a track's Credits gives the track's position as the album's track

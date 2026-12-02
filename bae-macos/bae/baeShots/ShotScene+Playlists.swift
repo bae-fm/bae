@@ -107,22 +107,11 @@ extension ShotScene {
         ) {
             playlistsWindow { window in
                 AnyView(
-                    ZStack(alignment: .topLeading) {
-                        window
-                        MacMenuInPlace(
-                            {
-                                PlaylistEntryMenu(
-                                    play: {},
-                                    playNext: {},
-                                    addToQueue: {},
-                                    remove: {}
-                                )
-                            },
-                            highlighted: 4
-                        )
-                        .padding(.leading, 900)
-                        .padding(.top, 327)
-                    }
+                    withTrackMenu(
+                        window,
+                        at: CGPoint(x: 900, y: 327),
+                        removal: .fromPlaylist {}
+                    )
                 )
             }
         },

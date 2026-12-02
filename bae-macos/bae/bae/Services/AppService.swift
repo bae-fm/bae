@@ -252,7 +252,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     }
 
     func installEnvironment<Content: View>(_ content: Content) -> some View {
-        installSharedEnvironment(content)
+        installSharedEnvironment(content.installsListedTrackActions())
             .environment(importStore)
             .environment(desktopSubscriptions.importList)
             .environment(desktopSubscriptions.importSelection)

@@ -152,6 +152,8 @@ struct ComposerDetailPane: View {
                         subtitle: credit.track.display.albumTitle,
                         credit: true
                     )
+                    .listedTrackMenu(credit.track)
+                    .opensAlbumOnDoubleClick(credit.track)
                     .padding(
                         .top,
                         row.heading != nil ? 0 : ThemeSpace.section

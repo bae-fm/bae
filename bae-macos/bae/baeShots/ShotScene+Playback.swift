@@ -12,52 +12,36 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            let uiStore = UiStore()
-            uiStore.setSidePanePresented(true)
-            let backing = boardLibraryBacking(
-                uiStore: uiStore,
-                albumCount: 6
-            )
-            let playbackStore = boardPlayback()
-            let manual = manualQueue
-            playbackStore.applyQueueSnapshot(
-                BridgeQueueSnapshot(
-                    manual: manual,
-                    context: BridgePlaybackContext(
-                        kind: .release,
-                        sourceTitle: "Low Tide Hours"
-                    ),
-                    shuffled: false,
-                    hasNext: true,
-                    hasPrevious: false,
-                    upNextCount: UInt32(manual.count),
-                    isEmpty: false
-                )
-            )
-            let images = coverStore()
-            let answers = UnansweredCount()
-            let upcoming = boardUpcoming
-            let queue = Queue(upcomingQueries: { _ in
-                .fixed(upcoming, answers: answers)
-            })
-            let window = ShotScenes.libraryWindow(
-                uiStore: uiStore,
-                backing: backing,
-                playbackStore: playbackStore,
-                images: images,
-                size: CGSize(width: 1200, height: 760),
-                window: AnyView(
-                    MacMainWindowContainer(
-                        initialHoveredQueueEntry: manual[1].id
+            queueStage()
+        },
+        ShotScene(
+            id: "mac.playback.queue.track-menu",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            queueStage { window in
+                AnyView(
+                    withTrackMenu(
+                        window,
+                        at: CGPoint(x: 900, y: 262),
+                        removal: .fromQueue {}
                     )
-                    .environment(queue)
                 )
-            )
-            return ShotStage(window, images: images) {
-                backing.session.albums.list?.delivered != nil
-                    && playbackStore.upcomingTotal == upcoming.count
-                    && playbackStore.upcomingItem(at: upcoming.count - 1) != nil
-                    && answers.value == 0
+            }
+        },
+        ShotScene(
+            id: "mac.playback.queue.now-playing-menu",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            queueStage { window in
+                AnyView(
+                    withTrackMenu(
+                        window,
+                        at: CGPoint(x: 900, y: 150),
+                        playing: true
+                    )
+                )
             }
         },
         ShotScene(
@@ -109,6 +93,61 @@ extension ShotScene {
             )
         },
     ]
+
+    /// The queue open over the library window, with a track playing, the
+    /// window `dressed` as the scene needs: with a menu open over it, or as
+    /// it is.
+    private static func queueStage(
+        dressed: (AnyView) -> AnyView = { $0 }
+    ) -> ShotStage {
+        let uiStore = UiStore()
+        uiStore.setSidePanePresented(true)
+        let backing = boardLibraryBacking(
+            uiStore: uiStore,
+            albumCount: 6
+        )
+        let playbackStore = boardPlayback()
+        let manual = manualQueue
+        playbackStore.applyQueueSnapshot(
+            BridgeQueueSnapshot(
+                manual: manual,
+                context: BridgePlaybackContext(
+                    kind: .release,
+                    sourceTitle: "Low Tide Hours"
+                ),
+                shuffled: false,
+                hasNext: true,
+                hasPrevious: false,
+                upNextCount: UInt32(manual.count),
+                isEmpty: false
+            )
+        )
+        let images = coverStore()
+        let answers = UnansweredCount()
+        let upcoming = boardUpcoming
+        let queue = Queue(upcomingQueries: { _ in
+            .fixed(upcoming, answers: answers)
+        })
+        let window = ShotScenes.libraryWindow(
+            uiStore: uiStore,
+            backing: backing,
+            playbackStore: playbackStore,
+            images: images,
+            size: CGSize(width: 1200, height: 760),
+            window: AnyView(
+                MacMainWindowContainer(
+                    initialHoveredQueueEntry: manual[1].id
+                )
+                .environment(queue)
+            )
+        )
+        return ShotStage(dressed(AnyView(window)), images: images) {
+            backing.session.albums.list?.delivered != nil
+                && playbackStore.upcomingTotal == upcoming.count
+                && playbackStore.upcomingItem(at: upcoming.count - 1) != nil
+                && answers.value == 0
+        }
+    }
 
     private static let manualQueue = [
         queueEntry("Margins", album: "Northbound", duration: 295_000),

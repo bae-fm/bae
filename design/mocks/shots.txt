@@ -241,11 +241,14 @@ mac.playback.casting.no-volume
 mac.playback.queue
 mac.playback.queue.dropping
 mac.playback.queue.nothing-up-next
+mac.playback.queue.now-playing-menu
 mac.playback.queue.tail-failed
+mac.playback.queue.track-menu
 mac.playback.queue.track-removed
 mac.playback.side-history
 mac.playback.side-history.empty
 mac.playback.side-history.none-from-person
+mac.playback.side-history.track-menu
 mac.playback.side-playlists
 mac.playlists.delete
 mac.playlists.edit
@@ -256,6 +259,7 @@ mac.playlists.options
 mac.playlists.track-menu
 mac.search.results
 mac.search.results.none
+mac.search.track-menu
 mac.settings.about
 mac.settings.add-device
 mac.settings.add-device.added

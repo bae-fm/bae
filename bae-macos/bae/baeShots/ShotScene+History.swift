@@ -29,6 +29,13 @@ extension ShotScene {
         ) {
             historyWindow(plays: [], person: benMemberId)
         },
+        ShotScene(
+            id: "mac.playback.side-history.track-menu",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            historyWindow(plays: boardPlays, menuAt: CGPoint(x: 920, y: 230))
+        },
     ]
 
     /// The shot people: Ana on this Mac, and Ben.
@@ -36,10 +43,12 @@ extension ShotScene {
     static let benMemberId = "4a1f2c3d-0000-4000-8000-000000000002"
 
     /// The window with the side pane on History, showing `plays`, the plays
-    /// of the person with member id `person` when one is picked.
+    /// of the person with member id `person` when one is picked, and a
+    /// track's menu open at `menuAt` when it is given.
     private static func historyWindow(
         plays: [BridgeHistoryPlay],
-        person: String? = nil
+        person: String? = nil,
+        menuAt: CGPoint? = nil
     ) -> ShotStage {
         let uiStore = UiStore()
         uiStore.openSidePane(.history)
@@ -60,7 +69,11 @@ extension ShotScene {
             history: history,
             size: CGSize(width: 1200, height: 760)
         )
-        return ShotStage(window, images: images) { history.list != nil }
+        return ShotStage(
+            menuAt.map { AnyView(withTrackMenu(window, at: $0)) }
+                ?? AnyView(window),
+            images: images
+        ) { history.list != nil }
     }
 
     /// A play the boards list: its time on `day` days before today, its

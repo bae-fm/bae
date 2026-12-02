@@ -48,6 +48,10 @@ struct MacNowPlayingBar: View {
     let queueAddPublisher: AnyPublisher<Int, Never>
     /// The Cast control from the container; an empty view in shots.
     let castControl: AnyView
+    /// The playing track the track menu acts on, which the cover, title and
+    /// artist open on a right click; `nil` while none plays or the library
+    /// no longer holds it.
+    var playingTrack: MenuTrack?
 
     @State
     private var queueButtonDropTargeted = false
@@ -97,6 +101,7 @@ struct MacNowPlayingBar: View {
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(buttonName(title: title))
+            .playingTrackMenu(playingTrack)
         }
         else {
             trackLabel(title: nil)

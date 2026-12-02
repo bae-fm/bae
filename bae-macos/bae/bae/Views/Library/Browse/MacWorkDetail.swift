@@ -2,7 +2,8 @@ import BaeKit
 import SwiftUI
 
 /// A work's detail: its child works, the releases that carry it, and its
-/// recordings. Child works and releases open on tap; recordings are text-only.
+/// recordings. Child works and releases open on tap; a recording opens its
+/// album at the track and offers the track menu.
 struct MacWorkDetail: View {
     let detail: BridgeWorkDetail
     let openWork: (String) -> Void
@@ -52,6 +53,8 @@ struct MacWorkDetail: View {
                             subtitle: track.display.albumTitle,
                             credit: true
                         )
+                        .listedTrackMenu(track)
+                        .opensAlbumOnDoubleClick(track)
                     }
                 }
             }

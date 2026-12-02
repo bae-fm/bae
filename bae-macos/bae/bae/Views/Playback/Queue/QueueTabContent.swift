@@ -47,6 +47,9 @@ struct QueueNowPlaying {
     let cover: ImageContent?
     /// Where the playing track is; `nil` while the position is unknown.
     let position: LatestSource<BridgeTrackPosition>?
+    /// The track the card's track menu acts on; `nil` once the library no
+    /// longer holds the track.
+    var track: MenuTrack?
 }
 
 /// The side pane's Queue tab: the now-playing card when active, and the
@@ -287,6 +290,7 @@ struct QueueTabContent: View {
             .help("Go to now playing")
             .accessibilityLabel("Go to now playing")
         }
+        .playingTrackMenu(nowPlaying.track)
         .card(elevated: true)
         .overlay {
             RoundedRectangle(cornerRadius: ThemeRadius.card)

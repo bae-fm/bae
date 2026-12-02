@@ -201,6 +201,8 @@ private struct HistoryPlays: View {
                     who: play.person,
                     wide: true
                 )
+                .listedTrackMenu(play.track)
+                .opensAlbumOnDoubleClick(play.track)
             }
         }
         else {
