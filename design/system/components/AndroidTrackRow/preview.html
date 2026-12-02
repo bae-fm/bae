@@ -1,4 +1,4 @@
-<!-- @dsCard section="Android" group="Queue, playlists and history" height=1400 -->
+<!-- @dsCard section="Android" group="Queue, playlists and history" height=2400 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>AndroidTrackRow</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"></head>
@@ -16,10 +16,11 @@
     W('Compilation', h(B.AndroidTrackRow, { position: '4', title: 'Low Tide Hours', duration: '5:03', artist: 'Mara Quill' })),
     W('Playlist', h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03' })),
     W('Dragging', h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', dragging: true })),
-    W('Queue', h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', handle: true })),
     W('Queue, playing', h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', current: true })),
     W('History', h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', time: '9:41 PM', who: 'Ana' })),
-    W('Menu', h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', menu: 'Play,Play next,Add to queue,Add to playlist…,Credits,Go to album,-,Remove from playlist' }))
+    W('Menu', h('div', { style: { height: 320, padding: '0 16px' } }, h(B.AndroidTrackRow, { position: '4', title: 'Low Tide Hours', duration: '5:03', menu: 'Play,Play next,Add to queue,Add to playlist…,Credits' }))),
+    W('Menu, listed', h('div', { style: { height: 440 } }, h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', menu: 'Play,Play next,Add to queue,Add to playlist…,Credits,Go to album,-,Remove from playlist' }))),
+    W('Menu above', h('div', { style: { height: 420, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } }, h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', menu: 'Play,Play next,Add to queue,Add to playlist…,Credits,Go to album,-,Remove from playlist', menuAbove: true })))
   ));
 </script>
 </body>

@@ -14,7 +14,7 @@
   // A Material menu: `AndroidMenuItem`s, a "Sort by" style label, dividers.
   function AndroidMenu(props) {
     // A menu sizes to its items; `width` is a minimum only a board that needs one passes. `top` defaults to 56, under a top bar; a `top` of 0 stays 0.
-    var style = { position: 'absolute', top: props.top != null ? Number(props.top) : 56 };
+    var style = props.bottom != null ? { position: 'absolute', bottom: Number(props.bottom) } : { position: 'absolute', top: props.top != null ? Number(props.top) : 56 };
     if (props.width != null) style.minWidth = Number(props.width);
     if (props.left != null) style.left = Number(props.left); else style.right = Number(props.right != null ? props.right : 8);
     return h('div', { className: 'bae-a-menu', role: 'menu', style: style }, props.children);
@@ -145,18 +145,20 @@
     return h('span', { className: 'bae-a-track-lead' }, props.current ? h(Glyph, { name: props.playing ? 'nowplaying' : 'play', size: 'large', className: 'bae-accent', label: props.playing ? 'Now playing' : 'Paused' }) : h('span', { className: 'bae-a-track-pos' }, props.position));
   }
 
-  // The track row every Android track list draws, configured by place. Lead: `position` (the album page), `time` (History) or none. `cover` (the album's title) draws the cover, left out on the album page, whose header shows it. The credit line is `artist` and `album` joined by a middle dot. `who` ends History's row with the listener's avatar. `duration`, then the options button, which a screen reader names Options for the track's title: `menu` draws its menu open under it, the actions as a comma list with "-" between groups. `handle` (the queue) adds the drag handle. `dragging` lifts the row as the finger holds it.
+  // The track row every Android track list draws, configured by place. Lead: `position` (the album page), `time` (History) or none. `cover` (the album's title) draws the cover, left out on the album page, whose header shows it. The credit line is `artist` and `album` joined by a middle dot. `who` ends History's row with the listener's avatar. `duration` ends the row, which has no options button and no drag handle: a long press opens the row's menu, and `menu` draws the row pressed with the menu open under it (`menuAbove`: over it), the actions as a comma list with "-" between groups. `dragging` lifts the row as the finger holds it.
   function AndroidTrackRow(props) {
     var line = [props.artist, props.album].filter(Boolean).join(', ');
     var listed = props.cover != null || props.time != null;
-    return h('div', { className: cx('bae-a-track', listed && 'bae-a-track-listed', props.dragging && 'bae-a-track-dragging') },
+    return h('div', { className: cx('bae-a-track', listed && 'bae-a-track-listed', props.dragging && 'bae-a-track-dragging', props.menu && 'bae-a-track-pressed') },
       props.position != null || props.time != null ? h(AndroidTrackLead, { position: props.position, time: props.time, current: props.current && !listed, playing: props.playing }) : null,
       props.cover != null ? h(Artwork, { title: props.cover, size: 'size-android-row-artwork', radius: 'radius-artwork' }) : null,
       h('div', { className: 'bae-a-track-text' }, h('div', { className: cx('bae-a-track-title', props.current && 'bae-accent') }, props.title), line ? h('div', { className: 'bae-a-track-artist' }, line) : null),
       props.who ? h(Avatar, { name: props.who, size: 24, android: true }) : null,
       props.duration ? h('span', { className: 'bae-a-track-time' }, props.duration) : null,
-      h(AndroidMoreMenu, { label: 'Options for ' + props.title, tone: 'muted', open: props.menu != null && props.menu !== '', items: props.menu || '' }),
-      props.handle ? h(Glyph, { name: 'drag', size: 'medium', className: 'bae-muted bae-a-track-handle', label: 'Drag to reorder' }) : null);
+      // No More button: a long press opens the row's menu at its trailing edge, under the row or (`menuAbove`) over it.
+      props.menu ? h('span', { className: cx('bae-a-track-menu', props.menuAbove && 'bae-a-track-menu-above') }, h(AndroidMenu, props.menuAbove ? { bottom: 0, right: 0 } : { top: 0, right: 0 }, list(props.menu).map(function (t, i) {
+        return t === '-' ? h(AndroidMenuItem, { key: i, divider: true }) : h(AndroidMenuItem, { key: i }, t);
+      }))) : null);
   }
 
   function AndroidEyebrow(props) { return h('div', { className: 'bae-a-eyebrow' }, props.children); }

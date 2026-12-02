@@ -52,7 +52,7 @@
         search ? h('button', { type: 'button', className: 'bae-i-searchfield-clear', 'aria-label': 'Clear' }, iosGlyph('xcircle', 'icon-medium')) : null)));
   }
 
-  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search button under it, which opens Search; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The open search field has the caret, so Search draws the keyboard up, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player; Search's content runs on under the keyboard, as the app's does.
+  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search button under it, which opens Search; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The open search field has the caret, so Search draws the keyboard up, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player; Search's content runs on under the keyboard, as the app's does. `dimmed` dims the whole screen, its bars, mini player, keyboard and home indicator included, under a long-pressed track row, which `IosTrackRow` raises over the dim with its menu.
   function IosLibraryScreen(props) {
     var split = iosLibraryOverlays(props.children);
     var collapsed = !!props.collapsed;
@@ -71,7 +71,7 @@
     var main = h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content);
     var over = split.over.length ? split.over : null;
     var overKeyboard = split.over.length ? iosAboveKeyboard(split.over) : null;
-    return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
+    return h('div', { className: cx('bae-i-screen', props.dimmed && 'bae-i-screen-dimmed'), style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       props.searching || props.keyboard
         ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, header, main, overKeyboard), h(IosKeyboard, { digits: props.keyboard === 'digits', over: !!props.searching }))
@@ -82,12 +82,12 @@
   }
 
   // `titlePicture` and `titleStrength`: a person's page shows their small picture and name in the bar as the header scrolls under it, at a strength (0 to 1) in step with how much of the header has gone, 1 once the picture and the name are wholly gone, on the same baseline as the back button's words.
-  // A page about one thing, opened from the library: the bar with the back button, named by the screen it goes back to (`back`, Albums unless given), and More when the page has a menu (`menu`); the page's content; and the mini player over the foot. `keyboard` draws the keyboard up, with no mini player.
+  // A page about one thing, opened from the library: the bar with the back button, named by the screen it goes back to (`back`, Albums unless given), and More when the page has a menu (`menu`); the page's content; and the mini player over the foot. `keyboard` draws the keyboard up, with no mini player. `dimmed` dims the whole screen, its bars, mini player, keyboard and home indicator included, under a long-pressed track row, which `IosTrackRow` raises over the dim with its menu.
   function IosDetailScreen(props) {
     var split = iosLibraryOverlays(props.children);
     var more = props.menu ? h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': props.menuLabel || 'More' }, iosGlyph('ellipsis', 'icon-large')) : null;
-    if (props.keyboard) return h(IosScreen, { back: props.back || 'Albums', trailing: more, keyboard: true, width: props.width, height: props.height }, props.children);
-    return h('div', { className: 'bae-i-screen', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
+    if (props.keyboard) return h(IosScreen, { back: props.back || 'Albums', trailing: more, keyboard: true, dimmed: props.dimmed, width: props.width, height: props.height }, props.children);
+    return h('div', { className: cx('bae-i-screen', props.dimmed && 'bae-i-screen-dimmed'), style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       h(IosNavBar, { back: props.back || 'Albums', title: props.title, titlePicture: props.titlePicture, titleStrength: props.titleStrength, trailing: more, behind: split.modal }),
       h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content),
@@ -123,9 +123,9 @@
       : h('span', { className: 'bae-i-track-pos' }, props.position));
   }
 
-  // The one track menu, as a track's More opens it under the button, 9 points in from the button's end, as the boards' other menus sit in from the screen's edge: Play, Play next, Add to queue, Add to playlist…, Credits, then Go to album everywhere but the album page (`goToAlbum`), then the list's own removal (`remove`, such as Remove from playlist) in red under a divider. `playing` leaves Play out, for the track the full player plays. `above` opens it upward over the button, as iOS does for a button near the screen's foot.
+  // The one track menu: Play, Play next, Add to queue, Add to playlist…, Credits, then Go to album everywhere but the album page (`goToAlbum`), then the list's own removal (`remove`, such as Remove from playlist) in red under a divider. `playing` leaves Play out, for the track the full player plays. `place` positions it; by default it opens under a More button, 9 points in from the button's end, as the boards' other menus sit in from the screen's edge.
   function iosTrackMenu(o) {
-    var place = o.above ? { bottom: tokenPoints('size-hit-target-ios'), right: 9 } : { top: tokenPoints('size-hit-target-ios'), right: 9 };
+    var place = o.place || { top: tokenPoints('size-hit-target-ios'), right: 9 };
     return h(IosMenu, place,
       o.playing ? null : h(IosMenuItem, { key: 'p' }, 'Play'),
       h(IosMenuItem, { key: 'n' }, 'Play next'),
@@ -143,13 +143,13 @@
     return open ? h('span', { className: 'bae-i-moremenu' }, btn, iosTrackMenu(menu)) : btn;
   }
 
-  // The row every iOS track list draws, configured by place: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings. One button plays or opens the track, as VoiceOver reads it, its words joined; beside it is More, which VoiceOver names Options for the track's title and which opens the track menu (`menu` draws it open under More, and `menu: 'above'` over it, as iOS opens a menu near the screen's foot; `remove` adds the list's removal).
+  // The row every iOS track list draws, configured by place: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings. One button plays or opens the track, as VoiceOver reads it, its words joined. The row has no More button: a long press opens the track menu (`menu` draws the row pressed with the menu open under it, and `menu: 'above'` over it, for a row near the screen's foot; `remove` adds the list's removal).
   // The album page gives `position`: the lead is the track's number, or on the current track the speaker while it plays and play while it is paused, and the line under the title is the artist when it differs from the album's. Every other list gives no `position`: the album's cover (`album`) leads the row, set after the time it played in History (`time`), and the line under the title is the artist and the album joined by a comma. `current` draws the playing track's title in the accent. `who` adds the picture of the person who played it, before the length. `dragging` lifts the row off the list while a long press moves it.
   function IosTrackRow(props) {
     var albumPage = props.position != null;
     var line = [props.artist, albumPage ? null : props.album].filter(Boolean).join(', ');
     var lead = albumPage ? (props.current ? (props.playing ? 'Now playing' : 'Paused') : props.position) : props.time;
-    return h('div', { className: cx('bae-i-track', !albumPage && 'bae-i-track-listed', props.time && 'bae-i-track-timed', props.dragging && 'bae-i-track-dragging') },
+    return h('div', { className: cx('bae-i-track', !albumPage && 'bae-i-track-listed', props.time && 'bae-i-track-timed', props.dragging && 'bae-i-track-dragging', props.menu && 'bae-i-track-pressed') },
       h('div', { className: 'bae-i-track-tap', role: 'button', 'aria-label': [lead, props.title, line, props.who, props.duration].filter(Boolean).join(', ') },
         albumPage ? h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing })
           : props.time ? h('span', { className: 'bae-i-track-timecol' }, props.time) : null,
@@ -159,7 +159,8 @@
           line ? h('div', { className: 'bae-i-track-sub' }, line) : null),
         props.who ? h(Avatar, { name: props.who, size: 24 }) : null,
         props.duration ? h('span', { className: 'bae-i-track-time' }, props.duration) : null),
-      iosTrackMore('Options for ' + props.title, 'bae-i-barbtn bae-muted', 'icon-medium', !!props.menu, { goToAlbum: !albumPage, remove: props.remove, above: props.menu === 'above' }));
+      // No More button: a long press highlights the row over the dimmed screen and opens its menu under it, or over it near the foot.
+      props.menu ? h('span', { className: cx('bae-i-track-menu', props.menu === 'above' && 'bae-i-track-menu-above') }, iosTrackMenu({ goToAlbum: !albumPage, remove: props.remove, place: props.menu === 'above' ? { bottom: 0, right: 0 } : { top: 0, right: 0 } })) : null);
   }
 
   // The album page's head: the cover beside a column as tall as it, of the title, the artist, the year and rating (`rating`, "1992  4 ★"), and the page's actions: Play (the children) and Details, which opens the Details page, at the column's foot. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.

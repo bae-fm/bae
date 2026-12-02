@@ -74,7 +74,7 @@
   // The components' names for Android's icons, each a Material Symbol's name.
   var SYMBOL = { back: 'arrow_back', edit: 'edit', chevron: 'chevron_right', expand: 'expand_more', more: 'more_vert', search: 'search', add: 'add', refresh: 'refresh', copy: 'content_copy',
     play: 'play_arrow', pause: 'pause', previous: 'skip_previous', next: 'skip_next', cast: 'cast', queue: 'list', repeat: 'repeat', nowplaying: 'volume_up', down: 'keyboard_arrow_down',
-    warning: 'error', download: 'download', downloaded: 'download_done', pin: 'keep', unpin: 'keep_off', close: 'close', retry: 'refresh', remove: 'delete', drag: 'drag_handle', shuffle: 'shuffle', check: 'check', speakerbox: 'speaker', tv: 'tv' };
+    warning: 'error', download: 'download', downloaded: 'download_done', pin: 'keep', unpin: 'keep_off', close: 'close', retry: 'refresh', remove: 'delete', shuffle: 'shuffle', check: 'check', speakerbox: 'speaker', tv: 'tv' };
   // Android's icons are Material Symbols Rounded at weight 400 and optical size 24: each is Google's drawing in its box of 960 units, which runs from -960 to 0 vertically, as the app's SymbolIcons draws it. Play, pause, previous, next and favorite are the filled forms; every other symbol, the status ones among them, is the outline.
   // build-bundle.py puts each drawing of assets/Symbols here by its file's name, as its viewBox and its paths, so the components and the website draw from the same files.
   var SYMBOL_DRAWING = /* assets/Symbols */ {};

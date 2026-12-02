@@ -4103,7 +4103,8 @@ album too. Core gives each entry its track as every list that shows tracks does
 On Android and iOS one track row draws every track list: an album's
 tracks, a playlist's, the queue's, History's, search's and a work's recordings.
 Each row but the album page's shows the release cover, the title, the credit
-line and the album, the length and a More menu (⋮ on Android, ⋯ on iOS). Android and iOS join
+line and the album, and the length. The rows have no More button: a long press
+opens the track's menu. Android and iOS join
 the credit line and the album with a comma. The
 album page shows the track number in place of the cover and the album. History's
 row leads with the time it played and shows who played it before the length,
@@ -4114,9 +4115,12 @@ recordings. The menu offers
 *Play*, *Play next*, *Add to queue*, *Add to playlist…* and *Credits*, then
 *Go to album* on every list but the album page. A playlist the person owns adds
 *Remove from playlist* and the queue adds *Remove from queue* (not on the
-playing track), each under a line, which iOS draws in red. On Android the
-queue's row ends in the length, the ⋮ and the drag handle; on iOS a swipe
-removes a queued track and a long press moves it. The full player's More offers
+playing track), each under a line, which iOS draws in red. While the menu is
+open, the pressed row shows a highlight behind it, and on iOS the rest of the
+screen dims; the row's contents don't move. In the queue and on the owner's
+playlist, moving the finger while it still holds the row closes the menu and
+moves the row. Queue rows have no drag handle, and a swipe removes nothing:
+*Remove from queue* removes a track. The full player's More offers
 the same menu without *Play* and *Remove*, and is absent while the playing track
 is removed from the library. On iOS the full player shows More beside its title
 and artist.
@@ -5845,9 +5849,9 @@ tracks, the queue screen shows its error in place of the rows until it can
 read them again.
 
 Dragging a row in the queue sends nothing until it is dropped: the drop is the
-one reorder, however many rows the held row passed. On iOS the queue sheet
-lifts a row with a long press and removes one with a swipe, and a tap on a
-row skips to it and closes the sheet, as Android's does. While the person drags,
+one reorder, however many rows the held row passed. On Android and iOS a long
+press opens a row's menu and moving the held row moves it, and a tap on a row
+skips to it and closes the sheet. While the person drags,
 the queue indicates where the entry will land. On a Mac it gives no indication
 if the entry would stay where it is.
 
@@ -7036,7 +7040,7 @@ The rule has these exceptions:
 7. *Rate* appears only on macOS and not under the *None* rating system (§5.3);
    *Save as…* appears only on macOS, since saving is a desktop feature (§4.6);
    *Add to playlist* appears only while the person can make playlists (§5.3).
-8. The queue's playing row has no Remove and no drag handle: it is playing.
+8. The queue's playing row has no Remove and does not move: it is playing.
 9. Android Auto, the widget, the notification, the lock screen and the system
    media controls draw the track themselves with transport only, and offer no
    menu.

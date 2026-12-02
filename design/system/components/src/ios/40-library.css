@@ -45,9 +45,8 @@
 .bae-i-artisthead-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
 .bae-i-artisthead-count { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 
-/* A track row: the lead column, the title over its second line, the length and More, with a hairline between rows from the title's edge (`--bae-i-track-rule`, which each kind of row sets). */
-.bae-i-track { position: relative; display: flex; align-items: center; gap: var(--space-related); min-height: var(--size-hit-target-ios); padding: 0 0 0 var(--space-edge); }
-.bae-i-track + .bae-i-track::before, .sc-host-x:has(> .bae-i-track) + .sc-host-x > .bae-i-track::before { content: ""; position: absolute; top: 0; left: var(--bae-i-track-rule, calc(var(--space-edge) + var(--size-lead-ios) + var(--space-related))); right: 0; height: 1px; background: var(--hairline); }
+/* A track row: the lead column, the title over its second line and the length, 16 points in from both edges, with no line between rows. On the album page it is 52 points tall, so the rows don't crowd. */
+.bae-i-track { position: relative; display: flex; align-items: center; gap: var(--space-related); min-height: calc(var(--size-hit-target-ios) + var(--space-related)); padding: 0 var(--space-edge); }
 .bae-i-track-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-related); }
 .bae-i-track-lead { flex: none; width: var(--size-lead-ios); display: flex; justify-content: center; }
 .bae-i-track-pos { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
@@ -56,14 +55,12 @@
 .bae-i-track-sub { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-track-time { flex: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 /* A track row off the album page: the cover in place of the number, as a library row sets it, 16 points in with 12 between its parts; History's time in a column before the cover, right-aligned, its list's heading set in to the covers' edge. */
-.bae-i-track-listed { gap: var(--space-group); padding: var(--space-compact) 0 var(--space-compact) var(--space-edge); --bae-i-track-rule: calc(var(--space-edge) + var(--size-row-artwork-ios) + var(--space-group)); }
+.bae-i-track-listed { gap: var(--space-group); padding: var(--space-compact) var(--space-edge); }
 .bae-i-track-listed .bae-i-track-tap { gap: var(--space-group); }
 .bae-i-track-listed .bae-i-track-text { padding: 0; }
-.bae-i-track-timed { --bae-i-track-rule: calc(var(--space-edge) + var(--bae-i-leadcol) + var(--size-row-artwork-ios) + 2 * var(--space-group)); }
 .bae-i-track-timecol { flex: none; width: var(--bae-i-leadcol); text-align: end; color: var(--text-secondary); font-variant-numeric: tabular-nums; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
-/* A track row lifted to move: raised over the rows on the elevated fill, with no hairline above it or under it. */
+/* A track row lifted to move: raised over the rows on the elevated fill. */
 .bae-i-track-dragging { z-index: 1; background: var(--elevated); box-shadow: 0 8px 24px var(--shadow); }
-.bae-i-track-dragging::before, .bae-i-track-dragging + .bae-i-track::before, .sc-host-x:has(> .bae-i-track-dragging) + .sc-host-x > .bae-i-track::before { display: none; }
 
 /* The album's head: the cover beside the column of the title, the artist and the facts, the actions at the column's foot, aligned to its start. */
 .bae-i-albumhead { display: flex; align-items: flex-start; gap: var(--space-edge); padding: var(--space-related) var(--space-edge) var(--space-section); }
@@ -82,3 +79,9 @@
 .bae-i-cu-actions { display: flex; gap: var(--space-related); margin-top: var(--space-group); }
 .bae-i-np-casting { display: flex; align-items: center; gap: var(--space-inline); color: var(--accent); }
 .bae-i-np-casting > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* A long-pressed track row: a highlight on the elevated fill behind the row, 8 points in from its edges, raised with its menu over the dim of a `dimmed` screen or sheet (z-index 3), and its menu under or over it at the highlight's trailing edge. The highlight is its own layer, so the row's contents never move when it is pressed. */
+.bae-i-track-pressed { z-index: 4; }
+.bae-i-track-pressed::before { content: ""; position: absolute; inset: 0 var(--space-related); z-index: -1; background: var(--elevated); border-radius: var(--radius-card); }
+.bae-i-track-menu { position: absolute; top: calc(100% + var(--space-related)); right: var(--space-related); width: 0; height: 0; }
+.bae-i-track-menu-above { top: auto; bottom: calc(100% + var(--space-related)); }

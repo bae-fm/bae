@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Windows and screens" height=1200 -->
+<!-- @dsCard section="iOS" group="Windows and screens" height=1500 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosDetailScreen</title></head>
@@ -15,7 +15,8 @@
     W('Default', h(B.IosDetailScreen, screen({}), slot())),
     W('Menu', h(B.IosDetailScreen, screen({ menu: true }), slot())),
     W('Person in the bar', h(B.IosDetailScreen, Object.assign(screen({}), { title: 'Juno Vale', titlePicture: 'Juno Vale', titleStrength: 1 }), slot())),
-    W('Keyboard', h(B.IosDetailScreen, screen({ keyboard: true, height: 874 }), slot()))));
+    W('Keyboard', h(B.IosDetailScreen, screen({ keyboard: true, height: 874 }), slot())),
+    W('Dimmed', h(B.IosDetailScreen, screen({ dimmed: true }), slot()))));
 </script>
 </body>
 </html>

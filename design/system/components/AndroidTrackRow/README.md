@@ -5,10 +5,11 @@ The row every Android track list draws: an album's tracks, a playlist's, the que
 - **Lead:** the track's number on the album page (`position`), when it played in History (`time`), none elsewhere. On the album page the current track's title is accent with a speaker (playing) or play (paused) in place of its number, which a screen reader names Now playing or Paused; in a list with covers it is the accent title alone.
 - **Cover** (`cover`, the album's title): every list but the album page, whose header shows it.
 - **Text:** the title, and under it the credit line, the artist and the album joined by a comma. The album page shows the artist only on a compilation and no album.
-- **End:** History's listener (`who`), the duration, and ⋮, which a screen reader names by the track, such as *Options for Night Ferry*. `menu` draws the menu open under it, as `AndroidMoreMenu` does. The queue adds the drag handle (`handle`), which TalkBack names Drag to reorder.
-- `dragging` lifts the row under the finger: the playlist's owner moves a track after a long press, and the queue's handle moves a queued one.
+- **End:** History's listener (`who`) and the duration. The row has no ⋮ and no drag handle.
+- A long press opens the row's menu. `menu` draws that state: the pressed state layer behind the row, 8dp past its contents, and the menu under the row's trailing edge, or over it with `menuAbove` for a row near the screen's foot. The layer is a shape of its own, so the row's contents stay where they are.
+- In the queue and on the owner's playlist, moving the finger while it still holds the row closes the menu and moves the row. `dragging` draws the row under the finger.
 
-The menu offers Play, Play next, Add to queue, Add to playlist… and Credits, then Go to album in every list but the album page; a playlist's page adds Remove from playlist for its owner, and the queue adds Remove from queue (not on the playing track), each under a line.
+TalkBack offers the menu's actions on the row. The menu offers Play, Play next, Add to queue, Add to playlist… and Credits, then Go to album in every list but the album page; a playlist's page adds Remove from playlist for its owner, and the queue adds Remove from queue (not on the playing track), each under a line.
 
 The row draws its lead with `AndroidTrackLead`.
 
