@@ -39,6 +39,32 @@ struct MacTrackRow: View {
         case dragging
     }
 
+    /// Where the row is drawn, which sets what else it shows.
+    enum Place {
+        /// The album page, whose header shows the cover.
+        case album
+        /// A list other than the album page: a playlist, the queue,
+        /// History, search, a work's recordings or a composer's track
+        /// credits.
+        case listed(Listed)
+    }
+
+    /// What a row of a list other than the album page shows besides the
+    /// album page's.
+    struct Listed {
+        /// The cover; nil draws the placeholder.
+        var cover: BridgeImageRef?
+        /// The person the row names before its length, with their picture.
+        var who: BridgePersonRef?
+        var lift = Lift.resting
+        /// Lines the cover up with a page's edge instead of the row's inset,
+        /// the fill reaching past it, as a page's rows do.
+        var bleed = false
+        /// What the row's Remove from queue button does, which shows at the
+        /// row's end under the pointer; nil draws no button.
+        var onRemove: (() -> Void)?
+    }
+
     let lead: Lead
     let title: String
     /// The line under the title: the credit line and the album joined by a
@@ -46,13 +72,7 @@ struct MacTrackRow: View {
     /// for none.
     let subtitle: String?
     let duration: String
-    /// Whether the row draws a cover: every list but the album page, whose
-    /// header shows it.
-    var showsCover = false
-    /// The cover, in a row that shows one; nil draws the placeholder.
-    var cover: BridgeImageRef?
-    /// The person the row names before its length, with their picture.
-    var who: BridgePersonRef?
+    let place: Place
     let isCurrent: Bool
     let isPlaying: Bool
     /// Whether the pointer is over the row.
@@ -67,13 +87,6 @@ struct MacTrackRow: View {
     /// no slot at all. The slot stays empty for a track with nothing to show
     /// so every row's duration lines up.
     let rating: BridgeTrackRating
-    var lift = Lift.resting
-    /// Lines the cover up with a page's edge instead of the row's inset, the
-    /// fill reaching past it, as a page's rows do.
-    var bleed = false
-    /// What the row's Remove from queue button does, which shows at the
-    /// row's end under the pointer; nil draws no button.
-    var onRemove: (() -> Void)?
 
     /// The leading slot's least width: the play button and the playing
     /// glyph that take the number's place.
@@ -100,35 +113,25 @@ struct MacTrackRow: View {
         title: String,
         subtitle: String?,
         duration: String,
-        showsCover: Bool = false,
-        cover: BridgeImageRef? = nil,
-        who: BridgePersonRef? = nil,
+        place: Place,
         isCurrent: Bool,
         isPlaying: Bool,
         hover: Bool = false,
         picked: Bool = false,
         highlight: Double = 0,
-        rating: BridgeTrackRating,
-        lift: Lift = .resting,
-        bleed: Bool = false,
-        onRemove: (() -> Void)? = nil
+        rating: BridgeTrackRating
     ) {
         self.lead = lead
         self.title = title
         self.subtitle = subtitle
         self.duration = duration
-        self.showsCover = showsCover
-        self.cover = cover
-        self.who = who
+        self.place = place
         self.isCurrent = isCurrent
         self.isPlaying = isPlaying
         self.hover = hover
         self.picked = picked
         self.highlight = highlight
         self.rating = rating
-        self.lift = lift
-        self.bleed = bleed
-        self.onRemove = onRemove
     }
 
     var body: some View {
@@ -166,7 +169,7 @@ struct MacTrackRow: View {
             leadView
             if showsCover {
                 Artwork(
-                    imageRef: cover,
+                    imageRef: listed?.cover,
                     pointSize: Self.coverSize,
                     cornerRadius: nil
                 )
@@ -190,7 +193,7 @@ struct MacTrackRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let who {
+            if let who = listed?.who {
                 MacPersonTag(person: who)
                     .accessibilityElement(children: .contain)
                     .accessibilitySortPriority(0)
@@ -207,7 +210,9 @@ struct MacTrackRow: View {
             if showsCover {
                 ratingSlot
             }
-            if let onRemove, hover {
+            if let onRemove = listed?.onRemove {
+                // Always in the row, so the pointer entering never changes
+                // its layout.
                 MacIconButton(
                     symbol: "xmark",
                     label: "Remove from queue",
@@ -216,6 +221,9 @@ struct MacTrackRow: View {
                     role: .destructive,
                     action: onRemove
                 )
+                .opacity(hover ? 1 : 0)
+                .allowsHitTesting(hover)
+                .accessibilityHidden(!hover)
                 .accessibilitySortPriority(-1)
             }
         }
@@ -279,6 +287,7 @@ extension MacTrackRow {
             title: track.title,
             subtitle: artist,
             duration: track.durationLabel,
+            place: .album,
             isCurrent: isCurrent,
             isPlaying: isPlaying,
             hover: hover,
@@ -307,17 +316,20 @@ extension MacTrackRow {
             title: track.display.title,
             subtitle: track.display.listedLine,
             duration: track.durationLabel,
-            showsCover: true,
-            cover: track.display.coverImage,
-            who: who,
+            place: .listed(
+                Listed(
+                    cover: track.display.coverImage,
+                    who: who,
+                    lift: lift,
+                    bleed: bleed,
+                    onRemove: onRemove
+                )
+            ),
             isCurrent: isCurrent,
             isPlaying: false,
             hover: hover,
             picked: picked,
-            rating: track.rating,
-            lift: lift,
-            bleed: bleed,
-            onRemove: onRemove
+            rating: track.rating
         )
     }
 
@@ -337,6 +349,17 @@ extension MacTrackRow {
                 .accessibilityHidden(!hearted)
         }
     }
+
+    private var listed: Listed? {
+        if case .listed(let listed) = place { return listed }
+        return nil
+    }
+
+    private var showsCover: Bool { listed != nil }
+
+    private var lift: Lift { listed?.lift ?? .resting }
+
+    private var bleed: Bool { listed?.bleed ?? false }
 
     private var isHanging: Bool {
         if case .hanging = lead { return true }
