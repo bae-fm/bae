@@ -274,7 +274,7 @@ private fun PersonLinkRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SiteMark(kind = link.site.markKind, size = 18.dp)
-        Text(text = label, style = ThemeText.body.style)
+        Text(text = label, style = ThemeText.body.style, color = MaterialTheme.colorScheme.primary)
     }
 }
 
