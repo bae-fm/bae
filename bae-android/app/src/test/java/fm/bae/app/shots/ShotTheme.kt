@@ -1,6 +1,7 @@
 package fm.bae.app.shots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.AccentChoice
@@ -8,6 +9,7 @@ import fm.bae.app.ui.appearance.AppearanceMode
 import fm.bae.app.ui.appearance.AppearancePreferences
 import fm.bae.app.ui.appearance.AppearanceStore
 import fm.bae.app.ui.appearance.SurfaceTone
+import fm.bae.app.ui.library.LocalCatalogOpens
 
 /** The look the design boards draw: dark, Midnight, Pink. */
 internal val BOARD_APPEARANCE =
@@ -20,5 +22,7 @@ internal fun ShotTheme(
     content: @Composable () -> Unit,
 ) {
     val store = remember { AppearanceStore(appearance) {} }
-    BaeTheme(appearance = store, content = content)
+    BaeTheme(appearance = store) {
+        CompositionLocalProvider(LocalCatalogOpens provides noCatalogOpens, content = content)
+    }
 }

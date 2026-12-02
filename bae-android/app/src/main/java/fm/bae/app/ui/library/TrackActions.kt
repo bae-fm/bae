@@ -21,20 +21,16 @@ import uniffi.bae_bridge.BridgePersonLink
 
 /**
  * What a track's menu opens, pushed on the library's stack: an album at one of its releases, a work or
- * a person. [LocalCatalogOpens] gives every list its own. Outside the library's stack, in a test or a shot, nothing
- * opens.
+ * a person. [LocalCatalogOpens] gives every list its own.
  */
 internal class CatalogOpens(
     val album: (AlbumTarget) -> Unit,
     val work: (workId: String) -> Unit,
     val person: (BridgePersonLink) -> Unit,
-) {
-    companion object {
-        val None = CatalogOpens(album = {}, work = {}, person = {})
-    }
-}
+)
 
-internal val LocalCatalogOpens = staticCompositionLocalOf { CatalogOpens.None }
+internal val LocalCatalogOpens =
+    staticCompositionLocalOf<CatalogOpens> { error("LibraryScreen provides what a track's menu opens") }
 
 /**
  * What the items every track menu shares do to a track, whichever list draws it: add it to the queue, to a playlist,
@@ -57,7 +53,7 @@ internal class TrackActions(
     fun playRelease(track: BridgeListedTrack) = onPlayRelease(track.display.releaseId, track.trackId)
 
     /** Opens [track]'s album at the release [track] is on. */
-    fun openAlbum(track: BridgeListedTrack) = onOpenAlbum(AlbumTarget(track.display.albumId, track.display.releaseId))
+    fun openAlbum(track: BridgeListedTrack) = onOpenAlbum(track.albumTarget())
 
     /**
      * The menu of the track [trackId], titled [title]. [onPlay] is its Play, null when the menu has none, [album] is
@@ -88,7 +84,7 @@ internal class TrackActions(
         trackId = track.trackId,
         title = track.display.title,
         onPlay = onPlay,
-        album = AlbumTarget(track.display.albumId, track.display.releaseId),
+        album = track.albumTarget(),
         removal = removal,
     )
 }
@@ -152,3 +148,6 @@ internal fun rememberTrackActions(
         )
     }
 }
+
+/** The album [this] track is on, at its release. */
+private fun BridgeListedTrack.albumTarget() = AlbumTarget(display.albumId, display.releaseId)
