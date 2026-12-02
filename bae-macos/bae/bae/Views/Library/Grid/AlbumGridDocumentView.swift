@@ -54,7 +54,7 @@ final class AlbumGridDocumentView: NSView {
     private var motionBegins = false
     #if DEBUG
         /// The grid has shown its first rows, which a UI test waits for.
-        private var announcedReady = false
+        var announcedReady = false
     #endif
 
     init(clock: MotionClock) {
@@ -169,11 +169,7 @@ final class AlbumGridDocumentView: NSView {
             )
         }
         #if DEBUG
-            recordPass()
-            if rows != nil, !announcedReady {
-                announcedReady = true
-                UiTestEvent.gridReady.emit()
-            }
+            recordAndAnnounce(hasRows: rows != nil)
         #endif
     }
 
