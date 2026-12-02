@@ -59,11 +59,16 @@ impl ArtistFieldJson {
             .into_iter()
             .map(|credit| {
                 let standing = match (credit.kind.as_str(), credit.suggested) {
-                    ("library", None) => ArtistStanding::Library {
-                        image: credit.library_artist_id.and_then(|artist| {
-                            bae_records::artist_image_ref(&artist, credit.image_version)
-                        }),
-                    },
+                    ("library", None) => {
+                        let Some(artist) = credit.library_artist_id else {
+                            return Err(unreadable(
+                                "an artist standing library without its artist".to_string(),
+                            ));
+                        };
+                        ArtistStanding::Library {
+                            image: bae_records::artist_image_ref(&artist, credit.image_version),
+                        }
+                    }
                     ("new", suggested) => ArtistStanding::New {
                         suggested: suggested.map(|suggested| {
                             suggested

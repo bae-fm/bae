@@ -69,7 +69,7 @@ coven::fragment!(
                     assignment.discogs_artist_id
                 LEFT JOIN artists AS library_artist ON library_artist.id =
                     CASE assignment.assignment_kind WHEN 'picked' THEN assignment.artist_id
-                    ELSE answer.artist END
+                    ELSE json_extract(answer.artist, '$.artist_id') END
                 LEFT JOIN @crate::records::files::ArtistImageVersion AS library_image
                     ON library_image.id = library_artist.id
             )
