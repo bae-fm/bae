@@ -378,9 +378,11 @@ between Library and Import is no step in the stack and leaves it as it was. On
 macOS the artists and composers views show their lists while the person picked
 in the list is open. On Android and iOS they list one row for each person: the person's picture (round on iOS), their name, and under it how many albums credit an artist or how many works a composer is credited on (*3 albums*, *1 work*). A row opens the person's page, and an empty list reads *No artists* or *No composers*. On macOS the picked person's page is a card with the panel radius on
 the window's background, inset from the window's edges, with no rule beside
-the list. A person's page opened from an album's Details or the album page
-opens in the Library in place of what it showed, at full width, as the same
-card with no list beside it. Back is in the Library's content, at the start of the heading
+the list. The list shows beside a page only while the person browses the
+artists or composers list. A person's or a work's page opened from anywhere
+else (an album's Details, the album page, search or another page) opens in the
+Library in place of what it showed, at full width, as the same card with no
+list beside it. Back is in the Library's content, at the start of the heading
 above the page, and never in the title bar. Beside a list, Back comes before
 the view's name. Over a page opened in place, Back is alone in the heading and
 returns to what the Library showed before the page opened. On macOS, VoiceOver reads the view menu by the
@@ -389,7 +391,10 @@ view's name alone. VoiceOver reads the menu for adding a sort criterion as
 *Ascending* or *Descending*, and pressing the button reverses the direction.
 On macOS the main window opens with no field holding the keyboard. The title
 bar's search field takes it when the person chooses *Search* in the View menu
-or clicks the field.
+or clicks the field. Its results show in a card under the field, and a result
+opens in the Library: an album or a track opens in the album grid, and a person
+or a work opens its page in place, with Back. Search never switches the Library
+to the artists or composers view.
 
 On Android, the library offers Search, Activity (§6.4), and a menu named
 *More options* for screen readers. The menu offers *Sort by* (the fields, the
@@ -665,7 +670,8 @@ pushed over the page, on a Mac the card, in the page's place, titled with the se
 the person's name and listing the section's rows. Its Back returns to the person's page. On Android and
 macOS, the back button of a person's page opened from the artists or composers
 list is named *Back to artists* or *Back to composers*, and on a Mac it clears the selected artist or composer; on iOS it shows the
-list's title. A page opened from an album or a credit goes back there. On a Mac such a page opens in the Library in place of what it
+list's title. A page opened from an album, a credit, search or another page
+goes back there. On a Mac such a page opens in the Library in place of what it
 showed, and its Back is named *Back to* and the album's title, the page's title
 or the view's name (§2.1, *Browsing*). A person
 or band in *Members* or *Member of* is a row with the picture, the name and what
@@ -1075,6 +1081,10 @@ by their release in that order, then by place. The page leaves out a section
 with no rows. Core gives each recording its track as every list that shows
 tracks does (§9.7), so a recording has a length, and a composer's track
 credit has one too.
+On a Mac a work's page opens as a person's page does: from
+Details, a person's page, search or another page, in the Library in place of
+what it showed, at full width, with Back (§2.1, *Browsing*). A part opens the
+page of the work it is part of.
 
 ### 2.5 Catalog records
 
