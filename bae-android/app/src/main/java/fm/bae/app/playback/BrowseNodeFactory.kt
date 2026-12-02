@@ -79,9 +79,17 @@ internal class BrowseNodeFactory(
      */
     fun composerPageRow(row: BridgeComposerDetailRow): MediaItem =
         when (val item = row.item) {
-            is BridgeComposerDetailItem.Work -> work(item.work)
-            is BridgeComposerDetailItem.ReleaseCredit -> album(item.credit.albumId, item.credit.albumTitle, null)
-            is BridgeComposerDetailItem.TrackCredit -> album(item.credit.albumId, item.credit.albumTitle, null)
+            is BridgeComposerDetailItem.Work -> {
+                work(item.work)
+            }
+
+            is BridgeComposerDetailItem.ReleaseCredit -> {
+                album(item.credit.albumId, item.credit.albumTitle, null)
+            }
+
+            is BridgeComposerDetailItem.TrackCredit -> {
+                album(item.credit.track.display.albumId, item.credit.track.display.albumTitle, null)
+            }
         }
 
     /** A child of a work: a part opens its own parts and releases, and a release opens its album. */
