@@ -34,12 +34,11 @@ struct LibraryArtworkBrowserTests {
                 // run loop.
                 try await Wait.until { lookups.count > 0 }
                 try await Wait.untilLaidOut(host) {
-                    (try? AccessibilityTree.read(
+                    try AccessibilityTree.read(
                         of: window,
                         subject: "the gallery"
                     )
-                    .nodes.contains { $0.controlName == "View in lightbox" })
-                        == true
+                    .nodes.contains { $0.controlName == "View in lightbox" }
                 }
                 try await SnapshotTestSupport.settle(host)
                 try HostedInput.keyEquivalent(.space, in: host)
