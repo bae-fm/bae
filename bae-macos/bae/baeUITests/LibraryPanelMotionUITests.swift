@@ -72,9 +72,23 @@ extension RecordedChange {
             // The panel draws only inside the visible area.
             let top = max(Double(run.lowerBound), pass.visible.minY)
             let slotTop = max(slot.minY, pass.visible.minY) + Double(inset)
-            return abs(top - slotTop) > 2
-                ? "\(step) t=\(Int((frame.time - first) * 1000))ms: the panel's top is at \(Int(top)), its slot's at \(Int(slotTop))"
-                : nil
+            guard abs(top - slotTop) > 2 else { return nil }
+            // The part of the picture around the slot's top, for whoever
+            // reads the failure (base64 of a PNG).
+            if let crop = frame.png(
+                of: CGRect(
+                    x: max(0, x - 200),
+                    y: max(0, Int(slotTop) - 40),
+                    width: 216,
+                    height: 150
+                )
+            ) {
+                print(
+                    "PANEL-CROP \(step) t=\(Int((frame.time - first) * 1000)) top=\(Int(top)) slot=\(Int(slotTop)) \(crop.base64EncodedString())"
+                )
+            }
+            return
+                "\(step) t=\(Int((frame.time - first) * 1000))ms: the panel's top is at \(Int(top)), its slot's at \(Int(slotTop))"
         }
     }
 }

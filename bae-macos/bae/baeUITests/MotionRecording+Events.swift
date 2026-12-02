@@ -128,13 +128,33 @@ extension MotionRecording {
 
     /// Waits for `event` to be written after the first `mark` events, then
     /// for the pictures of the window to catch up with the grid's last pass.
-    func waitFor(_ event: Event, since mark: Int = 0) -> Bool {
+    func waitFor(
+        _ event: Event,
+        since mark: Int = 0,
+        framesCatchUp: Bool = true
+    ) -> Bool {
         let found = wait { self.has(event, since: mark) }
-        guard found else { return false }
+        guard found, framesCatchUp else { return found }
         return wait {
-            guard let pass = self.passes().last else { return true }
-            return (self.frames().last?.time ?? 0) > pass.time
+            guard let time = self.lastChangingPassTime() else { return true }
+            return (self.frames().last?.time ?? 0) > time
         }
+    }
+
+    /// When the last pass that moved anything happened: the pictures of the
+    /// window show the change once one comes after it, and a pass that moves
+    /// nothing draws no picture.
+    func lastChangingPassTime() -> Double? {
+        let all = passes()
+        for index in all.indices.reversed() {
+            guard index > 0 else { return all[index].time }
+            let pass = all[index]
+            let before = all[index - 1]
+            if pass.slots != before.slots || pass.offset != before.offset {
+                return pass.time
+            }
+        }
+        return nil
     }
 
     // MARK: Cards

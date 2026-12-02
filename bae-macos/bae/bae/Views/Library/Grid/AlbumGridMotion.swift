@@ -65,6 +65,10 @@ struct AlbumGridMotion {
         reached: CGFloat
     ) -> (frame: CGRect, opacity: CGFloat) {
         if let before = from[id] {
+            // A detail that opens from no height keeps the top it ends at.
+            if id.isDetail, before.height < 1 {
+                return (Self.between(Self.collapsed(to), to, reached), 1)
+            }
             return (Self.between(before, to, reached), 1)
         }
         let fade = min(max(reached, 0), 1)

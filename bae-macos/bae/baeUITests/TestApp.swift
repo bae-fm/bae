@@ -232,8 +232,7 @@ extension XCTestCase {
         }
         // A recording's app says when the grid shows its first rows.
         if let motionFolder {
-            guard MotionRecording(folder: motionFolder).waitFor(.gridReady)
-            else { throw LibraryDidNotOpen() }
+            try awaitGrid(in: motionFolder)
             return app
         }
         // The window says "Loading…" until the library opens, and only then
@@ -291,6 +290,16 @@ extension XCUIElement {
                 )
             )
             .firstMatch
+    }
+}
+
+extension XCTestCase {
+    /// Waits for the app that records into `folder` to show its grid.
+    fileprivate func awaitGrid(in folder: URL) throws {
+        guard
+            MotionRecording(folder: folder)
+                .waitFor(.gridReady, framesCatchUp: false)
+        else { throw LibraryDidNotOpen() }
     }
 }
 
