@@ -33,6 +33,6 @@ struct ArtistDetailPane: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .reportsHeaderScroll(id: "artistDetail")
+        .reportsHeaderScroll()
     }
 }

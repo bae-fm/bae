@@ -40,6 +40,6 @@ where Row.ID: Sendable {
         .sizesWindow(of: list, from: fit)
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .reportsHeaderScroll(id: "browseList")
+        .reportsHeaderScroll()
     }
 }

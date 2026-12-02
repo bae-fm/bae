@@ -8,10 +8,41 @@ struct MacLibraryHeading<Trailing: View>: View {
     /// Span the window instead of centering in the shared capped column
     /// (`Config.libraryFullWidth`).
     let fullWidth: Bool
+    /// The page below is the album grid, whose cards move between the
+    /// places of the side pane's closed and open state as the pane moves:
+    /// the heading's column moves the same way, on the same frames.
+    var followsGrid = false
+    @Environment(\.motionClock)
+    private var clock
+    @Environment(\.mainContentRest)
+    private var contentRest
     @ViewBuilder
     let trailing: Trailing
 
     var body: some View {
+        HeadingInsetLayout(inset: columnInset) { row }
+            .frame(maxWidth: .infinity)
+    }
+
+    /// The space left of the capped column in a container `width` wide.
+    /// While the side pane moves and the page is the grid, the column's
+    /// place is the grid's: between its places with the pane closed and
+    /// open, as far along as the window has placed the pane.
+    private func columnInset(_ width: CGFloat) -> CGFloat {
+        func inset(_ width: CGFloat) -> CGFloat {
+            AlbumGridMetrics(width: width, fullWidth: fullWidth).leadingInset
+        }
+        guard followsGrid, let share = clock?.appliedPaneShare,
+            let rest = contentRest
+        else { return inset(width) }
+        let open =
+            rest.sidePaneShown
+            ? rest.width : rest.width - MacSidePaneLayout.width
+        let closed = open + MacSidePaneLayout.width
+        return inset(closed) + (inset(open) - inset(closed)) * CGFloat(share)
+    }
+
+    private var row: some View {
         HStack(alignment: .firstTextBaseline) {
             LibraryModeHeading(collapseProgress: collapseProgress)
             Spacer()
@@ -40,9 +71,6 @@ struct MacLibraryHeading<Trailing: View>: View {
             .bottom,
             collapsing(from: ThemeSpace.page, to: ThemeSpace.group)
         )
-        // The content's container, so the header lines up with it at any width.
-        .libraryContentContainer(fullWidth: fullWidth)
-        .animation(.easeOut(duration: 0.15), value: collapseProgress)
     }
 
     /// A length from its full-size value to its collapsed one.

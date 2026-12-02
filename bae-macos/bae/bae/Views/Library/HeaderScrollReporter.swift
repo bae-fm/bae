@@ -1,19 +1,16 @@
 import SwiftUI
 
 extension View {
-    /// Feeds this scrollable view's offset and scroll phase into the
-    /// environment `HeaderCollapse`, identified by `id` so the model can
-    /// tell pane hand-offs apart. Apply directly to the `ScrollView` or
-    /// `List` being observed. No-op when no `HeaderCollapse` is in the
-    /// environment (shots, contexts without a collapsing header).
-    func reportsHeaderScroll(id: String) -> some View {
-        modifier(HeaderScrollReporter(id: id))
+    /// Feeds this scrollable view's offset into the environment
+    /// `HeaderCollapse`. Apply directly to the `ScrollView` or `List` being
+    /// observed. No-op when no `HeaderCollapse` is in the environment (shots,
+    /// contexts without a collapsing header).
+    func reportsHeaderScroll() -> some View {
+        modifier(HeaderScrollReporter())
     }
 }
 
 private struct HeaderScrollReporter: ViewModifier {
-    let id: String
-
     @Environment(HeaderCollapse.self)
     private var headerCollapse: HeaderCollapse?
 
@@ -32,14 +29,7 @@ private struct HeaderScrollReporter: ViewModifier {
                     - geometry.containerSize.height
                 return min(max(offset, 0), max(span, 0))
             } action: { _, offset in
-                headerCollapse?.reportScroll(scroller: id, offset: offset)
-            }
-            .onScrollPhaseChange { _, newPhase in
-                headerCollapse?
-                    .reportPhase(
-                        scroller: id,
-                        isScrolling: newPhase != .idle
-                    )
+                headerCollapse?.reportScroll(offset: offset)
             }
     }
 }

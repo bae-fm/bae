@@ -96,7 +96,7 @@ struct ComposerDetailPane: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .measuresScreen(into: $fit)
-        .reportsHeaderScroll(id: "composerDetail")
+        .reportsHeaderScroll()
         .clearsPicksWhenShown()
     }
 

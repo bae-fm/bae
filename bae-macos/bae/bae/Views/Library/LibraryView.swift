@@ -140,7 +140,8 @@ extension LibraryView {
     private var libraryHeader: some View {
         MacLibraryHeading(
             collapseProgress: headerCollapse.progress,
-            fullWidth: fullWidth
+            fullWidth: fullWidth,
+            followsGrid: uiStore.libraryBrowserMode == .albums
         ) {
             switch uiStore.libraryBrowserMode {
             case .albums:

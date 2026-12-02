@@ -794,10 +794,7 @@ extension MacAlbumGrid {
         followAnchor()
         let span = max(0, move.contentHeight - move.visibleHeight)
         headerCollapse?
-            .reportScroll(
-                scroller: "albumGrid",
-                offset: min(max(move.offset, 0), span)
-            )
+            .reportScroll(offset: min(max(move.offset, 0), span))
         if let reveal {
             albumGridLogger.debug(
                 "reveal of \(reveal.albumId): scroll to \(move.offset)"
@@ -814,8 +811,6 @@ extension MacAlbumGrid {
     }
 
     private func scrollPhaseChanged(_ phase: ScrollPhase) {
-        headerCollapse?
-            .reportPhase(scroller: "albumGrid", isScrolling: phase != .idle)
         if let reveal {
             albumGridLogger.debug(
                 "reveal of \(reveal.albumId): scroll phase \(String(describing: phase))"
