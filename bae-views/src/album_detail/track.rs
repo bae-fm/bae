@@ -42,6 +42,15 @@ pub struct TrackWork {
     pub composer_names: Option<String>,
 }
 
+/// Where a track sits among a release's track groups.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrackPlace {
+    /// The place of the track's group among the release's groups.
+    pub group: u32,
+    /// The place of the track among its group's tracks.
+    pub track: u32,
+}
+
 /// The tracks of one side. A single-side release has one `Flat` group.
 #[derive(Debug, Clone)]
 pub struct TrackGroup {

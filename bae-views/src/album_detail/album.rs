@@ -8,14 +8,17 @@ use super::*;
 use crate::DbAlbumAppearance;
 use bae_records::{DbAlbum, DbAlbumSummary};
 
-/// What the album page reads: the album, and the release the person chose on
-/// its page.
+/// What the album page reads: the album, the release the person chose on
+/// its page, and the track the person opened the page at.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AlbumDetailRequest {
     pub album_id: String,
     /// The release the person chose on the album's page, or `None` to show
     /// the primary release.
     pub chosen_release_id: Option<String>,
+    /// The track the person opened the page at, or `None` when the page opens
+    /// at its top.
+    pub track_id: Option<String>,
 }
 
 impl AlbumDetailRequest {
@@ -23,7 +26,7 @@ impl AlbumDetailRequest {
     /// request this way: the apps send the release the person chose.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn album(album_id: String) -> Self {
-        AlbumDetailRequest { album_id, chosen_release_id: None }
+        AlbumDetailRequest { album_id, chosen_release_id: None, track_id: None }
     }
 }
 
@@ -59,6 +62,10 @@ pub struct AlbumDetail {
     pub cover: Option<ImageRef>,
     /// How the page shows the album's ratings, and who gave them.
     pub rating: AlbumRating,
+    /// Where the track the request named sits among the shown release's track
+    /// groups, or `None` when the request named no track or the shown release
+    /// holds none by that id.
+    pub revealed_track: Option<TrackPlace>,
 }
 
 /// An album's ratings as its page shows them under the library's rating

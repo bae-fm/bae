@@ -75,6 +75,8 @@ pub struct DbAlbumDetail {
     pub ratings: bae_people::collections::AlbumRatings,
     /// How the library shows the ratings of albums.
     pub album_rating_system: bae_people::people::RatingSystem,
+    /// The track the page's request opened it at.
+    pub requested_track_id: Option<String>,
 }
 
 /// One row of the album grid: an album, listed once when the grid is flat and

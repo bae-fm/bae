@@ -204,6 +204,7 @@ object PreviewData {
             shownReleaseCanBecomePrimary = false,
             showsReleaseChoices = releases.size > 1,
             rating = BridgeAlbumRating.Stars(mine = null, raters = null),
+            revealedTrack = null,
         )
 
     fun workSummary(

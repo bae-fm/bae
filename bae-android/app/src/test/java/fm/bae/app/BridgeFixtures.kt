@@ -64,6 +64,7 @@ import uniffi.bae_bridge.BridgeSubsonicConfig
 import uniffi.bae_bridge.BridgeSubsonicNetwork
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackGroup
+import uniffi.bae_bridge.BridgeTrackPlace
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeWorkReleaseSummary
 import uniffi.bae_bridge.BridgeWorkSummary
@@ -142,6 +143,7 @@ object BridgeFixtures {
     fun albumDetail(
         album: BridgeAlbum,
         releases: List<BridgeRelease> = listOf(release(id = album.primaryReleaseId, albumId = album.id)),
+        revealedTrack: BridgeTrackPlace? = null,
     ): BridgeAlbumDetail =
         BridgeAlbumDetail(
             album = album,
@@ -151,6 +153,7 @@ object BridgeFixtures {
             shownReleaseCanBecomePrimary = false,
             showsReleaseChoices = releases.size > 1,
             rating = BridgeAlbumRating.Stars(mine = null, raters = null),
+            revealedTrack = revealedTrack,
         )
 
     fun albumSearchResult(

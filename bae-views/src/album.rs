@@ -251,7 +251,7 @@ impl LibraryViews {
         let album_id = album_id.to_string();
         Ok(self
             .store
-            .read(move |sql| album_detail_of(sql.reads(&album_detail_read(&album_id))?, None))
+            .read(move |sql| album_detail_of(sql.reads(&album_detail_read(&album_id))?, None, None))
             .process(AlbumDetailRows::process)
             .await?
             .map(resolve_album_detail))
@@ -276,7 +276,9 @@ impl LibraryViews {
             })
             .process(|_, reads| {
                 let rows = reads
-                    .map(|(request, reads)| album_detail_of(reads, request.chosen_release_id))
+                    .map(|(request, reads)| {
+                        album_detail_of(reads, request.chosen_release_id, request.track_id)
+                    })
                     .transpose()?;
                 let detail = rows.map(AlbumDetailRows::process).transpose()?.flatten();
                 Ok(AlbumDetailProjection { detail })
@@ -333,6 +335,8 @@ fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail 
     // One read returned the releases and the shown release's place among
     // them, so the place always names one of them.
     let shown_release = releases[raw.shown_release_index as usize].clone();
+    let revealed_track =
+        raw.requested_track_id.and_then(|requested| shown_release.track_place(&requested));
     crate::album_detail::AlbumDetail {
         album: raw.album,
         artists: raw.artists,
@@ -345,6 +349,7 @@ fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail 
         primary_release_id,
         cover,
         rating: crate::album_detail::AlbumRating::of(raw.album_rating_system, raw.ratings),
+        revealed_track,
     }
 }
 
@@ -393,11 +398,13 @@ fn album_detail_read(
 fn album_detail_of(
     (head, releases): (Vec<AlbumDetailHeadRow>, Vec<crate::release::ViewedAlbumReleasesRow>),
     chosen_release_id: Option<String>,
+    track_id: Option<String>,
 ) -> Result<AlbumDetailRows, DbError> {
     Ok(AlbumDetailRows {
         head: bae_store::at_most_one::<AlbumDetailHeadParams, _>(head)?,
         releases: album_releases_of(releases),
         chosen_release_id,
+        track_id,
     })
 }
 
@@ -406,6 +413,7 @@ struct AlbumDetailRows {
     head: Option<AlbumDetailHeadRow>,
     releases: Vec<ReleaseDetailRows>,
     chosen_release_id: Option<String>,
+    track_id: Option<String>,
 }
 
 impl AlbumDetailRows {
@@ -452,6 +460,7 @@ impl AlbumDetailRows {
             primary_cover_version,
             ratings,
             album_rating_system,
+            requested_track_id: self.track_id,
         }))
     }
 }

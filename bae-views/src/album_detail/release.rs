@@ -178,6 +178,15 @@ pub struct ReleaseDetail {
 }
 
 impl ReleaseDetail {
+    /// Where the track [track_id] sits among this release's track groups, or
+    /// `None` when the release holds no track by that id.
+    pub fn track_place(&self, track_id: &str) -> Option<TrackPlace> {
+        self.track_groups.iter().enumerate().find_map(|(group, tracks)| {
+            let track = tracks.tracks.iter().position(|track| track.id == track_id)?;
+            Some(TrackPlace { group: group as u32, track: track as u32 })
+        })
+    }
+
     /// Joins each track's shown artist names, projects each
     /// file's stored scan facts, groups tracks by side, builds the gallery, derives
     /// `name`, and composes the slim [`ReleaseSummary`].
