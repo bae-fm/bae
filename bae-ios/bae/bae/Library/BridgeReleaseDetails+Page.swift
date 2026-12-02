@@ -102,10 +102,3 @@ extension BridgeDetailsCredit {
         people.map { .role(role: role.text, name: $0.line, tracks: tracks?.text) }
     }
 }
-
-extension BridgeFactLine {
-    /// The terms, worded and joined with the line's separator.
-    fileprivate var text: String {
-        terms.map(\.text).joined(separator: separator.text)
-    }
-}

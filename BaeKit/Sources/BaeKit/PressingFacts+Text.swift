@@ -85,6 +85,14 @@ extension BridgeEditionLabel {
     }
 }
 
+extension BridgeFactLine {
+    /// The line's parts in the viewer's language, joined with the separator
+    /// core named.
+    public var text: String {
+        terms.map(\.text).joined(separator: separator.text)
+    }
+}
+
 extension BridgeReleaseArea {
     /// The area's name in the current locale.
     public var text: String {
