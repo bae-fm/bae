@@ -26,6 +26,13 @@ struct GridApp {
             library: LibraryFixture(albums: albums),
             recordingMotionIn: folder
         )
+        // The grid shows its first rows before the albums arrive: wait for
+        // the cards of two rows.
+        let recording = self.recording
+        XCTAssertTrue(
+            recording.wait { recording.cardRows().count >= 2 },
+            "the grid drew fewer than two rows of cards"
+        )
     }
 
     var window: XCUIElement { app.windows.firstMatch }

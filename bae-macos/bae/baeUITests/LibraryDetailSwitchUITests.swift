@@ -153,22 +153,27 @@ struct Switch {
     /// detail slot keeps its distance below its own row from first to last
     /// pass.
     func panelMovesFromItsCard(clicked: String) -> [String] {
-        var tops: [String: Double] = [:]
+        var first: [String: (top: Double, pass: MotionRecording.Pass)] = [:]
         var found: [String] = []
         for pass in passes {
             for (key, frame) in pass.slots
             where key.hasPrefix("detail")
                 && frame.height > 2
             {
-                let top = frame.minY - pass.visible.minY + pass.offset
-                if let first = tops[key], abs(top - first) > 2 + abs(pass.shift)
-                {
+                // `screenY = top - shift - offset`.
+                let top =
+                    frame.minY - pass.visible.minY + pass.shift
+                    + pass.offset
+                guard let start = first[key] else {
+                    first[key] = (top, pass)
+                    continue
+                }
+                if abs(top - start.top) > 2 {
                     found.append(
-                        "\(key) moved from \(Int(first)) to \(Int(top)) in the document"
+                        "\(key) moved from \(Int(start.top)) to \(Int(top)) in the document: at \(String(format: "%.3f", start.pass.time)) y \(Int(start.pass.slots[key]?.minY ?? 0)) offset \(Int(start.pass.offset)) shift \(Int(start.pass.shift)); at \(String(format: "%.3f", pass.time)) y \(Int(frame.minY)) offset \(Int(pass.offset)) shift \(Int(pass.shift)), height \(Int(frame.height))"
                     )
                     break
                 }
-                tops[key] = tops[key] ?? top
             }
         }
         return found
