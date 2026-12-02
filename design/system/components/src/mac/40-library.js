@@ -251,7 +251,7 @@
     return h('div', { className: 'bae-m-sketch', 'aria-hidden': true },
       h('div', { className: 'bae-m-sketch-body' },
         bar('title', 104), bar('sub', 68),
-        props.level === 'more' ? h('div', { className: 'bae-m-sketch-lines' }, h('span', null, 'Harbor Records · HR-1042 · US'), h('span', null, 'CD · 52 min')) : null,
+        props.level === 'more' ? h('div', { className: 'bae-m-sketch-lines' }, h('span', null, 'Harbor Records HR-1042 · US'), h('span', null, 'CD · 52 min')) : null,
         h('div', { className: 'bae-m-sketch-actions' }, h('i', { className: 'bae-m-sketch-play' }), h('i', { className: 'bae-m-sketch-btn' }), h('i', { className: 'bae-m-sketch-more' }))));
   }
 
