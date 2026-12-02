@@ -388,11 +388,10 @@ coven::fragment!(
 coven::fragment!(
     AlbumPrimaryRelease on albums { release_id: String },
     r#"
-    SELECT lowest.id AS release_id
-    FROM releases AS lowest
-    WHERE lowest.album_id = @parent.id
-    ORDER BY lowest.album_order, lowest.id
-    LIMIT 1
+    SELECT CAST(first.value AS TEXT) AS release_id
+    FROM albums AS owner,
+         json_each(@crate::records::fragments::AlbumReleaseIds(parent: owner)) AS first
+    WHERE owner.id = @parent.id AND first.key = 0
 "#
 );
 
