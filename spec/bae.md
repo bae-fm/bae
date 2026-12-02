@@ -1075,7 +1075,7 @@ work opens its work page. On a Mac the album's artist in the sheet's head is a
 link too, and a link closes the sheet and opens the page in the Library in
 place of what it showed, with Back returning to the album (§2.1, *Browsing*).
 In Details every name, work and writer draws in the accent, and roles,
-instruments and tracks are grey. In a track's credits on a phone a link draws
+instruments, tracks and the words between a work's writers are grey. In a track's credits on a phone a link draws
 in its row's own text colour. A link underlines under the pointer.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
