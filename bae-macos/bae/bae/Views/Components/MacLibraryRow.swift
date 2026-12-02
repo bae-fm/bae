@@ -95,9 +95,12 @@ struct MacLibraryRow: View {
                 if let remove {
                     Button(action: remove) {
                         Image(systemName: "xmark")
+                            .themeIcon(.badge)
+                            .padding(.horizontal, ThemeSpace.inline)
                     }
+                    .foregroundStyle(Theme.textSecondary)
                     .buttonStyle(.accentBorderless)
-                    .accessibilityLabel(Text("Remove"))
+                    .accessibilityLabel(Text("Remove \(title ?? "")"))
                 }
             }
         }
@@ -183,7 +186,6 @@ struct MacLibraryRowButton: View {
     var title: String?
     var subtitle: String?
     var trailing: String?
-    var chip: String?
     var chevron = false
     var selected = false
     var dropping = false
@@ -206,7 +208,6 @@ struct MacLibraryRowButton: View {
                 title: title,
                 subtitle: subtitle,
                 trailing: trailing,
-                chip: chip,
                 chevron: chevron,
                 hover: hovering || showsHover,
                 selected: selected,

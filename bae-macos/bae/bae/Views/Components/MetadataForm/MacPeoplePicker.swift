@@ -38,6 +38,7 @@ struct MacPeoplePicker: View {
         MacPickList(
             query: $query,
             placeholder: "Find a person, or type a new name",
+            fieldLabel: "Person",
             add: addWords,
             onAdd: addTypedPerson
         ) {
@@ -45,6 +46,7 @@ struct MacPeoplePicker: View {
                 index,
                 credit in
                 MacLibraryRow(
+                    picture: credit.image,
                     title: credit.credited.artist.displayName,
                     chip: credit.standing.chip,
                     remove: { remove(at: index) }
@@ -56,11 +58,12 @@ struct MacPeoplePicker: View {
                 credit in
                 if case .new(let suggested?) = credit.standing {
                     MacSearchSection("Suggested")
-                    ForEach(suggested, id: \.artistId) { person in
+                    ForEach(suggested, id: \.artist.artistId) { person in
                         MacLibraryRowButton(
-                            title: person.name,
+                            picture: person.image,
+                            title: person.artist.name,
                             chevron: true,
-                            action: { pick(person, replacing: index) }
+                            action: { pick(person.artist, replacing: index) }
                         )
                     }
                 }

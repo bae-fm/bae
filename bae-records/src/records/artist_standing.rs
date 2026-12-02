@@ -17,21 +17,25 @@ coven::fragment!(
     r#"
     WITH suggestion AS MATERIALIZED (
             SELECT goes_by.name_key, suggested.id, suggested.name, suggested.sort_name,
-                   suggested.musicbrainz_artist_id, suggested.discogs_artist_id
+                   suggested.musicbrainz_artist_id, suggested.discogs_artist_id,
+                   image.version AS image_version
             FROM @crate::records::credit_rule::ArtistsNamed(names: (
                      SELECT DISTINCT bae_artist_name_key(typed.name) AS name_key
                      FROM raw AS typed
                      WHERE typed.assignment_kind = 'credit'
                        AND bae_artist_name_key(typed.name) <> '')) AS goes_by
             JOIN artists AS suggested ON suggested.id = goes_by.artist_id
+            LEFT JOIN @crate::records::files::ArtistImageVersion AS image
+                   ON image.id = suggested.id
             ), placed_standing AS (
-            SELECT part, track_id, position, credit, kind,
+            SELECT part, track_id, position, credit, kind, library_artist_id, image_version,
                 CASE WHEN kind = 'new' THEN (
                     SELECT NULLIF(json_group_array(json_object(
                         'artist_id', suggestion.id, 'name', suggestion.name,
                         'sort_name', suggestion.sort_name,
                         'musicbrainz_artist_id', suggestion.musicbrainz_artist_id,
-                        'discogs_artist_id', suggestion.discogs_artist_id)
+                        'discogs_artist_id', suggestion.discogs_artist_id,
+                        'image_version', suggestion.image_version)
                         ORDER BY suggestion.name, suggestion.id), '[]')
                     FROM suggestion
                     WHERE suggestion.name_key = bae_artist_name_key(credit_name))
@@ -52,7 +56,9 @@ coven::fragment!(
                     picked_credit.name, 'credited_as', assignment.credited_as, 'join_phrase',
                     assignment.join_phrase) AS credit, CASE WHEN assignment.assignment_kind =
                     'picked' THEN 'library' WHEN answer.name_key IS NULL THEN NULL
-                    WHEN answer.artist IS NULL THEN 'new' ELSE 'library' END AS kind
+                    WHEN answer.artist IS NULL THEN 'new' ELSE 'library' END AS kind,
+                    library_artist.id AS library_artist_id,
+                    library_image.version AS image_version
                 FROM raw AS assignment
                 LEFT JOIN artists AS picked ON picked.id = assignment.artist_id
                 LEFT JOIN artist_credits AS picked_credit ON picked_credit.artist_id =
@@ -61,11 +67,17 @@ coven::fragment!(
                     answer.name_key = bae_artist_name_key(assignment.name) AND answer.mb IS
                     assignment.musicbrainz_artist_id AND answer.dg IS
                     assignment.discogs_artist_id
+                LEFT JOIN artists AS library_artist ON library_artist.id =
+                    CASE assignment.assignment_kind WHEN 'picked' THEN assignment.artist_id
+                    ELSE answer.artist END
+                LEFT JOIN @crate::records::files::ArtistImageVersion AS library_image
+                    ON library_image.id = library_artist.id
             )
             ), field_counts AS (
             SELECT part, track_id, COUNT(*) AS total, SUM(kind = 'new') AS new_count,
-                json_group_array(json_object('credit', json(credit), 'kind', kind, 'suggested',
-                json(suggested)) ORDER BY position) AS credits
+                json_group_array(json_object('credit', json(credit), 'kind', kind,
+                'library_artist_id', library_artist_id, 'image_version', image_version,
+                'suggested', json(suggested)) ORDER BY position) AS credits
             FROM placed_standing
             GROUP BY part, track_id
     )

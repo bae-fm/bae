@@ -53,9 +53,6 @@ struct ReleaseMetadataTrackRow: View {
             artist: artist,
             placeholder: localizedCoreString("ui.import.mapping.column.artist"),
             width: .column,
-            onUseAlbumArtists: {
-                updateArtists(.albumArtists)
-            },
             artistSearch: artistSearch,
             onChange: {
                 updateArtists(.explicit(assignments: $0))

@@ -119,14 +119,11 @@ extension BridgeArtistAssignment {
 }
 
 extension BridgeCredited {
-    /// A library artist in a new place of a credit list, printed by
-    /// `creditName` (one of its other names) or its own name.
-    static func picked(
-        _ artist: BridgeExistingArtist,
-        creditName: BridgeCreditName? = nil
-    ) -> Self {
+    /// A library artist in a new place of a credit list, printed by its own
+    /// name.
+    static func picked(_ artist: BridgeExistingArtist) -> Self {
         BridgeCredited(
-            artist: .picked(artist: artist, creditName: creditName),
+            artist: .picked(artist: artist, creditName: nil),
             join: nil
         )
     }

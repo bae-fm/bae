@@ -92,10 +92,13 @@ pub enum TrackArtistAssignments {
 
 impl TrackArtistAssignments {
     /// Each credit normalized and the joins kept as stored (see
-    /// [`Credited::normalized_list`]).
+    /// [`Credited::normalized_list`]). A track with no credits of its own
+    /// left takes its album's artists.
     pub(crate) fn normalize(&mut self) {
         if let Self::Explicit(assignments) = self {
-            *assignments = Credited::normalized_list(std::mem::take(assignments));
+            let normalized = Credited::normalized_list(std::mem::take(assignments));
+            *self =
+                if normalized.is_empty() { Self::AlbumArtists } else { Self::Explicit(normalized) };
         }
     }
 }
@@ -109,7 +112,7 @@ pub enum ArtistStanding {
     /// name: only a catalog id names a library artist for a credit.
     /// `suggested` are the library artists that go by its name, which the
     /// person may pick instead; none when no library artist does.
-    New { suggested: Option<Vec<ExistingArtist>> },
+    New { suggested: Option<Vec<SuggestedArtist>> },
 }
 
 /// One artist field (an album's artists, or a track's own) as the read that
@@ -121,12 +124,21 @@ pub struct ArtistField {
     pub credits: Vec<StandingCredit>,
 }
 
+/// One library artist a new credit suggests, with its picture.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SuggestedArtist {
+    pub artist: ExistingArtist,
+    pub image: Option<bae_records::ImageRef>,
+}
+
 /// One credit of an artist field, with how it stands to the library: what its
-/// badge says.
+/// badge says. `image` is the picture of the library artist the credit names,
+/// none for a new credit and for an artist without a picture.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StandingCredit {
     pub credited: Credited,
     pub standing: ArtistStanding,
+    pub image: Option<bae_records::ImageRef>,
 }
 
 /// How a whole artist field — an album's artists, or a track's — stands to

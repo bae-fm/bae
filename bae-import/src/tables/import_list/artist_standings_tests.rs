@@ -44,7 +44,7 @@ fn field_of(standing: ArtistsStanding, credits: Vec<(Credited, ArtistStanding)>)
         standing,
         credits: credits
             .into_iter()
-            .map(|(credited, standing)| StandingCredit { credited, standing })
+            .map(|(credited, standing)| StandingCredit { credited, standing, image: None })
             .collect(),
     }
 }
@@ -90,16 +90,19 @@ async fn each_field_counts_how_its_artists_stand() {
     let suggest = |ids: &[&str]| ArtistStanding::New {
         suggested: (!ids.is_empty()).then(|| {
             ids.iter()
-                .map(|id| ExistingArtist {
-                    artist_id: id.to_string(),
-                    name: if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
-                        .to_string(),
-                    sort_name: id.len().is_multiple_of(2).then_some(format!(
-                        "{}, sorted",
-                        if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
-                    )),
-                    musicbrainz_artist_id: None,
-                    discogs_artist_id: None,
+                .map(|id| SuggestedArtist {
+                    artist: ExistingArtist {
+                        artist_id: id.to_string(),
+                        name: if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
+                            .to_string(),
+                        sort_name: id.len().is_multiple_of(2).then_some(format!(
+                            "{}, sorted",
+                            if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
+                        )),
+                        musicbrainz_artist_id: None,
+                        discogs_artist_id: None,
+                    },
+                    image: None,
                 })
                 .collect()
         }),
@@ -132,6 +135,65 @@ async fn each_field_counts_how_its_artists_stand() {
         assert_eq!(album_field, Some(field_of(standing, credits)));
         assert_eq!(track_field, None, "the track takes its album's artists");
     }
+}
+
+/// A credit in the library carries the picture of the artist it names, and a
+/// suggested artist its own; an artist without a picture, and a new credit,
+/// carry none.
+#[tokio::test]
+async fn credits_and_suggestions_carry_their_artists_pictures() {
+    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    let records = bae_records::test_fixtures::test_records(&db);
+    for artist in [
+        artist("pictured", "Pictured Name", None, None),
+        artist("plain", "Plain Name", None, None),
+        artist("suggested", "Suggested Name", None, None),
+    ] {
+        records.insert_artist(&artist).await.unwrap();
+    }
+    for id in ["pictured", "suggested"] {
+        records
+            .write_artist_image(&bae_records::DbArtistImage::stored_jpeg(id), b"picture")
+            .await
+            .unwrap();
+    }
+    let (_, hash) = stored_pane_candidate(&db).await;
+    let picked = |id: &str, name: &str| {
+        Credited::plain(ArtistAssignment::picked(ExistingArtist {
+            artist_id: id.to_string(),
+            name: name.to_string(),
+            sort_name: None,
+            musicbrainz_artist_id: None,
+            discogs_artist_id: None,
+        }))
+    };
+    PaneControls::of_pane_candidate(&db)
+        .set_album_artists(
+            &hash,
+            &[
+                picked("pictured", "Pictured Name"),
+                picked("plain", "Plain Name"),
+                Credited::plain(ArtistAssignment::named("suggested name")),
+            ],
+        )
+        .await
+        .unwrap();
+
+    let (album, _) = fields_of(&db).await;
+    let credits = album.expect("the album has artists").credits;
+    let images: Vec<_> =
+        credits.iter().map(|credit| credit.image.as_ref().map(|image| image.id.as_str())).collect();
+    assert_eq!(images, [Some("pictured"), None, None]);
+    let ArtistStanding::New { suggested: Some(suggested) } = &credits[2].standing else {
+        panic!("the typed name suggests the library artist, got {:?}", credits[2].standing);
+    };
+    assert_eq!(
+        suggested
+            .iter()
+            .map(|person| person.image.as_ref().map(|image| image.id.as_str()))
+            .collect::<Vec<_>>(),
+        [Some("suggested")]
+    );
 }
 
 /// A track's own artists are a field of their own, apart from the album's.

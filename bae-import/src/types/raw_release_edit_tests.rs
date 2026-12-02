@@ -105,6 +105,14 @@ fn album_artist_mode_survives_shaping() {
     assert_eq!(shaped.metadata.tracks[0].artist_assignments, TrackArtistAssignments::AlbumArtists);
 }
 
+/// A track with no credits of its own left takes its album's artists.
+#[test]
+fn a_track_with_no_credits_of_its_own_takes_its_album_artists() {
+    let mut assignments = TrackArtistAssignments::Explicit(Vec::new());
+    assignments.normalize();
+    assert_eq!(assignments, TrackArtistAssignments::AlbumArtists);
+}
+
 #[test]
 fn trims_album_title() {
     let mut form = valid_form();

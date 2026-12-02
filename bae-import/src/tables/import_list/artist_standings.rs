@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::tables::draft_rows::StoredAssignment;
-use crate::{ArtistField, ArtistStanding, ArtistsStanding, StandingCredit};
+use crate::{ArtistField, ArtistStanding, ArtistsStanding, StandingCredit, SuggestedArtist};
 use bae_records::ExistingArtist;
 
 /// One credit of a field with its artist's standing, as the standing fragment writes it.
@@ -18,8 +18,19 @@ struct StandingCreditJson {
     /// new one no library artist's name matches, else the artists that match.
     /// A credit that lacks the key is unreadable. The fragment writes no
     /// empty list.
-    #[serde(deserialize_with = "Option::<Vec<ExistingArtist>>::deserialize")]
-    suggested: Option<Vec<ExistingArtist>>,
+    #[serde(deserialize_with = "Option::<Vec<SuggestedArtistJson>>::deserialize")]
+    suggested: Option<Vec<SuggestedArtistJson>>,
+    /// The library artist the credit names, and the version of its picture.
+    library_artist_id: Option<String>,
+    image_version: Option<String>,
+}
+
+/// One suggested library artist, with the version of its picture.
+#[derive(serde::Deserialize)]
+struct SuggestedArtistJson {
+    #[serde(flatten)]
+    artist: ExistingArtist,
+    image_version: Option<String>,
 }
 
 /// One field as the standing fragment writes it.
@@ -48,7 +59,20 @@ impl ArtistFieldJson {
             .map(|credit| {
                 let standing = match (credit.kind.as_str(), credit.suggested) {
                     ("library", None) => ArtistStanding::Library,
-                    ("new", suggested) => ArtistStanding::New { suggested },
+                    ("new", suggested) => ArtistStanding::New {
+                        suggested: suggested.map(|suggested| {
+                            suggested
+                                .into_iter()
+                                .map(|stated| SuggestedArtist {
+                                    image: bae_records::artist_image_ref(
+                                        &stated.artist.artist_id,
+                                        stated.image_version,
+                                    ),
+                                    artist: stated.artist,
+                                })
+                                .collect()
+                        }),
+                    },
                     (kind, suggested) => {
                         return Err(unreadable(format!(
                             "an artist standing {kind} {} suggestions",
@@ -56,7 +80,10 @@ impl ArtistFieldJson {
                         )))
                     }
                 };
-                Ok(StandingCredit { credited: credit.credit.credited()?, standing })
+                let image = credit.library_artist_id.and_then(|artist| {
+                    bae_records::artist_image_ref(&artist, credit.image_version)
+                });
+                Ok(StandingCredit { credited: credit.credit.credited()?, standing, image })
             })
             .collect::<Result<_, DbError>>()?;
         Ok(ArtistField { standing, credits })

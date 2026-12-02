@@ -260,7 +260,7 @@ mirror_enum! {
     variants: { Reset, Restore },
 }
 
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeLibraryImageType {
     Cover,
     Artist,
@@ -282,7 +282,7 @@ mirror_enum! {
 /// the file while it is on one device only, so it moves whenever the bytes do
 /// and again when such a file is stored. Mirrors
 /// `bae_records::ImageRef`.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeImageRef {
     pub id: String,
     pub version: String,

@@ -327,7 +327,7 @@ async fn an_open_pane_suggests_a_library_artist_of_its_name_when_another_import_
         unreachable!("the wait accepts only a new credit with suggestions")
     };
     assert_eq!(
-        suggested.iter().map(|artist| artist.artist_id.as_str()).collect::<Vec<_>>(),
+        suggested.iter().map(|person| person.artist.artist_id.as_str()).collect::<Vec<_>>(),
         [catalog_artist.as_str()]
     );
 
@@ -360,7 +360,7 @@ async fn a_pane_suggests_the_library_artists_of_a_credit_s_name() {
     let bae_import::ArtistStanding::New { suggested: Some(suggested) } = standing else {
         panic!("expected the credit to be new, with suggestions, got {standing:?}");
     };
-    let mut offered: Vec<_> = suggested.into_iter().map(|artist| artist.artist_id).collect();
+    let mut offered: Vec<_> = suggested.into_iter().map(|person| person.artist.artist_id).collect();
     offered.sort();
     let mut expected = vec![first.id, second.id];
     expected.sort();

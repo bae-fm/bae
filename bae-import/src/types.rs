@@ -17,7 +17,7 @@ pub use candidate_edit_field::{CandidateEditField, DraftFieldEdit, PressingFactE
 mod artist_assignment;
 pub use artist_assignment::{
     credited_line, ArtistAssignment, ArtistField, ArtistStanding, ArtistsStanding, Credited,
-    StandingCredit, TrackArtistAssignments,
+    StandingCredit, SuggestedArtist, TrackArtistAssignments,
 };
 mod raw_release_edit;
 mod release_edit_display;

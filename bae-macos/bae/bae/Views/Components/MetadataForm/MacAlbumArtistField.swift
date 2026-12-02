@@ -15,7 +15,6 @@ struct MacAlbumArtistField: View {
     let artist: BridgeTrackArtistDisplay
     let placeholder: String
     var width: Width = .value
-    var onUseAlbumArtists: (() -> Void)?
     /// Opens the live artist search the open field reads while it is open.
     let artistSearch: ArtistSearchOpener
     let onChange: ([BridgeCredited]) -> Void
@@ -54,22 +53,11 @@ struct MacAlbumArtistField: View {
             MacPeoplePicker(
                 field: ownField,
                 artistSearch: artistSearch,
-                onChange: change,
+                onChange: onChange,
                 onClose: { isPresented = false }
             )
         }
         .padding(.leading, -FieldChrome.inlineHorizontalPadding)
-    }
-
-    /// A change of the field's credits: a track's own field with none left
-    /// takes the album's artists again.
-    private func change(_ credits: [BridgeCredited]) {
-        if credits.isEmpty, let onUseAlbumArtists {
-            onUseAlbumArtists()
-        }
-        else {
-            onChange(credits)
-        }
     }
 
     /// What assistive technology calls the field: the words it shows, its

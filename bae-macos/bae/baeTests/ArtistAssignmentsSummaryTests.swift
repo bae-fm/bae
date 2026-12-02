@@ -20,7 +20,8 @@ struct ArtistAssignmentsSummaryTests {
                                 "Artist Name",
                                 artistId: "artist-1"
                             ),
-                            standing: .library
+                            standing: .library,
+                            image: nil,
                         )
                     ]
                 )
@@ -42,7 +43,8 @@ struct ArtistAssignmentsSummaryTests {
                             credited: PreviewData.artistCredit(
                                 "New Artist Name"
                             ),
-                            standing: .new(suggested: nil)
+                            standing: .new(suggested: nil),
+                            image: nil,
                         )
                     ]
                 )
@@ -65,15 +67,18 @@ struct ArtistAssignmentsSummaryTests {
                     credits: [
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit(names[0]),
-                            standing: .library
+                            standing: .library,
+                            image: nil,
                         ),
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit(names[1]),
-                            standing: .new(suggested: nil)
+                            standing: .new(suggested: nil),
+                            image: nil,
                         ),
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit(names[2]),
-                            standing: .new(suggested: nil)
+                            standing: .new(suggested: nil),
+                            image: nil,
                         ),
                     ]
                 )
@@ -113,11 +118,13 @@ struct ArtistAssignmentsSummaryTests {
                                 ),
                                 join: " feat. "
                             ),
-                            standing: .library
+                            standing: .library,
+                            image: nil,
                         ),
                         BridgeStandingCredit(
                             credited: PreviewData.artistCredit("Second Artist"),
-                            standing: .new(suggested: nil)
+                            standing: .new(suggested: nil),
+                            image: nil,
                         ),
                     ]
                 )

@@ -369,7 +369,7 @@ pub use types::{
     DraftAlbum, DraftFieldEdit, DraftReleaseLines, DraftTrack, EditValidationError, LibraryDraft,
     LibraryTrack, ListRow, MetadataProvenance, PressingFactEdit, PressingOffers, RawLabelEdit,
     RawPressingEdit, RawReleaseEdit, RawTrackEdit, ReleaseDraft, ReleaseEditLoadError,
-    ReleaseEditTrackContext, ReleaseMetadataEdit, ReleaseUserEdit, StandingCredit,
+    ReleaseEditTrackContext, ReleaseMetadataEdit, ReleaseUserEdit, StandingCredit, SuggestedArtist,
     TrackArtistAssignments, TrackBinding, TrackUserEdit,
 };
 #[cfg(desktop)]

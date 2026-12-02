@@ -2908,7 +2908,8 @@ the track's place, which the table never edits, its title and artists, which
 edit in place as every artist field does (§2.3), and the length its audio
 measures. On macOS, the track's artist field shows *Artist* when it has no
 artists to show. A track that takes its album's artists shows *Album artist*
-when the album names at least one artist.
+when the album names at least one artist. A track whose own artist field loses
+its last credit takes its album's artists again.
 Where the release's source lists a length more than three seconds
 apart, the row follows the measured length with the listed length and flags
 that they differ. In a library release's editor, the listed length

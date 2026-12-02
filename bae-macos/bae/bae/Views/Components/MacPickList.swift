@@ -21,6 +21,8 @@ struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
     @Binding
     var query: String
     let placeholder: LocalizedStringKey
+    /// What assistive technology calls the search field.
+    let fieldLabel: LocalizedStringKey
     /// The Add row's words, or `nil` for no Add row.
     let add: String?
     let onAdd: () -> Void
@@ -37,6 +39,7 @@ struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
             suggested
             MacSearchSection("Search")
             BoxedField(placeholder: placeholder, text: $query)
+                .accessibilityLabel(Text(fieldLabel))
                 .padding(.horizontal, ThemeSpace.related)
                 .onSubmit(onAdd)
             ScrollView {

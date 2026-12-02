@@ -484,14 +484,16 @@ extension ShotScene {
     {
         let mara = BridgeStandingCredit(
             credited: PreviewData.boardArtist("Mara Quill"),
-            standing: .library
+            standing: .library,
+            image: nil,
         )
-        func added(_ name: String, suggested: [BridgeExistingArtist]?)
+        func added(_ name: String, suggested: [BridgeSuggestedArtist]?)
             -> BridgeStandingCredit
         {
             BridgeStandingCredit(
                 credited: PreviewData.artistCredit(name),
-                standing: .new(suggested: suggested)
+                standing: .new(suggested: suggested),
+                image: nil,
             )
         }
         switch example {
@@ -509,8 +511,14 @@ extension ShotScene {
                     added(
                         "Juno Vale",
                         suggested: [
-                            person("Juno Vale", id: "juno-vale-1"),
-                            person("Juno Vale", id: "juno-vale-2"),
+                            BridgeSuggestedArtist(
+                                artist: person("Juno Vale", id: "juno-vale-1"),
+                                image: nil
+                            ),
+                            BridgeSuggestedArtist(
+                                artist: person("Juno Vale", id: "juno-vale-2"),
+                                image: nil
+                            ),
                         ]
                     )
                 ]
@@ -543,7 +551,9 @@ extension ShotScene {
                 matchedCreditName: nil
             ),
         ]
-        return MacPopoverInPlace(arrowSide: .top, arrowOffset: 40) {
+        // The board's dropdown is centred under the field, its arrow in the
+        // middle of its 360-point top edge.
+        return MacPopoverInPlace(arrowSide: .top, arrowOffset: 180) {
             MacPeoplePicker(
                 field: artistPickerField(example),
                 artistSearch: { _ in .fixed(found) },
