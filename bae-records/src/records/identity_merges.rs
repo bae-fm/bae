@@ -1,6 +1,7 @@
 //! One library artist or label merged into another, as a write does on
 //! finding one catalog id on several: the survivor takes the absorbed one's
-//! catalog ids, and the absorbed one stays, recorded as merged into the
+//! catalog ids and its bio and links in each language where the survivor has
+//! none, and the absorbed one stays, recorded as merged into the
 //! survivor (`artist_merges`, `label_merges`). Neither row is deleted and no
 //! credit or release label is rewritten: credits and release labels may name
 //! the absorbed one, and every read shows the survivor.
@@ -58,10 +59,56 @@ coven::write!(
     "INSERT INTO artist_merges (id, into_artist_id) VALUES (:absorbed, :survivor)"
 );
 
+// The survivor `to` gets a text row in each language the absorbed artist
+// `from` has one and it lacks.
+coven::write!(
+    AddArtistTextRows(to: &'p str, from: &'p str),
+    r#"
+    INSERT INTO artist_texts (artist_id, language)
+    SELECT :to, absorbed.language FROM artist_texts AS absorbed WHERE absorbed.artist_id = :from
+    ON CONFLICT (artist_id, language) DO NOTHING
+"#
+);
+
+// The survivor `to` takes the bio of the absorbed artist `from` in each
+// language where it has no bio.
+coven::write!(
+    FillArtistBios(to: &'p str, from: &'p str),
+    r#"
+    UPDATE artist_texts SET
+        bio = (SELECT absorbed.bio FROM artist_texts AS absorbed
+               WHERE absorbed.artist_id = :from AND absorbed.language = artist_texts.language),
+        bio_source = (SELECT absorbed.bio_source FROM artist_texts AS absorbed
+                      WHERE absorbed.artist_id = :from AND absorbed.language = artist_texts.language)
+    WHERE artist_id = :to AND bio IS NULL
+"#
+);
+
+// The links of the absorbed artist `from` become the survivor `to`'s in each
+// language where it has no link.
+coven::write!(
+    MoveArtistLinks(to: &'p str, from: &'p str),
+    r#"
+    UPDATE artist_links SET artist_id = :to
+    WHERE artist_id = :from
+      AND NOT EXISTS (SELECT 1 FROM artist_links AS kept
+                      WHERE kept.artist_id = :to AND kept.language = artist_links.language)
+"#
+);
+
+// The absorbed artist `from` keeps no texts once the survivor took what it
+// lacked, and every read shows the survivor's.
+coven::write!(
+    DeleteArtistTexts(artist: &'p str),
+    "DELETE FROM artist_texts WHERE artist_id = :artist"
+);
+
 /// Merge `merge.absorbed` into `merge.survivor` inside the caller's write.
 /// The survivor keeps the pictures of both, their rows naming the same coven
 /// files, so nothing is uploaded again; its main picture stays, and it takes
-/// the absorbed artist's when it had none.
+/// the absorbed artist's when it had none. In each language the survivor
+/// keeps its own bio and links, and takes the absorbed artist's bio where it
+/// has no bio and the absorbed artist's links where it has no link.
 pub(crate) fn merge_artist_on(
     conn: &WriteContext<'_>,
     merge: &ArtistMerge<'_>,
@@ -69,6 +116,10 @@ pub(crate) fn merge_artist_on(
     conn.run(&MoveArtistPicturesParams { to: merge.survivor, from: merge.absorbed })?;
     conn.run(&MoveMainPictureParams { to: merge.survivor, from: merge.absorbed })?;
     conn.run(&DeleteMainPictureParams { artist: merge.absorbed })?;
+    conn.run(&AddArtistTextRowsParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&FillArtistBiosParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&MoveArtistLinksParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&DeleteArtistTextsParams { artist: merge.absorbed })?;
     let changed = super::write::update_artist_external_ids_row(
         conn,
         merge.survivor,

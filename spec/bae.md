@@ -714,7 +714,10 @@ artists are one. The person picks the other artist and the name the merged
 artist keeps. Their merge is the one a write makes: the artist with the
 smaller id survives and takes the other's catalog ids, and the
 kept pictures of both. The survivor's main picture stays its main picture, and a
-survivor with none takes the other's. The survivor then goes by the kept name, with the sort name of
+survivor with none takes the other's. In each language the survivor keeps
+its own bio and links, and takes the other artist's bio where it has no bio in
+that language and the other artist's links where it has no link in that
+language. The survivor then goes by the kept name, with the sort name of
 the artist that had that name. A merge of an artist with itself, or of an
 artist deleted or merged away meanwhile, is refused.
 

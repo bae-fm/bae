@@ -550,3 +550,67 @@ async fn a_page_reads_each_link_with_its_site() {
     let sites: Vec<_> = read.links.into_iter().map(|link| link.site).collect();
     assert_eq!(sites, [LinkSite::Website, LinkSite::Wikipedia]);
 }
+
+/// A merge gives the survivor the absorbed artist's bio and links in each
+/// language where the survivor has none of that, and leaves what the
+/// survivor has in place.
+#[tokio::test]
+async fn a_merge_gives_the_survivor_the_texts_it_lacks_in_each_language() {
+    let (records, _temp) = person().await;
+    RecordsFixture::new().artist(OTHER, "Merged Name").write(&records).await;
+    let wikipedia = PersonSource::Wikipedia;
+    let discogs = PersonSource::Discogs;
+    // The survivor has an English bio and French links.
+    records
+        .edit_person(
+            PERSON,
+            edit(vec![
+                text("en", Some(("Own English bio.", wikipedia)), &[]),
+                text("fr", None, &["https://example.com/own-fr"]),
+            ]),
+        )
+        .await
+        .unwrap();
+    // The absorbed artist has English links, a French bio and a German bio
+    // with a link.
+    records
+        .edit_person(
+            OTHER,
+            edit(vec![
+                text(
+                    "en",
+                    Some(("Other English bio.", discogs)),
+                    &["https://example.com/other-en"],
+                ),
+                text("fr", Some(("Other French bio.", discogs)), &["https://example.com/other-fr"]),
+                text("de", Some(("Other German bio.", discogs)), &["https://example.com/other-de"]),
+            ]),
+        )
+        .await
+        .unwrap();
+
+    records.merge_artists(PERSON, OTHER, crate::KeptName::This).await.unwrap();
+
+    let language = |language: &str, bio: Option<(&str, &str)>, links: &[&str]| LanguageText {
+        language: language.to_string(),
+        bio: bio.map(|(bio, _)| bio.to_string()),
+        bio_source: bio.map(|(_, source)| source.to_string()),
+        links: links.iter().map(ToString::to_string).collect(),
+    };
+    assert_eq!(
+        stored(&records, PERSON).await,
+        [
+            language(
+                "de",
+                Some(("Other German bio.", "discogs")),
+                &["https://example.com/other-de"]
+            ),
+            language(
+                "en",
+                Some(("Own English bio.", "wikipedia")),
+                &["https://example.com/other-en"]
+            ),
+            language("fr", Some(("Other French bio.", "discogs")), &["https://example.com/own-fr"]),
+        ]
+    );
+}
