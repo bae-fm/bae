@@ -42,10 +42,13 @@
     var glyph = { cast: 'cast', airplay: 'airplay', upnp: 'tv' }[props.kind || 'cast'];
     var control = props.menu ? h(IosMoreMenu, props.menuOpen ? { label: 'Options for ' + props.name, open: true, items: props.active ? 'Details…,Disconnect' : 'Details…' } : { label: 'Options for ' + props.name })
       : props.active ? h(IosButton, { kind: 'plain' }, 'Disconnect') : null;
-    return h('div', { className: 'bae-i-castrow', role: !props.active && !props.menu ? 'button' : null },
-      h('span', { className: cx('bae-i-castrow-icon', props.active ? 'bae-accent' : 'bae-muted') }, iosGlyph(glyph, 'icon-large')),
-      h('span', { className: 'bae-i-castrow-text' }, h('span', { className: 'bae-i-castrow-name' }, props.name),
-        h('span', { className: props.active && !props.waiting ? 'bae-i-castrow-state' : 'bae-i-castrow-kind' }, props.waiting || (props.active ? 'Playing' : CAST_KIND[props.kind || 'cast']))),
+    var words = [h('span', { key: 'i', className: cx('bae-i-castrow-icon', props.active ? 'bae-accent' : 'bae-muted') }, iosGlyph(glyph, 'icon-large')),
+      h('span', { key: 't', className: 'bae-i-castrow-text' }, h('span', { className: 'bae-i-castrow-name' }, props.name),
+        h('span', { className: props.active && !props.waiting ? 'bae-i-castrow-state' : 'bae-i-castrow-kind' }, props.waiting || (props.active ? 'Playing' : CAST_KIND[props.kind || 'cast'])))];
+    // A row with a spinner or a control at its end is two things, as the app draws it: the row's own button, and what stands beside it.
+    if (!props.waiting && !control) return h('div', { className: 'bae-i-castrow', role: !props.active ? 'button' : null }, words);
+    return h('div', { className: 'bae-i-castrow' },
+      h('div', { className: 'bae-i-castrow-tap', role: !props.active ? 'button' : null }, words),
       props.waiting ? h(IosSpinner) : null,
       control);
   }
