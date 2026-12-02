@@ -19,11 +19,17 @@ extension ShotScene {
             detail.rating = .stars(mine: .four, raters: nil)
             return albumPage(detail)
         },
+        // The boards draw the page scrolled to its details, as a page opened
+        // at its last track is.
         ShotScene(id: "ios.album.credits") {
-            detailsPage(BoardDetails.releaseDetails())
+            albumPage(BoardAlbum.lowTideHours, focus: lastTrackFocus)
         },
         ShotScene(id: "ios.album.credits.none") {
-            detailsPage(BoardDetails.releaseDetails(credits: false))
+            albumPage(
+                BoardAlbum.lowTideHours,
+                details: BoardDetails.releaseDetails(credits: false),
+                focus: lastTrackFocus
+            )
         },
         // Credits opens from a track's long-press menu, which a shot cannot
         // open, so the scene shows the sheet as that menu's Credits opens it.
@@ -131,6 +137,8 @@ extension ShotScene {
         _ detail: BridgeAlbumDetail,
         in shot: ShotLibrary = ShotLibrary(),
         deleteFailure: BridgeError? = nil,
+        details: BridgeReleaseDetails = BoardDetails.releaseDetails(),
+        focus: AlbumTrackFocus? = nil,
         sheet: AnyView? = nil
     ) -> ShotStage {
         let album = shot.awaited(
@@ -149,9 +157,9 @@ extension ShotScene {
                 }
             )
         )
-        shot.albumDetailsReads = albumDetailsReads(shot)
+        shot.albumDetailsReads = albumDetailsReads(shot, details: details)
         shot.playing()
-        let page = AlbumPageContainer(albumId: detail.album.id, back: Text("Albums"))
+        let page = AlbumPageContainer(albumId: detail.album.id, back: Text("Albums"), focus: focus)
         guard let sheet else { return shot.stage(page) }
         return shot.stage(
             page.sheet(isPresented: .constant(true)) { sheet },
@@ -159,37 +167,33 @@ extension ShotScene {
         )
     }
 
-    /// The boards' Details of Low Tide Hours and Credits of its fourth
+    /// The page of the album opened at its last track.
+    private static var lastTrackFocus: AlbumTrackFocus {
+        AlbumTrackFocus(
+            releaseId: BoardAlbum.lowTideHours.shownRelease.id,
+            trackId: BoardAlbum.lastTrackId
+        )
+    }
+
+    /// `details` for Low Tide Hours and the boards' Credits of its fourth
     /// track, as the reads of the album page answer them.
-    private static func albumDetailsReads(_ shot: ShotLibrary) -> AlbumDetailsReads {
-        // Neither read is awaited: the page asks for them only when a scene
-        // taps Details or Credits, and the query counts its request then.
-        let release = KeyedDetailQuery.fixed(answers: shot.answers) {
-            (id: String) in
-            id == BoardAlbum.lowTideHours.shownRelease.id ? BoardDetails.releaseDetails() : nil
-        }
+    private static func albumDetailsReads(
+        _ shot: ShotLibrary,
+        details: BridgeReleaseDetails
+    ) -> AlbumDetailsReads {
+        // The page asks for the details as it shows, so the shot waits for
+        // them. It asks for Credits only when a scene taps it.
+        let release = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (id: String) in
+                id == BoardAlbum.lowTideHours.shownRelease.id ? details : nil
+            }
+        )
         let track = KeyedDetailQuery.fixed(answers: shot.answers) {
             (id: String) in
             id == BoardAlbum.playingTrackId ? BoardDetails.trackCredits() : nil
         }
         return AlbumDetailsReads(releaseDetails: { release }, trackCredits: { track })
-    }
-
-    /// The Details page of the album, as opened from its page, over the
-    /// reads that answer with `details`.
-    private static func detailsPage(_ details: BridgeReleaseDetails) -> ShotStage {
-        let shot = ShotLibrary()
-        let read = shot.awaited(
-            KeyedDetailQuery.fixed(answers: shot.answers) {
-                (id: String) in
-                id == details.releaseId ? details : nil
-            }
-        )
-        shot.albumDetailsReads = AlbumDetailsReads(releaseDetails: { read })
-        shot.playing()
-        return shot.stage(
-            ReleaseDetailsContainer(releaseId: details.releaseId)
-        )
     }
 }
 

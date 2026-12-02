@@ -94,12 +94,12 @@ enum BoardDetails {
             .catalogs(
                 records: [
                     BridgeReleaseRecord(
-                        catalog: .discogs,
-                        url: url("https://example.com/discogs/low-tide-hours")
-                    ),
-                    BridgeReleaseRecord(
                         catalog: .musicBrainz,
                         url: url("https://example.com/musicbrainz/low-tide-hours")
+                    ),
+                    BridgeReleaseRecord(
+                        catalog: .discogs,
+                        url: url("https://example.com/discogs/low-tide-hours")
                     ),
                 ]
             ),

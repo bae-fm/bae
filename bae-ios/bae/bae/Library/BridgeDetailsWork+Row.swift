@@ -2,7 +2,7 @@ import BaeKit
 
 extension BridgeDetailsWork {
     var row: IosDetailsRow {
-        .entry(
+        IosDetailsRow(
             lines: [IosDetailsLine(title, link: .work(id: workId))]
                 + (composers?.people.map { $0.line(secondary: true) } ?? []),
             trailing: tracks?.text,

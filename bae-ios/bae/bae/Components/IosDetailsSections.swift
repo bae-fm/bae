@@ -17,15 +17,13 @@ struct IosDetailsLine: Hashable {
     }
 }
 
-/// One row of a Details section.
-enum IosDetailsRow: Hashable {
-    /// A fact of the release: its label at the start and its value at the end.
-    case fact(label: String, value: String)
-    /// A link to a page outside bae, such as a catalog's.
-    case link(title: String, url: URL)
-    /// Lines of words at the start, with `trailing` at the end, such as the
-    /// tracks a credit covers, and `indent` levels in for a part of a work.
-    case entry(lines: [IosDetailsLine], trailing: String?, indent: Int)
+/// One row of a credits section: lines of words at the start, with `trailing`
+/// at the end, such as the tracks a credit covers, and `indent` levels in for
+/// a part of a work.
+struct IosDetailsRow: Hashable {
+    let lines: [IosDetailsLine]
+    let trailing: String?
+    let indent: Int
 }
 
 /// A heading over its rows.
@@ -34,7 +32,7 @@ struct IosDetailsSection: Hashable {
     let rows: [IosDetailsRow]
 }
 
-/// The sections of a Details page or a track's Credits, one under another,
+/// The sections of a track's Credits, one under another,
 /// each its heading over rows set apart by hairlines.
 struct IosDetailsSections: View {
     private let sections: [IosDetailsSection]
@@ -61,8 +59,6 @@ private struct IosDetailsRowView: View {
 
     @Environment(\.openLibraryRoute)
     private var open
-    @Environment(\.openURL)
-    private var openURL
 
     /// How far a level of a work's parts indents.
     private static var indentStep: CGFloat { 16 }
@@ -82,48 +78,23 @@ private struct IosDetailsRowView: View {
             }
     }
 
-    @ViewBuilder
     private var content: some View {
-        switch row {
-        case .fact(let label, let value):
-            HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.group) {
-                Text(verbatim: label)
-                    .foregroundStyle(Theme.textSecondary)
-                Spacer(minLength: 0)
-                Text(verbatim: value)
-                    .foregroundStyle(Theme.textPrimary)
+        HStack(alignment: .center, spacing: ThemeSpace.group) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(row.lines.enumerated()), id: \.offset) { _, line in
+                    lineView(line)
+                }
+            }
+            Spacer(minLength: 0)
+            if let trailing = row.trailing {
+                Text(verbatim: trailing)
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textTertiary)
                     .multilineTextAlignment(.trailing)
             }
-            .accessibilityElement(children: .combine)
-        case .link(let title, let url):
-            Button {
-                openURL(url)
-            } label: {
-                Text(verbatim: title)
-                    .foregroundStyle(Theme.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isLink)
-        case .entry(let lines, let trailing, let indent):
-            HStack(alignment: .center, spacing: ThemeSpace.group) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                        lineView(line)
-                    }
-                }
-                Spacer(minLength: 0)
-                if let trailing {
-                    Text(verbatim: trailing)
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textTertiary)
-                        .multilineTextAlignment(.trailing)
-                }
-            }
-            .padding(.leading, CGFloat(indent) * Self.indentStep)
-            .accessibilityElement(children: .combine)
         }
+        .padding(.leading, CGFloat(row.indent) * Self.indentStep)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

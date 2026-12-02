@@ -4,29 +4,22 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// `IosReleaseDetails` with the sections it states left out. The preview's
-    /// other rows, a release with every kind of credit and one with none, are
-    /// taller than the screen, so the album boards (`ios.album.credits`) show
-    /// them.
+    /// `IosReleaseDetails`, the block under the album page's last track, as
+    /// wide as the screen: a release with every kind of credit, one that
+    /// states only some of its sections, and one with no credits.
     static let iosReleaseDetailsScenes: [ShotScene] = [
-        // The board draws the page as the screen under the back bar, over
-        // the bar playing the boards' track.
-        ShotScene(id: "ios.component.release-details.sections-left-out", frame: .component) {
-            let images = BoardArtwork.store()
-            return try ShotStage(
-                asScreen: IosDetailScreen(back: Text("Low Tide Hours")) {
-                } content: {
-                    details(releaseStatingLittle)
-                } nowPlaying: {
-                    nowPlayingBar(.boardTrack())
-                }
-                .environment(images),
-                isReady: { images.unansweredImages == 0 }
-            )
-        }
+        pictured("ios.component.release-details.resting") {
+            details(BoardDetails.releaseDetails())
+        },
+        pictured("ios.component.release-details.sections-left-out") {
+            details(releaseStatingLittle)
+        },
+        pictured("ios.component.release-details.no-credits") {
+            details(BoardDetails.releaseDetails(credits: false))
+        },
     ]
 
-    /// A release that states only its year, medium, length and audio, one
+    /// A release that states only its medium, length and audio, one
     /// musician and one producer.
     private static var releaseStatingLittle: BridgeReleaseDetails {
         var release = BoardDetails.releaseDetails()
@@ -50,9 +43,9 @@ extension ShotScene {
 
     private static func details(_ release: BridgeReleaseDetails) -> some View {
         IosReleaseDetails(
-            title: release.title,
-            artist: release.artistLine.text,
-            sections: release.sections
+            lines: release.lines,
+            sections: release.creditsPage,
+            links: release.links
         )
     }
 }

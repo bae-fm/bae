@@ -3,10 +3,10 @@ import SwiftUI
 
 /// The album page below its bar, for the release it shows: its head with
 /// Play and, for an album of several releases, the pop-up of its releases,
-/// then the transfer lines and the tracks under each side's or disc's
-/// heading. The cover opens the release's images, and a release only another
-/// device holds names the device in a sheet. A page opened at a track scrolls
-/// to it.
+/// then the transfer lines, the tracks under each side's or disc's heading
+/// and the release's details under the last track. The cover opens the
+/// release's images, and a release only another device holds names the device
+/// in a sheet. A page opened at a track scrolls to it.
 struct AlbumPage: View {
     let detail: BridgeAlbumDetail
     /// The person's rating as the page shows it: a heart they chose shows
@@ -67,6 +67,7 @@ struct AlbumPage: View {
                         )
                     }
                 }
+                AlbumReleaseDetailsContainer(releaseId: shown.id)
             }
             .onAppear {
                 if let focus { scroll.scrollTo(focus, anchor: .center) }
