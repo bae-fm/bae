@@ -305,7 +305,8 @@ extension ShotScene {
         groups: [BridgeLibraryBrowseSection] = [],
         playing: Bool = true,
         track: BoardAlbum.Playing = .lowTideHours,
-        elapsed: Int64 = 102
+        elapsed: Int64 = 102,
+        readsPlaylists: Bool = false
     ) -> ShotLibrary {
         let shot = ShotLibrary(elapsed: elapsed, track: track)
         let albums = shot.awaited(
@@ -320,7 +321,15 @@ extension ShotScene {
                 )
             )
         )
-        shot.library = Library(albumList: { _, _ in albums })
+        if readsPlaylists {
+            // A screen with track rows reads the person's playlists for the
+            // track menu's Add to playlist….
+            let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
+            shot.library = Library(albumList: { _, _ in albums }, playlists: { playlists })
+        }
+        else {
+            shot.library = Library(albumList: { _, _ in albums })
+        }
         if playing { shot.playing() }
         return shot
     }

@@ -97,18 +97,18 @@ extension ShotScene {
             return libraryStage(shot) { $0 }
         },
         ShotScene(id: "ios.playback.full-player") {
-            fullPlayer(albumsLibrary(BoardLibrary.albums))
+            fullPlayer(albumsLibrary(BoardLibrary.albums, readsPlaylists: true))
         },
         ShotScene(id: "ios.playback.full-player.more", taps: "More") {
-            fullPlayer(albumsLibrary(BoardLibrary.albums))
+            fullPlayer(albumsLibrary(BoardLibrary.albums, readsPlaylists: true))
         },
         ShotScene(id: "ios.playback.full-player.no-volume") {
-            let shot = albumsLibrary(BoardLibrary.albums)
+            let shot = albumsLibrary(BoardLibrary.albums, readsPlaylists: true)
             shot.castStore.applyStatus(.on(device: BoardPlayback.livingRoomWithoutVolume))
             return fullPlayer(shot)
         },
         ShotScene(id: "ios.playback.full-player.track-removed") {
-            let shot = albumsLibrary(BoardLibrary.albums, playing: false)
+            let shot = albumsLibrary(BoardLibrary.albums, playing: false, readsPlaylists: true)
             shot.playbackStore.apply(
                 .playing(
                     track: BridgeNowPlayingTrack(
@@ -235,7 +235,7 @@ extension ShotScene {
         playingFrom: [BridgeQueueEntry],
         readsFailing: Bool
     ) -> ShotStage {
-        let shot = albumsLibrary(BoardLibrary.albums)
+        let shot = albumsLibrary(BoardLibrary.albums, readsPlaylists: true)
         let store = shot.playbackStore
         store.applyQueueSnapshot(
             BridgeQueueSnapshot(

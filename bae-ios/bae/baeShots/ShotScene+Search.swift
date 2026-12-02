@@ -77,9 +77,19 @@ extension ShotScene {
                 BridgeLibrarySearchSnapshot(query: text, results: results, requestRevision: 1)
             )
         )
-        shot.library = Library(
-            librarySearch: { LibrarySearch(setQuery: { _ in }, values: values) }
-        )
+        if results.found {
+            // Found results read the person's playlists for the track menu.
+            let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
+            shot.library = Library(
+                librarySearch: { LibrarySearch(setQuery: { _ in }, values: values) },
+                playlists: { playlists }
+            )
+        }
+        else {
+            shot.library = Library(
+                librarySearch: { LibrarySearch(setQuery: { _ in }, values: values) }
+            )
+        }
         return searchScreen(shot, text: text)
     }
 

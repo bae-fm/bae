@@ -24,9 +24,11 @@ extension ShotScene {
             let rows = shot.awaited(
                 BridgeListQueries.fixed(BoardComposers.adaLindqvistRows, answers: shot.answers)
             )
+            let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
             shot.library = Library(
                 composerDetail: { composer },
-                composerPageList: { _ in rows }
+                composerPageList: { _ in rows },
+                playlists: { playlists }
             )
             return composerPage(shot)
         },
@@ -68,7 +70,8 @@ extension ShotScene {
                     ? BoardComposers.lowTideSuite : nil
             }
         )
-        shot.library = Library(workDetail: { work })
+        let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
+        shot.library = Library(workDetail: { work }, playlists: { playlists })
         shot.playing()
         return shot.stage(
             WorkPageContainer(
