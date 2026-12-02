@@ -145,7 +145,7 @@ extension ShotScene {
             MacMenuInPlace(
                 {
                     TrackMenu(
-                        track: album.shownRelease.tracks[0],
+                        trackId: album.shownRelease.tracks[0].id,
                         targets: [album.shownRelease.tracks[0].id],
                         picking: nil,
                         onPlay: {},
