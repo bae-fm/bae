@@ -7,7 +7,7 @@
     MacArtistGroupHeading: MacArtistGroupHeading, MacWindow: MacWindow, MacWelcomeWindow: MacWelcomeWindow, MacCloseButton: MacCloseButton, MacMoreMenu: MacMoreMenu, MacRecordLinks: MacRecordLinks,
     MacProgressLine: MacProgressLine, MacStep: MacStep, MacStepActions: MacStepActions, MacAlert: MacAlert, MacSettingsWindow: MacSettingsWindow, MacSection: MacSection,
     MacBox: MacBox, MacRow: MacRow, MacCopyText: MacCopyText, MacPortField: MacPortField, MacNested: MacNested, MacInfoTip: MacInfoTip,
-    MacItem: MacItem, MacFieldRow: MacFieldRow, MacButton: MacButton, MacTextField: MacTextField, MacPinField: MacPinField, MacRadio: MacRadio,
+    MacItem: MacItem, MacFieldRow: MacFieldRow, MacButton: MacButton, MacTextField: MacTextField, MacPinField: MacPinField, MacRadio: MacRadio, MacPictureChoice: MacPictureChoice, MacAlbumSketch: MacAlbumSketch,
     MacPopUpButton: MacPopUpButton, MacSegmentedControl: MacSegmentedControl, MacStepper: MacStepper, MacDisclosure: MacDisclosure, MacSheet: MacSheet, MacSheetFooter: MacSheetFooter,
     MacProgress: MacProgress, MacSpinner: MacSpinner, MacNote: MacNote, MacFormField: MacFormField, MacSwitch: MacSwitch, MacFileNameField: MacFileNameField,
     MacAccentPicker: MacAccentPicker, MacMenu: MacMenu, MacMenuItem: MacMenuItem, MacMatchCode: MacMatchCode, MacScanCode: MacScanCode, MacQRScanner: MacQRScanner,

@@ -235,13 +235,23 @@
     return h('span', { className: 'bae-m-helptag-anchor' }, props.children, props.text ? h('span', { role: 'tooltip', className: 'bae-m-helptag' }, props.text) : null);
   }
 
+  // A sketch of the open album's head at the level of detail `level` names (`less` or `more`), for the Detail setting in Appearance: the title and artist as bars, the release's two lines in words for `more`, then Play, Details and ⋯ as plain shapes. It leaves out the cover, so the one difference between the two levels is what the eye finds.
+  function MacAlbumSketch(props) {
+    var bar = function (cls, w) { return h('i', { className: 'bae-m-sketch-' + cls, style: { width: w } }); };
+    return h('div', { className: 'bae-m-sketch', 'aria-hidden': true },
+      h('div', { className: 'bae-m-sketch-body' },
+        bar('title', 104), bar('sub', 68),
+        props.level === 'more' ? h('div', { className: 'bae-m-sketch-lines' }, h('span', null, 'Harbor Records · HR-1042 · US'), h('span', null, 'CD · 52 min')) : null,
+        h('div', { className: 'bae-m-sketch-actions' }, h('i', { className: 'bae-m-sketch-play' }), h('i', { className: 'bae-m-sketch-btn' }), h('i', { className: 'bae-m-sketch-more' }))));
+  }
+
   // The album opened in the grid: a panel under the album's row, its 340pt cover beside its header (`MacAlbumHeader`, which takes the same props), then its tracks as children.
   function MacAlbumPanel(props) {
     return h('section', { className: 'bae-m-albumpanel' },
       h('span', { className: 'bae-m-albumpanel-close' }, h(MacCloseButton)),
       h(Artwork, { title: props.title, size: 340, radius: 'radius-cover', missing: props.noCover, className: 'bae-m-albumpanel-cover' }),
       h('div', { className: 'bae-m-albumpanel-body' },
-        h(MacAlbumHeader, { title: props.title, artist: props.artist, year: props.year, releases: props.releases, release: props.release, unplayable: props.unplayable, unplayableHover: props.unplayableHover, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted, rating: props.rating, ratingSystem: props.ratingSystem }),
+        h(MacAlbumHeader, { title: props.title, artist: props.artist, year: props.year, lines: props.lines, releases: props.releases, release: props.release, unplayable: props.unplayable, unplayableHover: props.unplayableHover, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted, rating: props.rating, ratingSystem: props.ratingSystem }),
         h('div', { className: 'bae-m-albumpanel-tracks bae-m-albumpanel-tracks-rated' }, props.children)));
   }
 

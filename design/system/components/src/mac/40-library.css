@@ -251,3 +251,16 @@
 /* A track's credits popover. */
 .bae-m-trackcred { display: flex; flex-direction: column; gap: var(--space-group); }
 .bae-m-trackcred-title { font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); }
+
+/* The panel head's sketch for the Detail setting: the head drawn at its own spacing, radii and detail type, then shrunk to 0.44 of its size, with bars in place of the title and artist and plain shapes for the buttons. */
+.bae-m-sketch { display: flex; align-items: center; width: 112px; height: 52px; box-sizing: border-box; overflow: hidden; border-radius: var(--radius-control); background: var(--background); }
+.bae-m-sketch-body { zoom: 0.44; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-compact); padding: 0 var(--space-edge); }
+.bae-m-sketch i { display: block; border-radius: var(--radius-bar); }
+.bae-m-sketch-title { height: 14px; background: var(--text-primary); }
+.bae-m-sketch-sub { height: 7px; background: var(--text-secondary); }
+.bae-m-sketch-lines { display: flex; flex-direction: column; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); white-space: nowrap; }
+.bae-m-sketch-actions { display: flex; gap: var(--space-inline); margin-top: var(--space-inline); }
+.bae-m-sketch .bae-m-sketch-play, .bae-m-sketch .bae-m-sketch-btn, .bae-m-sketch .bae-m-sketch-more { height: 18px; border-radius: var(--radius-chip); }
+.bae-m-sketch-play { width: 38px; background: var(--accent-selection); }
+.bae-m-sketch-btn { width: 38px; background: var(--tile); }
+.bae-m-sketch-more { width: 18px; background: var(--tile); }

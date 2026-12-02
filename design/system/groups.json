@@ -108,6 +108,7 @@
               "MacCheckbox",
               "MacSwitch",
               "MacRadio",
+              "MacPictureChoice",
               "MacSegmentedControl",
               "MacStepper",
               "MacPopUpButton",
@@ -419,7 +420,8 @@
             "name": "The panel",
             "about": "The open album, as it opens under its tile.",
             "components": [
-              "MacAlbumPanel"
+              "MacAlbumPanel",
+              "MacAlbumSketch"
             ]
           },
           {

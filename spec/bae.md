@@ -958,6 +958,9 @@ release with no credit has no row.
 the title, the artist and the year (*Artist · 1979*), then Play, Details and the album's menu,
 then the tracks. It shows no edition line, copy line or audio line, no credits,
 no works and no files, and on Android and iOS a track's row has no work line.
+On the Mac, when Appearance's Detail is More, the head also shows the
+release's edition line and copy line under *Artist · year*, as Details shows
+them.
 On Android, Play stays within the cover's height when the title wraps to two
 lines.
 
@@ -7601,6 +7604,9 @@ panel's Format pop-up as they were.
 On the Mac, VoiceOver reads the accent swatches as a radio group named
 *Accent*, with one radio button for each accent, and reads the chosen one
 as selected.
+On the Mac, Appearance then offers Detail, which sets how much the album page's
+head shows: Less, which the app starts with, or More. Each option is a sketch
+of the head, with no cover, over a radio and the option's name.
 
 On the Mac, the app indicates which item a pop-up currently selects.
 The app highlights an enabled menu item when you point anywhere on its row,

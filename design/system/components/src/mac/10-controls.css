@@ -214,3 +214,11 @@
 .bae-m-menu-item-on .bae-m-menu-accessory { color: var(--on-fill); }
 .bae-m-qrscan { height: 300px; box-sizing: border-box; padding: var(--space-edge); border-radius: var(--radius-card); background: var(--well); display: flex; align-items: center; justify-content: center; text-align: center; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-qrscan-camera { background: var(--backdrop); }
+
+/* A choice drawn as pictures: each picture over a radio and its name, the chosen picture ringed in the accent. */
+.bae-m-picchoice { display: flex; gap: var(--space-section); }
+.bae-m-picchoice-opt { display: flex; flex-direction: column; align-items: center; gap: var(--space-related); cursor: default; }
+.bae-m-picchoice-pic { border-radius: var(--radius-control); outline: 2px solid transparent; outline-offset: 2px; }
+.bae-m-picchoice-on .bae-m-picchoice-pic { outline-color: var(--accent-fill); }
+.bae-m-picchoice-name { display: flex; align-items: center; gap: var(--space-compact); font-size: var(--type-body-size); line-height: var(--type-body-line-height); color: var(--text-primary); }
+.bae-m-picchoice-name .bae-m-radio-dot { margin-top: 0; }

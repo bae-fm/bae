@@ -245,6 +245,20 @@
       line ? h('div', { className: 'bae-m-field-note', style: auto ? null : { marginLeft: bare ? 0 : lw + 12 } }, isError ? h(MacErrorLine, null, line) : line) : null);
   }
 
+  // A choice drawn as pictures, as macOS draws Light and Dark: each option's picture (the children, one per option, in order) over a radio and the option's name. The chosen picture has the accent ring. `options` names the options, `selected` the chosen one, `label` the group for VoiceOver.
+  function MacPictureChoice(props) {
+    var options = String(props.options || '').split(',').map(function (o) { return o.trim(); }).filter(Boolean);
+    var pics = kids(props.children);
+    return h('div', { className: 'bae-m-picchoice', role: 'radiogroup', 'aria-label': props.label || null },
+      options.map(function (o, i) {
+        var on = o === props.selected;
+        return h('div', { key: o, role: 'radio', 'aria-checked': on, className: cx('bae-m-picchoice-opt', on && 'bae-m-picchoice-on') },
+          h('div', { className: 'bae-m-picchoice-pic' }, pics[i] || null),
+          h('span', { className: 'bae-m-picchoice-name' },
+            h('span', { className: cx('bae-m-radio-dot', on && 'bae-m-radio-dot-on'), 'aria-hidden': true }), o));
+      }));
+  }
+
   function MacRadio(props) {
     return h('div', { className: 'bae-m-row bae-m-radio', role: 'radio', 'aria-checked': !!props.checked, onClick: props.onClick },
       h('span', { className: cx('bae-m-radio-dot', props.checked && 'bae-m-radio-dot-on'), 'aria-hidden': true }),
