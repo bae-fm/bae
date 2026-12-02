@@ -974,10 +974,9 @@ release with no credit has no row.
 **The album page** starts with what a person needs to pick and play: the cover,
 the title, the artist and the year (*Artist · 1979*), then Play, then the
 tracks. On macOS Details and the album's menu follow Play, and the page shows
-no edition line, copy line or audio line, no credits, no works and no files.
-On the Mac, when Appearance's Detail is More, the head also shows the
-release's edition line and copy line under *Artist · year*, as Details shows
-them.
+no audio line, no credits, no works and no files. The Mac page shows the
+release's edition line and copy line only when Appearance's Detail is More,
+under *Artist · year*, as Details shows them.
 On a Mac each artist the page names is a link in the accent, which opens the
 person's page in the Library in place of the album, with Back returning to it
 (§2.1, *Browsing*).
