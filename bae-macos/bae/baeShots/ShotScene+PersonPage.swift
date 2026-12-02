@@ -887,7 +887,7 @@ extension ShotScene {
                     discogsArtistId: nil
                 ),
                 image: picture,
-                creditNames: []
+                matchedCreditName: nil
             ),
             sections: sections
         )
