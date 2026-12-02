@@ -122,6 +122,7 @@ struct AlbumGridRevealTests {
                 expansionContent: { albumId in
                     TrackRows(albumId: albumId, stage: stage)
                         .albumExpansionReading(false)
+                        .albumExpansionShowing(albumId)
                 }
             )
             .transaction { $0.disablesAnimations = true }

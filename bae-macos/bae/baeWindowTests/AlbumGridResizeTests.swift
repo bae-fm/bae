@@ -139,6 +139,7 @@ struct AlbumGridResizeTests {
                     Text(verbatim: "Detail \(albumId)")
                         .frame(maxWidth: .infinity, minHeight: 240)
                         .albumExpansionReading(false)
+                        .albumExpansionShowing(albumId)
                 }
                 .frame(maxWidth: .infinity)
                 // The detail of the album open at host time opens at once,
