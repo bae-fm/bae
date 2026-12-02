@@ -14,6 +14,7 @@ pub enum BridgeCoverLabel {
 }
 
 impl BridgeCoverLabel {
+    #[cfg(desktop)]
     pub(crate) fn from_core(label: bae_catalogs::remote_image::CoverLabel) -> Self {
         use bae_catalogs::remote_image::CoverLabel;
         match label {
