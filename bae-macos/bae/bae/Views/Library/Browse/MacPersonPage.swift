@@ -1,0 +1,217 @@
+import AppKit
+import BaeKit
+import OSLog
+import SwiftUI
+
+/// A person's page, for an artist, a composer or any other credited person:
+/// the round picture and name, the bio, the person's links down the right,
+/// and the sections that apply, each with its count. A section's See all
+/// shows its whole list in the page's place.
+struct MacPersonPage: View {
+    let artistId: String
+
+    @Environment(PersonPageReads.self)
+    private var reads
+    @Environment(LibraryBrowseSession.self)
+    private var session
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(BugReports.self)
+    private var bugReports
+    @Environment(\.locale)
+    private var locale
+    @State
+    private var reader = PersonPageReader()
+    @State
+    private var bioExpanded = false
+    @State
+    private var pendingLink: BridgeWebLink?
+    /// The width of the page's column, which sizes its tile rows.
+    @State
+    private var columnWidth: CGFloat = 0
+
+    private static var pictureSize: CGFloat { 120 }
+    private static var sidebarWidth: CGFloat { 180 }
+
+    var body: some View {
+        // The clear base keeps the card's size while no value has arrived.
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            if let seeAll = session.seeAll, seeAll.artistId == artistId {
+                MacPersonSeeAll(seeAll: seeAll)
+            }
+            else {
+                page
+            }
+        }
+        .task(id: artistId) {
+            reader.open(
+                artistId: artistId,
+                deviceLanguage: locale.identifier,
+                reads: reads,
+                onError: { [uiStore] in uiStore.showError($0) }
+            )
+        }
+        .task(id: SectionsRead(artistId: artistId, columns: columns)) {
+            guard columnWidth > 0 else { return }
+            reader.openSections(
+                artistId: artistId,
+                tilesPerRow: UInt64(columns),
+                reads: reads,
+                onError: { [uiStore] in uiStore.showError($0) }
+            )
+        }
+        .onDisappear { reader.close() }
+        .macAlert(item: $pendingLink) { link in
+            OpenLinkConfirmation.alert(for: link) { open(link) }
+        }
+    }
+
+    private struct SectionsRead: Hashable {
+        let artistId: String
+        let columns: Int
+    }
+
+    /// How many tiles a row of the page's column holds; zero until the
+    /// column has a width.
+    private var columns: Int {
+        columnWidth > 0 ? MacArtistAlbumGrid.columns(in: columnWidth) : 0
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        if let head = reader.head {
+            ScrollView {
+                HStack(alignment: .top, spacing: ThemeSpace.section) {
+                    LazyVStack(
+                        alignment: .leading,
+                        spacing: 0,
+                        pinnedViews: [.sectionHeaders]
+                    ) {
+                        header(head)
+                            .padding(.bottom, ThemeSpace.section)
+                        bio
+                        ForEach(
+                            Array((reader.sections ?? []).enumerated()),
+                            id: \.offset
+                        ) { _, section in
+                            MacPersonSection(
+                                artistId: head.artistId,
+                                personName: head.name,
+                                section: section,
+                                columns: columns
+                            )
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.width
+                    } action: {
+                        columnWidth = $0
+                    }
+                    VStack(alignment: .leading, spacing: ThemeSpace.group) {
+                        MacMoreMenu(label: Text("More")) {
+                            PersonMenu(onEdit: edit, onMerge: merge)
+                        }
+                        MacPersonLinks(
+                            links: reader.shownText?.links,
+                            open: request
+                        )
+                    }
+                    .frame(width: Self.sidebarWidth)
+                }
+            }
+            .reportsHeaderScroll()
+        }
+    }
+
+    private func header(_ head: BridgePersonHead) -> some View {
+        HStack(spacing: ThemeSpace.edge) {
+            Artwork(
+                imageRef: head.picture,
+                pointSize: Self.pictureSize,
+                cornerRadius: nil
+            )
+            .frame(width: Self.pictureSize, height: Self.pictureSize)
+            .clipShape(Circle())
+            VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+                Text(head.name)
+                    .themeText(.title)
+                    .lineLimit(2)
+                if let names = head.alsoCreditedAs {
+                    Text(
+                        "Also credited as \(ListFormatter.localizedString(byJoining: names.map(\.name)))"
+                    )
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var bio: some View {
+        if let bio = reader.shownText?.bio {
+            VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+                Text(bio.text)
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(bioExpanded ? nil : 4)
+                if !bioExpanded {
+                    Button("More") { bioExpanded = true }
+                        .buttonStyle(.accentBorderless)
+                        .accessibilityAddTraits(.isLink)
+                }
+                Text(bio.source.credit)
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .padding(.bottom, ThemeSpace.section)
+        }
+    }
+
+    /// Open the editor over the window.
+    private func edit() {
+        let artistId = artistId
+        uiStore.presentSizedModal { _ in
+            MacPersonEditor(
+                artistId: artistId,
+                onClose: { uiStore.dismissModal() }
+            )
+            .background(Theme.surfaceElevated)
+        }
+    }
+
+    /// Open the merge sheet over the window.
+    private func merge() {
+        guard let name = reader.head?.name else { return }
+        let artistId = artistId
+        uiStore.presentModal {
+            MacPersonMerge(
+                artistId: artistId,
+                personName: name,
+                onClose: { uiStore.dismissModal() }
+            )
+        }
+    }
+
+    /// A link to a site bae names opens at once; any other asks first.
+    private func request(_ link: BridgeWebLink) {
+        if link.opensAtOnce {
+            open(link)
+        }
+        else {
+            pendingLink = link
+        }
+    }
+
+    private func open(_ link: BridgeWebLink) {
+        openCoreAddress(
+            link.url,
+            operation: "open a person's link",
+            logger: Logger.bae("MacPersonPage"),
+            uiStore: uiStore,
+            bugReports: bugReports
+        )
+    }
+}

@@ -60,8 +60,10 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     private let storageReads: StorageReads
     /// The Details sheet's and the track Credits popover's reads.
     private let albumDetailsReads: AlbumDetailsReads
+    private let personPageReads: PersonPageReads
+    private let personWrites: PersonWrites
+    private let personSources: PersonSources
     private let releaseEditor: ReleaseEditor
-    private let artistEditor: ArtistEditor
     let importer: Importer
     private let outputs: Outputs
     private let discogs: Discogs
@@ -144,11 +146,13 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         previewAudio = PreviewAudio(handle: appHandle)
         storageReads = StorageReads(handle: appHandle)
         albumDetailsReads = AlbumDetailsReads(handle: appHandle)
+        personPageReads = PersonPageReads(handle: appHandle)
+        personWrites = PersonWrites(handle: appHandle)
+        personSources = PersonSources(handle: appHandle)
         releaseEditor = ReleaseEditor(
             handle: appHandle,
             bugReporter: bugReports
         )
-        artistEditor = ArtistEditor(handle: appHandle)
         self.importer = importer
         outputs = Outputs(handle: appHandle, host: host)
         discogs = Discogs(handle: appHandle)
@@ -266,8 +270,10 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
             .environment(previewAudio)
             .environment(storageReads)
             .environment(albumDetailsReads)
+            .environment(personPageReads)
+            .environment(personWrites)
+            .environment(personSources)
             .environment(releaseEditor)
-            .environment(artistEditor)
             .environment(importer)
             .environment(outputs)
             .environment(discogs)

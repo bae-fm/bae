@@ -136,8 +136,7 @@ struct LibraryNavigationTests {
 
         store.navigateToComposer("artist-1")
         try await Wait.until {
-            session.detailSelection
-                == .composer(artistId: "artist-1", workId: nil)
+            session.detailSelection == .composer(artistId: "artist-1")
         }
         store.navigateToWork("work-1")
         try await Wait.until {
@@ -145,22 +144,6 @@ struct LibraryNavigationTests {
         }
         store.navigateToArtist("artist-2")
         try await Wait.until { session.selectedArtistId == "artist-2" }
-    }
-
-    @Test("asking again for the composer open on a work opens its overview")
-    func repeatComposerNavigationOpensOverview() async throws {
-        let store = UiStore()
-        let session = LibraryBrowseSession(library: .stub(), uiStore: store)
-        store.navigateToComposer("artist-1")
-        try await Wait.until { session.detailSelection != .none }
-        session.selectComposerWork(artistId: "artist-1", workId: "work-1")
-
-        store.navigateToComposer("artist-1")
-
-        try await Wait.until {
-            session.detailSelection
-                == .composer(artistId: "artist-1", workId: nil)
-        }
     }
 
     @Test("a navigation sent before the session exists waits for it")

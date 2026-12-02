@@ -171,6 +171,14 @@ extension ReleaseDetailSubscription: PulledSubscription {}
 extension ReleaseDetailsSubscription: PulledSubscription {}
 extension TrackCreditsSubscription: PulledSubscription {}
 extension ReleaseGallerySubscription: PulledSubscription {}
+extension PersonHeadSubscription: PulledSubscription {}
+extension PersonSectionsSubscription: PulledSubscription {}
+extension PersonEditTextSubscription: PulledSubscription {}
+extension PersonSourcesSubscription: PulledSubscription {}
+extension PersonShownTextSubscription: PulledSubscription {}
+extension PersonPicturesSubscription: PulledSubscription {}
+extension MergePreviewSubscription: PulledSubscription {}
+extension LibraryLanguagesSubscription: PulledSubscription {}
 extension ArtistDetailSubscription: PulledSubscription {}
 extension ComposerDetailSubscription: PulledSubscription {}
 extension WorkDetailSubscription: PulledSubscription {}

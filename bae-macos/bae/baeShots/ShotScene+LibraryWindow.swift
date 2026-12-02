@@ -334,12 +334,22 @@ extension ShotScene {
         playlists: [BridgePlaylistSummary] = [],
         playlistDetails: [String: BridgePlaylistDetail] = [:],
         history: [BridgeHistoryPlay] = [],
-        historyPeople: [(id: String, name: String)] = []
+        historyPeople: [(id: String, name: String)] = [],
+        artists: [BridgeArtistSummary] = [],
+        composers: [BridgeComposerSummary] = [],
+        personPageReads: PersonPageReads = PersonPageReads(),
+        personSources: PersonSources = PersonSources()
     ) -> LibraryBacking {
         let albums = Array(listed.prefix(albumCount ?? listed.count))
         let library = Library(
             albumList: boardAlbumList(albums, sections: sections),
             albumPlaceReads: boardAlbumPlaces(albums, sections, readDelay),
+            composerList: { _ in
+                .fixed(composers, answers: UnansweredCount())
+            },
+            artistList: { _ in
+                .fixed(artists, answers: UnansweredCount())
+            },
             librarySearch: {
                 // A search the title bar opens for typed text; it answers
                 // nothing, so the shot shows the field and no results.
@@ -377,14 +387,6 @@ extension ShotScene {
                 )
             }
         )
-        let storageReads = StorageReads(
-            releaseFiles: {
-                .fixed(
-                    releaseFiles,
-                    answers: UnansweredCount()
-                )
-            }
-        )
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
         session.start()
         if openAlbum {
@@ -392,8 +394,21 @@ extension ShotScene {
         }
         return LibraryBacking(
             library: library,
-            storageReads: storageReads,
+            storageReads: boardStorageReads(releaseFiles),
+            personPageReads: personPageReads,
+            personSources: personSources,
             session: session
+        )
+    }
+
+    /// File reads that answer with `files` for every release.
+    nonisolated private static func boardStorageReads(
+        _ files: [BridgeFile]
+    ) -> StorageReads {
+        StorageReads(
+            releaseFiles: {
+                .fixed(files, answers: UnansweredCount())
+            }
         )
     }
 

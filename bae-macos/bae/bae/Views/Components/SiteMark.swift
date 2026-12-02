@@ -37,6 +37,22 @@ enum SiteMarkKind: String, CaseIterable {
         case .wikidata: self = .wikidata
         }
     }
+
+    init(site: BridgeLinkSite) {
+        switch site {
+        case .wikipedia: self = .wikipedia
+        case .wikidata: self = .wikidata
+        case .discogs: self = .discogs
+        case .musicBrainz: self = .musicbrainz
+        case .allMusic: self = .allmusic
+        case .bandcamp: self = .bandcamp
+        case .youTube: self = .youtube
+        case .instagram: self = .instagram
+        case .soundCloud: self = .soundcloud
+        case .facebook: self = .facebook
+        case .website: self = .website
+        }
+    }
 }
 
 /// The mark of a site a link goes to, in the secondary text colour,

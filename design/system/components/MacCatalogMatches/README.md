@@ -2,4 +2,4 @@
 
 A catalog's matches for a person's name, in the sheet that Link <catalog>… opens under the name field: a row for each match with its name over what the catalog says about it and the catalog's id at the end. The picked row (`selected`) takes the selection fill, and Link links it.
 
-**In the code:** not built yet.
+**In the code:** macOS: `MacCatalogMatches` (`Views/Library/Browse/MacCatalogMatches.swift`), in `MacLinkCatalogSheet`.

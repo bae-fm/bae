@@ -1,0 +1,70 @@
+import BaeKit
+import OSLog
+import SwiftUI
+
+/// The catalog records a person is linked to, last in the editor under
+/// Linked to: a chip for each record with its catalog's name and id, which
+/// opens the record's catalog page, and a line that says a wrong link comes
+/// from a release's credit. A linked record cannot be removed here.
+struct MacLinkedRecords: View {
+    let records: [BridgeLinkedRecord]
+    /// The catalogs the person links no record in, which offer Link.
+    let unlinked: [BridgeLookupCatalog]
+    let onLink: (BridgeLookupCatalog) -> Void
+
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(BugReports.self)
+    private var bugReports
+
+    private let logger = Logger.bae("MacLinkedRecords")
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+            HStack(spacing: ThemeSpace.related) {
+                ForEach(records, id: \.url) { record in
+                    Button {
+                        open(record)
+                    } label: {
+                        chip(record)
+                    }
+                    .buttonStyle(.plain)
+                }
+                ForEach(unlinked, id: \.self) { catalog in
+                    MacButton(
+                        "Link \(bridgeLookupCatalogName(catalog: catalog))…",
+                        kind: .borderless
+                    ) { onLink(catalog) }
+                }
+            }
+            Text(
+                "A wrong link comes from a release’s credit, to be fixed on Discogs or MusicBrainz."
+            )
+            .themeText(.detail)
+            .foregroundStyle(Theme.textTertiary)
+        }
+    }
+
+    private func chip(_ record: BridgeLinkedRecord) -> some View {
+        HStack(spacing: ThemeSpace.inline) {
+            Text(verbatim: bridgeLookupCatalogName(catalog: record.catalog))
+                .themeText(.rowTitle)
+            Text(verbatim: "\(record.recordId) ↗")
+                .themeText(.detail)
+                .foregroundStyle(Theme.textTertiary)
+        }
+        .padding(.horizontal, ThemeSpace.related)
+        .padding(.vertical, ThemeSpace.inline)
+        .background(Theme.well, in: Capsule())
+    }
+
+    private func open(_ record: BridgeLinkedRecord) {
+        openCoreAddress(
+            record.url,
+            operation: "open a person's linked record",
+            logger: logger,
+            uiStore: uiStore,
+            bugReports: bugReports
+        )
+    }
+}

@@ -85,6 +85,22 @@ struct MacSheet<Content: View, Footer: View>: View {
         )
     }
 
+    /// A sheet titled with text the caller words, with no line under the
+    /// title.
+    init(
+        title: Text,
+        width: CGFloat,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.init(
+            header: Header(title: title, message: nil),
+            width: width,
+            content: content,
+            footer: footer
+        )
+    }
+
     /// A sheet whose fields name the task, such as the save format editor.
     init(
         width: CGFloat,

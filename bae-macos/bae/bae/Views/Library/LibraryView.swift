@@ -63,23 +63,6 @@ struct LibraryView: View {
             #endif
         }
         .onDisappear { retryRead.cancel() }
-        .onChange(of: libraryProjections.composer.value) { _, detail in
-            guard let detail,
-                case .composer(let artistId, nil) = session.detailSelection,
-                artistId == detail.composer.artistId,
-                let defaultWorkId = detail.defaultWorkId
-            else { return }
-            session.selectComposerWork(
-                artistId: artistId,
-                workId: defaultWorkId
-            )
-        }
-        .onChange(of: libraryProjections.composer.error?.line) { _, line in
-            if let line { uiStore.showError(line) }
-        }
-        .onChange(of: libraryProjections.artist.error?.line) { _, line in
-            if let line { uiStore.showError(line) }
-        }
         .onChange(of: libraryProjections.work.error?.line) { _, line in
             if let line { uiStore.showError(line) }
         }
@@ -259,13 +242,7 @@ extension LibraryView {
                             composerRow(at: index, list: composerList)
                         }
                     } detail: {
-                        ComposerDetailPane(paneDetail: composerPaneDetail)
-                            .detailRead(
-                                id: session.detailSelection.composerId,
-                                activate: libraryProjections.activateComposer,
-                                deactivate: libraryProjections
-                                    .deactivateComposer
-                            )
+                        ComposerDetailPane(workDetail: selectedWorkDetail)
                             .detailRead(
                                 id: session.detailSelection.workId,
                                 activate: libraryProjections.activateWork,
@@ -308,12 +285,7 @@ extension LibraryView {
                             artistRow(at: index, list: artistList)
                         }
                     } detail: {
-                        ArtistDetailPane(detail: selectedArtistDetail)
-                            .detailRead(
-                                id: session.selectedArtistId,
-                                activate: libraryProjections.activateArtist,
-                                deactivate: libraryProjections.deactivateArtist
-                            )
+                        ArtistDetailPane()
                     }
                     .libraryContentContainer(fullWidth: fullWidth)
                 }
@@ -362,38 +334,13 @@ extension LibraryView {
         )
     }
 
-    private var composerPaneDetail: ComposerPaneDetail {
-        let composerDetail = libraryProjections.composer.value
-        let workDetail = libraryProjections.work.value
-        switch session.detailSelection {
-        case .none:
-            return .empty
-        case .composer(let artistId, let workId):
-            guard composerDetail?.composer.artistId == artistId,
-                let composerDetail
-            else { return .empty }
-            let selectedWork = workId.flatMap { selectedId in
-                workDetail?.work.id == selectedId ? workDetail : nil
-            }
-            let rows = libraryProjections.composerRows
-            return .composer(
-                composerDetail,
-                rows: rows?.artistId == artistId ? rows?.list : nil,
-                work: selectedWork
-            )
-        case .work(let workId):
-            guard workDetail?.work.id == workId, let workDetail else {
-                return .empty
-            }
-            return .work(workDetail)
-        }
-    }
-
-    private var selectedArtistDetail: BridgeArtistDetail? {
-        let artistDetail = libraryProjections.artist.value
-        guard artistDetail?.artist.artistId == session.selectedArtistId else {
-            return nil
-        }
-        return artistDetail
+    /// The work the composers pane shows when a work is selected, once its
+    /// read has delivered it.
+    private var selectedWorkDetail: BridgeWorkDetail? {
+        guard case .work(let workId) = session.detailSelection,
+            let detail = libraryProjections.work.value,
+            detail.work.id == workId
+        else { return nil }
+        return detail
     }
 }

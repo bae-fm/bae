@@ -67,19 +67,19 @@ private final class SelectedAlbums {
 
 // MARK: - ComposerPaneSelection
 
-/// The composers browser's detail-pane target: nothing selected, a composer
-/// (optionally drilled into one of its works), or a work reached directly (a
+/// The composers browser's detail-pane target: nothing selected, a composer,
+/// or a work reached directly (a
 /// search result, a release's composer credit). Promoted out of `LibraryView`
 /// alongside `LibraryBrowseSession` — navigation into this pane can be issued
 /// while the library section is unmounted, so the selection must survive a
 /// remount.
 enum ComposerPaneSelection: Equatable {
     case none
-    case composer(artistId: String, workId: String?)
+    case composer(artistId: String)
     case work(workId: String)
 
     var composerId: String? {
-        if case .composer(let artistId, _) = self {
+        if case .composer(let artistId) = self {
             return artistId
         }
         return nil
@@ -89,12 +89,24 @@ enum ComposerPaneSelection: Equatable {
         switch self {
         case .none:
             return nil
-        case .composer(_, let workId):
-            return workId
+        case .composer:
+            return nil
         case .work(let workId):
             return workId
         }
     }
+}
+
+// MARK: - PersonSeeAll
+
+/// A section of a person's page opened to its whole list in the page's
+/// place: the person and the section, with the words its title and its Back
+/// button use.
+struct PersonSeeAll {
+    let artistId: String
+    let personName: String
+    let section: BridgePersonSectionKind
+    let sectionTitle: String
 }
 
 // MARK: - LibraryBrowseSession
@@ -133,6 +145,9 @@ final class LibraryBrowseSession {
     /// The selected artist in the artists browser, or `nil` before any
     /// selection. Views read it and call `selectArtist(_:)`.
     private(set) var selectedArtistId: String?
+    /// The section of the selected person's page open to its whole list, or
+    /// `nil` while the page shows.
+    private(set) var seeAll: PersonSeeAll?
     /// Takes the navigations `UiStore.libraryNavigations` sends, for as long
     /// as the session lives.
     @ObservationIgnored
@@ -244,26 +259,64 @@ final class LibraryBrowseSession {
         }
     }
 
-    /// Select a composer with no work drilled into yet (the composer's
-    /// overview). Used by a composer-list click and by cross-section
+    /// Select a composer. Used by a composer-list click and by cross-section
     /// navigation into a composer.
     func selectComposer(_ artistId: String) {
-        detailSelection = .composer(artistId: artistId, workId: nil)
-    }
-
-    /// Drill into a specific work within a composer, keeping the composer as
-    /// the pane's context.
-    func selectComposerWork(artistId: String, workId: String) {
-        detailSelection = .composer(artistId: artistId, workId: workId)
+        seeAll = nil
+        detailSelection = .composer(artistId: artistId)
     }
 
     /// Open a work directly, with no composer context (a work reached from a
     /// release credit or from another work's detail).
     func selectWork(_ workId: String) {
+        seeAll = nil
         detailSelection = .work(workId: workId)
     }
 
     func selectArtist(_ artistId: String) {
+        seeAll = nil
         selectedArtistId = artistId
+    }
+
+    // MARK: - Back
+
+    /// Open a section of the selected person's page to its whole list.
+    func openSeeAll(_ seeAll: PersonSeeAll) {
+        self.seeAll = seeAll
+    }
+
+    /// The name of what Back goes back to from the page `mode` shows, or
+    /// `nil` when `mode` shows no page: the person while a section's whole
+    /// list shows, otherwise the list the page was opened from.
+    func backTitle(in mode: LibraryBrowserMode) -> String? {
+        if let seeAll { return seeAll.personName }
+        switch mode {
+        case .albums:
+            return nil
+        case .artists:
+            return selectedArtistId == nil
+                ? nil : String(localized: "Artists")
+        case .composers:
+            return detailSelection == .none
+                ? nil : String(localized: "Composers")
+        }
+    }
+
+    /// One step back from the page `mode` shows: from a section's whole list
+    /// to the person's page, from the page to its list, which clears the
+    /// selected artist or composer.
+    func goBack(in mode: LibraryBrowserMode) {
+        if seeAll != nil {
+            seeAll = nil
+            return
+        }
+        switch mode {
+        case .albums:
+            break
+        case .artists:
+            selectedArtistId = nil
+        case .composers:
+            detailSelection = .none
+        }
     }
 }

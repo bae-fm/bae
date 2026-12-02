@@ -180,14 +180,6 @@
   // The eyebrow has no space of its own: each place that shows one spaces it, as the app's places do.
   function MacEyebrow(props) { return h('div', { className: 'bae-m-eyebrow' }, props.children); }
 
-  // `options`: the page's ⋯ button at the right with these actions in its menu, as an album's options button; `optionsOpen` draws the menu open, `highlighted` the item under the pointer.
-  function MacDetailHeader(props) {
-    return h('div', { className: 'bae-m-dethead' },
-      h(Artwork, { title: props.name, size: 72, radius: 'radius-cover', missing: props.noImage }),
-      h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { className: 'bae-m-dethead-name' }, props.name), h('div', { className: 'bae-m-dethead-count' }, props.count)),
-      props.options ? h(MacMoreMenu, { label: props.optionsLabel || 'Options', items: props.options, open: props.optionsOpen, highlighted: props.highlighted }) : null);
-  }
-
   // A playlist page's head, laid out as the album page's: the picture beside a column of the name (up to two lines), the owner on a line of their own, the facts line (count and length), then Play and the ⋯ under the text, at its start. The ⋯ menu offers Shuffle to everyone, then the owner's `options`; `optionsOpen` draws it open, `highlighted` the item under the pointer. The picture is as tall as the text column. `sharing`: on the person's own playlist, who sees it, as a lock (Only me) or people (Everyone) glyph at the facts line's end; a playlist someone else shared shows nothing about sharing.
   function MacPlaylistHeader(props) {
     var shared = props.sharing ? h('span', { className: 'bae-m-plpage-sharing', role: 'img', 'aria-label': props.sharing, title: props.sharing }, h(Glyph, { set: 'mac', name: props.sharing === 'Everyone' ? 'people' : 'lock', size: 'small' })) : null;
@@ -348,13 +340,6 @@
   // An artist page's albums, `MacArtistAlbumTile`s as children, as many to a row as fit.
   function MacArtistAlbumGrid(props) {
     return h('div', { className: 'bae-m-artistgrid' }, props.children);
-  }
-
-  // An artist page's other names: the Also credited as label over the field that adds one, with Add, which stays off until the field holds a name (`value`).
-  function MacArtistOtherNames(props) {
-    return h('div', { className: 'bae-m-othernames' },
-      h('div', { className: 'bae-m-othernames-label' }, 'Also credited as'),
-      h('div', { className: 'bae-m-othernames-add' }, h(MacTextField, { placeholder: 'Another name', value: props.value }), h(MacButton, { off: !props.value }, 'Add')));
   }
 
   // One sort criterion: its field's menu, its direction (`direction`: up or down) and, when the sort has several criteria (`removable`), remove.

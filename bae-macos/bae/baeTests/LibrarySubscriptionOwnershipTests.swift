@@ -237,52 +237,7 @@ extension LibraryProjectionStoreSearchTests {
 }
 
 @Suite("LibraryProjectionStore details")
-struct LibraryProjectionStoreDetailTests {
-    @MainActor
-    @Test(
-        "moving the composer pane moves its one read, and clearing it ends the read"
-    )
-    func composerPaneMovesOneRead() async throws {
-        let feed = DetailFeed<BridgeComposerDetail>()
-        let rowReads = ComposerRowReads()
-        let store = LibraryProjectionStore(
-            library: Library(
-                composerDetail: { feed.query() },
-                composerPageList: { artistId in
-                    rowReads.opened(artistId)
-                    return .fixed([], answers: UnansweredCount())
-                }
-            )
-        )
-
-        store.activateComposer("composer-1")
-        store.activateComposer("composer-2")
-        feed.emit(id: "composer-1", value: nil)
-        feed.emit(id: "composer-2", value: nil)
-        try await Wait.until { store.composer.delivered }
-        try await Wait.until { store.composerRows?.artistId == "composer-2" }
-
-        #expect(feed.opened == 1)
-        #expect(feed.requested == ["composer-1", "composer-2"])
-        #expect(
-            rowReads.artistIds == ["composer-1", "composer-2"],
-            "each composer's page rows are a list of their own"
-        )
-
-        store.deactivateComposer("composer-1")
-        #expect(
-            !feed.isCancelled(read: 0),
-            "a composer no longer shown is not the one read"
-        )
-        store.deactivateComposer("composer-2")
-        try await Wait.until { feed.isCancelled(read: 0) }
-        #expect(store.composerRows == nil, "a cleared pane reads no rows")
-
-        store.activateComposer("composer-3")
-        #expect(feed.opened == 2, "a pane shown again opens a read of its own")
-        #expect(feed.requested == ["composer-1", "composer-2", "composer-3"])
-    }
-}
+struct LibraryProjectionStoreDetailTests {}
 
 extension LibraryProjectionStoreDetailTests {
     @MainActor
@@ -355,17 +310,6 @@ private final class AnsweredOnce: @unchecked Sendable {
             defer { answered = true }
             return !answered
         }
-    }
-}
-
-/// The composers whose page rows a store opened, in order.
-private final class ComposerRowReads: Sendable {
-    private let recorded = CallLog<String>()
-
-    var artistIds: [String] { recorded.all }
-
-    func opened(_ artistId: String) {
-        recorded.record(artistId)
     }
 }
 

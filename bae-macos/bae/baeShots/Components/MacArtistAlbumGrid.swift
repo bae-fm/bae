@@ -12,11 +12,17 @@ extension ShotScene {
             height: 250,
             images: coverStore()
         ) {
-            MacArtistAlbumGrid(albums: [
+            let albums = [
                 artistAlbum("Low Tide Hours", 1992),
                 artistAlbum("Field Recordings", 1979),
                 artistAlbum("Northbound", 1974),
-            ])
+            ]
+            MacArtistAlbumGrid(
+                positions: albums.count,
+                columns: MacArtistAlbumGrid.columns(in: wideColumn),
+                entry: { albums[$0] },
+                hold: { _ in }
+            )
             .frame(width: wideColumn, alignment: .leading)
             .environment(UiStore())
         }

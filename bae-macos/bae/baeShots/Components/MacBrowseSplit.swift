@@ -5,35 +5,17 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    /// `MacBrowseSplit`: two artists in the list, the first selected, and its
-    /// header in the detail pane.
+    /// `MacBrowseSplit`: the list and the page's card, each a plain slot.
     static let macBrowseSplitScenes: [ShotScene] = [
         component(
             "mac.component.browse-split.default",
             width: 1_000,
-            height: 360,
-            images: coverStore()
+            height: 360
         ) {
             MacBrowseSplit {
-                VStack(spacing: ThemeSpace.hairline) {
-                    MacLibraryRowButton(
-                        picture: cover("Mara Quill"),
-                        title: "Mara Quill",
-                        subtitle: "12 albums",
-                        selected: true,
-                        action: {}
-                    )
-                    MacLibraryRowButton(
-                        picture: cover("Odile Fen"),
-                        title: "Odile Fen",
-                        subtitle: "3 albums",
-                        action: {}
-                    )
-                }
+                PreviewSlot("List")
             } detail: {
-                MacDetailHeader(
-                    summary: artistSummary("Mara Quill", albums: 12)
-                )
+                PreviewSlot("Page")
             }
         }
     ]

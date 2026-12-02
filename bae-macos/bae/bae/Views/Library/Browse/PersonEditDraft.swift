@@ -1,0 +1,88 @@
+import BaeKit
+
+/// The fields of a person's editor a source fills.
+enum PersonField: Hashable {
+    case name
+    case bio
+    case links
+
+    /// What `values`, the answer of a source, says for the field in the
+    /// library language `language`; `nil` when it has nothing.
+    func shown(_ values: BridgeSourceValues, language: String) -> String? {
+        switch self {
+        case .name:
+            values.name
+        case .bio:
+            values.bios.first { $0.language == language }?.text
+        case .links:
+            Self.links(values, language: language).isEmpty
+                ? nil
+                : Self.links(values, language: language).joined(separator: ", ")
+        }
+    }
+
+    /// The addresses `values` gives for `language`: the links for it and the
+    /// links for every language.
+    static func links(_ values: BridgeSourceValues, language: String)
+        -> [String]
+    {
+        values.links
+            .filter { $0.language == nil || $0.language == language }
+            .map(\.url)
+    }
+}
+
+/// What the person has changed in a person's editor and not saved yet: the
+/// name, bio and links they picked from a source, and the other names they
+/// renamed, removed or added. A field the person did not touch has no entry
+/// and stays as the library holds it.
+struct PersonEditDraft: Equatable {
+    /// A bio picked from a source.
+    struct PickedBio: Equatable {
+        let text: String
+        let source: BridgePersonSource?
+    }
+
+    var name: String?
+    /// The bio picked in each language, by language tag.
+    var bios: [String: PickedBio] = [:]
+    /// The addresses picked in each language, by language tag.
+    var links: [String: [String]] = [:]
+    /// The source each picked field came from.
+    var picked: [PersonField: BridgeFetchedSource] = [:]
+    /// The new text of each renamed name, by its key.
+    var renamed: [String: String] = [:]
+    var removed: Set<String> = []
+    var added: [String] = []
+
+    /// The edit that saves the draft, or `nil` when the person changed
+    /// nothing. Fields go as the person picked or typed them: core decides
+    /// what each changes.
+    var edit: BridgePersonEdit? {
+        var changes: [String: BridgeNameChange] = [:]
+        for (key, name) in renamed where !removed.contains(key) {
+            changes[key] = .rename(name: name)
+        }
+        for key in removed { changes[key] = .remove }
+        let texts = Set(bios.keys).union(links.keys).sorted()
+            .map { tag in
+                BridgeLanguageTextEdit(
+                    language: tag,
+                    bio: bios[tag]
+                        .map {
+                            BridgeBioEdit(text: $0.text, picked: $0.source)
+                        },
+                    links: links[tag]
+                )
+            }
+        guard
+            name != nil || !changes.isEmpty || !added.isEmpty || !texts.isEmpty
+        else { return nil }
+        return BridgePersonEdit(
+            name: name,
+            nameChanges: changes,
+            addedNames: added,
+            texts: texts
+        )
+    }
+}

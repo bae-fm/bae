@@ -14,26 +14,36 @@ extension BridgeArtistSearchResult: Identifiable {
 /// The artists that match an artist search's text, a page at a time.
 public typealias ArtistSearchList = PaginatedList<BridgeArtistSearchResult>
 
-/// One artist picker's search while it is open: the list of the artists that
-/// match the text typed last.
+/// The rows a live search found, a page at a time.
+public typealias SearchResultList<Row: Identifiable & Sendable & Equatable> =
+    PaginatedList<Row> where Row.ID: Sendable
+
+/// An artist picker's live search.
+public typealias ArtistSearchResults = LiveSearchResults<
+    BridgeArtistSearchResult
+>
+
+/// One picker's search while it is open: the list of the rows that match the
+/// text typed last.
 ///
-/// Once typing pauses, ArtistSearchResults opens the new text's list, and
+/// Once typing pauses, the search opens the new text's list, and
 /// keeps showing the previous text's list until the new list's query returns
 /// its first rows, so the results never blank between keystrokes. When the
 /// new text's first read fails, the picker shows that failure in place of the
 /// list.
 @MainActor
 @Observable
-public final class ArtistSearchResults {
+public final class LiveSearchResults<Row: Identifiable & Sendable & Equatable>
+where Row.ID: Sendable {
     /// What the text typed last finds; nil until the first read of a text's
     /// list returns, and nil when that first read failed.
-    public private(set) var list: ArtistSearchList?
+    public private(set) var list: SearchResultList<Row>?
     /// The error from the last text's read: either its first read failed and
     /// no list is shown, or a later read of the shown list failed.
     public private(set) var error: DisplayError?
 
     @ObservationIgnored
-    private let opener: ArtistSearchOpener
+    private let opener: @Sendable (_ text: String) -> BridgeListQueries<Row>
     @ObservationIgnored
     private var pending: Task<Void, Never>?
     @ObservationIgnored
@@ -43,9 +53,9 @@ public final class ArtistSearchResults {
     private let clock: any Clock<Duration>
 
     /// Open the picker's search through `open`, which opens the list of the
-    /// artists a text finds.
+    /// rows a text finds.
     public init(
-        open: @escaping ArtistSearchOpener,
+        open: @escaping @Sendable (_ text: String) -> BridgeListQueries<Row>,
         clock: any Clock<Duration> = ContinuousClock()
     ) {
         self.opener = open
@@ -70,7 +80,7 @@ public final class ArtistSearchResults {
     }
 
     private func read(_ text: String, generation current: Int) async {
-        let next = ArtistSearchList(
+        let next = PaginatedList<Row>(
             queries: opener(text),
             onError: { [weak self] error in
                 self?.error = DisplayError(error)

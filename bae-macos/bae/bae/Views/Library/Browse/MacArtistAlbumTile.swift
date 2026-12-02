@@ -10,6 +10,15 @@ struct MacArtistAlbumTile: View {
 
     private var album: BridgeAlbum { entry.album }
 
+    /// The year, after the artists when core gives the tile an artist line.
+    private var detailLine: String? {
+        let year = album.year.map(String.init)
+        guard let line = entry.displayArtistLine else {
+            return year
+        }
+        return [line.text, year].compactMap { $0 }.joined(separator: ", ")
+    }
+
     var body: some View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: ThemeSpace.compact) {
@@ -32,7 +41,7 @@ struct MacArtistAlbumTile: View {
                         names: true
                     )
                 StableOptionalText(
-                    text: album.year.map(String.init),
+                    text: detailLine,
                     role: .detail,
                     foreground: .secondary,
                     lineLimit: 1

@@ -287,3 +287,22 @@ zh-Hant	person_source_commons
 de	person_edit_unreachable_name
 de	release_place_in_cloud
 nl	release_place_in_cloud
+bg	Wikimedia Commons
+cs	Wikimedia Commons
+da	Wikimedia Commons
+de	Wikimedia Commons
+el	Wikimedia Commons
+es	Wikimedia Commons
+fi	Wikimedia Commons
+fr	Wikimedia Commons
+hr	Wikimedia Commons
+hu	Wikimedia Commons
+it	Wikimedia Commons
+nb	Wikimedia Commons
+nl	Wikimedia Commons
+pl	Wikimedia Commons
+pt-BR	Wikimedia Commons
+pt-PT	Wikimedia Commons
+ro	Wikimedia Commons
+sk	Wikimedia Commons
+sv	Wikimedia Commons

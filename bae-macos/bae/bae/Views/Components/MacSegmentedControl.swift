@@ -87,3 +87,26 @@ struct MacSegmentedControl: View {
 
     private static let space = "segmented-control"
 }
+
+extension MacSegmentedControl {
+    /// A control whose options each stand for a tag: the choice is the tag,
+    /// not the option's place.
+    init(
+        selection: Binding<String>,
+        options: [(tag: String, label: String)]
+    ) {
+        self.init(
+            selectedIndex: Binding(
+                get: {
+                    options.firstIndex { $0.tag == selection.wrappedValue } ?? 0
+                },
+                set: { index in
+                    if options.indices.contains(index) {
+                        selection.wrappedValue = options[index].tag
+                    }
+                }
+            ),
+            segments: options.map { .init(label: $0.label, systemImage: nil) }
+        )
+    }
+}
