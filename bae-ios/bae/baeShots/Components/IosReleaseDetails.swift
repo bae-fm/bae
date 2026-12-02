@@ -5,12 +5,11 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosReleaseDetails`, the block under the album page's last track, as
-    /// wide as the screen: a release with every kind of credit, one that
-    /// states only some of its sections, and one with no credits.
+    /// wide as the screen: one that states only some of its sections, and one
+    /// with no credits. The preview's row of a release with every kind of
+    /// credit is taller than the screen, so the album boards
+    /// (`ios.album.credits`) show it.
     static let iosReleaseDetailsScenes: [ShotScene] = [
-        pictured("ios.component.release-details.resting") {
-            details(BoardDetails.releaseDetails())
-        },
         pictured("ios.component.release-details.sections-left-out") {
             details(releaseStatingLittle)
         },
