@@ -151,7 +151,7 @@ export interface MacReleaseFilesProps { /** "name|size[|kind]", comma-separated;
 export declare function MacReleaseFiles(props: MacReleaseFilesProps): React.ReactElement;
 export interface AndroidKeyboardProps {}
 export declare function AndroidKeyboard(props: AndroidKeyboardProps): React.ReactElement;
-export interface AndroidButtonProps { kind?: 'filled' | 'tonal' | 'outlined' | 'text'; label?: string; large?: boolean; icon?: string; alignTo?: 'text' | 'field'; destructive?: boolean; neutral?: boolean; /** On the gallery's backdrop: dark mode's colours in both modes. */ stage?: boolean; off?: boolean; name?: string; onClick?: () => void; children?: React.ReactNode }
+export interface AndroidButtonProps { kind?: 'filled' | 'tonal' | 'outlined' | 'text'; label?: string; large?: boolean; /** Material's small button, a 32dp shape. */ small?: boolean; icon?: string; /** Opens a menu: the down arrow after the words. */ menu?: boolean; alignTo?: 'text' | 'field'; destructive?: boolean; neutral?: boolean; /** On the gallery's backdrop: dark mode's colours in both modes. */ stage?: boolean; off?: boolean; name?: string; onClick?: () => void; children?: React.ReactNode }
 export declare function AndroidButton(props: AndroidButtonProps): React.ReactElement;
 
 /** A 48 dp glyph button: a Material Symbol by name (back, close, more, search, …). label is its accessible name. tone colours the glyph (secondary text, the accent, or the warning); box sets the touch box's side when it isn't 48. */

@@ -163,14 +163,14 @@
 
   function AndroidEyebrow(props) { return h('div', { className: 'bae-a-eyebrow' }, props.children); }
 
-  // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240dp cover (the picture `cover` names when the title is not the album's name), the title, then the artist and the year (" · " between them) and, once the person has rated the album, its rating read-only (`rating`; `ratingSystem` is the library's system for albums: `heart` ends the line in one filled heart at three stars or more and nothing below, `none` shows no rating). `release`, given when the album holds more than one release, names the release shown, as an outlined button with the down arrow after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children) spans the page. `unplayable`: only another device holds the files, so the words Not on this device and an info button that opens a sheet naming the device stand in place of Play. The album's other actions are the items of the ⋮ in the top bar.
+  // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240dp cover (the picture `cover` names when the title is not the album's name), the title, then the artist and the year (" · " between them) and, once the person has rated the album, its rating read-only (`rating`; `ratingSystem` is the library's system for albums: `heart` ends the line in one filled heart at three stars or more and nothing below, `none` shows no rating). `release`, given when the album holds more than one release, names the release shown, as a small outlined `AndroidButton` with the down arrow after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children) spans the page. `unplayable`: only another device holds the files, so the words Not on this device and an info button that opens a sheet naming the device stand in place of Play. The album's other actions are the items of the ⋮ in the top bar.
   function AndroidAlbumHeader(props) {
     var mark = albumMark(props.rating, props.ratingSystem, 12, 'bae-a-albumhead-mark');
     return h('div', { className: 'bae-a-albumhead' }, h(Artwork, { title: props.cover || props.title, size: 240, radius: 'radius-cover', missing: props.noCover }),
       h('div', { className: 'bae-a-albumhead-title' }, props.title),
       h('div', { className: 'bae-a-albumhead-byline' },
         h('span', { className: 'bae-a-albumhead-artist' }, props.artist, props.year ? h('span', { className: 'bae-a-albumhead-year' }, ' · ' + props.year) : null, mark),
-        props.release ? h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-a-albumhead-release' }, props.release, h(Glyph, { name: 'down', size: 'medium' })) : null),
+        props.release ? h(AndroidButton, { kind: 'outlined', small: true, menu: true }, props.release) : null),
       h('div', { className: 'bae-a-albumhead-actions' },
         props.unplayable ? h('div', { className: 'bae-a-albumhead-unplayable' }, h('span', null, 'Not on this device'), h(AndroidIconButton, { icon: 'info', label: 'Show where it is', size: 'medium', tone: 'muted' })) : null,
         props.children));

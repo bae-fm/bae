@@ -102,11 +102,15 @@
     var kind = props.kind || 'filled';
     // `name`: the button's accessible name, where its words leave out what it acts on (a queue lane's Clear).
     // `stage`: on the gallery's backdrop, dark in both modes, the button draws in dark mode's colours, its own fill included.
+    // `small`: Material's small button, a 32dp shape, for a button among words, as the album page's release.
     return h('button', { type: 'button', disabled: !!props.off, onClick: props.onClick, 'aria-label': props.name, 'data-theme': props.stage ? 'dark' : null,
-      className: cx('bae-a-btn', 'bae-a-btn-' + kind, props.icon && 'bae-a-btn-icon', props.large && 'bae-a-btn-large', props.destructive && 'bae-a-btn-destructive', props.neutral && 'bae-a-btn-neutral', props.inverse && 'bae-a-btn-inverse', props.stage && 'bae-a-btn-stage', props.alignTo && 'bae-a-btn-align-' + props.alignTo) },
+      'aria-haspopup': props.menu ? 'menu' : null,
+      className: cx('bae-a-btn', 'bae-a-btn-' + kind, (props.icon || props.menu) && 'bae-a-btn-icon', props.small && 'bae-a-btn-small', props.menu && 'bae-a-btn-menu', props.large && 'bae-a-btn-large', props.destructive && 'bae-a-btn-destructive', props.neutral && 'bae-a-btn-neutral', props.inverse && 'bae-a-btn-inverse', props.stage && 'bae-a-btn-stage', props.alignTo && 'bae-a-btn-align-' + props.alignTo) },
       // `icon`: a glyph before the words, as the album page's Pin and Unpin.
       props.icon ? h(Glyph, { name: props.icon, size: 'medium' }) : null,
-      props.children != null ? props.children : props.label);
+      props.children != null ? props.children : props.label,
+      // `menu`: the button opens a menu, the down arrow after its words.
+      props.menu ? h(Glyph, { name: 'down', size: 'medium' }) : null);
   }
 
   // `tonal` is the small disc on the accent tint; `tone` colours the glyph (muted: secondary text, accent, warning, onfill: the text on the gallery's backdrop, inverse: the text on a snackbar); `box` is the touch box's side in px when it isn't Material's 48. `className` is only for the caller's layout.

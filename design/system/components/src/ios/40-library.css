@@ -70,7 +70,6 @@
 .bae-i-albumhead-artist { color: var(--text-secondary); }
 .bae-i-albumhead-year { color: var(--text-tertiary); }
 .bae-i-albumhead-mark { display: inline-flex; vertical-align: middle; margin-left: var(--space-related); }
-.bae-i-albumhead-release { display: inline-flex; align-items: center; gap: var(--space-inline); padding: var(--space-compact) var(--space-group); border: 0; border-radius: 999px; background: var(--accent-tint); color: var(--accent); cursor: pointer; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-albumhead-actions { align-self: stretch; display: flex; flex-direction: column; margin-top: var(--space-group); }
 .bae-i-albumhead-unplayable { display: flex; align-items: center; justify-content: center; gap: var(--space-related); color: var(--text-secondary); }
 

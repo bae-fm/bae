@@ -163,7 +163,7 @@
       props.menu ? h('span', { className: cx('bae-i-track-menu', props.menu === 'above' && 'bae-i-track-menu-above') }, iosTrackMenu({ goToAlbum: !albumPage, remove: props.remove, place: props.menu === 'above' ? { bottom: 0, right: 0 } : { top: 0, right: 0 } })) : null);
   }
 
-  // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240-point cover, the title, then the artist and the year (" · " between them) with the rating after them (`rating`, `ratingSystem`). `release`, given when the album holds more than one release, names the release shown, as a pop-up button after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children, a `large` IosButton) spans the page. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
+  // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240-point cover, the title, then the artist and the year (" · " between them) with the rating after them (`rating`, `ratingSystem`). `release`, given when the album holds more than one release, names the release shown, as a tinted `IosPullDownButton` after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children, a `large` IosButton) spans the page. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
   function IosAlbumHeader(props) {
     var mark = albumMark(props.rating, props.ratingSystem, 13, 'bae-i-albumhead-mark', 'mac');
     return h('div', { className: 'bae-i-albumhead' },
@@ -171,7 +171,7 @@
       h('div', { className: 'bae-i-albumhead-title' }, props.title),
       h('div', { className: 'bae-i-albumhead-byline' },
         h('span', { className: 'bae-i-albumhead-artist' }, props.artist, props.year ? h('span', { className: 'bae-i-albumhead-year' }, ' · ' + props.year) : null, mark),
-        props.release ? h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-albumhead-release' }, props.release, iosGlyph('updown', 'icon-small')) : null),
+        props.release ? h(IosPullDownButton, { tinted: true }, props.release) : null),
       h('div', { className: 'bae-i-albumhead-actions' },
         props.unplayable ? h('div', { className: 'bae-i-albumhead-unplayable' }, h('span', null, 'Not on this device'),
           h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Show where it is' }, h(StatusGlyph, { tone: 'info', set: 'mac', size: tokenPoints('icon-medium-ios'), weight: 'regular' }))) : null,

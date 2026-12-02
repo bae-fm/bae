@@ -78,9 +78,9 @@
       props.waiting ? h('div', { className: 'bae-i-pin-note' }, h(IosSpinner, { label: props.waiting }), h('span', null, props.waiting)) : null);
   }
 
-  // A pull-down button in a bar, as iOS draws one: the choice it shows (the children) and a chevron after it, in the accent, which opens a menu of the other choices.
+  // A pull-down button in a bar, as iOS draws one: the choice it shows (the children) and a chevron after it, in the accent, which opens a menu of the other choices. `tinted`: a pop-up button among words, as the album page's release: a capsule on the accent's tint in the detail size, with the up-down chevron of a choice its menu changes.
   function IosPullDownButton(props) {
-    return h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-pulldown' }, h('span', null, props.children), iosGlyph('down', 'icon-small'));
+    return h('button', { type: 'button', 'aria-haspopup': 'menu', className: cx('bae-i-pulldown', props.tinted && 'bae-i-pulldown-tinted') }, h('span', null, props.children), iosGlyph(props.tinted ? 'updown' : 'down', 'icon-small'));
   }
 
   IosFullPlayer.iosOverlay = true;

@@ -72,7 +72,6 @@
 .bae-a-albumhead-year { color: var(--text-tertiary); }
 /* The rating sits centred on the line, as AndroidAlbumHeader.kt's Row centres it. */
 .bae-a-albumhead-mark { display: inline-flex; vertical-align: middle; margin-left: var(--space-related); }
-.bae-a-albumhead-release { display: inline-flex; align-items: center; gap: var(--space-inline); height: 32px; padding: 0 var(--space-related) 0 var(--space-group); border: 0; border-radius: var(--radius-android-small); box-shadow: inset 0 0 0 1px var(--hairline-strong); background: none; color: var(--text-primary); cursor: pointer; font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); }
 .bae-a-albumhead-actions { align-self: stretch; display: flex; flex-direction: column; margin-top: var(--space-group); }
 .bae-a-albumhead-unplayable { display: flex; align-items: center; justify-content: center; gap: var(--space-related); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 .bae-a-dl { display: flex; flex-direction: column; gap: var(--space-compact); }
