@@ -46,6 +46,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.components.PageDeletionShown
 import fm.bae.app.ui.components.rememberPageDeletion
+import fm.bae.app.ui.components.rememberPositionColumnWidth
 import fm.bae.app.ui.library.AndroidDetailScreen
 import fm.bae.app.ui.library.TrackActions
 import fm.bae.app.ui.library.rememberTrackActions
@@ -344,6 +345,7 @@ internal fun AlbumDetailPage(
         )
     }
 
+    val positionColumnWidth = rememberPositionColumnWidth(shown.tracks.map { it.positionText })
     val leadingBlocks =
         albumLeadingBlocks(
             detail = detail,
