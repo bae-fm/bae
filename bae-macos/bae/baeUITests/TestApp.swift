@@ -197,6 +197,17 @@ extension XCTestCase {
         func ms(_ value: Double?, from base: Double) -> String {
             value.map { "\(Int(($0 - base) * 1000)) ms" } ?? "never"
         }
+        for line in (try? String(contentsOf: log, encoding: .utf8))?
+            .split(separator: "\n") ?? []
+        {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            guard let time = parts.first.flatMap({ Double($0) }),
+                parts.count > 1
+            else { continue }
+            print(
+                "APPLOG +\(Int((time - launchBegan.epoch) * 1000)) ms \(parts[1].prefix(110))"
+            )
+        }
         print(
             "STARTUP app main at \(ms(first, from: launchBegan.epoch)), grid_ready posted at \(ms(posted, from: launchBegan.media)) after the launch call began"
         )

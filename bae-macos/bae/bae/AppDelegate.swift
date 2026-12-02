@@ -69,6 +69,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         return LibrarySessionOpener<AppHandle, AppService>(
             makeHandle: { libraryId, opening in
+                baeAppLogger.info("startup: opening the library's core")
+                defer {
+                    baeAppLogger.info("startup: the library's core is open")
+                }
                 // The "Restore on launch" preference.
                 let restorePlayback = UserDefaults.standard.bool(
                     forKey: "persistPlayback"
@@ -233,6 +237,7 @@ extension AppDelegate {
         let host = requiredApplicationServices.host
         let removals = requiredApplicationServices.libraryRemovals
         let uiTestDevice = Self.uiTestDevice
+        baeAppLogger.info("startup: listing libraries")
         Task {
             await removals.loadUnfinished()
             do {
@@ -241,6 +246,7 @@ extension AppDelegate {
                         uiTestDevice: uiTestDevice
                     )
                 )
+                baeAppLogger.info("startup: libraries listed")
             }
             catch {
                 // The welcome screen shows `loadError`.
