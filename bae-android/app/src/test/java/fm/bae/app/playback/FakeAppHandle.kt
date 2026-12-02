@@ -571,6 +571,8 @@ internal open class FakeAppHandle(
         targetId: String,
     ): List<String> = unfaked("trackIdsBetween")
 
+    override suspend fun pickedTracksInOrder(trackIds: List<String>): List<String> = unfaked("pickedTracksInOrder")
+
     override suspend fun resolveToTrackIds(ids: List<String>): List<String> = unfaked("resolveToTrackIds")
 
     override suspend fun retryDownload(releaseId: String) {

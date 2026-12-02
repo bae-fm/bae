@@ -187,6 +187,12 @@ forward! { async this => {
         this.services.track_ids_between(anchor_id, target_id).await.map_err(BridgeError::from)
     }
 
+    /// The tracks a person picked, each once, in the order their release
+    /// lists them: what a drop of picked tracks puts where they land.
+    fn picked_tracks_in_order(track_ids: Vec<String>) -> Vec<String> {
+        this.services.picked_tracks_in_order(track_ids).await.map_err(BridgeError::from)
+    }
+
     /// Resolve a list of IDs (album or track) to track IDs.
     /// Album IDs are expanded to the primary release's tracks.
     fn resolve_to_track_ids(ids: Vec<String>) -> Vec<String> {

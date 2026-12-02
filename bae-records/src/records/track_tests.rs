@@ -38,3 +38,29 @@ async fn track_ids_between_run_from_the_anchor_to_the_target_in_release_order() 
     assert_eq!(between("missing-track", &listed[3]).await.unwrap(), [listed[3].clone()]);
     assert!(between(&listed[3], "missing-track").await.unwrap().is_empty());
 }
+
+/// `picked_tracks_in_order` returns each picked track once in its release's
+/// order, whatever order the picks came in, with a pick the library lacks
+/// first.
+#[tokio::test]
+async fn picked_tracks_in_order_follow_their_release_and_put_a_missing_pick_first() {
+    let (db, _tmp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let listed = crate::test_fixtures::chunked_tracks::track_ids(6);
+    let seeded = listed.clone();
+    db.write(move |sql| crate::test_fixtures::chunked_tracks::seed_release(&sql, &seeded))
+        .await
+        .unwrap();
+    let records = crate::test_fixtures::test_records(&db);
+
+    let picked = vec![
+        listed[4].clone(),
+        listed[1].clone(),
+        "missing-track".to_string(),
+        listed[4].clone(),
+        listed[2].clone(),
+    ];
+    assert_eq!(
+        records.picked_tracks_in_order(picked).await.unwrap(),
+        ["missing-track", &listed[1], &listed[2], &listed[4]]
+    );
+}

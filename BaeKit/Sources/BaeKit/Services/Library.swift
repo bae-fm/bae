@@ -141,6 +141,11 @@ public final class Library: Sendable, Observable {
     public let trackIdsBetween:
         @Sendable (_ anchorId: String, _ targetId: String) async throws
             -> [String]
+    /// The tracks a person picked, each once, in the order their release
+    /// lists them, which core reads: what a drop of picked tracks puts where
+    /// they land.
+    public let pickedTracksInOrder:
+        @Sendable (_ trackIds: [String]) async throws -> [String]
     /// The writes that rate, heart, delete and choose the primary release of
     /// an album.
     public let albumWrites: AlbumWrites
@@ -276,6 +281,10 @@ public final class Library: Sendable, Observable {
                 _,
                 _ in throw StubError.notImplemented
             },
+        pickedTracksInOrder:
+            @escaping @Sendable ([String]) async throws -> [String] = { _ in
+                throw StubError.notImplemented
+            },
         albumWrites: AlbumWrites = AlbumWrites()
     ) {
         self.albumList = albumList
@@ -310,6 +319,7 @@ public final class Library: Sendable, Observable {
         self.artistWrites = artistWrites
         self.personReads = personReads
         self.trackIdsBetween = trackIdsBetween
+        self.pickedTracksInOrder = pickedTracksInOrder
         self.albumWrites = albumWrites
     }
 
@@ -379,6 +389,9 @@ extension Library {
             artistWrites: .live(handle),
             personReads: PersonReads(handle: handle),
             trackIdsBetween: Self.trackIdsBetween(handle),
+            pickedTracksInOrder: {
+                try await handle.pickedTracksInOrder(trackIds: $0)
+            },
             albumWrites: .live(handle)
         )
     }

@@ -138,6 +138,7 @@ every_build = [
     "AppHandle.skip_to_entry",
     "AppHandle.storage_ids",
     "AppHandle.storage_ids_between",
+    "AppHandle.picked_tracks_in_order",
     "AppHandle.track_ids_between",
     "AppHandle.unlock_store_key",
     "AppHandle.unpin_releases",
