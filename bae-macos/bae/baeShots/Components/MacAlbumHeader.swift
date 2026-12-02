@@ -72,6 +72,7 @@ extension ShotScene {
                 year: detail.album.year,
                 detail: detail,
                 currentReleaseId: nil,
+                albumHeadDetail: albumHeadDetail,
                 onSelectRelease: { _ in },
                 onPlay: {},
                 onShowDetails: {},
@@ -85,12 +86,6 @@ extension ShotScene {
                 MacMenuItem("Delete album…") {}
             }
             .frame(width: 540, alignment: .leading)
-            .environment(
-                PreviewData.makeConfigStore(
-                    libraryFullWidth: false,
-                    albumHeadDetail: albumHeadDetail
-                )
-            )
             .overlay(alignment: .topLeading) {
                 if optionsOpen {
                     // Under the ⋯, which follows Play: the menu's right edge

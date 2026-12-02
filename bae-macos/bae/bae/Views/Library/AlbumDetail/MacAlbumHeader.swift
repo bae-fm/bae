@@ -10,7 +10,7 @@ struct MacAlbumHeader: View {
     /// when Detail is More, the release's edition and copy lines; the Details
     /// sheet has release lines and no actions.
     private enum Under {
-        case page(MacAlbumActions, release: ReleaseDetail)
+        case page(MacAlbumActions, lines: [String])
         case details(BridgeReleaseHead)
     }
 
@@ -39,6 +39,7 @@ struct MacAlbumHeader: View {
         year: Int32?,
         detail: AlbumDetail,
         currentReleaseId: String?,
+        albumHeadDetail: BridgeAlbumHeadDetail,
         onSelectRelease: @escaping (String) -> Void,
         onPlay: @escaping () -> Void,
         onShowDetails: @escaping () -> Void,
@@ -60,7 +61,10 @@ struct MacAlbumHeader: View {
                 showsUnplayableHelp: showsUnplayableHelp,
                 menu: menu
             ),
-            release: detail.shownRelease
+            lines: Self.releaseLines(
+                detail.shownRelease,
+                at: albumHeadDetail
+            )
         )
     }
 
@@ -96,8 +100,8 @@ struct MacAlbumHeader: View {
             .themeText(.heading)
             .lineLimit(1)
             switch under {
-            case .page(let actions, let release):
-                MacHeadLines(release: release)
+            case .page(let actions, let lines):
+                MacHeadLines(lines: lines)
                 actions
             case .details(let release):
                 MacReleaseLines(release: release)
@@ -109,15 +113,9 @@ struct MacAlbumHeader: View {
 /// The lines the page's head shows under the artist and year when Appearance's
 /// Detail setting is More, in detail type as the Details sheet shows them.
 private struct MacHeadLines: View {
-    let release: ReleaseDetail
-    @Environment(ConfigStore.self)
-    private var configStore
+    let lines: [String]
 
     var body: some View {
-        let lines = MacAlbumHeader.releaseLines(
-            release,
-            at: configStore.config.albumHeadDetail
-        )
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
                 ForEach(lines, id: \.self) { line in
@@ -192,6 +190,7 @@ private struct MacAlbumActions: View {
     init(
         detail: AlbumDetail,
         currentReleaseId: String?,
+        albumHeadDetail: BridgeAlbumHeadDetail,
         onSelectRelease: @escaping (String) -> Void,
         onPlay: @escaping () -> Void,
         onShowDetails: @escaping () -> Void,
@@ -201,6 +200,7 @@ private struct MacAlbumActions: View {
     ) {
         self.detail = detail
         self.currentReleaseId = currentReleaseId
+        self.albumHeadDetail = albumHeadDetail
         self.onSelectRelease = onSelectRelease
         self.onPlay = onPlay
         self.onShowDetails = onShowDetails
@@ -269,5 +269,35 @@ private struct MacAlbumActions: View {
         case .stars, .heart, .hidden:
             EmptyView()
         }
+    }
+}
+
+/// Reads Appearance's Detail setting where the album head is drawn, so that
+/// no view above the head redraws when it changes, and hands it to `content`
+/// as a plain value.
+struct MacAlbumHeadDetailReader<Content: View>: View {
+    @Environment(ConfigStore.self)
+    private var configStore
+
+    @ViewBuilder
+    let content: (BridgeAlbumHeadDetail) -> Content
+
+    var body: some View {
+        content(configStore.config.albumHeadDetail)
+    }
+}
+
+/// Reads Appearance's Detail setting where the album head is drawn, so that
+/// no view above the head redraws when it changes, and hands it to `content`
+/// as a plain value.
+struct MacAlbumHeadDetailReader<Content: View>: View {
+    @Environment(ConfigStore.self)
+    private var configStore
+
+    @ViewBuilder
+    let content: (BridgeAlbumHeadDetail) -> Content
+
+    var body: some View {
+        content(configStore.config.albumHeadDetail)
     }
 }
