@@ -172,14 +172,14 @@ extension ShotScene {
                     countLine: nil,
                     selection: .releaseImage(fileId: name),
                     isCover: false,
-                    sourceLabel: "Release files"
+                    sourceLabel: "Your files"
                 )
             }
     }
 
-    /// The lightbox's four images as one group, *Release files*.
+    /// The lightbox's four images as one group, *Your files*.
     static func lightboxGroups() -> [LightboxGroup<GalleryPicture>] {
-        [LightboxGroup(title: "Release files", items: lightboxItems())]
+        [LightboxGroup(title: "Your files", items: lightboxItems())]
     }
 
     static func playlistSummary(
@@ -360,7 +360,7 @@ extension ShotScene {
             countLine: nil,
             selection: .releaseImage(fileId: name),
             isCover: isCover,
-            sourceLabel: "Release files"
+            sourceLabel: "Your files"
         )
     }
 

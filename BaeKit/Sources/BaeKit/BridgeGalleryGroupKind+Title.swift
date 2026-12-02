@@ -8,7 +8,7 @@ extension BridgeGalleryGroupKind {
             localizedCoreString("core.gallery.cover")
         case .releaseFiles:
             String(
-                localized: "Release files",
+                localized: "Your files",
                 table: "Gallery",
                 bundle: .module
             )

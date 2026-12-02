@@ -75,7 +75,7 @@ extension ShotScene {
                     groups: single
                         ? [
                             LightboxGroup(
-                                title: "Release files",
+                                title: "Your files",
                                 items: [items[0]]
                             )
                         ]

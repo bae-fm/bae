@@ -298,7 +298,7 @@ extension CoverLightboxTests {
                 count: remote.count
             ),
             GallerySection(
-                title: "Release files",
+                title: "Your files",
                 items: files,
                 count: files.count
             ),
@@ -343,7 +343,7 @@ extension CoverLightboxTests {
             countLine: nil,
             selection: .releaseImage(fileId: "scan-file"),
             isCover: false,
-            sourceLabel: "Release files"
+            sourceLabel: "Your files"
         )
     }
 

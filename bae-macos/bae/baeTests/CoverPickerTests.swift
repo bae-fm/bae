@@ -229,11 +229,11 @@ struct CoverPickerTests {
         )
         #expect(
             content.groups.map { $0.title }
-                == [remote.sourceName, String(localized: "Release files")]
+                == [remote.sourceName, String(localized: "Your files")]
         )
         #expect(
             content.groups.flatMap(\.items).map { $0.sourceLabel }
-                == [remote.sourceName, String(localized: "Release files")]
+                == [remote.sourceName, String(localized: "Your files")]
         )
     }
 }

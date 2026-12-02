@@ -24,7 +24,7 @@ struct LightboxItem: LightboxImage {
         self.image = image
     }
 
-    var sourceLabel: String { String(localized: "Release files") }
+    var sourceLabel: String { String(localized: "Your files") }
 }
 
 /// The images before and after the one a lightbox shows, wrapping around the
