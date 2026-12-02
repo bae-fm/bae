@@ -85,3 +85,19 @@ async fn the_list_has_each_language_once_and_at_least_one() {
         Err(LibraryLanguageError::Tags(bae_util::name_key::TagListError::Invalid(_)))
     ));
 }
+
+/// An editor's language control shows only while the library has a language
+/// to switch to.
+#[tokio::test]
+async fn the_language_control_shows_from_two_languages() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let people = People::new(db, coven::FileBudget::for_test());
+    let mut languages = people.subscribe_library_languages();
+    assert!(!next_languages(&mut languages).await.shows_language_control);
+
+    people.set_library_languages(vec!["en".into(), "sv".into()]).await.unwrap();
+    assert!(next_languages(&mut languages).await.shows_language_control);
+
+    people.set_library_languages(vec!["sv".into()]).await.unwrap();
+    assert!(!next_languages(&mut languages).await.shows_language_control);
+}

@@ -72,6 +72,7 @@ private fun Editor() {
             picture = PreviewData.imageRef("Juno Vale 1"),
             alsoCreditedAs = null,
             linked = listOf(BridgeLinkedRecord(BridgeLookupCatalog.DISCOGS, "284731", "https://example.test/discogs/284731")),
+            unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ),
         )
     val text =
         BridgePersonEditText(

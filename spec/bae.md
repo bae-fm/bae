@@ -720,9 +720,12 @@ survivor's, with both their instruments, and an artist is never its own member.
 and show offline, and one of them is the main picture their page shows.
 **Browse sources…** in Edit opens *Pictures*: the kept pictures first, then each
 linked source's pictures (Wikimedia Commons, Discogs), which bae fetches as the
-sheet opens and never stores. Offline, only the kept pictures show. **Keep**
-copies a source's picture into the library, and shows *Kept*, off, once the
-library holds a copy. A person's first kept picture is their main picture. A kept picture offers **Use as main** and **Remove**; removing the main picture makes the earliest picture left the main one.
+sheet opens and never stores. Each section's heading counts its pictures.
+Offline, only the kept pictures show. **Keep** copies a source's picture into
+the library, and shows *Kept*, off, once the library holds a copy; the copy
+is the kept picture that names the source picture's address, and a Keep from
+another source's address, or a picture added from a file, leaves a source
+picture unkept. A person's first kept picture is their main picture. A kept picture offers **Use as main** and **Remove**; removing the main picture makes the earliest picture left the main one.
 **Add picture…** opens the system's file or photo picker, and the picked file
 joins the kept pictures; a file that can't be read as an image shows "Could not
 read that picture." A release's pictures never change.
@@ -743,7 +746,11 @@ artist deleted or merged away meanwhile, is refused.
 **Editing a person.** **Edit…** opens a dialog on a Mac, a sheet on iOS and a
 screen on Android. A person's name, bio, links and other names change in one
 write. Each field shows its value as text the person can't type into, with a
-menu beside it that names the source the value came from. Opening the menu asks
+menu beside it that names the source the value came from: for the bio, the
+source it was stored with; for the name, the first linked source whose value is
+that name; for the links in a language, the first linked source whose links for
+that language are exactly those, in their order. The menu names none when
+no source's value is the field's, and while the sources are still asking. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
 now, and each source shows a spinner until it answers. Picking a source fills
 the field with its value, and a source with nothing for the field shows dimmed.
@@ -757,7 +764,8 @@ source's, so every bio has the source it came from, and bae refuses a new bio
 from no source.
 The fields are the name, and for each library language the bio and the links
 (§5.3); a control that lists the library's languages, each by its name in its
-own language ("Svenska"), switches the per-language fields. The editor shows the person's kept pictures with
+own language ("Svenska"), switches the per-language fields, and shows only
+while the library has more than one language. The editor shows the person's kept pictures with
 **Browse sources…** and **Add picture…** (above, "A person's pictures") after the fields, and on Android before them; then the
 other names their credits print, then **Linked to**: the catalog records the
 person links to. The other names section lists each name in a field with
@@ -768,8 +776,11 @@ A linked record opens its catalog page and
 can't be removed here: a line says a wrong link comes from a release's credit,
 to be fixed on Discogs or MusicBrainz. A person links at most one record in each
 catalog, so the editor offers **Link <catalog>…** only for a catalog with none
-yet; it searches that catalog for the person's name and lists each match with
-what the catalog says about it, and picking one links it. Another person who already links that record merges with this one, because one
+yet (core says which, with the person's head); it searches that catalog for the person's name and lists each match with
+what the catalog says about it, and picking one links it. While it searches,
+the list shows that it is loading; Discogs without a stored key shows that it
+needs the key, and a catalog bae can't reach shows that bae can't reach it,
+each in the list's place. Another person who already links that record merges with this one, because one
 id is one artist; the page keeps the name of the person with the smaller id. A page lists
 the records its person links, each opening its catalog page. The new name is the
 artist's own, so every credit that prints the artist's own name prints the new

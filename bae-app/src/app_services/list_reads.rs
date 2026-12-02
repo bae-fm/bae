@@ -262,8 +262,7 @@ impl AppServices {
     pub fn subscribe_person_pictures(
         &self,
         artist_id: &str,
-    ) -> bae_store::live_query::LiveValues<Vec<bae_records::records::artist_pictures::KeptPicture>>
-    {
+    ) -> bae_store::live_query::LiveValues<bae_views::person_page::KeptPersonPictures> {
         let manager = &self.inner.manager;
         manager.values_until_closed(self.inner.views.subscribe_person_pictures(artist_id))
     }

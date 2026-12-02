@@ -103,6 +103,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     let english = BridgeLibraryLanguages {
         languages: vec![BridgeLibraryLanguage { tag: "en".into(), name: "English".into() }],
         can_change: true,
+        shows_language_control: false,
     };
     assert_eq!(pull_until(&handle, || Box::pin(languages.clone().next()), |_| true), english);
     handle
@@ -115,7 +116,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         |shown| {
             let tags: Vec<_> =
                 shown.languages.iter().map(|language| language.tag.as_str()).collect();
-            tags == ["ru", "en"]
+            tags == ["ru", "en"] && shown.shows_language_control
         },
     );
     // A person's page shows the bio and links of the device's language, and
@@ -152,15 +153,32 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         })
     ));
     assert!(matches!(
-        handle.runtime.block_on(handle.clone().search_catalog_artists(
-            crate::types::BridgeLookupCatalog::Discogs,
-            "Anyone".to_string()
-        )),
+        handle.runtime.block_on(
+            handle.clone().subscribe_person_source_pictures(
+                "00000000-0000-4000-8000-000000000098".to_string()
+            )
+        ),
         Err(crate::types::BridgeError::Diagnostic {
-            category: crate::types::BridgeErrorCategory::Import,
+            category: crate::types::BridgeErrorCategory::ChangedMeanwhile,
             ..
         })
     ));
+    // A search that needs the key says so as a state, never as an error.
+    let search = handle
+        .runtime
+        .block_on(handle.clone().subscribe_catalog_artist_search(
+            crate::types::BridgeLookupCatalog::Discogs,
+            "Anyone".to_string(),
+        ))
+        .unwrap();
+    assert_eq!(
+        pull_until(
+            &handle,
+            || Box::pin(search.clone().next()),
+            |state| *state != crate::types::BridgeCatalogSearchState::Searching,
+        ),
+        crate::types::BridgeCatalogSearchState::NeedsKey
+    );
     // The creator's own page follows them by member id.
     let page = handle.subscribe_person(creator.membership.id.clone()).unwrap();
     let shown = pull_until(&handle, || Box::pin(page.clone().next()), Option::is_some).unwrap();

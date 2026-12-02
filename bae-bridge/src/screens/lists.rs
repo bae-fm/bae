@@ -72,9 +72,8 @@ pulled_read! {
 pulled_read! {
     /// The pictures kept for a person, read live.
     PersonPicturesSubscription:
-        bae_store::live_query::LiveValues<
-            Vec<bae_records::records::artist_pictures::KeptPicture>,
-        > => crate::types::BridgePersonPictures,
+        bae_store::live_query::LiveValues<bae_views::person_page::KeptPersonPictures>
+            => crate::types::BridgePersonPictures,
     converted by crate::types::BridgePersonPictures::from_core,
     built by person_pictures
 }
@@ -97,6 +96,27 @@ pulled_read! {
             => crate::types::BridgePersonSources,
     converted by crate::types::BridgePersonSources::from_core,
     built by person_sources
+}
+
+pulled_read! {
+    /// The pictures the sources of a person's linked records show, each
+    /// marked kept once the library keeps a copy, as sources answer and as
+    /// the person keeps pictures.
+    PersonSourcePicturesSubscription:
+        bae_app::PersonSourcePicturesWatch
+            => crate::types::BridgePersonSourcePictures,
+    converted by crate::types::BridgePersonSourcePictures::from_core,
+    built by person_source_pictures
+}
+
+pulled_read! {
+    /// Where a search of a catalog's artists stands, from searching to the
+    /// answer.
+    CatalogArtistSearchSubscription:
+        bae_app::CatalogSearchWatch
+            => crate::types::BridgeCatalogSearchState,
+    converted by crate::types::BridgeCatalogSearchState::from_core,
+    built by catalog_artist_search
 }
 
 pulled_read! {

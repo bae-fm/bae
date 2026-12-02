@@ -15,6 +15,9 @@ pub struct LibraryLanguagesSettings {
     /// The languages in the admin's order.
     pub languages: Vec<LibraryLanguageName>,
     pub can_change: bool,
+    /// Whether a person editor shows its language control: the library has
+    /// a second language to switch to.
+    pub shows_language_control: bool,
 }
 
 /// A library language: its tag, and its name in its own language, which a
@@ -123,7 +126,7 @@ impl People {
                 return Err(DbError::unreadable("the library's languages", "no language"));
             };
             let can_change = first.viewer.self_is_admin;
-            let languages = rows
+            let languages: Vec<LibraryLanguageName> = rows
                 .into_iter()
                 .map(|row| {
                     let name = bae_util::language_name::own_name(&row.code).map_err(|error| {
@@ -132,7 +135,11 @@ impl People {
                     Ok(LibraryLanguageName { tag: row.code, name })
                 })
                 .collect::<Result<_, DbError>>()?;
-            Ok(LibraryLanguagesSettings { languages, can_change })
+            Ok(LibraryLanguagesSettings {
+                shows_language_control: languages.len() > 1,
+                languages,
+                can_change,
+            })
         })
     }
 

@@ -36,6 +36,7 @@ import uniffi.bae_bridge.BridgeCreditRole
 import uniffi.bae_bridge.BridgeExistingArtist
 import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeLinkSite
+import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgeMergePerson
 import uniffi.bae_bridge.BridgeMergePreview
@@ -265,6 +266,7 @@ private fun head(
         picture = PreviewData.imageRef(name),
         alsoCreditedAs = otherNames?.map { BridgeCreditName(key = it.lowercase(), name = it) },
         linked = emptyList(),
+        unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ, BridgeLookupCatalog.DISCOGS),
     )
 
 private fun text(

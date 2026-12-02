@@ -47,6 +47,7 @@ fn request(musicbrainz: bool, discogs: bool) -> PersonSourcesRequest {
         musicbrainz: musicbrainz.then(|| "mb-1".to_string()),
         discogs: discogs.then(|| "7".to_string()),
         languages: vec!["en".to_string(), "fr".to_string()],
+        ..PersonSourcesRequest::default()
     }
 }
 
@@ -195,4 +196,57 @@ fn a_wikidata_item_is_found_in_the_links() {
     );
     assert_eq!(wikidata_item(["https://www.wikidata.org/wiki/Property:P18"]), None);
     assert_eq!(wikidata_item(["not a url"]), None);
+}
+
+fn gives(name: &str, links: &[(Option<&str>, &str)]) -> SourceState {
+    SourceState::Answered(SourceValues {
+        name: Some(name.to_string()),
+        links: links
+            .iter()
+            .map(|(language, url)| SourceLink {
+                language: language.map(str::to_string),
+                url: url.to_string(),
+            })
+            .collect(),
+        ..SourceValues::default()
+    })
+}
+
+/// A person's name and links came from the first source that answers with
+/// them, whichever sources answered, and from none while no answer has them.
+#[test]
+fn a_persons_name_and_links_came_from_the_source_that_gives_them() {
+    let mut snapshot = SourcesSnapshot::asking(&PersonSourcesRequest {
+        musicbrainz: Some("mb-1".to_string()),
+        discogs: Some("7".to_string()),
+        current_name: "Test Person".to_string(),
+        current_links: BTreeMap::from([
+            ("en".to_string(), vec!["https://a.test".to_string(), "https://b.test".to_string()]),
+            ("fr".to_string(), vec![]),
+        ]),
+        ..PersonSourcesRequest::default()
+    });
+    // While every source is asking, nothing is known.
+    assert_eq!(snapshot.name_source(), None);
+    assert_eq!(snapshot.links_source("en"), None);
+
+    snapshot.publish(FetchedSource::MusicBrainz, gives("Other Name", &[(None, "https://a.test")]));
+    snapshot.publish(
+        FetchedSource::Discogs,
+        gives("Test Person", &[(None, "https://a.test"), (None, "https://b.test")]),
+    );
+    assert_eq!(snapshot.name_source(), Some(FetchedSource::Discogs));
+    // MusicBrainz gives one of the two links, so only Discogs gives these.
+    assert_eq!(snapshot.links_source("en"), Some(FetchedSource::Discogs));
+    // No links in a language is no source.
+    assert_eq!(snapshot.links_source("fr"), None);
+    assert_eq!(snapshot.link_languages().collect::<Vec<_>>(), ["en"]);
+
+    // A link for another language is not one of this language's.
+    snapshot.publish(
+        FetchedSource::Wikipedia,
+        gives("Test Person", &[(Some("de"), "https://a.test"), (Some("en"), "https://b.test")]),
+    );
+    assert_eq!(snapshot.links_source("en"), Some(FetchedSource::Discogs));
+    assert_eq!(snapshot.name_source(), Some(FetchedSource::Discogs));
 }

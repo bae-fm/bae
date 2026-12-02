@@ -161,6 +161,9 @@ pub struct BridgeLibraryLanguages {
     pub languages: Vec<BridgeLibraryLanguage>,
     /// Whether the member using this device can change the languages.
     pub can_change: bool,
+    /// Whether a person editor shows its language control, which is while
+    /// the library has more than one language.
+    pub shows_language_control: bool,
 }
 
 impl BridgeLibraryLanguages {
@@ -172,6 +175,7 @@ impl BridgeLibraryLanguages {
                 .map(|language| BridgeLibraryLanguage { tag: language.tag, name: language.name })
                 .collect(),
             can_change: settings.can_change,
+            shows_language_control: settings.shows_language_control,
         }
     }
 }

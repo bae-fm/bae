@@ -76,3 +76,26 @@ async fn discogs_lists_name_and_thumbnail_and_needs_a_key() {
     );
     assert!(matches!(refused, Err(CatalogError::DiscogsNotConfigured)));
 }
+
+/// A finished search is its artists, the missing key, or a catalog out of
+/// reach, never an error for the screen to catch.
+#[tokio::test]
+async fn a_finished_search_is_a_state_a_screen_shows() {
+    let origin = routed_server(vec![("/ws/2/artist", 200, MB_SEARCH.to_string())]).await;
+    let providers = FakeCatalogs::over(http_over(&origin)).providers();
+    let found = search_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist");
+    assert!(matches!(
+        CatalogSearchState::of(found.await),
+        CatalogSearchState::Found(artists) if artists.len() == 2
+    ));
+
+    let needs_key =
+        search_catalog_artists(&providers, None, LookupCatalog::Discogs, "Test Artist").await;
+    assert_eq!(CatalogSearchState::of(needs_key), CatalogSearchState::NeedsKey);
+
+    let down = routed_server(vec![("/ws/2/artist", 500, String::new())]).await;
+    let providers = FakeCatalogs::over(http_over(&down)).providers();
+    let failed =
+        search_catalog_artists(&providers, None, LookupCatalog::MusicBrainz, "Test Artist").await;
+    assert_eq!(CatalogSearchState::of(failed), CatalogSearchState::Unreachable);
+}

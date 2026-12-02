@@ -35,6 +35,34 @@ pub enum CatalogSays {
     Discogs { thumbnail: Option<String> },
 }
 
+/// Where a search of a catalog's artists stands, as a screen shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CatalogSearchState {
+    Searching,
+    /// The artists the catalog lists, best match first; none when it lists
+    /// none.
+    Found(Vec<CatalogArtistMatch>),
+    /// The catalog is Discogs, which cannot be searched without a stored key.
+    NeedsKey,
+    /// The catalog could not be reached, or answered with an error.
+    Unreachable,
+}
+
+impl CatalogSearchState {
+    /// The state a finished search leaves: its artists, the missing Discogs
+    /// key, or a catalog out of reach.
+    pub fn of(search: Result<Vec<CatalogArtistMatch>, CatalogError>) -> Self {
+        match search {
+            Ok(found) => Self::Found(found),
+            Err(CatalogError::DiscogsNotConfigured) => Self::NeedsKey,
+            Err(error) => {
+                tracing::warn!("a catalog could not be searched for a person: {error}");
+                Self::Unreachable
+            }
+        }
+    }
+}
+
 /// The artists `catalog` lists under `name`, best match first. Discogs is
 /// asked with `discogs`, the client for the stored key: without one the
 /// search is refused. A blank name lists none.

@@ -122,6 +122,7 @@ async fn the_head_names_the_person_even_when_no_album_lists_them() {
     assert_eq!(head.artist.name, "Person Name");
     assert!(head.also_credited_as.is_none());
     assert!(head.linked.is_empty());
+    assert_eq!(head.unlinked, bae_catalogs::catalog::LookupCatalog::ALL);
     test_records(&db)
         .link_artist_catalog_record(PERSON, bae_catalogs::catalog::LookupCatalog::Discogs, "77")
         .await
@@ -129,6 +130,7 @@ async fn the_head_names_the_person_even_when_no_album_lists_them() {
     let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");
     let linked: Vec<_> = head.linked.iter().map(|record| record.url.as_str()).collect();
     assert_eq!(linked, ["https://www.discogs.com/artist/77"]);
+    assert_eq!(head.unlinked, [bae_catalogs::catalog::LookupCatalog::MusicBrainz]);
 }
 
 /// The albums of a section from its top, at most `limit`, by id.
@@ -239,7 +241,9 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
         .unwrap();
     let views = LibraryViews::new(db.clone());
     let kept = views.subscribe_person_pictures(PERSON).next_inline().await.unwrap().unwrap();
+    assert_eq!(kept.count, 2);
     let shown: Vec<_> = kept
+        .pictures
         .iter()
         .map(|picture| {
             (picture.picture_id.as_str(), picture.is_main, picture.origin_url.as_deref())
@@ -252,7 +256,7 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
             (second.as_str(), false, Some("https://example.test/p.jpg"))
         ]
     );
-    assert!(kept.iter().all(|picture| picture.image.is_some()));
+    assert!(kept.pictures.iter().all(|picture| picture.image.is_some()));
     let head = views
         .subscribe_person_head(Some(PERSON.into()))
         .next_inline()

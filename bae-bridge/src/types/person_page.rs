@@ -18,6 +18,9 @@ pub struct BridgePersonHead {
     /// The catalog records the person links, one in each catalog, which the
     /// editor lists under *Linked to* and opens at their catalog pages.
     pub linked: Vec<BridgeLinkedRecord>,
+    /// The catalogs the person links no record in, which the editor offers
+    /// **Link <catalog>…** for.
+    pub unlinked: Vec<crate::types::BridgeLookupCatalog>,
 }
 
 /// A record a person links in a catalog.
@@ -31,7 +34,13 @@ pub struct BridgeLinkedRecord {
 
 impl BridgePersonHead {
     pub(crate) fn from_core(head: bae_views::person_page::PersonHead) -> Self {
-        let bae_views::person_page::PersonHead { artist, picture, also_credited_as, linked } = head;
+        let bae_views::person_page::PersonHead {
+            artist,
+            picture,
+            also_credited_as,
+            linked,
+            unlinked,
+        } = head;
         Self {
             artist_id: artist.id,
             name: artist.name,
@@ -46,6 +55,10 @@ impl BridgePersonHead {
                     record_id: record.record_id,
                     url: record.url,
                 })
+                .collect(),
+            unlinked: unlinked
+                .into_iter()
+                .map(crate::types::BridgeLookupCatalog::from_core)
                 .collect(),
         }
     }
@@ -190,14 +203,16 @@ pub struct BridgePersonPicture {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonPictures {
     pub pictures: Vec<BridgePersonPicture>,
+    /// How many pictures are kept, which the *Kept* section's heading counts.
+    pub count: u32,
 }
 
 impl BridgePersonPictures {
-    pub(crate) fn from_core(
-        pictures: Vec<bae_records::records::artist_pictures::KeptPicture>,
-    ) -> Self {
+    pub(crate) fn from_core(kept: bae_views::person_page::KeptPersonPictures) -> Self {
         Self {
-            pictures: pictures
+            count: u32::try_from(kept.count).expect("a person keeps fewer than 2^32 pictures"),
+            pictures: kept
+                .pictures
                 .into_iter()
                 .map(|picture| BridgePersonPicture {
                     picture_id: picture.picture_id,

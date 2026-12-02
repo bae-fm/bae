@@ -55,14 +55,26 @@ forward! { async this => {
         Ok(crate::screens::person_sources(watch, this.runtime.clone()))
     }
 
-    /// The artists `catalog` lists under `name`, best match first, for a person
-    /// to pick the artist to link. Discogs needs the stored key.
-    fn search_catalog_artists(
+    /// The pictures the sources the records of the person `artist_id` lead to
+    /// show, each marked kept once the library keeps a copy, as sources
+    /// answer and as the person keeps pictures.
+    fn subscribe_person_source_pictures(
+        artist_id: String,
+    ) -> std::sync::Arc<crate::PersonSourcePicturesSubscription> {
+        let watch = this.services.subscribe_person_source_pictures(&artist_id).await?;
+        Ok(crate::screens::person_source_pictures(watch, this.runtime.clone()))
+    }
+
+    /// Search `catalog` for the artists listed under `name`, for a person to
+    /// pick the artist to link: the search's state from searching to the
+    /// artists, best match first, the missing Discogs key or a catalog out of
+    /// reach.
+    fn subscribe_catalog_artist_search(
         catalog: crate::types::BridgeLookupCatalog,
         name: String,
-    ) -> Vec<crate::types::BridgeCatalogArtistMatch> {
-        let found = this.services.search_catalog_artists(catalog.into_core(), &name).await?;
-        Ok(found.into_iter().map(crate::types::BridgeCatalogArtistMatch::from_core).collect())
+    ) -> std::sync::Arc<crate::CatalogArtistSearchSubscription> {
+        let watch = this.services.subscribe_catalog_artist_search(catalog.into_core(), &name).await?;
+        Ok(crate::screens::catalog_artist_search(watch, this.runtime.clone()))
     }
 
     /// Make the kept picture `picture_id` the main picture of the person
