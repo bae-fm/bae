@@ -17,15 +17,6 @@ struct GalleryPicture: Identifiable {
     }
 }
 
-/// One group core gives, worded: the pictures it lists under its name, and
-/// the spinner of a source whose list has not arrived.
-struct IosGalleryGroup: Identifiable {
-    let id: String
-    let name: String
-    let waiting: Bool
-    let pictures: [GalleryPicture]
-}
-
 extension BridgeReleaseGallery {
     /// The groups the strip draws: core's groups in its order, then each
     /// catalog still to answer, which shows its name and a spinner.

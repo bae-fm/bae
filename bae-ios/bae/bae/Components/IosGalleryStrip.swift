@@ -1,6 +1,15 @@
 import BaeKit
 import SwiftUI
 
+/// One group core gives, worded: the pictures it lists under its name, and
+/// the spinner of a source whose list has not arrived.
+struct IosGalleryGroup: Identifiable {
+    let id: String
+    let name: String
+    let waiting: Bool
+    let pictures: [GalleryPicture]
+}
+
 /// The thumbnails of every picture of a release under the gallery's
 /// caption: each source's name in secondary text over its thumbnails. A
 /// thumbnail is a button, `height` tall in its picture's own shape, and the
