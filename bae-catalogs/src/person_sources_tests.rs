@@ -76,6 +76,22 @@ fn answered(snapshot: &SourcesSnapshot, source: FetchedSource) -> SourceValues {
     }
 }
 
+/// A source's blank bio is no bio, so no reader sees one.
+#[tokio::test]
+async fn a_blank_bio_is_no_bio() {
+    let origin = routed_server(vec![
+        ("/ws/2/artist/mb-1", 200, MB_ARTIST.replace("MusicBrainz says so.", "  ")),
+        ("/artists/7", 200, DISCOGS_ARTIST.replace("Discogs says so.", "")),
+    ])
+    .await;
+    let http = http_over(&origin);
+    let providers = FakeCatalogs::over(http.clone()).providers();
+    let discogs = Arc::new(DiscogsClient::new(Arc::new(Discogs::for_test(http)), "token".into()));
+    let last = ask(&providers, Some(&discogs), request(true, true)).await;
+    assert!(answered(&last, FetchedSource::MusicBrainz).bios.is_empty());
+    assert!(answered(&last, FetchedSource::Discogs).bios.is_empty());
+}
+
 /// The first pull names every source of the linked records as still asking;
 /// the last gives each what it says, the Wikipedia pages in the languages
 /// asked that the person has, and the Commons picture.

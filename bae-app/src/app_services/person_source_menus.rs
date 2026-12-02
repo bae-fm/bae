@@ -88,17 +88,8 @@ impl SourceMenus {
                 menu
             };
         Self {
-            name: menu(|values, _| {
-                values.name.clone().filter(|name| !name.trim().is_empty()).map(FieldValue::Text)
-            }),
-            bio: menu(|values, language| {
-                values
-                    .bios
-                    .get(language)
-                    .filter(|bio| !bio.trim().is_empty())
-                    .cloned()
-                    .map(FieldValue::Text)
-            }),
+            name: menu(|values, _| values.name.clone().map(FieldValue::Text)),
+            bio: menu(|values, language| values.bios.get(language).cloned().map(FieldValue::Text)),
             links: menu(|values, language| {
                 let links: Vec<String> = values
                     .links
