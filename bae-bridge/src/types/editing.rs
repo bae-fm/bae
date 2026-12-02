@@ -1,8 +1,9 @@
 #[cfg(desktop)]
 use super::*;
 use super::{
-    BridgeCreditLine, BridgeDiscogsDetail, BridgeMediaCount, BridgeMedium, BridgePackaging,
-    BridgePressingFacts, BridgeReleaseArea, BridgeReleaseLabel, BridgeReleaseStatus,
+    BridgeCreditLine, BridgeDiscogsDetail, BridgeImageRef, BridgeMediaCount, BridgeMedium,
+    BridgePackaging, BridgePressingFacts, BridgeReleaseArea, BridgeReleaseLabel,
+    BridgeReleaseStatus,
 };
 
 /// Mirror of `bae_import::ReleaseUserEdit` — a normalized, validated
