@@ -14,6 +14,8 @@ import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.metadataText
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.components.AndroidTrackRow
+import fm.bae.app.ui.components.listedTrackRow
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import uniffi.bae_bridge.BridgeWorkDetail
 
@@ -28,6 +30,8 @@ internal fun WorkDetailScreen(
 ) {
     val query by session.libraryQueries.work.state
         .collectAsState()
+    val track = rememberTrackActions(session)
+    val nowPlaying by session.playback.nowPlaying.collectAsState()
     DisposableEffect(workId, session) {
         session.libraryQueries.work.activate(workId)
         onDispose {
@@ -47,6 +51,8 @@ internal fun WorkDetailScreen(
         ) { detail ->
             WorkDetailContent(
                 detail = detail,
+                track = track,
+                currentTrackId = nowPlaying?.trackId,
                 onSelectWork = onSelectWork,
                 onSelectAlbum = onSelectAlbum,
             )
@@ -57,6 +63,8 @@ internal fun WorkDetailScreen(
 @Composable
 private fun WorkDetailContent(
     detail: BridgeWorkDetail,
+    track: TrackActions,
+    currentTrackId: String?,
     onSelectWork: (String) -> Unit,
     onSelectAlbum: (String, String) -> Unit,
 ) {
@@ -96,8 +104,12 @@ private fun WorkDetailContent(
         }
         if (detail.trackCount > 0u) {
             item { AndroidSearchSection(stringResource(R.string.search_section_recordings)) }
-            items(detail.tracks, key = { it.trackId }) { track ->
-                AndroidLibraryRow(title = track.display.title, subtitle = track.display.albumTitle, noArt = true)
+            items(detail.tracks, key = { it.trackId }) { recording ->
+                AndroidTrackRow(
+                    data = context.listedTrackRow(recording, current = recording.trackId == currentTrackId),
+                    menu = track.menu(recording, onPlay = { track.playRelease(recording) }),
+                    onClick = { track.openAlbum(recording) },
+                )
             }
         }
     }
