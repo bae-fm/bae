@@ -176,10 +176,12 @@ private fun BridgeCatalogSays.shown(): String? {
     val context = LocalContext.current
     return when (this) {
         is BridgeCatalogSays.MusicBrainz -> {
+            val from = begin
+            val to = end
             val years =
                 when {
-                    begin != null && end != null -> stringResource(R.string.person_link_dates, begin, end)
-                    else -> begin ?: end
+                    from != null && to != null -> stringResource(R.string.person_link_dates, from, to)
+                    else -> from ?: to
                 }
             context.namesLine(listOf(disambiguation, country, years)).ifEmpty { null }
         }
