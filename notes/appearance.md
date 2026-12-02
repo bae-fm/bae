@@ -102,7 +102,7 @@ browser. The check reads the inline styles and
 `radius` props of the component JavaScript the same way. Apple views set a role with `.themeText(_:)`. A section label is one
 `MacEyebrow` on the Mac and one `AndroidEyebrow` on Android.
 
-Spacing is one shared scale named by meaning: hairline, line, inline, compact,
+Spacing is one shared scale named by meaning: hairline, line, row, inline, compact,
 related, fieldInset, group, edge, section and page, and corner radii are named
 the same way (bar, chip, artwork, control, field, card, cover and panel). Each
 is a token in tokens.json's `spacing` or `radius` family naming its role in

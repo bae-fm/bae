@@ -198,7 +198,7 @@ album    Album Title, Artist Name
   release  download                           (Ben's MP3s)
 ```
 
-An album's page shows its title, artist and year, then offers Play, Details and
+An album's page shows its title, then the artist and year on one line (*Artist · 1979*), then offers Play, Details and
 the album's menu, then lists the tracks (§2.4, *The album page*). The page also
 shows the person's rating when they have rated the album. The release lines
 name the selected release wherever bae names a release under its album,
@@ -666,9 +666,13 @@ page's person's memberships. A
 section heading stays pinned under the bar while its rows scroll, on a Mac at
 the top of the card. On a Mac the links run down a sidebar at the top right of
 the page, with the sections beside it, and on a phone they come last, as rows.
-Each link shows its site's mark and no web address. bae tells the site by the
+Each link is a row with its site's mark, then the site's name in the accent, and
+no web address, and the links have no label over them. bae tells the site by the
 link's host: Wikipedia, Wikidata, Discogs, MusicBrainz, AllMusic, Bandcamp,
 YouTube, Instagram, SoundCloud or Facebook, and any other address is a website.
+Every site draws its own mark, the same visual size for all, on every platform;
+every catalog has a mark too, and only an address of another site draws a
+globe.
 Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any other site first asks "Open
 link?" and says "The link goes to" the address, with **Cancel** and **Open**. The
 page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
@@ -930,7 +934,7 @@ release has more than one group, the page shows the groups' times and the
 release's total. Each track carries its own credits (or the album's), the works it
 performs and the stars the person gave it. A release also holds the images bae
 can show, which its gallery shows, and the files no track plays from, which
-Details lists.
+Details lists on a phone.
 
 **A release's credits.** A release's detail lists who did what on it, every
 role. Its credits are the release's own, each track's own, and for each track
@@ -944,7 +948,7 @@ the catalog's order, then each track's by track, then by the credit's order. A
 release with no credit has no row.
 
 **The album page** shows only what a person needs to pick and play: the cover,
-the title, the artist and the year, then Play, Details and the album's menu,
+the title, the artist and the year (*Artist · 1979*), then Play, Details and the album's menu,
 then the tracks. It shows no edition line, copy line or audio line, no credits,
 no works and no files, and on Android and iOS a track's row has no work line.
 On Android, Play stays within the cover's height when the title wraps to two
@@ -952,19 +956,26 @@ lines.
 
 **Details** opens from the Details button: a sheet on macOS, a page on Android
 and iOS, titled with the album's title and the artist under it. On a phone its
-sections follow one another in this order. On macOS they are two columns, with
-*Release*, *Catalogs* and *Files* on the left and the credits on the right:
+sections follow one another in this order. On macOS the sheet has two columns.
+The left column, 300 points wide, shows the cover and under it the *Catalogs*.
+The right column shows the album page's head without its buttons (the title,
+*Artist · year* and the *Release* as three lines: the edition, the copy and
+the audio) and under it the credits. The Mac sheet lists no files.
 
 - *Release*: label, catalog number, country, released, medium, length and
-  audio, each a label and its value, and left out when the release states no
-  value. *Released* is the release's own year, else the album's. The audio
+  audio, each a label and its value on a phone, and on a Mac the edition line
+  (label and catalog number, then country), the copy line (medium and length)
+  and the audio line, each left out when the release states none of its
+  values. *Released* is the release's own year, else the album's. The audio
   value lists the codec, sample rate, bit depth and channels, as in
   `FLAC · 44.1 kHz · 16-bit · Stereo`.
-- *Catalogs*: one link for each catalog that describes the release, such as
-  *Open on MusicBrainz* and *Open on Discogs*, in the order surfaces list catalogs (MusicBrainz, Discogs, then the rest by name). A link opens the catalog's page.
-- *Files*: each file no track plays from, with its kind and size. A file opens
-  in the document viewer on macOS; Android and iOS have no document viewer, so
-  a file there opens nothing.
+- *Catalogs*: one link for each catalog that describes the release, in the
+  order surfaces list catalogs (MusicBrainz, Discogs, then the rest by name). A
+  link opens the catalog's page. On a phone a link reads *Open on MusicBrainz*
+  and *Open on Discogs*. On a Mac a link is a row with the catalog's mark and its
+  name in the accent, with no label over the rows.
+- *Files* (a phone only): each file no track plays from, with its kind and
+  size. Android and iOS have no document viewer, so a file opens nothing.
 - *Musicians*: performer credits, whether of an instrument, a voice or
   neither.
 - *Works*: each work the tracks perform, with its composers, and a work's parts
@@ -978,15 +989,20 @@ sections follow one another in this order. On macOS they are two columns, with
   tracks states (a work's writing credits are its composers, shown with the
   work).
 
-A section with nothing in it is left out. A credit row shows the name, the
-role, and the tracks it covers only when it covers fewer than every track
+A section with nothing in it is left out. On a Mac the musicians are tiles
+(a round picture, the name, the instrument and the tracks), and the works,
+production and other credits are rows on one grid: the role, the name, the
+tracks. A work's row reads the work, *by* and its writers, then its track.
+A credit row shows the name, the role, and the tracks it covers only when it covers fewer than every track
 (*Tracks 1, 3, and 7*, *Tracks 1 to 6*, *Track 10*): core gives the covered
 tracks as runs of consecutive tracks, and the apps word them. On a phone the
 role is under the name and the tracks are at the row's end. The rows of each
 section keep the order and grouping of the rules above. A name opens the
 artist's page when the artist list shows the artist, else the composer's page
-when the composer list shows them, and is plain text when neither does. A link draws in its row's own text colour and underlines under the
-pointer.
+when the composer list shows them, and is plain text when neither does. On a
+phone a link draws in its row's own text colour; on a Mac a name, work or writer
+that opens a page draws in the accent, and roles, instruments and tracks are
+grey. A link underlines under the pointer.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
 a sheet on Android and iOS, titled with the track's title and its number

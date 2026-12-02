@@ -227,10 +227,27 @@
 /* The rating is centred in the actions row, as the app's is, not set on a text baseline. */
 .bae-m-albumpanel-rating { display: flex; margin-left: var(--space-inline); }
 
-/* The Details sheet: the facts at the left, the credits at the right. */
-.bae-m-reldet { display: flex; flex-direction: column; height: 100%; }
-.bae-m-reldet-body { flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--space-page); padding: var(--space-section); }
-.bae-m-reldet-left, .bae-m-reldet-right { min-width: 0; }
+/* The Details sheet: the cover and links at the left, the album's head over the credits at the right. */
+.bae-m-reldet { position: relative; display: flex; flex-direction: column; height: 100%; }
+.bae-m-rd-body { flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 300px 1fr; gap: var(--space-section); padding: var(--space-section); }
+.bae-m-rd-col { display: flex; flex-direction: column; gap: var(--space-section); }
+.bae-m-rd-main { display: flex; flex-direction: column; gap: var(--space-section); min-width: 0; }
+.bae-m-rd-main > .bae-m-albumhead { margin-top: var(--space-related); }
+.bae-m-rd-done { position: absolute; top: var(--space-section); right: var(--space-section); }
+.bae-m-albumhead-lines { display: flex; flex-direction: column; gap: var(--space-line); }
+.bae-m-albumhead-line { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+.bae-m-rd-tiles { display: flex; flex-wrap: wrap; gap: var(--space-group) var(--space-section); }
+.bae-m-rd-tile { display: flex; align-items: center; gap: var(--space-related); text-align: start; }
+.bae-m-rd-who { display: flex; flex-direction: column; min-width: 0; }
+.bae-m-rd-instrument { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+.bae-m-rd-tracks { font: var(--type-fine-weight) var(--type-fine-size)/var(--type-fine-line-height) var(--font-sans); }
+/* A name, work or writer that opens a page draws in the accent; roles, instruments and tracks stay grey. */
+.bae-m-reldet .bae-cr-link { color: var(--accent); }
+/* The rows of Works, Production and Other share one grid, so roles, names and tracks line up from section to section. */
+.bae-m-rd-rows { display: grid; grid-template-columns: 160px 240px max-content; column-gap: var(--space-page); align-items: center; }
+.bae-m-rd-row { display: contents; }
+.bae-m-rd-row > * { padding: var(--space-row) 0; }
+.bae-m-rd-part { padding-left: var(--space-edge); }
 /* A track's credits popover. */
 .bae-m-trackcred { display: flex; flex-direction: column; gap: var(--space-group); }
 .bae-m-trackcred-title { font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); }

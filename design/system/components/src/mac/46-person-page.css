@@ -5,7 +5,6 @@
 .bae-m-person-main { flex: 1; min-width: 0; }
 .bae-m-person-side { flex: none; width: max-content; min-width: 150px; padding-right: var(--space-section); display: flex; flex-direction: column; }
 .bae-m-person-more { position: absolute; top: -6px; right: 0; }
-.bae-m-person-k { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
 .bae-m-person-link { color: var(--accent); }
 .bae-m-person-head { display: flex; align-items: center; gap: var(--space-section); }
 .bae-m-person-head > .bae-art { flex: none; }
@@ -16,3 +15,5 @@
 .bae-m-person-src { margin-top: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
 .bae-m-person-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .bae-m-person-pin { position: absolute; top: 0; left: 0; right: 0; z-index: 1; background: var(--surface); padding-bottom: var(--space-related); }
+.bae-m-sitelinks { display: flex; flex-direction: column; gap: var(--space-row); }
+.bae-m-sitelinks .bae-m-item-lead { justify-content: flex-start; }

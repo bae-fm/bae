@@ -1,0 +1,16 @@
+<!-- @dsCard section="macOS" group="Library" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MacSiteLinks</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('A few sites', h('div', { style: { width: 220 } }, h(B.MacSiteLinks, { links: 'Wikipedia,Discogs,Website' }))),
+    N('Every catalog', h('div', { style: { width: 220 } }, h(B.MacSiteLinks, { links: 'MusicBrainz,Discogs,AllMusic,Apple Music,Bandcamp,Deezer,Genius,Musik-Sammler,Rate Your Music,Spotify,Wikidata' }))),
+    N('One site', h('div', { style: { width: 220 } }, h(B.MacSiteLinks, { links: 'Bandcamp' })))));
+</script>
+</body>
+</html>

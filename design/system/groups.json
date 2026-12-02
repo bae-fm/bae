@@ -382,7 +382,8 @@
               "MacDetailHeader",
               "MacSectionHeader",
               "MacWorkDetail",
-              "MacPersonPage"
+              "MacPersonPage",
+              "MacSiteLinks"
             ]
           },
           {
