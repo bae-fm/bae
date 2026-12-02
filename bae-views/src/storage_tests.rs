@@ -360,17 +360,14 @@ async fn a_search_window_from_a_key_holds_its_rows_across_a_printed_name() {
     let (db, _tmp) = library().await;
     let records = test_records(&db);
     // The first artist's albums sort by its sort name from now on, filled in
-    // by a credit naming it with one, so the name its album's credit prints
-    // below changes only what the search finds.
-    let artist = "00000000-0001-4000-8000-000000000000";
-    let met = records
-        .find_or_create_artists(&[DbArtist {
-            sort_name: Some("Artist 000000".to_string()),
-            ..credit("Artist 000000")
-        }])
+    // by an edit of its release that credits it, picked, with one, so the name
+    // its album's credit prints below changes only what the search finds.
+    records
+        .save_release_metadata_for_test(&bulk_library::release_id(0), |rows| {
+            rows.credits[0].sort_name = Some("Artist 000000".to_string());
+        })
         .await
         .unwrap();
-    assert_eq!(met, [artist]);
     let views = crate::LibraryViews::new(db.clone());
     let sort = StorageSortCriterion {
         field: StorageSortField::AlbumTitle,
