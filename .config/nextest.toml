@@ -1,4 +1,21 @@
-# A test still running after 5 minutes is hung: nextest ends it and names it,
-# instead of the run waiting for the CI job's own limit.
+# A test that runs past its limit is ended and named, instead of the run waiting
+# for the CI job's own limit. The default limit is 120 s, set from the CI times
+# of the slowest tests that need no override of their own (44 s on Windows, the
+# slower host). A test that needs more has an override below, with its CI time.
 [profile.default]
-slow-timeout = { period = "60s", terminate-after = 5 }
+slow-timeout = { period = "30s", terminate-after = 4 }
+
+# 170 s on Windows, 63 s on Linux.
+[[profile.default.overrides]]
+filter = 'package(bae-playback) & test(/::mp3_scrub_points::a_scrub_deep_into_a_long_mp3_fetches_its_head_and_the_window_from_its_point$/)'
+slow-timeout = { period = "60s", terminate-after = 6 }
+
+# 97 s on Windows, 39 s on Linux.
+[[profile.default.overrides]]
+filter = 'package(bae-playback) & test(/::mp3_scrub_points::a_scrub_in_an_mp3_larger_than_a_window_plays_the_streams_own_samples$/)'
+slow-timeout = { period = "60s", terminate-after = 6 }
+
+# 93 s on Linux (the integration tests run only there).
+[[profile.default.overrides]]
+filter = 'package(bae-library) & binary(integration) & test(/^test_people::ratings::a_removed_person_s_rating_still_names_them$/)'
+slow-timeout = { period = "60s", terminate-after = 4 }
