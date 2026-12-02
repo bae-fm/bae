@@ -118,7 +118,7 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
 </style>
 
 <script>
-  import { playScene, vary } from '../lib/scene-player';
+  import { playScene } from '../lib/scene-player';
 
   function run(root: HTMLElement) {
     const states = ['dt-art-wait', 'dt-art-on', 'dt-artist', 'dt-artist-on', 'dt-credits', 'dt-credits-on', 'dt-work', 'dt-work-on'];
@@ -130,24 +130,25 @@ const sk = (width: number) => `<i class="dt-skl" style="width:${width}px"></i>`;
       reset() {
         root.classList.remove('dt-twinkle', ...states);
       },
-      async play(step) {
+      async play(_step, _tween, rest) {
         // Each part opens pulsing while bae fetches it, then fills in. Each fetch
-        // takes its own time, a little different on each play, and the next part
-        // opens a moment after the last one fills in.
+        // takes its own time, a little different on each play: the player
+        // varies each rest. The next part opens a moment after the last one
+        // fills in.
         const parts: [string, string, number][] = [
           ['dt-art-wait', 'dt-art-on', 1300],
           ['dt-artist', 'dt-artist-on', 1000],
           ['dt-credits', 'dt-credits-on', 800],
           ['dt-work', 'dt-work-on', 1150],
         ];
-        await step(vary(800));
+        await rest(800);
         for (const [open, fill, fetch] of parts) {
           root.classList.add(open);
-          await step(vary(fetch));
+          await rest(fetch);
           root.classList.add(fill);
-          await step(vary(250));
+          await rest(250);
         }
-        await step(vary(300));
+        await rest(300);
         root.classList.add('dt-twinkle');
       },
     });

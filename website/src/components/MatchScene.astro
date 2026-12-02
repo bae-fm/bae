@@ -248,7 +248,7 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
 </style>
 
 <script>
-  import { playScene, vary } from '../lib/scene-player';
+  import { playScene } from '../lib/scene-player';
 
   const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz0123456789';
 
@@ -288,19 +288,20 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
         root.classList.remove(...states);
         show(-1);
       },
-      async play(step) {
-        // Each step takes its own time, a little different on each play.
+      async play(step, _tween, rest) {
+        // Each step takes its own time, a little different on each play: the
+        // player varies each rest.
         const times = [1500, 2400, 1100];
-        await step(vary(700));
+        await rest(700);
         root.classList.add('ms-stacked');
-        await step(vary(1300));
+        await rest(1300);
         root.classList.add('ms-open');
-        await step(vary(450));
+        await rest(450);
         for (let i = 0; i < times.length; i++) {
           show(i);
           // bae has found the album once it has the barcode.
           if (i === 2) root.classList.add('ms-found');
-          await step(vary(times[i]));
+          await rest(times[i]);
         }
         // Reading the catalog number: the album's releases come in, and bae
         // ticks the one with that number just after the box locks onto it,
@@ -309,16 +310,16 @@ const bars = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 
         root.classList.add('ms-rowson');
         await step(950);
         root.classList.add('ms-chosen');
-        await step(vary(450));
+        await rest(450);
         // Matching the release: the sources turn on, about 0.8s in, then the
         // card closes around the album, and last the folder closes.
         show(4);
-        await step(vary(900));
+        await rest(900);
         root.classList.add('ms-done');
-        await step(vary(700));
+        await rest(700);
         show(-1);
         root.classList.add('ms-closed');
-        await step(vary(500));
+        await rest(500);
         root.classList.add('ms-shine');
       },
     });

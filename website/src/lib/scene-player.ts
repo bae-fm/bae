@@ -8,9 +8,9 @@
 // jumps to its last frame.
 
 export type Scene = {
-  // Runs the scene once. Every wait goes through `step` and every timed change
-  // through `tween`, so that both end when the scene stops.
-  play: (step: Step, tween: Tween) => Promise<void>;
+  // Runs the scene once. Every wait goes through `step` or `rest` and every
+  // timed change through `tween`, so that all three end when the scene stops.
+  play: (step: Step, tween: Tween, rest: Rest) => Promise<void>;
   // Puts the scene back in its first frame.
   reset: () => void;
   // Draws the scene's last frame from its first frame.
@@ -19,9 +19,10 @@ export type Scene = {
 
 export type Step = (ms: number) => Promise<void>;
 
-// A time within 15% of `ms`, different on each call, so that a scene's waits
-// differ a little each time it plays.
-export const vary = (ms: number) => ms * (0.85 + Math.random() * 0.3);
+// A rest: a wait before an action, which the player makes a little different
+// on each play, within 7% of `ms`, so the scene does not look machine-timed.
+export type Rest = (ms: number) => Promise<void>;
+const vary = (ms: number) => ms * (0.93 + Math.random() * 0.14);
 export type Tween = (ms: number, frame: (progress: number) => void) => Promise<void>;
 
 class Replaced extends Error {}
@@ -76,6 +77,7 @@ export function playScene(root: HTMLElement, scene: Scene) {
   };
 
   const step: Step = (ms) => tween(ms, () => {});
+  const rest: Rest = (ms) => step(vary(ms));
 
   // Puts the scene on its first frame, or with `last` on its last frame, with no
   // transitions.
@@ -109,7 +111,7 @@ export function playScene(root: HTMLElement, scene: Scene) {
       snapTo(false);
     }
     try {
-      await scene.play(step, tween);
+      await scene.play(step, tween, rest);
       state = 'done';
       released(player);
     } catch (error) {
