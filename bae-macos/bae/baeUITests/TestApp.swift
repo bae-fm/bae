@@ -170,11 +170,35 @@ extension XCTestCase {
     @MainActor
     static func start(_ app: XCUIApplication) {
         let launching = CACurrentMediaTime()
+        launchBegan = (launching, Date().timeIntervalSince1970)
         app.launch()
         let launched = CACurrentMediaTime()
         app.activate()
         print(
             "LAUNCH launch \(Int((launched - launching) * 1000)) ms, activate \(Int((CACurrentMediaTime() - launched) * 1000)) ms"
+        )
+    }
+
+    /// When the last launch began, on `CACurrentMediaTime`'s clock and the
+    /// calendar's.
+    nonisolated(unsafe) static var launchBegan = (media: 0.0, epoch: 0.0)
+
+    /// Prints when the app's process started its main function, and when it
+    /// posted `grid_ready`, after the launch call began.
+    static func printStartup(log: URL, folder: URL) {
+        let first = (try? String(contentsOf: log, encoding: .utf8))?
+            .split(separator: "\n").first?
+            .split(separator: " ").first
+            .flatMap { Double($0) }
+        let posted =
+            MotionRecording(folder: folder).events()
+            .first { $0["event"] as? String == "grid_ready" }?["posted"]
+            as? Double
+        func ms(_ value: Double?, from base: Double) -> String {
+            value.map { "\(Int(($0 - base) * 1000)) ms" } ?? "never"
+        }
+        print(
+            "STARTUP app main at \(ms(first, from: launchBegan.epoch)), grid_ready posted at \(ms(posted, from: launchBegan.media)) after the launch call began"
         )
     }
 
@@ -258,6 +282,7 @@ extension XCTestCase {
         // A recording's app says when the grid shows its first rows.
         if let motionFolder {
             try awaitGrid(in: motionFolder)
+            Self.printStartup(log: appLog, folder: motionFolder)
             return app
         }
         // The window says "Loading…" until the library opens, and only then

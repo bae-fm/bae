@@ -237,7 +237,7 @@ extension GridApp {
                 let pass = try last()
                 let remaining = end(of: pass) - pass.offset
                 if remaining < 1 { break }
-                let delta = remaining * 0.9 / scale
+                let delta = remaining * 0.97 / scale
                 wheel(delta)
                 let moved = try last().offset - pass.offset
                 if moved > 1 { scale = moved / delta }
