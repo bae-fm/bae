@@ -2,7 +2,7 @@
 
 The row every iOS track list draws: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings. A place sets what the row shows; its actions are the same everywhere.
 
-- **Lead:** on the album page (`position`), the track's number, or on the current track the speaker while it plays and play while it is paused. In History, the time the track played (`time`), right-aligned in a column before the cover. Elsewhere, none.
+- **Lead:** on the album page (`position`), the track's number at the column's start, on the page's left edge, or on the current track the speaker while it plays and play while it is paused. In History, the time the track played (`time`), right-aligned in a column before the cover. Elsewhere, none.
 - **Cover:** the album's cover (`album`), in every list but the album page, whose header shows it.
 - **Words:** the title, in the accent on the current track (`current`), over the artist and the album joined by a comma. The album page shows the artist only when it differs from the album's (`artist`), and no album.
 - **End:** in History, the picture of the person who played the track (`who`), and the length. The row has no More button.

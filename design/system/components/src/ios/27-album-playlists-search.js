@@ -1,9 +1,4 @@
   // ---- iOS: the album page's controls and lines, the gallery, and playlists ----
-  // The choice of which of an album's releases its page shows, under the header: a segmented control across the page of the releases (`releases`, comma separated), the one shown (`selected`) raised.
-  function IosReleasePicker(props) {
-    return h('div', { className: 'bae-i-relpick' }, h(IosSegmentedControl, { options: props.releases, selected: props.selected, label: 'Release', wide: true }));
-  }
-
   // The album page's pin control for one release while a pin is under way or has failed, under the header. `state`: queued, Queued to pin with Cancel; downloading, the bar over Pinning and its bytes (`bytes`, `progress`) with Cancel pinning; failed, the quiet notice Could not pin with Details and Retry, over Cancel. Pin and Unpin are items of the bar's More menu.
   function IosPinControl(props) {
     var s = props.state || 'queued';
@@ -21,18 +16,15 @@
       props.missing ? h(IosNotice, { quiet: true, tone: 'warning', title: props.missing + ' is missing', subtitle: 'Restore it to finish uploading.' }) : null);
   }
 
-  // The release's details on the Details page, a page under the back bar (an `IosDetailScreen`): the album's title with its artist under it, then the release's facts (`release`), catalogs (`catalogs`) and files (`files`), then the credits (`musicians`, `works`, `production`, `other`), one section under another, each as `ReleaseFacts` and `CreditSections` take it. `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
+  // The release's details on the album page, under its last track, as `phoneReleaseDetails` draws them on iOS: the release lines (`release`), then the credits (`musicians`, `works`, `production`, `other`) under `IosListHeading`s, the musicians as `IosLibraryRow`s, then the release's links (`catalogs`). Every block is 16 points in from the screen's edges, so the lines, headings and pictures start where the track numbers start, and the tracks of a credit end where the track lengths end.
   function IosReleaseDetails(props) {
-    var shared = Object.assign({}, props, { platform: 'ios' });
-    return h('div', { className: 'bae-i-reldet' },
-      h('h1', { className: 'bae-i-reldet-title' }, props.title), props.artist ? h('div', { className: 'bae-i-reldet-artist' }, props.artist) : null,
-      h(ReleaseFacts, shared), h(CreditSections, shared));
+    return phoneReleaseDetails({ platform: 'ios', Heading: IosListHeading, Row: IosLibraryRow }, props);
   }
 
   // A track's credits, the sheet its menu's Credits item opens (an `IosSheet`, with Done): the track's title in the sheet's bar, its number under it (`position`), then the work the track performs with its composers (`works`), then the Musicians and Production credits that cover it. It has no Other section and no tracks column.
   function IosTrackCredits(props) {
     return h(IosSheet, { title: props.title, done: true, height: props.height },
-      h('div', { className: 'bae-i-trackcred' }, h('div', { className: 'bae-i-trackcred-number' }, 'Track ' + props.position), h(CreditSections, Object.assign({}, props, { platform: 'ios', track: true }))));
+      h('div', { className: 'bae-i-trackcred' }, h('div', { className: 'bae-i-trackcred-number' }, 'Track ' + props.position), h(CreditSections, Object.assign({}, props, { platform: 'ios' }))));
   }
   IosTrackCredits.iosOverlay = true;
 

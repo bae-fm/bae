@@ -265,13 +265,11 @@
         h('div', { className: 'bae-m-albumpanel-tracks bae-m-albumpanel-tracks-rated' }, props.children)));
   }
 
-  // The Details sheet's content, for a MacModal 1100pt wide, in two columns. On the left, 300pt wide: the cover, then the links to the catalogs that describe the release (`catalogs`, as `MacSiteLinks` takes them). On the right: the album page's own head with no actions (`MacAlbumHeader`: the title, the artist and year, and the release's edition, copy and audio lines, which come from `release`), then the credits (`musicians`, `works`, `production`, `other`), then Done in the sheet's top right corner. The release's files are not here. `release`, `musicians`, `works`, `production` and `other` are as `ReleaseFacts` and `CreditSections` take them. Every person and work is a link to their page, the album's artist in the head included, and `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
+  // The Details sheet's content, for a MacModal 1100pt wide, in two columns. On the left, 300pt wide: the cover, then the links to the catalogs that describe the release (`catalogs`, as `MacSiteLinks` takes them). On the right: the album page's own head with no actions (`MacAlbumHeader`: the title, the artist and year, and the release's edition, copy and audio lines, which come from `release`), then the credits (`musicians`, `works`, `production`, `other`), then Done in the sheet's top right corner. The release's files are not here. `release`, `musicians`, `works`, `production` and `other` are "a|b|c" entries separated by semicolons, as `detailEntries` reads them (`release` "label|value", the credits "name|role|tracks", the works "title|composers|tracks" with "+" before a part). Every person and work is a link to their page, the album's artist in the head included, and `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
   function MacReleaseDetails(props) {
     var fact = {};
     detailEntries(props.release).forEach(function (e) { fact[e[0]] = e[1]; });
-    var edition = [[fact['Label'], fact['Catalog number']].filter(Boolean).join(' '), fact['Country']].filter(Boolean).join(' · ');
-    var copy = [fact['Medium'], fact['Length']].filter(Boolean).join(' · ');
-    var lines = [edition, copy, fact['Audio']].filter(Boolean).join(';');
+    var lines = releaseLines(props.release).join(';');
     // Musicians as tiles packed from the left: the person's round picture, their name, what they played, and the tracks when the credit covers only some.
     var tiles = function (title, text) {
       var e = detailEntries(text);
@@ -317,7 +315,7 @@
     return h(MacPopover, { width: 420, top: props.top, bottom: props.bottom, right: props.right, arrow: props.arrow },
       h('div', { className: 'bae-m-trackcred' },
         h('div', { className: 'bae-m-trackcred-head' }, h('div', { className: 'bae-m-trackcred-title' }, props.title), h('div', { className: 'bae-muted' }, 'Track ' + props.position)),
-        h(CreditSections, Object.assign({}, props, { platform: 'mac', track: true, narrow: true }))));
+        h(CreditSections, Object.assign({}, props, { platform: 'mac', narrow: true }))));
   }
 
   // A side's tracks in two columns once it has more than eight.

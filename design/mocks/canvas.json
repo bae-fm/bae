@@ -443,9 +443,9 @@
    "y": 22608
   },
   "android.album.credits.dc.html": {
-   "h": 1160,
+   "h": 1560,
    "page": "album",
-   "title": "Album details",
+   "title": "Album page scrolled to its details",
    "w": 412,
    "x": 1280,
    "y": 11600
@@ -5827,12 +5827,12 @@
    "y": 15932
   },
   "ios.album.credits.dc.html": {
-   "h": 1118,
+   "h": 1600,
    "page": "album",
-   "title": "Album details",
+   "title": "Album page scrolled to its details",
    "w": 402,
    "x": 1280,
-   "y": 12996
+   "y": 13396
   },
   "mac.album.credits.none.dc.html": {
    "h": 1100,
@@ -5853,7 +5853,7 @@
   "android.album.credits.none.dc.html": {
    "h": 1160,
    "page": "album",
-   "title": "Album details, no credits",
+   "title": "Album page scrolled to its details, no credits",
    "w": 412,
    "x": 0,
    "y": 18300
@@ -5869,7 +5869,7 @@
   "ios.album.credits.none.dc.html": {
    "h": 1118,
    "page": "album",
-   "title": "Album details, no credits",
+   "title": "Album page scrolled to its details, no credits",
    "w": 402,
    "x": 984,
    "y": 18300

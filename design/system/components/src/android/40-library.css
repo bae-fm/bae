@@ -63,13 +63,18 @@
 .bae-a-track-artist { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-a-track-time { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); padding-left: var(--space-related); }
 .bae-a-eyebrow { padding-top: var(--space-related); font: var(--type-android-eyebrow-weight) var(--type-android-eyebrow-size)/var(--type-android-eyebrow-line-height) var(--font-android); color: var(--text-secondary); }
-.bae-a-albumhead { display: flex; align-items: flex-start; gap: var(--space-edge); }
-.bae-a-albumhead-text { min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
-.bae-a-albumhead-title { font: var(--type-android-hero-weight) var(--type-android-hero-size)/var(--type-android-hero-line-height) var(--font-android); letter-spacing: -0.5px; }
+/* The album's head, stacked and centred: the cover, the title, the artist and year with the release button after them, then the actions across the page's column. */
+.bae-a-albumhead { display: flex; flex-direction: column; align-items: center; gap: var(--space-inline); text-align: center; }
+.bae-a-albumhead > .bae-art { margin-bottom: var(--space-group); }
+.bae-a-albumhead-title { font: var(--type-android-hero-weight) var(--type-android-hero-size)/var(--type-android-hero-line-height) var(--font-android); letter-spacing: -0.5px; text-wrap: balance; }
+.bae-a-albumhead-byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-inline) var(--space-related); }
 .bae-a-albumhead-artist { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
-.bae-a-albumhead-fact { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The rating sits centred on the year's line, as AndroidAlbumHeader.kt's Row centres it. */
+.bae-a-albumhead-year { color: var(--text-tertiary); }
+/* The rating sits centred on the line, as AndroidAlbumHeader.kt's Row centres it. */
 .bae-a-albumhead-mark { display: inline-flex; vertical-align: middle; margin-left: var(--space-related); }
+.bae-a-albumhead-release { display: inline-flex; align-items: center; gap: var(--space-inline); height: 32px; padding: 0 var(--space-related) 0 var(--space-group); border: 0; border-radius: var(--radius-android-small); box-shadow: inset 0 0 0 1px var(--hairline-strong); background: none; color: var(--text-primary); cursor: pointer; font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); }
+.bae-a-albumhead-actions { align-self: stretch; display: flex; flex-direction: column; margin-top: var(--space-group); }
+.bae-a-albumhead-unplayable { display: flex; align-items: center; justify-content: center; gap: var(--space-related); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 .bae-a-dl { display: flex; flex-direction: column; gap: var(--space-compact); }
 .bae-a-dlrow { display: flex; align-items: center; gap: var(--space-related); flex-wrap: wrap; }
 .bae-a-fineline { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
@@ -122,8 +127,6 @@
 .bae-a-fp-novolume { justify-content: center; min-height: 48px; font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 /* Android's initials, in Roboto SemiBold as Avatar.kt draws them. */
 .bae-a-avatar { font-weight: var(--type-android-strong-weight); font-family: var(--font-android); }
-.bae-a-albumhead-actions { margin-top: auto; padding-top: var(--space-compact); display: flex; align-items: center; gap: var(--space-related); }
-.bae-a-albumhead-unplayable { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 
 .bae-a-track-pressed { z-index: 4; }
 .bae-a-track-pressed::before { content: ""; position: absolute; inset: 0 calc(var(--bae-a-track-inset) - var(--space-related)); z-index: -1; background: var(--accent-tint); border-radius: var(--radius-android-small); }

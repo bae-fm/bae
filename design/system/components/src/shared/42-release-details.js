@@ -5,51 +5,70 @@
     return String(text || '').split(';').map(function (e) { return e.split('|').map(function (x) { return x.trim(); }); }).filter(function (e) { return e[0]; });
   }
 
+  // The release lines (the edition line, the copy line and the audio line, as core words them) from a details `release` prop's facts: the label and catalog number, then the country; the medium and the length; the audio. A line with nothing in it is left out.
+  function releaseLines(release) {
+    var fact = {};
+    detailEntries(release).forEach(function (e) { fact[e[0]] = e[1]; });
+    return [[[fact['Label'], fact['Catalog number']].filter(Boolean).join(' '), fact['Country']].filter(Boolean).join(' · '),
+      [fact['Medium'], fact['Length']].filter(Boolean).join(' · '), fact['Audio']].filter(Boolean);
+  }
+
+  // A phone album page's details, under its last track (`p`: the platform's parts, `platform`, `Heading` and `Row`; props as `MacReleaseDetails` takes them): the release lines in the detail style, then Musicians as library rows (each person's round picture, their name in the accent over the instrument, the tracks at the row's end), then Works, Production and Other, then the release's links as the person page's link rows. A work reads its title in the accent over "by" and its writers, each in the accent, a part starting where the track titles start; a role reads in grey over the name in the accent; each row's tracks are at its end. A section with nothing in it is left out.
+  function phoneReleaseDetails(p, props) {
+    var link = function (text) { return h('a', { className: 'bae-pd-link', role: 'link' }, text); };
+    var tracks = function (text) { return text ? h('span', { className: 'bae-pd-tracks' }, text) : null; };
+    var sec = function (title, rows) { return rows.length ? h('section', { key: title, className: 'bae-pd-sec', 'aria-label': title }, h(p.Heading, { title: title }), rows) : null; };
+    var musicians = detailEntries(props.musicians).map(function (e, i) {
+      return h(p.Row, { key: i, title: e[0], subtitle: e[1], trailing: e[2], round: true, accent: true });
+    });
+    var works = detailEntries(props.works).map(function (e, i) {
+      var part = e[0].charAt(0) === '+';
+      var writers = String(e[1] || '').split(' and ').filter(Boolean).map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, link(n))]; });
+      return h('div', { key: i, className: cx('bae-pd-row', part && 'bae-pd-part') },
+        h('div', { className: 'bae-pd-text' }, link(part ? e[0].slice(1).trim() : e[0]), writers.length ? h('span', { className: 'bae-pd-sub' }, 'by ', writers) : null), tracks(e[2]));
+    });
+    var roles = function (text) {
+      return detailEntries(text).map(function (e, i) {
+        return h('div', { key: i, className: 'bae-pd-row' }, h('div', { className: 'bae-pd-text' }, h('span', { className: 'bae-pd-sub' }, e[1]), link(e[0])), tracks(e[2]));
+      });
+    };
+    var links = list(props.catalogs);
+    return h('div', { className: cx('bae-pd', 'bae-pd-' + p.platform) },
+      h('div', { className: 'bae-pd-facts' }, releaseLines(props.release).map(function (l) { return h('span', { key: l }, l); })),
+      sec('Musicians', musicians), sec('Works', works), sec('Production', roles(props.production)), sec('Other', roles(props.other)),
+      links.length ? h('section', { className: 'bae-pd-links', 'aria-label': 'Links' }, links.map(function (l) { return phoneSiteLink(p.platform, l); })) : null);
+  }
+
   // A name or a work, which opens its page: every person and work in Details is a link. The row's own text colour, underlined under the pointer (`hover` names the link drawn under it).
   function creditLink(props, text) {
     return h('a', { className: cx('bae-cr-link', props.hover === text && 'bae-cr-hover'), role: 'link', tabIndex: 0 }, text);
   }
 
-  // A row of a credits list: the name, the role, and the tracks the credit covers when it covers fewer than every track.
-  function creditRow(key, name, role, tracks, extra) {
+  // A row of a track's credits: the name over the role.
+  function creditRow(key, name, role, extra) {
     return h('div', { key: key, className: cx('bae-cr-row', extra && extra.part && 'bae-cr-part') },
-      h('span', { className: 'bae-cr-name' }, name), h('span', { className: 'bae-cr-role' }, role), tracks ? h('span', { className: 'bae-cr-tracks' }, tracks) : null);
+      h('span', { className: 'bae-cr-name' }, name), h('span', { className: 'bae-cr-role' }, role));
   }
 
-  // A section of a details list: its heading over its rows. A section with no row is left out.
+  // A section of a track's credits: its heading over its rows. A section with no row is left out.
   function creditSection(title, rows) {
     if (!rows.length) return null;
     return h('section', { key: title, className: 'bae-cr-sec', 'aria-label': title }, h('h3', { className: 'bae-cr-head' }, title), rows);
   }
 
-  // The credits of a release or of one track, in the order the spec gives: Musicians, Works, Production, then Other. Each of `musicians`, `production` and `other` is "name|role|tracks" entries separated by semicolons (no tracks: the credit covers every track). `works` is "title|composers|tracks" entries: composers are names joined by " and ", and an entry that starts with "+" is a part of the work above it. `track` is a track's own list: its work under Work, and no Other and no tracks column.
+  // The credits of one track, in the order the spec gives: the work it performs, then Musicians, then Production. Each of `musicians` and `production` is "name|role" entries separated by semicolons. `works` is "title|composers" entries: composers are names joined by " and ", and an entry that starts with "+" is a part of the work above it.
   function CreditSections(props) {
     var plainRows = function (text) {
-      return detailEntries(text).map(function (e, i) { return creditRow(i, creditLink(props, e[0]), e[1], props.track ? null : e[2]); });
+      return detailEntries(text).map(function (e, i) { return creditRow(i, creditLink(props, e[0]), e[1]); });
     };
     var works = detailEntries(props.works).map(function (e, i) {
       var part = e[0].charAt(0) === '+';
       var title = part ? e[0].slice(1).trim() : e[0];
       var composers = String(e[1] || '').split(' and ').filter(Boolean).map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, creditLink(props, n))]; });
-      return creditRow(i, creditLink(props, title), composers, props.track ? null : e[2], { part: part });
+      return creditRow(i, creditLink(props, title), composers, { part: part });
     });
     return h('div', { className: cx('bae-cr', 'bae-cr-' + props.platform, props.narrow && 'bae-cr-narrow') },
-      props.track ? creditSection('Work', works) : null,
+      creditSection('Work', works),
       creditSection('Musicians', plainRows(props.musicians)),
-      props.track ? null : creditSection('Works', works),
-      creditSection('Production', plainRows(props.production)),
-      props.track ? null : creditSection('Other', plainRows(props.other)));
-  }
-
-  // The release's facts, its catalogs and its files: the left of the Details sheet, and the top of the Details page. `release` is "label|value" entries separated by semicolons (Label, Catalog number, Country, Released, Medium, Length, Audio); `catalogs` names the catalogs that describe the release, comma-separated, each a link to its page; `files` is "name|kind|size" entries, the files no track plays from, each a link to the document viewer. A section with nothing in it is left out.
-  function ReleaseFacts(props) {
-    var facts = detailEntries(props.release).map(function (e, i) {
-      return h('div', { key: i, className: 'bae-cr-row bae-cr-fact' }, h('span', { className: 'bae-cr-label' }, e[0]), h('span', { className: 'bae-cr-name' }, e[1]));
-    });
-    var catalogs = list(props.catalogs).map(function (c) {
-      return h('div', { key: c, className: 'bae-cr-row bae-cr-fact' }, h('span', { className: 'bae-cr-name' }, creditLink({ hover: props.hover }, 'Open on ' + c)));
-    });
-    var files = detailEntries(props.files).map(function (e, i) { return creditRow(i, creditLink(props, e[0]), e[1], e[2]); });
-    return h('div', { className: cx('bae-cr', 'bae-cr-' + props.platform) },
-      creditSection('Release', facts), creditSection('Catalogs', catalogs), creditSection('Files', files));
+      creditSection('Production', plainRows(props.production)));
   }

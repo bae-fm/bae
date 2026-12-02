@@ -116,7 +116,7 @@
       split.over);
   }
 
-  // The album page below its bar: its blocks (the header, the release's controls, the tracks, the credits) in a 16dp column, 8dp apart.
+  // The album page below its bar: its blocks (the header, the release's controls and the tracks) in a 16dp column, 8dp apart. The release's details (`AndroidReleaseDetails`) follow it across the screen's width.
   function AndroidAlbumDetailContent(props) {
     return h('div', { className: 'bae-a-albumcontent' }, props.children);
   }
@@ -163,14 +163,17 @@
 
   function AndroidEyebrow(props) { return h('div', { className: 'bae-a-eyebrow' }, props.children); }
 
-  // The album page's head: the 150dp cover (the picture `cover` names when the title is not the album's name) beside the title (up to two lines), the artist, the year and, once the person has rated the album, its rating read-only (`rating`, "1992  4 ★"; `ratingSystem` is the library's system for albums: `heart` ends the line in one filled heart at three stars or more and nothing below, `none` shows no rating), and the actions, Play and Details, which opens the Details page. Play is the children, and its bottom edge is on the cover's. `unplayable`: only another device holds the files, so the words Not on this device and an info button that opens a sheet naming the device stand in place of Play. The album's other actions are the items of the ⋮ in the top bar.
+  // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240dp cover (the picture `cover` names when the title is not the album's name), the title, then the artist and the year (" · " between them) and, once the person has rated the album, its rating read-only (`rating`; `ratingSystem` is the library's system for albums: `heart` ends the line in one filled heart at three stars or more and nothing below, `none` shows no rating). `release`, given when the album holds more than one release, names the release shown, as an outlined button with the down arrow after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children) spans the page. `unplayable`: only another device holds the files, so the words Not on this device and an info button that opens a sheet naming the device stand in place of Play. The album's other actions are the items of the ⋮ in the top bar.
   function AndroidAlbumHeader(props) {
     var mark = albumMark(props.rating, props.ratingSystem, 12, 'bae-a-albumhead-mark');
-    return h('div', { className: 'bae-a-albumhead' }, h(Artwork, { title: props.cover || props.title, size: 150, radius: 'radius-cover', missing: props.noCover }),
-      h('div', { className: 'bae-a-albumhead-text' }, h('div', { className: 'bae-a-albumhead-title' }, props.title), h('div', { className: 'bae-a-albumhead-artist' }, props.artist), props.year || mark ? h('div', { className: 'bae-a-albumhead-fact' }, props.year, mark) : null,
-        h('div', { className: 'bae-a-albumhead-actions' },
-          props.unplayable ? [h('span', { key: 'u', className: 'bae-a-albumhead-unplayable' }, 'Not on this device'), h(AndroidIconButton, { key: 'i', icon: 'info', label: 'Show where it is', size: 'medium', tone: 'muted' })] : null,
-          props.children, h(AndroidButton, { kind: 'outlined' }, 'Details'))));
+    return h('div', { className: 'bae-a-albumhead' }, h(Artwork, { title: props.cover || props.title, size: 240, radius: 'radius-cover', missing: props.noCover }),
+      h('div', { className: 'bae-a-albumhead-title' }, props.title),
+      h('div', { className: 'bae-a-albumhead-byline' },
+        h('span', { className: 'bae-a-albumhead-artist' }, props.artist, props.year ? h('span', { className: 'bae-a-albumhead-year' }, ' · ' + props.year) : null, mark),
+        props.release ? h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-a-albumhead-release' }, props.release, h(Glyph, { name: 'down', size: 'medium' })) : null),
+      h('div', { className: 'bae-a-albumhead-actions' },
+        props.unplayable ? h('div', { className: 'bae-a-albumhead-unplayable' }, h('span', null, 'Not on this device'), h(AndroidIconButton, { icon: 'info', label: 'Show where it is', size: 'medium', tone: 'muted' })) : null,
+        props.children));
   }
 
   // The album page's pin control for one release while a pin is under way or has failed, as AndroidDownloadControlContainer draws it: Queued to pin, with Cancel; Pinning with its bar and bytes and Cancel pinning; Could not pin with Details and Retry, and Cancel. Pin and Unpin are items of the album's ⋮ menu. Nothing says how many wait ahead or what holds the queue back.

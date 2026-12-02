@@ -48,7 +48,7 @@
 /* A track row: the lead column, the title over its second line and the length, 16 points in from both edges, with no line between rows. On the album page it is 52 points tall, so the rows don't crowd. */
 .bae-i-track { position: relative; display: flex; align-items: center; gap: var(--space-related); min-height: calc(var(--size-hit-target-ios) + var(--space-related)); padding: 0 var(--space-edge); }
 .bae-i-track-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-related); }
-.bae-i-track-lead { flex: none; width: var(--size-lead-ios); display: flex; justify-content: center; }
+.bae-i-track-lead { flex: none; width: var(--size-lead-ios); display: flex; justify-content: flex-start; }
 .bae-i-track-pos { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .bae-i-track-text { flex: 1; min-width: 0; padding: var(--space-field-inset) 0; }
 .bae-i-track-title, .bae-i-track-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -62,16 +62,17 @@
 /* A track row lifted to move: raised over the rows on the elevated fill. */
 .bae-i-track-dragging { z-index: 1; background: var(--elevated); box-shadow: 0 8px 24px var(--shadow); }
 
-/* The album's head: the cover beside the column of the title, the artist and the facts, the actions at the column's foot, aligned to its start. */
-.bae-i-albumhead { display: flex; align-items: flex-start; gap: var(--space-edge); padding: var(--space-related) var(--space-edge) var(--space-section); }
-.bae-i-albumhead-text { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; }
-.bae-i-albumhead-cover { flex: none; display: flex; }
-.bae-i-albumhead-title { font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
+/* The album's head, stacked and centred: the cover, the title, the artist and year with the release button after them, then the actions across the page. */
+.bae-i-albumhead { display: flex; flex-direction: column; align-items: center; gap: var(--space-inline); padding: var(--space-related) var(--space-edge) var(--space-section); text-align: center; }
+.bae-i-albumhead-cover { flex: none; display: flex; margin-bottom: var(--space-group); }
+.bae-i-albumhead-title { font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); text-wrap: balance; }
+.bae-i-albumhead-byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-inline) var(--space-related); }
 .bae-i-albumhead-artist { color: var(--text-secondary); }
-.bae-i-albumhead-fact { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-albumhead-year { color: var(--text-tertiary); }
 .bae-i-albumhead-mark { display: inline-flex; vertical-align: middle; margin-left: var(--space-related); }
-.bae-i-albumhead-actions { display: flex; align-items: center; gap: var(--space-related); margin-top: auto; padding-top: var(--space-compact); }
-.bae-i-albumhead-unplayable { color: var(--text-secondary); }
+.bae-i-albumhead-release { display: inline-flex; align-items: center; gap: var(--space-inline); padding: var(--space-compact) var(--space-group); border: 0; border-radius: 999px; background: var(--accent-tint); color: var(--accent); cursor: pointer; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-albumhead-actions { align-self: stretch; display: flex; flex-direction: column; margin-top: var(--space-group); }
+.bae-i-albumhead-unplayable { display: flex; align-items: center; justify-content: center; gap: var(--space-related); color: var(--text-secondary); }
 
 /* A screen with nothing to show: its sentence centred in the space in secondary text, its actions under it. */
 .bae-i-cu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-page); text-align: center; }

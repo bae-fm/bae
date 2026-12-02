@@ -1,5 +1,4 @@
-/* The release picker, the pin control and the upload line under the album's head: 16 points in from the screen's edges. */
-.bae-i-relpick { padding: 0 var(--space-edge) var(--space-group); }
+/* The pin control and the upload line under the album's head: 16 points in from the screen's edges. */
 .bae-i-pin { display: flex; flex-direction: column; gap: var(--space-compact); padding: 0 var(--space-edge) var(--space-group); text-align: start; }
 .bae-i-pin-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-related); }
 .bae-i-pin-words { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
@@ -22,9 +21,5 @@
 .bae-i-plhead-owner { display: flex; align-items: center; gap: var(--space-compact); color: var(--text-secondary); }
 .bae-i-plhead-sharing { display: inline-flex; vertical-align: middle; margin-left: var(--space-compact); }
 
-/* The Details page: the title and artist, then the sections, 16 points in from the screen's edges. */
-.bae-i-reldet { display: flex; flex-direction: column; gap: var(--space-section); padding: var(--space-related) var(--space-edge) var(--space-section); }
-.bae-i-reldet-title { margin: 0; font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
-.bae-i-reldet-artist { margin-top: calc(-1 * var(--space-related)); color: var(--text-secondary); }
 .bae-i-trackcred { display: flex; flex-direction: column; gap: var(--space-group); padding: 0 var(--space-edge) var(--space-section); }
 .bae-i-trackcred-number { color: var(--text-secondary); }

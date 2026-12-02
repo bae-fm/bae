@@ -198,11 +198,13 @@ album    Album Title, Artist Name
   release  download                           (Ben's MP3s)
 ```
 
-An album's page shows its title, then the artist and year on one line (*Artist · 1979*), then offers Play, Details and
-the album's menu, then lists the tracks (§2.4, *The album page*). The page also
+An album's page shows its title, then the artist and year on one line (*Artist · 1979*), then offers Play,
+then lists the tracks (§2.4, *The album page*). On macOS Details and the
+album's menu follow Play. The page also
 shows the person's rating when they have rated the album. The release lines
 name the selected release wherever bae names a release under its album,
-except on the album page, where Details shows them as the release's facts:
+except on the album page, where they lead the release's details: in Details on
+macOS, and under the last track on Android and iOS:
 
 - The edition line holds what is printed on the release and what a person looks
   up: its own year, each label followed by the catalog numbers it gives the
@@ -220,12 +222,10 @@ except on the album page, where Details shows them as the release's facts:
 - The copy line holds what the person has: the media and details, then the
   length, such as `CD · 52 min` or `2×Vinyl · Remastered · 52 min`.
 - The audio line holds the files' audio as bae read it, such as
-  `FLAC · 44.1 kHz · 16-bit · Stereo`. Details shows it as the *Audio* row of
-  *Release*.
+  `FLAC · 44.1 kHz · 16-bit · Stereo`.
 
 A release line with nothing in it is left out. bae's core words the release
-lines, and the Mac and Android apps show the lines core gives, so they read the
-same on both. The import pane's summary of the release a folder holds shows all
+lines, and the apps show the lines core gives, so they read the same on each. The import pane's summary of the release a folder holds shows all
 three, except that a draft read from the files' own tags has no edition or copy
 line, so its summary shows the audio line alone. The release editor, in the
 import pane and in the Edit release sheet, shows only the audio line with the
@@ -234,7 +234,9 @@ copy (*The audio line* in §3.8). The Edit release sheet names the release by
 its title. Identify and a typed search list these facts of each pressing in
 columns of their own instead (§3.5).
 
-The person picks which of an album's releases its page shows. The page shows
+The person picks which of an album's releases its page shows: from the
+release picker on macOS, and on Android and iOS from the menu that the release
+button in the page's head opens, which lists the album's releases. The page shows
 the picked release while the album holds it, and the primary release otherwise.
 
 On macOS, VoiceOver reads each row of the album page's track list as one
@@ -334,7 +336,7 @@ other credits, those besides that artist, when there are any. The artist
 list shows each person an album's credits show who has albums of their own,
 sorted by name or album count, ties going by name and then id. A producer, a
 mixer or another credited person with no album of their own is not on the list,
-and their page opens only from their name in Details. A list row, a search
+and their page opens only from their name in the release's details. A list row, a search
 result and a page header show no count: each section heading of a person's page
 carries its count (§2.3). The Albums section of a person's page lists their
 albums oldest first, an album of unknown year after every year, and albums of
@@ -408,8 +410,6 @@ direction, and for albums *Group by artist*), then *Shuffle library* and
 person's menu follows these controls. Screen readers name the back button
 of an album, artist, composer or playlist page opened from the library
 *Back to library*, and *Back* when the person opened the page elsewhere.
-They name the back button of an album's Details page *Back to* and the album's
-title.
 On iOS, the system opens a bar's menu over its button, as a pull-down menu with a divider
 between groups and an item's icon before its words. The library's menu offers
 the same items as on Android, with no *Sort by* heading. On iOS, VoiceOver reads a page's bar from its leading edge: the back button,
@@ -421,7 +421,7 @@ types, and then Search's results replace it, one section each for albums,
 artists, tracks, composers and works, in that order. A track's row opens its
 album. The last text's results stay until the new text's results arrive.
 *Cancel* clears the text and closes Search.
-The album page offers Play, Details and a menu named *Album options* for screen
+The album page offers Play and a menu named *Album options* for screen
 readers. The menu offers *Shuffle*, *Play next*, *Add to queue*, *Rate*,
 *Pin* or *Unpin* and the album's other items, then *Delete album…*. While a
 pin of the shown release waits, runs or has failed, the page shows its
@@ -958,8 +958,7 @@ group with no heading. Each group carries its tracks' playing time. When the
 release has more than one group, the page shows the groups' times and the
 release's total. Each track carries its own credits (or the album's), the works it
 performs and the stars the person gave it. A release also holds the images bae
-can show, which its gallery shows, and the files no track plays from, which
-Details lists on a phone.
+can show, which its gallery shows, and the files no track plays from.
 
 **A release's credits.** A release's detail lists who did what on it, every
 role. Its credits are the release's own, each track's own, and for each track
@@ -972,41 +971,52 @@ tracks. Rows go in the order of their first credit: the release's credits in
 the catalog's order, then each track's by track, then by the credit's order. A
 release with no credit has no row.
 
-**The album page** shows only what a person needs to pick and play: the cover,
-the title, the artist and the year (*Artist · 1979*), then Play, Details and the album's menu,
-then the tracks. It shows no edition line, copy line or audio line, no credits,
-no works and no files, and on Android and iOS a track's row has no work line.
+**The album page** starts with what a person needs to pick and play: the cover,
+the title, the artist and the year (*Artist · 1979*), then Play, then the
+tracks. On macOS Details and the album's menu follow Play, and the page shows
+no edition line, copy line or audio line, no credits, no works and no files.
 On the Mac, when Appearance's Detail is More, the head also shows the
 release's edition line and copy line under *Artist · year*, as Details shows
 them.
 On a Mac each artist the page names is a link in the accent, which opens the
 person's page in the Library in place of the album, with Back returning to it
 (§2.1, *Browsing*).
-On Android, Play stays within the cover's height when the title wraps to two
-lines.
 
-**Details** opens from the Details button: a sheet on macOS, a page on Android
-and iOS, titled with the album's title and the artist under it. On a phone its
-sections follow one another in this order. On macOS the sheet has two columns.
+On Android and iOS the page's head is stacked and centred, so its buttons never
+move with the title's length: a 240-point cover, the title, then the artist and
+the year on one line with the rating after them. When the album holds more
+than one release, the release shown is a button after the year that opens the
+menu of the album's releases; it wraps under the line, centred, when the line
+is long. Play alone spans the page under the head, and the album's menu is in
+the top bar, which never scrolls away. While a pin of the shown release waits,
+runs or has failed, its status shows under Play. A phone has no Details button
+and no Details screen: under the last track the page shows the release's
+details (*Details* below). A track's row has no work line.
+
+**Details** shows the release's facts and credits: on macOS in a sheet that
+opens from the Details button, and on Android and iOS at the end of the album
+page, under its last track. On a phone the release lines come first, then the
+sections in this order, one under another, then the catalogs. Every block
+starts on the page's left edge, where the track numbers start, a row's tracks
+end on its right edge, where the track lengths end, and a work's parts start
+where the track titles start. On macOS the sheet has two columns.
 The left column, 300 points wide, shows the cover and under it the *Catalogs*.
 The right column shows the album page's head without its buttons (the title,
 *Artist · year* and the *Release* as three lines: the edition, the copy and
-the audio) and under it the credits. The Mac sheet lists no files.
+the audio) and under it the credits. Details lists none of the files no
+track plays from.
 
-- *Release*: label, catalog number, country, released, medium, length and
-  audio, each a label and its value on a phone, and on a Mac the edition line
-  (each label followed by its catalog numbers, then country), the copy line (medium and length)
-  and the audio line, each left out when the release states none of its
-  values. *Released* is the release's own year, else the album's. The audio
-  value lists the codec, sample rate, bit depth and channels, as in
-  `FLAC · 44.1 kHz · 16-bit · Stereo`.
+- *Release*: the edition line (each label followed by its catalog numbers,
+  then country), the copy line (medium and length) and the audio line, each
+  left out when the release states none of its values. A phone shows them in
+  the detail style with no heading. The Mac sheet's year is the release's own
+  year, else the album's. The audio line lists the codec, sample rate, bit
+  depth and channels, as in `FLAC · 44.1 kHz · 16-bit · Stereo`.
 - *Catalogs*: one link for each catalog that describes the release, in the
   order surfaces list catalogs (MusicBrainz, Discogs, then the rest by name). A
-  link opens the catalog's page. On a phone a link reads *Open on MusicBrainz*
-  and *Open on Discogs*. On a Mac a link is a row with the catalog's mark and its
-  name in the accent, with no label over the rows.
-- *Files* (a phone only): each file no track plays from, with its kind and
-  size. Android and iOS have no document viewer, so a file opens nothing.
+  link opens the catalog's page. A link is a row with the catalog's mark and
+  its name in the accent, with no label over the rows, as a person page's
+  links are on a phone.
 - *Musicians*: performer credits, whether of an instrument, a voice or
   neither.
 - *Works*: each work the tracks perform, with its composers, and a work's parts
@@ -1027,15 +1037,18 @@ tracks. A work's row reads the work, *by* and its writers, then its track.
 A credit row shows the name, the role, and the tracks it covers only when it covers fewer than every track
 (*Tracks 1, 3, and 7*, *Tracks 1 to 6*, *Track 10*): core gives the covered
 tracks as runs of consecutive tracks, and the apps word them. On a phone the
-role is under the name and the tracks are at the row's end. The rows of each
+tracks are at the row's end: a musician's row is a library row, with the
+round picture and the name over the instrument; a work reads its title over
+*by* and its writers; a Production or Other row reads the role over the
+name. The rows of each
 section keep the order and grouping of the rules above. Every person and every
 work in Details is a link: a name or a writer opens the person's page, and a
 work opens its work page. On a Mac the album's artist in the sheet's head is a
 link too, and a link closes the sheet and opens the page in the Library in
 place of what it showed, with Back returning to the album (§2.1, *Browsing*).
-On a phone a link draws in its row's own text colour; on a Mac every name, work
-and writer draws in the accent, and roles, instruments and tracks are grey. A
-link underlines under the pointer.
+In Details every name, work and writer draws in the accent, and roles,
+instruments and tracks are grey. In a track's credits on a phone a link draws
+in its row's own text colour. A link underlines under the pointer.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
 a sheet on Android and iOS, titled with the track's title and its number

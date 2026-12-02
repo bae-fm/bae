@@ -1084,9 +1084,8 @@
           },
           {
             "name": "The header's controls",
-            "about": "What sits under an album's header: the release picker, and what this phone does with the release's files.",
+            "about": "What sits under an album's header: what this phone does with the release's files.",
             "components": [
-              "AndroidReleasePicker",
               "AndroidPinControl",
               "AndroidUploadLine"
             ]
@@ -1100,7 +1099,7 @@
           },
           {
             "name": "Details and credits",
-            "about": "The release's Details page, and a track's credits.",
+            "about": "The release's details under the album page's tracks, and a track's credits.",
             "components": [
               "AndroidReleaseDetails",
               "AndroidTrackCredits"
@@ -1330,10 +1329,9 @@
       },
       {
         "name": "Album page",
-        "about": "The album page: its head, the release picker, pin control and upload line under the head, the Details page, a track's credits, and the gallery.",
+        "about": "The album page: its head, the pin control and upload line under the head, the release's details under the tracks, a track's credits, and the gallery.",
         "components": [
           "IosAlbumHeader",
-          "IosReleasePicker",
           "IosPinControl",
           "IosUploadLine",
           "IosReleaseDetails",

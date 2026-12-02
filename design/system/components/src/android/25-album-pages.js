@@ -1,17 +1,14 @@
   // ---- Android pieces: the album, artist and playlist pages, the gallery, the side pause, and the lines they share ----
 
-  // The release's details on the Details page, under the back bar (an `AndroidDetailScreen`): the album's title with its artist under it, then the release's facts (`release`), catalogs (`catalogs`) and files (`files`), then the credits (`musicians`, `works`, `production`, `other`), one section under another, each as `ReleaseFacts` and `CreditSections` take it. `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
+  // The release's details on the album page, under its last track, as `phoneReleaseDetails` draws them on Android: the release lines (`release`), then the credits (`musicians`, `works`, `production`, `other`) under `AndroidSearchSection`s, the musicians as `AndroidLibraryRow`s, then the release's links (`catalogs`). The block spans the screen, every row 16dp in from its edges, so the lines, headings and pictures start where the page's track numbers start, and the tracks of a credit end where the track lengths end.
   function AndroidReleaseDetails(props) {
-    var shared = Object.assign({}, props, { platform: 'android' });
-    return h('div', { className: 'bae-a-reldet' },
-      h('h1', { className: 'bae-a-reldet-title' }, props.title), props.artist ? h('div', { className: 'bae-a-reldet-artist' }, props.artist) : null,
-      h(ReleaseFacts, shared), h(CreditSections, shared));
+    return phoneReleaseDetails({ platform: 'android', Heading: AndroidSearchSection, Row: AndroidLibraryRow }, props);
   }
 
   // A track's credits, the sheet its menu's Credits item opens (an `AndroidSheet` is its host): the track's title with its number under it (`position`), then the work the track performs with its composers (`works`), then the Musicians and Production credits that cover it. It has no Other section and no tracks column.
   function AndroidTrackCredits(props) {
     return h(AndroidSheet, { title: props.title, note: 'Track ' + props.position, top: props.top },
-      h('div', { className: 'bae-a-trackcred' }, h(CreditSections, Object.assign({}, props, { platform: 'android', track: true }))));
+      h('div', { className: 'bae-a-trackcred' }, h(CreditSections, Object.assign({}, props, { platform: 'android' }))));
   }
 
   // The other names an artist's tracks credit them by, under the artist's row: the Also credited as eyebrow over the names (`names`, comma separated), joined by middle dots in secondary text.
@@ -33,14 +30,6 @@
     var n = Number(props.limit || 6), options = [];
     for (var i = 1; i <= n; i++) options.push(i);
     return h('div', { className: 'bae-a-pinsum' }, 'Pins at once', h(AndroidSegmentedControl, { options: options.join(','), selected: props.selected || '3' }));
-  }
-
-  // The choice of which of an album's releases its page shows, under the header: one chip per release (`releases`, comma separated), the one shown (`selected`) on the accent's tint, the others outlined.
-  function AndroidReleasePicker(props) {
-    return h('div', { className: 'bae-a-relpick', role: 'radiogroup', 'aria-label': 'Release' }, list(props.releases).map(function (r) {
-      var on = r === props.selected;
-      return h('span', { key: r, role: 'radio', 'aria-checked': on, className: cx('bae-a-relchip', on && 'bae-a-relchip-on') }, r);
-    }));
   }
 
   // The camera screen that scans a restore code or an invite: the camera's picture fills the screen (drawn black), and at its foot the `instructions` on a scrim, when given, over Cancel.

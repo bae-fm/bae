@@ -1,31 +1,42 @@
-/* A release's details and credits: sections of rows, a hairline over each row. */
+/* A track's credits: sections of rows, a hairline over each row. */
 .bae-cr { display: flex; flex-direction: column; gap: var(--space-section); }
 .bae-cr-sec { display: flex; flex-direction: column; }
 .bae-cr-head { margin: 0; padding-bottom: var(--space-related); font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); }
-.bae-cr-row { display: grid; grid-template-columns: 160px 1fr auto; gap: var(--space-group); padding: var(--space-compact) 0; border-top: 1px solid var(--hairline); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
-.bae-cr-role, .bae-cr-label { color: var(--text-secondary); }
-.bae-cr-tracks { color: var(--text-tertiary); white-space: nowrap; }
+.bae-cr-row { display: grid; grid-template-columns: 160px 1fr; gap: var(--space-group); padding: var(--space-compact) 0; border-top: 1px solid var(--hairline); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-cr-role { color: var(--text-secondary); }
 .bae-cr-part .bae-cr-name { padding-left: var(--space-edge); }
-.bae-cr-fact { grid-template-columns: 160px 1fr; }
-.bae-cr-fact .bae-cr-name:only-child { grid-column: 1 / -1; }
 .bae-cr-link { color: inherit; cursor: pointer; text-decoration: none; }
 .bae-cr-link:hover, .bae-cr-hover { text-decoration: underline; text-underline-offset: 2px; }
 .bae-cr-role .bae-cr-link { color: var(--text-secondary); }
-/* A track's credits: no tracks column. */
+/* The Mac's popover: a wider name column. */
 .bae-cr-narrow .bae-cr-row { grid-template-columns: 190px 1fr; }
 .bae-cr-narrow { gap: var(--space-edge); }
-/* A phone: the name over its role, the tracks at the row's end. */
-.bae-cr-android .bae-cr-row, .bae-cr-ios .bae-cr-row { grid-template-columns: 1fr auto; grid-template-areas: "name tracks" "role tracks"; column-gap: var(--space-group); row-gap: 0; padding: var(--space-related) 0; }
+/* A phone: the name over its role. */
+.bae-cr-android .bae-cr-row, .bae-cr-ios .bae-cr-row { grid-template-columns: 1fr; grid-template-areas: "name" "role"; column-gap: var(--space-group); row-gap: 0; padding: var(--space-related) 0; }
 .bae-cr-android .bae-cr-name, .bae-cr-ios .bae-cr-name { grid-area: name; }
 .bae-cr-android .bae-cr-role, .bae-cr-ios .bae-cr-role { grid-area: role; }
-.bae-cr-android .bae-cr-tracks, .bae-cr-ios .bae-cr-tracks { grid-area: tracks; align-self: center; }
-.bae-cr-android .bae-cr-fact, .bae-cr-ios .bae-cr-fact { display: flex; justify-content: space-between; gap: var(--space-group); padding: var(--space-related) 0; }
-.bae-cr-android .bae-cr-fact .bae-cr-name, .bae-cr-ios .bae-cr-fact .bae-cr-name { text-align: end; }
-.bae-cr-android .bae-cr-fact .bae-cr-name:only-child, .bae-cr-ios .bae-cr-fact .bae-cr-name:only-child { text-align: start; }
 .bae-cr-android .bae-cr-row { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-cr-android .bae-cr-role { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
-.bae-cr-android .bae-cr-tracks { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-cr-android .bae-cr-head { font: var(--type-android-strong-weight) var(--type-android-strong-size)/var(--type-android-strong-line-height) var(--font-android); color: var(--text-secondary); padding-bottom: var(--space-compact); }
 .bae-cr-ios .bae-cr-row { font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
-.bae-cr-ios .bae-cr-role, .bae-cr-ios .bae-cr-tracks { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-cr-ios .bae-cr-role { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-cr-ios .bae-cr-head { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); padding-bottom: var(--space-compact); }
+
+/* A phone album page's details under its tracks: every block 16 points (16dp) in from the screen's edges, the list headings and library rows setting their own. */
+.bae-pd { display: flex; flex-direction: column; padding-bottom: var(--space-section); }
+.bae-pd-facts { display: flex; flex-direction: column; gap: var(--space-line); padding: var(--space-section) var(--space-edge) 0; color: var(--text-tertiary); }
+.bae-pd-sec { display: flex; flex-direction: column; }
+.bae-pd-row { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-compact) var(--space-edge); }
+.bae-pd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bae-pd-link { color: var(--accent); text-decoration: none; }
+.bae-pd-sub { color: var(--text-secondary); }
+.bae-pd-tracks { flex: none; color: var(--text-tertiary); }
+.bae-pd-links { display: flex; flex-direction: column; padding-top: var(--space-section); }
+.bae-pd-ios { font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-pd-ios .bae-pd-facts, .bae-pd-ios .bae-pd-sub, .bae-pd-ios .bae-pd-tracks { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-pd-android { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
+.bae-pd-android .bae-pd-facts, .bae-pd-android .bae-pd-sub, .bae-pd-android .bae-pd-tracks { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
+.bae-pd-android .bae-pd-sec { padding-top: var(--space-related); }
+/* A work's part starts where the album page's track titles start: past the track number's column. */
+.bae-pd-ios .bae-pd-part { padding-left: calc(var(--space-edge) + var(--size-lead-ios) + var(--space-related)); }
+.bae-pd-android .bae-pd-part { padding-left: calc(var(--space-edge) + var(--size-android-track-position)); }

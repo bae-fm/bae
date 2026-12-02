@@ -163,19 +163,19 @@
       props.menu ? h('span', { className: cx('bae-i-track-menu', props.menu === 'above' && 'bae-i-track-menu-above') }, iosTrackMenu({ goToAlbum: !albumPage, remove: props.remove, place: props.menu === 'above' ? { bottom: 0, right: 0 } : { top: 0, right: 0 } })) : null);
   }
 
-  // The album page's head: the cover beside a column as tall as it, of the title, the artist, the year and rating (`rating`, "1992  4 ★"), and the page's actions: Play (the children) and Details, which opens the Details page, at the column's foot. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
+  // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240-point cover, the title, then the artist and the year (" · " between them) with the rating after them (`rating`, `ratingSystem`). `release`, given when the album holds more than one release, names the release shown, as a pop-up button after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children, a `large` IosButton) spans the page. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
   function IosAlbumHeader(props) {
     var mark = albumMark(props.rating, props.ratingSystem, 13, 'bae-i-albumhead-mark', 'mac');
     return h('div', { className: 'bae-i-albumhead' },
-      h('div', { className: 'bae-i-albumhead-cover', role: props.noCover ? null : 'button', 'aria-label': props.noCover ? null : props.title }, h(Artwork, { title: props.title, size: 150, radius: 'radius-cover', missing: props.noCover })),
-      h('div', { className: 'bae-i-albumhead-text' },
+      h('div', { className: 'bae-i-albumhead-cover', role: props.noCover ? null : 'button', 'aria-label': props.noCover ? null : props.title }, h(Artwork, { title: props.title, size: 240, radius: 'radius-cover', missing: props.noCover })),
       h('div', { className: 'bae-i-albumhead-title' }, props.title),
-      h('div', { className: 'bae-i-albumhead-artist' }, props.artist),
-      props.year || mark ? h('div', { className: 'bae-i-albumhead-fact' }, props.year, mark) : null,
+      h('div', { className: 'bae-i-albumhead-byline' },
+        h('span', { className: 'bae-i-albumhead-artist' }, props.artist, props.year ? h('span', { className: 'bae-i-albumhead-year' }, ' · ' + props.year) : null, mark),
+        props.release ? h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-albumhead-release' }, props.release, iosGlyph('updown', 'icon-small')) : null),
       h('div', { className: 'bae-i-albumhead-actions' },
-        props.unplayable ? [h('span', { key: 'u', className: 'bae-i-albumhead-unplayable' }, 'Not on this device'),
-          h('button', { key: 'i', type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Show where it is' }, h(StatusGlyph, { tone: 'info', set: 'mac', size: tokenPoints('icon-medium-ios'), weight: 'regular' }))] : null,
-        props.children, h(IosButton, { kind: 'plain' }, 'Details'))));
+        props.unplayable ? h('div', { className: 'bae-i-albumhead-unplayable' }, h('span', null, 'Not on this device'),
+          h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': 'Show where it is' }, h(StatusGlyph, { tone: 'info', set: 'mac', size: tokenPoints('icon-medium-ios'), weight: 'regular' }))) : null,
+        props.children));
   }
 
   // A screen with nothing to show: its one sentence (`title`) centred in what's left of the screen, and its actions (the children) under it.

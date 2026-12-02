@@ -46,7 +46,6 @@ extension ShotScene {
             iosPullDownButtonScenes,
             iosQRScannerScenes,
             iosReleaseDetailsScenes,
-            iosReleasePickerScenes,
             iosRestoreCodeScenes,
             iosRowScenes,
             iosS3KeyFieldsScenes,

@@ -37,7 +37,6 @@
     IosCloudHome: IosCloudHome,
     IosRestoreCode: IosRestoreCode,
     IosS3KeyFields: IosS3KeyFields,
-    IosReleasePicker: IosReleasePicker,
     IosPinControl: IosPinControl,
     IosUploadLine: IosUploadLine,
     IosReleaseDetails: IosReleaseDetails,
