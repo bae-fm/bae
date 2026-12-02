@@ -20,7 +20,7 @@ struct LibraryPanelPixelsTests {
             uiStore: UiStore(),
             openPosition: nil,
             on: try display.visibleFrame(),
-            credits: 40,
+            extraTracks: 40,
             readDelay: .milliseconds(35)
         )
         defer { hosted.window.close() }

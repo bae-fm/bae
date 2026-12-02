@@ -43,7 +43,7 @@ struct LibraryRealDetailTests {
             uiStore: UiStore(),
             openPosition: nil,
             on: try display.visibleFrame(),
-            credits: Self.credits,
+            extraTracks: Self.credits,
             readDelay: Self.readDelay
         )
         defer { hosted.window.close() }

@@ -23,7 +23,7 @@ struct LibrarySectionSwitchTests {
             uiStore: UiStore(),
             openPosition: Self.open,
             on: try display.visibleFrame(),
-            credits: 40,
+            extraTracks: 40,
             readDelay: .milliseconds(35)
         )
         defer { hosted.window.close() }

@@ -42,24 +42,25 @@ struct HostedMainWindow {
 
     /// Twenty albums named by position, with the boards' placeholder covers,
     /// and a detail for each: its album's title over a release of fifteen
-    /// tracks.
+    /// tracks and `extraTracks` more, which make the detail taller than the
+    /// grid's visible area when there are many.
     static func host(
         uiStore: UiStore,
         openPosition: Int?,
         on visible: CGRect,
-        credits: Int = 0,
+        extraTracks: Int = 0,
         readDelay: Duration? = nil
     ) async throws -> HostedMainWindow {
         let covers = ShotScene.boardAlbums().map(\.album.title)
         let albums = albums(covers: covers)
         let tracks = PreviewData.boardAlbumDetail(
-            tracks: (1...15).map { ("Track \($0)", UInt64(180 + $0 * 7)) }
+            tracks: (1...(15 + extraTracks))
+                .map { ("Track \($0)", UInt64(180 + $0 * 7)) }
         )
         let details = albums.map { appearance in
             var detail = tracks
             detail.album.id = appearance.album.id
             detail.album.title = appearance.album.title
-            Self.addCredits(credits, to: &detail)
             return detail
         }
         let open = openPosition ?? 0
@@ -104,27 +105,6 @@ struct HostedMainWindow {
         try await Wait.until { backing.session.albums.list?.delivered != nil }
         try await hosted.settle()
         return hosted
-    }
-
-    /// `count` credit rows under the tracks, which make the detail taller
-    /// than the grid's visible area when there are many.
-    private static func addCredits(
-        _ count: Int,
-        to detail: inout BridgeAlbumDetail
-    ) {
-        guard count > 0 else { return }
-        let rows = (1...count)
-            .map {
-                BridgeCreditRow(
-                    role: .word("Role \($0)"),
-                    artists: .named("Credited Name \($0)"),
-                    tracks: []
-                )
-            }
-        detail.releases[0].hasCredits = true
-        detail.releases[0].credits = rows
-        detail.shownRelease.hasCredits = true
-        detail.shownRelease.credits = rows
     }
 
     /// Twenty albums named by position, with the boards' placeholder covers.
