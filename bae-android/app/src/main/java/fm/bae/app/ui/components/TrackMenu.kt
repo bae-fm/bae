@@ -31,22 +31,32 @@ internal data class TrackMenuActions(
     val removal: TrackRemoval? = null,
 )
 
+/** One action of a track's menu: [label] names it and [run] does it; the [removal] one is drawn under a line. */
+internal class TrackMenuEntry(
+    @StringRes val label: Int,
+    val run: () -> Unit,
+    val underLine: Boolean = false,
+)
+
+/** The menu's actions in the order the menu lists them, which the menu and the screen reader both read. */
+internal fun TrackMenuActions.entries(): List<TrackMenuEntry> =
+    listOfNotNull(
+        onPlay?.let { TrackMenuEntry(R.string.play, it) },
+        TrackMenuEntry(R.string.play_next, onPlayNext),
+        TrackMenuEntry(R.string.add_to_queue, onAddToQueue),
+        onAddToPlaylist?.let { TrackMenuEntry(R.string.playlist_add_entry, it) },
+        TrackMenuEntry(R.string.track_menu_credits, onCredits),
+        onGoToAlbum?.let { TrackMenuEntry(R.string.track_menu_go_to_album, it) },
+        removal?.let { TrackMenuEntry(it.label, it.run, underLine = true) },
+    )
+
 /**
  * The menu's actions as the screen reader offers them on a track's row, where a long press opens the menu: TalkBack
  * lists each action by its words, so a person who cannot long press runs one without opening the menu.
  */
 @Composable
 internal fun Modifier.menuActionsForScreenReaders(actions: TrackMenuActions): Modifier {
-    val named =
-        listOfNotNull(
-            actions.onPlay?.let { stringResource(R.string.play) to it },
-            stringResource(R.string.play_next) to actions.onPlayNext,
-            stringResource(R.string.add_to_queue) to actions.onAddToQueue,
-            actions.onAddToPlaylist?.let { stringResource(R.string.playlist_add_entry) to it },
-            stringResource(R.string.track_menu_credits) to actions.onCredits,
-            actions.onGoToAlbum?.let { stringResource(R.string.track_menu_go_to_album) to it },
-            actions.removal?.let { stringResource(it.label) to it.run },
-        )
+    val named = actions.entries().map { stringResource(it.label) to it.run }
     return semantics {
         customActions =
             named.map { (label, run) ->
@@ -64,14 +74,8 @@ internal fun TrackMenuItems(
     actions: TrackMenuActions,
     close: () -> Unit,
 ) {
-    actions.onPlay?.let { AndroidMenuAction(stringResource(R.string.play), close, it) }
-    AndroidMenuAction(stringResource(R.string.play_next), close, actions.onPlayNext)
-    AndroidMenuAction(stringResource(R.string.add_to_queue), close, actions.onAddToQueue)
-    actions.onAddToPlaylist?.let { AndroidMenuAction(stringResource(R.string.playlist_add_entry), close, it) }
-    AndroidMenuAction(stringResource(R.string.track_menu_credits), close, actions.onCredits)
-    actions.onGoToAlbum?.let { AndroidMenuAction(stringResource(R.string.track_menu_go_to_album), close, it) }
-    actions.removal?.let {
-        AndroidMenuDivider()
+    actions.entries().forEach {
+        if (it.underLine) AndroidMenuDivider()
         AndroidMenuAction(stringResource(it.label), close, it.run)
     }
 }
