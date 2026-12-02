@@ -111,7 +111,7 @@ enum GridMotionChecks {
             }
             return card.minY >= low && card.minY <= high
                 ? nil
-                : "\(at(pass)): \(key) at \(Int(card.minY)), outside \(Int(start))...\(Int(end)), offset \(Int(pass.offset))"
+                : "\(at(pass)): \(key) at \(Int(card.minY)), outside \(Int(start))...\(Int(end)), offset \(Int(pass.offset)), shift \(Int(pass.shift)), motion \(pass.motion)"
         }
     }
 
