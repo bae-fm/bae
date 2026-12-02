@@ -410,7 +410,8 @@ fn observe_signals_only_on_rejection_or_success() {
 #[tokio::test]
 async fn transport_error_display_does_not_include_discogs_token() {
     let token = "secret-discogs-token";
-    let client = DiscogsClient::new(served_by("http://127.0.0.1:1"), token.to_string());
+    let client =
+        DiscogsClient::new(Arc::new(Discogs::for_test(Http::for_test())), token.to_string());
 
     let error = client.validate_token(CallClass::REQUESTED).await.unwrap_err();
 

@@ -66,7 +66,10 @@ async fn an_unresolvable_host_prints_its_dns_failure() {
     assert!(!printed.contains("secret"), "{printed}");
 }
 
-/// A request to a port nothing listens on names the refused connection.
+/// A request to a port nothing listens on names the refused connection. This
+/// is the one test here that opens a real connection, because only the
+/// operating system's refusal has this text; on Windows it takes seconds, as
+/// Windows retries a connection before it reports the refusal.
 #[tokio::test]
 async fn a_refused_connection_prints_its_connect_failure() {
     let error = crate::http::refused_request_error().await;

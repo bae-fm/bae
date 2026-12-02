@@ -180,3 +180,28 @@ async fn a_test_transport_holds_a_request_as_long_as_its_host_does() {
         .expect("the host answers it");
     assert_eq!(response.status(), 200);
 }
+
+/// A test transport fails a request no route takes as a request to a host
+/// that does not exist, at the name lookup and without opening a socket: a
+/// request to an address a server listens on never reaches the server. A
+/// refused connection costs seconds on Windows, so no test waits for one.
+#[tokio::test]
+async fn a_test_transport_refuses_an_unrouted_request_without_a_socket() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let addressed = format!("http://{}/", listener.local_addr().unwrap());
+    let http = Http::for_test();
+    for url in ["https://provider.example/", addressed.as_str()] {
+        let request = http.get(url).build().unwrap();
+        let response = http.execute(request);
+        let error = response.await.unwrap_err();
+        assert_eq!(TransportFailure::of(&error), TransportFailure::Network, "{url}");
+        assert!(crate::error_text::CauseChain(&error).to_string().contains("dns error"), "{url}");
+    }
+    let accepted = listener.accept();
+    assert_eq!(
+        accepted.unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock,
+        "a request reached the server"
+    );
+}

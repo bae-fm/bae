@@ -1267,6 +1267,13 @@ gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"
 
+[[capabilities.allowed]]
+path = "bae-util/src/http_tests.rs"
+item = "a_test_transport_refuses_an_unrouted_request_without_a_socket"
+gate = "SQL text call"
+count = 1
+reason = "sends an HTTP request through the client's `execute`"
+
 # The bridge's async exports run on their owner's runtime: each is declared
 # here to call one of these runs, which the typed lint checks in the types.
 [async_exports]

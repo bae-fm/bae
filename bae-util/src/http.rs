@@ -176,12 +176,18 @@ pub struct Http {
 struct TestRoutes {
     by_host: std::collections::HashMap<String, reqwest::Url>,
     unrouted: Unrouted,
+    /// The client that sends a request no route takes when `unrouted` is
+    /// [`Unrouted::Refused`]: one that fails every name lookup, so the request
+    /// fails with a transport error and never opens a socket.
+    refusing: reqwest::Client,
 }
 
 /// Where a test transport sends a host no route names.
 #[cfg(any(test, feature = "test-utils"))]
 #[derive(Clone)]
 enum Unrouted {
+    /// Nowhere: the request fails as a request to a host that does not exist.
+    Refused,
     /// To this origin.
     To(reqwest::Url),
     /// Where the request's own URL says, as a production transport sends it.
@@ -199,8 +205,8 @@ impl Http {
         })
     }
 
-    /// A transport whose every request goes to a port nothing listens on, so
-    /// it fails fast and locally until [`Self::serve`] routes its host. It
+    /// A transport whose every request fails with a transport error, at once
+    /// and without opening a socket, until [`Self::serve`] routes its host. It
     /// puts no timeout on a request. Its waits between requests pass as they
     /// are armed, on a clock of its own; [`Self::on_clock`] puts them on one
     /// the test reads or moves.
@@ -212,9 +218,8 @@ impl Http {
             clock: std::sync::Arc::new(coven::PollingClock::new(fixed)),
             routes: Some(std::sync::Arc::new(TestRoutes {
                 by_host: std::collections::HashMap::new(),
-                unrouted: Unrouted::To(
-                    reqwest::Url::parse("http://127.0.0.1:9").expect("the dead port parses"),
-                ),
+                unrouted: Unrouted::Refused,
+                refusing: refusing_client(),
             })),
         }
     }
@@ -275,18 +280,27 @@ impl Http {
     /// only where it is sent changes in a test.
     pub async fn execute(&self, request: reqwest::Request) -> reqwest::Result<reqwest::Response> {
         #[cfg(any(test, feature = "test-utils"))]
-        let request = self.routed(request);
-        self.client.execute(request).await
+        let (client, request) = match self.routed(request) {
+            Routed::To(request) => (&self.client, request),
+            Routed::Refused(request) => {
+                let refusing =
+                    &self.routes.as_ref().expect("only a test transport refuses").refusing;
+                (refusing, request)
+            }
+        };
+        #[cfg(not(any(test, feature = "test-utils")))]
+        let client = &self.client;
+        client.execute(request).await
     }
 
-    /// `request` sent to the origin its host is routed to. A transport built
-    /// with [`Self::new`] routes nothing. A test transport times nothing, so
-    /// a request that carries a timeout of its own is a caller timing what
-    /// only the transport times, and fails the test.
+    /// `request` sent to the origin its host is routed to, or refused. A
+    /// transport built with [`Self::new`] routes nothing. A test transport
+    /// times nothing, so a request that carries a timeout of its own is a
+    /// caller timing what only the transport times, and fails the test.
     #[cfg(any(test, feature = "test-utils"))]
-    fn routed(&self, mut request: reqwest::Request) -> reqwest::Request {
+    fn routed(&self, mut request: reqwest::Request) -> Routed {
         let Some(routes) = &self.routes else {
-            return request;
+            return Routed::To(request);
         };
         assert!(
             request.timeout().is_none(),
@@ -296,14 +310,71 @@ impl Http {
         let routed = request.url().host_str().and_then(|host| routes.by_host.get(host));
         let origin = match (routed, &routes.unrouted) {
             (Some(origin), _) | (None, Unrouted::To(origin)) => origin.clone(),
-            (None, Unrouted::AsAddressed) => return request,
+            (None, Unrouted::AsAddressed) => return Routed::To(request),
+            (None, Unrouted::Refused) => {
+                // An address names no host to look up, so the request names
+                // one that does not exist.
+                if request.url().domain().is_none() {
+                    request
+                        .url_mut()
+                        .set_host(Some(UNREACHABLE_HOST))
+                        .expect("a test host name applies");
+                }
+                return Routed::Refused(request);
+            }
         };
         let url = request.url_mut();
         url.set_scheme(origin.scheme()).expect("a test origin's scheme applies");
         url.set_host(origin.host_str()).expect("a test origin's host applies");
         url.set_port(origin.port()).expect("a test origin's port applies");
-        request
+        Routed::To(request)
     }
+}
+
+/// Where a test transport sends a request.
+#[cfg(any(test, feature = "test-utils"))]
+enum Routed {
+    /// On the client, to the URL the request now carries.
+    To(reqwest::Request),
+    /// On the refusing client, which fails it at the name lookup.
+    Refused(reqwest::Request),
+}
+
+/// The host name a request to an address takes when a test transport refuses
+/// it: `.invalid` never resolves.
+#[cfg(any(test, feature = "test-utils"))]
+const UNREACHABLE_HOST: &str = "bae-test.invalid";
+
+/// A client whose every name lookup fails, so a request that names a host fails
+/// as a connection that never opened: no socket, no wait, on every platform.
+/// A refused connection to a port nothing listens on costs seconds on Windows,
+/// which retries before it reports the refusal.
+#[cfg(any(test, feature = "test-utils"))]
+fn refusing_client() -> reqwest::Client {
+    struct NoHost;
+    impl reqwest::dns::Resolve for NoHost {
+        fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+            let refusal: Box<dyn std::error::Error + Send + Sync> =
+                format!("no such host: {}", name.as_str()).into();
+            Box::pin(std::future::ready(Err(refusal)))
+        }
+    }
+    untimed_client_builder()
+        .dns_resolver(std::sync::Arc::new(NoHost))
+        .build()
+        .expect("the refusing test client builds")
+}
+
+/// The error reqwest returns for a request that never left the machine: a
+/// transport failure with a real cause chain (a failed name lookup), for a test
+/// that needs one and no real connection.
+#[cfg(any(test, feature = "test-utils"))]
+pub async fn unreachable_request_error() -> reqwest::Error {
+    refusing_client()
+        .get(format!("http://{UNREACHABLE_HOST}/"))
+        .send()
+        .await
+        .expect_err("no host has that name")
 }
 
 /// The origin of a local server that answers every request 404: a host with

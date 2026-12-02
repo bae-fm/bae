@@ -161,29 +161,42 @@ fn only_a_provider_s_error_is_a_failed_lookup() {
     assert_eq!(local.provider_failure(), None);
 }
 
-/// A lookup that never reached MusicBrainz names what failed underneath — the
-/// DNS lookup, the refused connection — in the detail a surface shows, where
-/// reqwest's own text says only that sending failed. The request's path and
-/// query stay out of it.
+/// A lookup that never reached MusicBrainz names what failed underneath, the
+/// DNS lookup, in the detail a surface shows, where reqwest's own text says
+/// only that sending failed. The request's path and query stay out of it.
 #[tokio::test]
-async fn a_musicbrainz_network_failure_names_its_cause_in_the_detail_a_surface_shows() {
-    for (origin, cause) in
-        [("http://bae-test.invalid", "dns error"), ("http://127.0.0.1:1", "tcp connect error")]
-    {
-        let musicbrainz = bae_catalogs::musicbrainz::MusicBrainz::for_test(
-            bae_util::http::Http::for_test().serve_every_host(origin),
-        );
-        let error = musicbrainz
-            .lookup_by_discid("disc-unreachable", bae_catalogs::rate_limiter::CallClass::REQUESTED)
-            .await
-            .expect_err("nothing answers there");
-        assert!(matches!(error, MusicBrainzError::Network(_)), "{error}");
-        let bae_diagnostics::UiError::Diagnostic { category, detail } =
-            ImportError::from(error).ui_error();
-        assert_eq!(category, bae_diagnostics::UiErrorCategory::Import);
-        assert!(detail.contains(cause), "{detail}");
-        assert!(!detail.contains("disc-unreachable"), "{detail}");
-    }
+async fn a_musicbrainz_network_failure_names_its_dns_cause_in_the_detail_a_surface_shows() {
+    a_musicbrainz_lookup_names_its_cause(bae_util::http::Http::for_test(), "dns error").await;
+}
+
+/// The same for a refused connection. This is the one test of the cause that
+/// opens a real connection, because only the operating system's refusal says
+/// "tcp connect error"; on Windows it takes seconds, as Windows retries a
+/// connection before it reports the refusal.
+#[tokio::test]
+async fn a_musicbrainz_network_failure_names_its_refused_connection_in_the_detail_a_surface_shows()
+{
+    a_musicbrainz_lookup_names_its_cause(
+        bae_util::http::Http::for_test().serve_every_host("http://127.0.0.1:1"),
+        "tcp connect error",
+    )
+    .await;
+}
+
+/// A MusicBrainz lookup over `http`, which reaches no answer, fails with a
+/// detail that names `cause`.
+async fn a_musicbrainz_lookup_names_its_cause(http: bae_util::http::Http, cause: &str) {
+    let musicbrainz = bae_catalogs::musicbrainz::MusicBrainz::for_test(http);
+    let error = musicbrainz
+        .lookup_by_discid("disc-unreachable", bae_catalogs::rate_limiter::CallClass::REQUESTED)
+        .await
+        .expect_err("nothing answers there");
+    assert!(matches!(error, MusicBrainzError::Network(_)), "{error}");
+    let bae_diagnostics::UiError::Diagnostic { category, detail } =
+        ImportError::from(error).ui_error();
+    assert_eq!(category, bae_diagnostics::UiErrorCategory::Import);
+    assert!(detail.contains(cause), "{detail}");
+    assert!(!detail.contains("disc-unreachable"), "{detail}");
 }
 
 /// A request that never reached Discogs names what failed underneath in the
@@ -193,19 +206,19 @@ async fn a_musicbrainz_network_failure_names_its_cause_in_the_detail_a_surface_s
 async fn a_discogs_transport_failure_names_its_cause_in_the_detail_a_surface_shows() {
     let client = bae_catalogs::discogs::client::DiscogsClient::new(
         std::sync::Arc::new(bae_catalogs::discogs::client::Discogs::for_test(
-            bae_util::http::Http::for_test().serve("api.discogs.com", "http://127.0.0.1:1"),
+            bae_util::http::Http::for_test(),
         )),
         "token".to_string(),
     );
     let error = client
         .get_release("510001", bae_catalogs::rate_limiter::CallClass::REQUESTED)
         .await
-        .expect_err("nothing listens on port 1");
+        .expect_err("no route takes the request");
     assert!(matches!(error, bae_catalogs::discogs::client::DiscogsError::Transport(_)), "{error}");
     let bae_diagnostics::UiError::Diagnostic { category, detail } =
         ImportError::from(error).ui_error();
     assert_eq!(category, bae_diagnostics::UiErrorCategory::Import);
-    assert!(detail.contains("tcp connect error"), "{detail}");
+    assert!(detail.contains("dns error"), "{detail}");
 }
 
 /// An imaginary MusicBrainz release of two records, each with sides lettered
