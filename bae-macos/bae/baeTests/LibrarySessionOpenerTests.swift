@@ -211,21 +211,11 @@ extension LibrarySessionOpenerTests {
             identifyAutomatically: true,
             importWhenIdentified: false,
             importDestination: .cloud,
-            lookupCatalogs: [
-                BridgeLookupCatalogSetting(
-                    catalog: .musicBrainz,
-                    availability: .on,
-                    canChange: true
-                ),
-                BridgeLookupCatalogSetting(
-                    catalog: .discogs,
-                    availability: .on,
-                    canChange: true
-                ),
-            ],
+            lookupCatalogs: PreviewData.lookupCatalogs(),
             hasSourceToSearch: true,
             showRemainingTime: false,
             libraryFullWidth: false,
+            albumHeadDetail: .less,
             askBeforeUnpinning: true,
             savePresets: [],
             filenamePieces: [],
