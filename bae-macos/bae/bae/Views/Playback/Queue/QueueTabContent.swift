@@ -49,7 +49,7 @@ struct QueueNowPlaying {
     let position: LatestSource<BridgeTrackPosition>?
     /// The track the card's track menu acts on; `nil` once the library no
     /// longer holds the track.
-    var track: MenuTrack?
+    var track: BridgeListedTrack?
 }
 
 /// The side pane's Queue tab: the now-playing card when active, and the

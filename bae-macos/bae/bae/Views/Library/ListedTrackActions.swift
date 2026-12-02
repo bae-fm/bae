@@ -1,40 +1,6 @@
 import BaeKit
 import SwiftUI
 
-/// A track as its menu acts on it: its id, what playback shows of it, and
-/// this person's rating of it under the library's rating system.
-struct MenuTrack {
-    let id: String
-    let display: BridgeTrackDisplay
-    let rating: BridgeTrackRating
-
-    /// The track a list row shows.
-    init(_ listed: BridgeListedTrack) {
-        self.init(
-            id: listed.trackId,
-            display: listed.display,
-            rating: listed.rating
-        )
-    }
-
-    init(id: String, display: BridgeTrackDisplay, rating: BridgeTrackRating) {
-        self.id = id
-        self.display = display
-        self.rating = rating
-    }
-
-    /// The track playback names, or `nil` while none plays or the library no
-    /// longer holds it.
-    init?(playing state: BridgePlaybackValueState) {
-        guard let id = state.trackId,
-            case .library(let display, let rating)? = state.display
-        else {
-            return nil
-        }
-        self.init(id: id, display: display, rating: rating)
-    }
-}
-
 /// What a track's menu does with a track that a list other than the album
 /// page shows: the playlist page, the queue, History, search, a work's
 /// recordings and a composer's track credits. The window installs the real
@@ -50,9 +16,9 @@ struct ListedTrackActions {
     /// The tracks picked together in the list on screen.
     let picks: PickedTracks
     /// Play the track's release from the track.
-    let playRelease: (MenuTrack) -> Void
+    let playRelease: (BridgeListedTrack) -> Void
     /// Open the track's album at the track.
-    let goToAlbum: (MenuTrack) -> Void
+    let goToAlbum: (BridgeListedTrack) -> Void
     /// Rate the track with these stars, or clear its rating with none.
     let rate: (_ trackId: String, BridgeStars?) -> Void
     /// Turn the person's heart on the track on or off, returning once the
@@ -161,12 +127,12 @@ private struct InstallsListedTrackActions: ViewModifier {
             playPicked: { playback.playPickedTracks($0) },
             picks: uiStore.pickedTracks,
             playRelease: {
-                playback.playRelease($0.display.releaseId, $0.id, false)
+                playback.playRelease($0.display.releaseId, $0.trackId, false)
             },
             goToAlbum: {
                 uiStore.navigateToAlbum(
                     $0.display.albumId,
-                    trackId: $0.id,
+                    trackId: $0.trackId,
                     releaseId: $0.display.releaseId
                 )
             },

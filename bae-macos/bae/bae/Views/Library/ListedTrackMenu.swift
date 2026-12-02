@@ -18,7 +18,7 @@ extension View {
     ) -> some View {
         modifier(
             ListedTrackMenu(
-                track: MenuTrack(track),
+                track: track,
                 kind: .listed(
                     play: play,
                     removal: removal,
@@ -32,7 +32,7 @@ extension View {
     /// view, which has no Play or removal; nothing opens while `track` is
     /// `nil`.
     @ViewBuilder
-    func playingTrackMenu(_ track: MenuTrack?) -> some View {
+    func playingTrackMenu(_ track: BridgeListedTrack?) -> some View {
         if let track {
             modifier(ListedTrackMenu(track: track, kind: .playing))
         }
@@ -44,7 +44,7 @@ extension View {
     /// Opens the track's album at the track on a double-click of this row, in
     /// a list where no double-click plays.
     func opensAlbumOnDoubleClick(_ track: BridgeListedTrack) -> some View {
-        modifier(OpensAlbumOnDoubleClick(track: MenuTrack(track)))
+        modifier(OpensAlbumOnDoubleClick(track: track))
     }
 }
 
@@ -66,7 +66,7 @@ private struct ListedTrackMenu: ViewModifier {
         )
     }
 
-    let track: MenuTrack
+    let track: BridgeListedTrack
     let kind: Kind
 
     @Environment(\.listedTrackActions)
@@ -82,9 +82,10 @@ private struct ListedTrackMenu: ViewModifier {
         content
             .macContextMenu {
                 TrackMenu(
-                    trackId: track.id,
+                    trackId: track.trackId,
                     targets: picksTracks
-                        ? actions.picks.targets(for: track.id) : [track.id],
+                        ? actions.picks.targets(for: track.trackId)
+                        : [track.trackId],
                     picking: picksTracks
                         ? TrackPicking(
                             onExtend: { actions.picks.set($0, picked: true) },
@@ -98,10 +99,10 @@ private struct ListedTrackMenu: ViewModifier {
                     onExportTrack: actions.saveAs,
                     onShowCredits: { isShowingCredits = true },
                     rating: shownRating,
-                    onRate: { actions.rate(track.id, $0) },
+                    onRate: { actions.rate(track.trackId, $0) },
                     onSetHearted: { hearted in
                         let actions = actions
-                        let trackId = track.id
+                        let trackId = track.trackId
                         pendingHeart.choose(hearted) {
                             await actions.setHearted(trackId, $0)
                         }
@@ -154,7 +155,7 @@ private struct ListedTrackMenu: ViewModifier {
         let actions = actions
         return MacTrackCredits(
             reads: actions.credits,
-            trackId: track.id,
+            trackId: track.trackId,
             onOpen: { link in
                 isShowingCredits = false
                 actions.openLink(link)
@@ -169,7 +170,7 @@ private struct ListedTrackMenu: ViewModifier {
 }
 
 private struct OpensAlbumOnDoubleClick: ViewModifier {
-    let track: MenuTrack
+    let track: BridgeListedTrack
 
     @Environment(\.listedTrackActions)
     private var actions

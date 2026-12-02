@@ -51,7 +51,7 @@ struct MacNowPlayingBar: View {
     /// The playing track the track menu acts on, which the cover, title and
     /// artist open on a right click; `nil` while none plays or the library
     /// no longer holds it.
-    var playingTrack: MenuTrack?
+    var playingTrack: BridgeListedTrack?
 
     @State
     private var queueButtonDropTargeted = false

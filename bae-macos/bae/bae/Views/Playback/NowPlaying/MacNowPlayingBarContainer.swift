@@ -101,7 +101,7 @@ struct MacNowPlayingBarContainer: View {
             // refuses every session — so the bar simply has no Cast control.
             castControl: configStore.config.castEnabled
                 ? AnyView(CastButton()) : AnyView(EmptyView()),
-            playingTrack: MenuTrack(playing: np)
+            playingTrack: np.display?.listed
         )
     }
 }
