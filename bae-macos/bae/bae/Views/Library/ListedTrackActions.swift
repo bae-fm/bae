@@ -41,8 +41,8 @@ struct MenuTrack {
 /// ones for its lists (`installsListedTrackActions`); a view drawn outside
 /// the window, in a preview or a shot, gets ones that do nothing.
 struct ListedTrackActions {
-    /// Put the tracks, in this order, in Up next after the playing track, or
-    /// at the end of the queue.
+    /// Put the tracks picked together, which core puts in order, in Up next
+    /// after the playing track, or at the end of the queue.
     let addNext: ([String]) -> Void
     let addToQueue: ([String]) -> Void
     /// Play the tracks picked together, which core puts in order.
@@ -156,8 +156,8 @@ private struct InstallsListedTrackActions: ViewModifier {
             }
         )
         return ListedTrackActions(
-            addNext: { queue.addNext($0) },
-            addToQueue: { queue.addToQueue($0) },
+            addNext: { queue.addPickedNext($0) },
+            addToQueue: { queue.addPickedToQueue($0) },
             playPicked: { playback.playPickedTracks($0) },
             picks: uiStore.pickedTracks,
             playRelease: {
