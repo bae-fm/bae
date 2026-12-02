@@ -368,26 +368,46 @@ extension AlbumGridCellsTests {
     }
 
     @Test(
-        "opening another album of the same row keeps the detail's slot where it is"
+        "opening another album of the same row keeps the detail's slot where it is, showing the new album"
     )
     func sameRowSwapKeepsTheDetailSlot() {
-        let first = AlbumGridCells(
+        let before = AlbumGridCells(
             totalCount: 9,
             columnCount: 3,
             idAt: loaded(0..<9),
             open: open(3)
         )
-        let second = AlbumGridCells(
-            totalCount: 9,
+        // The open detail closes as the next album's opens, in its row.
+        let during = AlbumGridCells(
+            positions: 0..<9,
             columnCount: 3,
             idAt: loaded(0..<9),
-            open: open(5)
+            opens: [open(3), open(5)]
         )
-        #expect(ids(first) == ids(second))
-        #expect(
-            first.firstIndex(of: .detail(albumId: "a3"))
-                == second.firstIndex(of: .detail(albumId: "a5"))
+        let index = before.firstIndex(of: .detail(albumId: "a3"))
+        #expect(index != nil)
+        #expect(during.firstIndex(of: .detail(albumId: "a5")) == index)
+        #expect(!during.contains(.detail(albumId: "a3")))
+        // The slot keeps the name it had.
+        #expect(index.flatMap { during.detailKey(at: $0) } == "a3")
+        #expect(during.count == before.count)
+    }
+
+    @Test(
+        "opening an album of another row holds both details, each with its own slot"
+    )
+    func otherRowSwapHoldsTwoDetails() {
+        let during = AlbumGridCells(
+            positions: 0..<9,
+            columnCount: 3,
+            idAt: loaded(0..<9),
+            opens: [open(1), open(7)]
         )
+        let old = during.firstIndex(of: .detail(albumId: "a1"))
+        let new = during.firstIndex(of: .detail(albumId: "a7"))
+        #expect(old != nil && new != nil && old != new)
+        #expect(old.flatMap { during.detailKey(at: $0) } == "a1")
+        #expect(new.flatMap { during.detailKey(at: $0) } == "a7")
     }
 }
 
