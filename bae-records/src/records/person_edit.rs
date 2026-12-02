@@ -58,6 +58,27 @@ pub struct BioEdit {
     pub picked: Option<PersonSource>,
 }
 
+/// A name the person set, and the source they picked it from.
+#[derive(Debug, Clone)]
+pub struct NameEdit {
+    pub name: bae_store::EnteredName,
+    /// The source the person picked the name from. A name that changes with
+    /// no source picked has none; a name left as it is keeps its source.
+    pub source: Option<PersonSource>,
+}
+
+/// The web addresses the person set for one language, and the source they
+/// picked them from.
+#[derive(Debug, Clone)]
+pub struct LinksEdit {
+    /// The field's web addresses, in order, which replace the language's
+    /// links. Blank ones are no link.
+    pub urls: Vec<String>,
+    /// The source the person picked the links from. Links that change with
+    /// no source picked have none; links left as they are keep theirs.
+    pub source: Option<PersonSource>,
+}
+
 /// What the person changed in one language. A field it leaves out stays as
 /// the person keeps it.
 #[derive(Debug, Clone)]
@@ -65,12 +86,7 @@ pub struct LanguageTextEdit {
     /// A language tag, kept in its canonical form.
     pub language: String,
     pub bio: Option<BioEdit>,
-    /// The field's web addresses, in order, which replace the language's
-    /// links. Blank ones are no link.
-    pub links: Option<Vec<String>>,
-    /// The source the person picked the links from. Links that change with no
-    /// source picked have none; links left as they are keep theirs.
-    pub links_source: Option<PersonSource>,
+    pub links: Option<LinksEdit>,
 }
 
 /// A change to one of the person's other printed names.
@@ -86,11 +102,7 @@ pub enum NameChange {
 /// edit leaves out stays as the library holds it.
 #[derive(Debug, Clone, Default)]
 pub struct PersonEdit {
-    pub name: Option<bae_store::EnteredName>,
-    /// The source the person picked the name from; it counts only with a
-    /// name. A name that changes with no source picked has none; a name left
-    /// as it is keeps its source.
-    pub name_source: Option<PersonSource>,
+    pub name: Option<NameEdit>,
     /// The changed other names, each by its key.
     pub name_changes: BTreeMap<String, NameChange>,
     /// The other names the person added.
@@ -311,7 +323,8 @@ fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<LanguageTextEdit>, Artist
             let links = text
                 .links
                 .map(|links| {
-                    links
+                    let urls = links
+                        .urls
                         .iter()
                         .filter(|link| !link.trim().is_empty())
                         .map(|link| {
@@ -319,10 +332,11 @@ fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<LanguageTextEdit>, Artist
                                 .map(|link| link.url)
                                 .map_err(|error| ArtistEditRefusal::InvalidLink(error.0))
                         })
-                        .collect::<Result<_, _>>()
+                        .collect::<Result<Vec<String>, ArtistEditRefusal>>()?;
+                    Ok::<_, ArtistEditRefusal>(LinksEdit { urls, source: links.source })
                 })
                 .transpose()?;
-            Ok(LanguageTextEdit { language, bio: text.bio, links, links_source: text.links_source })
+            Ok(LanguageTextEdit { language, bio: text.bio, links })
         })
         .collect()
 }
@@ -374,7 +388,7 @@ fn edit_text_on(
     };
     let links: Vec<&str> = match &edit.links {
         None => stored_links.clone(),
-        Some(links) => links.iter().map(String::as_str).collect(),
+        Some(links) => links.urls.iter().map(String::as_str).collect(),
     };
 
     let bio_changes = bio.as_ref() != stored_bio;
@@ -385,7 +399,7 @@ fn edit_text_on(
     } else {
         match &edit.links {
             None => stored_links_source,
-            Some(_) => edit.links_source.or_else(|| stored_links_source.filter(|_| !links_change)),
+            Some(links) => links.source.or_else(|| stored_links_source.filter(|_| !links_change)),
         }
     };
     let source_changes = links_source != stored_links_source;
@@ -443,13 +457,13 @@ impl Records {
         let texts = checked(edit.texts).map_err(WriteError::Refused)?;
         let link_ids: Vec<String> = texts
             .iter()
-            .flat_map(|text| text.links.iter().flatten())
+            .flat_map(|text| text.links.iter().flat_map(|links| links.urls.iter()))
             .map(|_| self.ids.new_id().to_string())
             .collect();
         let artist = artist_id.to_owned();
-        let name_given = edit.name.is_some();
-        let name_source = edit.name_source;
-        let name = edit.name.map(|name| CreditName::of(name.as_str()));
+        // The source the person picked the name from, when they set a name.
+        let name_picked = edit.name.as_ref().and_then(|edit| edit.source);
+        let name = edit.name.map(|edit| CreditName::of(edit.name.as_str()));
         let name_changes: BTreeMap<String, Option<CreditName>> = edit
             .name_changes
             .into_iter()
@@ -476,7 +490,7 @@ impl Records {
                 if let Some(name) = name {
                     rename_artist_on(&sql, &held, name)?;
                 }
-                if let (true, Some(source)) = (name_given, name_source) {
+                if let Some(source) = name_picked {
                     sql.run(&SetNameSourceParams {
                         artist_id: &artist,
                         name_source: source.as_str(),

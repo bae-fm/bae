@@ -38,8 +38,8 @@ pub use records::artist_edits::{
 pub use records::artist_members::CatalogMembership;
 pub use records::name_sort::SortLanguageError;
 pub use records::person_edit::{
-    BioEdit, LanguageText, LanguageTextEdit, NameChange, PersonBio, PersonEdit, PersonSource,
-    PersonText,
+    BioEdit, LanguageText, LanguageTextEdit, LinksEdit, NameChange, NameEdit, PersonBio,
+    PersonEdit, PersonSource, PersonText,
 };
 pub use records::track_display::TrackDisplay;
 pub use records::AlbumFields;

@@ -57,8 +57,10 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
 
     override suspend fun subscribePersonSources(artistId: String): PersonSourcesSubscription = FakePersonSourcesSubscription()
 
-    override suspend fun subscribePersonSourcePictures(artistId: String): KeptSourcePicturesSubscription =
-        FakeKeptSourcePicturesSubscription()
+    override fun subscribeKeptSourcePictures(
+        artistId: String,
+        urls: List<String>,
+    ): KeptSourcePicturesSubscription = FakeKeptSourcePicturesSubscription()
 
     override suspend fun subscribeCatalogArtistSearch(
         catalog: BridgeLookupCatalog,

@@ -65,7 +65,6 @@ internal data class PersonEditDraft(
         if (changes.isEmpty() && names.isEmpty()) return null
         return BridgePersonEdit(
             name = null,
-            nameSource = null,
             nameChanges = changes,
             addedNames = names,
             texts = emptyList(),

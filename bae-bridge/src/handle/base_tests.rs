@@ -239,8 +239,10 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     assert_eq!(artists(), [(survivor.clone(), "Renamed Artist".to_string())]);
 
     let edit = |name: &str| crate::types::BridgePersonEdit {
-        name: Some(name.to_string()),
-        name_source: Some(crate::types::BridgePersonSource::Discogs),
+        name: Some(crate::types::BridgeNameEdit {
+            name: name.to_string(),
+            source: Some(crate::types::BridgePersonSource::Discogs),
+        }),
         name_changes: Default::default(),
         added_names: vec!["Other Printed".to_string()],
         texts: vec![crate::types::BridgeLanguageTextEdit {
@@ -249,8 +251,10 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
                 text: "A bio.".to_string(),
                 picked: Some(crate::types::BridgePersonSource::Wikipedia),
             }),
-            links: Some(vec!["https://en.wikipedia.org/wiki/X".to_string()]),
-            links_source: Some(crate::types::BridgePersonSource::Wikipedia),
+            links: Some(crate::types::BridgeLinksEdit {
+                urls: vec!["https://en.wikipedia.org/wiki/X".to_string()],
+                source: Some(crate::types::BridgePersonSource::Wikipedia),
+            }),
         }],
     };
     runtime

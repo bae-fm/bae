@@ -14,6 +14,17 @@ fn entered(name: &str) -> bae_store::EnteredName {
     bae_store::EnteredName::parse(name).unwrap()
 }
 
+/// A name set with no source picked.
+fn name_edit(name: &str) -> NameEdit {
+    NameEdit { name: entered(name), source: None }
+}
+
+/// `edit` with its links picked from `source`.
+fn sourced(mut edit: LanguageTextEdit, source: PersonSource) -> LanguageTextEdit {
+    edit.links.as_mut().expect("an edit of the links").source = Some(source);
+    edit
+}
+
 fn key(name: &str) -> String {
     CreditName::of(name).key
 }
@@ -47,8 +58,10 @@ fn text(language: &str, bio: Option<(&str, PersonSource)>, links: &[&str]) -> La
             Some((text, source)) => BioEdit { text: text.to_string(), picked: Some(source) },
             None => BioEdit { text: String::new(), picked: None },
         }),
-        links: Some(links.iter().map(ToString::to_string).collect()),
-        links_source: None,
+        links: Some(LinksEdit {
+            urls: links.iter().map(ToString::to_string).collect(),
+            source: None,
+        }),
     }
 }
 
@@ -61,8 +74,10 @@ fn english_edit(bio: Option<BioEdit>, links: Option<&[&str]>) -> LanguageTextEdi
     LanguageTextEdit {
         language: "en".to_string(),
         bio,
-        links: links.map(|links| links.iter().map(ToString::to_string).collect()),
-        links_source: None,
+        links: links.map(|links| LinksEdit {
+            urls: links.iter().map(ToString::to_string).collect(),
+            source: None,
+        }),
     }
 }
 
@@ -229,7 +244,7 @@ async fn a_picked_source_replaces_the_bios_source() {
 async fn a_new_bio_with_no_source_is_refused() {
     let (records, _temp) = person().await;
     let edit = PersonEdit {
-        name: Some(entered("Renamed")),
+        name: Some(name_edit("Renamed")),
         texts: vec![english_edit(typed("Typed words."), None)],
         ..PersonEdit::default()
     };
@@ -306,7 +321,7 @@ async fn a_language_tag_is_stored_canonically() {
 async fn a_refused_edit_writes_nothing() {
     let (records, _temp) = person().await;
     let named =
-        |texts| PersonEdit { name: Some(entered("Renamed")), texts, ..PersonEdit::default() };
+        |texts| PersonEdit { name: Some(name_edit("Renamed")), texts, ..PersonEdit::default() };
 
     let bad_link = named(vec![text("en", None, &["not a link"])]);
     assert!(matches!(
@@ -351,8 +366,7 @@ async fn the_name_and_other_names_change_in_the_same_write() {
         .edit_person(
             PERSON,
             PersonEdit {
-                name: Some(entered("New Name")),
-                name_source: None,
+                name: Some(name_edit("New Name")),
                 name_changes: [
                     (key("Alias One"), rename("Alias Uno")),
                     (key("Alias Two"), NameChange::Remove),
@@ -454,7 +468,7 @@ async fn a_name_renamed_to_the_new_own_name_prints_it() {
         .edit_person(
             PERSON,
             PersonEdit {
-                name: Some(entered("New Name")),
+                name: Some(name_edit("New Name")),
                 ..names(vec![("Alias One", rename("new name"))], &[])
             },
         )
@@ -471,7 +485,7 @@ async fn a_name_renamed_to_the_new_own_name_prints_it() {
 async fn a_change_to_a_name_no_longer_held_is_refused() {
     let (records, _temp) = person().await;
     let edit = PersonEdit {
-        name: Some(entered("Renamed")),
+        name: Some(name_edit("Renamed")),
         ..names(vec![("Gone Name", rename("Alias"))], &["Added"])
     };
 
@@ -570,10 +584,7 @@ async fn a_merge_gives_the_survivor_the_texts_it_lacks_in_each_language() {
             PERSON,
             edit(vec![
                 text("en", Some(("Own English bio.", wikipedia)), &[]),
-                LanguageTextEdit {
-                    links_source: Some(wikipedia),
-                    ..text("fr", None, &["https://example.com/own-fr"])
-                },
+                sourced(text("fr", None, &["https://example.com/own-fr"]), wikipedia),
             ]),
         )
         .await
@@ -584,14 +595,14 @@ async fn a_merge_gives_the_survivor_the_texts_it_lacks_in_each_language() {
         .edit_person(
             OTHER,
             edit(vec![
-                LanguageTextEdit {
-                    links_source: Some(discogs),
-                    ..text(
+                sourced(
+                    text(
                         "en",
                         Some(("Other English bio.", discogs)),
                         &["https://example.com/other-en"],
-                    )
-                },
+                    ),
+                    discogs,
+                ),
                 text("fr", Some(("Other French bio.", discogs)), &["https://example.com/other-fr"]),
                 text("de", Some(("Other German bio.", discogs)), &["https://example.com/other-de"]),
             ]),
@@ -652,8 +663,8 @@ async fn name_source(records: &Records, artist: &str) -> Option<String> {
 async fn links_keep_the_source_they_were_picked_from() {
     let (records, _temp) = person().await;
     let picked = |links: &[&str], source| LanguageTextEdit {
-        links_source: source,
-        ..english_edit(None, Some(links))
+        links: Some(LinksEdit { urls: links.iter().map(ToString::to_string).collect(), source }),
+        ..english_edit(None, None)
     };
     let source_of = || async { stored(&records, PERSON).await[0].links_source.clone() };
 
@@ -698,8 +709,7 @@ fn typed_from(text: &str, source: PersonSource) -> Option<BioEdit> {
 async fn a_name_keeps_the_source_it_was_picked_from() {
     let (records, _temp) = person().await;
     let named = |name: &str, source| PersonEdit {
-        name: Some(entered(name)),
-        name_source: source,
+        name: Some(NameEdit { name: entered(name), source }),
         ..PersonEdit::default()
     };
     assert_eq!(name_source(&records, PERSON).await, None);

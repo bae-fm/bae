@@ -747,11 +747,13 @@ artist deleted or merged away meanwhile, is refused.
 screen on Android. A person's name, bio, links and other names change in one
 write. Each field shows its value as text the person can't type into, with a
 menu beside it that names the source the value came from: the source the
-person picked it from, which the library stores with the bio and with the
-links of each language, and with the name. A name or links that change with
-no source picked, as a rename or a merge changes them, have none, and the
-menu names none; a value left as it is keeps its source, and picking a
-source's value that equals the field's stores that source. Opening the menu asks
+person picked it from, which the library stores with the bio, with the links
+of each language and with the name. A name or links that change with no source
+picked, as a rename changes a name, have none, and the menu names none; a value
+left as it is keeps its source, and picking a source's value that equals the
+field's stores that source. A merge gives the survivor the other artist's links
+with their source where the survivor has none, and a merge that renames the
+survivor leaves its name none. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
 now, and each source shows a spinner until it answers. Picking a source fills
 the field with its value, and a source with nothing for the field shows dimmed.
@@ -7246,7 +7248,7 @@ All sync.
 
 | Table | One row per |
 |---|---|
-| `artists` | artist: name, folded name, sort name, MusicBrainz and Discogs ids |
+| `artists` | artist: name, the source the person picked the name from, folded name, sort name, MusicBrainz and Discogs ids |
 | `artist_credits` | another name a credit prints for an artist, keyed by the artist and the folded name (§2.3) |
 | `artist_merges` | artist absorbed into another (§2.3); the view `merged_artist_survivors` follows each chain to the artist it shows as |
 | `labels` | record label: name, name key, MusicBrainz and Discogs ids (§2.3) |

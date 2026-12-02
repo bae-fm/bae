@@ -216,10 +216,28 @@ pub struct BridgeLanguageTextEdit {
     pub bio: Option<BridgeBioEdit>,
     /// The field's web addresses, in order, which replace the language's
     /// links. Blank ones are no link.
-    pub links: Option<Vec<String>>,
-    /// The source the person picked the links from. Links that change with no
-    /// source picked have none; links left as they are keep theirs.
-    pub links_source: Option<BridgePersonSource>,
+    pub links: Option<BridgeLinksEdit>,
+}
+
+/// The web addresses a person set for one language, and the source they
+/// picked them from.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeLinksEdit {
+    /// The field's web addresses, in order, which replace the language's
+    /// links. Blank ones are no link.
+    pub urls: Vec<String>,
+    /// The source the person picked the links from. Links that change with
+    /// no source picked have none; links left as they are keep theirs.
+    pub source: Option<BridgePersonSource>,
+}
+
+/// A name a person set, and the source they picked it from.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeNameEdit {
+    pub name: String,
+    /// The source the person picked the name from. A name that changes with
+    /// no source picked has none; a name left as it is keeps its source.
+    pub source: Option<BridgePersonSource>,
 }
 
 /// What a person changed in a person's editor, which one write saves. What the
@@ -227,11 +245,7 @@ pub struct BridgeLanguageTextEdit {
 /// the person changed as they typed or picked them.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonEdit {
-    pub name: Option<String>,
-    /// The source the person picked the name from; it counts only with a
-    /// name. A name that changes with no source picked has none; a name left
-    /// as it is keeps its source.
-    pub name_source: Option<BridgePersonSource>,
+    pub name: Option<BridgeNameEdit>,
     /// The changed other names, each by its key.
     pub name_changes: HashMap<String, BridgeNameChange>,
     /// The other names the person added.
@@ -245,8 +259,15 @@ impl BridgePersonEdit {
     pub(crate) fn into_core(self) -> Result<bae_records::PersonEdit, BridgeError> {
         let entered = |name: &str| bae_library::credit_name(name).map_err(BridgeError::from);
         Ok(bae_records::PersonEdit {
-            name: self.name.as_deref().map(entered).transpose()?,
-            name_source: self.name_source.map(BridgePersonSource::into_core),
+            name: self
+                .name
+                .map(|edit| {
+                    Ok::<_, BridgeError>(bae_records::NameEdit {
+                        name: entered(&edit.name)?,
+                        source: edit.source.map(BridgePersonSource::into_core),
+                    })
+                })
+                .transpose()?,
             name_changes: self
                 .name_changes
                 .into_iter()
@@ -274,8 +295,10 @@ impl BridgePersonEdit {
                         text: bio.text,
                         picked: bio.picked.map(BridgePersonSource::into_core),
                     }),
-                    links: text.links,
-                    links_source: text.links_source.map(BridgePersonSource::into_core),
+                    links: text.links.map(|links| bae_records::LinksEdit {
+                        urls: links.urls,
+                        source: links.source.map(BridgePersonSource::into_core),
+                    }),
                 })
                 .collect(),
         })

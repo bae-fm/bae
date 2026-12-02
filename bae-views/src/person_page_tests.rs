@@ -287,8 +287,10 @@ fn english_bio() -> bae_records::LanguageTextEdit {
     bae_records::LanguageTextEdit {
         language: "en".to_string(),
         bio: picked("A bio.", bae_records::PersonSource::Wikipedia),
-        links: Some(vec!["https://en.wikipedia.org/wiki/X".to_string()]),
-        links_source: None,
+        links: Some(bae_records::LinksEdit {
+            urls: vec!["https://en.wikipedia.org/wiki/X".to_string()],
+            source: None,
+        }),
     }
 }
 
@@ -301,7 +303,6 @@ fn german_bio() -> bae_records::LanguageTextEdit {
         language: "de".to_string(),
         bio: picked("Eine Biografie.", bae_records::PersonSource::Wikipedia),
         links: None,
-        links_source: None,
     }
 }
 
@@ -309,8 +310,10 @@ fn british_bio() -> bae_records::LanguageTextEdit {
     bae_records::LanguageTextEdit {
         language: "en-GB".to_string(),
         bio: picked("A British bio.", bae_records::PersonSource::Discogs),
-        links: Some(vec!["https://example.test/gb".to_string()]),
-        links_source: None,
+        links: Some(bae_records::LinksEdit {
+            urls: vec!["https://example.test/gb".to_string()],
+            source: None,
+        }),
     }
 }
 

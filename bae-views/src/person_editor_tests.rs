@@ -26,8 +26,10 @@ fn picked(language: &str, text: &str) -> bae_records::LanguageTextEdit {
             text: text.to_string(),
             picked: Some(bae_records::PersonSource::Wikipedia),
         }),
-        links: Some(vec![format!("https://example.test/{language}")]),
-        links_source: None,
+        links: Some(bae_records::LinksEdit {
+            urls: vec![format!("https://example.test/{language}")],
+            source: None,
+        }),
     }
 }
 
@@ -94,11 +96,14 @@ async fn the_editor_names_the_sources_of_the_name_and_links() {
     assert_eq!((first.name_source, first.text.links_source), (None, None));
 
     let edit = bae_records::PersonEdit {
-        name: Some(bae_store::EnteredName::parse("Picked Name").unwrap()),
-        name_source: Some(bae_records::PersonSource::Discogs),
-        texts: vec![bae_records::LanguageTextEdit {
-            links_source: Some(bae_records::PersonSource::MusicBrainz),
-            ..picked("en", "Words.")
+        name: Some(bae_records::NameEdit {
+            name: bae_store::EnteredName::parse("Picked Name").unwrap(),
+            source: Some(bae_records::PersonSource::Discogs),
+        }),
+        texts: vec![{
+            let mut edit = picked("en", "Words.");
+            edit.links.as_mut().unwrap().source = Some(bae_records::PersonSource::MusicBrainz);
+            edit
         }],
         ..Default::default()
     };
