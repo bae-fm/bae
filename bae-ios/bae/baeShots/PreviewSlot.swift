@@ -24,6 +24,9 @@ struct PreviewSlot: View {
             // its padding.
             .padding(1)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // The slot stands for content the component does not own, so
+            // VoiceOver reads nothing in it, as the board's slot is read.
+            .accessibilityHidden(true)
             .overlay {
                 RoundedRectangle(cornerRadius: ThemeRadius.card)
                     .strokeBorder(
