@@ -2,7 +2,6 @@
 //! as artists while a membership names them, and shown through merges.
 
 use super::*;
-use crate::test_fixtures::credit;
 use crate::test_fixtures::library::RecordsFixture;
 
 const BAND: &str = "1a000000-0000-4000-8000-000000000001";
@@ -18,6 +17,15 @@ async fn library() -> (Records, bae_util::test_files::TestFolder) {
         .write(&records)
         .await;
     (records, temp)
+}
+
+/// A credit as MusicBrainz names an artist: by an id, which is what finds the
+/// same artist again (a credit with no catalog id is always a new artist).
+fn credit(name: &str) -> DbArtist {
+    DbArtist {
+        musicbrainz_artist_id: Some(format!("mb-{}", name.to_lowercase().replace(' ', "-"))),
+        ..crate::test_fixtures::credit(name)
+    }
 }
 
 fn member(name: &str, instruments: &[&str]) -> CatalogMembership {
@@ -116,22 +124,24 @@ async fn a_member_stores_its_bands() {
         .set_member_bands(
             &solo,
             vec![CatalogMembership {
-                artist: credit("Other Band"),
+                artist: credit("Third Band"),
                 instruments: vec!["organ".to_string()],
             }],
         )
         .await
         .unwrap();
-    assert_eq!(entries(&records, &solo, false).await, [named("Other Band", &["organ"])]);
-    assert_eq!(entries(&records, OTHER_BAND, true).await, [named("Solo", &["organ"])]);
+    let band = records.find_or_create_artists(&[credit("Third Band")]).await.unwrap().remove(0);
+    assert_eq!(entries(&records, &solo, false).await, [named("Third Band", &["organ"])]);
+    assert_eq!(entries(&records, &band, true).await, [named("Solo", &["organ"])]);
     assert_eq!(entries(&records, BAND, true).await, []);
 }
 
 #[tokio::test]
 async fn an_artist_named_as_its_own_member_is_no_member() {
     let (records, _temp) = library().await;
-    records.set_band_members(BAND, vec![member("Band Name", &["voice"])]).await.unwrap();
-    assert_eq!(entries(&records, BAND, true).await, []);
+    let band = records.find_or_create_artists(&[credit("Self Band")]).await.unwrap().remove(0);
+    records.set_band_members(&band, vec![member("Self Band", &["voice"])]).await.unwrap();
+    assert_eq!(entries(&records, &band, true).await, []);
 }
 
 #[tokio::test]

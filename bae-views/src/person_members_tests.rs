@@ -3,7 +3,7 @@
 
 use crate::person_members::{MembershipSide, PersonMember};
 use crate::person_page::{PersonSection, PersonSectionKind};
-use crate::person_page_tests::{seeded, OTHER, PERSON};
+use crate::person_page_tests::{seeded, PERSON};
 use crate::*;
 use bae_records::test_fixtures::credit;
 use bae_records::test_fixtures::test_records;
@@ -57,6 +57,17 @@ async fn rows(db: &Store, artist: &str, side: MembershipSide, limit: u64) -> Vec
         .collect()
 }
 
+/// The id of the member of `PERSON` named `name`.
+async fn member_id(db: &Store, name: &str) -> String {
+    rows(db, PERSON, MembershipSide::Members, 10)
+        .await
+        .into_iter()
+        .find(|row| row.artist.name == name)
+        .unwrap_or_else(|| panic!("a member named {name}"))
+        .artist
+        .id
+}
+
 fn names(rows: &[PersonMember]) -> Vec<&str> {
     rows.iter().map(|row| row.artist.name.as_str()).collect()
 }
@@ -82,7 +93,8 @@ async fn a_band_has_a_members_section_after_its_works() {
 #[tokio::test]
 async fn a_member_has_a_member_of_section_and_a_member_with_no_credit_has_only_it() {
     let (db, _tmp) = band().await;
-    let found = sections(&db, OTHER).await;
+    let other = member_id(&db, "Other Name").await;
+    let found = sections(&db, &other).await;
     assert!(found
         .iter()
         .any(|section| section.kind == PersonSectionKind::MemberOf && section.count == 1));
@@ -113,10 +125,11 @@ async fn the_members_list_by_name_with_what_they_play() {
 #[tokio::test]
 async fn a_member_lists_its_bands() {
     let (db, _tmp) = band().await;
-    let found = rows(&db, OTHER, MembershipSide::MemberOf, 5).await;
+    let other = member_id(&db, "Other Name").await;
+    let found = rows(&db, &other, MembershipSide::MemberOf, 5).await;
     assert_eq!(names(&found), ["Person Name"]);
     assert_eq!(found[0].instruments, ["voice"]);
-    assert_eq!(rows(&db, OTHER, MembershipSide::Members, 5).await, []);
+    assert_eq!(rows(&db, &other, MembershipSide::Members, 5).await, []);
 }
 
 #[tokio::test]
@@ -160,7 +173,12 @@ async fn a_window_from_a_key_the_count_and_the_position_of_a_key_agree() {
         .unwrap()
         .unwrap();
     assert_eq!(count, 3);
-    assert!(views.person_member_key_at(OTHER, MembershipSide::Members, 0).await.unwrap().is_none());
+    let other = member_id(&db, "Other Name").await;
+    assert!(views
+        .person_member_key_at(&other, MembershipSide::Members, 0)
+        .await
+        .unwrap()
+        .is_none());
 }
 
 #[tokio::test]

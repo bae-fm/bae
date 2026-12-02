@@ -691,8 +691,8 @@ the person linked to it: MusicBrainz' member-of-band relationships with their
 instruments, else Discogs' members and groups, which name no instrument. Storing
 one catalog's account of a person replaces the memberships of that person on
 that side, as a band's members or as a member's bands. The artist at the other
-end is found as a credit is found, by catalog id first, then by name, and added
-when the library has none. An artist that no credit and no other membership
+end is found as a credit is found: the artist holding the credit's catalog id,
+else a new artist. An artist that no credit and no other membership
 names is deleted with the last membership that names it, and kept until then
 however few credits it has. A merge shows the memberships of both artists as the
 survivor's, with both their instruments, and an artist is never its own member.
