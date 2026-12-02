@@ -10,6 +10,7 @@ import fm.bae.app.ui.library.PersonEditShown
 import fm.bae.app.ui.library.PersonPictureViewer
 import fm.bae.app.ui.library.PersonPicturesPage
 import org.junit.Test
+import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeLinkedRecord
 import uniffi.bae_bridge.BridgeLookupCatalog
@@ -29,6 +30,25 @@ class PersonEditBoardShots : BaeBoardShot() {
     /** The pictures screen: the kept pictures. */
     @Test
     fun androidLibraryPersonPictures() = shot("android.library.person-pictures", EDIT_BOARD) { Covers { ScreenScene { Pictures() } } }
+
+    /** A kept picture open over the pictures screen. */
+    @Test
+    fun androidLibraryPersonPicturesKeptOpen() =
+        shot("android.library.person-pictures.kept-open", EDIT_BOARD) {
+            Covers {
+                ScreenScene {
+                    Pictures()
+                    PersonPictureViewer(picture = kept(2, isMain = false), onClose = {}, onUseAsMain = {}, onRemove = {})
+                }
+            }
+        }
+
+    /** The editor of a person with two other names. */
+    @Test
+    fun androidLibraryPersonEditOtherNames() =
+        shot("android.library.person-edit.other-names", EDIT_BOARD) {
+            Covers { ScreenScene { Editor(otherNames = listOf("J. Vale", "Juno V.")) } }
+        }
 }
 
 private val EDIT_BOARD = 916.dp
@@ -64,13 +84,13 @@ private fun kept(
 private fun pictures() = listOf(kept(1, isMain = true), kept(2, isMain = false))
 
 @Composable
-private fun Editor() {
+private fun Editor(otherNames: List<String> = emptyList()) {
     val head =
         BridgePersonHead(
             artistId = "juno-vale",
             name = "Juno Vale",
             picture = PreviewData.imageRef("Juno Vale 1"),
-            alsoCreditedAs = null,
+            alsoCreditedAs = otherNames.takeIf { it.isNotEmpty() }?.map { BridgeCreditName(it, it) },
             linked = listOf(BridgeLinkedRecord(BridgeLookupCatalog.DISCOGS, "284731", "https://example.test/discogs/284731")),
             unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ),
         )

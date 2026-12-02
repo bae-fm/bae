@@ -40,6 +40,7 @@ import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
@@ -153,18 +154,19 @@ internal fun PersonPicturesPage(
     }
 }
 
-/** The Kept heading with its count over the kept pictures' tiles. */
+/** The Kept heading over the kept pictures' tiles. */
 @Composable
 internal fun KeptPictureGrid(
     pictures: List<BridgePersonPicture>,
     onOpen: (BridgePersonPicture) -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ThemeSpace.edge),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = ThemeSpace.edge),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
     ) {
-        Text(text = stringResource(R.string.person_pictures_kept), style = ThemeText.heading.style)
+        AndroidSearchSection(title = stringResource(R.string.person_pictures_kept))
         FlowRow(
+            modifier = Modifier.padding(horizontal = ThemeSpace.edge),
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
             verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         ) {
@@ -193,7 +195,12 @@ internal fun PersonPictureViewer(
 ) {
     Column(modifier = Modifier.fillMaxSize().background(BaeTheme.colors.imageViewer)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.inline)) {
-            AndroidIconButton(SymbolIcons.Close, stringResource(R.string.close), onClick = onClose)
+            AndroidIconButton(
+                SymbolIcons.Close,
+                stringResource(R.string.close),
+                onClick = onClose,
+                tone = IconTone.ON_FILL,
+            )
         }
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             PictureTile(picture = picture.image, size = maxWidth)
@@ -208,10 +215,10 @@ internal fun PersonPictureViewer(
             modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            AndroidButton(onClick = onRemove, kind = ButtonKind.TEXT) {
+            AndroidButton(onClick = onRemove, kind = ButtonKind.TEXT, stage = true) {
                 Text(stringResource(R.string.person_edit_remove))
             }
-            AndroidButton(onClick = onUseAsMain, kind = ButtonKind.TEXT, enabled = !picture.isMain) {
+            AndroidButton(onClick = onUseAsMain, kind = ButtonKind.TEXT, stage = true, enabled = !picture.isMain) {
                 Text(stringResource(R.string.person_pictures_use_as_main))
             }
         }
