@@ -82,12 +82,12 @@ internal fun boardGallery(
         val (kind, pictures) =
             when (source) {
                 "Your files" -> {
-                    BridgeGalleryGroupKind.ReleaseFiles to
+                    BridgeGalleryGroupKind.RELEASE_FILES to
                         names.map { picture(source, it, BridgePictureName.File(it), BridgeCoverKey.File("$source:$it")) }
                 }
 
                 "Embedded" -> {
-                    BridgeGalleryGroupKind.Embedded to
+                    BridgeGalleryGroupKind.EMBEDDED to
                         names.map {
                             picture(source, it, BridgePictureName.Embedded(type(it), 1u), BridgeCoverKey.Embedded("$source:$it"))
                         }
