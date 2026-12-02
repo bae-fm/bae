@@ -34,6 +34,7 @@ async fn request_that_comes(
 fn an_approved_request_adds_the_device_that_scanned_the_qr_code() {
     run_library_test(async |library| {
         let first = library.first();
+        let _often = first.sync_often();
         let adding = first.manager().add_device().await.unwrap();
         let (phone, ()) = tokio::join!(library.pair(&adding.qr_text, None, "Phone"), async {
             let request = request_that_comes(first, adding.id).await;
@@ -69,6 +70,7 @@ fn an_approved_request_adds_the_device_that_scanned_the_qr_code() {
 fn the_code_to_type_pairs_with_the_s3_key_typed_beside_it() {
     run_library_test(async |library| {
         let first = library.first();
+        let _often = first.sync_often();
         let adding = first.manager().add_device().await.unwrap();
         assert_ne!(adding.code, adding.qr_text, "the QR code carries a key the typed one does not");
         let (phone, ()) = tokio::join!(
@@ -89,6 +91,7 @@ fn the_code_to_type_pairs_with_the_s3_key_typed_beside_it() {
 fn a_declined_request_ends_the_pairing_without_the_device() {
     run_library_test(async |library| {
         let first = library.first();
+        let _often = first.sync_often();
         let adding = first.manager().add_device().await.unwrap();
         let (phone, ()) = tokio::join!(library.pair(&adding.qr_text, None, "Phone"), async {
             let request = request_that_comes(first, adding.id).await;

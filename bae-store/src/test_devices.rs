@@ -118,10 +118,17 @@ pub async fn pair_store(
 ) -> Option<coven::CovenHandle> {
     let builder =
         crate::configure_store(sources.builder(installation), schema).storage_connector(storage);
-    coven::join_with_pairing(builder, code, credentials, name, |_| {}, &coven::JoinControl::new())
-        .await
-        .unwrap()
+    let control = coven::JoinControl::new();
+    let _checking = control.check_often(SYNC_OFTEN);
+    coven::join_with_pairing(builder, code, credentials, name, |_| {}, &control).await.unwrap()
 }
+
+/// How far apart a device's idle sync passes, and a join's checks for approval,
+/// run in a test that waits for a change another device made: coven's idle pass
+/// comes every 30 seconds and the app's waiting screens check every 5, and each
+/// such wait would last that long. A test holds a pass this often with
+/// `Store::sync_often`.
+pub const SYNC_OFTEN: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// Open the device's store `store` again, as the app opens a library. With
 /// `migrations`, the store opens with them in place of `schema`'s own, as an

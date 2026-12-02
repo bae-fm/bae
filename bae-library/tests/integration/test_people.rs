@@ -10,15 +10,10 @@ mod rating_systems;
 mod ratings;
 mod removed_person;
 
-/// How far apart a device's idle sync passes run in a test that waits for a
-/// change another device made: coven's idle pass comes every 30 seconds, and
-/// each such wait would last that long.
-const SYNC_OFTEN: std::time::Duration = std::time::Duration::from_millis(100);
-
-/// Idle sync passes of `library` at most [`SYNC_OFTEN`] apart until the guard
+/// Idle sync passes of `library` at most `SYNC_OFTEN` apart until the guard
 /// drops.
 fn sync_often(library: &bae_library::test_libraries::TestLibrary) -> coven::SyncOftenGuard {
-    library.store().sync_often(SYNC_OFTEN)
+    library.store().sync_often(bae_store::test_devices::SYNC_OFTEN)
 }
 
 /// The diagnostics these tests' bootstrap calls report to: none.

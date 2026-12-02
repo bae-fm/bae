@@ -60,6 +60,13 @@ impl TestDevice {
         &self.library.sync_status
     }
 
+    /// Idle sync passes of this device at most [`stores::SYNC_OFTEN`] apart
+    /// until the guard drops, for a test that waits for a change another
+    /// device made.
+    pub fn sync_often(&self) -> coven::SyncOftenGuard {
+        self.store().sync_often(stores::SYNC_OFTEN)
+    }
+
     /// Stop the device's sync loop: the pass running ends first, and once
     /// this returns no pass or upload runs until sync starts again.
     pub async fn stop_sync(&self) {
