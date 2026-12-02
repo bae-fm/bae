@@ -93,7 +93,8 @@ struct QueueNowPlayingNavigationTests {
                             releaseId: "playing-release",
                             albumTitle: "Album Title",
                             coverImage: nil
-                        )
+                        ),
+                        rating: .hidden
                     )
                 )
             )

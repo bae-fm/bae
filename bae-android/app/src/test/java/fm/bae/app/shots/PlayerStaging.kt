@@ -18,6 +18,7 @@ import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeTrackBuffered
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackPosition
+import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
 
 private const val TRACK_ID = "shot-track"
@@ -39,6 +40,7 @@ internal fun northboundTrack(
                 albumTitle = "Northbound",
                 coverImage = cover,
             ),
+            rating = BridgeTrackRating.Hidden,
         ),
     sidePausePrompt = null,
 )

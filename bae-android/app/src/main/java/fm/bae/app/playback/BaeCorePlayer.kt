@@ -562,7 +562,11 @@ class BaeCorePlayer(
     }
 
     private fun BridgeQueueEntry.toMeta(): Meta =
-        Meta(entryId = entryId, trackId = track.trackId, display = BridgeNowPlayingDisplay.Library(track.display))
+        Meta(
+            entryId = entryId,
+            trackId = track.trackId,
+            display = BridgeNowPlayingDisplay.Library(track.display, track.rating),
+        )
 
     // ── Media3 state ─────────────────────────────────────────────────────
 

@@ -176,7 +176,8 @@ struct QueueViewControlsTests {
                     releaseId: "release-id",
                     albumTitle: "Album Title",
                     coverImage: nil
-                )
+                ),
+                rating: .hidden
             )
         )
     }

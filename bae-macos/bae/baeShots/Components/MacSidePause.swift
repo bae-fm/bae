@@ -68,7 +68,8 @@ extension ShotScene {
                                 releaseId: "r-01",
                                 albumTitle: "Low Tide Hours",
                                 coverImage: nil
-                            )
+                            ),
+                            rating: .hidden
                         )
                     ),
                     reason: .sideEnded(prompt: prompt)

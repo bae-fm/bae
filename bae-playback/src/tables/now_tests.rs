@@ -34,7 +34,7 @@ fn shown_title(
         PlaybackState::Stopped => panic!("a stopped state shows no track"),
     };
     match display {
-        NowPlayingDisplay::Library(display) => Some(display.title.clone()),
+        NowPlayingDisplay::Library { display, .. } => Some(display.title.clone()),
         NowPlayingDisplay::Removed => None,
     }
 }

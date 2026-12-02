@@ -45,7 +45,7 @@ async fn now_playing_until(
             let PlaybackState::Paused { track, .. } = value.playback.state else {
                 continue;
             };
-            let bae_playback::NowPlayingDisplay::Library(display) = track.display else {
+            let bae_playback::NowPlayingDisplay::Library { display, .. } = track.display else {
                 continue;
             };
             if track.track.track_id != track_id || !accept(&display) {
@@ -150,6 +150,52 @@ async fn a_changed_cover_reaches_the_paused_track_and_the_queue() {
         let upcoming =
             first_upcoming_until(&mut queue, |item| changed(&item.track.display.cover_image)).await;
         assert_eq!(upcoming.track.display.cover_image, after, "the queue shows the same cover");
+    })
+    .await;
+}
+
+/// Rating the paused track shows this person's rating in the now-playing
+/// value, with no track change.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_rating_reaches_the_paused_track() {
+    with_fixture(PlaybackTestFixture::new(), async |fixture| {
+        paused_on_first_track(fixture).await;
+        let track_id = fixture.track_ids[0].clone();
+        let values = playback_values(fixture);
+        let rating = |value: &bae_playback::NowPlayingValues| match &value.playback.state {
+            PlaybackState::Paused { track, .. } if track.track.track_id == track_id => {
+                match &track.display {
+                    bae_playback::NowPlayingDisplay::Library { rating, .. } => Some(*rating),
+                    bae_playback::NowPlayingDisplay::Removed => None,
+                }
+            }
+            _ => None,
+        };
+
+        let people = fixture.library.people();
+        bae_library::test_libraries::own_profile(people).await;
+        people
+            .set_rating(
+                bae_people::collections::RatingTarget::Track(track_id.clone()),
+                Some(bae_people::collections::Stars::Four),
+            )
+            .await
+            .unwrap();
+
+        tokio::time::timeout(HANG_GUARD, async {
+            loop {
+                let value = values.next().await.expect("the playback values resolve");
+                if rating(&value)
+                    == Some(bae_people::people::TrackRating::Stars(Some(
+                        bae_people::collections::Stars::Four,
+                    )))
+                {
+                    return;
+                }
+            }
+        })
+        .await
+        .expect("the now-playing value never showed the rating");
     })
     .await;
 }

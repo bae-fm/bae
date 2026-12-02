@@ -53,6 +53,7 @@ import uniffi.bae_bridge.BridgeSourceAudioSummary
 import uniffi.bae_bridge.BridgeStars
 import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrackDisplay
+import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
 
 /** The shots of the album page's boards: the page with its rating and its Play and Details buttons. */
@@ -246,6 +247,7 @@ internal val playingLowTideHours =
                                 albumTitle = detail.album.title,
                                 coverImage = release.cover,
                             ),
+                            rating = BridgeTrackRating.Hidden,
                         ),
                     sidePausePrompt = null,
                 ),

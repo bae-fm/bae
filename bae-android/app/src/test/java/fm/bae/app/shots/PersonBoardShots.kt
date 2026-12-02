@@ -53,6 +53,7 @@ import uniffi.bae_bridge.BridgePersonSource
 import uniffi.bae_bridge.BridgePersonWork
 import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrackDisplay
+import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge.BridgeWebLink
 
@@ -224,6 +225,7 @@ private val playingGlassWeather =
                             albumTitle = "Glass Weather",
                             coverImage = PreviewData.imageRef("Glass Weather"),
                         ),
+                        rating = BridgeTrackRating.Hidden,
                     ),
                 sidePausePrompt = null,
             ),

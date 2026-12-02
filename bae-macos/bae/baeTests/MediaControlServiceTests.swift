@@ -430,7 +430,8 @@ private func nowPlayingTrack(
                 releaseId: "release-1",
                 albumTitle: "Album Title",
                 coverImage: coverImage
-            )
+            ),
+            rating: .hidden
         )
     )
 }

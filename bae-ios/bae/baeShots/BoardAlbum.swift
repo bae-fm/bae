@@ -83,7 +83,8 @@ enum BoardAlbum {
                     releaseId: BoardLibrary.id("\(playing.album) release"),
                     albumTitle: playing.album,
                     coverImage: cover ? BoardArtwork.ref(playing.album) : nil
-                )
+                ),
+                rating: .hidden
             )
         )
     }

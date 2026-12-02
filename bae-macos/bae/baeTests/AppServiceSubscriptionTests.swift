@@ -365,7 +365,8 @@ private let playingState = BridgePlaybackValueState.playing(
                 releaseId: "release-1",
                 albumTitle: "Album Title",
                 coverImage: nil
-            )
+            ),
+            rating: .hidden
         )
     )
 )
@@ -455,7 +456,8 @@ private func playing(trackId: String) -> BridgePlaybackValueState {
                     releaseId: "release-1",
                     albumTitle: "Album Title",
                     coverImage: nil
-                )
+                ),
+                rating: .hidden
             )
         )
     )

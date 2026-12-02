@@ -16,6 +16,7 @@ import uniffi.bae_bridge.BridgePreviewState
 import uniffi.bae_bridge.BridgeRepeatMode
 import uniffi.bae_bridge.BridgeTimelinePoint
 import uniffi.bae_bridge.BridgeTrackDisplay
+import uniffi.bae_bridge.BridgeTrackRating
 
 internal fun playbackValues(
     state: BridgePlaybackValueState,
@@ -59,6 +60,7 @@ internal fun libraryDisplay(
         albumTitle = albumTitle,
         coverImage = coverImage,
     ),
+    rating = BridgeTrackRating.Hidden,
 )
 
 internal fun nowPlayingTrack(

@@ -440,7 +440,8 @@ extension ShotScene {
                         releaseId: "rel-board-0",
                         albumTitle: "Low Tide Hours",
                         coverImage: hasCover ? cover("Low Tide Hours") : nil
-                    )
+                    ),
+                    rating: .stars(mine: nil)
                 )
         )
         store.apply(

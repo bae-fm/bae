@@ -23,7 +23,8 @@ struct PlaybackPlayPauseTests {
                     releaseId: "release-1",
                     albumTitle: "Album Title",
                     coverImage: nil
-                )
+                ),
+                rating: .hidden
             )
         )
     }

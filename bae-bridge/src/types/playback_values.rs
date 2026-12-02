@@ -1,5 +1,6 @@
 use super::{
     BridgeCastReceiver, BridgeCountdown, BridgeCreditLine, BridgeImageRef, BridgeRepeatMode,
+    BridgeTrackRating,
 };
 
 /// One local file range to audition, by sample bounds only: an import
@@ -50,6 +51,9 @@ pub struct BridgeNowPlayingTrack {
 pub enum BridgeNowPlayingDisplay {
     Library {
         display: BridgeTrackDisplay,
+        /// This person's rating of the track under the library's rating
+        /// system for tracks.
+        rating: BridgeTrackRating,
     },
     /// The library no longer holds the track: the person deleted it from the
     /// library, and playback has not yet moved to another track.
@@ -60,7 +64,7 @@ mirror_enum! {
     BridgeNowPlayingDisplay = bae_playback::NowPlayingDisplay,
     from_core: fn,
     variants: {
-        Library(display: (BridgeTrackDisplay)),
+        Library { display: (BridgeTrackDisplay), rating: (BridgeTrackRating) },
         Removed,
     },
 }
