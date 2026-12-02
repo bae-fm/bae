@@ -17,6 +17,15 @@ import SwiftUI
 /// would go into it when let go (a playlist in the side pane), and `loading`
 /// is the row before it has arrived.
 struct MacLibraryRow: View {
+    /// A ✕ button's removal: the name of what it removes, which the button's
+    /// accessibility label reads, and what it does.
+    struct Removal {
+        let name: String
+        let action: () -> Void
+
+        var label: String { String(localized: "Remove \(name)") }
+    }
+
     var picture: BridgeImageRef?
     /// A playlist's picture, in place of `picture`.
     var playlistCover: BridgePlaylistCover?
@@ -25,7 +34,7 @@ struct MacLibraryRow: View {
     var trailing: String?
     var chip: String?
     var chevron = false
-    var remove: (() -> Void)?
+    var remove: Removal?
     var hover = false
     var selected = false
     var dropping = false
@@ -93,14 +102,14 @@ struct MacLibraryRow: View {
                         .foregroundStyle(Theme.textTertiary)
                 }
                 if let remove {
-                    Button(action: remove) {
+                    Button(action: remove.action) {
                         Image(systemName: "xmark")
                             .themeIcon(.badge)
                             .padding(.horizontal, ThemeSpace.inline)
                     }
                     .foregroundStyle(Theme.textSecondary)
                     .buttonStyle(.accentBorderless)
-                    .accessibilityLabel(Text("Remove \(title ?? "")"))
+                    .accessibilityLabel(Text(remove.label))
                 }
             }
         }
