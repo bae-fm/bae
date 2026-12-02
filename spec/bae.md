@@ -752,8 +752,8 @@ of each language and with the name. A name or links that change with no source
 picked, as a rename changes a name, have none, and the menu names none; a value
 left as it is keeps its source, and picking a source's value that equals the
 field's stores that source. A merge gives the survivor the other artist's links
-with their source where the survivor has none, and a merge that renames the
-survivor leaves its name none. Opening the menu asks
+with their source where the survivor has none, and the survivor takes the
+kept name with that name's source, the survivor's own or the other artist's. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
 now, and each source shows a spinner until it answers. Picking a source fills
 the field with its value, and a source with nothing for the field shows dimmed.
