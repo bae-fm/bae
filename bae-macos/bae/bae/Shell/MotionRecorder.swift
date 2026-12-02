@@ -116,6 +116,15 @@
             append(facts)
         }
 
+        /// Appends that a tick of the display link laid the grid out and its
+        /// slots under it from `began` until now.
+        func tick(began: CFTimeInterval) {
+            append([
+                "tick": began,
+                "seconds": CACurrentMediaTime() - began,
+            ])
+        }
+
         /// Tells which title an album's cards show.
         func title(_ title: String, ofAlbum albumId: String) {
             guard titles[albumId] != title else { return }

@@ -186,6 +186,28 @@ struct MotionRecording {
         CGRect(x: values[0], y: values[1], width: values[2], height: values[3])
     }
 
+    /// The ticks of the display link recorded so far: when each began and
+    /// how long the grid and its slots took to lay out.
+    func ticks() -> [(began: Double, seconds: Double)] {
+        guard
+            let text = try? String(
+                contentsOf: folder.appendingPathComponent("facts.jsonl"),
+                encoding: .utf8
+            )
+        else { return [] }
+        return text.split(separator: "\n")
+            .compactMap { line in
+                guard
+                    let json = try? JSONSerialization.jsonObject(
+                        with: Data(line.utf8)
+                    ) as? [String: Any],
+                    let began = json["tick"] as? Double,
+                    let seconds = json["seconds"] as? Double
+                else { return nil }
+                return (began, seconds)
+            }
+    }
+
     /// The pictures recorded so far, in order.
     func frames() -> [Frame] {
         let names =

@@ -108,6 +108,10 @@ final class AlbumGridDocumentView: NSView {
 
     func tick() {
         needsLayout = true
+        #if DEBUG
+            let began = CACurrentMediaTime()
+            defer { MotionRecorder.shared?.tick(began: began) }
+        #endif
         layoutSubtreeIfNeeded()
     }
 

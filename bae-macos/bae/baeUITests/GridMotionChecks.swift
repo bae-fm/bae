@@ -23,45 +23,21 @@ enum GridMotionChecks {
         return pass.slots.first { $0.key.hasPrefix(id + "\"") }?.value
     }
 
-    /// The card of the pass's top row that stands fully in view, the
-    /// leftmost.
+    /// The leftmost card of the pass's top row.
     static func topCard(
         _ pass: MotionRecording.Pass
     ) -> (key: String, frame: CGRect)? {
-        let top = cards(pass).filter { pass.visible.contains($0.value) }
+        // The grid keeps the row on top: the first row of which at least
+        // half shows.
+        let top = cards(pass)
+            .filter {
+                $0.value.midY > pass.visible.minY
+                    && $0.value.minY < pass.visible.maxY
+            }
             .min {
                 ($0.value.minY, $0.value.minX) < ($1.value.minY, $1.value.minX)
             }
         return top.map { ($0.key, $0.value) }
-    }
-
-    /// No frame of a motion takes longer than one display frame more than
-    /// the others: between two passes of the motion lies at most 1.5 times
-    /// the display frame, which is the median gap, and no pass takes longer
-    /// than the display frame. The numbers go to the test's output.
-    static func hitches(
-        _ step: String,
-        _ passes: [MotionRecording.Pass]
-    ) -> [String] {
-        let moving = passes.filter(\.motion)
-        guard moving.count > 3 else { return [] }
-        let gaps = zip(moving, moving.dropFirst())
-            .map { ($1.time - $0.time, $1) }
-        let frame = gaps.map(\.0).sorted()[gaps.count / 2]
-        let longest = gaps.map(\.0).max() ?? 0
-        let slowest = moving.map(\.seconds).max() ?? 0
-        print(
-            "FRAMES \(step): \(moving.count) passes, display frame \(Int(frame * 1000)) ms, longest gap \(Int(longest * 1000)) ms, slowest pass \(Int(slowest * 1000)) ms"
-        )
-        var found = gaps.enumerated().filter { $0.element.0 > frame * 1.5 }
-            .map { index, gap in
-                "\(step) \(at(gap.1)): pass \(index + 2) of \(moving.count) came \(Int(gap.0 * 1000)) ms after the one before, display frame \(Int(frame * 1000)) ms, the pass took \(Int(gap.1.seconds * 1000)) ms"
-            }
-        found += moving.filter { $0.seconds > frame }
-            .map {
-                "\(step) \(at($0)): the pass took \(Int($0.seconds * 1000)) ms, display frame \(Int(frame * 1000)) ms"
-            }
-        return found
     }
 
     /// The scroll stays inside the content on every pass.

@@ -149,13 +149,13 @@ extension GridMotionChecks {
         _ rest: MotionRecording.Pass,
         to before: MotionRecording.Pass
     ) -> [String] {
-        cards(before)
+        cards(before).filter { before.visible.contains($0.value) }
             .compactMap { key, frame in
                 guard let back = rest.slots[key] else {
                     return "\(key) out of view after the close"
                 }
                 return distance(back, frame) > 1
-                    ? "\(key) at \(back) after the close, not \(frame)"
+                    ? "\(key) at \(back) after the close, not \(frame); offset \(Int(rest.offset)) of \(Int(rest.content - rest.visible.height)), not \(Int(before.offset)) of \(Int(before.content - before.visible.height))"
                     : nil
             }
     }

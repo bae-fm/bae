@@ -21,7 +21,11 @@ final class LibraryFrameTimeUITests: XCTestCase {
         let cards = try XCTUnwrap(run.recording.cardRows().first)
         var found: [String] = []
         func judge(_ step: String, _ change: RecordedChange) {
-            found += GridMotionChecks.hitches(step, change.passes)
+            found += GridMotionChecks.hitches(
+                step,
+                change.passes,
+                ticks: run.recording.ticks()
+            )
         }
         judge(
             "open",
