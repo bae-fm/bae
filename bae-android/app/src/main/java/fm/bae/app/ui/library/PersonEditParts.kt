@@ -146,24 +146,26 @@ internal fun OtherNames(
     Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
         names.forEach { name ->
             NameRow {
-                AndroidTextField(
-                    value = name.text,
-                    onValueChange = { onRename(name.key, it) },
-                    label = stringResource(R.string.person_edit_other_name),
-                    modifier = Modifier.weight(1f),
-                )
+                Box(modifier = Modifier.weight(1f)) {
+                    AndroidTextField(
+                        value = name.text,
+                        onValueChange = { onRename(name.key, it) },
+                        label = stringResource(R.string.person_edit_other_name),
+                    )
+                }
                 AndroidButton(onClick = { onRemove(name.key) }, kind = ButtonKind.TEXT) {
                     Text(stringResource(R.string.person_edit_remove))
                 }
             }
         }
         NameRow {
-            AndroidTextField(
-                value = adding,
-                onValueChange = onAddingChange,
-                label = stringResource(R.string.person_edit_another_name),
-                modifier = Modifier.weight(1f),
-            )
+            Box(modifier = Modifier.weight(1f)) {
+                AndroidTextField(
+                    value = adding,
+                    onValueChange = onAddingChange,
+                    label = stringResource(R.string.person_edit_another_name),
+                )
+            }
             AndroidButton(onClick = onAdd, kind = ButtonKind.TEXT, enabled = adding.isNotBlank()) {
                 Text(stringResource(R.string.person_edit_add_name))
             }
