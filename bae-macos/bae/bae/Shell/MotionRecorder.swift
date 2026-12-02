@@ -17,7 +17,7 @@
         static let shared: MotionRecorder? =
             AppRuntime
             .motionRecordingFolder(environment: baeAppProcessEnvironment)
-            .map(MotionRecorder.init)
+            .map { MotionRecorder(folder: $0) }
 
         private let folder: URL
         private var window: NSWindow?
