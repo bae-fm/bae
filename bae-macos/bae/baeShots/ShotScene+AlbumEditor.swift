@@ -524,11 +524,12 @@ extension ShotScene {
         }
     }
 
-    /// The edited release with its album artist field as `example` holds it.
+    /// The filled release, as the picker boards draw it, with its album artist
+    /// field as `example` holds it.
     private static func artistPickerRelease(_ example: ArtistPickerExample)
         -> PreviewReleaseEdit
     {
-        var release = editedRelease
+        var release = filledRelease
         release.draft.albumArtists = artistPickerField(example)
         return release
     }
