@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 /// The state a UI test opens the app's library on, as bae-library's
@@ -164,6 +165,18 @@ extension XCTestCase {
         return arguments
     }
 
+    /// Ends `app` at once. The test's library is thrown away with its home
+    /// folder, so the app needs no graceful quit, which closes the library
+    /// and takes seconds that the next test's launch would wait for.
+    @MainActor
+    static func end(_ app: XCUIApplication) {
+        let running = NSRunningApplication.runningApplications(
+            withBundleIdentifier: "fm.bae.desktop.xcode"
+        )
+        guard !running.isEmpty else { return app.terminate() }
+        for app in running { app.forceTerminate() }
+    }
+
     /// Launch the app on a library of its own, under a fresh `HOME`, holding
     /// the state `library` names, with `defaults` read in place of the app's
     /// user defaults of those names, and return once the library is open. The
@@ -211,7 +224,7 @@ extension XCTestCase {
         )
         app.launch()
         app.activate()
-        addTeardownBlock { app.terminate() }
+        addTeardownBlock { Self.end(app) }
         // XCTest runs teardown blocks in reverse order, so this block runs
         // before the one that ends the app, while the app is still running.
         addTeardownBlock { [self, app] in

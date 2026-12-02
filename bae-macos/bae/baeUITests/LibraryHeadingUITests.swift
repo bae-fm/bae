@@ -31,7 +31,10 @@ final class LibraryHeadingUITests: XCTestCase {
         let run = try GridApp(self, albums: Self.albums)
         let time = CACurrentMediaTime()
         run.app.scrollViews["album-grid"].scroll(byDeltaX: 0, deltaY: -delta)
-        run.recording.settle()
+        XCTAssertTrue(
+            run.recording.settle(),
+            "the grid kept laying out for 4 s after a scroll"
+        )
         let passes = run.recording.passes().filter { $0.time >= time }
         let lastMove = try XCTUnwrap(
             passes.indices.last {

@@ -86,25 +86,36 @@ extension MotionRecording {
             }
     }
 
-    /// Returns once the app has written nothing for `quiet` seconds: after
-    /// a scroll the person made, which announces no event.
-    func settle(quiet: TimeInterval = 0.5) {
+    /// Returns once the app has laid out nothing and announced nothing for
+    /// `quiet` seconds: after a scroll the person made, which announces no
+    /// event. The window's pictures are not watched, because their files go
+    /// on being written while the recorder encodes the frames it has; a grid
+    /// that still lays out after `within` seconds returns false.
+    func settle(quiet: TimeInterval = 0.5, within: TimeInterval = 4) -> Bool {
         let woken = DispatchSemaphore(value: 0)
-        let watching = watchers { woken.signal() }
+        let watching = watchers(pictures: false) { woken.signal() }
         defer { watching() }
-        while woken.wait(timeout: .now() + quiet) == .success {}
+        let deadline = Date().addingTimeInterval(within)
+        while woken.wait(timeout: .now() + quiet) == .success {
+            if Date() > deadline { return false }
+        }
+        return true
     }
 
     /// Calls `wake` on each write to the app's files; the result stops it.
-    private func watchers(_ wake: @escaping @Sendable () -> Void)
-        -> () -> Void
-    {
+    private func watchers(
+        pictures: Bool = true,
+        _ wake: @escaping @Sendable () -> Void
+    ) -> () -> Void {
         var sources: [DispatchSourceFileSystemObject] = []
         var descriptors: [Int32] = []
-        for url in [
-            folder, folder.appendingPathComponent("facts.jsonl"), eventsFile,
-            folder.appendingPathComponent("frames"),
-        ] {
+        var watched = [
+            folder.appendingPathComponent("facts.jsonl"), eventsFile,
+        ]
+        if pictures {
+            watched += [folder, folder.appendingPathComponent("frames")]
+        }
+        for url in watched {
             let descriptor = open(url.path, O_EVTONLY)
             guard descriptor >= 0 else { continue }
             descriptors.append(descriptor)

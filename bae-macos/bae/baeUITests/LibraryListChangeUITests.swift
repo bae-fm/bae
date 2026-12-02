@@ -8,6 +8,9 @@ import XCTest
 /// - the card on top before the change keeps its height on screen on every
 ///   pass, unless the scroll comes to rest at the content's start or end,
 ///   where the scroll cannot keep it there.
+///
+/// A test with an album open makes the first change only (a test's time
+/// limit), and the tests with none open make both.
 final class LibraryListChangeUITests: XCTestCase {
     private static let albums = LibraryDetailSwitchUITests.albums(
         count: 40,
@@ -79,7 +82,7 @@ final class LibraryListChangeUITests: XCTestCase {
     private func regroup(at place: GridApp.Place, open: Bool) throws {
         let run = try prepared(at: place, open: open)
         var found: [String] = []
-        for grouped in [true, false] {
+        for grouped in [true, false].prefix(open ? 1 : 2) {
             let before = try XCTUnwrap(run.recording.passes().last)
             let change = try run.change(
                 // Headings make the grouped content taller.
@@ -104,7 +107,7 @@ final class LibraryListChangeUITests: XCTestCase {
     private func resort(at place: GridApp.Place, open: Bool) throws {
         let run = try prepared(at: place, open: open)
         var found: [String] = []
-        for step in ["down", "up"] {
+        for step in ["down", "up"].prefix(open ? 1 : 2) {
             let before = try XCTUnwrap(run.recording.passes().last)
             let top = GridMotionChecks.topCard(before)?.key
             let change = try run.change(

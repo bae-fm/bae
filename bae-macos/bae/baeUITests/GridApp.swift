@@ -9,6 +9,7 @@ struct GridApp {
     let test: XCTestCase
     let app: XCUIApplication
     let recording: MotionRecording
+    let budget: TimeBudget
 
     init(
         _ test: XCTestCase,
@@ -25,28 +26,39 @@ struct GridApp {
             try FileManager.default.removeItem(at: folder)
         }
         self.test = test
+        let budget = TimeBudget()
+        self.budget = budget
+        test.addTeardownBlock { budget.assertTotal() }
         recording = MotionRecording(folder: folder)
-        app = try test.launchApp(
-            library: LibraryFixture(albums: albums),
-            defaults: defaults,
-            recordingMotionIn: folder
-        )
+        app = try budget.step("launch the app", limited: false) {
+            try test.launchApp(
+                library: LibraryFixture(albums: albums),
+                defaults: defaults,
+                recordingMotionIn: folder
+            )
+        }
         // The app records its window from its first frames; when it cannot,
         // the test says why instead of waiting for pictures.
         let recording = self.recording
-        XCTAssertTrue(
-            recording.wait(timeout: 20) {
-                recording.started || recording.failure != nil
-            },
-            "the app did not start recording its window"
-        )
+        budget.step("wait for the app to record its window") {
+            XCTAssertTrue(
+                recording.wait(timeout: 20) {
+                    recording.started || recording.failure != nil
+                },
+                "the app did not start recording its window"
+            )
+        }
         XCTAssertNil(recording.failure, "the app could not record its window")
         // The grid shows its first rows before the albums arrive: wait for
         // the cards of two rows.
-        XCTAssertTrue(
-            recording.wait(timeout: 20) { recording.cardRows().count >= 2 },
-            "the grid drew fewer than two rows of cards"
-        )
+        budget.step("wait for the first two rows of cards") {
+            XCTAssertTrue(
+                recording.wait(timeout: 20) {
+                    recording.cardRows().count >= 2
+                },
+                "the grid drew fewer than two rows of cards"
+            )
+        }
     }
 
     var window: XCUIElement { app.windows.firstMatch }
@@ -80,6 +92,15 @@ struct GridApp {
         expecting event: MotionRecording.Event,
         _ change: () throws -> Void
     ) throws -> RecordedChange {
+        try budget.step("change, waiting for \(event)") {
+            try changeExpecting(event, change)
+        }
+    }
+
+    private func changeExpecting(
+        _ event: MotionRecording.Event,
+        _ change: () throws -> Void
+    ) throws -> RecordedChange {
         let mark = recording.mark()
         let time = CACurrentMediaTime()
         try change()
@@ -106,6 +127,15 @@ struct GridApp {
     func change(
         until done: @escaping @Sendable (MotionRecording.Pass) -> Bool,
         perform change: () throws -> Void
+    ) throws -> RecordedChange {
+        try budget.step("change, waiting for the grid to show it") {
+            try changeUntil(done, change)
+        }
+    }
+
+    private func changeUntil(
+        _ done: @escaping @Sendable (MotionRecording.Pass) -> Bool,
+        _ change: () throws -> Void
     ) throws -> RecordedChange {
         let time = CACurrentMediaTime()
         try change()
@@ -161,6 +191,10 @@ extension GridApp {
     /// short of it, because a wheel that scrolls past the end leaves the
     /// scroll view stretched there.
     func scroll(to place: Place) throws {
+        try budget.step("scroll to the \(place)") { try scrolling(to: place) }
+    }
+
+    private func scrolling(to place: Place) throws {
         func last() throws -> MotionRecording.Pass {
             try XCTUnwrap(recording.passes().last)
         }
@@ -169,7 +203,10 @@ extension GridApp {
         }
         func wheel(_ delta: Double) {
             app.scrollViews["album-grid"].scroll(byDeltaX: 0, deltaY: -delta)
-            recording.settle()
+            XCTAssertTrue(
+                recording.settle(),
+                "the grid kept laying out for 4 s after a scroll"
+            )
         }
         switch place {
         case .top: return
@@ -204,5 +241,58 @@ extension GridApp {
         try change(expecting: opening ? .sidePaneOpened : .sidePaneClosed) {
             window.buttons["Queue"].click()
         }
+    }
+}
+
+/// How long a grid UI test and each of its steps may take: the whole test,
+/// launch included, takes at most `testLimit` seconds and no step more than
+/// `stepLimit`, except the launch, which XCUITest's own set-up of its
+/// automation session takes 2 to 8 s of on a busy machine and counts only
+/// toward the test's. A test past a limit fails and names the step that used the
+/// time.
+final class TimeBudget: @unchecked Sendable {
+    static let testLimit: TimeInterval = 10
+    static let stepLimit: TimeInterval = 4
+
+    private let start = CACurrentMediaTime()
+    private var steps: [(name: String, seconds: TimeInterval)] = []
+
+    /// Runs `body` as the step `name`.
+    func step<Result>(
+        _ name: String,
+        limited: Bool = true,
+        _ body: () throws -> Result
+    ) rethrows -> Result {
+        let began = CACurrentMediaTime()
+        defer {
+            let seconds = CACurrentMediaTime() - began
+            steps.append((name, seconds))
+            if limited, seconds > Self.stepLimit {
+                XCTFail(
+                    "the step \"\(name)\" took \(String(format: "%.1f", seconds)) s, over \(Int(Self.stepLimit)) s"
+                )
+            }
+        }
+        return try body()
+    }
+
+    /// Fails when the test took longer than its limit, naming the steps by
+    /// the time they used.
+    func assertTotal() {
+        let total = CACurrentMediaTime() - start
+        print(
+            "STEPS \(String(format: "%.1f", total)) s: "
+                + steps.map {
+                    "\($0.name) \(String(format: "%.1f", $0.seconds))"
+                }
+                .joined(separator: ", ")
+        )
+        guard total > Self.testLimit else { return }
+        let slowest = steps.sorted { $0.seconds > $1.seconds }.prefix(3)
+            .map { "\($0.name) \(String(format: "%.1f", $0.seconds)) s" }
+            .joined(separator: ", ")
+        XCTFail(
+            "the test took \(String(format: "%.1f", total)) s, over \(Int(Self.testLimit)) s; slowest steps: \(slowest)"
+        )
     }
 }
