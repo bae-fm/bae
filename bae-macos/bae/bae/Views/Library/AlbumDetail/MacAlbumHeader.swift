@@ -272,18 +272,65 @@ private struct MacAlbumActions: View {
     }
 }
 
-/// Reads Appearance's Detail setting where the album head is drawn, so that
-/// no view above the head redraws when it changes, and hands it to `content`
-/// as a plain value.
-struct MacAlbumHeadDetailReader<Content: View>: View {
+/// `MacAlbumHeader` with Appearance's Detail setting, which it reads here so
+/// that no view above the head redraws when the setting changes.
+struct MacAlbumHeaderContainer: View {
     @Environment(ConfigStore.self)
     private var configStore
 
-    @ViewBuilder
-    let content: (BridgeAlbumHeadDetail) -> Content
+    let title: String
+    let artist: String
+    let year: Int32?
+    let detail: AlbumDetail
+    let currentReleaseId: String?
+    let onSelectRelease: (String) -> Void
+    let onPlay: () -> Void
+    let onShowDetails: () -> Void
+    let rating: BridgeAlbumRating
+    let showsUnplayableHelp: Bool
+    let menu: () -> [MacMenuEntry]
+
+    init(
+        title: String,
+        artist: String,
+        year: Int32?,
+        detail: AlbumDetail,
+        currentReleaseId: String?,
+        onSelectRelease: @escaping (String) -> Void,
+        onPlay: @escaping () -> Void,
+        onShowDetails: @escaping () -> Void,
+        rating: BridgeAlbumRating,
+        showsUnplayableHelp: Bool = false,
+        @MacMenuBuilder menu: @escaping () -> [MacMenuEntry]
+    ) {
+        self.title = title
+        self.artist = artist
+        self.year = year
+        self.showsUnplayableHelp = showsUnplayableHelp
+        self.detail = detail
+        self.currentReleaseId = currentReleaseId
+        self.onSelectRelease = onSelectRelease
+        self.onPlay = onPlay
+        self.onShowDetails = onShowDetails
+        self.rating = rating
+        self.menu = menu
+    }
 
     var body: some View {
-        content(configStore.config.albumHeadDetail)
+        MacAlbumHeader(
+            title: title,
+            artist: artist,
+            year: year,
+            detail: detail,
+            currentReleaseId: currentReleaseId,
+            albumHeadDetail: configStore.config.albumHeadDetail,
+            onSelectRelease: onSelectRelease,
+            onPlay: onPlay,
+            onShowDetails: onShowDetails,
+            rating: rating,
+            showsUnplayableHelp: showsUnplayableHelp,
+            menu: menu
+        )
     }
 }
 
