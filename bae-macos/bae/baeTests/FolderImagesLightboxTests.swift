@@ -22,7 +22,11 @@ struct FolderImagesLightboxTests {
         defer { lightbox.close() }
 
         try await Wait.until { lightbox.place?.current.id == "b" }
-        #expect(lightbox.place?.items.map(\.id) == ["a", "b", "c"])
+        #expect(
+            lightbox.place?.groups.flatMap(\.items).map(\.id) == [
+                "a", "b", "c",
+            ]
+        )
         #expect(
             lightbox.place?.neighbors
                 == LightboxNeighbors(previous: "a", next: "c")
@@ -66,7 +70,9 @@ struct FolderImagesLightboxTests {
         folder.names.append("d")
         folder.answer(focus: "c")
 
-        try await Wait.until { lightbox.place?.items.count == 4 }
+        try await Wait.until {
+            lightbox.place?.groups.flatMap(\.items).count == 4
+        }
         #expect(lightbox.place?.current.id == "c")
     }
 }

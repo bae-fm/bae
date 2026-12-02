@@ -9,7 +9,6 @@ private let navButtonDiameter: CGFloat = 48
 /// own size.
 protocol LightboxImage: Identifiable, Equatable {
     var label: String { get }
-    var sourceLabel: String { get }
     var image: ImageContent { get }
 }
 
@@ -17,14 +16,6 @@ struct LightboxItem: LightboxImage {
     let id: String
     let label: String
     let image: ImageContent
-
-    init(id: String, label: String, image: ImageContent) {
-        self.id = id
-        self.label = label
-        self.image = image
-    }
-
-    var sourceLabel: String { BridgeGalleryGroupKind.releaseFiles.title }
 }
 
 /// The images before and after the one a lightbox shows, wrapping around the
@@ -77,9 +68,6 @@ struct LightboxPlace<Item: LightboxImage>: Equatable {
         self.neighbors = neighbors
         self.showsStrip = showsStrip
     }
-
-    /// Every image, in the order the groups list them.
-    var items: [Item] { groups.flatMap(\.items) }
 
     /// Whether the lightbox moves between images.
     var canCycle: Bool { neighbors != nil }
