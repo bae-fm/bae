@@ -50,6 +50,6 @@ pub struct BridgeAlbumDetail {
     pub rating: super::BridgeAlbumRating,
     /// The index among the items of the shown release's track list of the
     /// track the request named, or none when it named no track. The shown
-    /// release is the one that holds the track.
+    /// release holds the track, or the read fails.
     pub revealed_track_item: Option<u32>,
 }
