@@ -153,7 +153,16 @@ enum BoardPerson {
             people[.memberOf] = content.memberOf
         }
         if !works.isEmpty {
-            sections.append(section(.works, count: works.filter { !$0.part }.count))
+            // Core counts the works, and shows the rows of the first five of
+            // them, the parts beneath each included.
+            let heads = works.indices.filter { !works[$0].part }
+            sections.append(
+                section(
+                    .works,
+                    count: heads.count,
+                    shown: heads.count > 5 ? heads[5] : works.count
+                )
+            )
         }
         for (role, rows) in roles {
             let kind = BridgePersonSectionKind.role(
@@ -206,12 +215,15 @@ enum BoardPerson {
 
     /// A section of `count` rows that shows the first five before See all, as
     /// core hands it over.
-    private static func section(_ kind: BridgePersonSectionKind, count: Int) -> BridgePersonSection
-    {
+    private static func section(
+        _ kind: BridgePersonSectionKind,
+        count: Int,
+        shown: Int? = nil
+    ) -> BridgePersonSection {
         BridgePersonSection(
             kind: kind,
             count: UInt64(count),
-            shown: UInt64(min(count, 5)),
+            shown: UInt64(shown ?? min(count, 5)),
             showsSeeAll: count > 5
         )
     }
