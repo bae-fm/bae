@@ -119,7 +119,7 @@
     <string name="sort_name">Nombre</string>
     <string name="image_load_failed">No se pudo cargar la imagen</string>
     <string name="gallery_loading_image">Cargando la imagen…</string>
-    <string name="gallery_group_release_files">Archivos de la edición</string>
+    <string name="gallery_group_your_files">Tus archivos</string>
     <string name="gallery_group_embedded">Incrustadas</string>
     <string name="settings_library">Biblioteca</string>
     <string name="library_name_row">Nombre</string>

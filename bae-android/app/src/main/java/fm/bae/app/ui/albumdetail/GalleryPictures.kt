@@ -79,7 +79,7 @@ private fun Context.picture(
 private fun Context.groupName(kind: BridgeGalleryGroupKind): String =
     when (kind) {
         BridgeGalleryGroupKind.Cover -> coreString("core.gallery.cover")
-        BridgeGalleryGroupKind.ReleaseFiles -> getString(R.string.gallery_group_release_files)
+        BridgeGalleryGroupKind.ReleaseFiles -> getString(R.string.gallery_group_your_files)
         BridgeGalleryGroupKind.Embedded -> getString(R.string.gallery_group_embedded)
         is BridgeGalleryGroupKind.Catalog -> kind.sourceName
     }

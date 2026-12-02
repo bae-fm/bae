@@ -120,7 +120,7 @@
     <string name="sort_name">Název</string>
     <string name="image_load_failed">Nelze načíst obrázek</string>
     <string name="gallery_loading_image">Načítání obrázku…</string>
-    <string name="gallery_group_release_files">Soubory vydání</string>
+    <string name="gallery_group_your_files">Vaše soubory</string>
     <string name="gallery_group_embedded">Vložené</string>
     <string name="settings_library">Knihovna</string>
     <string name="library_name_row">Název</string>

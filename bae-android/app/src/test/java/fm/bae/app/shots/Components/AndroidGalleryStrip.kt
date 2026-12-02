@@ -14,7 +14,7 @@ import fm.bae.app.ui.albumdetail.AndroidGalleryStrip
 import fm.bae.app.ui.albumdetail.galleryPictures
 import org.junit.Test
 
-private const val FIRST = "Release files:front.jpg"
+private const val FIRST = "Your files:front.jpg"
 
 /** The component shots of `AndroidGalleryStrip`, one for each row of its preview. */
 class AndroidGalleryStripShots : BaeBoardShot() {
@@ -23,7 +23,7 @@ class AndroidGalleryStripShots : BaeBoardShot() {
 
     @Test
     fun androidComponentGalleryStripSpreadShown() =
-        component("android.component.gallery-strip.spread-shown") { Strip("Release files:booklet.jpg") }
+        component("android.component.gallery-strip.spread-shown") { Strip("Your files:booklet.jpg") }
 }
 
 /** The strip of a board's pictures on the gallery's backdrop, with the picture [shown] named as `Source:name`. */

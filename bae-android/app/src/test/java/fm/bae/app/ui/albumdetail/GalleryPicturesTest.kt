@@ -25,7 +25,7 @@ class GalleryPicturesTest {
         val pictures = context.galleryPictures(boardGallery(), ::lowercaseTypeKey, BugReports())
 
         assertEquals(
-            listOf("Release files", "Embedded", "Discogs", "Cover Art Archive"),
+            listOf("Your files", "Embedded", "Discogs", "Cover Art Archive"),
             pictures.groups.map { it.name },
         )
         assertEquals(listOf("front.jpg", "back.jpg", "booklet.jpg", "disc.jpg"), pictures.groups[0].pictures.map { it.name })
@@ -38,14 +38,14 @@ class GalleryPicturesTest {
     fun aCatalogCoreWaitsForIsItsNameWithASpinnerAfterTheOtherGroups() {
         val gallery =
             boardGallery(
-                "Release files:front.jpg;Embedded:Front;Discogs:;Cover Art Archive:Front",
+                "Your files:front.jpg;Embedded:Front;Discogs:;Cover Art Archive:Front",
                 cover = "Cover Art Archive:Front",
                 unlisted = setOf("Discogs", "Cover Art Archive"),
             )
 
         val pictures = context.galleryPictures(gallery, ::lowercaseTypeKey, BugReports())
 
-        assertEquals(listOf("Release files", "Embedded", "Cover Art Archive", "Discogs"), pictures.groups.map { it.name })
+        assertEquals(listOf("Your files", "Embedded", "Cover Art Archive", "Discogs"), pictures.groups.map { it.name })
         assertEquals(listOf(false, false, true, true), pictures.groups.map { it.waiting })
         assertTrue(
             pictures.groups
@@ -57,7 +57,7 @@ class GalleryPicturesTest {
 
     @Test
     fun aPictureThatIsNoReleaseImageIsReportedAndKeptWithNoBytes() {
-        val gallery = boardGallery("Release files:front.jpg")
+        val gallery = boardGallery("Your files:front.jpg")
         val first = gallery.groups.first()
         val remote = BridgeCoverImageSource.Remote(BridgeRemoteImageSet(url = "https://example.test/a.jpg", downscaled = emptyList()))
         val broken = gallery.copy(groups = listOf(first.copy(pictures = listOf(first.pictures.first().copy(image = remote)))))

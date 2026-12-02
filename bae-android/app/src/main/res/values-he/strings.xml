@@ -119,7 +119,7 @@
     <string name="sort_name">שם</string>
     <string name="image_load_failed">לא ניתן לטעון את התמונה.</string>
     <string name="gallery_loading_image">טוען את התמונה…</string>
-    <string name="gallery_group_release_files">קבצי המהדורה</string>
+    <string name="gallery_group_your_files">הקבצים שלך</string>
     <string name="gallery_group_embedded">מוטמעות</string>
     <string name="settings_library">ספרייה</string>
     <string name="library_name_row">שם</string>

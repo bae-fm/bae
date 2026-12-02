@@ -122,7 +122,7 @@
     <string name="sort_name">Nimi</string>
     <string name="image_load_failed">Kuvaa ei voitu ladata</string>
     <string name="gallery_loading_image">Ladataan kuvaa…</string>
-    <string name="gallery_group_release_files">Julkaisun tiedostot</string>
+    <string name="gallery_group_your_files">Omat tiedostot</string>
     <string name="gallery_group_embedded">Upotetut</string>
     <string name="settings_library">Kirjasto</string>
     <string name="library_name_row">Nimi</string>

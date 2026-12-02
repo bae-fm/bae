@@ -34,7 +34,7 @@ class GalleryDismissTest {
     private fun open() {
         compose.setContent {
             GalleryScene(
-                store = galleryStore("Release files:front.jpg"),
+                store = galleryStore("Your files:front.jpg"),
                 read = LiveValue.Current(boardGallery()),
                 onDismiss = { dismissed++ },
                 onFocus = { focused += it },
@@ -60,7 +60,7 @@ class GalleryDismissTest {
         compose.onRoot().performTouchInput { swipeLeft() }
         compose.waitForIdle()
 
-        assertEquals(listOf<BridgeCoverKey>(BridgeCoverKey.File("Release files:back.jpg")), focused)
+        assertEquals(listOf<BridgeCoverKey>(BridgeCoverKey.File("Your files:back.jpg")), focused)
     }
 
     @Test

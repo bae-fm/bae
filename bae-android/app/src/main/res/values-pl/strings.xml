@@ -120,7 +120,7 @@
     <string name="sort_name">Nazwa</string>
     <string name="image_load_failed">Nie udało się wczytać obrazu</string>
     <string name="gallery_loading_image">Wczytywanie obrazu…</string>
-    <string name="gallery_group_release_files">Pliki wydania</string>
+    <string name="gallery_group_your_files">Twoje pliki</string>
     <string name="gallery_group_embedded">Osadzone</string>
     <string name="settings_library">Biblioteka</string>
     <string name="library_name_row">Nazwa</string>

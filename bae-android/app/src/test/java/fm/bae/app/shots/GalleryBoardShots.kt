@@ -6,17 +6,17 @@ import org.junit.Test
  *  and after one failed to zoom. */
 class GalleryBoardShots : BaeBoardShot() {
     @Test
-    fun androidAlbumGallery() = shot("android.album.gallery") { Opened("Release files:front.jpg") }
+    fun androidAlbumGallery() = shot("android.album.gallery") { Opened("Your files:front.jpg") }
 
     @Test
     fun androidAlbumGalleryLoading() =
         shot("android.album.gallery.loading") {
-            Opened("Release files:front.jpg", never = setOf("Release files:front.jpg"))
+            Opened("Your files:front.jpg", never = setOf("Your files:front.jpg"))
         }
 
     @Test
     fun androidAlbumGalleryZoomFailed() =
         shot("android.album.gallery.zoom-failed") {
-            Opened("Release files:front.jpg", failing = setOf("Release files:front.jpg"))
+            Opened("Your files:front.jpg", failing = setOf("Your files:front.jpg"))
         }
 }

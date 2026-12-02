@@ -176,7 +176,7 @@
     <!-- An image that exists but couldn't be read or decoded: a gallery page, or a cover tile to tap to retry. -->
     <string name="image_load_failed">Could not load image</string>
     <string name="gallery_loading_image">Loading the image…</string>
-    <string name="gallery_group_release_files">Release files</string>
+    <string name="gallery_group_your_files">Your files</string>
     <string name="gallery_group_embedded">Embedded</string>
 
     <!-- Settings -->

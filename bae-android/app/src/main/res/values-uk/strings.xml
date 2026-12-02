@@ -120,7 +120,7 @@
     <string name="sort_name">Назва</string>
     <string name="image_load_failed">Не вдалося завантажити зображення</string>
     <string name="gallery_loading_image">Завантаження зображення…</string>
-    <string name="gallery_group_release_files">Файли релізу</string>
+    <string name="gallery_group_your_files">Ваші файли</string>
     <string name="gallery_group_embedded">Вбудовані</string>
     <string name="settings_library">Бібліотека</string>
     <string name="library_name_row">Назва</string>

@@ -119,7 +119,7 @@
     <string name="sort_name">Nome</string>
     <string name="image_load_failed">Não foi possível carregar a imagem</string>
     <string name="gallery_loading_image">Carregando a imagem…</string>
-    <string name="gallery_group_release_files">Arquivos do lançamento</string>
+    <string name="gallery_group_your_files">Seus arquivos</string>
     <string name="gallery_group_embedded">Incorporadas</string>
     <string name="settings_library">Biblioteca</string>
     <string name="library_name_row">Nome</string>

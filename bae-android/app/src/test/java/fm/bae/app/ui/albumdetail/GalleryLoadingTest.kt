@@ -51,7 +51,7 @@ class GalleryLoadingTest {
                         releaseId = "rel-1",
                         title = "Low Tide Hours",
                         cover = PreviewData.imageRef(),
-                        gallery = GalleryAccess(read = { LiveValue.Current(boardGallery("Release files:front.jpg")) }, focus = {}),
+                        gallery = GalleryAccess(read = { LiveValue.Current(boardGallery("Your files:front.jpg")) }, focus = {}),
                         typeKey = ::lowercaseTypeKey,
                         onDismiss = {},
                     )
