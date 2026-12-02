@@ -17,15 +17,13 @@ struct MacDetailsCredits: View {
 
     var body: some View {
         ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
-            switch section {
-            case .musicians(let credits):
-                MacCreditSection(title: "Musicians") { tiles(credits) }
-            case .works(_, let works):
-                MacCreditSection(title: "Works") { workRows(works) }
-            case .production(let credits):
-                MacCreditSection(title: "Production") { rows(credits) }
-            case .other(let credits):
-                MacCreditSection(title: "Other") { rows(credits) }
+            MacCreditSection(title: section.heading) {
+                switch section {
+                case .musicians(let credits): tiles(credits)
+                case .works(_, let works): workRows(works)
+                case .production(let credits), .other(let credits):
+                    rows(credits)
+                }
             }
         }
     }

@@ -155,6 +155,7 @@ private fun releaseDetails(): BridgeReleaseDetails {
         title = detail.album.title,
         artistLine = creditLineNamed("Mara Quill"),
         cover = null,
+        head = BridgeReleaseHead(year = null, edition = null, copy = null, audio = null, catalogs = emptyList()),
         releaseSections =
             listOf(
                 BridgeReleaseSection.Release(

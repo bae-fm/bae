@@ -9,17 +9,9 @@ enum MacCreditColumns {
 }
 
 /// One row under a hairline: the name, the role beside it, and at the end
-/// the tracks the credit covers. A fact of a release is a row too: its label
-/// is the name, in the secondary colour, and its value the role.
+/// the tracks the credit covers.
 struct MacCreditRow<Name: View, Role: View>: View {
-    /// The column drawn in the secondary colour.
-    enum Secondary {
-        case name
-        case role
-    }
-
     var narrow = false
-    var secondary = Secondary.role
     /// How many works the row's work is a part of: a part stands in from the
     /// work it belongs to.
     var depth = 0
@@ -34,20 +26,14 @@ struct MacCreditRow<Name: View, Role: View>: View {
             MacHairline()
             HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.group) {
                 name()
-                    .foregroundStyle(
-                        secondary == .name
-                            ? Theme.textSecondary : Theme.textPrimary
-                    )
+                    .foregroundStyle(Theme.textPrimary)
                     .padding(.leading, ThemeSpace.edge * CGFloat(depth))
                     .frame(
                         width: MacCreditColumns.name(narrow: narrow),
                         alignment: .leading
                     )
                 role()
-                    .foregroundStyle(
-                        secondary == .role
-                            ? Theme.textSecondary : Theme.textPrimary
-                    )
+                    .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let tracks {
                     Text(verbatim: tracks)

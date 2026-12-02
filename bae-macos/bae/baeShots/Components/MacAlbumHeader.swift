@@ -46,37 +46,20 @@ extension ShotScene {
             "mac.component.album-header.no-year",
             panelDetail(year: nil)
         ),
-        // The head the Details sheet draws: with the release's lines, and with
-        // no lines and no buttons.
-        component(
+        // The release's lines under the title, over the buttons, and the head
+        // the Details sheet draws, with no buttons.
+        releaseLinesHeader(
             "mac.component.album-header.release-lines",
-            width: 540,
-            height: 150
-        ) {
-            MacAlbumHead(
-                title: "Low Tide Hours",
-                artist: "Mara Quill",
-                year: 1992,
-                lines: [
-                    "Harbor Records HR-1042" + FactList.separator + "US",
-                    "CD" + FactList.separator + "52 min",
-                    "FLAC" + FactList.separator + "44.1 kHz"
-                        + FactList.separator + "16-bit" + FactList.separator
-                        + "Stereo",
-                ]
-            ) {}
-        },
-        component(
+            panelDetail(),
+            height: 260,
+            actions: true
+        ),
+        releaseLinesHeader(
             "mac.component.album-header.no-actions",
-            width: 540,
-            height: 80
-        ) {
-            MacAlbumHead(
-                title: "Low Tide Hours",
-                artist: "Mara Quill",
-                year: 1992
-            ) {}
-        },
+            panelDetail(),
+            height: 150,
+            actions: false
+        ),
     ]
 
     private static func albumHeader(
@@ -88,19 +71,25 @@ extension ShotScene {
     ) -> ShotScene {
         component(id, width: 540, height: height) {
             MacAlbumHeader(
-                detail: detail,
-                currentReleaseId: nil,
-                onSelectRelease: { _ in },
-                onPlay: {},
-                onShowDetails: {},
-                rating: detail.rating,
-                showsUnplayableHelp: showsUnplayableHelp
+                title: detail.album.title,
+                artist: detail.album.artistLine.text,
+                year: detail.album.year
             ) {
-                MacMenuItem("Edit…") {}
-                MacMenuItem("Change cover…") {}
-                MacMenuItem("Storage…") {}
-                MacMenuItem.divider
-                MacMenuItem("Delete album…") {}
+                MacAlbumActions(
+                    detail: detail,
+                    currentReleaseId: nil,
+                    onSelectRelease: { _ in },
+                    onPlay: {},
+                    onShowDetails: {},
+                    rating: detail.rating,
+                    showsUnplayableHelp: showsUnplayableHelp
+                ) {
+                    MacMenuItem("Edit…") {}
+                    MacMenuItem("Change cover…") {}
+                    MacMenuItem("Storage…") {}
+                    MacMenuItem.divider
+                    MacMenuItem("Delete album…") {}
+                }
             }
             .frame(width: 540, alignment: .leading)
             .overlay(alignment: .topLeading) {
@@ -122,6 +111,36 @@ extension ShotScene {
                     .offset(y: 141)
                 }
             }
+        }
+    }
+
+    private static func releaseLinesHeader(
+        _ id: String,
+        _ detail: AlbumDetail,
+        height: CGFloat,
+        actions: Bool
+    ) -> ShotScene {
+        component(id, width: 540, height: height) {
+            MacAlbumHeader(
+                title: detail.album.title,
+                artist: detail.album.artistLine.text,
+                year: detail.album.year,
+                release: actions ? releaseDetailsRow().head : nil
+            ) {
+                if actions {
+                    MacAlbumActions(
+                        detail: detail,
+                        currentReleaseId: nil,
+                        onSelectRelease: { _ in },
+                        onPlay: {},
+                        onShowDetails: {},
+                        rating: detail.rating
+                    ) {
+                        MacMenuItem("Edit…") {}
+                    }
+                }
+            }
+            .frame(width: 540, alignment: .leading)
         }
     }
 }

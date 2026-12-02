@@ -39,17 +39,17 @@ enum SiteMarkKind: String, CaseIterable {
     }
 }
 
-/// The mark of a site a link goes to, in the secondary text colour, `size`
-/// points across. Every mark is scaled and centred to the same visual size
+/// The mark of a site a link goes to, in the secondary text colour,
+/// 14 points across. Every mark is scaled and centred to the same visual size
 /// in a 16 by 16 grid. Each is a template image of the asset catalog's
 /// `SiteMarks`, except Rate Your Music's, whose stripes cut through its disc.
 struct SiteMark: View {
     let kind: SiteMarkKind
-    var size: CGFloat = 14
+    private static let size: CGFloat = 14
 
     var body: some View {
         mark
-            .frame(width: size, height: size)
+            .frame(width: Self.size, height: Self.size)
             .foregroundStyle(Theme.textSecondary)
             .accessibilityHidden(true)
     }

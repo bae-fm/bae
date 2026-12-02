@@ -19,6 +19,18 @@ struct MacCreditSection<Rows: View>: View {
     }
 }
 
+extension BridgeCreditsSection {
+    /// The heading over the section's rows.
+    var heading: LocalizedStringKey {
+        switch self {
+        case .musicians: "Musicians"
+        case .works(let heading, _): heading == .work ? "Work" : "Works"
+        case .production: "Production"
+        case .other: "Other"
+        }
+    }
+}
+
 /// A credit row of Details or of a track's Credits.
 struct MacDetailsCreditRow: View {
     let credit: BridgeDetailsCredit
@@ -43,36 +55,24 @@ struct MacCreditSections: View {
 
     var body: some View {
         ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
-            switch section {
-            case .musicians(let credits):
-                creditRows("Musicians", credits)
-            case .production(let credits):
-                creditRows("Production", credits)
-            case .other(let credits):
-                creditRows("Other", credits)
-            case .works(let heading, let works):
-                MacCreditSection(
-                    title: heading == .work ? "Work" : "Works"
-                ) {
+            MacCreditSection(title: section.heading) {
+                switch section {
+                case .musicians(let credits), .production(let credits),
+                    .other(let credits):
+                    ForEach(Array(credits.enumerated()), id: \.offset) {
+                        _,
+                        credit in
+                        MacDetailsCreditRow(
+                            credit: credit,
+                            narrow: narrow,
+                            onOpen: onOpen
+                        )
+                    }
+                case .works(_, let works):
                     ForEach(works, id: \.workId) { work in
                         workRow(work)
                     }
                 }
-            }
-        }
-    }
-
-    private func creditRows(
-        _ title: LocalizedStringKey,
-        _ credits: [BridgeDetailsCredit]
-    ) -> some View {
-        MacCreditSection(title: title) {
-            ForEach(Array(credits.enumerated()), id: \.offset) { _, credit in
-                MacDetailsCreditRow(
-                    credit: credit,
-                    narrow: narrow,
-                    onOpen: onOpen
-                )
             }
         }
     }

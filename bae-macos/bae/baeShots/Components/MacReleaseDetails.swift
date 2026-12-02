@@ -33,7 +33,7 @@ extension ShotScene {
         underPointer: String? = nil
     ) -> ShotScene {
         component(id, width: 1_100, height: 780) {
-            MacReleaseDetailsView(
+            MacReleaseDetails(
                 details: details,
                 onDone: {},
                 onOpen: { _ in },

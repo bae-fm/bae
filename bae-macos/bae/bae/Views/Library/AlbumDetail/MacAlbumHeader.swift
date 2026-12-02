@@ -1,14 +1,80 @@
-import BaeKit
-import SwiftUI
+/// The open album's head: its title, then the artist and the year on one line,
+/// then the release's lines in detail type when given, then what the screen
+/// puts under them: the album page's `MacAlbumActions`, or nothing in the
+/// Details sheet.
+struct MacAlbumHeader<Below: View>: View {
+    let title: String
+    let artist: String
+    let year: Int32?
+    /// What the release states, for its edition, copy and audio lines.
+    var release: BridgeReleaseHead?
+    @ViewBuilder
+    let below: () -> Below
 
-/// The open album's head: title, artist and year, the release picker when the
-/// album has several releases, then Play, Details and ⋯ with the person's
-/// rating after it: when only another
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+            Text(verbatim: title)
+                .themeText(.hero)
+                .lineLimit(1)
+            HStack(spacing: ThemeSpace.related) {
+                Text(verbatim: artist)
+                    .foregroundStyle(Theme.textSecondary)
+                if let year {
+                    Text(verbatim: FactList.glyph)
+                        .foregroundStyle(Theme.textTertiary)
+                    Text(PressingText.year(year))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+            }
+            .themeText(.heading)
+            .lineLimit(1)
+            if let release {
+                MacReleaseLines(release: release)
+            }
+            below()
+        }
+    }
+}
+
+/// The release's edition, copy and audio lines, each drawn only when the
+/// release states one of its values.
+private struct MacReleaseLines: View {
+    let release: BridgeReleaseHead
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.line) {
+            if let edition = release.edition {
+                Text(
+                    verbatim: FactList.joined([
+                        [edition.label?.text, edition.catalogNumber?.text]
+                            .compactMap { $0 }.joined(separator: " "),
+                        edition.country?.text,
+                    ])
+                )
+            }
+            if let copy = release.copy {
+                Text(
+                    verbatim: FactList.joined([
+                        copy.medium?.text, copy.length?.text,
+                    ])
+                )
+            }
+            if let audio = release.audio {
+                Text(verbatim: audio.text)
+            }
+        }
+        .themeText(.detail)
+        .foregroundStyle(Theme.textTertiary)
+    }
+}
+
+/// The album page's release picker when the album has several releases, then
+/// Play, Details and ⋯ with the person's rating after it: when only another
 /// device holds the release's files, the words Not on this device stand where
 /// Play stood, and their help tag names the device. Under Stars the
 /// number and one star, under Heart a filled heart when the person hearted
 /// the album, and under None nothing.
-struct MacAlbumHeader: View {
+struct MacAlbumActions: View {
     /// The album and its releases as its detail read returned them.
     let detail: AlbumDetail
     /// The release of the track playing now, which the release picker marks.
@@ -48,17 +114,8 @@ struct MacAlbumHeader: View {
         self.menu = menu
     }
 
-    private var album: BridgeAlbum { detail.album }
-
-    /// The release the page shows, as its detail read chose it.
-    private var selectedRelease: ReleaseDetail { detail.shownRelease }
-
     var body: some View {
-        MacAlbumHead(
-            title: album.title,
-            artist: album.artistLine.text,
-            year: album.year
-        ) {
+        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
             if detail.showsReleaseChoices {
                 MacReleasePicker(
                     detail: detail,
@@ -83,6 +140,9 @@ struct MacAlbumHeader: View {
             .padding(.top, ThemeSpace.group)
         }
     }
+
+    /// The release the page shows, as its detail read chose it.
+    private var selectedRelease: ReleaseDetail { detail.shownRelease }
 
     /// Play, or when this Mac can't play the release, the words Not on this
     /// device with a help tag that names the device its audio is on.
@@ -113,52 +173,6 @@ struct MacAlbumHeader: View {
                 .padding(.leading, ThemeSpace.inline)
         case .stars, .heart, .hidden:
             EmptyView()
-        }
-    }
-}
-
-/// An album's head: its title, then the artist and the year on one line, then
-/// the release's lines in detail type when it has any, then what the screen
-/// puts under them: the album page's release picker and buttons, or nothing
-/// in the Details sheet.
-struct MacAlbumHead<Below: View>: View {
-    let title: String
-    let artist: String
-    let year: Int32?
-    /// The release's edition, copy and audio lines that it states.
-    var lines: [String] = []
-    @ViewBuilder
-    let below: () -> Below
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-            Text(verbatim: title)
-                .themeText(.hero)
-                .lineLimit(1)
-            HStack(spacing: ThemeSpace.related) {
-                Text(verbatim: artist)
-                    .foregroundStyle(Theme.textSecondary)
-                if let year {
-                    Text(verbatim: FactList.glyph)
-                        .foregroundStyle(Theme.textTertiary)
-                    Text(PressingText.year(year))
-                        .foregroundStyle(Theme.textTertiary)
-                }
-            }
-            .themeText(.heading)
-            .lineLimit(1)
-            if !lines.isEmpty {
-                VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) {
-                        _,
-                        line in
-                        Text(verbatim: line)
-                    }
-                }
-                .themeText(.detail)
-                .foregroundStyle(Theme.textTertiary)
-            }
-            below()
         }
     }
 }

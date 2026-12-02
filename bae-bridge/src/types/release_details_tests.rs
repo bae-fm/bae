@@ -72,3 +72,26 @@ fn the_medium_line_names_the_media_then_the_details() {
     let line = line_of(BridgeReleaseFact::from_core(core::ReleaseFact::Medium { facts: official }));
     assert_eq!(line.terms.len(), 1);
 }
+
+/// The head says what the release states, and nothing for a line it states
+/// no value of.
+#[test]
+fn the_head_has_a_line_only_when_the_release_states_a_value_of_it() {
+    let sections = vec![BridgeReleaseSection::Release {
+        facts: vec![
+            BridgeReleaseFact::from_core(core::ReleaseFact::Label {
+                names: vec!["Label One".to_string()],
+            }),
+            BridgeReleaseFact::from_core(core::ReleaseFact::Released { year: 1992 }),
+        ],
+    }];
+    let head = BridgeReleaseHead::of(&sections);
+    assert_eq!(head.year, Some(1992));
+    let edition = head.edition.expect("a label makes an edition line");
+    assert!(edition.label.is_some());
+    assert!(edition.catalog_number.is_none() && edition.country.is_none());
+    assert!(head.copy.is_none() && head.audio.is_none() && head.catalogs.is_empty());
+
+    let empty = BridgeReleaseHead::of(&[]);
+    assert!(empty.year.is_none() && empty.edition.is_none());
+}

@@ -53,7 +53,7 @@ extension ShotScene {
             }
         })
         uiStore.presentModal {
-            MacReleaseDetails(
+            MacReleaseDetailsContainer(
                 releaseId: details.releaseId,
                 onDone: {}
             )
@@ -171,19 +171,8 @@ extension ShotScene {
     /// out* row draws it.
     static func sparseReleaseDetails() -> BridgeReleaseDetails {
         var details = boardDetails()
-        details.releaseSections = [
-            .release(
-                facts: details.releaseSections.flatMap { section in
-                    guard case .release(let facts) = section else { return [] }
-                    return facts.filter {
-                        switch $0 {
-                        case .label, .catalogNumber, .country: false
-                        default: true
-                        }
-                    }
-                }
-            )
-        ]
+        details.head.edition = nil
+        details.head.catalogs = []
         details.creditSections = [
             .musicians(credits: [credit("Piano", ["Juno Vale"])]),
             .production(credits: [credit("Producer", ["Ines Varga"])]),
@@ -248,56 +237,48 @@ extension ShotScene {
             packaging: nil,
             discogsDetails: []
         )
+        let country = BridgeFactLine(
+            separator: .localized(key: "core.audio.list_separator"),
+            terms: bridgeEditionTerms(year: nil, labels: [], area: facts.area)
+        )
+        let medium = BridgeFactLine(
+            separator: .localized(key: "core.audio.list_separator"),
+            terms: bridgeMediaTerms(media: facts.media)
+        )
+        let audio = BridgeSourceAudioSummary.uniform(
+            descriptor: BridgeSourceAudioDescriptor(
+                layout: .file,
+                format: PreviewData.previewReleaseAudioFormat
+            )
+        )
+        let catalogs: [BridgeReleaseRecord] = [
+            .musicBrainz, .discogs, .allMusic, .appleMusic, .bandcamp,
+            .deezer, .genius, .musikSammler, .rateYourMusic, .spotify,
+            .wikidata,
+        ]
+        .map { PreviewData.record($0, "\($0)-1") }
         return BridgeReleaseDetails(
             releaseId: detail.shownRelease.id,
             albumId: detail.album.id,
             title: detail.album.title,
             artistLine: detail.album.artistLine,
             cover: detail.shownRelease.summary.cover,
-            releaseSections: [
-                .release(facts: [
-                    .label(line: names("Harbor Records")),
-                    .catalogNumber(line: names("HR-1042")),
-                    .country(
-                        line: BridgeFactLine(
-                            separator: .localized(
-                                key: "core.audio.list_separator"
-                            ),
-                            terms: bridgeEditionTerms(
-                                year: nil,
-                                labels: [],
-                                area: facts.area
-                            )
-                        )
-                    ),
-                    .released(year: 1992),
-                    .medium(
-                        line: BridgeFactLine(
-                            separator: .localized(
-                                key: "core.audio.list_separator"
-                            ),
-                            terms: bridgeMediaTerms(media: facts.media)
-                        )
-                    ),
-                    .length(duration: .minutesOnly(minutes: 52)),
-                    .audio(
-                        audio: .uniform(
-                            descriptor: BridgeSourceAudioDescriptor(
-                                layout: .file,
-                                format: PreviewData.previewReleaseAudioFormat
-                            )
-                        )
-                    ),
-                ]),
-                .catalogs(
-                    records: [
-                        .musicBrainz, .discogs, .allMusic, .appleMusic,
-                        .bandcamp, .deezer, .genius, .musikSammler,
-                        .rateYourMusic, .spotify, .wikidata,
-                    ]
-                    .map { PreviewData.record($0, "\($0)-1") }
+            head: BridgeReleaseHead(
+                year: 1992,
+                edition: BridgeEditionLine(
+                    label: names("Harbor Records"),
+                    catalogNumber: names("HR-1042"),
+                    country: country
                 ),
-            ],
+                copy: BridgeCopyLine(
+                    medium: medium,
+                    length: .minutesOnly(minutes: 52)
+                ),
+                audio: audio,
+                catalogs: catalogs
+            ),
+            // The Mac sheet draws the head, and no file or phone section.
+            releaseSections: [],
             creditSections: []
         )
     }

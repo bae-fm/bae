@@ -14,6 +14,13 @@ enum BoardDetails {
             title: "Low Tide Hours",
             artistLine: .named("Mara Quill"),
             cover: nil,
+            head: BridgeReleaseHead(
+                year: nil,
+                edition: nil,
+                copy: nil,
+                audio: nil,
+                catalogs: []
+            ),
             releaseSections: releaseSections,
             creditSections: credits ? creditSections : []
         )

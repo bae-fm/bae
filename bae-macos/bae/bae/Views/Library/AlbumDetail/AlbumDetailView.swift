@@ -342,7 +342,7 @@ extension AlbumDetailView {
     private func presentDetails(_ detail: AlbumDetail) {
         let releaseId = detail.shownRelease.id
         uiStore.presentModal {
-            MacReleaseDetails(
+            MacReleaseDetailsContainer(
                 releaseId: releaseId,
                 onDone: { uiStore.dismissModal() }
             )
