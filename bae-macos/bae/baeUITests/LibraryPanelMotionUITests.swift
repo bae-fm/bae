@@ -15,7 +15,7 @@ final class LibraryPanelMotionUITests: XCTestCase {
             LibraryFixture.Album(
                 title: String(format: "Album %02d", index),
                 artists: ["Artist"],
-                tracks: (1...(index == 0 ? tracks : 3))
+                tracks: (1...tracks)
                     .map { String(format: "Album %02d Track %d", index, $0) }
             )
         }
@@ -27,7 +27,9 @@ final class LibraryPanelMotionUITests: XCTestCase {
     @MainActor
     func testPanelStaysAtTheTopOfItsRowAsItOpensAndCloses() throws {
         let run = try GridApp(self, albums: Self.albums)
-        let title = "Album 00"
+        // Every album's detail is taller than the visible area, so the card
+        // on top opens one whichever order the list has.
+        let title = try XCTUnwrap(run.recording.cardRows().first?.first).title
         let opened = try run.click(card: title, expecting: .detailOpened(title))
         let slot = try XCTUnwrap(opened.passes.last?.detail)
         // Well inside the panel: clear of its rounded corner and its close button.
