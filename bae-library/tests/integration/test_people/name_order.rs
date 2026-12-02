@@ -48,6 +48,7 @@ fn the_people_list_others_by_name_in_the_devices_language() {
         let osten = guest_named(&household, "osten-key", "Östen").await;
         let owner_dir = bae_util::test_files::TestFolder::new();
         let owner = household.owners_library(owner_dir.path()).await;
+        let _often = (sync_often(&owner), sync_often(&zoe.2), sync_often(&osten.2));
         owner.manager().attach_and_start_sync().await.unwrap();
         let names = |people: &bae_people::people::PeopleView| -> Vec<String> {
             people

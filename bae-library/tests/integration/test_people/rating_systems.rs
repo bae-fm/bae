@@ -28,6 +28,7 @@ fn only_an_admin_changes_the_library_s_rating_systems() {
         let library_dir = bae_util::test_files::TestFolder::new();
         let (rowan_library, _rowan) = joined_profile(guest, &household, library_dir.path()).await;
 
+        let _often = (sync_often(&owner), sync_often(&rowan_library));
         owner.manager().attach_and_start_sync().await.unwrap();
         owner.people().set_rating_system(RatedItems::Albums, RatingSystem::Heart).await.unwrap();
         let hearts = RatingSystems { albums: RatingSystem::Heart, tracks: RatingSystem::Stars };

@@ -61,6 +61,8 @@ fn a_removed_person_s_rating_still_names_them() {
         let library_dir = bae_util::test_files::TestFolder::new();
         let (rowan_library, rowan) = joined_profile(guest, &household, library_dir.path()).await;
 
+        let _often = (sync_often(&owner), sync_often(&rowan_library));
+
         // Rowan's device rates the album once it has the album.
         let mut rowans = bae_views::LibraryViews::new(rowan_library.store().clone())
             .subscribe_album_detail(Some(bae_views::album_detail::AlbumDetailRequest::album(
