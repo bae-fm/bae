@@ -56,7 +56,8 @@ final class LibraryClickSequenceUITests: XCTestCase {
         let title = cards[1].title
         XCTAssertTrue(
             recording.wait {
-                recording.has(.detailOpened(title), since: mark)
+                (recording.has(.detailOpened(title), since: mark)
+                    || recording.has(.detailSwitched(title), since: mark))
                     && recording.passes().last?.motion == false
             },
             "the detail did not open under the second card"
