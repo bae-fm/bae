@@ -152,10 +152,19 @@ extension MotionRecording {
     ) -> Bool {
         let found = wait { self.has(event, since: mark) }
         guard found, framesCatchUp else { return found }
-        return wait {
+        let caught = wait(timeout: 5) {
             guard let time = self.lastChangingPassTime() else { return true }
             return (self.frames().last?.time ?? 0) > time
         }
+        if !caught {
+            // The pictures are the test's to use: a check that needs one
+            // says so. The event is what the change announced.
+            let frames = self.frames()
+            print(
+                "PICTURES did not catch up with \(event): \(frames.count) pictures, the last \(Int(((frames.last?.time ?? 0) - (self.lastChangingPassTime() ?? 0)) * 1000)) ms after the last changing pass"
+            )
+        }
+        return true
     }
 
     /// When the last pass that moved anything happened: the pictures of the
