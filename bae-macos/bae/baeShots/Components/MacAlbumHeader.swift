@@ -7,7 +7,7 @@ extension ShotScene {
     /// `MacAlbumHeader` at rest, over two releases, on another Mac's disk with and
     /// without its help tag,
     /// rated, rated under the Heart and None systems, with its menu open,
-    /// and with no year.
+    /// with Detail at More, and with no year.
     static let macAlbumHeaderScenes: [ShotScene] = [
         albumHeader("mac.component.album-header.resting", panelDetail()),
         albumHeader(
@@ -43,6 +43,12 @@ extension ShotScene {
             optionsOpen: true
         ),
         albumHeader(
+            "mac.component.album-header.release-lines",
+            panelDetail(),
+            height: 280,
+            albumHeadDetail: .more
+        ),
+        albumHeader(
             "mac.component.album-header.no-year",
             panelDetail(year: nil)
         ),
@@ -56,7 +62,8 @@ extension ShotScene {
         _ detail: AlbumDetail,
         height: CGFloat = 250,
         optionsOpen: Bool = false,
-        showsUnplayableHelp: Bool = false
+        showsUnplayableHelp: Bool = false,
+        albumHeadDetail: BridgeAlbumHeadDetail = .less
     ) -> ShotScene {
         component(id, width: 540, height: height) {
             MacAlbumHeader(
@@ -65,6 +72,7 @@ extension ShotScene {
                 year: detail.album.year,
                 detail: detail,
                 currentReleaseId: nil,
+                albumHeadDetail: albumHeadDetail,
                 onSelectRelease: { _ in },
                 onPlay: {},
                 onShowDetails: {},

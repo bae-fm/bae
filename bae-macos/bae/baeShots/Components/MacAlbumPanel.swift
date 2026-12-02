@@ -164,6 +164,7 @@ extension ShotScene {
         ) {
             MacAlbumPanel(
                 detail: detail,
+                albumHeadDetail: .less,
                 onBrowseImages: {},
                 onSelectRelease: { _ in },
                 currentTrackId: "a1",

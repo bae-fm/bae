@@ -6,11 +6,11 @@ import SwiftUI
 /// or, in the Details sheet, the release's lines in detail type and no
 /// buttons.
 struct MacAlbumHeader: View {
-    /// What stands under the title, artist and year. The page has actions and
-    /// no release lines, and the Details sheet has release lines and no
-    /// actions.
+    /// What stands under the title, artist and year. The page has actions and,
+    /// when Detail is More, the release's edition and copy lines; the Details
+    /// sheet has release lines and no actions.
     private enum Under {
-        case page(MacAlbumActions)
+        case page(MacAlbumActions, lines: [String])
         case details(BridgeReleaseHead)
     }
 
@@ -39,6 +39,7 @@ struct MacAlbumHeader: View {
         year: Int32?,
         detail: AlbumDetail,
         currentReleaseId: String?,
+        albumHeadDetail: BridgeAlbumHeadDetail,
         onSelectRelease: @escaping (String) -> Void,
         onPlay: @escaping () -> Void,
         onShowDetails: @escaping () -> Void,
@@ -59,8 +60,26 @@ struct MacAlbumHeader: View {
                 rating: rating,
                 showsUnplayableHelp: showsUnplayableHelp,
                 menu: menu
+            ),
+            lines: Self.releaseLines(
+                detail.shownRelease,
+                at: albumHeadDetail
             )
         )
+    }
+
+    /// The lines the head shows under the artist and year at `level`: none at
+    /// Less; at More the release's edition line, then its copy line, each only
+    /// when the release has something to say for it.
+    static func releaseLines(
+        _ release: ReleaseDetail,
+        at level: BridgeAlbumHeadDetail
+    ) -> [String] {
+        switch level {
+        case .less: []
+        case .more:
+            [release.editionLine, release.copyLine].filter { !$0.isEmpty }
+        }
     }
 
     var body: some View {
@@ -81,10 +100,30 @@ struct MacAlbumHeader: View {
             .themeText(.heading)
             .lineLimit(1)
             switch under {
-            case .page(let actions):
+            case .page(let actions, let lines):
+                MacHeadLines(lines: lines)
                 actions
             case .details(let release):
                 MacReleaseLines(release: release)
+            }
+        }
+    }
+}
+
+/// The lines the page's head shows under the artist and year at More, in
+/// detail type as the Details sheet shows them.
+private struct MacHeadLines: View {
+    let lines: [String]
+
+    var body: some View {
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                ForEach(lines, id: \.self) { line in
+                    Text(verbatim: line)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textTertiary)
+                        .lineLimit(1)
+                }
             }
         }
     }
