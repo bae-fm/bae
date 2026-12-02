@@ -70,7 +70,7 @@ internal fun PictureTile(
         if (main) {
             Text(
                 text = stringResource(R.string.person_edit_main),
-                style = ThemeText.androidChip.style,
+                style = ThemeText.chip.style,
                 color = MaterialTheme.colorScheme.onPrimary,
                 modifier =
                     Modifier
