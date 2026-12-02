@@ -15,6 +15,7 @@
     W('Alert', h(B.IosScreen, { title: 'Storage', back: 'Settings', height: 420 }, slot('The screen’s content'), h(B.IosAlert, { title: 'Remove library from this iPhone?', message: 'Its files stay in the cloud.', buttons: [{ label: 'Cancel' }, { label: 'Remove', preferred: true }] }))),
     W('Keyboard', h(B.IosScreen, { title: 'Storage', back: 'Settings', keyboard: true }, slot('The screen’s content'))),
     W('Menu', h(B.IosScreen, { title: 'Storage', back: 'Settings', menu: 'Everyone', height: 420 }, slot('The screen’s content'))),
+    W('Scrolled', h(B.IosScreen, { title: 'Storage', back: 'Settings', height: 420, scrolled: true }, slot('The screen’s content'))),
     W('Dimmed', h(B.IosScreen, { title: 'Storage', back: 'Settings', height: 420, dimmed: true }, slot('The screen’s content')))));
 </script>
 </body>

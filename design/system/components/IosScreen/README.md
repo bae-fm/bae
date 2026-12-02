@@ -6,6 +6,8 @@ The screen draws an `IosAlert` or `IosSheet` placed among its content over the w
 
 `keyboard` draws the keyboard up (`IosKeyboard`) and fits the screen in the space above it. An alert or sheet then draws over that space, above the keyboard. Every board where a text field has focus draws it.
 
+`scrolled` draws the content scrolled to its foot: the content's end sits above the home indicator and what overflows at the top clips under the bar, as a scroll view's does.
+
 `dimmed` dims the whole screen, the bars, the keyboard and the home indicator included, while a track row's long-press menu is open: `IosTrackRow` draws the pressed row and its menu over the dim, as an iOS context menu does.
 
 **In the code:** iOS: `IosScreen` (`bae-ios/bae/bae/Components/IosScreen.swift`), which hides the system's navigation bar and draws an `IosNavBar`; a `menu` is an `IosPullDownButton` given as `trailing`, an `IosAlert` goes in the screen's overlay, and the system draws the status bar, the home indicator and the keyboard and fits the screen above the keyboard.
