@@ -10,9 +10,9 @@ enum BoardGallery {
     /// The sample release the lightbox's board draws: a phone downloads no
     /// catalog's pictures, so it has release files and embedded pictures.
     static let sample =
-        "Release files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back"
+        "Your files:front.jpg,back.jpg,booklet.jpg,disc.jpg;Embedded:Front,Back"
 
-    private static let files = "Release files"
+    private static let files = "Your files"
     private static let embedded = "Embedded"
 
     /// The pictures of each source `groups` names, as `(source, pictures)`.

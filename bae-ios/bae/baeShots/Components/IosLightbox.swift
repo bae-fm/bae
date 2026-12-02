@@ -12,13 +12,13 @@ extension ShotScene {
             lightbox("ios.component.lightbox.release-file-cover"),
             lightbox(
                 "ios.component.lightbox.spread-shown",
-                cover: "Release files:booklet.jpg"
+                cover: "Your files:booklet.jpg"
             ),
             lightbox("ios.component.lightbox.embedded-cover", cover: "Embedded:Front"),
             lightbox("ios.component.lightbox.loading", fullSize: .stalls),
             lightbox("ios.component.lightbox.failed", fullSize: .undecodable),
             lightbox("ios.component.lightbox.failed-details", fullSize: .failsToRead),
-            lightbox("ios.component.lightbox.one-image", groups: "Release files:front.jpg"),
+            lightbox("ios.component.lightbox.one-image", groups: "Your files:front.jpg"),
         ]
     }()
 

@@ -10,7 +10,7 @@ extension ShotScene {
         strip("ios.component.gallery-strip.first"),
         strip(
             "ios.component.gallery-strip.spread-shown",
-            shown: "Release files:booklet.jpg"
+            shown: "Your files:booklet.jpg"
         ),
     ]
 
