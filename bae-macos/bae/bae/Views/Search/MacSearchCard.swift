@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import SwiftUI
 
@@ -41,6 +42,7 @@ struct MacSearchCard: View {
         }
         // Hidden until the list is measured, so it never shows as a sliver.
         .opacity(showsEmptyState || contentHeight > 0 ? 1 : 0)
+        .clearsPicksWhenShown()
     }
 
     /// Whether the card shows the no-results state.
@@ -85,14 +87,11 @@ struct MacSearchCard: View {
                 count: results.sectionCounts.tracks,
                 id: \.id
             ) { track in
-                MacLibraryRowButton(
-                    picture: track.display.coverImage,
-                    title: track.display.title,
-                    subtitle: trackSubtitle(track),
-                    trailing: track.durationLabel,
-                    action: { onSelectTrack(track) }
+                SearchTrackRow(
+                    track: track,
+                    order: { results.tracks.map(\.trackId) },
+                    onSelect: { onSelectTrack(track) }
                 )
-                .listedTrackMenu(track)
             }
             writingSections(results)
         }
@@ -155,12 +154,44 @@ struct MacSearchCard: View {
             album.artistLine.text
         }
     }
+}
 
-    private func trackSubtitle(_ track: BridgeListedTrack) -> String {
-        String(
-            format: String(localized: "%@ - %@"),
-            track.display.artistLine.text,
-            track.display.albumTitle
+/// A track a search found: a click closes the search and shows the track in
+/// its album, cmd-click and shift-click pick it with the other tracks the
+/// search found, and its menu and drag are the track list's.
+private struct SearchTrackRow: View {
+    let track: BridgeListedTrack
+    /// The ids of the found tracks in the order the card lists them.
+    let order: () -> [String]
+    let onSelect: () -> Void
+
+    @Environment(\.listedTrackActions)
+    private var actions
+    @Environment(\.playingTrackId)
+    private var playingTrackId
+
+    @State
+    private var hovering = false
+
+    var body: some View {
+        MacTrackRow(
+            listed: track,
+            isCurrent: playingTrackId == track.trackId,
+            hover: hovering,
+            picked: actions.picks.contains(track.trackId)
         )
+        .onHover { hovering = $0 }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            // A cmd-click or shift-click picks; only a plain click selects.
+            let picking = NSEvent.modifierFlags.intersection([.command, .shift])
+            if picking.isEmpty {
+                onSelect()
+            }
+        }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onSelect() }
+        .picksTrack(track.trackId, among: order)
+        .listedTrackMenu(track, among: order)
     }
 }

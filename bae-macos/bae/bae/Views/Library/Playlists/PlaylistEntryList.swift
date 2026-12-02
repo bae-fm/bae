@@ -58,6 +58,8 @@ struct PlaylistEntryList: View {
                     number: held == nil ? entry.number : nil,
                     lift: drag?.entry.positionId == entry.positionId
                         ? .lifted : .resting,
+                    order: { shown.map(\.track.trackId) },
+                    drags: !canChange,
                     play: { play(entry) },
                     remove: canChange ? { remove(entry) } : nil
                 )
@@ -182,6 +184,8 @@ struct PlaylistEntryList: View {
             entry: drag.entry,
             number: drag.entry.number,
             lift: .dragging,
+            order: { [] },
+            drags: false,
             play: {},
             remove: nil
         )
@@ -341,40 +345,50 @@ private struct PlaylistEntryFramesKey: PreferenceKey {
 
 /// One entry of a playlist: double-clicking plays the playlist from it, and
 /// its track menu plays the playlist from it and takes it out of the playlist
-/// when `remove` is given.
+/// when `remove` is given. The person picks entries together, and, where the
+/// playlist is not theirs to move, drags them out.
 private struct PlaylistEntryRow: View {
     let entry: BridgePlaylistEntryRow
     /// The entry's number in the playlist, or nil to draw none.
     let number: UInt64?
     /// Where the row is in the owner's drag of an entry.
-    let lift: MacListRow.Lift
+    let lift: MacTrackRow.Lift
+    /// The ids of the playlist's tracks in the order the list draws them.
+    let order: () -> [String]
+    /// Whether the row drags its track out, which the owner's rows give up
+    /// to their move.
+    let drags: Bool
     let play: () -> Void
     let remove: (() -> Void)?
+
+    @Environment(\.listedTrackActions)
+    private var actions
+    @Environment(\.playingTrackId)
+    private var playingTrackId
 
     @State
     private var hovering = false
 
     var body: some View {
-        MacListRow(
-            leading: MacListRow.Leading(
+        MacTrackRow(
+            listed: entry.track,
+            lead: .hanging(
                 text: number.map { String($0) },
-                width: MacPlaylistPage.numberWidth,
-                hangs: true
+                width: MacPlaylistPage.numberWidth
             ),
-            coverSize: MacListRow.trackCoverSize,
-            cover: entry.track.display.coverImage,
-            title: entry.track.display.title,
-            subtitle: entry.track.display.artistLine.text,
-            duration: entry.track.durationLabel,
+            isCurrent: playingTrackId == entry.track.trackId,
             hover: hovering,
+            picked: actions.picks.contains(entry.track.trackId),
             lift: lift
         )
         .onHover { hovering = $0 }
         .onTapGesture(count: 2, perform: play)
+        .picksTrack(entry.track.trackId, among: order, drags: drags)
         .listedTrackMenu(
             entry.track,
             play: play,
-            removal: remove.map { .fromPlaylist($0) }
+            removal: remove.map { .fromPlaylist($0) },
+            among: order
         )
     }
 }

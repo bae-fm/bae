@@ -40,6 +40,11 @@ public final class Playback: Sendable, Observable {
     /// the play did shows on the app's error surface when it has a line: none
     /// of the picks is a track the library holds.
     public let playPickedTracks: @Sendable (_ trackIds: [String]) -> Void
+    /// Play the tracks `trackIds` in that order, from the one at
+    /// `startIndex`. What the play did shows on the app's error surface when
+    /// it has a line: none of the tracks is one the library holds.
+    public let playTracks:
+        @Sendable (_ trackIds: [String], _ startIndex: UInt32) -> Void
     /// Play a playlist's tracks in its order, from the entry `startPositionId`
     /// names or from the first, or shuffled. What the play did shows on the app's error
     /// surface when it has a line: the playlist holds nothing, or the entry
@@ -89,6 +94,8 @@ public final class Playback: Sendable, Observable {
         },
         playReleases: @escaping @Sendable ([String]) -> Void = { _ in },
         playPickedTracks: @escaping @Sendable ([String]) -> Void = { _ in },
+        playTracks: @escaping @Sendable ([String], UInt32) -> Void = { _, _ in
+        },
         playPlaylist: @escaping @Sendable (String, String?, Bool) -> Void = {
             _,
             _,
@@ -125,6 +132,7 @@ public final class Playback: Sendable, Observable {
         self.playRelease = playRelease
         self.playReleases = playReleases
         self.playPickedTracks = playPickedTracks
+        self.playTracks = playTracks
         self.playPlaylist = playPlaylist
         self.playLibraryShuffled = playLibraryShuffled
         self.setPauseBetweenSides = setPauseBetweenSides
@@ -134,6 +142,7 @@ public final class Playback: Sendable, Observable {
         self.dismissFailure = dismissFailure
     }
 
+    // swiftlint:disable function_body_length
     /// Transport over `handle`. A play's outcome or failure that has a line
     /// goes to `show`, as does why a repeat mode change failed.
     public convenience init(
@@ -174,6 +183,14 @@ public final class Playback: Sendable, Observable {
                     try await handle.playPickedTracks(trackIds: trackIds)
                 }
             },
+            playTracks: { trackIds, startIndex in
+                Self.answer(show) {
+                    try await handle.playTracks(
+                        trackIds: trackIds,
+                        startIndex: startIndex
+                    )
+                }
+            },
             playPlaylist: { playlistId, startPositionId, shuffle in
                 Self.answer(show) {
                     try await handle.playPlaylist(
@@ -201,6 +218,7 @@ public final class Playback: Sendable, Observable {
             dismissFailure: { try await handle.dismissPlaybackFailure() }
         )
     }
+    // swiftlint:enable function_body_length
 
     /// Run `play` and show what it did, or why it couldn't say: a play
     /// that played everything it named shows nothing.

@@ -32,6 +32,9 @@ struct TrackRowView: View {
     /// person cannot pick tracks in this list. `UiStore` holds the page's
     /// picked tracks.
     var picking: TrackPicking?
+    /// The ids of the release's tracks in the order the page lists them,
+    /// which a drag of several picked tracks follows.
+    var order: [String] = []
 
     @State
     private var isShowingCredits = false
@@ -98,7 +101,13 @@ struct TrackRowView: View {
         .macPopover(isPresented: $isShowingCredits, arrowEdge: .bottom) {
             credits
         }
-        .draggable(track.id)
+        .draggable(
+            TrackDragPayload.encode(
+                picking == nil
+                    ? [track.id]
+                    : uiStore.pickedTracks.targets(for: track.id, in: order)
+            )
+        )
     }
 
     /// The track's rating, with the heart the person just chose in place of

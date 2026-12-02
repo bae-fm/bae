@@ -105,8 +105,9 @@ final class QueueActions {
 /// What a drop of tracks or albums carries, read as tracks.
 enum DroppedTracks {
     /// The tracks `dropped` names: each string an album drag's payload,
-    /// whose albums' tracks go in the grid's order under `order`, or a
-    /// track's id.
+    /// whose albums' tracks go in the grid's order under `order`, a drag of
+    /// several picked tracks, whose tracks go in the order the list showed
+    /// them, or a track's id.
     @MainActor
     static func trackIds(
         _ dropped: [String],
@@ -117,6 +118,9 @@ enum DroppedTracks {
         for payload in dropped {
             if let albumIds = AlbumDragPayload.albums(in: payload) {
                 ids += try await order.albums(albumIds, in: library).map(\.id)
+            }
+            else if let trackIds = TrackDragPayload.tracks(in: payload) {
+                ids += trackIds
             }
             else {
                 ids.append(payload)

@@ -62,6 +62,20 @@ final class PickedTracks {
         }
     }
 
+    /// Pick the rows from the anchor to `targetId` among `order`, the ids of
+    /// the list's rows in the order it shows them, and keep the anchor. With
+    /// no anchor among them, pick `targetId` alone and make it the anchor.
+    func extend(to targetId: String, in order: [String]) {
+        guard let anchorId, let from = order.firstIndex(of: anchorId),
+            let to = order.firstIndex(of: targetId)
+        else {
+            set(targetId, picked: true)
+            return
+        }
+        rangeRead?.cancel()
+        ids.formUnion(order[min(from, to)...max(from, to)])
+    }
+
     func clear() {
         rangeRead?.cancel()
         ids = []
@@ -76,6 +90,19 @@ final class PickedTracks {
             return [clickedId]
         }
         return Array(ids)
+    }
+}
+
+extension PickedTracks {
+    /// What a menu on the row `clickedId` acts on in a list that shows its rows
+    /// in `order`: the picked tracks in that order when the row is among
+    /// several, otherwise the row alone.
+    func targets(for clickedId: String, in order: [String]) -> [String] {
+        guard ids.contains(clickedId), ids.count > 1 else {
+            return [clickedId]
+        }
+        var seen = Set<String>()
+        return order.filter { ids.contains($0) && seen.insert($0).inserted }
     }
 }
 

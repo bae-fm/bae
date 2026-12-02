@@ -7,19 +7,19 @@ struct MacQueuePlaceholderRow: View {
     private static let detailBarHeight: CGFloat = 10
 
     var body: some View {
-        HStack(spacing: MacListRow.gap) {
+        HStack(spacing: MacTrackRow.gap) {
             MacPlaceholderLine(
                 width: MacQueueRow.artworkSize,
                 height: MacQueueRow.artworkSize,
                 radius: ThemeRadius.artwork
             )
-            VStack(alignment: .leading, spacing: MacListRow.verticalInset) {
+            VStack(alignment: .leading, spacing: ThemeSpace.group) {
                 MacPlaceholderLine(width: 140, height: 12)
                 MacPlaceholderLine(width: 90, height: Self.detailBarHeight)
             }
             Spacer()
         }
-        .padding(.horizontal, MacQueueRow.horizontalInset)
-        .padding(.vertical, MacQueueRow.verticalInset)
+        .padding(.horizontal, MacTrackRow.inset)
+        .frame(height: MacTrackRow.listedHeight)
     }
 }

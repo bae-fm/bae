@@ -41,8 +41,14 @@ struct MenuTrack {
 /// ones for its lists (`installsListedTrackActions`); a view drawn outside
 /// the window, in a preview or a shot, gets ones that do nothing.
 struct ListedTrackActions {
-    let addNext: (String) -> Void
-    let addToQueue: (String) -> Void
+    /// Put the tracks, in this order, in Up next after the playing track, or
+    /// at the end of the queue.
+    let addNext: ([String]) -> Void
+    let addToQueue: ([String]) -> Void
+    /// Play the tracks in this order, from the first.
+    let playTracks: ([String]) -> Void
+    /// The tracks picked together in the list on screen.
+    let picks: PickedTracks
     /// Play the track's release from the track.
     let playRelease: (MenuTrack) -> Void
     /// Open the track's album at the track.
@@ -67,6 +73,8 @@ struct ListedTrackActions {
         ListedTrackActions(
             addNext: { _ in },
             addToQueue: { _ in },
+            playTracks: { _ in },
+            picks: PickedTracks(),
             playRelease: { _ in },
             goToAlbum: { _ in },
             rate: { _, _ in },
@@ -84,6 +92,11 @@ extension EnvironmentValues {
     /// What a list's track menu does with a track.
     @Entry
     var listedTrackActions = ListedTrackActions.none
+
+    /// The id of the track playback names, which a list draws in the accent;
+    /// nil while none plays.
+    @Entry
+    var playingTrackId: String?
 }
 
 extension View {
@@ -120,8 +133,13 @@ private struct InstallsListedTrackActions: ViewModifier {
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections: LibraryProjectionStore?
 
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+
     func body(content: Content) -> some View {
-        content.environment(\.listedTrackActions, actions)
+        content
+            .environment(\.listedTrackActions, actions)
+            .environment(\.playingTrackId, playbackStore.nowPlaying.trackId)
     }
 
     private var actions: ListedTrackActions {
@@ -139,8 +157,10 @@ private struct InstallsListedTrackActions: ViewModifier {
             }
         )
         return ListedTrackActions(
-            addNext: { queue.addNext([$0]) },
-            addToQueue: { queue.addToQueue([$0]) },
+            addNext: { queue.addNext($0) },
+            addToQueue: { queue.addToQueue($0) },
+            playTracks: { playback.playTracks($0, 0) },
+            picks: uiStore.pickedTracks,
             playRelease: {
                 playback.playRelease($0.display.releaseId, $0.id, false)
             },

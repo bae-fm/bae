@@ -76,7 +76,7 @@ extension ShotScene {
                     .padding(.top, tracksSlotTop)
                     .padding(
                         .horizontal,
-                        MacListRow.hang(leadWidth: MacPlaylistPage.numberWidth)
+                        MacTrackRow.hang(leadWidth: MacPlaylistPage.numberWidth)
                     )
             }
             .overlay(alignment: .topLeading) {

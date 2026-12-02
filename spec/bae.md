@@ -264,13 +264,15 @@ order in one write: when the library lacks any of the tracks, Add to playlist
 adds none of them. New playlist starts a playlist holding the tracks the library
 holds.
 
-The other Mac track lists (a playlist, the queue, History, search and a work's
-recordings) pick tracks the same way, and their menus act on the picks the same
+The other Mac track lists (a playlist, the queue, History, search, a work's
+recordings and a composer's track credits) pick tracks the same way, and their menus act on the picks the same
 way. There a shift-click picks the rows from the last pick to the one clicked,
 and each action takes the picked tracks in the list's order. In search a plain
 click reveals the track in its album, so only cmd-click and shift-click pick.
 The person drags the picked tracks, or the track under the pointer, out of any
-Mac track list to the queue or a playlist.
+Mac track list to the queue or a playlist, except a playlist the person owns and
+the queue, whose rows move by dragging them. The picked tracks drag in the order
+their list shows them.
 
 On macOS the person picks several albums in the album grid the same way:
 cmd-click picks or unpicks an album, shift-click picks the albums of the cards
@@ -4203,7 +4205,8 @@ the same menu without *Play* and *Remove*, and is absent while the playing track
 is removed from the library. On iOS the full player shows More beside its title
 and artist.
 On macOS one track row draws every track list too: an album's tracks, a
-playlist's, the queue's, History's, search's and a work's recordings. Each row
+playlist's, the queue's, History's, search's, a work's recordings and a composer's
+track credits. Each row
 but the album page's shows the release cover, the title, the credit line and the
 album joined by a comma, the length and the person's rating of the track under
 the library's system. The album page shows the track number in place of the

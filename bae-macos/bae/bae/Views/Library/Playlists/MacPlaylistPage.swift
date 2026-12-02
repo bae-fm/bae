@@ -63,11 +63,12 @@ struct MacPlaylistPage: View {
             // picture's edge.
             .padding(
                 .horizontal,
-                MacListRow.hang(leadWidth: Self.numberWidth)
+                MacTrackRow.hang(leadWidth: Self.numberWidth)
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.never)
+        .clearsPicksWhenShown()
         .sheet(item: $editing) { sheet in
             EditPlaylistSheet(
                 // While the sheet closes, it shows the state it had before

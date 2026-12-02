@@ -2,8 +2,8 @@ import BaeKit
 import SwiftUI
 
 /// A work's detail: its child works, the releases that carry it, and its
-/// recordings. Child works and releases open on tap; a recording opens its
-/// album at the track and offers the track menu.
+/// recordings. Child works and releases open on tap; a recording is a track
+/// row, which opens its album at the track on a double-click.
 struct MacWorkDetail: View {
     let detail: BridgeWorkDetail
     let openWork: (String) -> Void
@@ -48,17 +48,15 @@ struct MacWorkDetail: View {
                 MacSectionHeader(title: String(localized: "Recordings"))
                 VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                     ForEach(detail.tracks, id: \.trackId) { track in
-                        MacLibraryRow(
-                            title: track.display.title,
-                            subtitle: track.display.albumTitle,
-                            credit: true
+                        PageTrackRow(
+                            track: track,
+                            order: { detail.tracks.map(\.trackId) }
                         )
-                        .listedTrackMenu(track)
-                        .opensAlbumOnDoubleClick(track)
                     }
                 }
             }
         }
+        .clearsPicksWhenShown()
     }
 
     private func workReleaseMetadata(

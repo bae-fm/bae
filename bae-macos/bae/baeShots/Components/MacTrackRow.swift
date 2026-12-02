@@ -4,7 +4,8 @@ import SwiftUI
 @testable import bae
 
 extension ShotScene {
-    /// `MacTrackRow`, a track in an album's list, under each rating system.
+    /// `MacTrackRow`, a track in an album's list, under each rating system, and
+    /// a track in each list that has a cover.
     static let macTrackRowScenes: [ShotScene] = [
         trackRow(
             "mac.component.track-row.resting",
@@ -108,6 +109,36 @@ extension ShotScene {
             ),
             rating: .hidden
         ),
+        listedTrackRow("mac.component.track-row.in-a-list"),
+        listedTrackRow(
+            "mac.component.track-row.remove-on-hover",
+            hover: true,
+            removes: true
+        ),
+        listedTrackRow(
+            "mac.component.track-row.playlist-number",
+            margin: 32,
+            lead: .hanging(text: "4", width: MacPlaylistPage.numberWidth)
+        ),
+        listedTrackRow(
+            "mac.component.track-row.history",
+            margin: 68,
+            lead: .hanging(text: "9:41 PM", width: 56),
+            who: BridgePersonRef(
+                person: "person-ana",
+                name: "Ana",
+                initials: "A",
+                avatarVersion: nil
+            )
+        ),
+        listedTrackRow(
+            "mac.component.track-row.on-a-page",
+            margin: 8,
+            hover: true,
+            bleed: true
+        ),
+        listedTrackRow("mac.component.track-row.lifted", lift: .lifted),
+        listedTrackRow("mac.component.track-row.dragging", lift: .dragging),
     ]
 
     private static func trackRow(
@@ -134,6 +165,52 @@ extension ShotScene {
                 onTogglePlayPause: {}
             )
             .frame(width: 842, height: artist == nil ? 40 : 52)
+        }
+    }
+
+    /// A track in a list that has a cover, under `margin` points of the list's
+    /// own left margin, which a hanging lead hangs into.
+    private static func listedTrackRow(
+        _ id: String,
+        margin: CGFloat = 0,
+        lead: MacTrackRow.Lead = .none,
+        hover: Bool = false,
+        bleed: Bool = false,
+        who: BridgePersonRef? = nil,
+        lift: MacTrackRow.Lift = .resting,
+        removes: Bool = false
+    ) -> ShotScene {
+        // The board's row is as wide as its preview cell: 842 points.
+        component(id, width: 842, height: 70, images: coverStore()) {
+            MacTrackRow(
+                listed: BridgeListedTrack(
+                    trackId: "track-low-tide-hours",
+                    display: BridgeTrackDisplay(
+                        title: "Low Tide Hours",
+                        artistLine: .named("Mara Quill"),
+                        albumId: "album-northbound",
+                        releaseId: "release-northbound",
+                        albumTitle: "Northbound",
+                        coverImage: cover("Northbound")
+                    ),
+                    durationClock: BridgeDurationClock(
+                        negative: false,
+                        hours: nil,
+                        minutes: 5,
+                        seconds: 3
+                    ),
+                    rating: .stars(mine: nil)
+                ),
+                lead: lead,
+                isCurrent: false,
+                hover: hover,
+                who: who,
+                lift: lift,
+                bleed: bleed,
+                onRemove: removes ? {} : nil
+            )
+            .padding(.leading, margin)
+            .frame(width: 842, height: MacTrackRow.listedHeight)
         }
     }
 }

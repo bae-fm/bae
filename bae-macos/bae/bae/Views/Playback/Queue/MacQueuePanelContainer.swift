@@ -151,5 +151,6 @@ private struct QueueTabContainer: View {
             onDropFailed: { uiStore.showError($0) },
             onSetShuffle: { queue.setShuffle($0) },
         )
+        .clearsPicksWhenShown()
     }
 }

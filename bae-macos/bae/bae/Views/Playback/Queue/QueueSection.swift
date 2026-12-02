@@ -29,8 +29,7 @@ struct QueueSection: View {
     private static let rowGap = ThemeSpace.hairline
     /// Every row's height, declared rather than measured because the lazy stack
     /// only estimates unbuilt rows and `QueueDragCoordinator` divides by it.
-    static let rowHeight =
-        MacQueueRow.artworkSize + 2 * MacQueueRow.verticalInset + rowGap
+    static let rowHeight = MacTrackRow.listedHeight + rowGap
 
     /// `nil` hides the header label, for when only one list is visible.
     let title: String?
@@ -349,7 +348,7 @@ extension QueueSection {
                 onRemove: { _ in },
             )
             .padding(.horizontal, Self.rowInset)
-            .padding(.vertical, Self.rowGap)
+            .padding(.bottom, Self.rowGap)
             .frame(height: Self.rowHeight)
             .shadow(
                 color: isDragging ? Theme.shadow : Color.clear,
@@ -366,6 +365,12 @@ extension QueueSection {
                 }
             }
         }
+    }
+
+    /// The ids of the lane's loaded tracks in the order the lane shows them,
+    /// which picking several tracks follows.
+    private var laneOrder: () -> [String] {
+        { (0..<count).compactMap { itemAt($0)?.track.trackId } }
     }
 
     /// A row at `index`: the resolved item, or a placeholder while it loads.
@@ -391,7 +396,8 @@ extension QueueSection {
                         } completion: {
                             onRemove(id)
                         }
-                    }
+                    },
+                    order: laneOrder
                 )
                 // An in-process reorder drag rather than an AppKit drag
                 // session, so `onEnded` reliably ends it; `minimumDistance`

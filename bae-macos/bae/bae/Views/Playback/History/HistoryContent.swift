@@ -165,7 +165,7 @@ private struct HistoryPlays: View {
             // covers' edge.
             .padding(
                 .leading,
-                ThemeSpace.related + MacListRow.hang(leadWidth: Self.timeWidth)
+                ThemeSpace.related + MacTrackRow.hang(leadWidth: Self.timeWidth)
             )
             .padding(.trailing, ThemeSpace.related)
             .padding(.bottom, ThemeSpace.section)
@@ -173,6 +173,7 @@ private struct HistoryPlays: View {
         .scrollIndicators(.never)
         .measuresScreen(into: $fit)
         .sizesWindow(of: list, from: fit)
+        .clearsPicksWhenShown()
     }
 
     @ViewBuilder
@@ -188,25 +189,54 @@ private struct HistoryPlays: View {
                         kind: .day(menu: index == 0 ? menu : nil)
                     )
                 }
-                MacListRow(
-                    leading: MacListRow.Leading(
-                        text: HistoryWords.time(play.startedAt),
-                        width: Self.timeWidth,
-                        hangs: true
-                    ),
-                    coverSize: MacListRow.trackCoverSize,
-                    cover: play.track.display.coverImage,
-                    title: play.track.display.title,
-                    subtitle: play.track.display.artistLine.text,
-                    who: play.person,
-                    wide: true
+                HistoryPlayRow(
+                    play: play,
+                    timeWidth: Self.timeWidth,
+                    order: {
+                        (0..<list.positionCount)
+                            .compactMap { list.row(at: $0)?.track.trackId }
+                    }
                 )
-                .listedTrackMenu(play.track)
-                .opensAlbumOnDoubleClick(play.track)
             }
         }
         else {
             MacQueuePlaceholderRow()
         }
+    }
+}
+
+/// One play of History: when it started, the track, who played it, and the
+/// track's length and rating. The person picks plays together and drags the
+/// tracks out; a double-click opens the track's album at the track.
+private struct HistoryPlayRow: View {
+    let play: BridgeHistoryPlay
+    /// The width of the column the play's time hangs in.
+    let timeWidth: CGFloat
+    /// The ids of the loaded plays' tracks in the order History shows them.
+    let order: () -> [String]
+
+    @Environment(\.listedTrackActions)
+    private var actions
+
+    @State
+    private var hovering = false
+
+    var body: some View {
+        MacTrackRow(
+            listed: play.track,
+            lead: .hanging(
+                text: HistoryWords.time(play.startedAt),
+                width: timeWidth
+            ),
+            // History is a record of past plays: it marks no playing track.
+            isCurrent: false,
+            hover: hovering,
+            picked: actions.picks.contains(play.track.trackId),
+            who: play.person
+        )
+        .onHover { hovering = $0 }
+        .opensAlbumOnDoubleClick(play.track)
+        .picksTrack(play.track.trackId, among: order)
+        .listedTrackMenu(play.track, among: order)
     }
 }

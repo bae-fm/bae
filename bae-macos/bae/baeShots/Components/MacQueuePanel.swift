@@ -54,7 +54,7 @@ extension ShotScene {
             // leaves 40pt wide.
             .padding(
                 .leading,
-                ThemeSpace.related + MacListRow.hang(leadWidth: 40)
+                ThemeSpace.related + MacTrackRow.hang(leadWidth: 40)
             )
             .padding(.trailing, ThemeSpace.related)
         },

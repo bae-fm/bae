@@ -9,29 +9,35 @@ struct MacQueueRow: View {
     let onHoverChanged: (Bool) -> Void
     let onSkipTo: (String) -> Void
     let onRemove: (String) -> Void
+    /// The ids of the tracks in the row's lane, in the order the lane shows
+    /// them, which picking several tracks follows.
+    var order: () -> [String] = { [] }
 
-    static let artworkSize = MacListRow.trackCoverSize
-    static let horizontalInset = MacListRow.horizontalInset
-    static let verticalInset = MacListRow.verticalInset
+    static let artworkSize = MacTrackRow.coverSize
+
+    @Environment(\.listedTrackActions)
+    private var actions
+    @Environment(\.playingTrackId)
+    private var playingTrackId
 
     var body: some View {
-        MacListRow(
-            coverSize: Self.artworkSize,
-            cover: item.track.display.coverImage,
-            title: item.track.display.title,
-            subtitle: item.track.display.artistLine.text,
-            duration: item.track.durationLabel,
+        MacTrackRow(
+            listed: item.track,
+            isCurrent: playingTrackId == item.track.trackId,
             hover: isHovered(),
-            removeFromQueue: { onRemove(item.id) }
+            picked: actions.picks.contains(item.track.trackId),
+            onRemove: { onRemove(item.id) }
         )
         .onHover(perform: onHoverChanged)
         .onTapGesture(count: 2) {
             onSkipTo(item.id)
         }
+        .picksTrack(item.track.trackId, among: order, drags: false)
         .listedTrackMenu(
             item.track,
             play: { onSkipTo(item.id) },
-            removal: .fromQueue { onRemove(item.id) }
+            removal: .fromQueue { onRemove(item.id) },
+            among: order
         )
     }
 }

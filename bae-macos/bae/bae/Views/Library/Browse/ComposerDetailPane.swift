@@ -94,6 +94,7 @@ struct ComposerDetailPane: View {
         }
         .measuresScreen(into: $fit)
         .reportsHeaderScroll(id: "composerDetail")
+        .clearsPicksWhenShown()
     }
 
     /// The composer page's rows in core's order, in one lazy stack since
@@ -103,11 +104,26 @@ struct ComposerDetailPane: View {
     private func pageRows(_ rows: ComposerDetailRowList) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(0..<rows.positionCount, id: \.self) { index in
-                pageRow(rows.row(at: index), first: index == 0)
-                    .task(id: RowLoadID(epoch: rows.loadEpoch, index: index)) {
-                        await rows.holdPage(containing: index)
+                pageRow(
+                    rows.row(at: index),
+                    first: index == 0,
+                    creditOrder: {
+                        (0..<rows.positionCount)
+                            .compactMap { position in
+                                guard
+                                    case .trackCredit(let credit)? = rows.row(
+                                        at: position
+                                    )?
+                                    .item
+                                else { return nil }
+                                return credit.track.trackId
+                            }
                     }
-                    .measuresRow(into: $fit)
+                )
+                .task(id: RowLoadID(epoch: rows.loadEpoch, index: index)) {
+                    await rows.holdPage(containing: index)
+                }
+                .measuresRow(into: $fit)
             }
         }
         // The list sizes its window from the rows the page fits.
@@ -119,7 +135,10 @@ struct ComposerDetailPane: View {
     @ViewBuilder
     private func pageRow(
         _ row: BridgeComposerDetailRow?,
-        first: Bool
+        first: Bool,
+        /// The ids of the page's loaded track credits' tracks, in the order
+        /// the page lists them.
+        creditOrder: @escaping () -> [String]
     ) -> some View {
         if let row {
             VStack(alignment: .leading, spacing: 0) {
@@ -147,17 +166,11 @@ struct ComposerDetailPane: View {
                         row.heading != nil ? 0 : ThemeSpace.section
                     )
                 case .trackCredit(let credit):
-                    MacLibraryRow(
-                        title: credit.track.display.title,
-                        subtitle: credit.track.display.albumTitle,
-                        credit: true
-                    )
-                    .listedTrackMenu(credit.track)
-                    .opensAlbumOnDoubleClick(credit.track)
-                    .padding(
-                        .top,
-                        row.heading != nil ? 0 : ThemeSpace.section
-                    )
+                    PageTrackRow(track: credit.track, order: creditOrder)
+                        .padding(
+                            .top,
+                            row.heading != nil ? 0 : ThemeSpace.section
+                        )
                 }
             }
         }
