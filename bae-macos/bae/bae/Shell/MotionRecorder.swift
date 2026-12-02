@@ -79,15 +79,22 @@
                 fail("the main window is not in the capturable windows")
                 return
             }
+            // The part of the window on this display: a window that reaches
+            // past its display's edge has no larger source rectangle.
+            let shown = target.frame.intersection(display.frame)
+            guard !shown.isNull, !shown.isEmpty else {
+                fail("the main window is not on its display")
+                return
+            }
             let configuration = SCStreamConfiguration()
             configuration.sourceRect = CGRect(
-                x: target.frame.minX - display.frame.minX,
-                y: target.frame.minY - display.frame.minY,
-                width: target.frame.width,
-                height: target.frame.height
+                x: shown.minX - display.frame.minX,
+                y: shown.minY - display.frame.minY,
+                width: shown.width,
+                height: shown.height
             )
-            configuration.width = Int(target.frame.width)
-            configuration.height = Int(target.frame.height)
+            configuration.width = Int(shown.width)
+            configuration.height = Int(shown.height)
             configuration.minimumFrameInterval = CMTime(
                 value: 1,
                 timescale: 120
