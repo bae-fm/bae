@@ -193,7 +193,7 @@ pub(crate) async fn ask_sources(
                     bios.insert(ENGLISH.to_string(), annotation);
                 }
                 SourceValues {
-                    name: Some(artist.name),
+                    name: Some(artist.name).filter(|name| !name.trim().is_empty()),
                     bios,
                     links: artist
                         .links
@@ -217,7 +217,7 @@ pub(crate) async fn ask_sources(
                         bios.insert(ENGLISH.to_string(), profile);
                     }
                     SourceValues {
-                        name: Some(artist.name),
+                        name: Some(artist.name).filter(|name| !name.trim().is_empty()),
                         bios,
                         links: artist
                             .links
