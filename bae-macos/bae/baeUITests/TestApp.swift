@@ -298,7 +298,7 @@ extension XCTestCase {
     fileprivate func awaitGrid(in folder: URL) throws {
         guard
             MotionRecording(folder: folder)
-                .waitFor(.gridReady, framesCatchUp: false)
+                .waitFor(.gridReady, within: 30)
         else { throw LibraryDidNotOpen() }
     }
 }

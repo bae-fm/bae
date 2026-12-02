@@ -35,7 +35,7 @@ struct GridApp {
         // the cards of two rows.
         let recording = self.recording
         XCTAssertTrue(
-            recording.wait { recording.cardRows().count >= 2 },
+            recording.wait(timeout: 20) { recording.cardRows().count >= 2 },
             "the grid drew fewer than two rows of cards"
         )
     }
@@ -74,26 +74,17 @@ struct GridApp {
         let mark = recording.mark()
         let time = CACurrentMediaTime()
         try change()
-        // A click that the app never received, such as one that lands as the
-        // window changes screen, draws no pass: make it again.
-        let recording = self.recording
-        let started = recording.wait(timeout: 8) {
-            (recording.passes().last?.time ?? 0) > time
-                || recording.has(event, since: mark)
-        }
-        if !started {
-            try change()
-        }
         let announced = recording.waitFor(event, since: mark)
         if !announced {
             // What the app said and where its grid stands, for whoever reads
             // the failure.
             let last = recording.passes().last
             print(
-                "EVENTS after \(mark): \(recording.events().dropFirst(mark)); last pass motion \(last?.motion ?? false), anchor \(last?.anchor ?? "-"), detail height \(Int(last?.detail?.height ?? -1)), ids \(recording.albumIds().count); the titles of the announced album: \(recording.albumIds().filter { $0.value == (recording.events().last?["album_id"] as? String) }.map(\.key)); expected \(event)"
+                "EVENTS after \(mark): \(recording.events().dropFirst(mark)); last pass motion \(last?.motion ?? false), anchor \(last?.anchor ?? "-"), detail height \(Int(last?.detail?.height ?? -1)); expected \(event)"
             )
         }
         XCTAssertTrue(announced, "the app did not announce \(event)")
+        recording.picturesCatchUp()
         return RecordedChange(
             frames: recording.frames().filter { $0.time >= time },
             passes: recording.passes().filter { $0.time >= time }
@@ -111,20 +102,13 @@ struct GridApp {
         try change()
         let recording = self.recording
         XCTAssertTrue(
-            recording.wait {
+            recording.wait(timeout: 10) {
                 guard let pass = recording.passes().last else { return false }
                 return pass.time > time && !pass.motion && done(pass)
             },
             "the grid did not show the change"
         )
-        XCTAssertTrue(
-            recording.wait {
-                guard let last = recording.lastChangingPassTime() else {
-                    return true
-                }
-                return (recording.frames().last?.time ?? 0) > last
-            }
-        )
+        recording.picturesCatchUp()
         return RecordedChange(
             frames: recording.frames().filter { $0.time >= time },
             passes: recording.passes().filter { $0.time >= time }

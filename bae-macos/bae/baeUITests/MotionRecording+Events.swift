@@ -123,11 +123,16 @@ extension MotionRecording {
         }
     }
 
+    /// How long a change that the test causes can take to finish and post its
+    /// event: the longest spring, with a margin of a few seconds. Events are
+    /// deterministic, so a missing one fails at once after this.
+    static let eventWait: TimeInterval = 5
+
     /// Wakes the test on each write to the app's files, and returns once
     /// `condition` holds: no polling, and no wait for a time without change.
-    /// `timeout` is the hang guard.
+    /// `timeout` is how long the condition may take.
     func wait(
-        timeout: TimeInterval = HangGuard.seconds,
+        timeout: TimeInterval = MotionRecording.eventWait,
         until condition: @escaping @Sendable () -> Bool
     ) -> Bool {
         if condition() { return true }
@@ -143,28 +148,33 @@ extension MotionRecording {
         return true
     }
 
-    /// Waits for `event` to be written after the first `mark` events, then
-    /// for the pictures of the window to catch up with the grid's last pass.
+    /// Waits for `event` to be written after the first `mark` events,
+    /// whenever it arrived: the file holds every event the app has posted.
     func waitFor(
         _ event: Event,
         since mark: Int = 0,
-        framesCatchUp: Bool = true
+        within timeout: TimeInterval = MotionRecording.eventWait
     ) -> Bool {
-        let found = wait { self.has(event, since: mark) }
-        guard found, framesCatchUp else { return found }
-        let caught = wait(timeout: 5) {
+        wait(timeout: timeout) { self.has(event, since: mark) }
+    }
+
+    /// Waits for a picture of the window to follow the grid's last pass that
+    /// changes what the window draws, which a picture of the window shows
+    /// once the app has drawn it. Returns whether one did; a test that
+    /// reads pictures says so when none did.
+    @discardableResult
+    func picturesCatchUp(within timeout: TimeInterval = 2) -> Bool {
+        let caught = wait(timeout: timeout) {
             guard let time = self.lastChangingPassTime() else { return true }
             return (self.frames().last?.time ?? 0) > time
         }
         if !caught {
-            // The pictures are the test's to use: a check that needs one
-            // says so. The event is what the change announced.
             let frames = self.frames()
             print(
-                "PICTURES did not catch up with \(event): \(frames.count) pictures, the last \(Int(((frames.last?.time ?? 0) - (self.lastChangingPassTime() ?? 0)) * 1000)) ms after the last changing pass"
+                "PICTURES did not catch up: \(frames.count) pictures, the last \(Int(((frames.last?.time ?? 0) - (self.lastChangingPassTime() ?? 0)) * 1000)) ms after the last changing pass"
             )
         }
-        return true
+        return caught
     }
 
     /// When the last pass that moved anything happened: the pictures of the
