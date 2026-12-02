@@ -90,8 +90,7 @@ private struct PickedTrackMenu: View {
                 TrackMenu(
                     trackId: track.id,
                     targets: uiStore.pickedTracks.targets(for: track.id),
-                    picking: TrackPicking(
-                        onExtend: { _ in },
+                    picking: PickedTrackActions(
                         onPlay: { _ in },
                         onAddNext: { _ in },
                         onAddToQueue: { _ in }

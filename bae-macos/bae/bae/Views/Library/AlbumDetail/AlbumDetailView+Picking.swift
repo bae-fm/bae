@@ -13,9 +13,11 @@ extension AlbumDetailView {
                     onFailure: uiStore.showError
                 )
             },
-            onPlay: { trackIds in playback.playPickedTracks(trackIds) },
-            onAddNext: { trackIds in queue.addPickedNext(trackIds) },
-            onAddToQueue: { trackIds in queue.addPickedToQueue(trackIds) }
+            actions: PickedTrackActions(
+                onPlay: { trackIds in playback.playPickedTracks(trackIds) },
+                onAddNext: { trackIds in queue.addPickedNext(trackIds) },
+                onAddToQueue: { trackIds in queue.addPickedToQueue(trackIds) }
+            )
         )
     }
 }

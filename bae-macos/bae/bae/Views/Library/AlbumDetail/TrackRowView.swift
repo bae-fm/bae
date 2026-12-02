@@ -165,7 +165,7 @@ struct TrackRowView: View {
             trackId: track.id,
             targets: picking == nil
                 ? [track.id] : uiStore.pickedTracks.targets(for: track.id),
-            picking: picking,
+            picking: picking?.actions,
             onPlay: onPlay,
             onAddNext: onAddNext,
             onAddToQueue: onAddToQueue,

@@ -107,6 +107,12 @@ struct TrackPicking {
     /// Pick the rows from the anchor to the row `targetId`, as core reads
     /// them.
     let onExtend: (_ targetId: String) -> Void
+    let actions: PickedTrackActions
+}
+
+/// What a track menu does with several picked tracks, which it sends to core
+/// in no order.
+struct PickedTrackActions {
     let onPlay: ([String]) -> Void
     let onAddNext: ([String]) -> Void
     let onAddToQueue: ([String]) -> Void

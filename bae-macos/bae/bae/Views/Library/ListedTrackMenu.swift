@@ -87,8 +87,7 @@ private struct ListedTrackMenu: ViewModifier {
                         ? actions.picks.targets(for: track.trackId)
                         : [track.trackId],
                     picking: picksTracks
-                        ? TrackPicking(
-                            onExtend: { actions.picks.set($0, picked: true) },
+                        ? PickedTrackActions(
                             onPlay: actions.playPicked,
                             onAddNext: actions.addNext,
                             onAddToQueue: actions.addToQueue

@@ -19,7 +19,7 @@ struct TrackMenu: MacMenuPart {
     let targets: [String]
     /// What the menu does with several picked tracks, or `nil` where the
     /// list does not let the person pick tracks.
-    let picking: TrackPicking?
+    let picking: PickedTrackActions?
     /// Play the track, or `nil` for the track that is playing, whose menu has
     /// no Play.
     let onPlay: (() -> Void)?
