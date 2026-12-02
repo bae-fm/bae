@@ -132,7 +132,7 @@ struct PlaylistEntries<Notice: View>: View {
             )
         }
         actions.append(
-            IosLibraryRowAction(label: Text("Credits")) { onCredits(entry.trackId) }
+            IosLibraryRowAction(label: Text("Credits")) { onCredits(entry.track.trackId) }
         )
         if detail.summary.yours {
             actions.append(
