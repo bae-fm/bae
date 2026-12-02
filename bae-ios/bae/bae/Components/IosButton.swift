@@ -2,7 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// A button, as the design system's `IosButton` draws one: `filled`, a
-/// capsule in the accent for the screen's one primary action; `tinted`, the
+/// capsule in the primary button pink for the screen's one primary action; `tinted`, the
 /// accent on its tint, for the others; `plain`, the accent's words alone.
 /// `icon`, an SF Symbol, leads the words. `destructive` draws it in red,
 /// `large` at a field's height across its space, and `off` dims it while it
@@ -130,7 +130,7 @@ private struct IosButtonStyle: ButtonStyle {
     private var fill: AnyShapeStyle {
         switch kind {
         case .filled where isDestructive: AnyShapeStyle(Theme.danger)
-        case .filled: AnyShapeStyle(accent.fillColor)
+        case .filled: AnyShapeStyle(accent.buttonColor)
         case .tinted: AnyShapeStyle(Theme.accentSoft)
         case .plain: AnyShapeStyle(Color.clear)
         }
