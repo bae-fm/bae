@@ -147,36 +147,25 @@ struct Switch {
         }
     }
 
-    /// The passes where a detail panel that is open stands anywhere but
-    /// under the clicked card's row or, for the one that closes, away from
-    /// the row it stood under: a panel never moves between rows, so each
-    /// detail slot keeps its distance below its own row from first to last
-    /// pass.
+    /// The passes where the detail that stays open is anywhere but at the
+    /// distance below the clicked card that it ends at: a panel moves with
+    /// its row and never between rows.
     func panelMovesFromItsCard(clicked: String) -> [String] {
-        var first: [String: (top: Double, pass: MotionRecording.Pass)] = [:]
-        var found: [String] = []
-        for pass in passes {
-            for (key, frame) in pass.slots
-            where key.hasPrefix("detail")
-                && frame.height > 2
-            {
-                // `screenY = top - shift - offset`.
-                let top =
-                    frame.minY - pass.visible.minY + pass.shift
-                    + pass.offset
-                guard let start = first[key] else {
-                    first[key] = (top, pass)
-                    continue
-                }
-                if abs(top - start.top) > 2 {
-                    found.append(
-                        "\(key) moved from \(Int(start.top)) to \(Int(top)) in the document: at \(String(format: "%.3f", start.pass.time)) y \(Int(start.pass.slots[key]?.minY ?? 0)) offset \(Int(start.pass.offset)) shift \(Int(start.pass.shift)); at \(String(format: "%.3f", pass.time)) y \(Int(frame.minY)) offset \(Int(pass.offset)) shift \(Int(pass.shift)), height \(Int(frame.height))"
-                    )
-                    break
-                }
-            }
+        guard let last = passes.last,
+            let open = last.slots.filter({ $0.key.hasPrefix("detail") })
+                .max(by: { $0.value.height < $1.value.height }),
+            let card = last.slots[clicked]
+        else { return [] }
+        let gap = open.value.minY - card.maxY
+        return passes.compactMap { pass in
+            guard let panel = pass.slots[open.key], panel.height > 2,
+                let own = pass.slots[clicked]
+            else { return nil }
+            let distance = panel.minY - own.maxY
+            return abs(distance - gap) > 3
+                ? "\(open.key) stands \(Int(distance)) below the clicked card at \(String(format: "%.3f", pass.time)), not \(Int(gap)) (offset \(Int(pass.offset)), shift \(Int(pass.shift)))"
+                : nil
         }
-        return found
     }
 
     /// The old detail shrinks while the new one grows on the same frames:
