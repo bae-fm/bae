@@ -12,6 +12,7 @@ struct MacCreditSection<Rows: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .themeText(.heading)
+                .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, ThemeSpace.related)
             rows()
         }

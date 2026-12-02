@@ -22,10 +22,14 @@ struct MacReleaseDetails: View {
             else if let details {
                 content(details)
             }
+            // The board lists Done after the content, as the last thing
+            // VoiceOver reaches.
             MacButton("Done") { onDone() }
                 .keyboardShortcut(.cancelAction)
                 .padding(ThemeSpace.page)
+                .accessibilitySortPriority(-1)
         }
+        .accessibilityElement(children: .contain)
     }
 
     private func content(_ details: BridgeReleaseDetails) -> some View {

@@ -69,7 +69,6 @@ struct MacDetailsCredits: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func rows(_ credits: [BridgeDetailsCredit]) -> some View {

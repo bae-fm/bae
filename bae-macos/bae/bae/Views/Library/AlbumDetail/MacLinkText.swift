@@ -29,6 +29,8 @@ struct MacLinkText: View {
                 )
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(.isLink)
+        .accessibilityRemoveTraits(.isButton)
         .onHover { isHovering = $0 }
     }
 }
