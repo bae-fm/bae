@@ -19,11 +19,9 @@ extension ShotScene {
             detail.rating = .stars(mine: .four, raters: nil)
             return albumPage(detail)
         },
-        // The boards draw the page scrolled up by `detailsScroll`, to its
-        // details.
-        ShotScene(id: "ios.album.credits") {
-            albumPage(BoardAlbum.lowTideHours, scrolledBy: detailsScroll)
-        },
+        // The `ios.album.credits` board is 1600 points tall, taller than the
+        // screen a shot draws, so it has no shot. This board is scrolled up by
+        // `detailsScroll`, to the details.
         ShotScene(id: "ios.album.credits.none") {
             albumPage(
                 BoardAlbum.lowTideHours,
