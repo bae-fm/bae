@@ -22,13 +22,9 @@ struct PlaylistEntries<Notice: View>: View {
     private var playback
     @Environment(SessionMessages.self)
     private var messages
-    /// The order the page wrote, by entry, drawn until the write returns.
+    /// The move the page is writing: drawn until the write returns.
     @State
-    private var held: [String]?
-    /// The entry whose move the page is writing, drawn raised until the
-    /// write returns.
-    @State
-    private var moving: String?
+    private var pending: PendingMove?
 
     init(
         detail: BridgePlaylistDetail,
@@ -80,9 +76,9 @@ struct PlaylistEntries<Notice: View>: View {
     /// The entries as drawn: the order the page wrote until its write
     /// returns, else the playlist's.
     private var shown: [BridgePlaylistEntryRow] {
-        guard let held else { return detail.entries }
+        guard let pending else { return detail.entries }
         let byId = Dictionary(uniqueKeysWithValues: detail.entries.map { ($0.positionId, $0) })
-        return held.compactMap { byId[$0] }
+        return pending.order.compactMap { byId[$0] }
     }
 
     private func row(_ entry: BridgePlaylistEntryRow, first: Bool) -> some View {
@@ -90,7 +86,7 @@ struct PlaylistEntries<Notice: View>: View {
         return TrackRow(
             listed: entry.track,
             opener: opener,
-            dragging: moving == entry.positionId,
+            dragging: pending?.entry == entry.positionId,
             first: first,
             remove: yours
                 ? IosTrackRemoval(label: Text("Remove from playlist")) {
@@ -146,8 +142,7 @@ struct PlaylistEntries<Notice: View>: View {
     private func hold(_ order: [String], writing positionId: String, to place: BridgeEntryPlace) {
         let writes = library.playlistWrites
         let playlistId = detail.summary.id
-        held = order
-        moving = positionId
+        pending = PendingMove(order: order, entry: positionId)
         Task {
             do {
                 try await writes.moveEntry(playlistId, positionId, place)
@@ -156,8 +151,7 @@ struct PlaylistEntries<Notice: View>: View {
                 logger.error("move entry \(positionId) failed: \(String(reflecting: error))")
                 messages.show(error)
             }
-            held = nil
-            moving = nil
+            pending = nil
         }
     }
 
@@ -168,6 +162,13 @@ struct PlaylistEntries<Notice: View>: View {
             try await writes.removeEntry(playlistId, positionId)
         }
     }
+}
+
+/// A move of one entry on its way to core: the order the page drew for it,
+/// and the entry moved, which draws raised.
+private struct PendingMove {
+    let order: [String]
+    let entry: String
 }
 
 extension View {
