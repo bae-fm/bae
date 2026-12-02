@@ -64,9 +64,9 @@ final class LibraryListChangeUITests: XCTestCase {
         for grouped in [true, false] {
             let before = try XCTUnwrap(run.recording.passes().last)
             let change = try run.change(
-                until: { pass in
-                    pass.slots.keys.contains { $0.hasPrefix("heading(") }
-                        == grouped
+                // Headings make the grouped content taller.
+                until: { [content = before.content] pass in
+                    abs(pass.content - content) > 1
                 },
                 perform: { run.window.checkBoxes["Group by artist"].click() }
             )
@@ -88,14 +88,10 @@ final class LibraryListChangeUITests: XCTestCase {
         var found: [String] = []
         for step in ["down", "up"] {
             let before = try XCTUnwrap(run.recording.passes().last)
-            let top = GridMotionChecks.cards(before)
-                .min { $0.value.minY < $1.value.minY }?
-                .key
+            let top = GridMotionChecks.topCard(before)?.key
             let change = try run.change(
                 until: { pass in
-                    GridMotionChecks.cards(pass)
-                        .min { $0.value.minY < $1.value.minY }?
-                        .key != top
+                    GridMotionChecks.topCard(pass)?.key != top
                 },
                 // The arrow's label names the direction the list sorts in.
                 perform: {
@@ -127,8 +123,7 @@ final class LibraryListChangeUITests: XCTestCase {
             + GridMotionChecks.ownRows(change.passes)
         if let end, end.offset > 0.5,
             end.offset < end.content - end.visible.height - 0.5,
-            let top = GridMotionChecks.cards(before)
-                .min(by: { $0.value.minY < $1.value.minY })
+            let top = GridMotionChecks.topCard(before)
         {
             found += GridMotionChecks.steady(
                 top.key,

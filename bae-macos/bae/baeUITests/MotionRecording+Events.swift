@@ -167,7 +167,7 @@ extension MotionRecording {
             guard index > 0 else { return all[index].time }
             let pass = all[index]
             let before = all[index - 1]
-            if pass.slots != before.slots || pass.offset != before.offset {
+            if pass.shown != before.shown || pass.offset != before.offset {
                 return pass.time
             }
         }

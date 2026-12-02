@@ -23,6 +23,18 @@ enum GridMotionChecks {
         return pass.slots.first { $0.key.hasPrefix(id + "\"") }?.value
     }
 
+    /// The card of the pass's top row that stands fully in view, the
+    /// leftmost.
+    static func topCard(
+        _ pass: MotionRecording.Pass
+    ) -> (key: String, frame: CGRect)? {
+        let top = cards(pass).filter { pass.visible.contains($0.value) }
+            .min {
+                ($0.value.minY, $0.value.minX) < ($1.value.minY, $1.value.minX)
+            }
+        return top.map { ($0.key, $0.value) }
+    }
+
     /// The scroll stays inside the content on every pass.
     static func scroll(_ passes: [MotionRecording.Pass]) -> [String] {
         passes.compactMap { pass in
@@ -129,96 +141,6 @@ enum GridMotionChecks {
                 ? "\(at(pass)): the detail at \(Int(detail.minY)), not at \(Int(start.minY))"
                 : nil
         }
-    }
-
-    /// Every card in view before and after the side pane's toggle stands,
-    /// on every pass, on the straight path from its place before to its
-    /// place after, as far along it as the pane has come: as far as the
-    /// grid's visible width has come from its width before to its width
-    /// after.
-    static func followsPane(
-        _ passes: [MotionRecording.Pass],
-        before: MotionRecording.Pass,
-        after: MotionRecording.Pass
-    ) -> [String] {
-        let widthChange = after.visible.width - before.visible.width
-        guard abs(widthChange) > 1 else {
-            return ["the grid's width did not change with the side pane"]
-        }
-        var found: [String] = []
-        var judged = 0
-        for (key, start) in cards(before) {
-            guard let end = after.slots[key],
-                distance(start, end) > 2
-            else { continue }
-            for pass in passes {
-                guard let seen = pass.slots[key] else { continue }
-                let share =
-                    (pass.visible.width - before.visible.width) / widthChange
-                if share > 0.05, share < 0.95 { judged += 1 }
-                let expected = CGRect(
-                    x: start.minX + (end.minX - start.minX) * share,
-                    y: start.minY + (end.minY - start.minY) * share,
-                    width: start.width + (end.width - start.width) * share,
-                    height: start.height + (end.height - start.height) * share
-                )
-                let missed = distance(seen, expected)
-                if missed > 3 {
-                    found.append(
-                        "\(at(pass)): \(key) stands \(Int(missed)) off its place with the pane at \(Int(share * 100))%"
-                    )
-                }
-            }
-        }
-        if judged < 3 {
-            found.append(
-                "only \(judged) passes of a moving card fell while the pane moved"
-            )
-        }
-        return found
-    }
-
-    /// The heading's left edge stands where the cards' do on every pass,
-    /// and the heading's last place is its place at rest.
-    static func headingFollowsCards(
-        _ passes: [MotionRecording.Pass]
-    ) -> [String] {
-        passes.compactMap { pass in
-            guard let heading = pass.heading,
-                let left = cards(pass).values.map(\.minX).min(),
-                // A card's own padding stands between its frame and its art.
-                left <= pass.visible.maxX
-            else { return nil }
-            let inset = heading.minX - left
-            return abs(inset - restInset(passes)) > 2
-                ? "\(at(pass)): the heading is \(Int(inset)) right of the cards' left edge, not \(Int(restInset(passes)))"
-                : nil
-        }
-    }
-
-    /// How far right of the cards' left edge the heading stands on the
-    /// last pass.
-    private static func restInset(_ passes: [MotionRecording.Pass]) -> Double {
-        guard let last = passes.last, let heading = last.heading,
-            let left = cards(last).values.map(\.minX).min()
-        else { return 0 }
-        return heading.minX - left
-    }
-
-    /// Every card in view in `before` stands where it stood.
-    static func cardsBack(
-        _ rest: MotionRecording.Pass,
-        to before: MotionRecording.Pass
-    ) -> [String] {
-        cards(before)
-            .compactMap { key, frame in
-                guard let back = rest.slots[key] else {
-                    return "\(key) out of view after the close"
-                }
-                return distance(back, frame) > 1
-                    ? "\(key) at \(back) after the close, not \(frame)"
-                    : nil
-            }
     }
 
     static func distance(_ a: CGRect, _ b: CGRect) -> Double {

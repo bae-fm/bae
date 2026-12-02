@@ -23,6 +23,12 @@ struct MotionRecording {
         let heading: CGRect?
         let slots: [String: CGRect]
 
+        /// The slots that reach into the visible area: the rest draw nothing
+        /// in a picture of the window.
+        var shown: [String: CGRect] {
+            slots.filter { $0.value.intersects(visible) }
+        }
+
         /// The tallest detail slot: the open one while a closing one shrinks.
         var detail: CGRect? {
             slots.filter { $0.key.hasPrefix("detail") }.values

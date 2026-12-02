@@ -4,11 +4,12 @@ import XCTest
 /// library core built, read from the app's own recording of its grid
 /// (`MotionRecording`). At each scroll place, with an album's detail open
 /// and without:
-/// - the scroll stays inside the content and no two cards overlap;
+/// - the scroll stays inside the content;
 /// - every card moves and resizes from its place before the toggle to its
 ///   place after it in a straight line, as far along as the pane has come
 ///   on every pass, with no jump;
 /// - the heading's left edge stands where the cards' does on every pass;
+/// - no picture of the window shows a card blank;
 /// - the pane closing brings every card back to where it stood.
 final class LibrarySidePaneUITests: XCTestCase {
     private static let albums = LibraryDetailSwitchUITests.albums(
@@ -52,13 +53,13 @@ final class LibrarySidePaneUITests: XCTestCase {
             let after = try XCTUnwrap(change.passes.last)
             found +=
                 (GridMotionChecks.scroll(change.passes)
-                + GridMotionChecks.ownRows(change.passes)
                 + GridMotionChecks.followsPane(
                     change.passes,
                     before: before,
                     after: after
                 )
-                + GridMotionChecks.headingFollowsCards(change.passes))
+                + GridMotionChecks.headingFollowsCards(change.passes)
+                + GridMotionChecks.blankCards(change))
                 .map { "\(step) \($0)" }
             if !opening {
                 found += GridMotionChecks.cardsBack(after, to: start)

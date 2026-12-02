@@ -1,0 +1,161 @@
+import XCTest
+
+/// The rules the grid's passes and the window's pictures keep while the side
+/// pane opens or closes (`GridMotionChecks`).
+extension GridMotionChecks {
+    /// Every card in view before and after the side pane's toggle stands,
+    /// on every pass, on the straight path from its place before to its
+    /// place after, as far along it as the pane has come: as far as the
+    /// grid's visible width has come from its width before to its width
+    /// after.
+    static func followsPane(
+        _ passes: [MotionRecording.Pass],
+        before: MotionRecording.Pass,
+        after: MotionRecording.Pass
+    ) -> [String] {
+        let widthChange = after.visible.width - before.visible.width
+        guard abs(widthChange) > 1 else {
+            return ["the grid's width did not change with the side pane"]
+        }
+        var found: [String] = []
+        var judged = 0
+        for (key, start) in cards(before) {
+            guard let end = after.slots[key],
+                distance(start, end) > 2
+            else { continue }
+            for pass in passes {
+                guard let seen = pass.slots[key] else { continue }
+                let share =
+                    (pass.visible.width - before.visible.width) / widthChange
+                if share > 0.05, share < 0.95 { judged += 1 }
+                let expected = CGRect(
+                    x: start.minX + (end.minX - start.minX) * share,
+                    y: start.minY + (end.minY - start.minY) * share,
+                    width: start.width + (end.width - start.width) * share,
+                    height: start.height + (end.height - start.height) * share
+                )
+                let missed = distance(seen, expected)
+                if missed > 3 {
+                    found.append(
+                        "\(at(pass)): \(key) stands \(Int(missed)) off its place with the pane at \(Int(share * 100))%"
+                    )
+                }
+            }
+        }
+        if judged < 3 {
+            found.append(
+                "only \(judged) passes of a moving card fell while the pane moved"
+            )
+        }
+        return found
+    }
+
+    /// The heading's left edge stands where the cards' do on every pass,
+    /// and the heading's last place is its place at rest.
+    static func headingFollowsCards(
+        _ passes: [MotionRecording.Pass]
+    ) -> [String] {
+        passes.compactMap { pass in
+            guard let heading = pass.heading,
+                let left = cards(pass).values.map(\.minX).min(),
+                // A card's own padding stands between its frame and its art.
+                left <= pass.visible.maxX
+            else { return nil }
+            let inset = heading.minX - left
+            return abs(inset - restInset(passes)) > 2
+                ? "\(at(pass)): the heading is \(Int(inset)) right of the cards' left edge, not \(Int(restInset(passes)))"
+                : nil
+        }
+    }
+
+    /// How far right of the cards' left edge the heading stands on the
+    /// last pass.
+    fileprivate static func restInset(_ passes: [MotionRecording.Pass])
+        -> Double
+    {
+        guard let last = passes.last, let heading = last.heading,
+            let left = cards(last).values.map(\.minX).min()
+        else { return 0 }
+        return heading.minX - left
+    }
+
+    /// No picture of the window shows a card as blank: each card the
+    /// grid's last pass before the picture places in view has something
+    /// drawn in its frame besides the page's background, which the picture
+    /// shows in the gap between the first two cards of the pass's top row.
+    static func blankCards(_ change: RecordedChange) -> [String] {
+        var found: [String] = []
+        for frame in change.frames {
+            guard
+                let pass = change.passes.last(where: { $0.time <= frame.time }),
+                let pixels = frame.pixels()
+            else { continue }
+            let cards = cards(pass).filter { pass.visible.contains($0.value) }
+                .sorted {
+                    ($0.value.minY, $0.value.minX)
+                        < ($1.value.minY, $1.value.minX)
+                }
+            guard cards.count >= 2, cards[0].value.minY == cards[1].value.minY
+            else { continue }
+            let gap = Int((cards[0].value.maxX + cards[1].value.minX) / 2)
+            let background = pixels.colour(
+                x: gap,
+                y: Int(cards[0].value.midY)
+            )
+            for (key, card) in cards {
+                let drawn = drawnShare(of: card, in: pixels, over: background)
+                if drawn < 0.02 {
+                    found.append(
+                        "\(String(format: "%.3f", frame.time)): \(key) is blank in the picture; its frame is \(card)"
+                    )
+                }
+            }
+        }
+        return found
+    }
+
+    /// The share of the pixels inside `rect` that differ from `background`.
+    fileprivate static func drawnShare(
+        of rect: CGRect,
+        in pixels: MotionRecording.Pixels,
+        over background: [UInt8]
+    ) -> Double {
+        var total = 0
+        var drawn = 0
+        for y in stride(from: Int(rect.minY) + 2, to: Int(rect.maxY) - 2, by: 3)
+        {
+            for x in stride(
+                from: Int(rect.minX) + 2,
+                to: Int(rect.maxX) - 2,
+                by: 3
+            ) {
+                guard x >= 0, y >= 0, x < pixels.width, y < pixels.height
+                else { continue }
+                total += 1
+                let colour = pixels.colour(x: x, y: y)
+                if zip(colour, background)
+                    .contains(where: { abs(Int($0) - Int($1)) > 3 })
+                {
+                    drawn += 1
+                }
+            }
+        }
+        return total == 0 ? 1 : Double(drawn) / Double(total)
+    }
+
+    /// Every card in view in `before` stands where it stood.
+    static func cardsBack(
+        _ rest: MotionRecording.Pass,
+        to before: MotionRecording.Pass
+    ) -> [String] {
+        cards(before)
+            .compactMap { key, frame in
+                guard let back = rest.slots[key] else {
+                    return "\(key) out of view after the close"
+                }
+                return distance(back, frame) > 1
+                    ? "\(key) at \(back) after the close, not \(frame)"
+                    : nil
+            }
+    }
+}
