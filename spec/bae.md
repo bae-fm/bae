@@ -668,8 +668,8 @@ page's person's memberships. A
 section heading stays pinned under the bar while its rows scroll, on a Mac at
 the top of the card. On a Mac the links run down a sidebar at the top right of
 the page, with the sections beside it, and on a phone they come last, as rows.
-Each link shows its site's mark and no web address. On a Mac each link is a row
-with the mark, then the site's name in the accent, and the links have no label
+Each link shows its site's mark and no web address. Each link is a row with the
+mark, then the site's name in the accent, and on a Mac the links have no label
 over them. bae tells the site by the
 link's host: Wikipedia, Wikidata, Discogs, MusicBrainz, AllMusic, Bandcamp,
 YouTube, Instagram, SoundCloud or Facebook, and any other address is a website.

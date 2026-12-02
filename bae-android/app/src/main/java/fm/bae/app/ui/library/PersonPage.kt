@@ -273,7 +273,7 @@ private fun PersonLinkRow(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SiteMark(kind = link.site.markKind, size = 18.dp)
+        SiteMark(site = link.site, size = 18.dp)
         Text(text = label, style = ThemeText.body.style, color = MaterialTheme.colorScheme.primary)
     }
 }
