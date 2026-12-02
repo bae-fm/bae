@@ -120,10 +120,10 @@ struct MacDetailsCredits: View {
                 MacPeopleText(
                     people: composers.people,
                     linkTint: Theme.accent,
+                    // The words between writers are grey, like "by".
+                    separatorTint: Theme.textSecondary,
                     onOpen: onOpen
                 )
-                // The words between writers are grey, like "by".
-                .foregroundStyle(Theme.textSecondary)
             }
         }
         else {

@@ -22,6 +22,9 @@ struct MacNameText: View {
 struct MacPeopleText: View {
     let people: [BridgeNameLink]
     var linkTint: Color?
+    /// The colour of the words between names; nil leaves them in the text
+    /// around.
+    var separatorTint: Color?
     let onOpen: (BridgePersonLink) -> Void
 
     var body: some View {
@@ -30,6 +33,10 @@ struct MacPeopleText: View {
             ForEach(Array(people.enumerated()), id: \.offset) { index, person in
                 if index > 0 {
                     Text(verbatim: separators[index - 1])
+                        .foregroundStyle(
+                            separatorTint.map { AnyShapeStyle($0) }
+                                ?? AnyShapeStyle(.foreground)
+                        )
                 }
                 MacNameText(person: person, linkTint: linkTint, onOpen: onOpen)
             }
