@@ -94,10 +94,6 @@ extension EnvironmentValues {
     @Entry
     var listedTrackActions = ListedTrackActions.none
 
-    /// The id of the track playback names, which a list draws in the accent;
-    /// nil while none plays.
-    @Entry
-    var playingTrackId: String?
 }
 
 extension View {
@@ -134,9 +130,6 @@ private struct InstallsListedTrackActions: ViewModifier {
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections: LibraryProjectionStore?
 
-    @Environment(PlaybackStore.self)
-    private var playbackStore
-
     /// The save a menu of the window started.
     @State
     private var saves = TrackSaveTask()
@@ -144,7 +137,6 @@ private struct InstallsListedTrackActions: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.listedTrackActions, actions)
-            .environment(\.playingTrackId, playbackStore.nowPlaying.trackId)
             .onDisappear { saves.cancel() }
     }
 

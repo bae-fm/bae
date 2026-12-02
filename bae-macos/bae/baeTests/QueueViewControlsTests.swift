@@ -107,6 +107,7 @@ struct QueueViewControlsTests {
                 )
             }
             .environment(ImageStore.stub())
+            .environment(PlaybackStore())
             .environment(BugReports.recording()),
             size: paneSize
         ) { window, host in

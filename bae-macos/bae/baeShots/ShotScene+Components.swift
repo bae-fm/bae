@@ -239,13 +239,15 @@ extension ShotScene {
             // environment, as the app's window passes it.
             guard let images else {
                 return ShotStage(
-                    content.environment(ImageStore.stub()),
+                    content.environment(ImageStore.stub())
+                        .environment(PlaybackStore()),
                     isReady: isReady,
                     isDrawn: isDrawn
                 )
             }
             return ShotStage(
-                content.environment(images),
+                content.environment(images)
+                    .environment(PlaybackStore()),
                 images: images,
                 isReady: isReady,
                 isDrawn: isDrawn

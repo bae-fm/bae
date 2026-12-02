@@ -43,6 +43,7 @@ struct QueueSectionVirtualizationTests {
             }
             .coordinateSpace(name: "queuePane")
             .environment(ImageStore.stub())
+            .environment(PlaybackStore())
             .environment(BugReports.recording()),
             size: size
         ) { _, host in

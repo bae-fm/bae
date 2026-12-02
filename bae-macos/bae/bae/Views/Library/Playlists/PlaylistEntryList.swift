@@ -363,8 +363,8 @@ private struct PlaylistEntryRow: View {
 
     @Environment(\.listedTrackActions)
     private var actions
-    @Environment(\.playingTrackId)
-    private var playingTrackId
+    @Environment(PlaybackStore.self)
+    private var playbackStore
 
     @State
     private var hovering = false
@@ -376,7 +376,7 @@ private struct PlaylistEntryRow: View {
                 text: number.map { String($0) },
                 width: MacPlaylistPage.numberWidth
             ),
-            isCurrent: playingTrackId == entry.track.trackId,
+            isCurrent: playbackStore.nowPlaying.trackId == entry.track.trackId,
             hover: hovering,
             picked: actions.picks.contains(entry.track.trackId),
             lift: lift

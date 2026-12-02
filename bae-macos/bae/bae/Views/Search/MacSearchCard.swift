@@ -167,8 +167,8 @@ private struct SearchTrackRow: View {
 
     @Environment(\.listedTrackActions)
     private var actions
-    @Environment(\.playingTrackId)
-    private var playingTrackId
+    @Environment(PlaybackStore.self)
+    private var playbackStore
 
     @State
     private var hovering = false
@@ -176,7 +176,7 @@ private struct SearchTrackRow: View {
     var body: some View {
         MacTrackRow(
             listed: track,
-            isCurrent: playingTrackId == track.trackId,
+            isCurrent: playbackStore.nowPlaying.trackId == track.trackId,
             hover: hovering,
             picked: actions.picks.contains(track.trackId)
         )

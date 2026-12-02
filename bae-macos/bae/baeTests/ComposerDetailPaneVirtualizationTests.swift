@@ -37,7 +37,8 @@ struct ComposerDetailPaneVirtualizationTests {
             )
             .environment(backing.session)
             .environment(uiStore)
-            .environment(imageStore),
+            .environment(imageStore)
+            .environment(PlaybackStore()),
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

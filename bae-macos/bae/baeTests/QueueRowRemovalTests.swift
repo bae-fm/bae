@@ -42,6 +42,7 @@ struct QueueRowRemovalTests {
             .frame(maxHeight: .infinity, alignment: .top)
             .coordinateSpace(name: "queuePane")
             .environment(ImageStore.stub())
+            .environment(PlaybackStore())
             .environment(BugReports.recording()),
             size: NSSize(width: 420, height: 400)
         ) { _, host in

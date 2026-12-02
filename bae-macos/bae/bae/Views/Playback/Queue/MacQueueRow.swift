@@ -17,13 +17,13 @@ struct MacQueueRow: View {
 
     @Environment(\.listedTrackActions)
     private var actions
-    @Environment(\.playingTrackId)
-    private var playingTrackId
+    @Environment(PlaybackStore.self)
+    private var playbackStore
 
     var body: some View {
         MacTrackRow(
             listed: item.track,
-            isCurrent: playingTrackId == item.track.trackId,
+            isCurrent: playbackStore.nowPlaying.trackId == item.track.trackId,
             hover: isHovered(),
             picked: actions.picks.contains(item.track.trackId),
             onRemove: { onRemove(item.id) }
