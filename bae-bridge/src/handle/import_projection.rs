@@ -830,9 +830,11 @@ impl crate::types::BridgeDraftReleaseLines {
         let bae_import::DraftReleaseLines { year, labels, facts, length } = lines;
         let facts = crate::types::BridgePressingFacts::from_core(facts);
         Self {
-            year,
-            labels: labels.into_iter().map(crate::types::BridgeLabelLine::from_core).collect(),
-            area_terms: crate::types::bridge_area_terms(facts.clone()),
+            edition_terms: crate::types::bridge_edition_terms(
+                year,
+                labels.into_iter().map(crate::types::BridgeEditionLabel::from_core).collect(),
+                facts.area.clone(),
+            ),
             media_terms: crate::types::bridge_media_terms(facts.media.clone()),
             pressing_details: crate::types::bridge_pressing_details(facts),
             total_duration: length.map(crate::types::BridgeDurationUnits::from_core),

@@ -351,8 +351,8 @@ fn release_lines_state_the_year_the_labels_once_and_the_tracks_length() {
     assert_eq!(lines.year.as_deref(), Some("1974"));
     assert_eq!(
         lines.labels,
-        vec![bae_types::pressing::LabelLine {
-            names: vec!["Harbor Records".to_string()],
+        vec![bae_types::pressing::EditionLabel {
+            name: Some("Harbor Records".to_string()),
             catalog_numbers: vec!["HR-0412".to_string()],
         }]
     );

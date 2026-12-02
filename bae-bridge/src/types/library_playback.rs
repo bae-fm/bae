@@ -435,21 +435,17 @@ pub struct BridgeRelease {
     pub album_id: String,
     /// What a list of the album's releases calls this one.
     pub name: BridgeReleaseName,
-    /// The release's year when it differs from its album's, else `None`: the
-    /// pressing's line names it only then, the album's year being shown above.
-    pub distinct_year: Option<i32>,
-    /// The labels the release is on, as a surface shows them: each name
-    /// once, each catalog number once.
-    pub labels: Vec<crate::types::BridgeLabelLine>,
+    /// The release's edition line as the parts a surface joins with
+    /// `core.audio.list_separator`: its year when it differs from its
+    /// album's, each label with its catalog numbers, then where it was
+    /// released. Empty when the release states none of them. Carried rather
+    /// than asked for, as are the media and the details, so a surface draws
+    /// the release with no call into the bridge, as Android's preview
+    /// renderer has to.
+    pub edition_terms: Vec<crate::types::BridgeFactTerm>,
     /// What the pressing is: where it was released, its media, status,
     /// packaging and Discogs details.
     pub facts: BridgePressingFacts,
-    /// The facts' area alone, worded: where the release was released, which
-    /// the edition line ends with, and empty when it states none. Carried
-    /// rather than asked for, as are the media and the details, so a surface
-    /// draws the release with no call into the bridge, as Android's preview
-    /// renderer has to.
-    pub area_terms: Vec<crate::types::BridgeFactTerm>,
     /// The facts' media alone, worded, as the release's summary carries
     /// them.
     pub media_terms: Vec<crate::types::BridgeFactTerm>,

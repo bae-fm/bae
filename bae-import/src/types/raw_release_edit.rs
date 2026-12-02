@@ -312,9 +312,9 @@ impl RawTrackEdit {
 pub struct DraftReleaseLines {
     /// The year the pressing states, as typed; `None` when it states none.
     pub year: Option<String>,
-    /// The labels as a surface shows them: each name once, each catalog
-    /// number once.
-    pub labels: Vec<bae_types::pressing::LabelLine>,
+    /// The labels as the edition line prints them: each label with its own
+    /// catalog numbers.
+    pub labels: Vec<bae_types::pressing::EditionLabel>,
     /// Where the pressing was released, its media, status, packaging and
     /// Discogs details.
     pub facts: bae_types::pressing::PressingFacts,
@@ -337,7 +337,7 @@ impl RawPressingEdit {
     pub fn release_lines(&self, length_ms: u64) -> DraftReleaseLines {
         DraftReleaseLines {
             year: trim_to_option(&self.year),
-            labels: bae_types::pressing::label_lines(&self.stated_labels()),
+            labels: bae_types::pressing::edition_labels(&self.stated_labels()),
             facts: self.facts.clone(),
             length: bae_util::duration::DurationUnits::from_millis(length_ms),
         }

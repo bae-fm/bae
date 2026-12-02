@@ -15,6 +15,7 @@
 pub mod area;
 pub mod country;
 pub mod discogs_detail;
+mod edition_labels;
 mod label_lines;
 pub mod medium;
 pub mod packaging;
@@ -24,6 +25,7 @@ pub mod status;
 pub use area::{Region, ReleaseArea};
 pub use country::Country;
 pub use discogs_detail::DiscogsDetail;
+pub use edition_labels::{edition_labels, EditionLabel};
 pub use label_lines::{label_lines, LabelLine};
 pub use medium::{CdAudio, Medium};
 pub use packaging::Packaging;

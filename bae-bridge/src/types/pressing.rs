@@ -60,20 +60,6 @@ mirror_struct! {
     fields: { medium: (BridgeMedium), count },
 }
 
-/// One line of a label list: the names, then the catalog numbers they share.
-/// Mirrors `bae_types::pressing::LabelLine`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeLabelLine {
-    pub names: Vec<String>,
-    pub catalog_numbers: Vec<String>,
-}
-
-mirror_struct! {
-    BridgeLabelLine = bae_types::pressing::LabelLine,
-    from_core: pub(crate) fn,
-    fields: { names, catalog_numbers },
-}
-
 /// One label a release is on, with its catalog number. Mirrors
 /// `bae_types::pressing::ReleaseLabel`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -544,6 +530,43 @@ pub enum BridgeFactTerm {
     /// More than one of a medium: the surface words it with
     /// `core.pressing.media_count`, its `count` and the medium's label.
     Counted { count: u32, label: BridgeTermLabel },
+    /// The labels of an edition line: each label with its own catalog
+    /// numbers, the surface joining the labels, and a label's numbers, with
+    /// `separator`.
+    Labels { separator: BridgeTermLabel, labels: Vec<BridgeEditionLabel> },
+}
+
+/// One label of an edition line, or a catalog number stated with no label.
+/// Mirrors `bae_types::pressing::EditionLabel`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeEditionLabel {
+    /// `None` for a number stated with no label.
+    pub name: Option<String>,
+    pub catalog_numbers: Vec<String>,
+}
+
+mirror_struct! {
+    BridgeEditionLabel = bae_types::pressing::EditionLabel,
+    from_core: pub(crate) fn,
+    fields: { name, catalog_numbers },
+}
+
+/// The edition line of a release, as the parts a surface joins: the year
+/// when the line names one, the labels with their catalog numbers, then where
+/// the release was released. A part the release does not state is left out.
+#[uniffi::export]
+pub fn bridge_edition_terms(
+    year: Option<String>,
+    labels: Vec<BridgeEditionLabel>,
+    area: Option<BridgeReleaseArea>,
+) -> Vec<BridgeFactTerm> {
+    let year =
+        year.map(|year| BridgeFactTerm::Worded { label: BridgeTermLabel::Verbatim { text: year } });
+    let labels = (!labels.is_empty()).then(|| BridgeFactTerm::Labels {
+        separator: localized("core.label.list_separator"),
+        labels,
+    });
+    year.into_iter().chain(labels).chain(area.map(bridge_area_term)).collect()
 }
 
 /// The catalog key naming a region.

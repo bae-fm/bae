@@ -159,17 +159,19 @@ impl BridgeRelease {
         // The summary's media are the facts' media, which the release carries
         // whole.
         let facts = crate::types::BridgePressingFacts::from_core(facts);
-        let labels: Vec<_> = bae_types::pressing::label_lines(&labels)
-            .into_iter()
-            .map(crate::types::BridgeLabelLine::from_core)
-            .collect();
+        let edition_terms = crate::types::bridge_edition_terms(
+            distinct_year.map(|year| year.to_string()),
+            bae_types::pressing::edition_labels(&labels)
+                .into_iter()
+                .map(crate::types::BridgeEditionLabel::from_core)
+                .collect(),
+            facts.area.clone(),
+        );
         BridgeRelease {
             id,
             album_id,
             name: crate::types::BridgeReleaseName::from_core(name),
-            distinct_year,
-            labels,
-            area_terms: crate::types::bridge_area_terms(facts.clone()),
+            edition_terms,
             media_terms,
             pressing_details: crate::types::bridge_pressing_details(facts.clone()),
             facts,

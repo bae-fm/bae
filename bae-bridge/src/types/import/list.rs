@@ -353,13 +353,10 @@ pub struct BridgeCandidateDraftPane {
 /// the app words both the same way.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeDraftReleaseLines {
-    /// The year the draft's pressing states, as typed.
-    pub year: Option<String>,
-    /// The labels as a surface shows them: each name once, each catalog
-    /// number once.
-    pub labels: Vec<crate::types::BridgeLabelLine>,
-    /// Where the pressing was released, worded; empty when it states none.
-    pub area_terms: Vec<crate::types::BridgeFactTerm>,
+    /// The draft's edition line as the parts a surface joins with
+    /// `core.audio.list_separator`: the year its pressing states, as typed,
+    /// each label with its catalog numbers, then where it was released.
+    pub edition_terms: Vec<crate::types::BridgeFactTerm>,
     /// The pressing's media, worded.
     pub media_terms: Vec<crate::types::BridgeFactTerm>,
     /// The pressing's details, as [`crate::types::bridge_pressing_details`]
