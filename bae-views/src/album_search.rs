@@ -13,18 +13,16 @@ coven::fragment!(
     UNION
     SELECT sorted.artist_id FROM artist_search AS sorted WHERE sorted.sort_name GLOB :pattern
     UNION
-    SELECT shown.shown_artist_id
-    FROM artist_credit_search AS matched_credit
-    JOIN @bae_records::records::browse_fragments::ShownArtist AS shown
-      ON shown.artist_id = matched_credit.artist_id
-    WHERE matched_credit.name GLOB :pattern
+    SELECT other.matched_artist_id
+    FROM @crate::album_search::MatchedOtherName(pattern: :pattern) AS other
 "#
 );
 
 // For each shown artist the search pattern `pattern` finds by one of its other
 // printed names, the first such name by its printed form (an artist merged
 // into it contributes its names too): the name that explains why the artist
-// was found.
+// was found. `ArtistsFound` finds an artist by its other names through this,
+// so the picker's "Also credited as" names the match that found it.
 coven::fragment!(
     MatchedOtherName(pattern: Option<String>) {
         matched_artist_id: String,
