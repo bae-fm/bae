@@ -40,14 +40,14 @@ extension ShotScene {
                             trackId: "track-ebb",
                             display: BridgeTrackDisplay(
                                 title: "Low Tide Suite: I. Ebb",
-                                artistLine: .named("Mara Quill"),
+                                artistLine: .named("Northlight String Quartet"),
                                 albumId: "album-blue-room",
                                 releaseId: "rel-blue-room",
                                 albumTitle: "Blue Room Sessions",
-                                coverImage: nil
+                                coverImage: cover("Blue Room Sessions")
                             ),
                             durationClock: BridgeDurationClock.length(
-                                ms: 180_000
+                                ms: 432_000
                             ),
                             rating: .hidden
                         )
