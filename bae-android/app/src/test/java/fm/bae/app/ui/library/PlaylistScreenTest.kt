@@ -6,10 +6,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.HANG_GUARD_MS
@@ -150,7 +152,7 @@ class PlaylistScreenTest {
     @Test
     fun anEntrysMenuRemovesItFromThePlaylist() {
         showPage()
-        compose.onNodeWithContentDescription("Options for Footpath past the Tile Kiln").performClick()
+        compose.onNodeWithText("Footpath past the Tile Kiln").performTouchInput { longClick() }
         compose.onNodeWithText("Remove from playlist").performClick()
         compose.waitUntil(HANG_GUARD_MS) { handle.removed.isNotEmpty() }
 
@@ -160,7 +162,7 @@ class PlaylistScreenTest {
     @Test
     fun anEntrysMenuOpensItsCreditsSheet() {
         showPage()
-        compose.onNodeWithContentDescription("Options for Footpath past the Tile Kiln").performClick()
+        compose.onNodeWithText("Footpath past the Tile Kiln").performTouchInput { longClick() }
         compose.onNodeWithText("Credits").performClick()
         compose.waitForIdle()
 

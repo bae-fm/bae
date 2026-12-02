@@ -63,7 +63,6 @@
     <string name="shuffle_library">Nasumično reproduciraj fonoteku</string>
     <string name="queue_nothing_up_next">Ništa nije na redu</string>
     <string name="queue_empty">Red je prazan</string>
-    <string name="queue_drag_to_reorder">Povucite za promjenu redoslijeda</string>
     <string name="queue_shuffle_on">Naizmjenično</string>
     <string name="queue_shuffle_off">Isključi naizmjenično</string>
     <string name="search_failed">Pretraživanje nije uspjelo</string>

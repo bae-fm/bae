@@ -3,7 +3,9 @@ package fm.bae.app.shots
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
@@ -43,9 +45,6 @@ class AndroidTrackRowShots : BaeBoardShot() {
     fun androidComponentTrackRowDragging() = component("android.component.track-row.dragging") { Shown(listed(), dragging = true) }
 
     @Test
-    fun androidComponentTrackRowQueue() = component("android.component.track-row.queue") { Shown(listed(), handle = true) }
-
-    @Test
     fun androidComponentTrackRowQueuePlaying() =
         component("android.component.track-row.queue-playing") {
             Shown(listed(mark = TrackMark.CURRENT))
@@ -57,22 +56,56 @@ class AndroidTrackRowShots : BaeBoardShot() {
             Shown(listed(lead = TrackLead.Time("9:41 PM"), who = AvatarFace(initials = "A", picture = null)))
         }
 
-    /** The row's menu open under its ⋮, its items drawn on a surface like the menu's own: layoutlib draws a popup blank. */
+    /** The row held, its menu open under it: layoutlib draws a popup blank, so the menu is drawn on a surface like its own. */
     @Test
     fun androidComponentTrackRowMenu() =
         component("android.component.track-row.menu") {
-            Box(modifier = Modifier.fillMaxWidth().height(MENU_ROW_HEIGHT)) {
-                Shown(listed())
-                OpenMenu(top = MENU_TOP, end = ThemeSpace.related) {
+            Box(modifier = Modifier.fillMaxWidth().height(MENU_BOX_HEIGHT)) {
+                Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge)) { Shown(albumPage(), pressed = true) }
+                OpenMenu(top = ALBUM_ROW_HEIGHT, end = MENU_TRAILING_GAP) {
+                    AndroidMenuItemStyle { TrackMenuItems(menu(), close = {}) }
+                }
+            }
+        }
+
+    @Test
+    fun androidComponentTrackRowMenuListed() =
+        component("android.component.track-row.menu-listed") {
+            Box(modifier = Modifier.fillMaxWidth().height(LISTED_MENU_BOX_HEIGHT)) {
+                Shown(listed(), pressed = true)
+                OpenMenu(top = LISTED_ROW_HEIGHT, end = MENU_TRAILING_GAP) {
+                    AndroidMenuItemStyle { TrackMenuItems(menu(withRemoval = true), close = {}) }
+                }
+            }
+        }
+
+    /** The menu over the row, as it opens near the screen's foot. */
+    @Test
+    fun androidComponentTrackRowMenuAbove() =
+        component("android.component.track-row.menu-above") {
+            Box(modifier = Modifier.fillMaxWidth().height(ABOVE_MENU_BOX_HEIGHT)) {
+                Box(modifier = Modifier.align(Alignment.BottomStart)) { Shown(listed(), pressed = true) }
+                OpenMenu(top = LISTED_ROW_HEIGHT, end = MENU_TRAILING_GAP, above = true) {
                     AndroidMenuItemStyle { TrackMenuItems(menu(withRemoval = true), close = {}) }
                 }
             }
         }
 }
 
-private val MENU_ROW_HEIGHT = 340.dp
+/** The album page's row is 56dp: its title's line between 16dp above and below. */
+private val ALBUM_ROW_HEIGHT = 56.dp
 
-private val MENU_TOP = 56.dp
+/** A row with a cover is the cover's 56dp between 8dp above and below. */
+private val LISTED_ROW_HEIGHT = 72.dp
+
+/** The menu's trailing edge is the pressed layer's: 8dp in from a listed row's edge, and 8dp past a page row's contents. */
+private val MENU_TRAILING_GAP = 8.dp
+
+private val MENU_BOX_HEIGHT = 320.dp
+
+private val LISTED_MENU_BOX_HEIGHT = 440.dp
+
+private val ABOVE_MENU_BOX_HEIGHT = 420.dp
 
 private fun albumPage(
     line: String? = null,
@@ -113,13 +146,7 @@ private fun menu(withRemoval: Boolean = false) =
 private fun Shown(
     data: TrackRowData,
     dragging: Boolean = false,
-    handle: Boolean = false,
+    pressed: Boolean = false,
 ) = Covers {
-    AndroidTrackShown(
-        data = data,
-        menu = menu(),
-        onClick = {},
-        dragging = dragging,
-        handle = if (handle) Modifier else null,
-    )
+    AndroidTrackRow(data = data, menu = menu(), onClick = {}, dragging = dragging, pressed = pressed)
 }

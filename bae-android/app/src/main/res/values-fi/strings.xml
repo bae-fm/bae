@@ -63,7 +63,6 @@
     <string name="shuffle_library">Sekoita kirjasto</string>
     <string name="queue_nothing_up_next">Ei mitään seuraavaksi</string>
     <string name="queue_empty">Jono on tyhjä</string>
-    <string name="queue_drag_to_reorder">Vedä järjestääksesi uudelleen</string>
     <string name="queue_shuffle_on">Sekoita</string>
     <string name="queue_shuffle_off">Ota sekoitus pois käytöstä</string>
     <plurals name="queue_items_added">

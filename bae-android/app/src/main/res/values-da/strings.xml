@@ -63,7 +63,6 @@
     <string name="shuffle_library">Bland biblioteket</string>
     <string name="queue_nothing_up_next">Intet næste</string>
     <string name="queue_empty">Køen er tom</string>
-    <string name="queue_drag_to_reorder">Træk for at omarrangere</string>
     <string name="queue_shuffle_on">Bland</string>
     <string name="queue_shuffle_off">Slå bland fra</string>
     <plurals name="queue_items_added">

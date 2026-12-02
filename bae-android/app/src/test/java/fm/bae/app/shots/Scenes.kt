@@ -360,16 +360,16 @@ internal val sceneLibrary =
     )
 
 /**
- * An open menu's [items] on the menu's surface, [end] in from the box's right edge and [top] down from its top:
- * layoutlib draws an open menu's popup blank, so the menu's contents are drawn in a surface like its own, in
- * [AndroidMenu]'s shape and colour. A menu is a
- * window of its own, which TalkBack reads before the page it opens over, so the surface is marked as a window and the
+ * An open menu's [items] on the menu's surface, [end] in from the box's right edge and [top] down from its top, or
+ * when it is [above] [top] up from the box's foot: layoutlib draws an open menu's popup blank, so the menu's contents
+ * are drawn in a surface like its own, in [AndroidMenu]'s shape and colour. A menu is a window of its own, which TalkBack reads before the page it opens over, so the surface is marked as a window and the
  * element list reads it first.
  */
 @Composable
 internal fun BoxScope.OpenMenu(
     top: Dp,
     end: Dp = 0.dp,
+    above: Boolean = false,
     items: @Composable ColumnScope.() -> Unit,
 ) {
     WindowOverScreen {
@@ -380,10 +380,10 @@ internal fun BoxScope.OpenMenu(
             shadowElevation = MenuDefaults.ShadowElevation,
             modifier =
                 Modifier
-                    .align(Alignment.TopEnd)
+                    .align(if (above) Alignment.BottomEnd else Alignment.TopEnd)
                     .windowOverScreen()
                     .padding(end = end)
-                    .offset(y = top),
+                    .offset(y = if (above) -top else top),
         ) {
             Column(modifier = Modifier.padding(vertical = ThemeSpace.related).width(IntrinsicSize.Max), content = items)
         }

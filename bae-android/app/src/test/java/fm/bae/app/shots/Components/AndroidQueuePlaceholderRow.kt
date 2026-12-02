@@ -1,7 +1,6 @@
 package fm.bae.app.shots
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Modifier
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.TrackListing
@@ -30,7 +29,6 @@ class AndroidQueuePlaceholderRowShots : BaeBoardShot() {
                                     listing = TrackListing(PreviewData.imageRef("Northbound")),
                                 ),
                             menu = null,
-                            handle = Modifier,
                         )
                         AndroidQueuePlaceholderRow()
                     }

@@ -63,7 +63,6 @@
     <string name="shuffle_library">ערבוב הספרייה</string>
     <string name="queue_nothing_up_next">אין דבר בהמשך</string>
     <string name="queue_empty">התור ריק</string>
-    <string name="queue_drag_to_reorder">גרור לסידור מחדש</string>
     <string name="queue_shuffle_on">ערבב</string>
     <string name="queue_shuffle_off">כבה ערבוב</string>
     <string name="search_failed">החיפוש נכשל</string>

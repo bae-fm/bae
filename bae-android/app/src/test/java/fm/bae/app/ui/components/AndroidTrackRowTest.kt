@@ -5,19 +5,22 @@ import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import builds.shots.ElementList
 import builds.shots.ReadingOrder
@@ -121,33 +124,52 @@ class AndroidTrackRowTest {
     }
 
     @Test
-    fun theMenuOffersPlayThenTheSharedItemsAndGoToAlbum() {
-        compose.setContent { TestTheme { AndroidTrackRow(albumPage.copy(mark = TrackMark.NONE), menu()) } }
-        compose.onNodeWithContentDescription("Options for Low Tide Hours").performClick()
+    fun aLongPressOpensTheMenuWithPlayThenTheSharedItemsAndGoToAlbum() {
+        compose.setContent { TestTheme { AndroidTrackRow(albumPage.copy(mark = TrackMark.NONE), menu(), onClick = {}) } }
+        compose.onNodeWithText("Low Tide Hours").performTouchInput { longClick() }
         listOf("Play", "Play next", "Add to queue", "Credits", "Go to album").forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
     }
 
     @Test
-    fun aRowWithNoMenuDrawsNoOptionsButton() {
-        compose.setContent { TestTheme { AndroidTrackRow(albumPage, menu = null) } }
-        compose.onAllNodesWithContentDescription("Options for Low Tide Hours").assertCountEquals(0)
+    fun aTapDoesNotOpenTheMenu() {
+        var taps = 0
+        compose.setContent { TestTheme { AndroidTrackRow(albumPage, menu(), onClick = { taps++ }) } }
+        compose.onNodeWithText("Low Tide Hours").performClick()
+        compose.onAllNodesWithText("Play next").assertCountEquals(0)
+        assertEquals(1, taps)
     }
 
     @Test
-    fun dragHandleIsAnImageOfItsOwnNamedDragToReorder() {
+    fun aRowHasNoOptionsButtonAndNoDragHandle() {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
-                    AndroidTrackRow(listed, menu(), onClick = {}, handle = Modifier)
+                    AndroidTrackRow(listed, menu(), onClick = {}, reorderable = true)
                 }
             }
         }
-        // One node holds the name: the handle, as an image. The clickable row does not merge it into its own.
-        compose.onAllNodesWithContentDescription("Drag to reorder").assertCountEquals(1)
-        compose
-            .onNodeWithContentDescription("Drag to reorder")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image))
+        compose.onAllNodesWithContentDescription("Options for Track Title").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Drag to reorder").assertCountEquals(0)
+    }
+
+    @Test
+    fun aRowWithNoMenuOpensNoMenuOnALongPress() {
+        compose.setContent { TestTheme { AndroidTrackRow(albumPage, menu = null) } }
+        compose.onNodeWithText("Low Tide Hours").performTouchInput { longClick() }
+        compose.onAllNodesWithText("Play next").assertCountEquals(0)
+    }
+
+    @Test
+    fun theMenuIsOfferedToScreenReadersOnTheRow() {
+        compose.setContent { TestTheme { AndroidTrackRow(albumPage, menu(), onClick = {}) } }
+        val labels =
+            compose
+                .onNodeWithText("Low Tide Hours", useUnmergedTree = false)
+                .fetchSemanticsNode()
+                .config[SemanticsActions.CustomActions]
+                .map { it.label }
+        assertEquals(listOf("Play", "Play next", "Add to queue", "Credits", "Go to album"), labels)
     }
 }

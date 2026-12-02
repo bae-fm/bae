@@ -1,0 +1,98 @@
+package fm.bae.app.ui.components
+
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import fm.bae.app.R
+import fm.bae.app.ui.appearance.ThemeOpacity
+import fm.bae.app.ui.appearance.ThemeSpace
+
+/**
+ * What a track row does when the person holds it: a tap runs [onClick], a long press opens the [menu] through [open],
+ * the screen reader lists the menu's actions on the row, and the row draws the pressed layer while the menu is open
+ * (or [pressed], for a shot). A [reorderable] row closes the menu once the finger moves, which moves the row.
+ */
+@Composable
+internal fun Modifier.heldForMenu(
+    menu: TrackMenuActions?,
+    onClick: (() -> Unit)?,
+    title: String,
+    inset: Dp,
+    open: MutableState<Boolean>,
+    pressed: Boolean,
+    reorderable: Boolean,
+): Modifier =
+    this
+        .then(if (reorderable) Modifier.closesMenuOnMove({ open.value }) { open.value = false } else Modifier)
+        .then(if (pressed || open.value) Modifier.pressedLayer(inset) else Modifier)
+        .then(menu?.let { Modifier.menuActionsForScreenReaders(it) } ?: Modifier)
+        .then(opensMenuOnLongPress(onClick, menu?.let { { open.value = true } }, title))
+
+/** A tap runs [onClick] and a long press runs [onLongPress], each only when the row has it. */
+@Composable
+private fun opensMenuOnLongPress(
+    onClick: (() -> Unit)?,
+    onLongPress: (() -> Unit)?,
+    title: String,
+): Modifier =
+    if (onClick == null && onLongPress == null) {
+        Modifier
+    } else {
+        Modifier.combinedClickable(
+            onClick = onClick ?: {},
+            onLongClick = onLongPress,
+            onLongClickLabel = stringResource(R.string.track_options, title),
+        )
+    }
+
+/** The row under the finger as it moves: the menu a long press opened closes once the finger moves past the slop. */
+private fun Modifier.closesMenuOnMove(
+    menuOpen: () -> Boolean,
+    close: () -> Unit,
+): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            var origin: Offset? = null
+            while (true) {
+                val held = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed }
+                if (held == null || !menuOpen()) {
+                    origin = null
+                } else {
+                    val from = origin ?: held.position.also { origin = it }
+                    if ((held.position - from).getDistance() > viewConfiguration.touchSlop) {
+                        close()
+                        origin = null
+                    }
+                }
+            }
+        }
+    }
+
+/**
+ * The pressed state layer: the accent tint behind the row, 8dp past its contents ([inset] is how far they are in from
+ * the row's edges), drawn on its own so the contents stay where they are.
+ */
+@Composable
+private fun Modifier.pressedLayer(inset: Dp): Modifier {
+    val color = MaterialTheme.colorScheme.primary.copy(alpha = ThemeOpacity.tint)
+    val shape = MaterialTheme.shapes.small
+    val density = LocalDensity.current
+    val reach = with(density) { (ThemeSpace.related - inset).toPx() }
+    return drawBehind {
+        val layer = Size(size.width + 2 * reach, size.height)
+        val outline = shape.createOutline(layer, layoutDirection, this)
+        translate(left = -reach) { drawOutline(outline, color) }
+    }
+}

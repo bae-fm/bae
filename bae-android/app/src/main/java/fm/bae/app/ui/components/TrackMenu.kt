@@ -1,15 +1,13 @@
 package fm.bae.app.ui.components
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import fm.bae.app.R
-import fm.bae.app.ui.appearance.SymbolIcons
 
 /** The item that takes a track out of the list it is in: [label] names the list, and [run] takes it out. */
 internal class TrackRemoval(
@@ -34,25 +32,29 @@ internal data class TrackMenuActions(
 )
 
 /**
- * A track's options button and its menu ([actions]). Screen readers name the button for the track's [title], so
- * each row's button has a name of its own.
+ * The menu's actions as the screen reader offers them on a track's row, where a long press opens the menu: TalkBack
+ * lists each action by its words, so a person who cannot long press runs one without opening the menu.
  */
 @Composable
-internal fun TrackOptionsMenu(
-    title: String,
-    actions: TrackMenuActions,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        AndroidIconButton(
-            icon = SymbolIcons.MoreVert,
-            contentDescription = stringResource(R.string.track_options, title),
-            onClick = { expanded = true },
-            tone = IconTone.MUTED,
+internal fun Modifier.menuActionsForScreenReaders(actions: TrackMenuActions): Modifier {
+    val named =
+        listOfNotNull(
+            actions.onPlay?.let { stringResource(R.string.play) to it },
+            stringResource(R.string.play_next) to actions.onPlayNext,
+            stringResource(R.string.add_to_queue) to actions.onAddToQueue,
+            actions.onAddToPlaylist?.let { stringResource(R.string.playlist_add_entry) to it },
+            stringResource(R.string.track_menu_credits) to actions.onCredits,
+            actions.onGoToAlbum?.let { stringResource(R.string.track_menu_go_to_album) to it },
+            actions.removal?.let { stringResource(it.label) to it.run },
         )
-        AndroidMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            TrackMenuItems(actions, close = { expanded = false })
-        }
+    return semantics {
+        customActions =
+            named.map { (label, run) ->
+                CustomAccessibilityAction(label) {
+                    run()
+                    true
+                }
+            }
     }
 }
 

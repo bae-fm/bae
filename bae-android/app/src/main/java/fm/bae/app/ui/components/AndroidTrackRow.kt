@@ -2,13 +2,13 @@ package fm.bae.app.ui.components
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,15 +16,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -37,7 +38,6 @@ import fm.bae.app.creditLineText
 import fm.bae.app.durationClockLabel
 import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.SymbolIcons
-import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSize
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -142,10 +142,12 @@ internal fun Context.listedTrackRow(
 
 /**
  * The row every Android track list draws, as the board draws it for each place: [data]'s lead, cover, title and line,
- * the listener, the length and a ⋮ that opens the track's [menu] (a track with none, as a removed one, has no ⋮). A tap
- * on the row runs [onClick] when it has one. [handle] makes the drag handle at the row's end (the queue's) draggable;
- * a row that is [dragging] is the one under the finger: raised over the rows on the elevated colour, with a shadow
- * and rounded corners.
+ * the listener and the length. The row has no ⋮ and no drag handle: a long press opens the track's [menu] (a track
+ * with none, as a removed one, has none to open), and a tap runs [onClick] when it has one. While the menu is open
+ * ([pressed] draws it for a shot) the row is drawn pressed: the accent tint behind it, 8dp past its contents, so the
+ * contents never move. A [reorderable] row is one the person moves by holding it: moving the finger while it holds
+ * the row closes the menu and moves the row, which is [dragging] and so raised over the rows on the elevated colour,
+ * with a shadow and rounded corners.
  */
 @Composable
 internal fun AndroidTrackRow(
@@ -154,38 +156,49 @@ internal fun AndroidTrackRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     dragging: Boolean = false,
-    handle: Modifier? = null,
+    reorderable: Boolean = false,
+    pressed: Boolean = false,
 ) {
     // A row with a listing is spaced as a list row is; the album page's row is not.
     val listed = data.listing != null
-    Row(
-        modifier =
-            Modifier
-                .then(if (dragging) Modifier.lifted() else Modifier)
-                .then(modifier)
-                .fillMaxWidth()
-                // A group of its own, so the lead's traversal index puts it first within its row and not ahead of the
-                // page above the row.
-                .semantics { isTraversalGroup = true }
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(if (listed) LIST_ROW_PADDING else ALBUM_ROW_PADDING),
-        horizontalArrangement = if (listed) Arrangement.spacedBy(ThemeSpace.group) else Arrangement.Start,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        data.lead?.let { AndroidTrackLead(it, mark = if (listed) TrackMark.NONE else data.mark) }
-        data.listing?.let { TrackArtwork(it.cover) }
-        TrackTexts(data, modifier = Modifier.weight(1f))
-        data.listing?.who?.let { Avatar(face = it, size = WHO_PICTURE) }
-        data.duration?.let {
-            Text(
-                text = it,
-                style = ThemeText.detail.style,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = if (listed) Modifier else Modifier.padding(start = ThemeSpace.related),
-            )
+    val inset = if (listed) ThemeSpace.edge else 0.dp
+    val menuOpen = remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier =
+                Modifier
+                    .then(if (dragging && !menuOpen.value) Modifier.lifted() else Modifier)
+                    .then(modifier)
+                    .fillMaxWidth()
+                    // A group of its own, so the lead's traversal index puts it first within its row and not ahead of
+                    // the page above the row.
+                    .semantics { isTraversalGroup = true }
+                    .heldForMenu(menu, onClick, data.title, inset, menuOpen, pressed, reorderable)
+                    .padding(if (listed) LIST_ROW_PADDING else ALBUM_ROW_PADDING),
+            horizontalArrangement = if (listed) Arrangement.spacedBy(ThemeSpace.group) else Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            data.lead?.let { AndroidTrackLead(it, mark = if (listed) TrackMark.NONE else data.mark) }
+            data.listing?.let { TrackArtwork(it.cover) }
+            TrackTexts(data, modifier = Modifier.weight(1f))
+            data.listing?.who?.let { Avatar(face = it, size = WHO_PICTURE) }
+            data.duration?.let {
+                Text(
+                    text = it,
+                    style = ThemeText.detail.style,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = if (listed) Modifier else Modifier.padding(start = ThemeSpace.related),
+                )
+            }
         }
-        menu?.let { TrackOptionsMenu(title = data.title, actions = it) }
-        handle?.let { TrackDragHandle(it) }
+        // The menu opens at the pressed layer's trailing edge, under the row or over it near the screen's foot.
+        menu?.let {
+            Box(modifier = Modifier.align(Alignment.BottomEnd).offset(x = ThemeSpace.related - inset)) {
+                AndroidMenu(expanded = menuOpen.value, onDismissRequest = { menuOpen.value = false }) {
+                    TrackMenuItems(it, close = { menuOpen.value = false })
+                }
+            }
+        }
     }
 }
 
@@ -234,17 +247,6 @@ private fun TrackTexts(
             )
         }
     }
-}
-
-@Composable
-private fun TrackDragHandle(handle: Modifier) {
-    Icon(
-        imageVector = SymbolIcons.DragHandle,
-        contentDescription = stringResource(R.string.queue_drag_to_reorder),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        // The handle is a node of its own: the clickable row would merge its name into the row's.
-        modifier = handle.semantics(mergeDescendants = true) { role = Role.Image }.size(ThemeIcon.medium),
-    )
 }
 
 /**
@@ -307,14 +309,8 @@ private val WHO_PICTURE = 24.dp
 
 private val DRAG_SHADOW = 6.dp
 
-/** The padding of a listed row: an edge before it, an inline gap after, the related gap above and below. */
-private val LIST_ROW_PADDING =
-    PaddingValues(
-        start = ThemeSpace.edge,
-        top = ThemeSpace.related,
-        end = ThemeSpace.inline,
-        bottom = ThemeSpace.related,
-    )
+/** The padding of a listed row: an edge on each side, the related gap above and below. */
+private val LIST_ROW_PADDING = PaddingValues(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
 
-/** The album page's row pads only above and below: the page pads its sides. */
-private val ALBUM_ROW_PADDING = PaddingValues(vertical = ThemeSpace.related)
+/** The album page's row pads only above and below, an edge each, which makes it 56dp: the page pads its sides. */
+private val ALBUM_ROW_PADDING = PaddingValues(vertical = ThemeSpace.edge)

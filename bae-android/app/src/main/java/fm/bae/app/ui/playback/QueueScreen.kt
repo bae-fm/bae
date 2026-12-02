@@ -331,8 +331,9 @@ private fun LazyListScope.queueRows(
                         ),
                     onClick = skip,
                     dragging = isDragging,
-                    handle =
-                        Modifier.draggableHandle(
+                    reorderable = true,
+                    modifier =
+                        Modifier.longPressDraggableHandle(
                             onDragStarted = { queue.order.started(item.entryId, RowPlace(lane.lane, index)) },
                             onDragStopped = queue.onDropped,
                         ),

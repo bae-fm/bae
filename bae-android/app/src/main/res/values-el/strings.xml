@@ -63,7 +63,6 @@
     <string name="shuffle_library">Τυχαία αναπαραγωγή βιβλιοθήκης</string>
     <string name="queue_nothing_up_next">Δεν ακολουθεί τίποτα</string>
     <string name="queue_empty">Η ουρά είναι κενή</string>
-    <string name="queue_drag_to_reorder">Σύρετε για αναδιάταξη</string>
     <string name="queue_shuffle_on">Τυχαία σειρά</string>
     <string name="queue_shuffle_off">Απενεργοποίηση τυχαίας σειράς</string>
     <plurals name="queue_items_added">

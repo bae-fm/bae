@@ -193,6 +193,7 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
         menu = actions.menu(entry, yours),
         onClick = { actions.onPlay(entry.positionId) },
         dragging = lifted,
+        reorderable = yours,
         modifier =
             if (yours) {
                 Modifier

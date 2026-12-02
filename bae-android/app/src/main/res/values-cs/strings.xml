@@ -63,7 +63,6 @@
     <string name="shuffle_library">Náhodně přehrát knihovnu</string>
     <string name="queue_nothing_up_next">Nic dalšího v pořadí</string>
     <string name="queue_empty">Fronta je prázdná</string>
-    <string name="queue_drag_to_reorder">Tažením změníte pořadí</string>
     <string name="queue_shuffle_on">Náhodně</string>
     <string name="queue_shuffle_off">Vypnout náhodné přehrávání</string>
     <string name="search_failed">Vyhledávání selhalo</string>

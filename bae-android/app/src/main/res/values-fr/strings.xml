@@ -63,7 +63,6 @@
     <string name="shuffle_library">Lecture aléatoire de la bibliothèque</string>
     <string name="queue_nothing_up_next">Rien à suivre</string>
     <string name="queue_empty">La file est vide</string>
-    <string name="queue_drag_to_reorder">Glisser pour réorganiser</string>
     <string name="queue_shuffle_on">Lecture aléatoire</string>
     <string name="queue_shuffle_off">Désactiver la lecture aléatoire</string>
     <string name="search_failed">Échec de la recherche</string>

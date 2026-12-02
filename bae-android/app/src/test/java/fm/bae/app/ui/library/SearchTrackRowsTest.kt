@@ -3,10 +3,11 @@ package fm.bae.app.ui.library
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.HANG_GUARD_MS
@@ -67,7 +68,7 @@ class SearchTrackRowsTest {
     @Test
     fun theMenuOffersGoToAlbumAndPlayAndOpensTheSameAlbum() {
         showResults()
-        compose.onNodeWithContentDescription("Options for Track Title").performClick()
+        compose.onNodeWithText("Track Title").performTouchInput { longClick() }
         compose.onNodeWithText("Play").assertExists()
         compose.onNodeWithText("Go to album").performClick()
 

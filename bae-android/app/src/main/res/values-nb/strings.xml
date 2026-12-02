@@ -63,7 +63,6 @@
     <string name="shuffle_library">Spill biblioteket i tilfeldig rekkefølge</string>
     <string name="queue_nothing_up_next">Ingenting neste</string>
     <string name="queue_empty">Køen er tom</string>
-    <string name="queue_drag_to_reorder">Dra for å endre rekkefølgen</string>
     <string name="queue_shuffle_on">Tilfeldig</string>
     <string name="queue_shuffle_off">Slå av tilfeldig rekkefølge</string>
     <plurals name="queue_items_added">
