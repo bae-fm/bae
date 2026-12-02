@@ -24,9 +24,10 @@ enum QuiescenceSkip {
                 let method = methods[index]
                 let selector = method_getName(method)
                 let text = NSStringFromSelector(selector)
-                guard text.lowercased().contains("waitforquiescence"),
-                    let encoding = method_copyReturnType(method)
-                else { continue }
+                guard text.lowercased().contains("waitforquiescence") else {
+                    continue
+                }
+                let encoding = method_copyReturnType(method)
                 defer { free(encoding) }
                 guard encoding.pointee == UInt8(ascii: "v") else { continue }
                 let skip: @convention(block) (AnyObject) -> Void = { _ in }
