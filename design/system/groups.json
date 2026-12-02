@@ -59,7 +59,7 @@
           },
           {
             "name": "The title bar",
-            "about": "The pieces of the title bar, a window with no title bar of its own, the welcome window, and the split a browsing page sits in.",
+            "about": "The pieces of the title bar, a window with no title bar of its own, the welcome window, the split a browsing page sits in, and the card a page opened in place fills the Library with.",
             "components": [
               "MacTitleBar",
               "MacSectionTabs",
@@ -67,7 +67,8 @@
               "MacAvatarButton",
               "MacWindow",
               "MacWelcomeWindow",
-              "MacBrowseSplit"
+              "MacBrowseSplit",
+              "MacLibraryPage"
             ]
           },
           {

@@ -2,7 +2,7 @@
 
 The open album's head, beside its cover, from the top:
 
-- the title, then the artist and the year on one line, "artist · year", the dot and the year in tertiary text;
+- the title, then the artist and the year on one line, "artist · year", the dot and the year in tertiary text. Each artist the album credits is a link in the accent that opens their page in the Library in place of the album, and the joins between artists are plain text; `hover` names the artist drawn underlined, as under the pointer;
 - the release's lines under it when given (`lines`, entries separated by semicolons): the edition, copy and audio lines, in detail type and 2pt apart, as the Details sheet shows them;
 - the release picker (`MacReleasePicker`), when the album has more than one release (`releases`, with `release` the one showing);
 - when only another device holds the files (`unplayable`, the device), the words Not on this device in place of Play, whose `MacHelpTag` names the device (`unplayableHover` draws it showing);

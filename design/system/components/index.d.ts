@@ -235,7 +235,7 @@ export interface MacPlayPauseProps { playing?: boolean; waiting?: boolean }
 export declare function MacPlayPause(props: MacPlayPauseProps): React.ReactElement;
 export interface MacIconButtonProps { icon: string; label?: string; active?: boolean; faint?: boolean; small?: boolean; boxed?: boolean; /** Round on a dark fill, for a place on a cover. */ overlay?: boolean; size?: number; /** It opens a menu: read as a menu button, `active` while the menu is open. */ menu?: boolean; /** Dimmed and disabled while it can't be used. */ off?: boolean }
 export declare function MacIconButton(props: MacIconButtonProps): React.ReactElement;
-export interface MacLibraryHeadingProps { view?: 'Albums' | 'Artists' | 'Composers'; collapsed?: boolean; children?: React.ReactNode }
+export interface MacLibraryHeadingProps { view?: 'Albums' | 'Artists' | 'Composers'; collapsed?: boolean; back?: string; children?: React.ReactNode }
 export declare function MacLibraryHeading(props: MacLibraryHeadingProps): React.ReactElement;
 export interface MacAlbumGridProps { children?: React.ReactNode }
 export declare function MacAlbumGrid(props: MacAlbumGridProps): React.ReactElement;
@@ -289,6 +289,7 @@ export declare function MacCloseButton(props: { label?: string }): React.ReactEl
 export declare function MacAlbumPanel(props: MacAlbumPanelProps): React.ReactElement;
 export declare function MacTrackColumns(props: { children?: React.ReactNode }): React.ReactElement;
 export declare function MacBrowseSplit(props: { children?: React.ReactNode }): React.ReactElement;
+export declare function MacLibraryPage(props: { besideList?: boolean; children?: React.ReactNode }): React.ReactElement;
 export interface MacArtistAlbumTileProps { /** Only another device holds the album's files: its cover and words show dimmed, and the tile still opens it. */ unplayable?: boolean; title: string; year?: string; noCover?: boolean }
 export declare function MacArtistAlbumTile(props: MacArtistAlbumTileProps): React.ReactElement;
 export interface MacSortCriteriaProps { criteria?: string; fields?: string }

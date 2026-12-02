@@ -61,7 +61,7 @@
         h('div', { ref: row, className: cx('bae-m-alert-buttons', stackState[0] && 'bae-m-alert-buttons-stacked') }, props.children)));
   }
 
-  // The round back button before a page's heading, named for where it goes back to (`to`): a Settings page under another, a playlist open in the side pane.
+  // The round back button before a page's heading, named for where it goes back to (`to`): a Settings page under another, a person's or a work's page in the Library's heading, a playlist open in the side pane.
   function MacBackButton(props) {
     return h('button', { type: 'button', className: 'bae-m-back', 'aria-label': 'Back to ' + props.to },
       h(Glyph, { set: 'mac', name: 'down', point: 'backward', size: 'small' }));

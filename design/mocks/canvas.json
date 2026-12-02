@@ -6897,6 +6897,14 @@
    "w": 402,
    "x": 2460,
    "y": 16580
+  },
+  "mac.library.person.in-place.dc.html": {
+   "h": 900,
+   "page": "home",
+   "title": "MacOS: a person opened in place from Details",
+   "w": 1200,
+   "x": 1280,
+   "y": 29030
   }
  },
  "createdOnFiles": {
@@ -9799,6 +9807,7 @@
   "ios.search.results.none.dc.html",
   "ios.search.typing.dc.html",
   "mac.library.person.band.dc.html",
+  "mac.library.person.in-place.dc.html",
   "mac.library.person.long.dc.html",
   "mac.library.person.scrolled.dc.html",
   "mac.library.person.composer.dc.html",

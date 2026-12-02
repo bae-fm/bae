@@ -84,10 +84,9 @@
     return h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Your menu', className: 'bae-m-iconbtn bae-m-avatarbtn' }, h(Avatar, { name: props.name || 'Ana', image: props.image, size: 22 }));
   }
 
-  // The main window's title bar: the Back button after the traffic lights while the window shows a page opened from a list or another page (`back`, where it goes back to), the section tabs in the middle, then the search field, the Activity button (`sync`) and the avatar at the end.
+  // The main window's title bar: the section tabs in the middle, then the search field, the Activity button (`sync`) and the avatar at the end. Back is never here: the Library's heading draws it (`MacLibraryHeading`'s `back`).
   function MacTitleBar(props) {
     return h('header', { className: 'bae-m-titlebar' },
-      props.back ? h('span', { className: 'bae-m-titlebar-back' }, h(MacBackButton, { to: props.back })) : null,
       h('div', { className: 'bae-m-titlebar-center' }, h(MacSectionTabs, { section: props.section })),
       h('div', { className: 'bae-m-titlebar-trail' },
         h(MacSearchField, { value: props.search, focused: props.searchFocused }),
@@ -98,16 +97,20 @@
   // The main window's frame, its own as in the app (MainWindowChrome): the rounded window with the traffic lights, the title bar over the library or Import and the side pane, then the now playing bar.
   function MacMainWindow(props) {
     return h('div', { className: 'bae-m-mainwin', style: { width: Number(props.width || 1200), height: Number(props.height || 760), flex: 'none' } }, macLights(false, props.inactive),
-      h(MacTitleBar, { back: props.back, section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage }),
+      h(MacTitleBar, { section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage }),
       h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, kids(props.children).filter(function (c) { var p = inner(c); return !(p && p.type === MacQueuePanel); })), kids(props.children).filter(function (c) { var p = inner(c); return p && p.type === MacQueuePanel; })),
       h(MacNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, shuffle: props.shuffle, repeat: props.repeat, casting: props.casting, noVolume: props.noVolume, queueOpen: props.queueOpen }));
   }
 
+  // The Library's heading, above what the Library shows. `view`: the view's name, a menu of the library's views (Albums, Artists, Composers), 46pt at the top and 22pt once scrolled (`collapsed`), with the sort controls as children on the right. `back`: Back, named Back to and where it goes back to, first in the heading: before the view's name while a person picked in the Artists or Composers list shows beside the list, and alone in the heading, with no view and no controls, while a person's or a work's page opened in place fills the Library (`MacLibraryPage`).
   function MacLibraryHeading(props) {
+    var back = props.back ? h('span', { className: 'bae-m-libhead-back' }, h(MacBackButton, { to: props.back })) : null;
+    if (!props.view) return h('div', { className: 'bae-m-libhead bae-m-libhead-collapsed bae-m-libhead-back-alone' }, back);
     var collapsed = !!props.collapsed;
     return h('div', { className: cx('bae-m-libhead', collapsed && 'bae-m-libhead-collapsed') },
+      back,
       // The view's name is a menu of the library's views.
-      h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-plainbtn bae-m-libhead-title' }, props.view || 'Albums', h('span', { className: 'bae-m-libhead-chevron', 'aria-hidden': true }, h(Glyph, { set: 'mac', name: 'down', size: collapsed ? 'badge' : 'medium' }))),
+      h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-plainbtn bae-m-libhead-title' }, props.view, h('span', { className: 'bae-m-libhead-chevron', 'aria-hidden': true }, h(Glyph, { set: 'mac', name: 'down', size: collapsed ? 'badge' : 'medium' }))),
       h('div', { className: 'bae-m-libhead-trail' }, props.children));
   }
 
@@ -217,12 +220,19 @@
     if (releases.length < 2) return null;
     return h(MacSegmentedControl, { options: releases.join(','), selected: props.selected || releases[0] });
   }
-  // The open album's head: the title, then the artist and the year on one line, the release picker when the album holds several releases (`releases`, `release`), and the actions: Play (or, when only another device holds the files, Not on this device with a help tag naming the device, `unplayable`; `unplayableHover` draws it showing), Details, which opens the release's Details sheet, and the album's ⋯ (`options`, `optionsOpen`, `highlighted`, a boxed MacMoreMenu). After the ⋯ comes the person's own rating, read-only (`rating`, "4 ★"): nothing while they have not rated the album. The rest of the album's actions, the rating included, are items of the ⋯ menu.
+  // The album's credit line, each artist a link to their page in the accent and the joins between them plain ("A feat. B", "A and B", "A, B"); `hover` names the artist drawn under the pointer.
+  function albumArtistLinks(props) {
+    return String(props.artist || '').split(/( feat\. | and | & |, )/).map(function (part, i) {
+      return i % 2 ? part : h('a', { key: i, className: cx('bae-cr-link', props.hover === part && 'bae-cr-hover'), role: 'link', tabIndex: 0 }, part);
+    });
+  }
+
+  // The open album's head: the title, then the artist and the year on one line, each credited artist a link that opens their page, the release picker when the album holds several releases (`releases`, `release`), and the actions: Play (or, when only another device holds the files, Not on this device with a help tag naming the device, `unplayable`; `unplayableHover` draws it showing), Details, which opens the release's Details sheet, and the album's ⋯ (`options`, `optionsOpen`, `highlighted`, a boxed MacMoreMenu). After the ⋯ comes the person's own rating, read-only (`rating`, "4 ★"): nothing while they have not rated the album. The rest of the album's actions, the rating included, are items of the ⋯ menu.
   function MacAlbumHeader(props) {
     var picker = h(MacReleasePicker, { releases: props.releases, selected: props.release });
     return h('div', { className: 'bae-m-albumhead' },
       h('h2', { className: 'bae-m-albumpanel-title' }, props.title),
-      h('div', { className: 'bae-m-albumpanel-sub' }, h('span', { className: 'bae-muted' }, props.artist), props.year ? [h('span', { key: 'dot', className: 'bae-m-tertiary' }, '·'), h('span', { key: 'year', className: 'bae-m-tertiary' }, props.year)] : null),
+      h('div', { className: 'bae-m-albumpanel-sub' }, h('span', { className: 'bae-m-albumhead-artists' }, albumArtistLinks(props)), props.year ? [h('span', { key: 'dot', className: 'bae-m-tertiary' }, '·'), h('span', { key: 'year', className: 'bae-m-tertiary' }, props.year)] : null),
       // `lines`: the release lines, one per entry separated by semicolons, in detail type and closer together than the head's other parts.
       props.lines ? h('div', { className: 'bae-m-albumhead-lines' }, String(props.lines).split(';').map(function (l) { return l.trim(); }).filter(Boolean).map(function (line) { return h('span', { key: line, className: 'bae-m-tertiary bae-m-albumhead-line' }, line); })) : null,
       list(props.releases).length > 1 ? h('div', { className: 'bae-m-albumpanel-releases' }, picker) : null,
@@ -255,7 +265,7 @@
         h('div', { className: 'bae-m-albumpanel-tracks bae-m-albumpanel-tracks-rated' }, props.children)));
   }
 
-  // The Details sheet's content, for a MacModal 1100pt wide, in two columns. On the left, 300pt wide: the cover, then the links to the catalogs that describe the release (`catalogs`, as `MacSiteLinks` takes them). On the right: the album page's own head with no actions (`MacAlbumHeader`: the title, the artist and year, and the release's edition, copy and audio lines, which come from `release`), then the credits (`musicians`, `works`, `production`, `other`), then Done in the sheet's top right corner. The release's files are not here. `release`, `musicians`, `works`, `production` and `other` are as `ReleaseFacts` and `CreditSections` take them; `plain` names the people bae has no page for, and `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
+  // The Details sheet's content, for a MacModal 1100pt wide, in two columns. On the left, 300pt wide: the cover, then the links to the catalogs that describe the release (`catalogs`, as `MacSiteLinks` takes them). On the right: the album page's own head with no actions (`MacAlbumHeader`: the title, the artist and year, and the release's edition, copy and audio lines, which come from `release`), then the credits (`musicians`, `works`, `production`, `other`), then Done in the sheet's top right corner. The release's files are not here. `release`, `musicians`, `works`, `production` and `other` are as `ReleaseFacts` and `CreditSections` take them. Every person and work is a link to their page, the album's artist in the head included, and `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
   function MacReleaseDetails(props) {
     var fact = {};
     detailEntries(props.release).forEach(function (e) { fact[e[0]] = e[1]; });
@@ -297,7 +307,7 @@
           h(Artwork, { title: props.title, size: 300, radius: 'radius-cover' }),
           h(MacSiteLinks, { links: props.catalogs })),
         h('div', { className: 'bae-m-rd-main' },
-          h(MacAlbumHeader, { title: props.title, artist: props.artist, year: fact['Released'], lines: lines, noActions: true }),
+          h(MacAlbumHeader, { title: props.title, artist: props.artist, year: fact['Released'], lines: lines, noActions: true, hover: props.hover }),
           tiles('Musicians', props.musicians), worksSec, rows('Production', props.production), rows('Other', props.other))),
       h('span', { className: 'bae-m-rd-done' }, h(MacButton, null, 'Done')));
   }
@@ -317,12 +327,17 @@
     return props.heading ? h(React.Fragment, null, h('div', { className: 'bae-m-trackcols-heading' }, h(MacEyebrow, null, props.heading)), cols) : cols;
   }
 
-  // Artists and composers: the list on the left, the selected one's page on the right, a card (the panel radius) on the window's ground, inset from the window's edges, with no rule beside the list.
+  // Artists and composers: the list on the left, the selected one's page on the right in its card (`MacLibraryPage`), with no rule beside the list.
   function MacBrowseSplit(props) {
     var list = kids(props.children);
     return h('div', { className: 'bae-m-split' },
       h('div', { className: 'bae-m-split-list' }, list[0]),
-      h('div', { className: 'bae-m-split-detail' }, list.slice(1)));
+      h(MacLibraryPage, { besideList: true }, list.slice(1)));
+  }
+
+  // A person's or a work's page as the Library shows it: a card (the panel radius) on the window's ground, inset from the window's edges. Beside the Artists or Composers list in `MacBrowseSplit` (`besideList`), else alone at the Library's full width, where a page opened in place from Details, the album page, search or another page shows, under the heading that holds its Back.
+  function MacLibraryPage(props) {
+    return h('div', { className: cx('bae-m-libpage', props.besideList && 'bae-m-libpage-beside') }, props.children);
   }
 
   // The tile is one button that opens the album, named by its title and year. `unplayable`: dimmed as `MacAlbumTile` draws it.

@@ -373,12 +373,17 @@ Subsonic) sees the one order.
 
 **Browsing.** The library shows one view at a time: albums, artists or
 composers. The view's name identifies its page, and its menu switches views.
-On macOS the artists and composers views show their lists while the selected
-artist or composer is open. On Android and iOS they list one row for each person: the person's picture (round on iOS), their name, and under it how many albums credit an artist or how many works a composer is credited on (*3 albums*, *1 work*). A row opens the person's page, and an empty list reads *No artists* or *No composers*. The selected person's page is a card with the panel radius on the window's
-background, inset from the window's edges, with no rule beside the list. While
-the window shows a page opened from a list or from another page, its title bar
-shows a Back button after the traffic lights, which goes back to the screen
-the person came from. On macOS, VoiceOver reads the view menu by the
+On macOS the Library keeps one stack of pages and Import keeps none: switching
+between Library and Import is no step in the stack and leaves it as it was. On
+macOS the artists and composers views show their lists while the person picked
+in the list is open. On Android and iOS they list one row for each person: the person's picture (round on iOS), their name, and under it how many albums credit an artist or how many works a composer is credited on (*3 albums*, *1 work*). A row opens the person's page, and an empty list reads *No artists* or *No composers*. On macOS the picked person's page is a card with the panel radius on
+the window's background, inset from the window's edges, with no rule beside
+the list. A person's page opened from an album's Details or the album page
+opens in the Library in place of what it showed, at full width, as the same
+card with no list beside it. Back is in the Library's content, at the start of the heading
+above the page, and never in the title bar. Beside a list, Back comes before
+the view's name. Over a page opened in place, Back is alone in the heading and
+returns to what the Library showed before the page opened. On macOS, VoiceOver reads the view menu by the
 view's name alone. VoiceOver reads the menu for adding a sort criterion as
 *Add sort criterion*. VoiceOver reads a criterion's direction button as
 *Ascending* or *Descending*, and pressing the button reverses the direction.
@@ -660,7 +665,9 @@ pushed over the page, on a Mac the card, in the page's place, titled with the se
 the person's name and listing the section's rows. Its Back returns to the person's page. On Android and
 macOS, the back button of a person's page opened from the artists or composers
 list is named *Back to artists* or *Back to composers*, and on a Mac it clears the selected artist or composer; on iOS it shows the
-list's title. A page opened from an album or a credit goes back there. A person
+list's title. A page opened from an album or a credit goes back there. On a Mac such a page opens in the Library in place of what it
+showed, and its Back is named *Back to* and the album's title, the page's title
+or the view's name (§2.1, *Browsing*). A person
 or band in *Members* or *Member of* is a row with the picture, the name and what
 the person plays there, listed by name; a person bae has no picture of gets an
 empty picture. Each section counts and lists the people at the other end of the
@@ -961,6 +968,9 @@ no works and no files, and on Android and iOS a track's row has no work line.
 On the Mac, when Appearance's Detail is More, the head also shows the
 release's edition line and copy line under *Artist · year*, as Details shows
 them.
+On a Mac each artist the page names is a link in the accent, which opens the
+person's page in the Library in place of the album, with Back returning to it
+(§2.1, *Browsing*).
 On Android, Play stays within the cover's height when the title wraps to two
 lines.
 
@@ -1007,12 +1017,14 @@ A credit row shows the name, the role, and the tracks it covers only when it cov
 (*Tracks 1, 3, and 7*, *Tracks 1 to 6*, *Track 10*): core gives the covered
 tracks as runs of consecutive tracks, and the apps word them. On a phone the
 role is under the name and the tracks are at the row's end. The rows of each
-section keep the order and grouping of the rules above. A name opens the
-artist's page when the artist list shows the artist, else the composer's page
-when the composer list shows them, and is plain text when neither does. On a
-phone a link draws in its row's own text colour; on a Mac a name, work or writer
-that opens a page draws in the accent, and roles, instruments and tracks are
-grey. A link underlines under the pointer.
+section keep the order and grouping of the rules above. Every person and every
+work in Details is a link: a name or a writer opens the person's page, and a
+work opens its work page. On a Mac the album's artist in the sheet's head is a
+link too, and a link closes the sheet and opens the page in the Library in
+place of what it showed, with Back returning to the album (§2.1, *Browsing*).
+On a phone a link draws in its row's own text colour; on a Mac every name, work
+and writer draws in the accent, and roles, instruments and tracks are grey. A
+link underlines under the pointer.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
 a sheet on Android and iOS, titled with the track's title and its number

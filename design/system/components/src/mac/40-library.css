@@ -3,7 +3,6 @@
 
 /* macOS */
 .bae-m-titlebar { position: relative; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0 var(--space-edge) 0 80px; box-shadow: inset 0 -1px 0 var(--hairline); }
-.bae-m-titlebar-back { position: absolute; left: 84px; top: 0; bottom: 0; display: flex; align-items: center; }
 .bae-m-titlebar-center { position: absolute; left: 0; right: 0; width: fit-content; margin: 0 auto; }
 .bae-m-sections { display: flex; padding: var(--space-inline); border-radius: var(--radius-control); background: var(--well); }
 .bae-m-section-tab { padding: var(--space-compact) var(--space-edge); border-radius: var(--radius-bar); font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); color: var(--text-secondary); }
@@ -50,6 +49,9 @@
 .bae-m-libhead-title { margin: 0; font: var(--type-display-weight) var(--type-display-size)/var(--type-display-line-height) var(--font-sans); letter-spacing: -1.1px; display: flex; align-items: baseline; gap: calc(var(--space-related) + var(--space-line)); }
 .bae-m-libhead-collapsed .bae-m-libhead-title { font-size: var(--type-title-size); font-weight: var(--type-title-weight); line-height: var(--type-title-line-height); letter-spacing: -0.3px; gap: var(--space-compact); }
 .bae-m-libhead-chevron { color: var(--text-secondary); fill: currentColor; }
+.bae-m-libhead-back { align-self: center; display: flex; }
+/* Back alone over a page opened in place lines up with the page's card. */
+.bae-m-libhead-back-alone { padding-left: var(--space-section); padding-right: var(--space-section); }
 .bae-m-libhead-trail { margin-left: auto; display: flex; align-items: center; gap: var(--space-related); }
 .bae-m-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-page); padding: 0 var(--space-edge) var(--space-edge); }
 .bae-m-tile { position: relative; display: flex; flex-direction: column; gap: var(--space-line); padding: var(--space-compact); border-radius: var(--radius-card); min-width: 0; }
@@ -105,6 +107,7 @@
 .bae-m-albumpanel-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-inline); }
 .bae-m-albumhead { min-width: 0; display: flex; flex-direction: column; gap: var(--space-inline); }
 .bae-m-albumpanel-title { margin: 0; font: var(--type-hero-weight) var(--type-hero-size)/var(--type-hero-line-height) var(--font-sans); letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-m-albumhead-artists .bae-cr-link { color: var(--accent); }
 .bae-m-albumpanel-sub { display: flex; gap: var(--space-group); font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); white-space: nowrap; }
 .bae-m-albumpanel-releases { padding: var(--space-inline) 0 var(--space-line); }
 /* The facts as a button that opens the catalogs' card: the lines, then an ↗ on the first line's baseline. The hover plate is drawn behind the button and reaches past its words, so the button keeps the box of its words. */
@@ -124,7 +127,10 @@
 /* The library's capped column, as the app's LibraryContentContainer: the heading, the album grid and each browse split center in it in wider windows. No other section caps its content. */
 .bae-m-libhead, .bae-m-grid, .bae-m-split { box-sizing: border-box; width: 100%; max-width: 1240px; margin-left: auto; margin-right: auto; }
 .bae-m-split-list { width: 320px; flex: none; padding: var(--space-inline) var(--space-related) var(--space-section); box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; gap: var(--space-hairline); background: var(--background); }
-.bae-m-split-detail { flex: 1; min-width: 0; margin: 0 var(--space-section) var(--space-section) var(--space-hairline); padding: var(--space-section); border-radius: var(--radius-panel); background: var(--surface); display: flex; flex-direction: column; gap: var(--space-section); overflow: hidden; }
+.bae-m-libpage { flex: 1; min-width: 0; margin: 0 var(--space-section) var(--space-section); padding: var(--space-section); border-radius: var(--radius-panel); background: var(--surface); display: flex; flex-direction: column; gap: var(--space-section); overflow: hidden; }
+.bae-m-libpage-beside { margin-left: var(--space-hairline); }
+/* A page opened in place fills the capped column, inset from its edges as the card beside a list is. */
+.bae-m-libpage:not(.bae-m-libpage-beside) { box-sizing: border-box; width: calc(100% - 2 * var(--space-section)); max-width: calc(1240px - 2 * var(--space-section)); margin-left: auto; margin-right: auto; height: calc(100% - var(--space-section)); }
 .bae-m-artistgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-group); }
 .bae-m-atile { min-width: 0; display: flex; flex-direction: column; gap: var(--space-compact); }
 .bae-m-atile-year { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }

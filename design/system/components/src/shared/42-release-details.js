@@ -5,9 +5,8 @@
     return String(text || '').split(';').map(function (e) { return e.split('|').map(function (x) { return x.trim(); }); }).filter(function (e) { return e[0]; });
   }
 
-  // A name that opens a page: the row's own text colour, underlined under the pointer (`hover` names the link drawn under it). A name bae has no page for (`plain`, comma-separated) is plain text.
+  // A name or a work, which opens its page: every person and work in Details is a link. The row's own text colour, underlined under the pointer (`hover` names the link drawn under it).
   function creditLink(props, text) {
-    if (list(props.plain).indexOf(text) >= 0) return text;
     return h('a', { className: cx('bae-cr-link', props.hover === text && 'bae-cr-hover'), role: 'link', tabIndex: 0 }, text);
   }
 
