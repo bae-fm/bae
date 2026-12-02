@@ -63,7 +63,6 @@
     <string name="shuffle_library">Mediathek zufällig wiedergeben</string>
     <string name="queue_nothing_up_next">Nichts als Nächstes</string>
     <string name="queue_empty">Warteschlange ist leer</string>
-    <string name="queue_remove">Entfernen</string>
     <string name="queue_drag_to_reorder">Zum Umsortieren ziehen</string>
     <string name="queue_shuffle_on">Zufallswiedergabe</string>
     <string name="queue_shuffle_off">Zufallswiedergabe ausschalten</string>

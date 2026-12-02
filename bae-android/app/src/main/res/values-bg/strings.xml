@@ -63,7 +63,6 @@
     <string name="shuffle_library">Разбъркване на библиотеката</string>
     <string name="queue_nothing_up_next">Няма следващо</string>
     <string name="queue_empty">Опашката е празна</string>
-    <string name="queue_remove">Премахване</string>
     <string name="queue_drag_to_reorder">Плъзнете за пренареждане</string>
     <string name="queue_shuffle_on">Разбъркване</string>
     <string name="queue_shuffle_off">Изключване на разбъркването</string>

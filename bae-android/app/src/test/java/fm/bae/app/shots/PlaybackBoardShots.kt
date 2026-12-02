@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.playback.NowPlaying
+import fm.bae.app.ui.library.nowPlayingMenu
 import fm.bae.app.ui.playback.AndroidFullPlayer
 import fm.bae.app.ui.playback.AndroidQueueSection
 import fm.bae.app.ui.playback.AndroidTransport
@@ -61,6 +62,8 @@ private fun FullPlayerOverLibrary(
     Covers {
         AndroidFullPlayer(
             track = staging.track,
+            // The library no longer holds a removed track, so its player has no More.
+            menu = noTrackActions.nowPlayingMenu(staging.track),
             failure = null,
             onCollapse = {},
             seek = { staging.SeekRow(SeekLineLook.LARGE) },

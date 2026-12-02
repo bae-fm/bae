@@ -63,7 +63,6 @@
     <string name="shuffle_library">Náhodne prehrať knižnicu</string>
     <string name="queue_nothing_up_next">Nič nenasleduje</string>
     <string name="queue_empty">Poradie je prázdne</string>
-    <string name="queue_remove">Odstrániť</string>
     <string name="queue_drag_to_reorder">Presuň a zmeň poradie</string>
     <string name="queue_shuffle_on">Náhodne</string>
     <string name="queue_shuffle_off">Vypnúť náhodné prehrávanie</string>

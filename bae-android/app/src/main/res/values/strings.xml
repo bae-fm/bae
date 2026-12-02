@@ -86,7 +86,6 @@
     <string name="shuffle_library">Shuffle library</string>
     <string name="queue_nothing_up_next">Nothing up next</string>
     <string name="queue_empty">Queue is empty</string>
-    <string name="queue_remove">Remove</string>
     <string name="queue_drag_to_reorder">Drag to reorder</string>
     <string name="queue_shuffle_on">Shuffle</string>
     <string name="queue_shuffle_off">Turn off shuffle</string>

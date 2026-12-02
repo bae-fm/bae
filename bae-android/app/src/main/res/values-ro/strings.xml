@@ -63,7 +63,6 @@
     <string name="shuffle_library">Redă biblioteca aleatoriu</string>
     <string name="queue_nothing_up_next">Nimic în continuare</string>
     <string name="queue_empty">Coada este goală</string>
-    <string name="queue_remove">Elimină</string>
     <string name="queue_drag_to_reorder">Trage pentru a reordona</string>
     <string name="queue_shuffle_on">Aleatoriu</string>
     <string name="queue_shuffle_off">Oprește redarea aleatorie</string>

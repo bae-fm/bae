@@ -1,5 +1,6 @@
 package fm.bae.app.ui.playback
 
+import android.content.Context
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -8,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,16 +25,24 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
-import fm.bae.app.creditLineText
-import fm.bae.app.durationClockLabel
+import fm.bae.app.playback.NowPlaying
 import fm.bae.app.playback.QueueProjection
-import fm.bae.app.playback.artist
 import fm.bae.app.playback.library
 import fm.bae.app.playback.title
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidEyebrow
 import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.NoticeLook
+import fm.bae.app.ui.components.TrackListing
+import fm.bae.app.ui.components.TrackMark
+import fm.bae.app.ui.components.TrackRemoval
+import fm.bae.app.ui.components.TrackRowData
+import fm.bae.app.ui.components.listedTrackRow
+import fm.bae.app.ui.components.trackLine
+import fm.bae.app.ui.library.TrackActions
+import fm.bae.app.ui.library.nowPlayingMenu
+import fm.bae.app.ui.library.rememberTrackActions
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -55,6 +63,7 @@ fun QueueScreen(
     val nowPlaying by session.playback.nowPlaying.collectAsState()
     val listState = rememberLazyListState()
     val queue = rememberReorderableQueue(session, listState)
+    val track = rememberTrackActions(session, afterOpening = onDismiss)
 
     LazyColumn(
         state = listState,
@@ -76,17 +85,13 @@ fun QueueScreen(
                             ),
                 )
                 val context = LocalContext.current
-                AndroidQueueRow(
-                    title = np.display.title(context),
-                    artist = np.display.artist(context),
-                    cover = np.display.library?.coverImage,
-                    current = true,
-                )
+                AndroidTrackRow(data = context.nowPlayingRow(np), menu = track.nowPlayingMenu(np))
             }
         }
         queueContent(
             session = session,
             queue = queue,
+            track = track,
             hasNowPlaying = nowPlaying != null,
             onSkipped = onDismiss,
         )
@@ -177,6 +182,7 @@ internal fun rememberReorderableQueue(
 internal fun LazyListScope.queueContent(
     session: OpenLibrary,
     queue: ReorderableQueue,
+    track: TrackActions,
     hasNowPlaying: Boolean,
     onSkipped: (() -> Unit)?,
 ) {
@@ -213,12 +219,13 @@ internal fun LazyListScope.queueContent(
             session,
             QueueLane(BridgeQueueLane.MANUAL, size = order.manual.size, itemAt = order.manual::get, hold = null),
             queue,
+            track,
             onSkipped,
         )
     }
 
     if (order.context.size > 0) {
-        contextLane(session, queue, onSkipped)
+        contextLane(session, queue, track, onSkipped)
     }
 }
 
@@ -226,6 +233,7 @@ internal fun LazyListScope.queueContent(
 private fun LazyListScope.contextLane(
     session: OpenLibrary,
     queue: ReorderableQueue,
+    track: TrackActions,
     onSkipped: (() -> Unit)?,
 ) {
     val order = queue.order
@@ -255,6 +263,7 @@ private fun LazyListScope.contextLane(
             hold = session.playback.upcoming::hold,
         ),
         queue,
+        track,
         onSkipped,
     )
     item(key = "upcoming-failure") { UpcomingFailureNotice(session) }
@@ -274,6 +283,7 @@ private fun LazyListScope.queueRows(
     session: OpenLibrary,
     lane: QueueLane,
     queue: ReorderableQueue,
+    track: TrackActions,
     onSkipped: (() -> Unit)?,
 ) {
     val failures = queue.failures
@@ -294,38 +304,54 @@ private fun LazyListScope.queueRows(
                 onDispose { queue.order.unplaced(item.entryId) }
             }
             ReorderableItem(queue.reorderState, key = item.entryId) { isDragging ->
-                Surface(tonalElevation = if (isDragging) 4.dp else 0.dp, color = MaterialTheme.colorScheme.surface) {
-                    AndroidQueueRow(
-                        title = item.track.display.title,
-                        artist = LocalContext.current.creditLineText(item.track.display.artistLine),
-                        album = item.track.display.albumTitle,
-                        cover = item.track.display.coverImage,
-                        duration = LocalContext.current.durationClockLabel(item.track.durationClock),
-                        dragHandleModifier =
-                            Modifier.draggableHandle(
-                                onDragStarted = { queue.order.started(item.entryId, RowPlace(lane.lane, index)) },
-                                onDragStopped = queue.onDropped,
-                            ),
-                        onClick = {
-                            scope.launch {
-                                failures
-                                    .answer("skipToEntry ${item.entryId}") {
-                                        session.appHandle.skipToEntry(item.entryId)
-                                    }?.let { onSkipped?.invoke() }
-                            }
-                        },
-                        onRemove = {
-                            scope.launch {
-                                failures.answer("removeEntry ${item.entryId}") {
-                                    session.appHandle.removeEntry(item.entryId)
-                                }
-                            }
-                        },
-                    )
+                val skip: () -> Unit = {
+                    scope.launch {
+                        failures
+                            .answer("skipToEntry ${item.entryId}") {
+                                session.appHandle.skipToEntry(item.entryId)
+                            }?.let { onSkipped?.invoke() }
+                    }
                 }
+                AndroidTrackRow(
+                    data = LocalContext.current.listedTrackRow(item.track, current = false),
+                    menu =
+                        track.menu(
+                            track = item.track,
+                            onPlay = skip,
+                            removal =
+                                TrackRemoval(R.string.track_menu_remove_from_queue) {
+                                    scope.launch {
+                                        failures.answer("removeEntry ${item.entryId}") {
+                                            session.appHandle.removeEntry(item.entryId)
+                                        }
+                                    }
+                                },
+                        ),
+                    onClick = skip,
+                    dragging = isDragging,
+                    handle =
+                        Modifier.draggableHandle(
+                            onDragStarted = { queue.order.started(item.entryId, RowPlace(lane.lane, index)) },
+                            onDragStopped = queue.onDropped,
+                        ),
+                )
             }
         }
     }
+}
+
+/**
+ * The playing track's row: its cover, title and line, with no length, which the playing track's value does not carry.
+ */
+private fun Context.nowPlayingRow(nowPlaying: NowPlaying): TrackRowData {
+    val shown = nowPlaying.display.library
+    return TrackRowData(
+        title = nowPlaying.display.title(this),
+        line = shown?.let(::trackLine),
+        duration = null,
+        mark = TrackMark.CURRENT,
+        listing = TrackListing(shown?.coverImage),
+    )
 }
 
 // The manual lane's label with its Clear.

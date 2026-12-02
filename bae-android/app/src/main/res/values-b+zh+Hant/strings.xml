@@ -63,7 +63,6 @@
     <string name="shuffle_library">隨機播放資料庫</string>
     <string name="queue_nothing_up_next">接下來沒有項目</string>
     <string name="queue_empty">佇列是空的</string>
-    <string name="queue_remove">移除</string>
     <string name="queue_drag_to_reorder">拖曳以重新排序</string>
     <string name="queue_shuffle_on">隨機播放</string>
     <string name="queue_shuffle_off">關閉隨機播放</string>

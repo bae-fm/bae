@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
@@ -18,12 +19,13 @@ import fm.bae.app.ui.appearance.SymbolIcons
  */
 @Composable
 fun AndroidMoreMenu(
+    modifier: Modifier = Modifier,
     label: String = stringResource(R.string.more),
     enabled: Boolean = true,
     items: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier = modifier) {
         AndroidIconButton(
             SymbolIcons.MoreVert,
             label,

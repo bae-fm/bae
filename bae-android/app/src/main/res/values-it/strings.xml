@@ -63,7 +63,6 @@
     <string name="shuffle_library">Riproduci libreria in ordine casuale</string>
     <string name="queue_nothing_up_next">Niente in coda</string>
     <string name="queue_empty">La coda è vuota</string>
-    <string name="queue_remove">Rimuovi</string>
     <string name="queue_drag_to_reorder">Trascina per riordinare</string>
     <string name="queue_shuffle_on">Casuale</string>
     <string name="queue_shuffle_off">Disattiva riproduzione casuale</string>

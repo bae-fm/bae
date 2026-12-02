@@ -46,9 +46,14 @@ import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidIconButton
+import fm.bae.app.ui.components.AndroidMoreMenu
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.components.IconTone
+import fm.bae.app.ui.components.TrackMenuActions
+import fm.bae.app.ui.components.TrackMenuItems
+import fm.bae.app.ui.library.nowPlayingMenu
+import fm.bae.app.ui.library.rememberTrackActions
 import fm.bae.app.ui.rememberScreenScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeRepeatMode
@@ -73,6 +78,8 @@ fun AndroidFullPlayerContainer(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val listState = rememberLazyListState()
     val queue = rememberReorderableQueue(session, listState)
+    // A page a menu item opens is under this sheet, so the sheet closes as the page opens.
+    val trackActions = rememberTrackActions(session, afterOpening = onDismiss)
     // Pad past the navigation bar so the last queue row clears it.
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Lets the chevron animate the sheet out before dismissing.
@@ -99,6 +106,7 @@ fun AndroidFullPlayerContainer(
                 ExpandedPlayer(
                     session = session,
                     track = track,
+                    menu = trackActions.nowPlayingMenu(track),
                     failure = valuesFailure,
                     onCollapse = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion {
@@ -112,6 +120,7 @@ fun AndroidFullPlayerContainer(
             queueContent(
                 session = session,
                 queue = queue,
+                track = trackActions,
                 hasNowPlaying = true,
                 onSkipped = null,
             )
@@ -125,6 +134,7 @@ fun AndroidFullPlayerContainer(
 private fun ExpandedPlayer(
     session: OpenLibrary,
     track: fm.bae.app.playback.NowPlaying,
+    menu: TrackMenuActions?,
     failure: DisplayError?,
     onCollapse: () -> Unit,
 ) {
@@ -137,6 +147,7 @@ private fun ExpandedPlayer(
     val castStatus by session.castStore.status.collectAsState()
     AndroidFullPlayer(
         track = track,
+        menu = menu,
         failure = failure,
         onCollapse = onCollapse,
         seek = { ExpandedSeekSection(session = session, player = player) },
@@ -172,14 +183,14 @@ private fun ExpandedPlayer(
 }
 
 /**
- * The player: the track's cover and names over the [seek] row, the
- * [transport], the [secondaryControls] and the [volumeRow]. A failed read of
- * playback shows in place of the track, which is no longer known to be
- * current.
+ * The player: Collapse and the track's [menu] (More; none while the library no longer holds the track), the track's
+ * cover and names over the [seek] row, the [transport], the [secondaryControls] and the [volumeRow]. A failed read of
+ * playback shows in place of the track, which is no longer known to be current.
  */
 @Composable
 internal fun AndroidFullPlayer(
     track: fm.bae.app.playback.NowPlaying,
+    menu: TrackMenuActions?,
     failure: DisplayError?,
     onCollapse: () -> Unit,
     seek: @Composable () -> Unit,
@@ -188,13 +199,25 @@ internal fun AndroidFullPlayer(
     volumeRow: @Composable () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.section, vertical = ThemeSpace.related)) {
-        // Pulled left so the glyph, not the button, sits at the cover's edge.
-        AndroidIconButton(
-            SymbolIcons.ExpandMore,
-            stringResource(R.string.collapse),
-            onClick = onCollapse,
-            modifier = Modifier.offset(x = -ThemeSpace.group),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Pulled left so the glyph, not the button, sits at the cover's edge.
+            AndroidIconButton(
+                SymbolIcons.ExpandMore,
+                stringResource(R.string.collapse),
+                onClick = onCollapse,
+                modifier = Modifier.offset(x = -ThemeSpace.group),
+            )
+            // Pulled right likewise.
+            menu?.let {
+                AndroidMoreMenu(modifier = Modifier.offset(x = ThemeSpace.group)) { close ->
+                    TrackMenuItems(it, close)
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(ThemeSpace.related))
 

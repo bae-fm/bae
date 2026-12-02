@@ -63,7 +63,6 @@
     <string name="shuffle_library">Kitaplığı karıştır</string>
     <string name="queue_nothing_up_next">Sırada bir şey yok</string>
     <string name="queue_empty">Sıra boş</string>
-    <string name="queue_remove">Kaldır</string>
     <string name="queue_drag_to_reorder">Yeniden sıralamak için sürükle</string>
     <string name="queue_shuffle_on">Karışık çal</string>
     <string name="queue_shuffle_off">Karışık çalmayı kapat</string>

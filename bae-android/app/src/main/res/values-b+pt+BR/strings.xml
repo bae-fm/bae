@@ -63,7 +63,6 @@
     <string name="shuffle_library">Embaralhar biblioteca</string>
     <string name="queue_nothing_up_next">Nada a seguir</string>
     <string name="queue_empty">A fila está vazia</string>
-    <string name="queue_remove">Remover</string>
     <string name="queue_drag_to_reorder">Arraste para reordenar</string>
     <string name="queue_shuffle_on">Aleatório</string>
     <string name="queue_shuffle_off">Desativar aleatório</string>

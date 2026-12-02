@@ -63,7 +63,6 @@
     <string name="shuffle_library">라이브러리 셔플</string>
     <string name="queue_nothing_up_next">다음 항목 없음</string>
     <string name="queue_empty">대기열이 비어 있습니다</string>
-    <string name="queue_remove">제거</string>
     <string name="queue_drag_to_reorder">끌어서 순서 변경</string>
     <string name="queue_shuffle_on">셔플</string>
     <string name="queue_shuffle_off">셔플 끄기</string>
