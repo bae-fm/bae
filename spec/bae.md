@@ -205,11 +205,16 @@ name the selected release wherever bae names a release under its album,
 except on the album page, where Details shows them as the release's facts:
 
 - The edition line holds what is printed on the release and what a person looks
-  up: its own year, each label with the catalog numbers it gives the pressing,
-  then its country, such as `2001 · Harbor Records · HR-1042 · US`. Where
+  up: its own year, each label followed by the catalog numbers it gives the
+  pressing, then its country, such as `2001 · Harbor Records HR-1042 · US`. A
+  catalog number follows its label after a space, since the number is that
+  label's code. A label's several numbers are joined by ", ", and so are the
+  labels: `Harbor Records HR-1042, Tidewater TW-7 · US`. A number stated with
+  no label stands alone in its label's place. The middle dot separates only the
+  year, the labels and the country. Where
   the album's year appears with the release lines, as in Details, the
   edition line leaves out a year that matches it. The 1992 original of a 1992
-  album reads `Harbor Records · HR-1042 · US` there. A country shows in the short form
+  album reads `Harbor Records HR-1042 · US` there. A country shows in the short form
   the person's language commonly uses where one exists (US, UK, EE. UU. in
   Spanish) and by its full name otherwise.
 - The copy line holds what the person has: the media and details, then the
@@ -990,7 +995,7 @@ the audio) and under it the credits. The Mac sheet lists no files.
 
 - *Release*: label, catalog number, country, released, medium, length and
   audio, each a label and its value on a phone, and on a Mac the edition line
-  (label and catalog number, then country), the copy line (medium and length)
+  (each label followed by its catalog numbers, then country), the copy line (medium and length)
   and the audio line, each left out when the release states none of its
   values. *Released* is the release's own year, else the album's. The audio
   value lists the codec, sample rate, bit depth and channels, as in
