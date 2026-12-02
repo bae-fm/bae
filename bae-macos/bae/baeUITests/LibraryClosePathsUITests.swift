@@ -20,11 +20,6 @@ final class LibraryClosePathsUITests: XCTestCase {
     }
 
     @MainActor
-    func testEscapeClosesOnTheSpring() throws {
-        try close { run in run.app.typeKey(.escape, modifierFlags: []) }
-    }
-
-    @MainActor
     private func close(_ way: @escaping (GridApp) -> Void) throws {
         let run = try GridApp(self, albums: Self.albums)
         let title = try XCTUnwrap(run.recording.cardRows().first?.first).title

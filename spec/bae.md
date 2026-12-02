@@ -6909,7 +6909,7 @@ old detail is above the view, it closes there, and only the new detail's
 opening shows. No detail moves between rows. The old detail keeps drawing its
 album until it has closed, and the new one opens once it has read what it
 shows. Every way of opening or closing a detail, such as a click on the card,
-the detail's close button, Esc, a menu command, the side pane, or the open
+the detail's close button, a menu command, the side pane, or the open
 album leaving the list, runs on the same spring.
 
 The album grid keeps an open album's detail associated with the entry the

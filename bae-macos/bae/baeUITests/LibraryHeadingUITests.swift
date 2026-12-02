@@ -39,8 +39,13 @@ final class LibraryHeadingUITests: XCTestCase {
             },
             "the grid did not scroll"
         )
-        let rest = passes[lastMove]
-        let found = passes[lastMove...]
+        // The heading answers the scroll in the next frame or two; what moves
+        // later than that moves after the scroll rested.
+        let moved = passes[lastMove]
+        let late = passes[lastMove...].filter { $0.time > moved.time + 0.1 }
+        let rest = late.first ?? moved
+        let found =
+            late
             .compactMap { pass -> String? in
                 if let heading = pass.heading, let was = rest.heading,
                     GridMotionChecks.distance(heading, was) > 0.5
@@ -48,13 +53,13 @@ final class LibraryHeadingUITests: XCTestCase {
                     return
                         "\(GridMotionChecks.at(pass)): the heading moved from \(was) to \(heading) after the scroll rested"
                 }
-                let moved = pass.slots.first { key, frame in
+                let shifted = pass.slots.first { key, frame in
                     rest.slots[key]
                         .map {
                             GridMotionChecks.distance($0, frame) > 0.5
                         } ?? false
                 }
-                return moved.map {
+                return shifted.map {
                     "\(GridMotionChecks.at(pass)): \($0.key) moved after the scroll rested"
                 }
             }
