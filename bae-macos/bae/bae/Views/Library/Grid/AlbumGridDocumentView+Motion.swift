@@ -99,6 +99,7 @@ extension AlbumGridDocumentView {
             kind: pending.kind,
             track: track,
             from: from,
+            fromShift: pending.shift,
             distance: distance
         )
         motionStarted = true

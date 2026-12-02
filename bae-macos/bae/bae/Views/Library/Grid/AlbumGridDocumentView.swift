@@ -270,7 +270,8 @@ final class AlbumGridDocumentView: NSView {
             if let motion, id.isDetail, let before = motion.from[id] {
                 let leaving = motion.leavingFrame(
                     of: before,
-                    reached: reached
+                    reached: reached,
+                    shift: shift
                 )
                 view.frame = leaving.frame
                 view.alphaValue = leaving.opacity

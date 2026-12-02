@@ -19,6 +19,8 @@ struct AlbumGridMotion {
     let track: SpringTrack
     /// Each slot's frame in the document when the change began.
     let from: [AlbumGridCell.Identity: CGRect]
+    /// How far the rows stood lifted when the change began.
+    let fromShift: CGFloat
     /// The farthest any slot moves, in points, which carries the speed of
     /// this motion into the one that replaces it.
     let distance: CGFloat
@@ -36,6 +38,7 @@ struct AlbumGridMotion {
                 velocity: track.velocity
             ),
             from: from,
+            fromShift: fromShift,
             distance: distance
         )
     }
@@ -79,12 +82,15 @@ struct AlbumGridMotion {
     }
 
     /// Where the detail that the rows no longer hold stands: closing to the
-    /// height 0 where it stood, and fading out.
-    func leavingFrame(of before: CGRect, reached: CGFloat) -> (
+    /// height 0 where it stood, lifted with the rows above it, which the
+    /// shift of the new rows moves, and fading out.
+    func leavingFrame(of before: CGRect, reached: CGFloat, shift: CGFloat) -> (
         frame: CGRect, opacity: CGFloat
     ) {
-        (
-            Self.between(before, Self.collapsed(before), reached),
+        let end = Self.collapsed(before)
+            .offsetBy(dx: 0, dy: fromShift - shift)
+        return (
+            Self.between(before, end, reached),
             1 - min(max(reached, 0), 1)
         )
     }

@@ -30,7 +30,8 @@ final class LibraryPanelMotionUITests: XCTestCase {
         let title = "Album 11"
         let opened = try run.click(card: title, expecting: .detailOpened(title))
         let slot = try XCTUnwrap(opened.passes.last?.detail)
-        let x = Int(slot.maxX) - 12
+        // Well inside the panel: clear of its rounded corner and its close button.
+        let x = Int(slot.maxX) - 70
         let last = try XCTUnwrap(opened.frames.last?.pixels())
         let panel = last.colour(x: x, y: Int(slot.minY) + 20)
         // The panel's drawn top stands a fixed distance below its slot's
