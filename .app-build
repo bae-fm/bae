@@ -140,12 +140,7 @@ test ios:shots ./bae-ios/test.sh --run-only --bundle baeShots {class}
 test android ./bae-android/test-class.sh {class}
 # An iPhone UI test launches the app (3 to 13 s, which includes the idle wait
 # after XCTest's automation session sets up) and then taps through its screens:
-# the 32 tests ran 7.6 to 32.8 s in an app build once they checked that an
+# the 32 tests ran 7.6 to 36 s in app builds once they checked that an
 # element shows before they waited for it. A step is the launch or one tap's
 # idle wait, up to 7 s.
 test-time ios 45s 15s
-# The drag test makes a playlist, adds two tracks to it and opens it through
-# the screens before it drags: 28 steps of taps and waits, 47 s in an app
-# build, and its drag presses for a second, moves slowly and holds half a
-# second. A fixture playlist would drop the setup.
-test-time ios ALongPressAndADragMovesAnEntry 90s
