@@ -90,11 +90,15 @@ struct IosRow<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 0) {
             pressable
+                // The row's words are read before its end control, whose
+                // frame can start higher than the words' lines.
+                .accessibilitySortPriority(1)
             if hasTrailing {
                 trailing
                     .padding(.trailing, ThemeSpace.edge)
             }
         }
+        .accessibilityElement(children: .contain)
         .disabled(isOff)
         .opacity(isOff ? ThemeOpacity.off : 1)
         .containerValue(\.iosListTextStart, textStart)
@@ -109,7 +113,14 @@ struct IosRow<Trailing: View>: View {
     private var pressable: some View {
         switch press {
         case nil:
-            content
+            if hasTrailing {
+                // One element for the title and subtitle, so that the sort
+                // priority puts it before the end control as a whole.
+                content.accessibilityElement(children: .combine)
+            }
+            else {
+                content
+            }
         case .opens(let action), .runs(let action):
             Button(action: action) { content }
                 .buttonStyle(IosRowPressStyle())
