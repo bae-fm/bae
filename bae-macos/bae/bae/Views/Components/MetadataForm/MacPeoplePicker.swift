@@ -18,6 +18,8 @@ struct MacPeoplePicker: View {
     private var query: String
     @State
     private var search: ArtistSearchResults?
+    @Environment(\.debounceClock)
+    private var debounceClock
 
     /// The picker open on `field`, with `query` already typed.
     init(
@@ -85,7 +87,10 @@ struct MacPeoplePicker: View {
         }
         .onChange(of: query) { search?.search(query) }
         .task {
-            let opened = ArtistSearchResults(open: artistSearch)
+            let opened = ArtistSearchResults(
+                open: artistSearch,
+                clock: debounceClock
+            )
             search = opened
             if !typedName.isEmpty {
                 opened.search(query)

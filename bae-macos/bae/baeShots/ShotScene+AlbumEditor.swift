@@ -429,7 +429,7 @@ extension ShotScene {
             case .artistPicker(let example):
                 OverWindow.menu(
                     artistPicker(example),
-                    at: CGPoint(x: 120, y: 158),
+                    at: artistPickerOrigin(example),
                     over: editor
                 )
             default:
@@ -482,10 +482,15 @@ extension ShotScene {
     private static func artistPickerField(_ example: ArtistPickerExample)
         -> BridgeArtistField
     {
-        let mara = BridgeStandingCredit(
-            credited: PreviewData.boardArtist("Mara Quill"),
-            standing: .library(image: nil)
-        )
+        func mara(join: String?) -> BridgeStandingCredit {
+            BridgeStandingCredit(
+                credited: BridgeCredited(
+                    artist: PreviewData.boardArtist("Mara Quill").artist,
+                    join: join
+                ),
+                standing: .library(image: artistImage("Mara Quill"))
+            )
+        }
         func added(_ name: String, suggested: [BridgeSuggestedArtist]?)
             -> BridgeStandingCredit
         {
@@ -496,11 +501,16 @@ extension ShotScene {
         }
         switch example {
         case .open, .searching:
-            return BridgeArtistField(standing: .library, credits: [mara])
+            return BridgeArtistField(
+                standing: .library,
+                credits: [mara(join: nil)]
+            )
         case .typedNew:
             return BridgeArtistField(
                 standing: .someNew(count: 1),
-                credits: [mara, added("Juno Vale", suggested: nil)]
+                credits: [
+                    mara(join: " & "), added("Juno Vale", suggested: nil),
+                ]
             )
         case .suggested:
             return BridgeArtistField(
@@ -511,7 +521,7 @@ extension ShotScene {
                         suggested: [
                             BridgeSuggestedArtist(
                                 artist: person("Juno Vale", id: "juno-vale-1"),
-                                image: nil
+                                image: artistImage("Juno Vale")
                             ),
                             BridgeSuggestedArtist(
                                 artist: person("Juno Vale", id: "juno-vale-2"),
@@ -541,12 +551,12 @@ extension ShotScene {
         let found = [
             BridgeArtistSearchResult(
                 artist: person("Mara Quill", id: "board-artist-Mara Quill"),
-                image: nil,
+                image: artistImage("Mara Quill"),
                 matchedCreditName: "Mara Quil"
             ),
             BridgeArtistSearchResult(
                 artist: person("Mara Quill Quartet", id: "mara-quill-quartet"),
-                image: nil,
+                image: artistImage("Mara Quill Quartet"),
                 matchedCreditName: nil
             ),
         ]
@@ -561,6 +571,25 @@ extension ShotScene {
                 onChange: { _ in },
                 onClose: {}
             )
+            .environment(\.debounceClock, NoWaitClock())
+        }
+    }
+
+    /// The picture of the artist `name`, which the scene's images serve by
+    /// the art its id names.
+    private static func artistImage(_ name: String) -> BridgeImageRef {
+        BridgeImageRef(id: name, version: "1", imageType: .artist)
+    }
+
+    /// Where the dropdown's face starts so that it hangs centred under the
+    /// field, as its board draws it: the field's width differs by example.
+    private static func artistPickerOrigin(_ example: ArtistPickerExample)
+        -> CGPoint
+    {
+        switch example {
+        case .open, .searching: CGPoint(x: 22.5, y: 173)
+        case .typedNew: CGPoint(x: 83.25, y: 173)
+        case .suggested: CGPoint(x: 41.25, y: 173)
         }
     }
 
@@ -579,4 +608,16 @@ extension ShotScene {
             isPopUp: true
         )
     }
+}
+
+/// A clock whose sleeps end at once, so that a search a shot starts has its
+/// results before the shot is taken.
+private struct NoWaitClock: Clock {
+    var now: ContinuousClock.Instant { ContinuousClock().now }
+    var minimumResolution: Duration { .zero }
+
+    func sleep(
+        until deadline: ContinuousClock.Instant,
+        tolerance: Duration?
+    ) async throws {}
 }
