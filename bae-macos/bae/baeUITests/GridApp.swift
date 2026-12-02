@@ -10,7 +10,11 @@ struct GridApp {
     let app: XCUIApplication
     let recording: MotionRecording
 
-    init(_ test: XCTestCase, albums: [LibraryFixture.Album]) throws {
+    init(
+        _ test: XCTestCase,
+        albums: [LibraryFixture.Album],
+        defaults: [String: String] = [:]
+    ) throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(
@@ -24,6 +28,7 @@ struct GridApp {
         recording = MotionRecording(folder: folder)
         app = try test.launchApp(
             library: LibraryFixture(albums: albums),
+            defaults: defaults,
             recordingMotionIn: folder
         )
         // The grid shows its first rows before the albums arrive: wait for

@@ -44,10 +44,28 @@ final class LibraryListChangeUITests: XCTestCase {
         try resort(at: .middle, open: true)
     }
 
+    /// The list's sort as the app starts with it: newest added first.
+    private static let newestFirst = storedDefault(
+        json: #"[{"field":{"dateAdded":{}},"direction":{"descending":{}}}]"#
+    )
+
     @MainActor
     private func prepared(at place: GridApp.Place, open: Bool) throws -> GridApp
     {
-        let run = try GridApp(self, albums: Self.albums)
+        let run = try GridApp(
+            self,
+            albums: Self.albums,
+            defaults: ["librarySortCriteria": Self.newestFirst]
+        )
+        // The app saves the sort the person picks in the user defaults of
+        // whoever runs the test, which every later run of the app reads:
+        // leave the sort as it started, whatever the test did.
+        addTeardownBlock {
+            MainActor.assumeIsolated {
+                let arrow = run.window.buttons["Ascending"]
+                if arrow.exists { arrow.click() }
+            }
+        }
         try run.scroll(to: place)
         if open {
             let title = try XCTUnwrap(run.recording.cardRows().first?.first)
