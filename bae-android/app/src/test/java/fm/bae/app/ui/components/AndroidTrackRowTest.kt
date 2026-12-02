@@ -125,7 +125,7 @@ class AndroidTrackRowTest {
 
     @Test
     fun aLongPressOpensTheMenuWithPlayThenTheSharedItemsAndGoToAlbum() {
-        compose.setContent { TestTheme { AndroidTrackRow(albumPage.copy(mark = TrackMark.NONE), menu(), onClick = {}) } }
+        compose.setContent { TestTheme { AndroidTrackRow(albumPage, menu(), onClick = {}) } }
         compose.onNodeWithText("Low Tide Hours").performTouchInput { longClick() }
         listOf("Play", "Play next", "Add to queue", "Credits", "Go to album").forEach {
             compose.onNodeWithText(it).assertIsDisplayed()

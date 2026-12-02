@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import fm.bae.app.ui.library.nowPlayingMenu
 import fm.bae.app.ui.playback.AndroidFullPlayer
 import fm.bae.app.ui.playback.AndroidTransport
 import fm.bae.app.ui.playback.AndroidVolumeRow
@@ -52,6 +53,7 @@ internal fun FullPlayer(
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             AndroidFullPlayer(
                 track = staging.track,
+                menu = noTrackActions.nowPlayingMenu(staging.track),
                 failure = null,
                 onCollapse = {},
                 seek = { staging.SeekRow(SeekLineLook.LARGE) },
