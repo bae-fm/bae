@@ -3,6 +3,7 @@ package fm.bae.app.playback
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Timeline
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.creditLineNamed
 import fm.bae.app.plainCreditText
 import fm.bae.app.testCoverRef
 import kotlinx.coroutines.CoroutineScope
