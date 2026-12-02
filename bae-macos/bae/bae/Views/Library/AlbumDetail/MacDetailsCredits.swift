@@ -25,6 +25,8 @@ struct MacDetailsCredits: View {
                     rows(credits)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(section.heading)
         }
     }
 
@@ -120,6 +122,8 @@ struct MacDetailsCredits: View {
                     linkTint: Theme.accent,
                     onOpen: onOpen
                 )
+                // The words between writers are grey, like "by".
+                .foregroundStyle(Theme.textSecondary)
             }
         }
         else {

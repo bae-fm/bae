@@ -55,6 +55,9 @@ struct MacReleaseDetails: View {
                     )
                 }
                 .frame(width: Self.sideWidth, alignment: .leading)
+                // The board lists the cover and the links before the head.
+                .accessibilityElement(children: .contain)
+                .accessibilitySortPriority(1)
                 VStack(alignment: .leading, spacing: ThemeSpace.section) {
                     MacAlbumHeader(
                         title: details.title,
