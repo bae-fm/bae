@@ -79,16 +79,12 @@ enum BoardGallery {
                 BridgeReleasePictureGroup(
                     kind: kind(source.name),
                     count: UInt32(source.pictures.count),
-                    waiting: false,
                     pictures: pictures(source)
                 )
             }
         let total = drawn.reduce(0) { $0 + $1.pictures.count }
         return BridgeReleaseGallery(
             groups: drawn,
-            pending: [],
-            catalogLinked: true,
-            waiting: false,
             cover: drawn.flatMap(\.pictures).first(where: \.isCover)?.key,
             showsStrip: total > 1,
             shown: nil

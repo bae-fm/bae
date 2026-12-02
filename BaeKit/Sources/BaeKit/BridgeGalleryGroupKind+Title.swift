@@ -14,8 +14,10 @@ extension BridgeGalleryGroupKind {
             )
         case .embedded:
             String(localized: "Embedded", table: "Gallery", bundle: .module)
-        case .catalog(let sourceName):
-            sourceName
+        #if os(macOS)
+            case .catalog(let sourceName):
+                sourceName
+        #endif
         }
     }
 }

@@ -97,16 +97,13 @@ internal fun boardGallery(
                     error("a phone's gallery has release files and embedded pictures only, not $source")
                 }
             }
-        drawn += BridgeReleasePictureGroup(kind, pictures.size.toUInt(), false, pictures)
+        drawn += BridgeReleasePictureGroup(kind, pictures.size.toUInt(), pictures)
     }
     val flat = drawn.flatMap { group -> group.pictures.map { group.kind to it } }
     val at = flat.indexOfFirst { it.second.isCover }.coerceAtLeast(0)
     val (group, picture) = flat[at]
     return BridgeReleaseGallery(
         groups = drawn,
-        pending = emptyList(),
-        catalogLinked = true,
-        waiting = false,
         cover = picture.key,
         showsStrip = flat.size > 1,
         shown =

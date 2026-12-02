@@ -60,10 +60,8 @@ public final class Library: Sendable, Observable {
         >
     public let releaseDetail: @Sendable () -> DetailQuery<BridgeRelease>
     /// A release's pictures grouped by source, which the gallery reads.
-    /// `downloadsCatalogs` is whether the device downloads catalog pictures,
-    /// which core then shows.
     public let releaseGallery:
-        @Sendable (_ downloadsCatalogs: Bool) -> KeyedDetailQuery<
+        @Sendable () -> KeyedDetailQuery<
             BridgeReleaseGallery, GalleryRequest<String>
         >
     public let artistDetail: @Sendable () -> DetailQuery<BridgeArtistDetail>
@@ -191,9 +189,9 @@ public final class Library: Sendable, Observable {
             fatalError("Library release detail is not installed")
         },
         releaseGallery:
-            @escaping @Sendable (_ downloadsCatalogs: Bool) -> KeyedDetailQuery<
+            @escaping @Sendable () -> KeyedDetailQuery<
                 BridgeReleaseGallery, GalleryRequest<String>
-            > = { _ in
+            > = {
                 fatalError("Library release gallery is not installed")
             },
         artistDetail:
@@ -339,11 +337,8 @@ extension Library {
             },
             albumDetail: Self.albumDetail(handle),
             releaseDetail: { DetailQuery(handle.subscribeReleaseDetail()) },
-            releaseGallery: { downloadsCatalogs in
-                KeyedDetailQuery(
-                    handle.subscribeReleaseGallery(),
-                    downloadsCatalogs: downloadsCatalogs
-                )
+            releaseGallery: {
+                KeyedDetailQuery(handle.subscribeReleaseGallery())
             },
             artistDetail: { DetailQuery(handle.subscribeArtistDetail()) },
             composerDetail: {

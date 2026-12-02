@@ -2,8 +2,8 @@ import Foundation
 
 extension BridgePictureName {
     /// What the gallery calls the picture: the cover in the app's language, a
-    /// file by its file name, an embedded picture by its picture type, and a
-    /// catalog's picture by what it shows.
+    /// file by its file name, an embedded picture by its picture type, and, on
+    /// the Mac, a catalog's picture by what it shows.
     public func text() -> String {
         switch self {
         case .cover:
@@ -14,8 +14,10 @@ extension BridgePictureName {
             return localizedCoreString(
                 bridgeCoverImageTypeKey(imageType: pictureType)
             )
-        case .catalog(let label):
-            return coverPictureName(label: label)
+        #if os(macOS)
+            case .catalog(let label):
+                return coverPictureName(label: label)
+        #endif
         }
     }
 }

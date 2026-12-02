@@ -150,10 +150,7 @@ final class ReleaseEditor: Observable {
                 try await handle.refreshReleaseCovers(releaseId: $0)
             },
             releaseGallery: {
-                KeyedDetailQuery(
-                    handle.subscribeReleaseGallery(),
-                    downloadsCatalogs: true
-                )
+                KeyedDetailQuery(handle.subscribeReleaseGallery())
             },
             catalogApply: { handle.catalogApply() },
             albumSearch: Self.albumSearch(handle)

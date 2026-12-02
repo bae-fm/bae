@@ -15,19 +15,15 @@ public struct GalleryRequest<Subject: Hashable & Sendable>: Hashable, Sendable {
 extension KeyedDetailQuery
 where Id == GalleryRequest<String>, Value == BridgeReleaseGallery {
     /// Reads a library release's gallery, grouped by source, through one live
-    /// query whose release and focus change in place.
-    /// `downloadsCatalogs` is whether this device downloads catalog pictures,
-    /// which core shows only where they download.
-    public init(
-        _ subscription: ReleaseGallerySubscription,
-        downloadsCatalogs: Bool
-    ) {
+    /// query whose release and focus change in place. Core adds a group for
+    /// each catalog on a desktop, which downloads their pictures, and none on
+    /// a phone.
+    public init(_ subscription: ReleaseGallerySubscription) {
         self.init(
             setId: {
                 try subscription.setRelease(
                     releaseId: $0.subject,
-                    focus: $0.focus,
-                    downloadsCatalogs: downloadsCatalogs
+                    focus: $0.focus
                 )
             },
             values: PulledValues(subscription) { snapshot in

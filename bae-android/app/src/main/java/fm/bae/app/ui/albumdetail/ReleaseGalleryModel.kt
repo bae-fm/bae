@@ -86,17 +86,12 @@ internal class ReleaseGalleryModel(
             logger.warning("a picture was turned to while no gallery is followed")
             return
         }
-        watch.pulls.setRelease(watch.releaseId, key, DOWNLOADS_CATALOGS)
+        watch.pulls.setRelease(watch.releaseId, key)
     }
 
     fun stop() {
         watching?.subscription?.stop()
         watching = null
-    }
-
-    private companion object {
-        /** A phone downloads no catalog picture, so core gives it none. */
-        const val DOWNLOADS_CATALOGS = false
     }
 }
 

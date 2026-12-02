@@ -1,6 +1,7 @@
-//! A release's gallery, grouped by source, on every platform: the saved cover
-//! when no picture is it, the image files, the embedded pictures and one group
-//! for each catalog.
+//! A release's gallery, grouped by source: the saved cover when no picture is
+//! it, the image files, the embedded pictures and, on a desktop, one group for
+//! each catalog. A phone downloads no catalog's pictures, so its gallery types
+//! have nothing about a catalog.
 
 use super::*;
 
@@ -17,6 +18,7 @@ pub enum BridgePictureName {
     /// hold it.
     Embedded { picture_type: BridgeCoverImageType, file_count: u32 },
     /// A picture a catalog offered, by what it shows.
+    #[cfg(desktop)]
     Catalog { label: BridgeCoverLabel },
 }
 
@@ -33,15 +35,16 @@ pub struct BridgeReleasePicture {
     pub is_cover: bool,
 }
 
-/// The pictures of one source: its kind, how many there are, and whether the
-/// device is still waiting for them. A group waits while this device has no
-/// stored list of the release's catalog pictures: it then holds at most the
-/// saved cover, and the app shows the group's name with its spinner until the
-/// list arrives.
+/// The pictures of one source: its kind, how many there are, and, on a
+/// desktop, whether the device is still waiting for them. A group waits while
+/// this device has no stored list of the release's catalog pictures: it then
+/// holds at most the saved cover, and the app shows the group's name with its
+/// spinner until the list arrives.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleasePictureGroup {
     pub kind: BridgeGalleryGroupKind,
     pub count: u32,
+    #[cfg(desktop)]
     pub waiting: bool,
     pub pictures: Vec<BridgeReleasePicture>,
 }
@@ -60,18 +63,22 @@ pub struct BridgeReleaseShown {
 
 /// A release's pictures in the groups to draw, the sheet's order: the saved
 /// cover when no picture is it, the image files, the embedded pictures and
-/// each catalog. A source with nothing to show has no group. `pending` names
-/// the catalogs whose list is still to arrive and that have no picture, which
-/// only the lightbox's strip names, each with a spinner. `waiting` is whether
-/// a catalog's list is still to arrive, and `shown` the picture the request
-/// focused, or the release's cover, or the first.
+/// each catalog on a desktop. A source with nothing to show has no group. On a
+/// desktop, `pending` names the catalogs whose list is still to arrive and
+/// that have no picture, which only the lightbox's strip names, each with a
+/// spinner, and `waiting` is whether a catalog's list is still to arrive.
+/// `shown` is the picture the request focused, or the release's cover, or the
+/// first.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleaseGallery {
     pub groups: Vec<BridgeReleasePictureGroup>,
+    #[cfg(desktop)]
     pub pending: Vec<String>,
     /// Whether a catalog links the release, which the Mac's sheet words as
     /// *No linked release* when it does not.
+    #[cfg(desktop)]
     pub catalog_linked: bool,
+    #[cfg(desktop)]
     pub waiting: bool,
     /// The key of the picture that is the release's saved cover, when the
     /// gallery has one.
@@ -87,8 +94,6 @@ pub struct BridgeReleaseGallery {
 pub struct BridgeReleaseGalleryRequest {
     pub release_id: String,
     pub focus: Option<BridgeCoverKey>,
-    /// Whether this device downloads catalog pictures, which phones do not.
-    pub downloads_catalogs: bool,
 }
 
 /// One value the read delivered: the request it answered, and its gallery, or
@@ -123,7 +128,10 @@ impl BridgeCoverKey {
 }
 
 impl BridgeReleasePicture {
-    fn from_core(release_id: &str, picture: bae_views::ReleasePicture) -> Self {
+    /// The picture of core's, none for a catalog's when this build has no
+    /// catalog picture: core sends a phone none, and one that arrives anyway
+    /// is logged.
+    fn from_core(release_id: &str, picture: bae_views::ReleasePicture) -> Option<Self> {
         let release_image = |source| BridgeCoverImageSource::ReleaseImage {
             release_id: release_id.to_string(),
             source: BridgeGallerySource::from_core(source),
@@ -155,6 +163,12 @@ impl BridgeReleasePicture {
                 },
                 Some(BridgeCoverSelection::EmbeddedCover { hash }),
             ),
+            #[cfg(not(desktop))]
+            bae_views::ReleasePictureKind::Catalog { .. } => {
+                tracing::error!("core sent a phone's gallery a catalog picture");
+                return None;
+            }
+            #[cfg(desktop)]
             bae_views::ReleasePictureKind::Catalog { cover } => (
                 BridgeCoverKey::Remote { url: cover.image.url.clone() },
                 BridgeCoverImageSource::Remote {
@@ -169,7 +183,24 @@ impl BridgeReleasePicture {
                 }),
             ),
         };
-        Self { key, image, name, selection, is_cover: picture.is_cover }
+        Some(Self { key, image, name, selection, is_cover: picture.is_cover })
+    }
+}
+
+/// The kind of a group of core's gallery, none for a catalog's group when this
+/// build has no catalog group, which is logged.
+fn group_kind(kind: bae_types::gallery_shown::GalleryGroupKind) -> Option<BridgeGalleryGroupKind> {
+    #[cfg(desktop)]
+    {
+        Some(BridgeGalleryGroupKind::from_core(kind))
+    }
+    #[cfg(not(desktop))]
+    {
+        let kind = BridgeGalleryGroupKind::of_phone_group(kind);
+        if kind.is_none() {
+            tracing::error!("core sent a phone's gallery a catalog group");
+        }
+        kind
     }
 }
 
@@ -180,26 +211,34 @@ impl BridgeReleaseGallery {
             groups: gallery
                 .groups
                 .into_iter()
-                .map(|group| BridgeReleasePictureGroup {
-                    kind: BridgeGalleryGroupKind::from_core(group.kind),
-                    count: group.count,
-                    waiting: group.waiting,
-                    pictures: group.pictures.into_iter().map(picture).collect(),
+                .filter_map(|group| {
+                    Some(BridgeReleasePictureGroup {
+                        kind: group_kind(group.kind)?,
+                        count: group.count,
+                        #[cfg(desktop)]
+                        waiting: group.waiting,
+                        pictures: group.pictures.into_iter().filter_map(picture).collect(),
+                    })
                 })
                 .collect(),
+            #[cfg(desktop)]
             pending: gallery.pending,
+            #[cfg(desktop)]
             catalog_linked: gallery.catalog_linked,
+            #[cfg(desktop)]
             waiting: gallery.waiting,
             cover: gallery.cover.map(BridgeCoverKey::of_picture),
             shows_strip: gallery.shows_strip,
-            shown: gallery.shown.map(|shown| BridgeReleaseShown {
-                picture: picture(shown.picture),
-                group: BridgeGalleryGroupKind::from_core(shown.group),
-                position: shown.position,
-                total: shown.total,
-                neighbours: shown.neighbours.map(|around| {
-                    BridgeGalleryNeighbours::from_core(around, BridgeCoverKey::of_picture)
-                }),
+            shown: gallery.shown.and_then(|shown| {
+                Some(BridgeReleaseShown {
+                    picture: picture(shown.picture)?,
+                    group: group_kind(shown.group)?,
+                    position: shown.position,
+                    total: shown.total,
+                    neighbours: shown.neighbours.map(|around| {
+                        BridgeGalleryNeighbours::from_core(around, BridgeCoverKey::of_picture)
+                    }),
+                })
             }),
         }
     }
@@ -214,7 +253,6 @@ impl BridgeReleaseGallerySnapshot {
             request: BridgeReleaseGalleryRequest {
                 release_id: request.release_id,
                 focus: request.focus.map(BridgeCoverKey::of_picture),
-                downloads_catalogs: request.downloads_catalogs,
             },
         }
     }
