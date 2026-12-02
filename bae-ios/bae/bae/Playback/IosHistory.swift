@@ -149,13 +149,12 @@ private struct HistoryPlays: View {
                     lead: .time(HistoryWords.time(play.startedAt)),
                     who: play.person,
                     current: .never,
-                    first: play.opensDay,
                     tap: .opensAlbum
                 )
             }
         }
         else {
-            Color.clear.frame(height: ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
+            Color.clear.frame(height: IosTrackRow.height)
         }
     }
 }

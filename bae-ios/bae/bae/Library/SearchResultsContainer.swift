@@ -172,8 +172,8 @@ struct SearchResultsContainer: View {
     /// Each track as the track row with the track menu; a tap opens its
     /// album at the track.
     private func tracks(_ tracks: [BridgeListedTrack], opener: TrackMenuOpener) -> some View {
-        ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
-            TrackRow(listed: track, opener: opener, first: index == 0, tap: .opensAlbum)
+        ForEach(tracks) { track in
+            TrackRow(listed: track, opener: opener, tap: .opensAlbum)
         }
     }
 

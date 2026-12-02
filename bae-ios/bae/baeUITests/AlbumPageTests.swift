@@ -86,7 +86,7 @@ final class AlbumPageTests: XCTestCase {
     func testATracksMenuOpensItsCreditsSheet() throws {
         let app = try launchApp(library: library)
         openAlbum(app, "Low Tide Hours", by: "Mara Quill")
-        app.buttons["Options for Second Floor"].tap()
+        app.openTrackMenu(of: "Second Floor")
         app.buttons["Credits"].tap()
         XCTAssertTrue(app.staticTexts["Track 2"].appears(timeout: 30))
         app.buttons["Done"].tap()

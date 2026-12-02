@@ -202,5 +202,16 @@ extension XCUIElementQuery {
     }
 }
 
+extension XCUIApplication {
+    /// Open the track menu of the track row that reads `title`, with a long
+    /// press, and return once the row exists.
+    @MainActor
+    func openTrackMenu(of title: String) {
+        let row = buttons.containing(title)
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        row.press(forDuration: 1.0)
+    }
+}
+
 /// The launched app never showed its library.
 private struct LibraryDidNotOpen: Error {}

@@ -28,34 +28,48 @@ struct IosTrackMenuActions {
     var remove: IosTrackRemoval?
 }
 
+/// The items of a track menu for `actions`, in order. The list's own removal
+/// is in red under a divider (`divided`); an accessibility action list draws
+/// no divider.
+struct IosTrackMenuItems: View {
+    let actions: IosTrackMenuActions
+    var divided = true
+
+    var body: some View {
+        if let play = actions.play {
+            Button(action: play) { Text("Play") }
+        }
+        Button(action: actions.playNext) { Text("Play next") }
+        Button(action: actions.addToQueue) { Text("Add to queue") }
+        if let addToPlaylist = actions.addToPlaylist {
+            Button(action: addToPlaylist) { Text("Add to playlist…") }
+        }
+        Button(action: actions.credits) { Text("Credits") }
+        if let goToAlbum = actions.goToAlbum {
+            Button(action: goToAlbum) { Text("Go to album") }
+        }
+        if let remove = actions.remove {
+            if divided {
+                Divider()
+            }
+            Button(role: .destructive, action: remove.run) { remove.label }
+        }
+    }
+}
+
 /// A track's More: the ellipsis, which VoiceOver names `label`, opening the
-/// track menu for `actions`.
+/// track menu for `actions`. Only the full player draws it: every track row
+/// opens its menu with a long press.
 struct IosTrackMore: View {
     let label: Text
-    let icon: ThemeIcon
     let actions: IosTrackMenuActions
 
     var body: some View {
         Menu {
-            if let play = actions.play {
-                Button(action: play) { Text("Play") }
-            }
-            Button(action: actions.playNext) { Text("Play next") }
-            Button(action: actions.addToQueue) { Text("Add to queue") }
-            if let addToPlaylist = actions.addToPlaylist {
-                Button(action: addToPlaylist) { Text("Add to playlist…") }
-            }
-            Button(action: actions.credits) { Text("Credits") }
-            if let goToAlbum = actions.goToAlbum {
-                Button(action: goToAlbum) { Text("Go to album") }
-            }
-            if let remove = actions.remove {
-                Divider()
-                Button(role: .destructive, action: remove.run) { remove.label }
-            }
+            IosTrackMenuItems(actions: actions)
         } label: {
             Image(systemName: "ellipsis")
-                .themeIcon(icon)
+                .themeIcon(.large)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
                 .contentShape(.rect)

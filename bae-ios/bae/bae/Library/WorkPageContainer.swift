@@ -76,8 +76,8 @@ struct WorkPageContainer: View {
             }
             if !detail.tracks.isEmpty {
                 IosListHeading(Text("Recordings"))
-                ForEach(Array(detail.tracks.enumerated()), id: \.element.trackId) { index, track in
-                    TrackRow(listed: track, opener: opener, first: index == 0, tap: .opensAlbum)
+                ForEach(detail.tracks) { track in
+                    TrackRow(listed: track, opener: opener, tap: .opensAlbum)
                 }
             }
         }

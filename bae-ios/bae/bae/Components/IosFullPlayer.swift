@@ -90,7 +90,7 @@ struct IosFullPlayer: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
                     if let library {
-                        IosTrackMore(label: Text("More"), icon: .large, actions: library.menu)
+                        IosTrackMore(label: Text("More"), actions: library.menu)
                     }
                 }
                 .padding(.top, ThemeSpace.page)

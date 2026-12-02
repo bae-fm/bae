@@ -7,9 +7,9 @@ private let logger = Logger.bae("IosPlaybackQueue")
 /// The queue sheet, from the playback store: Now playing with the playing
 /// track, Up next with Clear, and what's playing from under its heading
 /// with Clear and Shuffle. Each row is the track row with the track menu,
-/// and Remove from queue under it on a queued track. A tap on a row skips
-/// to it and closes the sheet, a swipe removes it, and a long press lifts it
-/// to move it within its lane;
+/// which has Remove from queue under it on a queued track. A tap on a row
+/// skips to it and closes the sheet, and holding a row and moving the finger
+/// moves it within its lane;
 /// the drop is the one move, and the lane keeps the row where it was dropped
 /// until the move returns. The tracks playing from are as long as what plays, so the sheet
 /// reads the rows near those on screen and draws the rest as placeholders.
@@ -57,7 +57,7 @@ private struct IosQueueSheet: View {
 
     /// A queue row's height: its cover and the space around it.
     private static var rowHeight: CGFloat {
-        max(ThemeSize.hitTarget, ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
+        max(IosTrackRow.height, ThemeSize.rowArtwork + 2 * ThemeSpace.compact)
     }
 
     var body: some View {
@@ -121,8 +121,8 @@ private struct IosQueueSheet: View {
     private var upNext: some View {
         if playbackStore.upNextCount > 0 {
             Section {
-                ForEach(Array(manualRows.enumerated()), id: \.element.entryId) { index, entry in
-                    row(entry, first: index == 0)
+                ForEach(manualRows, id: \.entryId) { entry in
+                    row(entry)
                 }
                 .onMove { from, to in move(in: .manual, from: from, to: to) }
             } header: {
@@ -147,7 +147,7 @@ private struct IosQueueSheet: View {
                     let entry = playbackStore.upcomingItem(at: source)
                     Group {
                         if let entry {
-                            row(entry, first: index == 0)
+                            row(entry)
                         }
                         else {
                             IosQueuePlaceholderRow()
@@ -186,28 +186,21 @@ private struct IosQueueSheet: View {
         let index: Int
     }
 
-    private func row(_ entry: BridgeQueueEntry, first: Bool) -> some View {
-        let remove = {
-            send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
-        }
-        return TrackRow(
+    private func row(_ entry: BridgeQueueEntry) -> some View {
+        TrackRow(
             listed: entry.track,
             opener: opener,
             current: .never,
             dragging: moves.values.contains { $0.entryId == entry.entryId },
-            first: first,
-            remove: IosTrackRemoval(label: Text("Remove from queue"), run: remove),
+            remove: IosTrackRemoval(label: Text("Remove from queue")) {
+                send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
+            },
             tap: .plays {
                 send("Skip to \(entry.entryId)", then: { dismiss() }) {
                     try await queue.skipToEntry(entry.entryId)
                 }
             }
         )
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive, action: remove) {
-                Text("Remove")
-            }
-        }
         .queueListRow()
     }
 
@@ -313,7 +306,6 @@ private struct NowPlayingQueueRow: View {
                 line: display.creditAndAlbumLine,
                 duration: duration,
                 current: .always,
-                first: true,
                 tap: .plays(play)
             )
         case .removed:
@@ -323,7 +315,6 @@ private struct NowPlayingQueueRow: View {
                 line: nil,
                 duration: duration,
                 current: true,
-                first: true,
                 menu: nil,
                 tap: play
             )
@@ -379,7 +370,7 @@ private struct IosQueuePlaceholderRow: View {
         }
         .padding(.vertical, ThemeSpace.compact)
         .padding(.horizontal, ThemeSpace.edge)
-        .frame(minHeight: ThemeSize.hitTarget)
+        .frame(minHeight: IosTrackRow.height)
         .accessibilityHidden(true)
     }
 }

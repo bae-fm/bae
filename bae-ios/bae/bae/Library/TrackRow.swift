@@ -72,7 +72,6 @@ struct TrackRow: View {
     /// Whether the row is the one a move is writing: the track draws raised
     /// over the rows, as the boards draw the row being moved.
     var dragging = false
-    let first: Bool
     var onAlbumPage = false
     var remove: IosTrackRemoval?
     let tap: TrackRowTap
@@ -104,7 +103,6 @@ struct TrackRow: View {
             current: isCurrent,
             playing: isCurrent && nowPlaying.isPlaying,
             dragging: dragging,
-            first: first,
             menu: IosTrackMenuActions(
                 track,
                 onAlbumPage: onAlbumPage,
@@ -143,7 +141,6 @@ extension TrackRow {
         who: BridgePersonRef? = nil,
         current: TrackRowCurrent = .byPlayback,
         dragging: Bool = false,
-        first: Bool,
         remove: IosTrackRemoval? = nil,
         tap: TrackRowTap
     ) {
@@ -163,7 +160,6 @@ extension TrackRow {
             who: who,
             current: current,
             dragging: dragging,
-            first: first,
             remove: remove,
             tap: tap
         )

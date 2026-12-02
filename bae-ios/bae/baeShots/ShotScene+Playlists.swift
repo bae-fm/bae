@@ -27,14 +27,19 @@ extension ShotScene {
         ShotScene(id: "ios.playlists.delete", taps: ["Playlist options", "Delete playlist…"]) {
             lateNight()
         },
-        ShotScene(id: "ios.playlists.track-menu", taps: "Options for Harbor Lights") {
-            lateNight()
-        },
-        ShotScene(
-            id: "ios.playlists.add-to-playlist",
-            taps: ["Options for Harbor Lights", "Add to playlist…"]
-        ) {
-            albumPage(BoardAlbum.lowTideHours)
+        // Add to playlist… opens from a track's long-press menu, which a shot
+        // cannot open, so the scene shows the sheet as that menu's item opens it.
+        ShotScene(id: "ios.playlists.add-to-playlist") {
+            albumPage(
+                BoardAlbum.lowTideHours,
+                sheet: AnyView(
+                    AddToPlaylistSheet(
+                        trackId: BoardAlbum.playingTrackId,
+                        playlists: .read(BoardPlaylists.listing),
+                        retry: {}
+                    )
+                )
+            )
         },
     ]
 

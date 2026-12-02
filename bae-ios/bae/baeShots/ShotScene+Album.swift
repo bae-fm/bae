@@ -11,9 +11,6 @@ extension ShotScene {
         ShotScene(id: "ios.album.page") {
             albumPage(BoardAlbum.lowTideHours)
         },
-        ShotScene(id: "ios.album.track-menu", taps: "Options for Tin Roof") {
-            albumPage(BoardAlbum.lowTideHours)
-        },
         ShotScene(id: "ios.album.record-sides") {
             albumPage(BoardAlbum.lowTideHoursOnVinyl)
         },
@@ -28,8 +25,13 @@ extension ShotScene {
         ShotScene(id: "ios.album.credits.none") {
             detailsPage(BoardDetails.releaseDetails(credits: false))
         },
-        ShotScene(id: "ios.album.track-credits", taps: ["Options for Low Tide Hours", "Credits"]) {
-            albumPage(BoardAlbum.lowTideHours)
+        // Credits opens from a track's long-press menu, which a shot cannot
+        // open, so the scene shows the sheet as that menu's Credits opens it.
+        ShotScene(id: "ios.album.track-credits") {
+            albumPage(
+                BoardAlbum.lowTideHours,
+                sheet: AnyView(TrackCreditsContainer(trackId: BoardAlbum.playingTrackId))
+            )
         },
         ShotScene(id: "ios.album.page.pin-queued") {
             albumPage(BoardAlbum.lowTideHours.pinning(.queued))
@@ -128,7 +130,8 @@ extension ShotScene {
     static func albumPage(
         _ detail: BridgeAlbumDetail,
         in shot: ShotLibrary = ShotLibrary(),
-        deleteFailure: BridgeError? = nil
+        deleteFailure: BridgeError? = nil,
+        sheet: AnyView? = nil
     ) -> ShotStage {
         let album = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
@@ -148,7 +151,12 @@ extension ShotScene {
         )
         shot.albumDetailsReads = albumDetailsReads(shot)
         shot.playing()
-        return shot.stage(AlbumPageContainer(albumId: detail.album.id, back: Text("Albums")))
+        let page = AlbumPageContainer(albumId: detail.album.id, back: Text("Albums"))
+        guard let sheet else { return shot.stage(page) }
+        return shot.stage(
+            page.sheet(isPresented: .constant(true)) { sheet },
+            isDrawn: { $0.windowPresentsSheets(1) }
+        )
     }
 
     /// The boards' Details of Low Tide Hours and Credits of its fourth

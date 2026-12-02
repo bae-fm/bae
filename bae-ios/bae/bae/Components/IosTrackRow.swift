@@ -15,11 +15,13 @@ enum IosTrackRowLead {
 
 /// The row every iOS track list draws: an album's tracks, a playlist's, the
 /// queue's, History's, search's and a work's recordings. A place sets what
-/// the row shows (`lead`, `cover`, `line`, `who`, `current`); its menu, More,
-/// is the same everywhere (`IosTrackMenuActions`). `tap` plays the track or
-/// opens its album, as the list says. The title is in the accent on the
-/// `current` track. A hairline runs above the row from its words' edge unless
-/// the row is `first` in its run or lifted (`dragging`).
+/// the row shows (`lead`, `cover`, `line`, `who`, `current`); its menu is the
+/// same everywhere (`IosTrackMenuActions`) and opens with a long press, as an
+/// iOS context menu does, over a rounded highlight set in from the row's
+/// edges, and VoiceOver offers its actions on the row. `tap` plays the track
+/// or opens its album, as the list says. The title is in the accent on the
+/// `current` track. No line divides the rows. `dragging` draws the row a move
+/// is writing, raised over the rows on the elevated fill.
 struct IosTrackRow: View {
     private let lead: IosTrackRowLead
     private let cover: IosLibraryRowArt
@@ -30,7 +32,6 @@ struct IosTrackRow: View {
     private let isCurrent: Bool
     private let isPlaying: Bool
     private let isDragging: Bool
-    private let isFirst: Bool
     private let menu: IosTrackMenuActions?
     private let tap: () -> Void
 
@@ -40,8 +41,8 @@ struct IosTrackRow: View {
     ///   - line: The words under the title.
     ///   - duration: The track's length; empty draws none.
     ///   - who: The person who played the track, drawn before the length.
-    ///   - menu: What More runs; nil draws no More, for a track the library
-    ///     no longer holds.
+    ///   - menu: What a long press opens; nil opens none, for a track the
+    ///     library no longer holds.
     init(
         lead: IosTrackRowLead = .none,
         cover: IosLibraryRowArt,
@@ -52,7 +53,6 @@ struct IosTrackRow: View {
         current: Bool = false,
         playing: Bool = false,
         dragging: Bool = false,
-        first: Bool,
         menu: IosTrackMenuActions?,
         tap: @escaping () -> Void
     ) {
@@ -65,36 +65,33 @@ struct IosTrackRow: View {
         self.isCurrent = current
         self.isPlaying = playing
         self.isDragging = dragging
-        self.isFirst = first
         self.menu = menu
         self.tap = tap
     }
+
+    /// A row's height: a field's height and the space around it.
+    static var height: CGFloat { ThemeSize.hitTarget + ThemeSpace.related }
 
     /// The width of the time column, which a list heading over History's rows
     /// sets its words after.
     static let timeColumn: CGFloat = 56
 
     var body: some View {
-        HStack(spacing: 0) {
-            Button(action: tap) { content }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-            if let menu {
-                IosTrackMore(label: Text("Options for \(title)"), icon: .medium, actions: menu)
-            }
+        let row = Button(action: tap) { content }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .padding(.horizontal, ThemeSpace.edge)
+            .frame(minHeight: Self.height)
+            .background(isDragging ? Theme.surfaceElevated : Theme.background)
+            .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
+        if let menu {
+            row
+                .contentShape(.contextMenuPreview, IosTrackRowHighlight())
+                .contextMenu { IosTrackMenuItems(actions: menu) }
+                .accessibilityActions { IosTrackMenuItems(actions: menu, divided: false) }
         }
-        .padding(.leading, ThemeSpace.edge)
-        .padding(.trailing, menu == nil ? ThemeSpace.edge : 0)
-        .frame(minHeight: ThemeSize.hitTarget)
-        .background(isDragging ? Theme.surfaceElevated : Theme.background)
-        .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(Theme.hairline)
-                .frame(height: ThemeSpace.hairline)
-                .padding(.leading, ThemeSpace.edge + textStart)
-                .opacity(isFirst || isDragging ? 0 : 1)
-                .accessibilityHidden(true)
+        else {
+            row
         }
     }
 
@@ -133,7 +130,7 @@ struct IosTrackRow: View {
             }
         }
         .padding(.vertical, hasCover ? ThemeSpace.compact : 0)
-        .frame(minHeight: ThemeSize.hitTarget)
+        .frame(minHeight: Self.height)
         .contentShape(.rect)
     }
 
@@ -180,18 +177,15 @@ struct IosTrackRow: View {
         hasCover ? ThemeSpace.group : ThemeSpace.related
     }
 
-    /// Where the row's words start, after the page's edge.
-    private var textStart: CGFloat {
-        var start: CGFloat = 0
-        switch lead {
-        case .none: break
-        case .position: start += ThemeSize.lead + gap
-        case .time: start += Self.timeColumn + gap
-        }
-        if hasCover { start += ThemeSize.rowArtwork + gap }
-        return start
-    }
-
     /// The side of the `who` picture, as the board draws it.
     private static var whoSide: CGFloat { 24 }
+}
+
+/// The shape the screen lifts out of the dimmed list while a track's menu is
+/// open: the row set in from its edges by a gap, with rounded corners.
+private struct IosTrackRowHighlight: Shape {
+    func path(in rect: CGRect) -> Path {
+        RoundedRectangle(cornerRadius: ThemeRadius.card)
+            .path(in: rect.insetBy(dx: ThemeSpace.related, dy: 0))
+    }
 }

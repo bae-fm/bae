@@ -52,12 +52,6 @@ extension ShotScene {
         ShotScene(id: "ios.library.work") {
             workPage()
         },
-        ShotScene(
-            id: "ios.library.work.track-menu",
-            taps: "Options for Low Tide Suite: I. Ebb"
-        ) {
-            workPage()
-        },
         ShotScene(id: "ios.library.libraries") {
             let shot = ShotLibrary()
             shot.listing(BoardLibrary.libraries)

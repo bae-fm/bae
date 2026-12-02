@@ -42,12 +42,10 @@ final class PlaylistTests: XCTestCase {
     }
 
     /// Add the album page's track `title` to the playlist `name` through
-    /// the track's More, and return once the sheet has closed.
+    /// the track's menu, and return once the sheet has closed.
     @MainActor
     private func addTrack(_ app: XCUIApplication, _ title: String, to name: String) {
-        let more = app.buttons["Options for \(title)"]
-        XCTAssertTrue(more.appears(timeout: 30))
-        more.tap()
+        app.openTrackMenu(of: title)
         app.buttons["Add to playlist…"].tap()
         let target = app.buttons.starting(with: name)
         XCTAssertTrue(target.appears(timeout: 30))

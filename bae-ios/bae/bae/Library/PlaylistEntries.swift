@@ -42,8 +42,8 @@ struct PlaylistEntries<Notice: View>: View {
         List {
             head
                 .playlistListRow()
-            ForEach(Array(shown.enumerated()), id: \.element.positionId) { index, entry in
-                row(entry, first: index == 0)
+            ForEach(shown, id: \.positionId) { entry in
+                row(entry)
                     .playlistListRow()
                     .moveDisabled(!yours)
             }
@@ -81,13 +81,12 @@ struct PlaylistEntries<Notice: View>: View {
         return pending.order.compactMap { byId[$0] }
     }
 
-    private func row(_ entry: BridgePlaylistEntryRow, first: Bool) -> some View {
+    private func row(_ entry: BridgePlaylistEntryRow) -> some View {
         let yours = detail.summary.yours
         return TrackRow(
             listed: entry.track,
             opener: opener,
             dragging: pending?.entry == entry.positionId,
-            first: first,
             remove: yours
                 ? IosTrackRemoval(label: Text("Remove from playlist")) {
                     remove(entry.positionId)

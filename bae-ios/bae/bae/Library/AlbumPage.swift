@@ -62,13 +62,12 @@ struct AlbumPage: View {
                     if !heading.isEmpty {
                         IosListHeading(Text(verbatim: heading))
                     }
-                    ForEach(Array(group.tracks.enumerated()), id: \.element.id) { index, track in
+                    ForEach(group.tracks) { track in
                         AlbumTrackRow(
                             track: track,
                             albumId: detail.album.id,
                             releaseId: shown.id,
-                            opener: opener,
-                            first: index == 0
+                            opener: opener
                         )
                     }
                 }
@@ -120,7 +119,6 @@ private struct AlbumTrackRow: View {
     let albumId: String
     let releaseId: String
     let opener: TrackMenuOpener
-    let first: Bool
 
     @Environment(Playback.self)
     private var playback
@@ -136,7 +134,6 @@ private struct AlbumTrackRow: View {
             title: track.title,
             line: track.displayArtist?.text,
             duration: track.durationLabel,
-            first: first,
             onAlbumPage: true,
             tap: .plays {
                 if playbackStore.nowPlaying.trackId == track.id {
