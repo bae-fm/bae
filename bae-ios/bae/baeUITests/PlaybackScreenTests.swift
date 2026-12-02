@@ -17,7 +17,7 @@ final class PlaybackScreenTests: XCTestCase {
 
         XCTAssertTrue(
             player.descendants(matching: .any).starting(with: "First Track")
-                .waitForExistence(timeout: 30)
+                .appears(timeout: 30)
         )
         XCTAssertTrue(player.buttons["Play"].exists)
         XCTAssertFalse(player.buttons["Play on…"].exists)
@@ -25,7 +25,7 @@ final class PlaybackScreenTests: XCTestCase {
         player.buttons["Next"].tap()
         XCTAssertTrue(
             player.descendants(matching: .any).starting(with: "Second Track")
-                .waitForExistence(timeout: 30)
+                .appears(timeout: 30)
         )
     }
 
@@ -38,21 +38,21 @@ final class PlaybackScreenTests: XCTestCase {
         let player = openFullPlayer(in: app)
         player.buttons["Queue"].tap()
 
-        XCTAssertTrue(app.staticTexts["Now playing"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Now playing"].appears(timeout: 30))
         XCTAssertTrue(
-            app.staticTexts["Playing from · Album Title"].waitForExistence(timeout: 30)
+            app.staticTexts["Playing from · Album Title"].appears(timeout: 30)
         )
         let second = queueRow("Second Track", in: app)
         let third = queueRow("Third Track", in: app)
         let fourth = queueRow("Fourth Track", in: app)
-        XCTAssertTrue(fourth.waitForExistence(timeout: 30))
+        XCTAssertTrue(fourth.appears(timeout: 30))
         XCTAssertTrue(second.exists)
         XCTAssertTrue(third.exists)
         XCTAssertLessThan(second.frame.minY, third.frame.minY)
 
         third.swipeLeft()
         app.buttons["Remove"].tap()
-        XCTAssertTrue(third.waitForNonExistence(timeout: 30))
+        XCTAssertTrue(third.disappears(timeout: 30))
 
         fourth.dragRow(onto: second, atEdge: 0.2)
         wait(
@@ -83,10 +83,10 @@ final class PlaybackScreenTests: XCTestCase {
     @MainActor
     private func openFullPlayer(in app: XCUIApplication) -> XCUIElement {
         let track = app.buttons.starting(with: "Now playing, First Track")
-        XCTAssertTrue(track.waitForExistence(timeout: 30))
+        XCTAssertTrue(track.appears(timeout: 30))
         track.tap()
         let player = app.otherElements["Now playing"]
-        XCTAssertTrue(player.waitForExistence(timeout: 30))
+        XCTAssertTrue(player.appears(timeout: 30))
         return player
     }
 

@@ -12,7 +12,7 @@ final class SettingsScreenTests: XCTestCase {
     func testThePersonsMenuOpensSettings() throws {
         let app = try launchApp()
         let picture = app.buttons["Your menu"]
-        XCTAssertTrue(picture.waitForExistence(timeout: 30))
+        XCTAssertTrue(picture.appears(timeout: 30))
         picture.tap()
         app.buttons["Settings"].tap()
         assertListsEveryPage(app)
@@ -33,19 +33,19 @@ final class SettingsScreenTests: XCTestCase {
         let app = try openSettings()
         app.buttons.starting(with: "Appearance").tap()
         let tone = app.buttons.starting(with: "Tone, ")
-        XCTAssertTrue(tone.waitForExistence(timeout: 30))
+        XCTAssertTrue(tone.appears(timeout: 30))
         let earlier = String(tone.label.dropFirst("Tone, ".count))
         let chosen = earlier == "Midnight" ? "Plum" : "Midnight"
         tone.tap()
         let choice = app.buttons[chosen]
-        XCTAssertTrue(choice.waitForExistence(timeout: 30))
+        XCTAssertTrue(choice.appears(timeout: 30))
         choice.tap()
         XCTAssertTrue(choice.isSelected)
 
         app.buttons["Appearance"].tap()
-        XCTAssertTrue(app.buttons["Tone, \(chosen)"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Tone, \(chosen)"].appears(timeout: 30))
         app.buttons["Settings"].tap()
-        XCTAssertTrue(app.buttons.containing(" · \(chosen) · ").waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons.containing(" · \(chosen) · ").appears(timeout: 30))
 
         // The tone lasts on the simulator, so the test puts back the one it found.
         app.buttons.starting(with: "Appearance").tap()
@@ -60,7 +60,7 @@ final class SettingsScreenTests: XCTestCase {
         var app = try openSettings()
         app.buttons.starting(with: "Playback").tap()
         let pause = app.switches["Pause between sides and discs"]
-        XCTAssertTrue(pause.waitForExistence(timeout: 30))
+        XCTAssertTrue(pause.appears(timeout: 30))
         XCTAssertEqual(pause.value as? String, "1")
         let resume = app.buttons.starting(with: "Resume automatically")
         XCTAssertTrue(resume.isEnabled)
@@ -76,7 +76,7 @@ final class SettingsScreenTests: XCTestCase {
         app = try openSettings()
         app.buttons.starting(with: "Playback").tap()
         let restored = app.switches["Restore on launch"]
-        XCTAssertTrue(restored.waitForExistence(timeout: 30))
+        XCTAssertTrue(restored.appears(timeout: 30))
         XCTAssertEqual(restored.value as? String, "0")
         // The choice lasts on the simulator, so the test turns it back on.
         restored.tap()
@@ -90,12 +90,12 @@ final class SettingsScreenTests: XCTestCase {
         let app = try openSettings()
         app.buttons.starting(with: "Transfers").tap()
         app.buttons.starting(with: "Pins at once").tap()
-        XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["1"].appears(timeout: 30))
         XCTAssertTrue(app.buttons["8"].exists)
         app.buttons["5"].tap()
         XCTAssertTrue(app.buttons["5"].isSelected)
         app.buttons["Transfers"].tap()
-        XCTAssertTrue(app.buttons.starting(with: "Pins at once, 5").waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons.starting(with: "Pins at once, 5").appears(timeout: 30))
     }
 
     /// Storage shows what this iPhone keeps and Clear cache, and Keep up to
@@ -106,12 +106,12 @@ final class SettingsScreenTests: XCTestCase {
         app.buttons.starting(with: "Storage").tap()
         XCTAssertTrue(
             app.descendants(matching: .any).containing("on this iPhone")
-                .waitForExistence(timeout: 30)
+                .appears(timeout: 30)
         )
         XCTAssertTrue(app.descendants(matching: .any).starting(with: "Clear cache").exists)
         app.buttons.starting(with: "Keep up to").tap()
         for choice in ["1 GB", "5 GB", "10 GB", "20 GB", "50 GB"] {
-            XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: 30), choice)
+            XCTAssertTrue(app.buttons[choice].appears(timeout: 30), choice)
         }
     }
 
@@ -120,7 +120,7 @@ final class SettingsScreenTests: XCTestCase {
         let app = try openSettings()
         app.buttons.starting(with: "About").tap()
         XCTAssertTrue(
-            app.descendants(matching: .any).starting(with: "Version").waitForExistence(timeout: 30)
+            app.descendants(matching: .any).starting(with: "Version").appears(timeout: 30)
         )
     }
 
@@ -130,13 +130,13 @@ final class SettingsScreenTests: XCTestCase {
         let app = try launchApp()
         app.buttons["More"].tap()
         app.buttons["Settings"].tap()
-        XCTAssertTrue(app.buttons.starting(with: "Appearance").waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons.starting(with: "Appearance").appears(timeout: 30))
         return app
     }
 
     private func assertListsEveryPage(_ app: XCUIApplication) {
         for page in ["Appearance", "Library", "Playback", "Transfers", "Storage", "About"] {
-            XCTAssertTrue(app.buttons.starting(with: page).waitForExistence(timeout: 30), page)
+            XCTAssertTrue(app.buttons.starting(with: page).appears(timeout: 30), page)
         }
     }
 }

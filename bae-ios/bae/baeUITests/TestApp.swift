@@ -90,7 +90,7 @@ extension XCTestCase {
     func launchApp(library: LibraryFixture = LibraryFixture()) throws -> XCUIApplication {
         let app = try startApp(createsLibrary: true, library: library)
         // The library screen's bar shows More once the library is open.
-        guard app.buttons["More"].waitForExistence(timeout: 30) else {
+        guard app.buttons["More"].appears(timeout: 30) else {
             throw LibraryDidNotOpen()
         }
         return app
@@ -161,12 +161,30 @@ extension XCTestCase {
     /// once 30 seconds pass without it.
     @MainActor
     func wait(until condition: @escaping () -> Bool, _ description: String) {
+        // A predicate expectation checks first about a second after it
+        // starts, so a condition that already holds returns at once.
+        if condition() { return }
         let holds = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in condition() },
             object: nil
         )
         holds.expectationDescription = description
         XCTAssertEqual(XCTWaiter().wait(for: [holds], timeout: 30), .completed, description)
+    }
+}
+
+extension XCUIElement {
+    /// Whether the element shows, waiting up to `timeout` seconds for it
+    /// only when it does not show yet: `waitForExistence` takes about a
+    /// second before its first check, even for an element already there.
+    func appears(timeout: TimeInterval) -> Bool {
+        exists || waitForExistence(timeout: timeout)
+    }
+
+    /// Whether the element is gone, waiting up to `timeout` seconds for it
+    /// only when it still shows.
+    func disappears(timeout: TimeInterval) -> Bool {
+        !exists || waitForNonExistence(timeout: timeout)
     }
 }
 

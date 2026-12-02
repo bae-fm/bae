@@ -22,9 +22,9 @@ final class AlbumPageTests: XCTestCase {
     @MainActor
     private func openAlbum(_ app: XCUIApplication, _ title: String, by artist: String) {
         let tile = app.buttons["\(title), \(artist)"]
-        XCTAssertTrue(tile.waitForExistence(timeout: 30))
+        XCTAssertTrue(tile.appears(timeout: 30))
         tile.tap()
-        XCTAssertTrue(app.buttons["Album options"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Album options"].appears(timeout: 30))
     }
 
     @MainActor
@@ -33,7 +33,7 @@ final class AlbumPageTests: XCTestCase {
         openAlbum(app, "Low Tide Hours", by: "Mara Quill")
         app.buttons["Album options"].tap()
         for item in ["Shuffle", "Play next", "Add to queue", "Rate", "Delete album…"] {
-            XCTAssertTrue(app.buttons[item].waitForExistence(timeout: 30), item)
+            XCTAssertTrue(app.buttons[item].appears(timeout: 30), item)
         }
         app.buttons["Rate"].tap()
         // A menu row may read its VoiceOver label or its stars.
@@ -42,9 +42,9 @@ final class AlbumPageTests: XCTestCase {
                 NSPredicate(format: "label == %@ OR label == %@", "4 of 5 stars", "★★★★☆")
             )
             .firstMatch
-        XCTAssertTrue(four.waitForExistence(timeout: 30))
+        XCTAssertTrue(four.appears(timeout: 30))
         four.tap()
-        XCTAssertTrue(app.images["4 of 5 stars"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.images["4 of 5 stars"].appears(timeout: 30))
     }
 
     @MainActor
@@ -64,10 +64,10 @@ final class AlbumPageTests: XCTestCase {
         openAlbum(app, "Low Tide Hours", by: "Mara Quill")
         app.buttons["Album options"].tap()
         app.buttons["Delete album…"].tap()
-        XCTAssertTrue(app.staticTexts["Delete this album?"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Delete this album?"].appears(timeout: 30))
         app.buttons["Delete"].tap()
         XCTAssertTrue(
-            app.buttons["Paper Lanterns, The Cold Assassins"].waitForExistence(timeout: 30)
+            app.buttons["Paper Lanterns, The Cold Assassins"].appears(timeout: 30)
         )
         XCTAssertFalse(app.buttons["Low Tide Hours, Mara Quill"].exists)
     }
@@ -77,9 +77,9 @@ final class AlbumPageTests: XCTestCase {
         let app = try launchApp(library: library)
         openAlbum(app, "Low Tide Hours", by: "Mara Quill")
         app.buttons["Details"].tap()
-        XCTAssertTrue(app.staticTexts["Release"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Release"].appears(timeout: 30))
         app.buttons["Back to Low Tide Hours"].tap()
-        XCTAssertTrue(app.buttons["Details"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Details"].appears(timeout: 30))
     }
 
     @MainActor
@@ -88,8 +88,8 @@ final class AlbumPageTests: XCTestCase {
         openAlbum(app, "Low Tide Hours", by: "Mara Quill")
         app.buttons["Options for Second Floor"].tap()
         app.buttons["Credits"].tap()
-        XCTAssertTrue(app.staticTexts["Track 2"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Track 2"].appears(timeout: 30))
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Details"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Details"].appears(timeout: 30))
     }
 }
