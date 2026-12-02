@@ -88,7 +88,8 @@ internal class BrowseNodeFactory(
             }
 
             is BridgeComposerDetailItem.TrackCredit -> {
-                album(item.credit.track.display.albumId, item.credit.track.display.albumTitle, null)
+                val display = item.credit.track.display
+                album(display.albumId, display.albumTitle, display.coverImage)
             }
         }
 
