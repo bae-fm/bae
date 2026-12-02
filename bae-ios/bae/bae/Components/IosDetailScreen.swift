@@ -10,7 +10,6 @@ import SwiftUI
 /// this screen keeps up to date with how far the content has scrolled.
 struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
     private let back: Text
-    private let backLabel: Text?
     private let person: IosBarPerson?
     private let trailing: Trailing
     private let content: Content
@@ -18,14 +17,12 @@ struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
 
     init(
         back: Text,
-        backLabel: Text? = nil,
         person: IosBarPerson? = nil,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder content: () -> Content,
         @ViewBuilder nowPlaying: () -> NowPlaying
     ) {
         self.back = back
-        self.backLabel = backLabel
         self.person = person
         self.trailing = trailing()
         self.content = content()
@@ -33,7 +30,6 @@ struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
     }
 
     var body: some View {
-        IosScreen(back: back, backLabel: backLabel, person: person) {
             trailing
         } content: {
             GeometryReader { page in

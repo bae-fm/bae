@@ -142,38 +142,23 @@ private struct IosReleaseCreditRow: View {
 
     /// The writers after "by", each in the accent and opening their page.
     private func writersLine(_ writers: [IosDetailsLine]) -> some View {
-        HStack(spacing: 0) {
-            Text("by ")
+        HStack(spacing: ThemeSpace.inline) {
+            Text("by")
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
             ForEach(Array(writers.enumerated()), id: \.offset) { index, writer in
                 if index > 0 {
-                    Text("and ")
+                    Text("and")
                         .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)
                 }
-                name(writer, size: .detail)
+                name(writer, text: .detail)
             }
         }
     }
 
-    @ViewBuilder
-    private func name(_ line: IosDetailsLine, size: ThemeText = .body) -> some View {
-        let words = Text(verbatim: line.text)
-            .themeText(size)
-            .foregroundStyle(Theme.accent)
-        if let route = line.link {
-            Button {
-                open(route)
-            } label: {
-                words.contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isLink)
-        }
-        else {
-            words
-        }
+    private func name(_ line: IosDetailsLine, text: ThemeText = .body) -> some View {
+        IosDetailsLineView(line: line, text: text, color: Theme.accent)
     }
 }
 

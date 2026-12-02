@@ -57,9 +57,6 @@ struct IosDetailsSections: View {
 private struct IosDetailsRowView: View {
     let row: IosDetailsRow
 
-    @Environment(\.openLibraryRoute)
-    private var open
-
     /// How far a level of a work's parts indents.
     private static var indentStep: CGFloat { 16 }
 
@@ -97,11 +94,28 @@ private struct IosDetailsRowView: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
     private func lineView(_ line: IosDetailsLine) -> some View {
+        IosDetailsLineView(
+            line: line,
+            text: line.secondary ? .detail : .body,
+            color: line.secondary ? Theme.textSecondary : Theme.textPrimary
+        )
+    }
+}
+
+/// One line of words, which opens the page its `link` names when it has one.
+struct IosDetailsLineView: View {
+    let line: IosDetailsLine
+    let text: ThemeText
+    let color: Color
+
+    @Environment(\.openLibraryRoute)
+    private var open
+
+    var body: some View {
         let words = Text(verbatim: line.text)
-            .themeText(line.secondary ? .detail : .body)
-            .foregroundStyle(line.secondary ? Theme.textSecondary : Theme.textPrimary)
+            .themeText(text)
+            .foregroundStyle(color)
         if let link = line.link {
             Button {
                 open(link)
