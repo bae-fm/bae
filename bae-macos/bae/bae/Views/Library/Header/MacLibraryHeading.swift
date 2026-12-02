@@ -23,6 +23,9 @@ struct MacLibraryHeading<Trailing: View>: View {
                     ?? dimensions[.firstTextBaseline]
             }
         }
+        #if DEBUG
+            .background(HeadingProbe())
+        #endif
         // Lines up with the album art: container padding plus the card's inset.
         .padding(
             .horizontal,
@@ -49,3 +52,19 @@ struct MacLibraryHeading<Trailing: View>: View {
         full + (collapsed - full) * collapseProgress
     }
 }
+
+#if DEBUG
+    /// Stands where the heading draws, so that a UI test's recording of each
+    /// layout pass can say where the heading is (`MotionRecorder`).
+    private struct HeadingProbe: NSViewRepresentable {
+        func makeNSView(context: Context) -> NSView {
+            let view = NSView()
+            MotionRecorder.shared?.heading = view
+            return view
+        }
+
+        func updateNSView(_ view: NSView, context: Context) {
+            MotionRecorder.shared?.heading = view
+        }
+    }
+#endif

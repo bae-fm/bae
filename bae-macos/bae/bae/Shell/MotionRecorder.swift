@@ -98,8 +98,21 @@
             try Data().write(to: folder.appendingPathComponent("recording"))
         }
 
+        /// The view that stands where the library's heading draws its words
+        /// and controls, which each pass reads the place of.
+        weak var heading: NSView?
+
         /// Appends the facts of one layout pass.
         func pass(_ facts: [String: Any]) {
+            var facts = facts
+            if let heading, heading.window != nil {
+                let inWindow = heading.convert(heading.bounds, to: nil)
+                let height = heading.window?.frame.height ?? 0
+                facts["heading"] = [
+                    inWindow.minX, height - inWindow.maxY,
+                    inWindow.width, inWindow.height,
+                ]
+            }
             append(facts)
         }
 

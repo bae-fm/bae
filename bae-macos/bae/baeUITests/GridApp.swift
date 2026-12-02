@@ -76,6 +76,37 @@ struct GridApp {
         )
     }
 
+    /// Runs `change` and waits until the grid's last pass satisfies `done`
+    /// with no motion running, for a change that has no event of its own;
+    /// returns what the app recorded from the start.
+    func change(
+        until done: @escaping @Sendable (MotionRecording.Pass) -> Bool,
+        perform change: () throws -> Void
+    ) throws -> RecordedChange {
+        let time = CACurrentMediaTime()
+        try change()
+        let recording = self.recording
+        XCTAssertTrue(
+            recording.wait {
+                guard let pass = recording.passes().last else { return false }
+                return pass.time > time && !pass.motion && done(pass)
+            },
+            "the grid did not show the change"
+        )
+        XCTAssertTrue(
+            recording.wait {
+                guard let last = recording.lastChangingPassTime() else {
+                    return true
+                }
+                return (recording.frames().last?.time ?? 0) > last
+            }
+        )
+        return RecordedChange(
+            frames: recording.frames().filter { $0.time >= time },
+            passes: recording.passes().filter { $0.time >= time }
+        )
+    }
+
     /// Clicks the card titled `title` and waits for `event`.
     func click(
         card title: String,
@@ -89,4 +120,45 @@ struct GridApp {
 struct RecordedChange {
     let frames: [MotionRecording.Frame]
     let passes: [MotionRecording.Pass]
+}
+
+extension GridApp {
+    /// A scroll place the grid stands at.
+    enum Place: CustomStringConvertible {
+        case top
+        /// Half way down the content.
+        case middle
+        case end
+
+        var description: String {
+            switch self {
+            case .top: "top"
+            case .middle: "middle"
+            case .end: "end"
+            }
+        }
+    }
+
+    /// Scrolls the grid to `place` with the person's wheel, and waits for
+    /// its scroll to come to rest.
+    func scroll(to place: Place) throws {
+        let pass = try XCTUnwrap(recording.passes().last)
+        let span = max(0, pass.content - pass.visible.height)
+        let delta: Double
+        switch place {
+        case .top: return
+        case .middle: delta = span / 2
+        case .end: delta = span + 200
+        }
+        app.scrollViews["album-grid"].scroll(byDeltaX: 0, deltaY: -delta)
+        recording.settle()
+    }
+
+    /// Opens the side pane or closes it, and waits for the app to announce
+    /// that its motion has rested.
+    func toggleSidePane(opening: Bool) throws -> RecordedChange {
+        try change(expecting: opening ? .sidePaneOpened : .sidePaneClosed) {
+            window.buttons["Queue"].click()
+        }
+    }
 }

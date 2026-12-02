@@ -9,7 +9,7 @@ import XCTest
 /// in another row the old slot shrinks while the new one grows, and no
 /// panel ever moves between rows.
 final class LibraryDetailSwitchUITests: XCTestCase {
-    private static func albums(count: Int, tracks: Int)
+    static func albums(count: Int, tracks: Int)
         -> [LibraryFixture.Album]
     {
         (0..<count)

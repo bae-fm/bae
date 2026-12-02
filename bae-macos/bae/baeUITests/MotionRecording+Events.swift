@@ -86,15 +86,19 @@ extension MotionRecording {
             }
     }
 
-    /// Wakes the test on each write to the app's files, and returns once
-    /// `condition` holds: no polling, and no wait for a time without change.
-    /// `timeout` is the hang guard.
-    func wait(
-        timeout: TimeInterval = HangGuard.seconds,
-        until condition: @escaping @Sendable () -> Bool
-    ) -> Bool {
-        if condition() { return true }
+    /// Returns once the app has written nothing for `quiet` seconds: after
+    /// a scroll the person made, which announces no event.
+    func settle(quiet: TimeInterval = 0.5) {
         let woken = DispatchSemaphore(value: 0)
+        let watching = watchers { woken.signal() }
+        defer { watching() }
+        while woken.wait(timeout: .now() + quiet) == .success {}
+    }
+
+    /// Calls `wake` on each write to the app's files; the result stops it.
+    private func watchers(_ wake: @escaping @Sendable () -> Void)
+        -> () -> Void
+    {
         var sources: [DispatchSourceFileSystemObject] = []
         var descriptors: [Int32] = []
         for url in [
@@ -109,14 +113,27 @@ extension MotionRecording {
                 eventMask: [.write, .extend],
                 queue: .global()
             )
-            source.setEventHandler { woken.signal() }
+            source.setEventHandler(handler: wake)
             source.resume()
             sources.append(source)
         }
-        defer {
+        return { [sources, descriptors] in
             for source in sources { source.cancel() }
             for descriptor in descriptors { close(descriptor) }
         }
+    }
+
+    /// Wakes the test on each write to the app's files, and returns once
+    /// `condition` holds: no polling, and no wait for a time without change.
+    /// `timeout` is the hang guard.
+    func wait(
+        timeout: TimeInterval = HangGuard.seconds,
+        until condition: @escaping @Sendable () -> Bool
+    ) -> Bool {
+        if condition() { return true }
+        let woken = DispatchSemaphore(value: 0)
+        let watching = watchers { woken.signal() }
+        defer { watching() }
         let deadline = DispatchTime.now() + timeout
         while !condition() {
             if woken.wait(timeout: deadline) == .timedOut {
@@ -198,6 +215,12 @@ extension MotionRecording {
             }
         }
         return rows
+    }
+
+    /// The slot name the pass gives the card of the album titled `title`.
+    func key(of title: String, in pass: Pass) -> String? {
+        guard let id = albumIds()[title] else { return nil }
+        return pass.slots.keys.first { $0.hasPrefix("album(\"\(id)\"") }
     }
 
     /// The card titled `title` in the last pass.

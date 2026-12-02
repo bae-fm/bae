@@ -17,6 +17,10 @@ struct MotionRecording {
         let shift: Double
         let motion: Bool
         let visible: CGRect
+        /// The height of the grid's content.
+        let content: Double
+        /// Where the library's heading draws its words, when it shows.
+        let heading: CGRect?
         let slots: [String: CGRect]
 
         /// The tallest detail slot: the open one while a closing one shrinks.
@@ -162,6 +166,8 @@ struct MotionRecording {
                     shift: shift,
                     motion: motion,
                     visible: visible,
+                    content: json["content"] as? Double ?? 0,
+                    heading: (json["heading"] as? [Double]).map(Self.rect),
                     slots: slots.mapValues(Self.rect)
                 )
             }

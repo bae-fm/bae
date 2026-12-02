@@ -21,6 +21,7 @@
                 "time": CACurrentMediaTime(),
                 "offset": scroll.contentView.bounds.origin.y,
                 "shift": viewport.shift(visibleHeight: visible.height),
+                "content": bounds.height,
                 "motion": motion != nil,
                 "visible": [
                     visible.minX, window.frame.height - visible.maxY,
