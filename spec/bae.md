@@ -4179,7 +4179,7 @@ On Android and iOS one track row draws every track list: an album's
 tracks, a playlist's, the queue's, History's, search's and a work's recordings.
 Each row but the album page's shows the release cover, the title, the credit
 line and the album, and the length. The rows have no More button: a long press
-opens the track's menu. Android and iOS join
+opens the track's menu, and on Android TalkBack offers the menu's actions on the row. Android and iOS join
 the credit line and the album with a comma. The
 album page shows the track number in place of the cover and the album. History's
 row leads with the time it played and shows who played it before the length,
@@ -7702,7 +7702,7 @@ for an unnamed spinner. VoiceOver reads a row's title and the line under it
 before the row's end control or spinner, and reads the mini player's error
 line before its Play and Next buttons. On Android, TalkBack reads the row
 title and skips the artwork beside it in library lists. TalkBack reads a row's
-title and the line under it before the row's trailing button. TalkBack reads the labels and
+title and the line under it before the row's trailing button, where it has one. TalkBack reads the labels and
 percentages of progress bars, including pin progress.
 
 Android Settings shows the current theme, tone and accent, the library
