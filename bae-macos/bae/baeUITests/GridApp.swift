@@ -140,25 +140,41 @@ extension GridApp {
     }
 
     /// Scrolls the grid to `place` with the person's wheel, and waits for
-    /// its scroll to come to rest.
+    /// its scroll to come to rest. The end is reached in steps that stop
+    /// short of it, because a wheel that scrolls past the end leaves the
+    /// scroll view stretched there.
     func scroll(to place: Place) throws {
-        let pass = try XCTUnwrap(recording.passes().last)
-        let span = max(0, pass.content - pass.visible.height)
+        func last() throws -> MotionRecording.Pass {
+            try XCTUnwrap(recording.passes().last)
+        }
+        func end(of pass: MotionRecording.Pass) -> Double {
+            max(0, pass.content - pass.visible.height)
+        }
+        func wheel(_ delta: Double) {
+            app.scrollViews["album-grid"].scroll(byDeltaX: 0, deltaY: -delta)
+            recording.settle()
+        }
         switch place {
         case .top: return
         case .middle:
-            app.scrollViews["album-grid"]
-                .scroll(byDeltaX: 0, deltaY: -span / 2)
+            wheel(end(of: try last()) / 2)
         case .end:
-            app.scrollViews["album-grid"]
-                .scroll(byDeltaX: 0, deltaY: -(span + 200))
-        }
-        recording.settle()
-        if place == .end {
-            let last = try XCTUnwrap(recording.passes().last)
+            // How far the wheel moves the grid for a delta, learned from
+            // each step.
+            var scale = 1.0
+            for _ in 0..<8 {
+                let pass = try last()
+                let remaining = end(of: pass) - pass.offset
+                if remaining < 1 { break }
+                let delta = remaining * 0.9 / scale
+                wheel(delta)
+                let moved = try last().offset - pass.offset
+                if moved > 1 { scale = moved / delta }
+            }
+            let pass = try last()
             XCTAssertEqual(
-                last.offset,
-                max(0, last.content - last.visible.height),
+                pass.offset,
+                end(of: pass),
                 accuracy: 1,
                 "the grid did not scroll to its end"
             )
