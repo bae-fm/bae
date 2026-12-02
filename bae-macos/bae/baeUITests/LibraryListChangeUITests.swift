@@ -122,15 +122,26 @@ final class LibraryListChangeUITests: XCTestCase {
             GridMotionChecks.scroll(change.passes)
             + GridMotionChecks.ownRows(change.passes)
         if let end, end.offset > 0.5,
-            end.offset < end.content - end.visible.height - 0.5,
-            let top = GridMotionChecks.topCard(before)
+            end.offset < end.content - end.visible.height - 0.5
         {
-            found += GridMotionChecks.steady(
-                top.key,
-                change.passes,
-                before: before,
-                after: before
-            )
+            // The grid keeps the detail where it stands while the detail
+            // covers the top of the view, else the card on top.
+            if let detail = before.detail, detail.minY <= before.visible.minY,
+                detail.maxY > before.visible.minY
+            {
+                found += GridMotionChecks.keepsDetail(
+                    change.passes,
+                    before: before
+                )
+            }
+            else if let top = GridMotionChecks.topCard(before) {
+                found += GridMotionChecks.steady(
+                    top.key,
+                    change.passes,
+                    before: before,
+                    after: before
+                )
+            }
         }
         if !found.isEmpty, let top = GridMotionChecks.topCard(before) {
             // Where the card stands on every pass, for whoever reads it.

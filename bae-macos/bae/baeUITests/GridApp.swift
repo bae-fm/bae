@@ -148,7 +148,7 @@ extension GridApp {
         switch place {
         case .top: return
         case .middle: delta = span / 2
-        case .end: delta = span + 200
+        case .end: delta = span
         }
         app.scrollViews["album-grid"].scroll(byDeltaX: 0, deltaY: -delta)
         recording.settle()
