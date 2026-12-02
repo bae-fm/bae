@@ -114,6 +114,9 @@ final class AlbumGridDocumentView: NSView {
     // MARK: Layout pass
 
     override func layout() {
+        #if DEBUG
+            let began = CACurrentMediaTime()
+        #endif
         super.layout()
         guard let viewport, let input, let scrollView = enclosingScrollView,
             !viewport.awaitsInput
@@ -135,25 +138,12 @@ final class AlbumGridDocumentView: NSView {
         )
         viewport.lay(rows, of: input.layout, albumPlace: input.albumPlace)
 
-        if let pending, armed {
-            self.pending = nil
-            armed = false
-            if let rows,
-                pending.rows?.rows != rows.rows
-                    || pending.metrics?.leadingInset != metrics.leadingInset
-            {
-                startMotion(
-                    pending,
-                    rows: rows,
-                    input: input,
-                    viewport: viewport,
-                    visibleHeight: size.height
-                )
-            }
-            else if motion == nil {
-                viewport.endMotion()
-            }
-        }
+        beginPendingMotion(
+            rows: rows,
+            input: input,
+            viewport: viewport,
+            visibleHeight: size.height
+        )
         let reached = progress(viewport)
         viewport.layoutPass(
             scrollView: scrollView,
@@ -169,8 +159,36 @@ final class AlbumGridDocumentView: NSView {
             )
         }
         #if DEBUG
-            recordAndAnnounce(hasRows: rows != nil)
+            recordAndAnnounce(hasRows: rows != nil, began: began)
         #endif
+    }
+
+    /// Starts the animated change that waits for its rows, once they have
+    /// arrived, or ends it when they moved nothing.
+    private func beginPendingMotion(
+        rows: AlbumGridRows?,
+        input: AlbumGridInput,
+        viewport: AlbumGridViewport,
+        visibleHeight: CGFloat
+    ) {
+        guard let pending, armed else { return }
+        self.pending = nil
+        armed = false
+        if let rows,
+            pending.rows?.rows != rows.rows
+                || pending.metrics?.leadingInset != input.metrics.leadingInset
+        {
+            startMotion(
+                pending,
+                rows: rows,
+                input: input,
+                viewport: viewport,
+                visibleHeight: visibleHeight
+            )
+        }
+        else if motion == nil {
+            viewport.endMotion()
+        }
     }
 
     /// How far the running animated change has come, 1 with none; ends it

@@ -35,6 +35,35 @@ enum GridMotionChecks {
         return top.map { ($0.key, $0.value) }
     }
 
+    /// No frame of a motion takes longer than one display frame more than
+    /// the others: between two passes of the motion lies at most 1.5 times
+    /// the display frame, which is the median gap, and no pass takes longer
+    /// than the display frame. The numbers go to the test's output.
+    static func hitches(
+        _ step: String,
+        _ passes: [MotionRecording.Pass]
+    ) -> [String] {
+        let moving = passes.filter(\.motion)
+        guard moving.count > 3 else { return [] }
+        let gaps = zip(moving, moving.dropFirst())
+            .map { ($1.time - $0.time, $1) }
+        let frame = gaps.map(\.0).sorted()[gaps.count / 2]
+        let longest = gaps.map(\.0).max() ?? 0
+        let slowest = moving.map(\.seconds).max() ?? 0
+        print(
+            "FRAMES \(step): \(moving.count) passes, display frame \(Int(frame * 1000)) ms, longest gap \(Int(longest * 1000)) ms, slowest pass \(Int(slowest * 1000)) ms"
+        )
+        var found = gaps.filter { $0.0 > frame * 1.5 }
+            .map {
+                "\(step) \(at($0.1)): \(Int($0.0 * 1000)) ms since the pass before, display frame \(Int(frame * 1000)) ms, the pass took \(Int($0.1.seconds * 1000)) ms"
+            }
+        found += moving.filter { $0.seconds > frame }
+            .map {
+                "\(step) \(at($0)): the pass took \(Int($0.seconds * 1000)) ms, display frame \(Int(frame * 1000)) ms"
+            }
+        return found
+    }
+
     /// The scroll stays inside the content on every pass.
     static func scroll(_ passes: [MotionRecording.Pass]) -> [String] {
         passes.compactMap { pass in

@@ -35,6 +35,47 @@ final class LibraryClickSequenceUITests: XCTestCase {
         try play(gaps: [0.03, 0.03])
     }
 
+    /// A second click on the card beside the first, while the first click's
+    /// spring runs: no pass draws two cards over each other, the scroll
+    /// stays inside the content, the second card stands where it stood
+    /// before the first click, and the detail ends open under it.
+    @MainActor
+    func testClickOnTheCardBesideWhileTheFirstSpringRuns() throws {
+        let run = try GridApp(self, albums: Self.albums)
+        let cards = try XCTUnwrap(run.recording.cardRows().first)
+        let before = try XCTUnwrap(run.recording.passes().last)
+        let key = try XCTUnwrap(
+            run.recording.key(of: cards[1].title, in: before)
+        )
+        let mark = run.recording.mark()
+        let time = CACurrentMediaTime()
+        try run.click(card: cards[0].title)
+        Thread.sleep(forTimeInterval: 0.15)
+        try run.click(card: cards[1].title)
+        let recording = run.recording
+        let title = cards[1].title
+        XCTAssertTrue(
+            recording.wait {
+                recording.has(.detailOpened(title), since: mark)
+                    && recording.passes().last?.motion == false
+            },
+            "the detail did not open under the second card"
+        )
+        let passes = recording.passes().filter { $0.time >= time }
+        let found =
+            GridMotionChecks.scroll(passes) + GridMotionChecks.ownRows(passes)
+            + GridMotionChecks.steady(
+                key,
+                passes,
+                before: before,
+                after: before
+            )
+        XCTAssertTrue(
+            found.isEmpty,
+            "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+        )
+    }
+
     /// Clicks the first card in the top row, then once more after each of
     /// `gaps` seconds, then clicks it twice more with the grid at rest, and
     /// compares the rest after the quick clicks with the rest after the

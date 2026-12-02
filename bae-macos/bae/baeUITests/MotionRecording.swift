@@ -13,6 +13,8 @@ struct MotionRecording {
     /// One layout pass of the album grid, in points from the window's top left.
     struct Pass {
         let time: Double
+        /// How long the pass took.
+        let seconds: Double
         let offset: Double
         let shift: Double
         let motion: Bool
@@ -168,6 +170,7 @@ struct MotionRecording {
                 else { return nil }
                 return Pass(
                     time: time,
+                    seconds: json["seconds"] as? Double ?? 0,
                     offset: offset,
                     shift: shift,
                     motion: motion,

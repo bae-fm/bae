@@ -5,7 +5,7 @@
         /// Gives the UI test's motion recording the facts of the layout pass
         /// that just ran: the scroll offset, the shift, whether a motion
         /// runs, and each slot's frame in points from the window's top left.
-        func recordPass() {
+        func recordPass(began: CFTimeInterval) {
             guard let recorder = MotionRecorder.shared, let window,
                 let viewport, let scroll = enclosingScrollView
             else { return }
@@ -19,6 +19,8 @@
             let visible = scroll.convert(scroll.contentView.frame, to: nil)
             recorder.pass([
                 "time": CACurrentMediaTime(),
+                // How long the pass took, in seconds.
+                "seconds": CACurrentMediaTime() - began,
                 "offset": scroll.contentView.bounds.origin.y,
                 "shift": viewport.shift(visibleHeight: visible.height),
                 "content": bounds.height,
@@ -38,8 +40,8 @@
         /// Records the pass that just ran, then tells a UI test what it
         /// shows: that the grid has rows, and that no motion is left to
         /// come to rest, which a change that landed at once never had.
-        func recordAndAnnounce(hasRows: Bool) {
-            recordPass()
+        func recordAndAnnounce(hasRows: Bool, began: CFTimeInterval) {
+            recordPass(began: began)
             if let viewport, !viewport.animating, pending == nil {
                 viewport.onRest()
             }
