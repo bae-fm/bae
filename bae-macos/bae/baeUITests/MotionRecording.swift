@@ -1,0 +1,160 @@
+import AppKit
+import ImageIO
+import XCTest
+
+/// What the running app recorded of its own main window in the folder a test
+/// named through `launchApp(recordingMotionIn:)`: a picture of the window for
+/// every display frame that changed it, and the album grid's facts for every
+/// layout pass. Times are on `CACurrentMediaTime`'s clock, which the app and
+/// the test share.
+struct MotionRecording {
+    let folder: URL
+
+    /// One layout pass of the album grid, in points from the window's top left.
+    struct Pass {
+        let time: Double
+        let offset: Double
+        let shift: Double
+        let motion: Bool
+        let visible: CGRect
+        let slots: [String: CGRect]
+
+        var detail: CGRect? { slots["detail"] }
+    }
+
+    /// One picture of the window.
+    struct Frame {
+        let time: Double
+        let file: URL
+
+        /// The window's pixels, `width` by `height` points, as RGB bytes
+        /// from the top left.
+        func pixels() -> Pixels? {
+            guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+                let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+            else { return nil }
+            let width = image.width
+            let height = image.height
+            var rgb = [UInt8](repeating: 0, count: width * height * 4)
+            guard
+                let context = CGContext(
+                    data: &rgb,
+                    width: width,
+                    height: height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: width * 4,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+                )
+            else { return nil }
+            context.draw(
+                image,
+                in: CGRect(x: 0, y: 0, width: width, height: height)
+            )
+            return Pixels(width: width, height: height, rgba: rgb)
+        }
+    }
+
+    struct Pixels {
+        let width: Int
+        let height: Int
+        let rgba: [UInt8]
+
+        func colour(x: Int, y: Int) -> [UInt8] {
+            let at = (y * width + x) * 4
+            return [rgba[at], rgba[at + 1], rgba[at + 2]]
+        }
+
+        /// The rows of the longest run down column `x` whose colour is
+        /// within `tolerance` of `colour`.
+        func run(x: Int, colour: [UInt8], tolerance: Int = 3)
+            -> ClosedRange<Int>?
+        {
+            var best: ClosedRange<Int>?
+            var start: Int?
+            for row in 0...height {
+                let matches =
+                    row < height
+                    && zip(self.colour(x: x, y: row), colour)
+                        .allSatisfy { abs(Int($0) - Int($1)) <= tolerance }
+                if matches {
+                    start = start ?? row
+                }
+                else if let from = start {
+                    if row - from > (best?.count ?? 0) {
+                        best = from...(row - 1)
+                    }
+                    start = nil
+                }
+            }
+            return best
+        }
+    }
+
+    /// The passes recorded so far, in order.
+    func passes() -> [Pass] {
+        guard
+            let text = try? String(
+                contentsOf: folder.appendingPathComponent("facts.jsonl"),
+                encoding: .utf8
+            )
+        else { return [] }
+        return text.split(separator: "\n")
+            .compactMap { line in
+                guard
+                    let json = try? JSONSerialization.jsonObject(
+                        with: Data(line.utf8)
+                    ) as? [String: Any],
+                    let time = json["time"] as? Double,
+                    let offset = json["offset"] as? Double,
+                    let shift = json["shift"] as? Double,
+                    let motion = json["motion"] as? Bool,
+                    let visible = (json["visible"] as? [Double]).map(Self.rect),
+                    let slots = json["slots"] as? [String: [Double]]
+                else { return nil }
+                return Pass(
+                    time: time,
+                    offset: offset,
+                    shift: shift,
+                    motion: motion,
+                    visible: visible,
+                    slots: slots.mapValues(Self.rect)
+                )
+            }
+    }
+
+    private static func rect(_ values: [Double]) -> CGRect {
+        CGRect(x: values[0], y: values[1], width: values[2], height: values[3])
+    }
+
+    /// The pictures recorded so far, in order.
+    func frames() -> [Frame] {
+        let names =
+            (try? FileManager.default.contentsOfDirectory(
+                atPath: folder.appendingPathComponent("frames").path
+            )) ?? []
+        return names.sorted()
+            .compactMap { name in
+                let stem = name.dropLast(4)
+                guard let time = Double(stem.split(separator: "-").last ?? "")
+                else { return nil }
+                return Frame(
+                    time: time,
+                    file: folder.appendingPathComponent("frames")
+                        .appendingPathComponent(name)
+                )
+            }
+    }
+
+    /// Whether the app has started recording.
+    var started: Bool {
+        FileManager.default.fileExists(
+            atPath: folder.appendingPathComponent("recording").path
+        )
+    }
+
+    /// The last pass at or before `time`.
+    func pass(at time: Double, in passes: [Pass]) -> Pass? {
+        passes.last { $0.time <= time }
+    }
+}

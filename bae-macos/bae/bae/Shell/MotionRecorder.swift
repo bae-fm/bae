@@ -1,0 +1,181 @@
+#if DEBUG
+    import AppKit
+    import CoreMedia
+    import CoreVideo
+    import ScreenCaptureKit
+    import os.log
+
+    /// What a UI test asks of the running app to judge its motion from
+    /// outside: while `BAE_UI_TESTING_MOTION_FOLDER` names a folder, the app
+    /// writes there a picture of its main window for every display frame that
+    /// changes it (`frames/<number>-<time>.png`, the time in seconds on
+    /// `CACurrentMediaTime`'s clock), and one line of facts for every layout
+    /// pass of the album grid (`facts.jsonl`). The app reads its own window,
+    /// which needs no Screen Recording permission.
+    @MainActor
+    final class MotionRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
+        static let shared: MotionRecorder? =
+            AppRuntime
+            .motionRecordingFolder(environment: baeAppProcessEnvironment)
+            .map(MotionRecorder.init)
+
+        private let folder: URL
+        private var window: NSWindow?
+        private var stream: SCStream?
+        private let output = DispatchQueue(label: "MotionRecorder.frames")
+        private let encoder = DispatchQueue(
+            label: "MotionRecorder.encode",
+            attributes: .concurrent
+        )
+        private let log = Logger.bae("MotionRecorder")
+        private nonisolated(unsafe) var number = 0
+
+        private init(folder: URL) {
+            self.folder = folder
+            super.init()
+            try? FileManager.default.createDirectory(
+                at: folder.appendingPathComponent("frames"),
+                withIntermediateDirectories: true
+            )
+        }
+
+        /// Starts recording `window` once it is on screen.
+        func record(_ window: NSWindow) {
+            self.window = window
+            Task { [weak self] in
+                while window.screen == nil || !window.isVisible {
+                    try await Task.sleep(for: .milliseconds(50))
+                }
+                try await self?.start(window)
+            }
+        }
+
+        private func start(_ window: NSWindow) async throws {
+            let content = try await SCShareableContent.currentProcess
+            guard
+                let target = content.windows.first(where: {
+                    $0.windowID == CGWindowID(window.windowNumber)
+                }),
+                let number = window.screen?
+                    .deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")]
+                    as? CGDirectDisplayID,
+                let display = content.displays.first(where: {
+                    $0.displayID == number
+                })
+            else {
+                log.error("the main window is not in the capturable windows")
+                return
+            }
+            let configuration = SCStreamConfiguration()
+            configuration.sourceRect = CGRect(
+                x: target.frame.minX - display.frame.minX,
+                y: target.frame.minY - display.frame.minY,
+                width: target.frame.width,
+                height: target.frame.height
+            )
+            configuration.width = Int(target.frame.width)
+            configuration.height = Int(target.frame.height)
+            configuration.minimumFrameInterval = CMTime(
+                value: 1,
+                timescale: 120
+            )
+            configuration.pixelFormat = kCVPixelFormatType_32BGRA
+            configuration.showsCursor = false
+            configuration.queueDepth = 8
+            let stream = SCStream(
+                filter: SCContentFilter(display: display, including: [target]),
+                configuration: configuration,
+                delegate: self
+            )
+            try stream.addStreamOutput(
+                self,
+                type: .screen,
+                sampleHandlerQueue: output
+            )
+            try await stream.startCapture()
+            self.stream = stream
+            // The test waits for this file before it clicks.
+            try Data().write(to: folder.appendingPathComponent("recording"))
+        }
+
+        /// Appends the facts of one layout pass.
+        func pass(_ facts: [String: Any]) {
+            guard
+                var line = try? JSONSerialization.data(
+                    withJSONObject: facts,
+                    options: [.sortedKeys]
+                )
+            else { return }
+            line.append(10)
+            let file = folder.appendingPathComponent("facts.jsonl")
+            if let handle = try? FileHandle(forWritingTo: file) {
+                defer { try? handle.close() }
+                _ = try? handle.seekToEnd()
+                try? handle.write(contentsOf: line)
+            }
+            else {
+                try? line.write(to: file)
+            }
+        }
+
+        nonisolated func stream(
+            _ stream: SCStream,
+            didOutputSampleBuffer buffer: CMSampleBuffer,
+            of type: SCStreamOutputType
+        ) {
+            guard type == .screen, buffer.isValid,
+                let attachments = CMSampleBufferGetSampleAttachmentsArray(
+                    buffer,
+                    createIfNecessary: false
+                ) as? [[SCStreamFrameInfo: Any]],
+                let status = attachments.first?[.status] as? Int,
+                SCFrameStatus(rawValue: status) == .complete,
+                let pixels = CMSampleBufferGetImageBuffer(buffer)
+            else { return }
+            CVPixelBufferLockBaseAddress(pixels, .readOnly)
+            defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
+            guard let base = CVPixelBufferGetBaseAddress(pixels) else {
+                return
+            }
+            let width = CVPixelBufferGetWidth(pixels)
+            let height = CVPixelBufferGetHeight(pixels)
+            let stride = CVPixelBufferGetBytesPerRow(pixels)
+            let bytes = Data(bytes: base, count: stride * height)
+            let time = CMTimeGetSeconds(
+                CMSampleBufferGetPresentationTimeStamp(buffer)
+            )
+            number += 1
+            let name = String(format: "%06d-%.4f.png", number, time)
+            let file = folder.appendingPathComponent("frames")
+                .appendingPathComponent(name)
+            encoder.async {
+                guard let provider = CGDataProvider(data: bytes as CFData),
+                    let image = CGImage(
+                        width: width,
+                        height: height,
+                        bitsPerComponent: 8,
+                        bitsPerPixel: 32,
+                        bytesPerRow: stride,
+                        space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGBitmapInfo(
+                            rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue
+                                | CGBitmapInfo.byteOrder32Little.rawValue
+                        ),
+                        provider: provider,
+                        decode: nil,
+                        shouldInterpolate: false,
+                        intent: .defaultIntent
+                    ),
+                    let destination = CGImageDestinationCreateWithURL(
+                        file as CFURL,
+                        "public.png" as CFString,
+                        1,
+                        nil
+                    )
+                else { return }
+                CGImageDestinationAddImage(destination, image, nil)
+                CGImageDestinationFinalize(destination)
+            }
+        }
+    }
+#endif

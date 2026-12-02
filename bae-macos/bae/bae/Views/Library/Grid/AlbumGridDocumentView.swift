@@ -164,6 +164,9 @@ final class AlbumGridDocumentView: NSView {
                 reached: reached
             )
         }
+        #if DEBUG
+            recordPass()
+        #endif
     }
 
     /// How far the running animated change has come, 1 with none; ends it

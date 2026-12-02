@@ -67,6 +67,17 @@ enum AppRuntime: Equatable {
             environment["BAE_UI_TESTING_CREATE_LIBRARY"] == "1"
         }
 
+        /// The folder a UI test names to have the app record its main
+        /// window while it runs: a picture of the window on every display
+        /// frame that changes it, and the album grid's facts on every layout
+        /// pass (`MotionRecorder`). `nil` records nothing.
+        static func motionRecordingFolder(
+            environment: [String: String]
+        ) -> URL? {
+            environment["BAE_UI_TESTING_MOTION_FOLDER"]
+                .map { URL(fileURLWithPath: $0, isDirectory: true) }
+        }
+
         /// The JSON file naming the state a UI test opens the app on, which
         /// bae-library's `LibraryFixture` reads.
         static func libraryFixtureForUITesting(

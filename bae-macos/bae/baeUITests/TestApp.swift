@@ -156,7 +156,8 @@ extension XCTestCase {
     @MainActor
     func launchApp(
         library: LibraryFixture = LibraryFixture(),
-        defaults: [String: String] = [:]
+        defaults: [String: String] = [:],
+        recordingMotionIn motionFolder: URL? = nil
     ) throws -> XCUIApplication {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -177,6 +178,10 @@ extension XCTestCase {
         // failed, prints into the job log.
         let appLog = root.appendingPathComponent("app.log")
         app.launchEnvironment["BAE_UI_TESTING_LOG"] = appLog.path
+        if let motionFolder {
+            app.launchEnvironment["BAE_UI_TESTING_MOTION_FOLDER"] =
+                motionFolder.path
+        }
         if !library.isEmpty {
             let fixture = root.appendingPathComponent("library.json")
             let encoder = JSONEncoder()

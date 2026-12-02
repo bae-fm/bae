@@ -54,6 +54,9 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         // The window has no title; AppKit's default is "Untitled".
         window.title = ""
         window.identifier = ErrorAlertWindow.main.identifier
+        #if DEBUG
+            MotionRecorder.shared?.record(window)
+        #endif
     }
 
     private var target: MainAppMenuTarget? {
