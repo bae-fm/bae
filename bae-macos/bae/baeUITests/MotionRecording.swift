@@ -28,20 +28,21 @@ struct MotionRecording {
         let heading: CGRect?
         let slots: [String: CGRect]
 
-        /// The slots that reach into the visible area: the rest draw nothing
-        /// in a picture of the window.
-        var shown: [String: CGRect] {
-            slots.filter { $0.value.intersects(visible) }
-        }
-
         /// Whether a picture of the window shows this pass differently from
-        /// `other`: a slot in view that moved or resized by half a point, a
-        /// slot that came into view or left it, or another scroll offset. A
-        /// smaller change draws the same pixels.
+        /// `other`: a slot's part in view that moved or resized by half a
+        /// point, a slot that came into view or left it, or another scroll
+        /// offset. A smaller change, or one of a slot's parts out of view,
+        /// draws the same pixels.
         func looksDifferent(from other: Pass) -> Bool {
             if abs(offset - other.offset) >= 0.5 { return true }
-            let mine = shown
-            let theirs = other.shown
+            func inView(_ pass: Pass) -> [String: CGRect] {
+                pass.slots.compactMapValues {
+                    let part = $0.intersection(pass.visible)
+                    return part.isNull || part.isEmpty ? nil : part
+                }
+            }
+            let mine = inView(self)
+            let theirs = inView(other)
             if Set(mine.keys) != Set(theirs.keys) { return true }
             return mine.contains { key, frame in
                 guard let was = theirs[key] else { return true }
