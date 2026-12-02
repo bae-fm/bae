@@ -3,14 +3,14 @@
 //! samples a decode from the stream's start plays from the target, to the
 //! sample: in a CBR file at a normal and at a low bitrate, in a VBR file with
 //! a Xing table and without one, in mono, in MPEG-2 (22.05 kHz) and MPEG-2.5
-//! (8 kHz) files, in one shorter than the points' spacing, and in one larger
-//! than the window a scrub fetches.
+//! (8 kHz) files, in one shorter than the points' spacing, and at the highest
+//! bitrate. A scrub in a file larger than a fetch window reads only the file's
+//! head and one window from its point.
 
 use super::*;
 use bae_audio::{encode_i32, EncodeFormat};
 use bae_records::ScrubPoints;
 use bae_records::{ScrubPoint, SegmentSpan};
-use bae_track_audio::data_source::FILL_WINDOW_SIZE;
 use bae_track_audio::{SegmentDecodeParams, SegmentStart, StreamDecodeParams};
 use bae_util::content_type::ContentType;
 
@@ -168,15 +168,24 @@ const MONO_44K: Layout = Layout { sample_rate: 44_100, channels: 1 };
 const STEREO_22K: Layout = Layout { sample_rate: 22_050, channels: 2 };
 const MONO_8K: Layout = Layout { sample_rate: 8_000, channels: 1 };
 
-/// 320 kbps for 4.5 minutes: 10.8 MB, more than two fetch windows.
+/// How much the fill fetches at a time in the tests that count fetches: the
+/// production window (`FILL_WINDOW_SIZE`, 4 MiB) shrunk so that a file a
+/// second or two of encoding makes is larger than two windows, with the window
+/// still larger than the 10 seconds of audio between two points. The fetches
+/// the fill makes depend on the window's size alone, never on its value.
+const FETCH_WINDOW: u64 = 256 * 1024;
+
+/// 128 kbps for a minute: 960 KB, more than three fetch windows, with its last
+/// point past the second.
 fn long_mp3() -> Mp3 {
-    Mp3::cbr("CBR 320 kbps, 4.5 minutes", STEREO_44K, 270, 320)
+    Mp3::cbr("CBR 128 kbps, 60 seconds", STEREO_44K, 60, 128)
 }
 
-/// Every file but the long one, by name.
+/// Every file, by name.
 fn mp3s() -> Vec<Mp3> {
     vec![
         Mp3::cbr("CBR 128 kbps", STEREO_44K, 60, 128),
+        Mp3::cbr("CBR 320 kbps", STEREO_44K, 60, 320),
         Mp3::cbr("CBR 32 kbps", STEREO_44K, 60, 32),
         Mp3::vbr("VBR with a Xing table", true),
         Mp3::vbr("VBR with no table", false),
@@ -356,14 +365,6 @@ fn a_scrub_in_an_mp3_plays_the_streams_own_samples_from_its_target() {
     }
 }
 
-#[test]
-fn a_scrub_in_an_mp3_larger_than_a_window_plays_the_streams_own_samples() {
-    bae_audio::init();
-    let mp3 = long_mp3();
-    assert!(mp3.bytes.len() as u64 > 2 * FILL_WINDOW_SIZE);
-    check_scrubs(&mp3);
-}
-
 /// `bytes` without the ID3v2 tag the MP3 muxer writes at its start: a file
 /// FFmpeg finds no tag in, so it looks for an ID3v1 tag in the file's last
 /// 128 bytes when it opens it.
@@ -392,7 +393,7 @@ async fn scrub_fetching(
         let log = log.clone();
         bae_util::test_spawn::task(async move {
             buffer
-                .fill_on_demand(FILL_WINDOW_SIZE, move |start, len| {
+                .fill_on_demand(FETCH_WINDOW, move |start, len| {
                     let bytes = bytes.clone();
                     let log = log.clone();
                     async move {
@@ -433,7 +434,7 @@ async fn a_scrub_deep_into_a_long_mp3_fetches_its_head_and_the_window_from_its_p
     bae_audio::init();
     let tagged = long_mp3();
     let untagged = Mp3 {
-        name: "CBR 320 kbps, 4.5 minutes, no ID3v2 tag",
+        name: "CBR 128 kbps, 60 seconds, no ID3v2 tag",
         bytes: without_id3v2(&tagged.bytes),
         ..long_mp3()
     };
@@ -442,7 +443,7 @@ async fn a_scrub_deep_into_a_long_mp3_fetches_its_head_and_the_window_from_its_p
         let size = mp3.bytes.len() as u64;
         let points = import_scrub_points(&mp3.bytes, SegmentSpan::whole_file(), &ContentType::Mp3);
         let point = *points.last().expect("a long file has points");
-        assert!(point.byte > 2 * FILL_WINDOW_SIZE, "{name}: {point:?}");
+        assert!(point.byte > 2 * FETCH_WINDOW, "{name}: {point:?}");
         let reference = from_stream_start(mp3);
         let channels = mp3.layout.channels as usize;
         let target = point.exact_from;
@@ -456,7 +457,7 @@ async fn a_scrub_deep_into_a_long_mp3_fetches_its_head_and_the_window_from_its_p
         // The head window the probe reads, and the fill's read-ahead past it
         // as the probe reads on (one window ahead of the reader until the
         // decode seeks), up to the probe's last read.
-        let head_end = FILL_WINDOW_SIZE + 4 * bae_audio::AVIO_BUFFER_SIZE as u64;
+        let head_end = FETCH_WINDOW + 4 * bae_audio::AVIO_BUFFER_SIZE as u64;
         let id3v1 = (size - 128, size);
         let tagged = mp3.bytes.starts_with(b"ID3");
         assert_eq!(fetches[0].0, 0, "{name}: the first fetch is the head");
@@ -486,7 +487,7 @@ async fn a_scrub_deep_into_a_long_mp3_fetches_its_head_and_the_window_from_its_p
         // when there is no ID3v2 tag, and the window from the point.
         let read_aheads = fetches
             .iter()
-            .filter(|&&(start, end)| start >= FILL_WINDOW_SIZE && end <= head_end)
+            .filter(|&&(start, end)| start >= FETCH_WINDOW && end <= head_end)
             .count();
         assert_eq!(fetches.len() - read_aheads, if tagged { 2 } else { 3 }, "{name}: {fetches:?}");
     }
