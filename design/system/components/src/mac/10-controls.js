@@ -366,7 +366,7 @@
     return h('button', { type: 'button', role: 'switch', 'aria-checked': on, 'aria-label': props.label, className: cx('bae-m-switch', on && 'bae-m-switch-on', props.off && 'bae-m-switch-off'), disabled: !!props.off, onClick: function () { s[1](!on); } },
       h('span', { className: 'bae-m-switch-knob' }));
   }
-  var MacAccentPicker = accentPicker('bae-m-accents', true);
+  var MacAccentPicker = accentPicker('bae-m-accents', true, false, true);
 
   function MacMenu(props) {
     return h('div', { className: 'bae-m-menu', role: 'menu' }, props.children);

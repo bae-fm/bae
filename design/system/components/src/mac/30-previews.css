@@ -2,7 +2,8 @@
 .bae-m-switch-on { background: var(--accent-fill); }
 .bae-m-switch-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 999px; background: var(--on-fill); box-shadow: 0 1px 2px var(--shadow); }
 .bae-m-switch-on .bae-m-switch-knob { left: 16px; }
-.bae-m-accents { display: flex; gap: var(--space-related); }
+.bae-m-accents { display: flex; align-items: center; gap: var(--space-related); }
+.bae-m-accents .bae-accent-name { margin-right: var(--space-compact); color: var(--text-secondary); }
 .bae-m-accents .bae-swatch { width: 18px; height: 18px; }
 .bae-m-accents .bae-swatch-on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-primary); }
 .bae-m-menu { display: flex; flex-direction: column; white-space: nowrap; padding: var(--space-compact); border-radius: var(--radius-card); background: var(--elevated); box-shadow: inset 0 0 0 1px var(--hairline-strong), 0 8px 24px var(--shadow); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); }

@@ -42,11 +42,13 @@
   var ACCENTS = ['blue', 'orchid', 'pink', 'lime', 'mint', 'sky'];
 
   // `named`: the group carries its name for a screen reader, as the Mac's does; iOS's swatches are buttons with a selected state, as the app and Android read them, where the Mac's and Android's are a radio group; Android's group is unnamed, as Compose's selectable group is, and the Accent row over it names it.
-  function accentPicker(className, named, asButtons) {
+  // `showsName`: the chosen colour's name before the swatches, in secondary text, as a pop-up shows its value.
+  function accentPicker(className, named, asButtons, showsName) {
     return function (props) {
       var s = React.useState(props.selected || 'pink');
       var chosen = s[0];
-      return h('div', { className: className, role: asButtons ? 'group' : 'radiogroup', 'aria-label': named ? props.label || 'Accent' : null }, ACCENTS.map(function (a) {
+      var name = function (a) { return a.charAt(0).toUpperCase() + a.slice(1); };
+      return h('div', { className: className, role: asButtons ? 'group' : 'radiogroup', 'aria-label': named ? props.label || 'Accent' : null }, showsName ? h('span', { className: 'bae-accent-name', 'aria-hidden': true }, name(chosen)) : null, ACCENTS.map(function (a) {
         return h('button', { key: a, type: 'button', role: asButtons ? null : 'radio', 'aria-checked': asButtons ? null : a === chosen, 'aria-selected': asButtons ? a === chosen : null, 'aria-label': a.charAt(0).toUpperCase() + a.slice(1),
           className: cx('bae-swatch', a === chosen && 'bae-swatch-on'), style: { background: 'var(--accent-' + a + '-fill)' }, onClick: function () { s[1](a); } });
       }));

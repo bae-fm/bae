@@ -7586,7 +7586,8 @@ the patterns it was queued with.
 
 Platform settings, such as Appearance and restoring playback on launch,
 live in each app. Appearance offers Theme (System, Light, Dark), then Tone,
-then Accent. Each control shows the current value. The apps start with the
+then Accent. Each control shows the current value: on the Mac, Accent names
+the chosen accent in secondary text before its swatches. The apps start with the
 System theme, Plum tone and Pink accent. Accent offers Blue, Orchid, Pink,
 Lime, Mint and Sky, in that order. Every locale uses the labels Theme, Tone
 and Accent and names each accent. The app uses Pink when it cannot find the
