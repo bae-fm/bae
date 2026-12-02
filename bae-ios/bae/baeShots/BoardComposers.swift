@@ -75,7 +75,7 @@ enum BoardComposers {
                         albumId: BoardLibrary.id("Blue Room Sessions"),
                         releaseId: BoardLibrary.id("Blue Room Sessions release"),
                         albumTitle: "Blue Room Sessions",
-                        coverImage: nil
+                        coverImage: BoardArtwork.ref("Blue Room Sessions")
                     ),
                     durationClock: BoardLibrary.clock(3, 0),
                     rating: .hidden
@@ -159,7 +159,7 @@ enum BoardComposers {
                             albumId: BoardLibrary.id(album),
                             releaseId: BoardLibrary.id("\(album) release"),
                             albumTitle: album,
-                            coverImage: nil
+                            coverImage: BoardArtwork.ref(album)
                         ),
                         durationClock: BoardLibrary.clock(3, 0),
                         rating: .hidden

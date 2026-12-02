@@ -8,8 +8,25 @@ private let logger = Logger.bae("IosFullPlayerContainer")
 /// track playing, its position, the transport, the volume, and Play on…,
 /// the queue and repeat, which open the Play on and queue sheets over it.
 /// Swiping the card down closes it, and so does playback ending or a failed
-/// read of what plays, which the mini player then says.
+/// read of what plays, which the mini player then says. More opens the track
+/// menu of the track playing; a page it opens shows once the player closes.
 struct IosFullPlayerContainer: View {
+    @Environment(PlaybackScreens.self)
+    private var screens
+    @Environment(\.openLibraryRoute)
+    private var open
+
+    var body: some View {
+        TrackMenuHost { IosFullPlayerScreen() }
+            .environment(\.openLibraryRoute) { route in
+                screens.closeFullPlayer()
+                open(route)
+            }
+    }
+}
+
+/// The full player's card and the sheets it opens.
+private struct IosFullPlayerScreen: View {
     @Environment(PlaybackStore.self)
     private var playbackStore
     @Environment(Playback.self)
@@ -24,6 +41,12 @@ struct IosFullPlayerContainer: View {
     private var messages
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(Queue.self)
+    private var queue
+    @Environment(\.trackMenuOpener)
+    private var opener
+    @Environment(\.openLibraryRoute)
+    private var open
 
     @State
     private var isQueueOpen = false
@@ -80,6 +103,20 @@ struct IosFullPlayerContainer: View {
             playing: nowPlaying.isPlaying,
             waiting: nowPlaying.waitsOnStorage,
             casting: castStore.castingDeviceName != nil,
+            menu: library.map { display in
+                IosTrackMenuActions(
+                    TrackMenuTrack(
+                        trackId: track.track.trackId,
+                        releaseId: display.releaseId,
+                        albumId: display.albumId
+                    ),
+                    playsRelease: false,
+                    playback: playback,
+                    queue: queue,
+                    opener: opener,
+                    open: open
+                )
+            },
             position: playbackStore.trackPosition(forTrack: nowPlaying.trackId),
             volume: castStore.receiverWithoutVolume.map { IosFullPlayerVolume.setOn(receiver: $0) }
                 ?? .level(settings.volume),

@@ -4,8 +4,9 @@ import SwiftUI
 /// History: the plays this iPhone holds, newest first, under the day they
 /// were played, everyone's or one person's. The bar's pull-down names whose
 /// plays it shows and offers Everyone and each person by name, which the
-/// list's count carries. Each play shows its time, cover, title and artist,
-/// and the picture of who played it.
+/// list's count carries. Each play is the track row with the track menu: its
+/// time, cover, title, credit line and album, the picture of who played it
+/// and its length. A tap opens the track's album at the track.
 struct IosHistory: View {
     let back: Text
 
@@ -45,7 +46,7 @@ struct IosHistory: View {
                             failed: Text("Could not read your library"),
                             empty: menu?.emptyTitle ?? Text("No plays yet")
                         ) {
-                            HistoryPlays(list: list)
+                            TrackMenuHost { HistoryPlays(list: list) }
                         }
                     }
                 }
@@ -141,14 +142,13 @@ private struct HistoryPlays: View {
                         lead: true
                     )
                 }
-                IosLibraryRow(
-                    title: play.track.display.title,
-                    subtitle: play.track.display.artistLine.text,
-                    art: .cover(play.track.display.coverImage.map(ImageContent.libraryImage)),
-                    lead: HistoryWords.time(play.startedAt),
+                TrackRow(
+                    listed: play.track,
+                    lead: .time(HistoryWords.time(play.startedAt)),
                     who: play.person,
+                    current: .never,
                     first: play.opensDay,
-                    action: nil
+                    tap: .opensAlbum
                 )
             }
         }

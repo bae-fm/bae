@@ -1098,7 +1098,8 @@ sharing a title by id, each album's releases together in its order. Tracks go
 by their release in that order, then by place. The page leaves out a section
 with no rows. Core gives each recording its track as every list that shows
 tracks does (§9.7), so a recording has a length, and a composer's track
-credit has one too.
+credit has one too. On the phones each recording and track credit is the track
+row with the track menu (§5.3), and a tap opens its album at the track.
 On a Mac a work's page opens as a person's page does: from
 Details, a person's page, search or another page, in the Library in place of
 what it showed, at full width, with Back (§2.1, *Browsing*). A part opens the
@@ -4084,8 +4085,8 @@ that also holds Queue and Playlists; on Android and iOS it is a screen of its
 own, with Back. Every app shows the selected filter,
 *Everyone* or the person's name. The menu lists *Everyone* first, then this
 device's person and the other people by name. Each play shows its time,
-cover, track title, artist and listener, and on Android, iOS and macOS its
-album and length. Core gives each play its track as every list that shows
+cover, track title, credit line, album, length and listener, as the track row
+of §5.3 draws it. Core gives each play its track as every list that shows
 tracks does (§9.7), beside the play's id, start, day, whether it opens its day,
 and whose it is. With no plays to show, History
 says *No plays yet*, or *No plays from* and the person's name if the filter
@@ -4153,8 +4154,8 @@ album page shows the track number in place of the cover and the album. History's
 row leads with the time it played and shows who played it before the length,
 and marks no playing track; every other list draws the playing track's title in
 the accent. A tap plays from the track on the album page, a playlist and the
-queue, and opens the track's album at the track in search, History and a work's
-recordings. The menu offers
+queue, and opens the track's album at the track in search, History, a work's
+recordings and a composer's track credits. The menu offers
 *Play*, *Play next*, *Add to queue*, *Add to playlist…* and *Credits*, then
 *Go to album* on every list but the album page. A playlist the person owns adds
 *Remove from playlist* and the queue adds *Remove from queue* (not on the
@@ -5804,7 +5805,9 @@ change.
 The album's track list identifies the track loading, and Go to Now Playing
 opens its album. On a Mac each queued track shows its cover, title, artists,
 album and length, with no number. Remove from queue appears while the pointer is
-over its row. Core gives each queue entry its track as every list that shows
+over its row. On Android and iOS each queued track, and the track playing, is
+the track row with the track menu (§5.3), and *Remove from queue* is in the
+menu of each queued track. Core gives each queue entry its track as every list that shows
 tracks does (§9.7), beside the entry's id.
 
 What's playing from is a release, several releases in the order chosen, a

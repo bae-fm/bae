@@ -31,7 +31,7 @@ struct IosListHeading: View {
 
     private var leading: CGFloat {
         isLead
-            ? ThemeSpace.edge + IosLibraryRow.leadColumn + ThemeSpace.group
+            ? ThemeSpace.edge + IosTrackRow.timeColumn + ThemeSpace.group
             : ThemeSpace.edge
     }
 }

@@ -99,6 +99,9 @@ extension ShotScene {
         ShotScene(id: "ios.playback.full-player") {
             fullPlayer(albumsLibrary(BoardLibrary.albums))
         },
+        ShotScene(id: "ios.playback.full-player.more", taps: "More") {
+            fullPlayer(albumsLibrary(BoardLibrary.albums))
+        },
         ShotScene(id: "ios.playback.full-player.no-volume") {
             let shot = albumsLibrary(BoardLibrary.albums)
             shot.castStore.applyStatus(.on(device: BoardPlayback.livingRoomWithoutVolume))
@@ -117,6 +120,13 @@ extension ShotScene {
             return fullPlayer(shot)
         },
         ShotScene(id: "ios.playback.queue") {
+            queueSheet(
+                upNext: BoardPlayback.upNext,
+                playingFrom: BoardPlayback.playingFrom,
+                readsFailing: false
+            )
+        },
+        ShotScene(id: "ios.playback.queue.track-menu", taps: "Options for Margins") {
             queueSheet(
                 upNext: BoardPlayback.upNext,
                 playingFrom: BoardPlayback.playingFrom,

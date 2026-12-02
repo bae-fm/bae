@@ -4,33 +4,46 @@ import os.log
 
 private let logger = Logger.bae("AlbumPageContainer")
 
-/// An album's page: the release the person picked, else the primary
-/// release, read live, with the album's More menu in the bar, and the
-/// person's playlists, which say whether a track's menu offers Add to
-/// playlist….
+/// The track an album's page opens at, and the release it is on.
+struct AlbumTrackFocus: Hashable {
+    let releaseId: String
+    let trackId: String
+}
+
+/// An album's page: the release the person picked, else the release of the
+/// track it opens at, else the primary release, read live, with the album's
+/// More menu in the bar, and the sheets a track's menu opens over it.
 struct AlbumPageContainer: View {
     let albumId: String
     let back: Text
+    /// The track the page scrolls to, when a track opened it.
+    let focus: AlbumTrackFocus?
 
     @Environment(Library.self)
     private var library
-    /// The release the person picked on the page; nil shows the primary.
+    /// The release the page shows; nil shows the primary.
     @State
     private var chosenReleaseId: String?
+
+    init(albumId: String, back: Text, focus: AlbumTrackFocus? = nil) {
+        self.albumId = albumId
+        self.back = back
+        self.focus = focus
+        _chosenReleaseId = State(initialValue: focus?.releaseId)
+    }
 
     var body: some View {
         DetailReadContainer(
             id: BridgeAlbumDetailRequest(albumId: albumId, chosenReleaseId: chosenReleaseId),
             open: library.albumDetail
         ) { state, retry in
-            LiveReadContainer(open: library.playlists) { playlists, retryPlaylists in
+            TrackMenuHost {
                 AlbumScreen(
                     albumId: albumId,
                     back: back,
                     state: state,
                     retry: retry,
-                    playlists: playlists,
-                    retryPlaylists: retryPlaylists,
+                    focus: focus,
                     onPickRelease: { chosenReleaseId = $0 }
                 )
             }
@@ -48,8 +61,7 @@ private struct AlbumScreen: View {
     let back: Text
     let state: DetailReadState<BridgeAlbumDetail>
     let retry: () -> Void
-    let playlists: LiveReadState<BridgePlaylistListing>
-    let retryPlaylists: () -> Void
+    let focus: AlbumTrackFocus?
     let onPickRelease: (String) -> Void
 
     @Environment(Library.self)
@@ -76,9 +88,6 @@ private struct AlbumScreen: View {
     /// Whether an unpin runs, which takes Unpin from the menu.
     @State
     private var unpinning = false
-    /// The track whose Add to playlist sheet shows.
-    @State
-    private var adding: String?
     /// The release whose Details page shows over the album's.
     @State
     private var detailsRelease: String?
@@ -121,8 +130,8 @@ private struct AlbumScreen: View {
                     detail: detail,
                     rating: shownRating(detail.rating),
                     onPickRelease: onPickRelease,
-                    onDetails: { detailsRelease = detail.shownRelease.id },
-                    onAddToPlaylist: playlists.offersAddToPlaylist ? { adding = $0 } : nil
+                    focus: focus?.trackId,
+                    onDetails: { detailsRelease = detail.shownRelease.id }
                 )
             }
         } nowPlaying: {
@@ -131,16 +140,6 @@ private struct AlbumScreen: View {
         .navigationDestination(item: $detailsRelease) {
             ReleaseDetailsContainer(releaseId: $0)
         }
-        .sheet(
-            item: Binding(
-                get: {
-                    adding.map {
-                        AddToPlaylistSheet(trackId: $0, playlists: playlists, retry: retryPlaylists)
-                    }
-                },
-                set: { if $0 == nil { adding = nil } }
-            )
-        ) { $0 }
         .confirmationDialog(
             Text("Delete this album?"),
             isPresented: $asksToDelete,

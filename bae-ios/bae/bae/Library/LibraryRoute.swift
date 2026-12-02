@@ -3,6 +3,9 @@ import SwiftUI
 /// A screen the library pushes over its views.
 enum LibraryRoute: Hashable {
     case album(id: String)
+    /// An album's page with the release a track is on shown and the page
+    /// scrolled to the track.
+    case albumTrack(albumId: String, releaseId: String, trackId: String)
     case artist(id: String)
     case composer(id: String)
     case work(id: String)
@@ -35,7 +38,7 @@ extension LibraryRoute {
         case .settings: Text("Settings")
         case .settingsPage(let page): page.title
         case .pinning: Text("Pinning")
-        case .album, .artist, .composer, .work, .playlist: nil
+        case .album, .albumTrack, .artist, .composer, .work, .playlist: nil
         // These screens' titles are too long for the back button, which says
         // Back, as the boards draw it.
         case .people, .person, .devices, .listeningHistory: nil

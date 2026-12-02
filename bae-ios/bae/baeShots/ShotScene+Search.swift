@@ -43,6 +43,9 @@ extension ShotScene {
         ShotScene(id: "ios.search.results") {
             searchScreen(answering: BoardSearch.lowTideResults, text: "low tide")
         },
+        ShotScene(id: "ios.search.track-menu", taps: "Options for Harbor Lights") {
+            searchScreen(answering: BoardSearch.lowTideResults, text: "low tide")
+        },
         ShotScene(id: "ios.search.results.none") {
             searchScreen(answering: BoardSearch.noResults, text: "zzz")
         },

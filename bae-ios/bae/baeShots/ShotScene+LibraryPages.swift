@@ -42,22 +42,13 @@ extension ShotScene {
             return composerPage(shot)
         },
         ShotScene(id: "ios.library.work") {
-            let shot = ShotLibrary()
-            let work = shot.awaited(
-                KeyedDetailQuery.fixed(answers: shot.answers) {
-                    (id: String) in
-                    id == BoardComposers.lowTideSuite.work.workId
-                        ? BoardComposers.lowTideSuite : nil
-                }
-            )
-            shot.library = Library(workDetail: { work })
-            shot.playing()
-            return shot.stage(
-                WorkPageContainer(
-                    workId: BoardComposers.lowTideSuite.work.workId,
-                    back: Text("Back")
-                )
-            )
+            workPage()
+        },
+        ShotScene(
+            id: "ios.library.work.track-menu",
+            taps: "Options for Low Tide Suite: I. Ebb"
+        ) {
+            workPage()
         },
         ShotScene(id: "ios.library.libraries") {
             let shot = ShotLibrary()
@@ -65,6 +56,27 @@ extension ShotScene {
             return shot.stage(LibrariesScreenContainer(back: Text("Albums")))
         },
     ]
+
+    /// The Low Tide Suite's page over the library, with the boards' track in
+    /// the bar.
+    private static func workPage() -> ShotStage {
+        let shot = ShotLibrary()
+        let work = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (id: String) in
+                id == BoardComposers.lowTideSuite.work.workId
+                    ? BoardComposers.lowTideSuite : nil
+            }
+        )
+        shot.library = Library(workDetail: { work })
+        shot.playing()
+        return shot.stage(
+            WorkPageContainer(
+                workId: BoardComposers.lowTideSuite.work.workId,
+                back: Text("Back")
+            )
+        )
+    }
 
     /// `detail`'s page, opened from Albums, with what `over` draws over it;
     /// with `focusing`, drawn once a field it shows has the focus. A merge's

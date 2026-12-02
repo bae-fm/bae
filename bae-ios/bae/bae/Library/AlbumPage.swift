@@ -4,8 +4,8 @@ import SwiftUI
 /// The album page below its bar, for the release it shows: its head with
 /// Play and Details, then the release picker, the transfer lines and the
 /// tracks under each side's or disc's heading. The cover opens the release's
-/// images, a track's Credits opens a sheet, and a release only another
-/// device holds names the device in a sheet.
+/// images, and a release only another device holds names the device in a
+/// sheet. A page opened at a track scrolls to it.
 struct AlbumPage: View {
     let detail: BridgeAlbumDetail
     /// The person's rating as the page shows it: a heart they chose shows
@@ -13,11 +13,10 @@ struct AlbumPage: View {
     let rating: BridgeAlbumRating
     /// Show the release `releaseId` names.
     let onPickRelease: (_ releaseId: String) -> Void
+    /// The track the page scrolls to, when a track opened it.
+    let focus: String?
     /// Open the Details page of the shown release.
     let onDetails: () -> Void
-    /// Open the playlists a track can go into; nil while the person can
-    /// make no playlist.
-    let onAddToPlaylist: ((_ trackId: String) -> Void)?
 
     @Environment(Playback.self)
     private var playback
@@ -25,55 +24,54 @@ struct AlbumPage: View {
     private var showsGallery = false
     @State
     private var showsWhere = false
-    /// The track whose Credits sheet shows, with its number.
-    @State
-    private var credits: CreditsTrack?
 
     var body: some View {
         let shown = detail.shownRelease
         let release = ReleaseDetail(bridge: shown)
-        LazyVStack(alignment: .leading, spacing: 0) {
-            IosAlbumHeader(
-                title: detail.album.title,
-                artist: detail.album.artistLine.text,
-                year: detail.album.year.map { PressingText.year($0) },
-                rating: rating,
-                cover: shown.cover.map(ImageContent.libraryImage),
-                onDetails: onDetails,
-                onCover: shown.cover == nil ? nil : { showsGallery = true },
-                unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
-            ) {
-                IosButton(Text("Play")) {
-                    playback.playRelease(shown.id, nil, false)
+        ScrollViewReader { scroll in
+            LazyVStack(alignment: .leading, spacing: 0) {
+                IosAlbumHeader(
+                    title: detail.album.title,
+                    artist: detail.album.artistLine.text,
+                    year: detail.album.year.map { PressingText.year($0) },
+                    rating: rating,
+                    cover: shown.cover.map(ImageContent.libraryImage),
+                    onDetails: onDetails,
+                    onCover: shown.cover == nil ? nil : { showsGallery = true },
+                    unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
+                ) {
+                    IosButton(Text("Play")) {
+                        playback.playRelease(shown.id, nil, false)
+                    }
+                }
+                if detail.showsReleaseChoices {
+                    IosReleasePicker(
+                        releases: detail.releases.map(\.name.text),
+                        shown: Int(detail.shownReleaseIndex)
+                    ) { index in
+                        onPickRelease(detail.releases[index].id)
+                    }
+                }
+                if shown.showsTransferLines {
+                    ReleaseTransferLines(release: shown)
+                }
+                ForEach(Array(release.trackGroups.enumerated()), id: \.offset) { _, group in
+                    let heading = group.side.headingText
+                    if !heading.isEmpty {
+                        IosListHeading(Text(verbatim: heading))
+                    }
+                    ForEach(Array(group.tracks.enumerated()), id: \.element.id) { index, track in
+                        AlbumTrackRow(
+                            track: track,
+                            albumId: detail.album.id,
+                            releaseId: shown.id,
+                            first: index == 0
+                        )
+                    }
                 }
             }
-            if detail.showsReleaseChoices {
-                IosReleasePicker(
-                    releases: detail.releases.map(\.name.text),
-                    shown: Int(detail.shownReleaseIndex)
-                ) { index in
-                    onPickRelease(detail.releases[index].id)
-                }
-            }
-            if shown.showsTransferLines {
-                ReleaseTransferLines(release: shown)
-            }
-            ForEach(Array(release.trackGroups.enumerated()), id: \.offset) { _, group in
-                let heading = group.side.headingText
-                if !heading.isEmpty {
-                    IosListHeading(Text(verbatim: heading))
-                }
-                ForEach(Array(group.tracks.enumerated()), id: \.element.id) { index, track in
-                    AlbumTrackRowContainer(
-                        track: track,
-                        releaseId: shown.id,
-                        first: index == 0,
-                        onAddToPlaylist: onAddToPlaylist,
-                        onCredits: {
-                            credits = CreditsTrack(id: track.id)
-                        }
-                    )
-                }
+            .onAppear {
+                if let focus { scroll.scrollTo(focus, anchor: .center) }
             }
         }
         .sheet(
@@ -82,9 +80,6 @@ struct AlbumPage: View {
                 set: { showsWhere = $0 != nil }
             )
         ) { $0 }
-        .sheet(item: $credits) { track in
-            TrackCreditsContainer(trackId: track.id)
-        }
         .fullScreenCover(
             isPresented: Binding(
                 get: { showsGallery && shown.cover != nil },
@@ -94,11 +89,6 @@ struct AlbumPage: View {
             GalleryContainer(releaseId: shown.id, title: detail.album.title)
         }
     }
-}
-
-/// A track whose Credits sheet shows: its id.
-struct CreditsTrack: Identifiable {
-    let id: String
 }
 
 /// Where a release only another device holds is: a sheet titled "Not on
@@ -117,47 +107,40 @@ private struct UnplayableSheet: View, Identifiable {
     }
 }
 
-/// One track of the album page, which reads what plays itself, so a play,
-/// pause or track change redraws only the rows it changes.
-private struct AlbumTrackRowContainer: View {
+/// One track of the album page: its number, title, the artist when it
+/// differs from the album's, and its length. A tap plays the release from
+/// the track, or pauses or resumes it while it is the track playing, and the
+/// row reads what plays itself, so a play, pause or track change redraws
+/// only the rows it changes.
+private struct AlbumTrackRow: View {
     let track: Track
+    let albumId: String
     let releaseId: String
     let first: Bool
-    let onAddToPlaylist: ((_ trackId: String) -> Void)?
-    let onCredits: () -> Void
 
     @Environment(Playback.self)
     private var playback
     @Environment(PlaybackStore.self)
     private var playbackStore
-    @Environment(Queue.self)
-    private var queue
 
     var body: some View {
-        let nowPlaying = playbackStore.nowPlaying
-        let isCurrent = nowPlaying.trackId == track.id
-        IosTrackRow(
-            position: track.positionText,
+        TrackRow(
+            track: TrackMenuTrack(trackId: track.id, releaseId: releaseId, albumId: albumId),
+            lead: .position(track.positionText),
+            cover: .none,
             title: track.title,
-            artist: track.displayArtist?.text,
+            line: track.displayArtist?.text,
             duration: track.durationLabel,
-            current: isCurrent,
-            playing: isCurrent && nowPlaying.isPlaying,
             first: first,
-            actions: IosTrackRowActions(
-                play: {
-                    if isCurrent {
-                        playback.playPause(for: playbackStore.nowPlaying)
-                    }
-                    else {
-                        playback.playRelease(releaseId, track.id, false)
-                    }
-                },
-                playNext: { queue.addNext([track.id]) },
-                addToQueue: { queue.addToQueue([track.id]) },
-                addToPlaylist: onAddToPlaylist.map { add in { add(track.id) } },
-                credits: onCredits
-            )
+            onAlbumPage: true,
+            tap: .plays {
+                if playbackStore.nowPlaying.trackId == track.id {
+                    playback.playPause(for: playbackStore.nowPlaying)
+                }
+                else {
+                    playback.playRelease(releaseId, track.id, false)
+                }
+            }
         )
     }
 }

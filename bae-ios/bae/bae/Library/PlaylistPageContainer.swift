@@ -4,8 +4,8 @@ import os.log
 
 private let logger = Logger.bae("PlaylistPageContainer")
 
-/// A playlist's page, read live with the person's playlists, which say
-/// whether a track's menu offers Add to playlist….
+/// A playlist's page, read live, with the sheets a track's menu opens over
+/// it.
 struct PlaylistPageContainer: View {
     let playlistId: String
     let back: Text
@@ -15,14 +15,8 @@ struct PlaylistPageContainer: View {
 
     var body: some View {
         DetailReadContainer(id: playlistId, open: library.playlistDetail) { state, retry in
-            LiveReadContainer(open: library.playlists) { playlists, retryPlaylists in
-                PlaylistScreen(
-                    back: back,
-                    state: state,
-                    retry: retry,
-                    playlists: playlists,
-                    retryPlaylists: retryPlaylists
-                )
+            TrackMenuHost {
+                PlaylistScreen(back: back, state: state, retry: retry)
             }
         }
     }
@@ -39,8 +33,6 @@ private struct PlaylistScreen: View {
     let back: Text
     let state: DetailReadState<BridgePlaylistDetail>
     let retry: () -> Void
-    let playlists: LiveReadState<BridgePlaylistListing>
-    let retryPlaylists: () -> Void
 
     @Environment(Library.self)
     private var library
@@ -57,12 +49,6 @@ private struct PlaylistScreen: View {
     /// Why the last delete failed, under the bar until the next try.
     @State
     private var deleteFailure: DisplayError?
-    /// The track whose Add to playlist sheet shows.
-    @State
-    private var adding: String?
-    /// The track whose Credits sheet shows.
-    @State
-    private var credits: CreditsTrack?
 
     var body: some View {
         IosScreen(back: back) {
@@ -91,12 +77,7 @@ private struct PlaylistScreen: View {
                             )
                         }
                     case .read(let detail):
-                        PlaylistEntries(
-                            detail: detail,
-                            canAddToPlaylists: playlists.offersAddToPlaylist,
-                            onAddToPlaylist: { adding = $0 },
-                            onCredits: { credits = CreditsTrack(id: $0) }
-                        ) {
+                        PlaylistEntries(detail: detail) {
                             deleteFailureNotice
                         }
                     }
@@ -119,19 +100,6 @@ private struct PlaylistScreen: View {
                     try await writes.edit(id, name, sharing)
                 }
             }
-        }
-        .sheet(
-            item: Binding(
-                get: {
-                    adding.map {
-                        AddToPlaylistSheet(trackId: $0, playlists: playlists, retry: retryPlaylists)
-                    }
-                },
-                set: { if $0 == nil { adding = nil } }
-            )
-        ) { $0 }
-        .sheet(item: $credits) { track in
-            TrackCreditsContainer(trackId: track.id)
         }
         .confirmationDialog(
             deleteTitle,

@@ -4,7 +4,7 @@ import SwiftUI
 /// A composer's page: the composer's row, then their works, with each
 /// work's parts set in under it, the releases that credit them and the
 /// recordings that do, under a heading for each part; each row opens its
-/// page.
+/// page, and a track is the track row with the track menu.
 struct ComposerPageContainer: View {
     let composerId: String
     let back: Text
@@ -29,21 +29,23 @@ struct ComposerPageContainer: View {
                         retry: retry
                     )
                 case .read(let detail):
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        IosLibraryRow(
-                            title: detail.composer.name,
-                            subtitle: detail.composer.countLine.localizedLine,
-                            art: .picture(detail.composer.image.map(ImageContent.libraryImage)),
-                            first: true,
-                            action: nil
-                        )
-                        PaginatedListContainer(key: composerId) {
-                            ComposerDetailRowList(
-                                queries: library.composerPageList(composerId),
-                                onError: { [messages] in messages.show($0) }
+                    TrackMenuHost {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            IosLibraryRow(
+                                title: detail.composer.name,
+                                subtitle: detail.composer.countLine.localizedLine,
+                                art: .picture(detail.composer.image.map(ImageContent.libraryImage)),
+                                first: true,
+                                action: nil
                             )
-                        } content: { rows in
-                            ComposerPageRows(rows: rows)
+                            PaginatedListContainer(key: composerId) {
+                                ComposerDetailRowList(
+                                    queries: library.composerPageList(composerId),
+                                    onError: { [messages] in messages.show($0) }
+                                )
+                            } content: { rows in
+                                ComposerPageRows(rows: rows)
+                            }
                         }
                     }
                 }
@@ -117,14 +119,7 @@ private struct ComposerPageRows: View {
                 open(.album(id: credit.albumId))
             }
         case .trackCredit(let credit):
-            IosLibraryRow(
-                title: credit.track.display.title,
-                subtitle: credit.track.display.albumTitle,
-                art: .none,
-                first: first
-            ) {
-                open(.album(id: credit.track.display.albumId))
-            }
+            TrackRow(listed: credit.track, first: first, tap: .opensAlbum)
         }
     }
 

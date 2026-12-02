@@ -94,6 +94,6 @@ final class PlaybackScreenTests: XCTestCase {
     /// title, its artist and album, and its length.
     @MainActor
     private func queueRow(_ title: String, in app: XCUIApplication) -> XCUIElement {
-        app.buttons.starting(with: "\(title), Artist Name · Album Title")
+        app.buttons.starting(with: "\(title), Artist Name, Album Title")
     }
 }

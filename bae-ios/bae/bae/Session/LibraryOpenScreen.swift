@@ -24,7 +24,6 @@ struct LibraryOpenScreen: View {
                         destination(route)
                     }
             }
-            .environment(\.openLibraryRoute, { path.append($0) })
             .readsPeople(while: path)
             .castCodeSheet(shown: !playbackScreens.isFullPlayerOpen)
             .accessibilityHidden(playbackScreens.isFullPlayerOpen)
@@ -42,6 +41,7 @@ struct LibraryOpenScreen: View {
                 SessionAlertContainer()
             }
             .environment(playbackScreens)
+            .environment(\.openLibraryRoute, { path.append($0) })
         )
     }
 
@@ -50,6 +50,12 @@ struct LibraryOpenScreen: View {
         let back = backLabel(to: route)
         switch route {
         case .album(let id): AlbumPageContainer(albumId: id, back: back)
+        case .albumTrack(let albumId, let releaseId, let trackId):
+            AlbumPageContainer(
+                albumId: albumId,
+                back: back,
+                focus: AlbumTrackFocus(releaseId: releaseId, trackId: trackId)
+            )
         case .artist(let id): ArtistPageContainer(artistId: id, back: back)
         case .composer(let id): ComposerPageContainer(composerId: id, back: back)
         case .work(let id): WorkPageContainer(workId: id, back: back)

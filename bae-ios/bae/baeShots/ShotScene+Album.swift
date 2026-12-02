@@ -11,6 +11,9 @@ extension ShotScene {
         ShotScene(id: "ios.album.page") {
             albumPage(BoardAlbum.lowTideHours)
         },
+        ShotScene(id: "ios.album.track-menu", taps: "Options for Tin Roof") {
+            albumPage(BoardAlbum.lowTideHours)
+        },
         ShotScene(id: "ios.album.record-sides") {
             albumPage(BoardAlbum.lowTideHoursOnVinyl)
         },

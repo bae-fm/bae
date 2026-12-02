@@ -44,6 +44,18 @@ extension BridgeListedTrack: Identifiable {
     public var id: String { trackId }
 
     public var durationLabel: String { DurationClock.label(durationClock) }
+
+    /// The words under the track's title in every list but the album page.
+    public var creditAndAlbumLine: String { display.creditAndAlbumLine }
+}
+
+extension BridgeTrackDisplay {
+    /// The track's credit line and its album, joined by the list separator.
+    public var creditAndAlbumLine: String {
+        [artistLine.text, albumTitle]
+            .filter { !$0.isEmpty }
+            .joined(separator: localizedCoreString("core.label.list_separator"))
+    }
 }
 
 extension BridgeWorkSummary: Identifiable {

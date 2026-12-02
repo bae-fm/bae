@@ -27,7 +27,7 @@ struct WorkPageContainer: View {
                         retry: retry
                     )
                 case .read(let detail):
-                    page(detail)
+                    TrackMenuHost { page(detail) }
                 }
             }
         } nowPlaying: {
@@ -77,14 +77,7 @@ struct WorkPageContainer: View {
             if !detail.tracks.isEmpty {
                 IosListHeading(Text("Recordings"))
                 ForEach(Array(detail.tracks.enumerated()), id: \.element.trackId) { index, track in
-                    IosLibraryRow(
-                        title: track.display.title,
-                        subtitle: track.display.albumTitle,
-                        art: .none,
-                        first: index == 0
-                    ) {
-                        open(.album(id: track.display.albumId))
-                    }
+                    TrackRow(listed: track, first: index == 0, tap: .opensAlbum)
                 }
             }
         }

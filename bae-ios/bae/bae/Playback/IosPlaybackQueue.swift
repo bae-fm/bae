@@ -6,8 +6,10 @@ private let logger = Logger.bae("IosPlaybackQueue")
 
 /// The queue sheet, from the playback store: Now playing with the playing
 /// track, Up next with Clear, and what's playing from under its heading
-/// with Clear and Shuffle. A tap on a row skips to it and closes the sheet,
-/// a swipe removes it, and a long press lifts it to move it within its lane;
+/// with Clear and Shuffle. Each row is the track row with the track menu,
+/// and Remove from queue under it on a queued track. A tap on a row skips
+/// to it and closes the sheet, a swipe removes it, and a long press lifts it
+/// to move it within its lane;
 /// the drop is the one move, and the lane keeps the row where it was dropped
 /// until the move returns. The tracks playing from are as long as what plays, so the sheet
 /// reads the rows near those on screen and draws the rest as placeholders.
@@ -18,6 +20,8 @@ struct IosPlaybackQueue: View {
     private var queue
     @Environment(\.dismiss)
     private var dismiss
+    @Environment(\.openLibraryRoute)
+    private var open
     @Environment(BugReports.self)
     private var bugReports
 
@@ -36,6 +40,16 @@ struct IosPlaybackQueue: View {
     }
 
     var body: some View {
+        TrackMenuHost { sheet }
+            // A page a track's menu or its Credits opens shows under the
+            // sheet, so the sheet closes first.
+            .environment(\.openLibraryRoute) { route in
+                dismiss()
+                open(route)
+            }
+    }
+
+    private var sheet: some View {
         IosSheet(Text("Queue"), end: .done) {
             List {
                 if let failure {
@@ -87,13 +101,8 @@ struct IosPlaybackQueue: View {
         if let track = playbackStore.nowPlaying.nowPlayingTrack {
             IosListHeading(Text("Now playing"))
                 .queueListRow()
-            IosQueueRow(
-                title: track.display.title,
-                artist: track.display.library?.artistLine.text,
-                cover: track.display.library?.coverImage.map(ImageContent.libraryImage),
-                place: .current
-            )
-            .queueListRow()
+            NowPlayingQueueRow(track: track)
+                .queueListRow()
         }
     }
 
@@ -101,8 +110,8 @@ struct IosPlaybackQueue: View {
     private var upNext: some View {
         if playbackStore.upNextCount > 0 {
             Section {
-                ForEach(manualRows, id: \.entryId) { entry in
-                    row(entry)
+                ForEach(Array(manualRows.enumerated()), id: \.element.entryId) { index, entry in
+                    row(entry, first: index == 0)
                 }
                 .onMove { from, to in move(in: .manual, from: from, to: to) }
             } header: {
@@ -127,7 +136,7 @@ struct IosPlaybackQueue: View {
                     let entry = playbackStore.upcomingItem(at: source)
                     Group {
                         if let entry {
-                            row(entry)
+                            row(entry, first: index == 0)
                         }
                         else {
                             IosQueuePlaceholderRow()
@@ -166,23 +175,20 @@ struct IosPlaybackQueue: View {
         let index: Int
     }
 
-    private func row(_ entry: BridgeQueueEntry) -> some View {
-        Button {
-            send("Skip to \(entry.entryId)", then: { dismiss() }) {
-                try await queue.skipToEntry(entry.entryId)
+    private func row(_ entry: BridgeQueueEntry, first: Bool) -> some View {
+        TrackRow(
+            listed: entry.track,
+            current: .never,
+            first: first,
+            remove: IosTrackRemoval(label: Text("Remove from queue")) {
+                send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
+            },
+            tap: .plays {
+                send("Skip to \(entry.entryId)", then: { dismiss() }) {
+                    try await queue.skipToEntry(entry.entryId)
+                }
             }
-        } label: {
-            IosQueueRow(
-                title: entry.track.display.title,
-                artist: entry.track.display.artistLine.text,
-                cover: entry.track.display.coverImage.map(ImageContent.libraryImage),
-                place: .queued(
-                    album: entry.track.display.albumTitle,
-                    duration: entry.track.durationLabel
-                )
-            )
-        }
-        .buttonStyle(.plain)
+        )
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
@@ -263,6 +269,50 @@ struct IosPlaybackQueue: View {
                 logger.error("\(operation) failed: \(String(reflecting: error))")
                 failure = DisplayError(error)
             }
+        }
+    }
+}
+
+/// The queue's row of the playing track: a tap pauses or resumes it. A track
+/// the library no longer holds shows its title alone, with no menu.
+private struct NowPlayingQueueRow: View {
+    let track: BridgeNowPlayingTrack
+
+    @Environment(Playback.self)
+    private var playback
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+
+    var body: some View {
+        let play = { playback.playPause(for: playbackStore.nowPlaying) }
+        let duration = DurationClock.text(track.track.durationMs.map(Int64.init))
+        switch track.display {
+        case .library(let display):
+            TrackRow(
+                track: TrackMenuTrack(
+                    trackId: track.track.trackId,
+                    releaseId: display.releaseId,
+                    albumId: display.albumId
+                ),
+                cover: .cover(display.coverImage.map(ImageContent.libraryImage)),
+                title: display.title,
+                line: display.creditAndAlbumLine,
+                duration: duration,
+                current: .always,
+                first: true,
+                tap: .plays(play)
+            )
+        case .removed:
+            IosTrackRow(
+                cover: .cover(nil),
+                title: track.display.title,
+                line: nil,
+                duration: duration,
+                current: true,
+                first: true,
+                menu: nil,
+                tap: play
+            )
         }
     }
 }

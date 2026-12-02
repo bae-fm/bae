@@ -11,15 +11,17 @@ enum IosFullPlayerVolume {
 }
 
 /// The full player, as an iPhone opens it from the mini player: a card over
-/// the whole screen with its grabber, the cover, the title over the artist,
-/// the line of how far the track has played with the time played and the
+/// the whole screen with its grabber, the cover, the title over the artist
+/// with More beside them, the line of how far the track has played with the time played and the
 /// time left, previous, play or pause and next, the volume, and at its foot
 /// Play on…, the queue and repeat. `waiting` turns a spinner in play's place
 /// while the track waits on storage; a track with no `cover` draws the
 /// cover's tile with no picture; with no `playOn` action the foot has no Play
 /// on…, as while playing on other devices is off; `casting` draws Play on in
 /// the accent while a receiver plays; a receiver that takes no volume from
-/// bae names where the volume is set in place of the slider.
+/// bae names where the volume is set in place of the slider. More opens the
+/// track menu (`menu`), which a track the library no longer holds leaves out
+/// (`nil`).
 struct IosFullPlayer: View {
     private let title: String
     private let artist: String?
@@ -27,6 +29,7 @@ struct IosFullPlayer: View {
     private let isPlaying: Bool
     private let isWaiting: Bool
     private let isCasting: Bool
+    private let menu: IosTrackMenuActions?
     private let position: LatestSource<BridgeTrackPosition>?
     private let volume: IosFullPlayerVolume
     private let repeatMode: BridgeRepeatMode
@@ -39,6 +42,7 @@ struct IosFullPlayer: View {
         playing: Bool,
         waiting: Bool,
         casting: Bool,
+        menu: IosTrackMenuActions?,
         position: LatestSource<BridgeTrackPosition>?,
         volume: IosFullPlayerVolume,
         repeatMode: BridgeRepeatMode,
@@ -50,6 +54,7 @@ struct IosFullPlayer: View {
         self.isPlaying = playing
         self.isWaiting = waiting
         self.isCasting = casting
+        self.menu = menu
         self.position = position
         self.volume = volume
         self.repeatMode = repeatMode
@@ -69,19 +74,24 @@ struct IosFullPlayer: View {
                 .accessibilityHidden(true)
             VStack(spacing: 0) {
                 Artwork(cover, cornerRadius: ThemeRadius.cover)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: title)
-                        .themeText(.contentTitle)
-                    if let artist {
-                        Text(verbatim: artist)
-                            .themeText(.body)
-                            .foregroundStyle(Theme.textSecondary)
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: title)
+                            .themeText(.contentTitle)
+                        if let artist {
+                            Text(verbatim: artist)
+                                .themeText(.body)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    if let menu {
+                        IosTrackMore(label: Text("More"), icon: .large, actions: menu)
                     }
                 }
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, ThemeSpace.page)
-                .accessibilityElement(children: .combine)
                 IosSeekLine(position: position, onSeek: actions.seek)
                     .padding(.top, ThemeSpace.section)
                 transport

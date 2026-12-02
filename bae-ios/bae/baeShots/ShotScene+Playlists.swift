@@ -27,7 +27,7 @@ extension ShotScene {
         ShotScene(id: "ios.playlists.delete", taps: ["Playlist options", "Delete playlist…"]) {
             lateNight()
         },
-        ShotScene(id: "ios.playlists.track-menu", taps: "Options for Night Ferry") {
+        ShotScene(id: "ios.playlists.track-menu", taps: "Options for Harbor Lights") {
             lateNight()
         },
         ShotScene(

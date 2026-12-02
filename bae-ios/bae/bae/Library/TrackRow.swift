@@ -1,0 +1,166 @@
+import BaeKit
+import SwiftUI
+
+/// The ids a track's menu acts on.
+struct TrackMenuTrack {
+    let trackId: String
+    let releaseId: String
+    let albumId: String
+}
+
+extension IosTrackMenuActions {
+    /// The menu of `track` in a list: Play plays its release from the track
+    /// (`playsRelease` false leaves Play out, for the track the full player
+    /// plays), and Go to album opens its album unless the list is the album
+    /// page's (`onAlbumPage`). `remove` is the list's own removal.
+    @MainActor
+    init(
+        _ track: TrackMenuTrack,
+        onAlbumPage: Bool = false,
+        playsRelease: Bool = true,
+        remove: IosTrackRemoval? = nil,
+        playback: Playback,
+        queue: Queue,
+        opener: TrackMenuOpener,
+        open: @escaping (LibraryRoute) -> Void
+    ) {
+        self.init(
+            play: playsRelease
+                ? { playback.playRelease(track.releaseId, track.trackId, false) } : nil,
+            playNext: { queue.addNext([track.trackId]) },
+            addToQueue: { queue.addToQueue([track.trackId]) },
+            addToPlaylist: opener.addToPlaylist.map { add in { add(track.trackId) } },
+            credits: { opener.credits(track.trackId) },
+            goToAlbum: onAlbumPage ? nil : { open(.album(id: track.albumId)) },
+            remove: remove
+        )
+    }
+}
+
+/// What a tap on a track's row runs.
+enum TrackRowTap {
+    /// The list plays: the closure starts playback from the track.
+    case plays(() -> Void)
+    /// No list plays: the tap opens the track's album at the track.
+    case opensAlbum
+}
+
+/// Whether a track's row draws its title as the playing track's.
+enum TrackRowCurrent {
+    /// When the track is the one playback names.
+    case byPlayback
+    /// Never: History is a record of past plays, and a queued entry is not
+    /// the playing one.
+    case never
+    /// Always: the queue's row of the track playing.
+    case always
+}
+
+/// A track of any list, as its place shows it: the one track row with the
+/// one track menu. The menu's actions and the tap run through the screen's
+/// playback, queue, track menu host and navigation.
+struct TrackRow: View {
+    let track: TrackMenuTrack
+    var lead: IosTrackRowLead = .none
+    let cover: IosLibraryRowArt
+    let title: String
+    let line: String?
+    let duration: String
+    var who: BridgePersonRef?
+    var current: TrackRowCurrent = .byPlayback
+    var dragging = false
+    let first: Bool
+    var onAlbumPage = false
+    var remove: IosTrackRemoval?
+    let tap: TrackRowTap
+
+    @Environment(Playback.self)
+    private var playback
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+    @Environment(Queue.self)
+    private var queue
+    @Environment(\.trackMenuOpener)
+    private var opener
+    @Environment(\.openLibraryRoute)
+    private var open
+
+    var body: some View {
+        let nowPlaying = playbackStore.nowPlaying
+        let isCurrent =
+            switch current {
+            case .byPlayback: nowPlaying.trackId == track.trackId
+            case .never: false
+            case .always: true
+            }
+        IosTrackRow(
+            lead: lead,
+            cover: cover,
+            title: title,
+            line: line,
+            duration: duration,
+            who: who,
+            current: isCurrent,
+            playing: isCurrent && nowPlaying.isPlaying,
+            dragging: dragging,
+            first: first,
+            menu: IosTrackMenuActions(
+                track,
+                onAlbumPage: onAlbumPage,
+                remove: remove,
+                playback: playback,
+                queue: queue,
+                opener: opener,
+                open: open
+            ),
+            tap: run
+        )
+    }
+
+    private func run() {
+        switch tap {
+        case .plays(let play): play()
+        case .opensAlbum:
+            open(
+                .albumTrack(
+                    albumId: track.albumId,
+                    releaseId: track.releaseId,
+                    trackId: track.trackId
+                )
+            )
+        }
+    }
+}
+
+extension TrackRow {
+    /// A track as core hands it to a list: with its cover before its credit
+    /// line and album, and its length.
+    init(
+        listed: BridgeListedTrack,
+        lead: IosTrackRowLead = .none,
+        who: BridgePersonRef? = nil,
+        current: TrackRowCurrent = .byPlayback,
+        first: Bool,
+        remove: IosTrackRemoval? = nil,
+        tap: TrackRowTap
+    ) {
+        let display = listed.display
+        self.init(
+            track: TrackMenuTrack(
+                trackId: listed.trackId,
+                releaseId: display.releaseId,
+                albumId: display.albumId
+            ),
+            lead: lead,
+            cover: .cover(display.coverImage.map(ImageContent.libraryImage)),
+            title: display.title,
+            line: listed.creditAndAlbumLine,
+            duration: listed.durationLabel,
+            who: who,
+            current: current,
+            first: first,
+            remove: remove,
+            tap: tap
+        )
+    }
+}

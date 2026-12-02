@@ -6,25 +6,19 @@ private let logger = Logger.bae("PlaylistEntries")
 
 /// A playlist's page below its bar: `notice`, the playlist's head with
 /// Play, then one row per entry, with its cover, title, credit line and
-/// album, length, and its menu: Play next, Add to queue, Add to playlist…
-/// while the person can make playlists, Credits, and Remove from playlist for the
+/// album, length and the track menu, with Remove from playlist added for the
 /// owner. The owner moves an entry by a long press and a drop, or with
 /// VoiceOver's Move up and Move down; the page draws the order it wrote
 /// until the write returns, then the playlist as stored, so a failed move
 /// puts the row back.
 struct PlaylistEntries<Notice: View>: View {
     let detail: BridgePlaylistDetail
-    let canAddToPlaylists: Bool
-    let onAddToPlaylist: (_ trackId: String) -> Void
-    let onCredits: (_ trackId: String) -> Void
     let notice: Notice
 
     @Environment(Library.self)
     private var library
     @Environment(Playback.self)
     private var playback
-    @Environment(Queue.self)
-    private var queue
     @Environment(SessionMessages.self)
     private var messages
     /// The order the page wrote, by entry, drawn until the write returns.
@@ -33,15 +27,9 @@ struct PlaylistEntries<Notice: View>: View {
 
     init(
         detail: BridgePlaylistDetail,
-        canAddToPlaylists: Bool,
-        onAddToPlaylist: @escaping (_ trackId: String) -> Void,
-        onCredits: @escaping (_ trackId: String) -> Void,
         @ViewBuilder notice: () -> Notice
     ) {
         self.detail = detail
-        self.canAddToPlaylists = canAddToPlaylists
-        self.onAddToPlaylist = onAddToPlaylist
-        self.onCredits = onCredits
         self.notice = notice()
     }
 
@@ -92,21 +80,17 @@ struct PlaylistEntries<Notice: View>: View {
 
     private func row(_ entry: BridgePlaylistEntryRow, first: Bool) -> some View {
         let yours = detail.summary.yours
-        return IosLibraryRow(
-            title: entry.track.display.title,
-            subtitle: FactList.joined([
-                entry.track.display.artistLine.text, entry.track.display.albumTitle,
-            ]),
-            trailing: entry.track.durationLabel,
-            art: .cover(entry.track.display.coverImage.map(ImageContent.libraryImage)),
+        return TrackRow(
+            listed: entry.track,
             first: first,
-            menu: IosLibraryRowMenu(
-                name: Text("Options for \(entry.track.display.title)"),
-                actions: menuActions(entry)
-            )
-        ) {
-            playback.playPlaylist(detail.summary.id, entry.positionId, false)
-        }
+            remove: yours
+                ? IosTrackRemoval(label: Text("Remove from playlist")) {
+                    remove(entry.positionId)
+                } : nil,
+            tap: .plays {
+                playback.playPlaylist(detail.summary.id, entry.positionId, false)
+            }
+        )
         .accessibilityActions {
             if yours, entry.canMoveUp {
                 Button("Move up") { step(entry.positionId, up: true) }
@@ -115,33 +99,6 @@ struct PlaylistEntries<Notice: View>: View {
                 Button("Move down") { step(entry.positionId, up: false) }
             }
         }
-    }
-
-    private func menuActions(_ entry: BridgePlaylistEntryRow) -> [IosLibraryRowAction] {
-        var actions = [
-            IosLibraryRowAction(label: Text("Play next")) { queue.addNext([entry.track.trackId]) },
-            IosLibraryRowAction(label: Text("Add to queue")) {
-                queue.addToQueue([entry.track.trackId])
-            },
-        ]
-        if canAddToPlaylists {
-            actions.append(
-                IosLibraryRowAction(label: Text("Add to playlist…")) {
-                    onAddToPlaylist(entry.track.trackId)
-                }
-            )
-        }
-        actions.append(
-            IosLibraryRowAction(label: Text("Credits")) { onCredits(entry.track.trackId) }
-        )
-        if detail.summary.yours {
-            actions.append(
-                IosLibraryRowAction(label: Text("Remove from playlist"), destructive: true) {
-                    remove(entry.positionId)
-                }
-            )
-        }
-        return actions
     }
 
     /// A drop: write the move to the place the dropped entry now has.
