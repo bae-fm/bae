@@ -203,55 +203,11 @@ struct SyncStatusStoreTests {
     private func bridgeConfig(
         storage: BridgeStorageLocation? = nil
     ) -> BridgeConfig {
-        BridgeConfig(
+        .test(
             libraryId: "test-library",
             libraryPath: "/test",
             storage: storage,
-            storageAccess: nil,
-            pauseBetweenSides: false,
-            loudness: .album,
-            sidePauseCountdown: .off,
-            maxConcurrentUploads: 1,
-            maxConcurrentDownloads: 1,
-            maxConcurrentTransfers: 8,
-            identifyAutomatically: true,
-            importWhenIdentified: false,
-            importDestination: .cloud,
-            lookupCatalogs: PreviewData.lookupCatalogs(),
-            hasSourceToSearch: true,
-            showRemainingTime: false,
-            libraryFullWidth: false,
-            albumHeadDetail: .less,
-            askBeforeUnpinning: true,
-            savePresets: [],
-            filenamePieces: [],
-            filenamePatternError: .empty,
-            folderPieces: [
-                .value(value: .artist), .text(text: " - "),
-                .value(value: .album),
-            ],
-            folderPatternError: nil,
-            saveExtras: BridgeSaveExtras(
-                embedCover: true,
-                coverFile: true,
-                loudnessTags: true
-            ),
-            lastSavePreset: BridgeSavePreset(
-                id: "flac",
-                name: "FLAC",
-                codec: .flac(bitDepth: .sameAsSource)
-            ),
-            castEnabled: false,
-            castTranscodeFormat: .mp3,
-            mcp: BridgeMcpConfig(enabled: false, port: 47_777),
-            subsonic: BridgeSubsonicConfig(
-                enabled: false,
-                port: 4_533,
-                username: "",
-                network: .thisMachine
-            ),
-            discogsTokenStatus: .notConfigured,
-            discogsUsable: false
+            maxConcurrentTransfersInUse: 1
         )
     }
 }

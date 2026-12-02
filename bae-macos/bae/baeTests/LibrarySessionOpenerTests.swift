@@ -197,63 +197,7 @@ struct LibrarySessionOpenerTests {
 
 extension LibrarySessionOpenerTests {
     private func makeConfig() -> BridgeConfig {
-        let asked = { (catalog: BridgeLookupCatalog) in
-            BridgeLookupCatalogSetting(
-                catalog: catalog,
-                availability: .on,
-                canChange: true
-            )
-        }
-        return BridgeConfig(
-            libraryId: "lib-test",
-            libraryPath: "/tmp/test",
-            storage: nil,
-            storageAccess: nil,
-            pauseBetweenSides: false,
-            loudness: .album,
-            sidePauseCountdown: .off,
-            maxConcurrentUploads: 3,
-            maxConcurrentDownloads: 3,
-            maxConcurrentTransfers: 8,
-            identifyAutomatically: true,
-            importWhenIdentified: false,
-            importDestination: .cloud,
-            lookupCatalogs: [asked(.musicBrainz), asked(.discogs)],
-            hasSourceToSearch: true,
-            showRemainingTime: false,
-            libraryFullWidth: false,
-            albumHeadDetail: .less,
-            askBeforeUnpinning: true,
-            savePresets: [],
-            filenamePieces: [],
-            filenamePatternError: .empty,
-            folderPieces: [
-                .value(value: .artist), .text(text: " - "),
-                .value(value: .album),
-            ],
-            folderPatternError: nil,
-            saveExtras: BridgeSaveExtras(
-                embedCover: true,
-                coverFile: true,
-                loudnessTags: true
-            ),
-            lastSavePreset: BridgeSavePreset(
-                id: "flac",
-                name: "FLAC",
-                codec: .flac(bitDepth: .sameAsSource)
-            ),
-            castEnabled: false,
-            castTranscodeFormat: .mp3,
-            mcp: BridgeMcpConfig(enabled: false, port: 47777),
-            subsonic: BridgeSubsonicConfig(
-                enabled: false,
-                port: 4533,
-                username: "",
-                network: .thisMachine
-            ),
-            discogsTokenStatus: .notConfigured,
-            discogsUsable: false
-        )
+        .test()
     }
 
     /// Collects the single outcome one `open` delivers and lets a test await it,
