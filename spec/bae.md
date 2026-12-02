@@ -6887,6 +6887,14 @@ pane or a reveal), every frame shows the rows and the scroll offset of one
 layout, and the album or detail that the new rows still hold on top stays where
 it stands on screen, or moves only on the change's spring.
 
+Every change of the album grid's rows is one motion. When the change begins,
+the grid works out where every card and detail ends. The scroll offset keeps the
+card or detail that the change holds still where it stands on screen, as far as
+the content's start and end allow. The grid moves whatever the offset cannot
+absorb on the change's own spring, in the same motion. Nothing moves after that
+spring comes to rest: the grid never corrects a card's place, the scroll offset
+or the heading once a change has settled.
+
 When the person opens or closes an album's detail, the grid keeps that
 album's card where it stands on screen, and the rows below the card move with
 the detail. The detail opens once it has read what it shows, and shows as
