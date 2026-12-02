@@ -73,23 +73,20 @@ extension ShotScene {
             MacAlbumHeader(
                 title: detail.album.title,
                 artist: detail.album.artistLine.text,
-                year: detail.album.year
+                year: detail.album.year,
+                detail: detail,
+                currentReleaseId: nil,
+                onSelectRelease: { _ in },
+                onPlay: {},
+                onShowDetails: {},
+                rating: detail.rating,
+                showsUnplayableHelp: showsUnplayableHelp
             ) {
-                MacAlbumActions(
-                    detail: detail,
-                    currentReleaseId: nil,
-                    onSelectRelease: { _ in },
-                    onPlay: {},
-                    onShowDetails: {},
-                    rating: detail.rating,
-                    showsUnplayableHelp: showsUnplayableHelp
-                ) {
-                    MacMenuItem("Edit…") {}
-                    MacMenuItem("Change cover…") {}
-                    MacMenuItem("Storage…") {}
-                    MacMenuItem.divider
-                    MacMenuItem("Delete album…") {}
-                }
+                MacMenuItem("Edit…") {}
+                MacMenuItem("Change cover…") {}
+                MacMenuItem("Storage…") {}
+                MacMenuItem.divider
+                MacMenuItem("Delete album…") {}
             }
             .frame(width: 540, alignment: .leading)
             .overlay(alignment: .topLeading) {
@@ -121,26 +118,31 @@ extension ShotScene {
         actions: Bool
     ) -> ShotScene {
         component(id, width: 540, height: height) {
-            MacAlbumHeader(
-                title: detail.album.title,
-                artist: detail.album.artistLine.text,
-                year: detail.album.year,
-                release: actions ? releaseDetailsRow().head : nil
-            ) {
-                if actions {
-                    MacAlbumActions(
-                        detail: detail,
-                        currentReleaseId: nil,
-                        onSelectRelease: { _ in },
-                        onPlay: {},
-                        onShowDetails: {},
-                        rating: detail.rating
-                    ) {
-                        MacMenuItem("Edit…") {}
-                    }
+            if actions {
+                MacAlbumHeader(
+                    title: detail.album.title,
+                    artist: detail.album.artistLine.text,
+                    year: detail.album.year,
+                    release: releaseDetailsRow().head,
+                    detail: detail,
+                    currentReleaseId: nil,
+                    onSelectRelease: { _ in },
+                    onPlay: {},
+                    onShowDetails: {},
+                    rating: detail.rating
+                ) {
+                    MacMenuItem("Edit…") {}
                 }
+                .frame(width: 540, alignment: .leading)
             }
-            .frame(width: 540, alignment: .leading)
+            else {
+                MacAlbumHeader(
+                    title: detail.album.title,
+                    artist: detail.album.artistLine.text,
+                    year: detail.album.year
+                )
+                .frame(width: 540, alignment: .leading)
+            }
         }
     }
 }

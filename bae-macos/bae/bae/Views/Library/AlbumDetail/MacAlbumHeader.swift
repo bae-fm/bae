@@ -1,15 +1,61 @@
 /// The open album's head: its title, then the artist and the year on one line,
-/// then the release's lines in detail type when given, then what the screen
-/// puts under them: the album page's `MacAlbumActions`, or nothing in the
-/// Details sheet.
-struct MacAlbumHeader<Below: View>: View {
+/// then the release's lines in detail type when given, then the album page's
+/// release picker and buttons unless the header has no actions, as the
+/// Details sheet draws it.
+struct MacAlbumHeader: View {
     let title: String
     let artist: String
     let year: Int32?
     /// What the release states, for its edition, copy and audio lines.
     var release: BridgeReleaseHead?
-    @ViewBuilder
-    let below: () -> Below
+    /// The picker and buttons under the lines; `nil` for a header with no
+    /// actions.
+    private let actions: MacAlbumActions?
+
+    /// A header with no actions.
+    init(
+        title: String,
+        artist: String,
+        year: Int32?,
+        release: BridgeReleaseHead? = nil
+    ) {
+        self.title = title
+        self.artist = artist
+        self.year = year
+        self.release = release
+        self.actions = nil
+    }
+
+    /// A header with the album page's actions.
+    init(
+        title: String,
+        artist: String,
+        year: Int32?,
+        release: BridgeReleaseHead? = nil,
+        detail: AlbumDetail,
+        currentReleaseId: String?,
+        onSelectRelease: @escaping (String) -> Void,
+        onPlay: @escaping () -> Void,
+        onShowDetails: @escaping () -> Void,
+        rating: BridgeAlbumRating,
+        showsUnplayableHelp: Bool = false,
+        @MacMenuBuilder menu: @escaping () -> [MacMenuEntry]
+    ) {
+        self.title = title
+        self.artist = artist
+        self.year = year
+        self.release = release
+        self.actions = MacAlbumActions(
+            detail: detail,
+            currentReleaseId: currentReleaseId,
+            onSelectRelease: onSelectRelease,
+            onPlay: onPlay,
+            onShowDetails: onShowDetails,
+            rating: rating,
+            showsUnplayableHelp: showsUnplayableHelp,
+            menu: menu
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.inline) {
@@ -31,7 +77,7 @@ struct MacAlbumHeader<Below: View>: View {
             if let release {
                 MacReleaseLines(release: release)
             }
-            below()
+            actions
         }
     }
 }
@@ -74,7 +120,7 @@ private struct MacReleaseLines: View {
 /// Play stood, and their help tag names the device. Under Stars the
 /// number and one star, under Heart a filled heart when the person hearted
 /// the album, and under None nothing.
-struct MacAlbumActions: View {
+private struct MacAlbumActions: View {
     /// The album and its releases as its detail read returned them.
     let detail: AlbumDetail
     /// The release of the track playing now, which the release picker marks.

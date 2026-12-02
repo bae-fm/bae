@@ -206,7 +206,11 @@ async fn a_name_links_to_the_page_the_library_has_for_it() {
     };
     assert_eq!(
         works[0].composers.as_ref().unwrap().people,
-        vec![NameLink { name: "Com Poser".to_string(), link: Some(PersonLink::Composer(id(COM))) }]
+        vec![NameLink {
+            name: "Com Poser".to_string(),
+            link: Some(PersonLink::Composer(id(COM))),
+            picture: None,
+        }]
     );
 }
 
@@ -462,4 +466,43 @@ async fn details_carry_the_releases_own_cover() {
         bae_records::test_fixtures::write_cover(&records, &release(), "release cover bytes").await;
     let cover = details_of(&db).await.cover.expect("the release's cover");
     assert_eq!((cover.id, cover.version), (release(), version));
+}
+
+/// A name carries the main picture of the artist it names.
+#[tokio::test]
+async fn a_name_carries_the_artists_main_picture() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let records = bae_records::test_fixtures::test_records(&db);
+    fixture()
+        .release_role(&id(41), &release(), &id(PIA), (Catalog::MusicBrainz, performer()))
+        .write(&records)
+        .await;
+    let musician = |details: &ReleaseDetails| {
+        let CreditsSection::Musicians { credits } = &details.credit_sections[0] else {
+            panic!("the first section is Musicians");
+        };
+        credits[0].people[0].clone()
+    };
+    assert_eq!(musician(&details_of(&db).await).picture, None);
+
+    let version = bae_records::test_fixtures::live_query::write_artist_image(
+        &records,
+        &id(PIA),
+        "artist image bytes",
+    )
+    .await;
+    let picture = musician(&details_of(&db).await).picture.expect("the artist's picture");
+    assert_eq!((picture.id, picture.version), (id(PIA), version));
+}
+
+/// The head says what the release states, and has no line for a line it
+/// states no value of.
+#[tokio::test]
+async fn the_head_has_a_line_only_when_the_release_states_a_value_of_it() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    fixture().write(&bae_records::test_fixtures::test_records(&db)).await;
+    let head = details_of(&db).await.head;
+    assert_eq!(head.year, Some(1992));
+    assert!(head.edition.is_none() && head.audio.is_none());
+    assert!(head.catalogs.is_empty());
 }

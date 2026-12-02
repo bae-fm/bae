@@ -23,7 +23,7 @@ coven::fragment!(
            @crate::records::track_group_fragments::TrackGroups(
                parent: rel, stars: (SELECT * FROM stars)) AS groups,
            @crate::records::credit_fragments::ReleaseCredits(
-               parent: rel, pages: (SELECT NULL, NULL WHERE 0)) AS credits,
+               parent: rel, pages: (SELECT NULL, NULL, NULL WHERE 0)) AS credits,
            @crate::records::file_fragments::ReleaseFiles(
                parent: rel,
                files: (SELECT file.*

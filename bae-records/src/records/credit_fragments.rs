@@ -160,7 +160,7 @@ coven::fragment!(
         printed TEXT, role TEXT, role_words TEXT, qualifiers TEXT
     ), placed(
         id TEXT, position INTEGER, number INTEGER, side_kind TEXT, side_ordinal INTEGER
-    ), pages(artist_id TEXT, page TEXT)
+    ), pages(artist_id TEXT, page TEXT, picture TEXT)
     { credit_rows: String },
     r#"
     WITH ordered AS (
@@ -177,6 +177,7 @@ coven::fragment!(
         SELECT n.role, n.role_words, n.qualifiers, n.artist_id, MIN(n.ord) AS ord,
                MIN(n.held_printed) AS printed,
                (SELECT page.page FROM pages AS page WHERE page.artist_id = n.artist_id) AS page,
+               (SELECT page.picture FROM pages AS page WHERE page.artist_id = n.artist_id) AS picture,
                CASE WHEN MAX(n.track_id IS NULL) = 1
                       OR COUNT(DISTINCT n.track_id) = (SELECT COUNT(*) FROM placed)
                     THEN NULL
@@ -193,7 +194,7 @@ coven::fragment!(
         GROUP BY n.role, n.role_words, n.qualifiers, n.artist_id),
     grouped AS (
         SELECT role, role_words, qualifiers, MIN(ord) AS first_ord,
-               json_group_array(json_object('id', artist_id, 'name', printed, 'page', page)
+               json_group_array(json_object('id', artist_id, 'name', printed, 'page', page, 'picture', picture)
                                 ORDER BY ord) AS people,
                tracks
         FROM held
@@ -215,7 +216,7 @@ coven::fragment!(
 // the works it performs, each work in the order the track performs it
 // ([`ReleaseCreditLines`]). The pages of the artists are `pages`'.
 coven::fragment!(
-    ReleaseCredits on releases with pages(artist_id TEXT, page TEXT) { credit_rows: String },
+    ReleaseCredits on releases with pages(artist_id TEXT, page TEXT, picture TEXT) { credit_rows: String },
     r#"
     WITH shown AS (SELECT @parent.id AS id),
     own_mediums AS (
@@ -249,7 +250,7 @@ coven::fragment!(
 // in a Musicians or Production role. Each row names no tracks, because every
 // row covers this track.
 coven::fragment!(
-    TrackCreditsCovering on tracks with pages(artist_id TEXT, page TEXT) { credit_rows: String },
+    TrackCreditsCovering on tracks with pages(artist_id TEXT, page TEXT, picture TEXT) { credit_rows: String },
     r#"
     WITH shown AS (SELECT @parent.id AS id, @parent.release_id AS release_id)
     SELECT COALESCE(MAX(grouped.credit_rows), '[]') AS credit_rows

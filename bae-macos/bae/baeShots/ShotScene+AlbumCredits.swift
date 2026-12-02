@@ -137,7 +137,8 @@ extension ShotScene {
         func unlinked(_ people: [BridgeNameLink]) -> [BridgeNameLink] {
             people.map {
                 $0.name == withoutPage
-                    ? BridgeNameLink(name: $0.name, link: nil) : $0
+                    ? BridgeNameLink(name: $0.name, link: nil, picture: nil)
+                    : $0
             }
         }
         func unlinked(_ credits: [BridgeDetailsCredit])
@@ -204,7 +205,11 @@ extension ShotScene {
     }
 
     private static func person(_ name: String) -> BridgeNameLink {
-        BridgeNameLink(name: name, link: .artist(id: "artist-\(name)"))
+        BridgeNameLink(
+            name: name,
+            link: .artist(id: "artist-\(name)"),
+            picture: nil
+        )
     }
 
     private static func credit(

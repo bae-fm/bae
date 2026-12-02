@@ -163,7 +163,7 @@ enum BoardDetails {
 
     /// A name with no page, as the boards draw it plain.
     private static func name(_ text: String) -> BridgeNameLink {
-        BridgeNameLink(name: text, link: nil)
+        BridgeNameLink(name: text, link: nil, picture: nil)
     }
 
     /// A credit of `role` for `person`, covering the tracks of `runs`, each

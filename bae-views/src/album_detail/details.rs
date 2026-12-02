@@ -28,6 +28,9 @@ pub enum PersonLink {
 pub struct NameLink {
     pub name: String,
     pub link: Option<PersonLink>,
+    /// The artist's main picture, when the library has a page for the artist
+    /// and the artist has one.
+    pub picture: Option<ImageRef>,
 }
 
 impl NameLink {
@@ -36,7 +39,8 @@ impl NameLink {
             DbPersonPage::Artist => PersonLink::Artist(raw.artist_id.clone()),
             DbPersonPage::Composer => PersonLink::Composer(raw.artist_id.clone()),
         });
-        NameLink { name: raw.name, link }
+        let picture = bae_records::artist_image_ref(&raw.artist_id, raw.picture_version);
+        NameLink { name: raw.name, link, picture }
     }
 }
 
@@ -243,6 +247,74 @@ pub enum ReleaseFact {
     },
 }
 
+/// The edition line of a Mac's Details: the release's label and catalog number,
+/// then its country, each only when the release states it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditionLine {
+    pub label: Option<Vec<String>>,
+    pub catalog_number: Option<Vec<String>>,
+    pub country: Option<ReleaseArea>,
+}
+
+/// The copy line of a Mac's Details: the release's medium, then its length,
+/// each only when the release states it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CopyLine {
+    pub medium: Option<PressingFacts>,
+    pub length: Option<bae_util::duration::DurationUnits>,
+}
+
+/// What a Mac's Details says in its head and left column: the year, the
+/// edition, copy and audio lines (each `None` when the release states none of
+/// its values) and the catalogs' links.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReleaseHead {
+    pub year: Option<i32>,
+    pub edition: Option<EditionLine>,
+    pub copy: Option<CopyLine>,
+    pub audio: Option<bae_records::source_audio::SourceAudioSummary>,
+    pub catalogs: Vec<bae_catalogs::records::ReleaseRecord>,
+}
+
+impl ReleaseHead {
+    fn of(facts: &[ReleaseFact], catalogs: Vec<bae_catalogs::records::ReleaseRecord>) -> Self {
+        let label = facts.iter().find_map(|fact| match fact {
+            ReleaseFact::Label { names } => Some(names.clone()),
+            _ => None,
+        });
+        let catalog_number = facts.iter().find_map(|fact| match fact {
+            ReleaseFact::CatalogNumber { numbers } => Some(numbers.clone()),
+            _ => None,
+        });
+        let country = facts.iter().find_map(|fact| match fact {
+            ReleaseFact::Country { area } => Some(*area),
+            _ => None,
+        });
+        let medium = facts.iter().find_map(|fact| match fact {
+            ReleaseFact::Medium { facts } => Some(facts.clone()),
+            _ => None,
+        });
+        let length = facts.iter().find_map(|fact| match fact {
+            ReleaseFact::Length { duration } => Some(*duration),
+            _ => None,
+        });
+        ReleaseHead {
+            year: facts.iter().find_map(|fact| match fact {
+                ReleaseFact::Released { year } => Some(*year),
+                _ => None,
+            }),
+            edition: (label.is_some() || catalog_number.is_some() || country.is_some())
+                .then_some(EditionLine { label, catalog_number, country }),
+            copy: (medium.is_some() || length.is_some()).then_some(CopyLine { medium, length }),
+            audio: facts.iter().find_map(|fact| match fact {
+                ReleaseFact::Audio { summary } => Some(summary.clone()),
+                _ => None,
+            }),
+            catalogs,
+        }
+    }
+}
+
 /// A section of what Details says of the release itself, with the rows it
 /// has.
 #[derive(Debug, Clone, PartialEq)]
@@ -270,6 +342,8 @@ pub struct ReleaseDetails {
     pub artist_line: CreditLine,
     /// The release's own cover, or `None` when it has none.
     pub cover: Option<ImageRef>,
+    /// What a Mac draws of the release in its head and left column.
+    pub head: ReleaseHead,
     pub release_sections: Vec<ReleaseSection>,
     pub credit_sections: Vec<CreditsSection>,
 }
@@ -305,6 +379,7 @@ impl ReleaseDetails {
         .into_iter()
         .flatten()
         .collect();
+        let head = ReleaseHead::of(&facts, detail.records.clone());
         let release_sections = [
             (!facts.is_empty()).then_some(ReleaseSection::Release { facts }),
             (!detail.records.is_empty())
@@ -322,6 +397,7 @@ impl ReleaseDetails {
             title: album.title,
             artist_line: bae_records::credits::library_line(artists),
             cover,
+            head,
             release_sections,
             credit_sections: credit_sections(
                 credits,

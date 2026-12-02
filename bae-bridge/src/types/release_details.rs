@@ -22,6 +22,9 @@ pub enum BridgePersonLink {
 pub struct BridgeNameLink {
     pub name: String,
     pub link: Option<BridgePersonLink>,
+    /// The artist's main picture; `None` when the artist has none or the
+    /// library has no page for the artist.
+    pub picture: Option<super::BridgeImageRef>,
 }
 
 impl BridgeNameLink {
@@ -32,6 +35,7 @@ impl BridgeNameLink {
                 core::PersonLink::Artist(id) => BridgePersonLink::Artist { id },
                 core::PersonLink::Composer(id) => BridgePersonLink::Composer { id },
             }),
+            picture: person.picture.map(super::BridgeImageRef::from_core),
         }
     }
 }
@@ -202,6 +206,18 @@ impl BridgeFactLine {
     fn facts(terms: Vec<super::BridgeFactTerm>) -> Self {
         Self { separator: localized(FACTS_SEPARATOR), terms }
     }
+
+    fn area(area: bae_types::pressing::ReleaseArea) -> Self {
+        Self::facts(vec![super::bridge_area_term(super::BridgeReleaseArea::from_core(area))])
+    }
+
+    /// The pressing's media with their counts, then its details.
+    fn medium(facts: bae_types::pressing::PressingFacts) -> Self {
+        let facts = super::BridgePressingFacts::from_core(facts);
+        let mut terms = super::bridge_media_terms(facts.media.clone());
+        terms.extend(super::bridge_pressing_details(facts));
+        Self::facts(terms)
+    }
 }
 
 /// A fact of the release itself, which the release states.
@@ -241,17 +257,12 @@ impl BridgeReleaseFact {
             core::ReleaseFact::CatalogNumber { numbers } => {
                 Self::CatalogNumber { line: BridgeFactLine::names(numbers) }
             }
-            core::ReleaseFact::Country { area } => Self::Country {
-                line: BridgeFactLine::facts(vec![super::bridge_area_term(
-                    super::BridgeReleaseArea::from_core(area),
-                )]),
-            },
+            core::ReleaseFact::Country { area } => {
+                Self::Country { line: BridgeFactLine::area(area) }
+            }
             core::ReleaseFact::Released { year } => Self::Released { year },
             core::ReleaseFact::Medium { facts } => {
-                let facts = super::BridgePressingFacts::from_core(facts);
-                let mut terms = super::bridge_media_terms(facts.media.clone());
-                terms.extend(super::bridge_pressing_details(facts));
-                Self::Medium { line: BridgeFactLine::facts(terms) }
+                Self::Medium { line: BridgeFactLine::medium(facts) }
             }
             core::ReleaseFact::Length { duration } => {
                 Self::Length { duration: super::BridgeDurationUnits::from_core(duration) }
@@ -326,60 +337,20 @@ pub struct BridgeReleaseHead {
 }
 
 impl BridgeReleaseHead {
-    fn of(sections: &[BridgeReleaseSection]) -> Self {
-        let facts: Vec<&BridgeReleaseFact> = sections
-            .iter()
-            .flat_map(|section| match section {
-                BridgeReleaseSection::Release { facts } => facts.iter(),
-                _ => [].iter(),
-            })
-            .collect();
-        let line = |pick: fn(&BridgeReleaseFact) -> Option<&BridgeFactLine>| {
-            facts.iter().find_map(|fact| pick(fact)).cloned()
-        };
-        let label = line(|fact| match fact {
-            BridgeReleaseFact::Label { line } => Some(line),
-            _ => None,
-        });
-        let catalog_number = line(|fact| match fact {
-            BridgeReleaseFact::CatalogNumber { line } => Some(line),
-            _ => None,
-        });
-        let country = line(|fact| match fact {
-            BridgeReleaseFact::Country { line } => Some(line),
-            _ => None,
-        });
-        let medium = line(|fact| match fact {
-            BridgeReleaseFact::Medium { line } => Some(line),
-            _ => None,
-        });
-        let length = facts.iter().find_map(|fact| match fact {
-            BridgeReleaseFact::Length { duration } => Some(*duration),
-            _ => None,
-        });
-        let audio = facts.iter().find_map(|fact| match fact {
-            BridgeReleaseFact::Audio { audio } => Some(audio.clone()),
-            _ => None,
-        });
-        let year = facts.iter().find_map(|fact| match fact {
-            BridgeReleaseFact::Released { year } => Some(*year),
-            _ => None,
-        });
-        let catalogs = sections
-            .iter()
-            .flat_map(|section| match section {
-                BridgeReleaseSection::Catalogs { records } => records.clone(),
-                _ => Vec::new(),
-            })
-            .collect();
+    fn from_core(head: core::ReleaseHead) -> Self {
         Self {
-            year,
-            edition: (label.is_some() || catalog_number.is_some() || country.is_some())
-                .then_some(BridgeEditionLine { label, catalog_number, country }),
-            copy: (medium.is_some() || length.is_some())
-                .then_some(BridgeCopyLine { medium, length }),
-            audio,
-            catalogs,
+            year: head.year,
+            edition: head.edition.map(|edition| BridgeEditionLine {
+                label: edition.label.map(BridgeFactLine::names),
+                catalog_number: edition.catalog_number.map(BridgeFactLine::names),
+                country: edition.country.map(BridgeFactLine::area),
+            }),
+            copy: head.copy.map(|copy| BridgeCopyLine {
+                medium: copy.medium.map(BridgeFactLine::medium),
+                length: copy.length.map(super::BridgeDurationUnits::from_core),
+            }),
+            audio: head.audio.map(super::BridgeSourceAudioSummary::from_core),
+            catalogs: head.catalogs.into_iter().map(BridgeReleaseRecord::from_core).collect(),
         }
     }
 }
@@ -410,19 +381,21 @@ impl BridgeReleaseDetails {
             title,
             artist_line,
             cover,
+            head,
             release_sections,
             credit_sections,
         } = details;
-        let release_sections: Vec<BridgeReleaseSection> =
-            release_sections.into_iter().map(BridgeReleaseSection::from_core).collect();
         Self {
             release_id,
             album_id,
             title,
             artist_line: super::BridgeCreditLine::from_core(artist_line),
             cover: cover.map(super::BridgeImageRef::from_core),
-            head: BridgeReleaseHead::of(&release_sections),
-            release_sections,
+            head: BridgeReleaseHead::from_core(head),
+            release_sections: release_sections
+                .into_iter()
+                .map(BridgeReleaseSection::from_core)
+                .collect(),
             credit_sections: credit_sections
                 .into_iter()
                 .map(BridgeCreditsSection::from_core)

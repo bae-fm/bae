@@ -25,6 +25,9 @@ pub struct DbPerson {
     pub name: String,
     /// `None` when the library has no page for the artist.
     pub page: Option<DbPersonPage>,
+    /// The version of the artist's main picture; `None` when the library has
+    /// no page for the artist or the artist has no picture.
+    pub picture_version: Option<String>,
 }
 
 /// Consecutive tracks of a release, in playing order.
@@ -88,6 +91,7 @@ struct PersonJson {
     id: String,
     name: String,
     page: Option<String>,
+    picture: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
@@ -131,6 +135,7 @@ fn persons_of(document: &str, people: Vec<PersonJson>) -> Result<Vec<DbPerson>, 
             Ok(DbPerson {
                 artist_id: person.id,
                 name: person.name,
+                picture_version: person.picture,
                 page: match person.page.as_deref() {
                     None => None,
                     Some("artist") => Some(DbPersonPage::Artist),

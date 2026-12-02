@@ -57,7 +57,7 @@ struct MacReleaseDetails: View {
                         artist: details.artistLine.text,
                         year: details.head.year,
                         release: details.head
-                    ) {}
+                    )
                     // The head stands lower than Done's top, as the board
                     // draws it.
                     .padding(.top, ThemeSpace.related)

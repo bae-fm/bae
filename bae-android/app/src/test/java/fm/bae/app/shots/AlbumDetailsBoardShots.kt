@@ -94,7 +94,7 @@ class AlbumDetailsBoardShots : BaeBoardShot() {
 
 private val opens = DetailsOpens(person = {}, work = {}, catalog = {})
 
-private fun person(name: String) = BridgeNameLink(name, BridgePersonLink.Artist("art-$name"))
+private fun person(name: String) = BridgeNameLink(name, BridgePersonLink.Artist("art-$name"), null)
 
 private fun run(
     first: Int,

@@ -9,13 +9,17 @@ use crate::release::ReleaseDetailRows;
 // The page each name with one opens: the artist's page for an artist the
 // artist list shows, else the composer's for one the composer list shows.
 coven::fragment!(
-    PersonPages { artist_id: String, page: String },
+    PersonPages { artist_id: String, page: String, picture: Option<String> },
     r#"
-    SELECT listing.artist_id AS artist_id, 'artist' AS page
+    SELECT listing.artist_id AS artist_id, 'artist' AS page, image.version AS picture
     FROM artist_listing AS listing
+    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
+           ON image.id = listing.artist_id
     UNION ALL
-    SELECT composer.artist_id, 'composer'
+    SELECT composer.artist_id, 'composer', image.version
     FROM composer_listing AS composer
+    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
+           ON image.id = composer.artist_id
     WHERE composer.artist_id NOT IN (SELECT artist_id FROM artist_listing)
 "#
 );
@@ -33,7 +37,7 @@ coven::read!(
     JOIN @bae_records::records::fragments::DetailedAlbum AS detailed
       ON detailed.detailed_album_id = viewed.album_id
     JOIN @bae_records::records::work_fragments::ReleaseSections(
-        pages: (SELECT page.artist_id, page.page
+        pages: (SELECT page.artist_id, page.page, page.picture
                 FROM @crate::release_details::PersonPages AS page)) AS sections
       ON sections.sections_release_id = viewed.detail_release_id
     WHERE viewed.detail_release_id = :release
@@ -47,7 +51,7 @@ coven::read!(
     r#"
     SELECT sections.*
     FROM @bae_records::records::work_fragments::TrackSections(
-        pages: (SELECT page.artist_id, page.page
+        pages: (SELECT page.artist_id, page.page, page.picture
                 FROM @crate::release_details::PersonPages AS page)) AS sections
     WHERE sections.sections_track_id = :track
 "#

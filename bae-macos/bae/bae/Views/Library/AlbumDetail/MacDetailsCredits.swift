@@ -47,7 +47,7 @@ struct MacDetailsCredits: View {
     {
         HStack(spacing: ThemeSpace.related) {
             Artwork(
-                imageRef: nil,
+                imageRef: person.picture,
                 pointSize: 56,
                 cornerRadius: 28
             )

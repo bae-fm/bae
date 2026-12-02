@@ -87,19 +87,16 @@ struct MacAlbumPanel: View {
                     MacAlbumHeader(
                         title: album.title,
                         artist: album.artistLine.text,
-                        year: album.year
+                        year: album.year,
+                        detail: detail,
+                        currentReleaseId: currentReleaseId,
+                        onSelectRelease: onSelectRelease,
+                        onPlay: onPlay,
+                        onShowDetails: onShowDetails,
+                        rating: shownRating,
+                        showsUnplayableHelp: showsUnplayableHelp
                     ) {
-                        MacAlbumActions(
-                            detail: detail,
-                            currentReleaseId: currentReleaseId,
-                            onSelectRelease: onSelectRelease,
-                            onPlay: onPlay,
-                            onShowDetails: onShowDetails,
-                            rating: shownRating,
-                            showsUnplayableHelp: showsUnplayableHelp
-                        ) {
-                            albumMenuItems
-                        }
+                        albumMenuItems
                     }
                     MacTrackColumns(
                         release: selectedRelease,
