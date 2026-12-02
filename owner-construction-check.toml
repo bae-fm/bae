@@ -1269,7 +1269,14 @@ reason = "sends an HTTP request through the client's `execute`"
 
 [[capabilities.allowed]]
 path = "bae-util/src/http_tests.rs"
-item = "a_test_transport_refuses_an_unrouted_request_without_a_socket"
+item = "a_test_transport_refuses_an_unrouted_request_at_the_name_lookup"
+gate = "SQL text call"
+count = 1
+reason = "sends an HTTP request through the client's `execute`"
+
+[[capabilities.allowed]]
+path = "bae-util/src/http_tests.rs"
+item = "a_test_transport_refuses_an_unrouted_request_to_an_address_without_a_socket"
 gate = "SQL text call"
 count = 1
 reason = "sends an HTTP request through the client's `execute`"

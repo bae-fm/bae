@@ -176,18 +176,16 @@ pub struct Http {
 struct TestRoutes {
     by_host: std::collections::HashMap<String, reqwest::Url>,
     unrouted: Unrouted,
-    /// The client that sends a request no route takes when `unrouted` is
-    /// [`Unrouted::Refused`]: one that fails every name lookup, so the request
-    /// fails with a transport error and never opens a socket.
-    refusing: reqwest::Client,
 }
 
 /// Where a test transport sends a host no route names.
 #[cfg(any(test, feature = "test-utils"))]
 #[derive(Clone)]
 enum Unrouted {
-    /// Nowhere: the request fails as a request to a host that does not exist.
-    Refused,
+    /// Nowhere: the request fails as a request to a host that does not exist,
+    /// sent by this client, which fails every name lookup, so the request
+    /// fails with a transport error and never opens a socket.
+    Refused(reqwest::Client),
     /// To this origin.
     To(reqwest::Url),
     /// Where the request's own URL says, as a production transport sends it.
@@ -218,8 +216,7 @@ impl Http {
             clock: std::sync::Arc::new(coven::PollingClock::new(fixed)),
             routes: Some(std::sync::Arc::new(TestRoutes {
                 by_host: std::collections::HashMap::new(),
-                unrouted: Unrouted::Refused,
-                refusing: refusing_client(),
+                unrouted: Unrouted::Refused(refusing_client()),
             })),
         }
     }
@@ -281,15 +278,11 @@ impl Http {
     pub async fn execute(&self, request: reqwest::Request) -> reqwest::Result<reqwest::Response> {
         #[cfg(any(test, feature = "test-utils"))]
         let (client, request) = match self.routed(request) {
-            Routed::To(request) => (&self.client, request),
-            Routed::Refused(request) => {
-                let refusing =
-                    &self.routes.as_ref().expect("only a test transport refuses").refusing;
-                (refusing, request)
-            }
+            Routed::To(request) => (self.client.clone(), request),
+            Routed::Refused(client, request) => (client, request),
         };
         #[cfg(not(any(test, feature = "test-utils")))]
-        let client = &self.client;
+        let client = self.client.clone();
         client.execute(request).await
     }
 
@@ -311,7 +304,7 @@ impl Http {
         let origin = match (routed, &routes.unrouted) {
             (Some(origin), _) | (None, Unrouted::To(origin)) => origin.clone(),
             (None, Unrouted::AsAddressed) => return Routed::To(request),
-            (None, Unrouted::Refused) => {
+            (None, Unrouted::Refused(client)) => {
                 // An address names no host to look up, so the request names
                 // one that does not exist.
                 if request.url().domain().is_none() {
@@ -320,7 +313,7 @@ impl Http {
                         .set_host(Some(UNREACHABLE_HOST))
                         .expect("a test host name applies");
                 }
-                return Routed::Refused(request);
+                return Routed::Refused(client.clone(), request);
             }
         };
         let url = request.url_mut();
@@ -337,7 +330,7 @@ enum Routed {
     /// On the client, to the URL the request now carries.
     To(reqwest::Request),
     /// On the refusing client, which fails it at the name lookup.
-    Refused(reqwest::Request),
+    Refused(reqwest::Client, reqwest::Request),
 }
 
 /// The host name a request to an address takes when a test transport refuses
@@ -363,18 +356,6 @@ fn refusing_client() -> reqwest::Client {
         .dns_resolver(std::sync::Arc::new(NoHost))
         .build()
         .expect("the refusing test client builds")
-}
-
-/// The error reqwest returns for a request that never left the machine: a
-/// transport failure with a real cause chain (a failed name lookup), for a test
-/// that needs one and no real connection.
-#[cfg(any(test, feature = "test-utils"))]
-pub async fn unreachable_request_error() -> reqwest::Error {
-    refusing_client()
-        .get(format!("http://{UNREACHABLE_HOST}/"))
-        .send()
-        .await
-        .expect_err("no host has that name")
 }
 
 /// The origin of a local server that answers every request 404: a host with
