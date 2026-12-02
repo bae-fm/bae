@@ -165,7 +165,7 @@ internal fun LazyListScope.playlistEntries(
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,
     reorderState: ReorderableLazyListState,
-    currentTrackId: String?,
+    currentTrackId: () -> String?,
 ) {
     val yours = detail.summary.yours
     items(reorder.shown, key = { it.positionId }) { entry ->
@@ -182,14 +182,14 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
     yours: Boolean,
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,
-    currentTrackId: String?,
+    currentTrackId: () -> String?,
 ) {
     val context = LocalContext.current
     val latestReorder by rememberUpdatedState(reorder)
     val moveUp = stringResource(R.string.playlist_move_up)
     val moveDown = stringResource(R.string.playlist_move_down)
     AndroidTrackRow(
-        data = context.listedTrackRow(entry.track, current = entry.track.trackId == currentTrackId),
+        data = context.listedTrackRow(entry.track, current = entry.track.trackId == currentTrackId()),
         menu = actions.menu(entry, yours),
         onClick = { actions.onPlay(entry.positionId) },
         dragging = lifted,

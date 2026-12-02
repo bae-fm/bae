@@ -149,7 +149,7 @@ internal fun PlaylistPage(
     detail: BridgePlaylistDetail,
 ) {
     val playlistId = detail.summary.id
-    val nowPlaying by session.playback.nowPlaying.collectAsState()
+    val nowPlaying = session.playback.nowPlaying.collectAsState()
     PlaylistContent(
         detail = detail,
         actions =
@@ -171,7 +171,7 @@ internal fun PlaylistPage(
                     }
                 },
             ),
-        currentTrackId = nowPlaying?.trackId,
+        currentTrackId = { nowPlaying.value?.trackId },
     )
 }
 
@@ -183,7 +183,7 @@ internal fun PlaylistPage(
 internal fun PlaylistContent(
     detail: BridgePlaylistDetail,
     actions: PlaylistEntryActions,
-    currentTrackId: String?,
+    currentTrackId: () -> String?,
 ) {
     val summary = detail.summary
     val reorder = rememberPlaylistReorder(detail, actions.onMove)

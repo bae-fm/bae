@@ -53,7 +53,7 @@ fun SearchResultsScreen(
     val state by session.libraryQueries.search.state
         .collectAsState()
     val track = rememberTrackActions(session)
-    val nowPlaying by session.playback.nowPlaying.collectAsState()
+    val nowPlaying = session.playback.nowPlaying.collectAsState()
 
     LaunchedEffect(query, session) {
         session.libraryQueries.search.activate(query)
@@ -93,7 +93,7 @@ fun SearchResultsScreen(
                     SearchResultsList(
                         results = results,
                         track = track,
-                        currentTrackId = nowPlaying?.trackId,
+                        currentTrackId = { nowPlaying.value?.trackId },
                         onSelectAlbum = onSelectAlbum,
                         onSelectArtist = onSelectArtist,
                         onSelectComposer = onSelectComposer,
@@ -109,7 +109,7 @@ fun SearchResultsScreen(
 private fun SearchResultsList(
     results: BridgeSearchResults,
     track: TrackActions,
-    currentTrackId: String?,
+    currentTrackId: () -> String?,
     onSelectAlbum: (String) -> Unit,
     onSelectArtist: (String) -> Unit,
     onSelectComposer: (String) -> Unit,
@@ -174,13 +174,13 @@ private fun SearchResultsList(
 private fun LazyListScope.trackResults(
     tracks: List<BridgeListedTrack>,
     track: TrackActions,
-    currentTrackId: String?,
+    currentTrackId: () -> String?,
     context: Context,
 ) {
     item { AndroidSearchSection(stringResource(R.string.search_section_tracks)) }
     items(tracks, key = { "track:${it.trackId}" }) { found ->
         AndroidTrackRow(
-            data = context.listedTrackRow(found, current = found.trackId == currentTrackId),
+            data = context.listedTrackRow(found, current = found.trackId == currentTrackId()),
             menu = track.menu(found, onPlay = { track.playRelease(found) }),
             onClick = { track.openAlbum(found) },
         )

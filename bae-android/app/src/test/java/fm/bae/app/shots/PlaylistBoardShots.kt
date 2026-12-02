@@ -80,7 +80,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                 actions = { PlaylistOptionsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
             ) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    PlaylistContent(detail = detail, actions = actions, currentTrackId = null)
+                    PlaylistContent(detail = detail, actions = actions, currentTrackId = { null })
                 }
             }
         }

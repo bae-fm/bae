@@ -31,7 +31,7 @@ internal fun WorkDetailScreen(
     val query by session.libraryQueries.work.state
         .collectAsState()
     val track = rememberTrackActions(session)
-    val nowPlaying by session.playback.nowPlaying.collectAsState()
+    val nowPlaying = session.playback.nowPlaying.collectAsState()
     DisposableEffect(workId, session) {
         session.libraryQueries.work.activate(workId)
         onDispose {
@@ -52,7 +52,7 @@ internal fun WorkDetailScreen(
             WorkDetailContent(
                 detail = detail,
                 track = track,
-                currentTrackId = nowPlaying?.trackId,
+                currentTrackId = { nowPlaying.value?.trackId },
                 onSelectWork = onSelectWork,
                 onSelectAlbum = onSelectAlbum,
             )
@@ -64,7 +64,7 @@ internal fun WorkDetailScreen(
 private fun WorkDetailContent(
     detail: BridgeWorkDetail,
     track: TrackActions,
-    currentTrackId: String?,
+    currentTrackId: () -> String?,
     onSelectWork: (String) -> Unit,
     onSelectAlbum: (String, String) -> Unit,
 ) {
@@ -106,7 +106,7 @@ private fun WorkDetailContent(
             item { AndroidSearchSection(stringResource(R.string.search_section_recordings)) }
             items(detail.tracks, key = { it.trackId }) { recording ->
                 AndroidTrackRow(
-                    data = context.listedTrackRow(recording, current = recording.trackId == currentTrackId),
+                    data = context.listedTrackRow(recording, current = recording.trackId == currentTrackId()),
                     menu = track.menu(recording, onPlay = { track.playRelease(recording) }),
                     onClick = { track.openAlbum(recording) },
                 )
