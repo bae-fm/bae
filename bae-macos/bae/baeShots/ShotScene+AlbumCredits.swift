@@ -208,7 +208,7 @@ extension ShotScene {
         BridgeNameLink(
             name: name,
             link: .artist(id: "artist-\(name)"),
-            picture: nil
+            picture: BridgeImageRef(id: name, version: "1", imageType: .artist)
         )
     }
 
