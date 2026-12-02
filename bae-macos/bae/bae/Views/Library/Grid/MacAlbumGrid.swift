@@ -128,9 +128,12 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         guard let request = answeredRequest,
             case .some(let place?) = lists.openPlaces.place(request)
         else { return nil }
+        // The detail that stands for this album keeps its slot's name.
         return AlbumGridOpenCard(
             albumId: request.albumId,
-            position: Int(place.position)
+            position: Int(place.position),
+            key: detailCard?.albumId == request.albumId
+                ? detailCard?.key : nil
         )
     }
 

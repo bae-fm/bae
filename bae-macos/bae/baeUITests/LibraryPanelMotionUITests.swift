@@ -83,9 +83,14 @@ struct RecordedChange {
         return frames.compactMap { frame in
             guard
                 let pass = passes.last(where: { $0.time <= frame.time }),
-                let slot = pass.detail,
+                let slot = pass.detail, slot.height > Double(inset) + 24,
                 let pixels = frame.pixels(),
-                let run = pixels.run(x: x, colour: panel), run.count > 8
+                let run = pixels.run(
+                    x: x,
+                    containing: Int(max(slot.minY, pass.visible.minY))
+                        + inset + 12,
+                    colour: panel
+                )
             else { return nil }
             // The panel draws only inside the visible area.
             let top = max(Double(run.lowerBound), pass.visible.minY)

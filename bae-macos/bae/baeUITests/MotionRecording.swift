@@ -69,6 +69,28 @@ struct MotionRecording {
             return [rgba[at], rgba[at + 1], rgba[at + 2]]
         }
 
+        /// The rows of the run down column `x` that holds `row`, whose
+        /// colour is within `tolerance` of `colour`; nil when `row` has
+        /// another colour.
+        func run(
+            x: Int,
+            containing row: Int,
+            colour: [UInt8],
+            tolerance: Int = 3
+        ) -> ClosedRange<Int>? {
+            func matches(_ y: Int) -> Bool {
+                y >= 0 && y < height
+                    && zip(self.colour(x: x, y: y), colour)
+                        .allSatisfy { abs(Int($0) - Int($1)) <= tolerance }
+            }
+            guard matches(row) else { return nil }
+            var top = row
+            while matches(top - 1) { top -= 1 }
+            var bottom = row
+            while matches(bottom + 1) { bottom += 1 }
+            return top...bottom
+        }
+
         /// The rows of the longest run down column `x` whose colour is
         /// within `tolerance` of `colour`.
         func run(x: Int, colour: [UInt8], tolerance: Int = 3)

@@ -56,17 +56,10 @@ final class LibraryDetailSwitchUITests: XCTestCase {
     func testAnotherRowClosesTheOldDetailWhileTheNewOneOpens() throws {
         let run = try Run(self, albums: Self.albums(count: 40, tracks: 3))
         let rows = run.grid.rowsFromTop(titledFrom: "Album ")
-        run.open(rows[0][0])
-        let below = run.grid.rowsFromTop(titledFrom: "Album ")
-        // The row under the open detail, whichever the grid lists first
-        // below it.
-        let next = try XCTUnwrap(
-            below.first {
-                $0.first.flatMap { run.grid.laidOutFrames(of: $0).first }
-                    .map { $0.minY > run.detailBottom() } ?? false
-            }
-        )
-        let switched = try run.click(next[0])
+        // The detail of the second row's album is open; the first row's
+        // album, above it, is clicked.
+        run.open(rows[1][0])
+        let switched = try run.click(rows[0][0])
         var found = switched.clickedCardMoves()
         found += switched.panelMovesFromItsCard(clicked: switched.clickedKey)
         found += switched.opensAndClosesTogether()
@@ -81,8 +74,8 @@ final class LibraryDetailSwitchUITests: XCTestCase {
         // Scroll until the open detail stands above the view.
         run.scrollUntilDetailIsAbove()
         let visible = run.grid.rowsFromTop(titledFrom: "Album ")
-        let last = try XCTUnwrap(visible.last?.first)
-        let switched = try run.click(last)
+        let middle = try XCTUnwrap(visible[visible.count / 2].first)
+        let switched = try run.click(middle)
         var found = switched.clickedCardMoves()
         found += switched.panelMovesFromItsCard(clicked: switched.clickedKey)
         found += switched.oldDetailStaysOutOfView()
@@ -135,12 +128,6 @@ private struct Run {
     /// Clicks the card titled `title` and waits for the grid to rest.
     func open(_ title: String) {
         _ = recording.afterRest(in: test) { card(title).click() }
-    }
-
-    /// The bottom of the open detail on screen, in screen points.
-    func detailBottom() -> CGFloat {
-        let window = app.windows.firstMatch.frame
-        return window.minY + (recording.passes().last?.detail?.maxY ?? 0)
     }
 
     /// Clicks the card titled `title` and returns what the grid recorded.
