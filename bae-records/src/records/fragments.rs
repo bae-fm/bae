@@ -152,15 +152,19 @@ coven::fragment!(
 
 // What a list shows of each album: its title, year and whether it is a
 // compilation, its primary release with that release's cover version, its
-// credits and its releases.
+// credits and its releases. The cover is read through the primary release's
+// row, found by its album, so that a cover written for one album marks only
+// the reads that show that album.
 coven::fragment!(
     AlbumSummary { is_compilation: bool, cover_version: Option<String> },
     r#"
     SELECT album.id AS summary_album_id, album.title, album.year, album.is_compilation,
            @crate::records::fragments::AlbumPrimaryRelease(parent: album) AS primary_release,
            (SELECT cover.version
-            FROM @crate::records::files::CoverVersion AS cover
-            WHERE cover.id = @crate::records::fragments::AlbumPrimaryRelease(parent: album))
+            FROM releases AS chosen
+            JOIN @crate::records::files::CoverVersion AS cover ON cover.id = chosen.id
+            WHERE chosen.album_id = album.id
+              AND chosen.id = @crate::records::fragments::AlbumPrimaryRelease(parent: album))
                AS cover_version,
            @crate::records::fragments::AlbumCredits(parent: album) AS credits,
            @crate::records::fragments::AlbumReleaseIds(parent: album) AS releases
