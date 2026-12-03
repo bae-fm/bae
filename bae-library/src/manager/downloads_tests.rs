@@ -507,6 +507,10 @@ async fn a_failed_pins_retry_pins_the_release_again() {
 /// file kept, never out of it with a file not yet kept. The download worker
 /// keeps the files and then takes the release out of the queue, one write
 /// after the other, so each pin passes through both.
+///
+/// Each round is a real pin and unpin of the release, one more chance for the
+/// inspector's read to land between the two writes, so the rounds are the
+/// test and the time is theirs and the store's.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_inspector_never_reads_a_pin_out_of_the_queue_before_its_files_are_kept() {
     let (test, temp_dir) = setup_test_manager().await;
