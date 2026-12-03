@@ -44,10 +44,6 @@ struct IosTrackRow: View {
     /// This row, as the menu's presenter names the row it shows.
     @State
     private var rowId = UUID()
-    /// Where the row is on the screen, which the menu reads when a press
-    /// opens it. Not state: the row never draws it.
-    @State
-    private var place = RowPlace()
 
     /// - Parameters:
     ///   - cover: `.cover` draws the album's cover before the words; `.none`
@@ -90,9 +86,7 @@ struct IosTrackRow: View {
     /// A row's height: a field's height and the space around it.
     static var height: CGFloat { ThemeSize.hitTarget + ThemeSpace.related }
 
-    /// How long a finger holds a row before its menu opens, in seconds: less
-    /// than the half second after which the list lifts a row to move it, so
-    /// that the menu is open when the lift starts.
+    /// How long a finger holds a row before its menu opens, in seconds.
     private static let menuPress: Double = 0.35
 
     /// The width of the time column, which a list heading over History's rows
@@ -120,26 +114,17 @@ struct IosTrackRow: View {
         }
         .background(isDragging ? Theme.surfaceElevated : Theme.background)
         .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
-        .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .global)
-        } action: {
-            place.frame = $0
+        .background {
+            if let menu {
+                IosRowPress(duration: Self.menuPress, moveDistance: 10) { frame in
+                    presenter?.show(row: rowId, actions: menu, frame: frame)
+                } moved: {
+                    if moves { presenter?.close(row: rowId) }
+                }
+            }
         }
         if let menu {
             row
-                .simultaneousGesture(
-                    LongPressGesture(minimumDuration: Self.menuPress)
-                        .onEnded { _ in
-                            presenter?.show(row: rowId, actions: menu, frame: place.frame)
-                        }
-                )
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 10, coordinateSpace: .global)
-                        .onChanged { _ in
-                            presenter?.close(row: rowId)
-                        },
-                    including: moves && isOpen ? .gesture : .none
-                )
                 .accessibilityActions { IosTrackMenuItems(actions: menu, divided: false) }
         }
         else {
@@ -231,9 +216,4 @@ struct IosTrackRow: View {
 
     /// The side of the `who` picture, as the board draws it.
     private static var whoSide: CGFloat { 24 }
-}
-
-/// Where a row is on the screen.
-private final class RowPlace {
-    var frame = CGRect.zero
 }
