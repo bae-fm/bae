@@ -700,85 +700,116 @@ async fn stored(db: &Store, release: &LookupRef) -> (bool, i64) {
 /// A write a case makes of the release at `a`.
 type CaseWrite = fn(&Library) -> Write;
 
-/// Each kind of row that names a release keeps it, and the write that drops
-/// that row, or changes it to name another release or none, deletes the
-/// release and the rows under it in the same write. A candidate's whole state
-/// going — as a removed folder takes it — takes every release only it named.
+/// A release named by one row is kept, and the write `dropping` that drops the
+/// row, or changes it to name another release or none, deletes the release and
+/// the rows under it in the same write. Each case below is a test of its own,
+/// since each needs a library with nothing else naming the release.
+async fn the_last_row_naming_a_release_takes_it_with_it(
+    naming: CaseWrite,
+    dropping: CaseWrite,
+    release: LookupRef,
+) {
+    let lib = Library::new().await;
+    lib.run(lib.scan("a") + naming(&lib)).await;
+    assert_eq!(stored(&lib.db, &release).await, (true, 1), "named, so kept");
+    lib.run(dropping(&lib)).await;
+    assert_eq!(stored(&lib.db, &release).await, (false, 0), "no row names it, so it goes");
+}
+
 #[tokio::test]
-async fn the_last_row_naming_a_catalog_release_takes_it_with_it() {
-    let rel_1 = musicbrainz("rel-1");
-    let dg_1 = LookupRef::new(LookupCatalog::Discogs, "dg-1");
-    let cases: [(&str, CaseWrite, CaseWrite, &LookupRef); 9] = [
-        (
-            "a match whose verdict goes",
-            |lib| lib.match_naming("a", "rel-1"),
-            |lib| lib.file_decision("a"),
-            &rel_1,
-        ),
-        (
-            "a match that names another release",
-            |lib| lib.match_naming("a", "rel-1"),
-            |lib| lib.match_naming("a", "rel-2"),
-            &rel_1,
-        ),
-        (
-            "a draft's source that goes",
-            |lib| lib.sourced("a", read_from("rel-1")),
-            |lib| lib.sourced("a", None),
-            &rel_1,
-        ),
-        (
-            "a draft's source that turns to the files' tags",
-            |lib| lib.sourced("a", read_from("rel-1")),
-            |lib| lib.sourced("a", Some(MetadataProvenance::FileMetadata)),
-            &rel_1,
-        ),
-        (
-            "a link that goes",
-            |lib| lib.pressing("a", Some("rel-1"), &[]),
-            |lib| lib.pressing("a", None, &[]),
-            &rel_1,
-        ),
-        (
-            "a link that names another release",
-            |lib| lib.pressing("a", Some("rel-1"), &[]),
-            |lib| lib.pressing("a", Some("rel-2"), &[]),
-            &rel_1,
-        ),
-        (
-            "a partner that goes",
-            |lib| lib.pressing("a", Some("rel-2"), &["dg-1"]),
-            |lib| lib.pressing("a", Some("rel-2"), &[]),
-            &dg_1,
-        ),
-        (
-            "a partner whose link goes",
-            |lib| lib.pressing("a", Some("rel-2"), &["dg-1"]),
-            |lib| lib.pressing("a", None, &[]),
-            &dg_1,
-        ),
-        (
-            "every row of a candidate whose state goes",
-            |lib| {
-                lib.sourced("a", read_from("rel-1"))
-                    + lib.pressing("a", Some("rel-1"), &[])
-                    + lib.match_naming("a", "rel-1")
-            },
-            |lib| lib.unwatch(),
-            &rel_1,
-        ),
-    ];
-    for (case, naming, dropping, release) in cases {
-        let lib = Library::new().await;
-        lib.run(lib.scan("a") + naming(&lib)).await;
-        assert_eq!(stored(&lib.db, release).await, (true, 1), "{case}: named, so kept");
-        lib.run(dropping(&lib)).await;
-        assert_eq!(
-            stored(&lib.db, release).await,
-            (false, 0),
-            "{case}: no row names it, so it goes"
-        );
-    }
+async fn a_match_whose_verdict_goes_takes_its_release_with_it() {
+    the_last_row_naming_a_release_takes_it_with_it(
+        |lib| lib.match_naming("a", "rel-1"),
+        |lib| lib.file_decision("a"),
+        musicbrainz("rel-1"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_match_that_names_another_release_takes_its_old_release_with_it() {
+    the_last_row_naming_a_release_takes_it_with_it(
+        |lib| lib.match_naming("a", "rel-1"),
+        |lib| lib.match_naming("a", "rel-2"),
+        musicbrainz("rel-1"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_drafts_source_that_goes_takes_its_release_with_it() {
+    the_last_row_naming_a_release_takes_it_with_it(
+        |lib| lib.sourced("a", read_from("rel-1")),
+        |lib| lib.sourced("a", None),
+        musicbrainz("rel-1"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_drafts_source_that_turns_to_the_files_tags_takes_its_release_with_it() {
+    the_last_row_naming_a_release_takes_it_with_it(
+        |lib| lib.sourced("a", read_from("rel-1")),
+        |lib| lib.sourced("a", Some(MetadataProvenance::FileMetadata)),
+        musicbrainz("rel-1"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_link_that_goes_takes_its_release_with_it() {
+    the_last_row_naming_a_release_takes_it_with_it(
+        |lib| lib.pressing("a", Some("rel-1"), &[]),
+        |lib| lib.pressing("a", None, &[]),
+        musicbrainz("rel-1"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_link_that_names_another_release_takes_its_old_release_with_it() {
+    the_last_row_naming_a_release_takes_it_with_it(
+        |lib| lib.pressing("a", Some("rel-1"), &[]),
+        |lib| lib.pressing("a", Some("rel-2"), &[]),
+        musicbrainz("rel-1"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_partner_that_goes_takes_its_release_with_it() {
+    the_last_row_naming_a_release_takes_it_with_it(
+        |lib| lib.pressing("a", Some("rel-2"), &["dg-1"]),
+        |lib| lib.pressing("a", Some("rel-2"), &[]),
+        LookupRef::new(LookupCatalog::Discogs, "dg-1"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_partner_whose_link_goes_takes_its_release_with_it() {
+    the_last_row_naming_a_release_takes_it_with_it(
+        |lib| lib.pressing("a", Some("rel-2"), &["dg-1"]),
+        |lib| lib.pressing("a", None, &[]),
+        LookupRef::new(LookupCatalog::Discogs, "dg-1"),
+    )
+    .await;
+}
+
+/// A candidate's whole state going, as a removed folder takes it, takes every
+/// release only it named.
+#[tokio::test]
+async fn every_row_of_a_candidate_whose_state_goes_takes_its_release_with_it() {
+    the_last_row_naming_a_release_takes_it_with_it(
+        |lib| {
+            lib.sourced("a", read_from("rel-1"))
+                + lib.pressing("a", Some("rel-1"), &[])
+                + lib.match_naming("a", "rel-1")
+        },
+        |lib| lib.unwatch(),
+        musicbrainz("rel-1"),
+    )
+    .await;
 }
 
 /// A release two candidates name stays while either names it, and goes with
