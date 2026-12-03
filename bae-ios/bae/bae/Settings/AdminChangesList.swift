@@ -50,20 +50,27 @@ private struct AdminChangeRow: View {
             Text(verbatim: change.asked),
             subtitle: change.endedWhy.map { Text(verbatim: $0) }
         ) {
+            // VoiceOver reads how the change stands before Dismiss, as the
+            // board lists them, though Dismiss reaches higher on the row.
             switch change.state {
             case .waiting:
-                StatusChip(Text("Waiting to sync"))
+                chip(Text("Waiting to sync"))
             case .done:
-                StatusChip(Text("Done"), tone: .success)
+                chip(Text("Done"), tone: .success)
                 dismiss
             case .refused:
-                StatusChip(Text("Refused"), tone: .danger)
+                chip(Text("Refused"), tone: .danger)
                 dismiss
             case .stopped:
-                StatusChip(Text("Stopped"), tone: .danger)
+                chip(Text("Stopped"), tone: .danger)
                 dismiss
             }
         }
+    }
+
+    private func chip(_ words: Text, tone: StatusTone = .neutral) -> some View {
+        StatusChip(words, tone: tone)
+            .accessibilitySortPriority(1)
     }
 
     private var dismiss: some View {
