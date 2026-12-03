@@ -1,7 +1,5 @@
 package fm.bae.app.ui.library
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -14,11 +12,9 @@ import fm.bae.app.data.LiveValue
 import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
-import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.settings.ReadFailure
 import uniffi.bae_bridge.BridgeFetchedSource
-import uniffi.bae_bridge.BridgeLinksMenu
 import uniffi.bae_bridge.BridgeLinksRowState
 import uniffi.bae_bridge.BridgePersonSource
 import uniffi.bae_bridge.BridgePersonSourceMenus
@@ -58,89 +54,86 @@ internal fun List<String>.orLine(): String {
     return if (size == 1) last else context.getString(R.string.source_names_or, context.namesLine(dropLast(1)), last)
 }
 
-/** One row of a field's menu, for a field that takes a [V]. */
-internal class MenuRowShown<V>(
-    val source: BridgePersonSource,
-    val state: RowShown<V>,
-)
+/**
+ * The rows of the name's or the bio's source menu as core hands them: [menu] picks it from the sources read. The one
+ * the field's value came from ([checked]) shows a ✓, and picking a row hands the source and its text to [onPick].
+ */
+@Composable
+internal fun ColumnScope.TextMenuItems(
+    sources: SourcesShown,
+    field: EditField,
+    menu: (BridgePersonSourceMenus) -> BridgeTextMenu,
+    checked: BridgePersonSource?,
+    onPick: (BridgePersonSource, String) -> Unit,
+) {
+    MenuFrame(sources, field, menu, { it.unreachable }) { shown ->
+        shown.rows.forEach { row ->
+            when (val state = row.state) {
+                BridgeTextRowState.Asking -> {
+                    AskingRow(row.source)
+                }
 
-/** Where one source's answer for a field that takes a [V] stands. */
-internal sealed interface RowShown<out V> {
-    data object Asking : RowShown<Nothing>
+                is BridgeTextRowState.Gives -> {
+                    GivesRow(row.source, row.source == checked, state.value) { onPick(row.source, state.value) }
+                }
 
-    class Gives<V>(
-        val value: V,
-    ) : RowShown<V>
+                BridgeTextRowState.Nothing -> {
+                    NothingRow(row.source, field)
+                }
 
-    data object None : RowShown<Nothing>
-
-    data object NeedsKey : RowShown<Nothing>
+                BridgeTextRowState.NeedsKey -> {
+                    NeedsKeyRow(row.source)
+                }
+            }
+        }
+    }
 }
 
-/** A field's menu as core hands it, typed by what the field takes. [unreachable] is none while every source answers. */
-internal class FieldMenuShown<V>(
-    val rows: List<MenuRowShown<V>>,
-    val unreachable: List<BridgePersonSource>?,
-)
-
-internal fun BridgeTextMenu.shown() =
-    FieldMenuShown(
-        rows =
-            rows.map { row ->
-                MenuRowShown(
-                    row.source,
-                    when (val state = row.state) {
-                        BridgeTextRowState.Asking -> RowShown.Asking
-                        is BridgeTextRowState.Gives -> RowShown.Gives(state.value)
-                        BridgeTextRowState.Nothing -> RowShown.None
-                        BridgeTextRowState.NeedsKey -> RowShown.NeedsKey
-                    },
-                )
-            },
-        unreachable = unreachable,
-    )
-
-internal fun BridgeLinksMenu.shown() =
-    FieldMenuShown(
-        rows =
-            rows.map { row ->
-                MenuRowShown(
-                    row.source,
-                    when (val state = row.state) {
-                        BridgeLinksRowState.Asking -> RowShown.Asking
-                        is BridgeLinksRowState.Gives -> RowShown.Gives(state.value)
-                        BridgeLinksRowState.Nothing -> RowShown.None
-                        BridgeLinksRowState.NeedsKey -> RowShown.NeedsKey
-                    },
-                )
-            },
-        unreachable = unreachable,
-    )
-
-/** A field that takes a source's value: which of the menus is its menu, and how a row shows the value. */
-internal class MenuField<V>(
-    val field: EditField,
-    val menu: (BridgePersonSourceMenus) -> FieldMenuShown<V>,
-    val shows: @Composable (V) -> String,
+/** The rows of the links' source menu as core hands them; a pick hands the source and its addresses to [onPick]. */
+@Composable
+internal fun ColumnScope.LinksMenuItems(
+    sources: SourcesShown,
+    checked: BridgePersonSource?,
+    onPick: (BridgePersonSource, List<String>) -> Unit,
 ) {
-    companion object {
-        val NAME = MenuField(EditField.NAME, { it.name.shown() }) { it }
-        val BIO = MenuField(EditField.BIO, { it.bio.shown() }) { it }
-        val LINKS = MenuField(EditField.LINKS, { it.links.shown() }) { LocalContext.current.namesLine(it) }
+    val context = LocalContext.current
+    MenuFrame(sources, EditField.LINKS, { it.links }, { it.unreachable }) { shown ->
+        shown.rows.forEach { row ->
+            when (val state = row.state) {
+                BridgeLinksRowState.Asking -> {
+                    AskingRow(row.source)
+                }
+
+                is BridgeLinksRowState.Gives -> {
+                    GivesRow(row.source, row.source == checked, context.namesLine(state.value)) {
+                        onPick(row.source, state.value)
+                    }
+                }
+
+                BridgeLinksRowState.Nothing -> {
+                    NothingRow(row.source, EditField.LINKS)
+                }
+
+                BridgeLinksRowState.NeedsKey -> {
+                    NeedsKeyRow(row.source)
+                }
+            }
+        }
     }
 }
 
 /**
- * The rows of [field]'s source menu as core hands them, the one the field's value came from ([checked]) with a ✓,
- * then the line that names the sources bae cannot reach. A failed read shows its failure with Retry. Picking a row
- * hands the source and its value to [onPick].
+ * What every field's menu draws around its rows: the failure of the sources read with Retry, a spinner while it
+ * waits, or the menu [pick]ed from it with its [rows], then the line that names the sources bae cannot reach
+ * ([unreachable]).
  */
 @Composable
-internal fun <V> ColumnScope.SourceMenuItems(
+private fun <M> ColumnScope.MenuFrame(
     sources: SourcesShown,
-    field: MenuField<V>,
-    checked: BridgePersonSource?,
-    onPick: (BridgePersonSource, V) -> Unit,
+    field: EditField,
+    pick: (BridgePersonSourceMenus) -> M,
+    unreachable: (M) -> List<BridgePersonSource>?,
+    rows: @Composable ColumnScope.(M) -> Unit,
 ) {
     val menu =
         when (val state = sources.state()) {
@@ -150,7 +143,7 @@ internal fun <V> ColumnScope.SourceMenuItems(
             }
 
             is LiveValue.Current -> {
-                field.menu(state.value)
+                pick(state.value)
             }
 
             else -> {
@@ -158,38 +151,10 @@ internal fun <V> ColumnScope.SourceMenuItems(
                 return
             }
         }
-    menu.rows.forEach { row ->
-        val name = row.source.siteName()
-        when (val state = row.state) {
-            RowShown.Asking -> {
-                SourceRow(title = name, checked = false, enabled = false, onClick = {}) { AndroidSpinner() }
-            }
-
-            is RowShown.Gives -> {
-                SourceRow(
-                    title = name,
-                    checked = row.source == checked,
-                    enabled = true,
-                    onClick = { onPick(row.source, state.value) },
-                ) { Text(text = field.shows(state.value), style = ThemeText.detail.style) }
-            }
-
-            RowShown.None -> {
-                SourceRow(title = name, checked = false, enabled = false, onClick = {}) {
-                    Text(text = field.field.noneText(), style = ThemeText.detail.style)
-                }
-            }
-
-            RowShown.NeedsKey -> {
-                SourceRow(title = name, checked = false, enabled = false, onClick = {}) {
-                    Text(stringResource(R.string.person_edit_source_needs_key), style = ThemeText.detail.style)
-                }
-            }
-        }
-    }
-    menu.unreachable?.let { unreachable ->
+    rows(menu)
+    unreachable(menu)?.let { names ->
         Text(
-            text = stringResource(field.field.unreachableLine(), unreachable.map { it.siteName() }.orLine()),
+            text = stringResource(field.unreachableLine(), names.map { it.siteName() }.orLine()),
             style = ThemeText.detail.style,
             modifier = Modifier.padding(ThemeSpace.group),
         )
@@ -203,36 +168,3 @@ private fun EditField.unreachableLine(): Int =
         EditField.BIO -> R.string.person_edit_unreachable_bio
         EditField.LINKS -> R.string.person_edit_unreachable_links
     }
-
-/** The words a menu row shows for a source with nothing for this field. */
-@Composable
-private fun EditField.noneText(): String =
-    stringResource(
-        when (this) {
-            EditField.NAME -> R.string.person_edit_none_name
-            EditField.BIO -> R.string.person_edit_none_bio
-            EditField.LINKS -> R.string.person_edit_none_links
-        },
-    )
-
-/** One source's row: its name, with a ✓ when its value is the field's, over what it says. */
-@Composable
-private fun SourceRow(
-    title: String,
-    checked: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    says: @Composable () -> Unit,
-) {
-    AndroidMenuEntry(
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.line)) {
-                Text(text = if (checked) "✓ $title" else title, style = ThemeText.heading.style)
-                says()
-            }
-        },
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.padding(vertical = ThemeSpace.compact),
-    )
-}

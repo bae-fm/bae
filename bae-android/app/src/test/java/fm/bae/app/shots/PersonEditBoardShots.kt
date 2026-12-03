@@ -18,7 +18,7 @@ import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.library.MenuField
+import fm.bae.app.ui.library.EditField
 import fm.bae.app.ui.library.PersonEditActions
 import fm.bae.app.ui.library.PersonEditDraft
 import fm.bae.app.ui.library.PersonEditPage
@@ -27,9 +27,9 @@ import fm.bae.app.ui.library.PersonLinkPage
 import fm.bae.app.ui.library.PersonPictureViewer
 import fm.bae.app.ui.library.PersonPicturesPage
 import fm.bae.app.ui.library.PictureActions
-import fm.bae.app.ui.library.SourceMenuItems
 import fm.bae.app.ui.library.SourceSections
 import fm.bae.app.ui.library.SourcesShown
+import fm.bae.app.ui.library.TextMenuItems
 import fm.bae.app.ui.library.ViewedPicture
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCatalogArtistMatch
@@ -117,7 +117,7 @@ class PersonEditBoardShots : BaeBoardShot() {
                 ScreenScene {
                     Pictures(pictureSources())
                     PersonPictureViewer(
-                        ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES[0]),
+                        ViewedPicture.Source(BridgeFetchedSource.DISCOGS, BridgeSourcePicture(DISCOGS_PICTURES[0], kept = false)),
                         kept = false,
                         onClose = {},
                         onAct = {},
@@ -263,8 +263,8 @@ private fun pictureSources() =
     BridgePersonSourcePictures(
         sections =
             listOf(
-                section(BridgeFetchedSource.COMMONS, DISCOGS_PICTURES.take(3), keptIndex = 2),
-                section(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES),
+                section(BridgeFetchedSource.COMMONS, DISCOGS_PICTURES.take(3)),
+                section(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES, keptIndex = 2),
             ),
         unreachable = null,
     )
@@ -307,7 +307,7 @@ private fun Editor(otherNames: List<String> = emptyList()) {
                 menu = null,
             ),
         draft = PersonEditDraft(),
-        failure = null,
+        failure = { null },
         onRetry = {},
         actions = PersonEditActions({}, {}, {}, {}, {}, PictureActions({}, {}, {})),
     )
@@ -328,7 +328,12 @@ private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(ThemeSpace.compact),
         ) {
-            SourceMenuItems(SourcesShown({ LiveValue.Current(sources) }) {}, MenuField.BIO, BridgePersonSource.WIKIPEDIA) { _, _ -> }
+            TextMenuItems(
+                SourcesShown({ LiveValue.Current(sources) }) {},
+                EditField.BIO,
+                { it.bio },
+                BridgePersonSource.WIKIPEDIA,
+            ) { _, _ -> }
         }
     }
 }
@@ -337,7 +342,7 @@ private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
 private fun Pictures(sources: BridgePersonSourcePictures) {
     PersonPicturesPage(
         pictures = pictures(),
-        failure = null,
+        failure = { null },
         onRetry = {},
         onClose = {},
         onAdd = {},

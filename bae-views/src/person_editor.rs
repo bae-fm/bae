@@ -28,10 +28,7 @@ pub struct PersonEditText {
 /// A library language the editor's language control offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditLanguage {
-    /// The language tag, in its canonical form.
-    pub tag: String,
-    /// The language's name in its own language ("Svenska").
-    pub name: String,
+    pub language: bae_people::people::LibraryLanguageName,
     /// Whether the editor's fields show this language.
     pub selected: bool,
 }
@@ -40,9 +37,11 @@ pub struct EditLanguage {
 // artist `artist` shows as keeps in it and the source of the artist's name:
 // `selected` marks the language `chosen`, else the library's first, which the
 // editor's fields show; a language is a row even when the person keeps nothing
-// in it, and no row for an artist the library doesn't hold.
+// in it, `several` is whether the library has more than one, and no row for
+// an artist the library doesn't hold.
 coven::read!(
-    writer PersonEditTextRow(artist: String, chosen: Option<String>) { selected: bool },
+    writer PersonEditTextRow(artist: String, chosen: Option<String>)
+        { selected: bool, several: bool },
     r#"
     SELECT language.*, shown.*, named.*,
            language.language_code = COALESCE(
@@ -52,7 +51,8 @@ coven::read!(
                (SELECT first.language_code
                 FROM @bae_people::people::library_languages::LibraryLanguage AS first
                 ORDER BY first.language_position
-                LIMIT 1)) AS selected
+                LIMIT 1)) AS selected,
+           COUNT(*) OVER () > 1 AS several
     FROM @bae_people::people::library_languages::LibraryLanguage AS language
     JOIN @bae_records::records::browse_fragments::ShownArtist AS asked
       ON asked.artist_id = :artist
@@ -66,6 +66,25 @@ coven::read!(
 );
 
 impl LibraryViews {
+    /// The library language the editor of `artist` shows when it asks for
+    /// `chosen`, which the text read decides: `chosen` while the library keeps
+    /// it, else the library's first. None for an artist the library doesn't
+    /// hold.
+    pub async fn person_edit_language(
+        &self,
+        artist: &str,
+        chosen: Option<&str>,
+    ) -> Result<Option<String>, bae_store::DbError> {
+        let rows = self
+            .store
+            .read_rows(PersonEditTextRowParams {
+                artist: artist.to_string(),
+                chosen: chosen.map(str::to_string),
+            })
+            .await?;
+        Ok(rows.into_iter().find(|row| row.selected).map(|row| row.language.into_tag()))
+    }
+
     /// Follow the text the editor's fields show for `initial`, or nothing.
     /// The editor switches language, or person, through the request handle.
     /// The value is none for a person the library doesn't hold.
@@ -88,14 +107,15 @@ impl LibraryViews {
                 let Some(rows) = rows.map(|(_, rows)| rows).filter(|rows| !rows.is_empty()) else {
                     return Ok(None);
                 };
+                let several = rows.iter().any(|row| row.several);
                 let mut languages = Vec::with_capacity(rows.len());
                 let mut chosen = None;
                 for row in rows {
                     let tag = row.language.into_tag();
-                    let name = bae_util::language_name::own_name(&tag).map_err(|error| {
-                        bae_store::DbError::unreadable("a library language", error.to_string())
-                    })?;
-                    languages.push(EditLanguage { tag: tag.clone(), name, selected: row.selected });
+                    languages.push(EditLanguage {
+                        language: bae_people::people::LibraryLanguageName::of(tag.clone())?,
+                        selected: row.selected,
+                    });
                     if row.selected {
                         chosen = Some((tag, row.named, row.shown));
                     }
@@ -116,7 +136,7 @@ impl LibraryViews {
                 Ok(Some(PersonEditText {
                     name_source,
                     text,
-                    languages: (languages.len() > 1).then_some(languages),
+                    languages: several.then_some(languages),
                 }))
             })
     }

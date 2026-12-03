@@ -34,15 +34,6 @@ internal fun SourceSections(
     }
 }
 
-/** Whether the library holds a copy of the picture [viewed] opened, as the live sections say. */
-internal fun BridgePersonSourcePictures.isKept(viewed: ViewedPicture.Source): Boolean =
-    sections
-        .firstOrNull { it.source == viewed.source }
-        ?.let { it.state as? BridgePictureSectionState.Pictures }
-        ?.pictures
-        ?.firstOrNull { it.url == viewed.address }
-        ?.kept == true
-
 /**
  * One source's section as core hands it: its name and count, then its pictures with the Kept chip on those the
  * library holds a copy of, or the words that say it needs a key.

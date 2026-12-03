@@ -150,8 +150,8 @@ impl BridgePersonEditText {
                 languages
                     .into_iter()
                     .map(|language| BridgeEditLanguage {
-                        tag: language.tag,
-                        name: language.name,
+                        tag: language.language.tag,
+                        name: language.language.name,
                         selected: language.selected,
                     })
                     .collect()

@@ -29,6 +29,15 @@ pub struct LibraryLanguageName {
     pub name: String,
 }
 
+impl LibraryLanguageName {
+    /// The language `tag`, a canonical tag, with its name in its own language.
+    pub fn of(tag: String) -> Result<Self, DbError> {
+        let name = bae_util::language_name::own_name(&tag)
+            .map_err(|error| DbError::unreadable("a library language", error.to_string()))?;
+        Ok(Self { tag, name })
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum LibraryLanguageError {
     /// The person using this device is not an admin of the library, so coven
@@ -129,12 +138,7 @@ impl People {
             let shows_language_control = first.several;
             let languages: Vec<LibraryLanguageName> = rows
                 .into_iter()
-                .map(|row| {
-                    let name = bae_util::language_name::own_name(&row.code).map_err(|error| {
-                        DbError::unreadable("a library language", error.to_string())
-                    })?;
-                    Ok(LibraryLanguageName { tag: row.code, name })
-                })
+                .map(|row| LibraryLanguageName::of(row.code))
                 .collect::<Result<_, DbError>>()?;
             Ok(LibraryLanguagesSettings { shows_language_control, languages, can_change })
         })

@@ -1,0 +1,86 @@
+package fm.bae.app.ui.library
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import fm.bae.app.R
+import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.AndroidMenuEntry
+import fm.bae.app.ui.components.AndroidSpinner
+import uniffi.bae_bridge.BridgePersonSource
+
+/** A source's row while it asks. */
+@Composable
+internal fun AskingRow(source: BridgePersonSource) {
+    SourceRow(title = source.siteName(), checked = false, enabled = false, onClick = {}) { AndroidSpinner() }
+}
+
+/** A source's row with the [value] it gives, which a pick takes. */
+@Composable
+internal fun GivesRow(
+    source: BridgePersonSource,
+    checked: Boolean,
+    value: String,
+    onClick: () -> Unit,
+) {
+    SourceRow(title = source.siteName(), checked = checked, enabled = true, onClick = onClick) {
+        Text(text = value, style = ThemeText.detail.style)
+    }
+}
+
+/** A source's row when it has nothing for [field]. */
+@Composable
+internal fun NothingRow(
+    source: BridgePersonSource,
+    field: EditField,
+) {
+    SourceRow(title = source.siteName(), checked = false, enabled = false, onClick = {}) {
+        Text(text = field.noneText(), style = ThemeText.detail.style)
+    }
+}
+
+/** Discogs' row when no key is stored. */
+@Composable
+internal fun NeedsKeyRow(source: BridgePersonSource) {
+    SourceRow(title = source.siteName(), checked = false, enabled = false, onClick = {}) {
+        Text(stringResource(R.string.person_edit_source_needs_key), style = ThemeText.detail.style)
+    }
+}
+
+/** The words a menu row shows for a source with nothing for this field. */
+@Composable
+internal fun EditField.noneText(): String =
+    stringResource(
+        when (this) {
+            EditField.NAME -> R.string.person_edit_none_name
+            EditField.BIO -> R.string.person_edit_none_bio
+            EditField.LINKS -> R.string.person_edit_none_links
+        },
+    )
+
+/** One source's row: its name, with a ✓ when its value is the field's, over what it says. */
+@Composable
+private fun SourceRow(
+    title: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    says: @Composable () -> Unit,
+) {
+    AndroidMenuEntry(
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.line)) {
+                Text(text = if (checked) "✓ $title" else title, style = ThemeText.heading.style)
+                says()
+            }
+        },
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.padding(vertical = ThemeSpace.compact),
+    )
+}

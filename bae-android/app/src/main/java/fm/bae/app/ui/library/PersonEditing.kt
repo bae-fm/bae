@@ -29,6 +29,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSegmentedControl
+import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
@@ -298,7 +299,7 @@ private fun NameField(
         onExpand = { open -> actions.onOpenField(if (open) EditField.NAME else null) },
     ) {
         shown.menu?.let { menu ->
-            SourceMenuItems(menu.sources, MenuField.NAME, source) { picked, text ->
+            TextMenuItems(menu.sources, EditField.NAME, { it.name }, source) { picked, text ->
                 actions.onOpenField(null)
                 actions.onDraft(draft.pickName(PickedText(text, picked)))
             }
@@ -339,10 +340,13 @@ private fun BioField(
         onExpand = { open -> actions.onOpenField(if (open) EditField.BIO else null) },
     ) {
         shown.menu?.let { menu ->
-            SourceMenuItems(menu.sources, MenuField.BIO, bioSource) { picked, text ->
-                actions.onOpenField(null)
-                language?.let { actions.onDraft(draft.pickBio(it, PickedText(text, picked))) }
-            }
+            // The menu waits for the text, which names the language a pick fills.
+            shown.text?.let { text ->
+                TextMenuItems(menu.sources, EditField.BIO, { it.bio }, bioSource) { picked, value ->
+                    actions.onOpenField(null)
+                    actions.onDraft(draft.pickBio(text.language, PickedText(value, picked)))
+                }
+            } ?: AndroidSpinner(modifier = Modifier.padding(ThemeSpace.group))
         }
     }
 }
@@ -367,10 +371,13 @@ private fun LinksField(
         onExpand = { open -> actions.onOpenField(if (open) EditField.LINKS else null) },
     ) {
         shown.menu?.let { menu ->
-            SourceMenuItems(menu.sources, MenuField.LINKS, linksSource) { picked, urls ->
-                actions.onOpenField(null)
-                language?.let { actions.onDraft(draft.pickLinks(it, PickedLinks(urls, picked))) }
-            }
+            // The menu waits for the text, which names the language a pick fills.
+            shown.text?.let { text ->
+                LinksMenuItems(menu.sources, linksSource) { picked, urls ->
+                    actions.onOpenField(null)
+                    actions.onDraft(draft.pickLinks(text.language, PickedLinks(urls, picked)))
+                }
+            } ?: AndroidSpinner(modifier = Modifier.padding(ThemeSpace.group))
         }
     }
 }

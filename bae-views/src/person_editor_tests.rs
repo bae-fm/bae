@@ -75,7 +75,7 @@ async fn the_editor_shows_the_asked_library_language() {
             .as_ref()
             .unwrap()
             .iter()
-            .map(|language| (language.tag.clone(), language.selected))
+            .map(|language| (language.language.tag.clone(), language.selected))
             .collect::<Vec<_>>()
     };
     let expected =

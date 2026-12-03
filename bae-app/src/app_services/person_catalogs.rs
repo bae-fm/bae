@@ -151,12 +151,15 @@ impl AppServices {
                 bae_util::name_key::NameKeys::for_language(tag).map(|keys| keys.tag().to_string())
             })
             .transpose()?;
-        self.watch_person_sources(artist_id, move |languages| {
-            let language = asked
-                .filter(|tag| languages.contains(tag))
-                .or_else(|| languages.first().cloned())
-                .unwrap_or_default();
-            move |snapshot: &SourcesSnapshot| Some(SourceMenus::of(snapshot, &language))
+        // The language is the one the editor's text read shows for the same ask.
+        let language = self
+            .inner
+            .views
+            .person_edit_language(artist_id, asked.as_deref())
+            .await?
+            .ok_or_else(|| PersonCatalogError::ArtistMissing(artist_id.to_string()))?;
+        self.watch_person_sources(artist_id, move |snapshot: &SourcesSnapshot| {
+            Some(SourceMenus::of(snapshot, &language))
         })
         .await
     }
@@ -167,7 +170,7 @@ impl AppServices {
         &self,
         artist_id: &str,
     ) -> Result<PersonSourcePicturesWatch, PersonCatalogError> {
-        let (mut snapshots, stop, _languages) = self.ask_person_sources(artist_id).await?;
+        let (mut snapshots, stop) = self.ask_person_sources(artist_id).await?;
         snapshots.mark_changed();
         let kept = self.subscribe_person_pictures(artist_id);
         Ok(PersonSourcePicturesWatch {
@@ -184,18 +187,14 @@ impl AppServices {
 
     /// Ask the sources the records `artist_id` links lead to what they say of
     /// the person, bios in each of the library's languages, and pull each
-    /// state the asks publish as the function `shown` makes from the library's
-    /// languages in order turns it.
-    async fn watch_person_sources<V, F>(
+    /// state the asks publish as `shown` turns it.
+    async fn watch_person_sources<V>(
         &self,
         artist_id: &str,
-        shown: impl FnOnce(&[String]) -> F,
-    ) -> Result<crate::WatchedValues<SourcesSnapshot, V>, PersonCatalogError>
-    where
-        F: Fn(&SourcesSnapshot) -> Option<V> + Send + Sync + 'static,
-    {
-        let (states, stop, languages) = self.ask_person_sources(artist_id).await?;
-        Ok(crate::WatchedValues::new(states, stop, shown(&languages)))
+        shown: impl Fn(&SourcesSnapshot) -> Option<V> + Send + Sync + 'static,
+    ) -> Result<crate::WatchedValues<SourcesSnapshot, V>, PersonCatalogError> {
+        let (states, stop) = self.ask_person_sources(artist_id).await?;
+        Ok(crate::WatchedValues::new(states, stop, shown))
     }
 
     /// Ask the sources the records `artist_id` links lead to what they say of
@@ -205,11 +204,7 @@ impl AppServices {
         &self,
         artist_id: &str,
     ) -> Result<
-        (
-            tokio::sync::watch::Receiver<SourcesSnapshot>,
-            bae_library::CancellationToken,
-            Vec<String>,
-        ),
+        (tokio::sync::watch::Receiver<SourcesSnapshot>, bae_library::CancellationToken),
         PersonCatalogError,
     > {
         let linked = self
@@ -219,7 +214,6 @@ impl AppServices {
             .await?
             .ok_or_else(|| PersonCatalogError::ArtistMissing(artist_id.to_string()))?;
         let languages = self.inner.people.library_languages().await?;
-        let shown_languages = languages.clone();
         let record = |catalog| {
             linked
                 .iter()
@@ -240,7 +234,7 @@ impl AppServices {
             async move { session.ask_person_sources(request, &sender).await },
             |_| {},
         )?;
-        Ok((states, stop, shown_languages))
+        Ok((states, stop))
     }
 
     /// Search `catalog` for the artists listed under `name`, which the
