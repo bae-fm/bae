@@ -356,17 +356,21 @@ async fn import_resizes_oversized_cover_to_jpeg_thumbnail() {
 
 #[tokio::test]
 async fn import_gif_and_webp_covers_stores_first_image_as_jpeg() {
-    for (name, bytes, dimensions) in [
+    // One library takes every import: each format is its own album.
+    let f = ImportFixture::new().await;
+    for (case, (name, bytes, dimensions)) in [
         ("solid.gif", bae_util::test_cover_art::SOLID_GIF, (16, 8)),
         ("solid.webp", bae_util::test_cover_art::SOLID_WEBP, (16, 8)),
         ("animated.gif", bae_util::test_cover_art::ANIMATED_GIF, (1200, 600)),
         ("animated.webp", bae_util::test_cover_art::ANIMATED_WEBP, (1200, 600)),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         let release = discogs_release("Cover Format Album", &["Track"]);
-        let f = ImportFixture::new().await;
         let release_id_key = f.fakes.seed_discogs_test_release(release);
 
-        let album_dir = f.temp.path().join("album");
+        let album_dir = f.temp.path().join(format!("album-{case}"));
         f.temp.create_folder(&album_dir);
         generate_album_files(&f.temp, &album_dir, &["01 Track.flac"]);
         f.temp.write(album_dir.join(name), bytes);
