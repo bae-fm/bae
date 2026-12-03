@@ -98,24 +98,30 @@ private struct IosGalleryThumbnailButton: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            tile
-                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
-                .overlay {
-                    RoundedRectangle(cornerRadius: ThemeRadius.artwork)
-                        .strokeBorder(Theme.onFillSecondary, lineWidth: isShown ? 0 : 1)
-                }
-                // The ring is 2 points wide and 2 points outside the picture.
-                .overlay {
-                    RoundedRectangle(cornerRadius: ThemeRadius.artwork + 4)
-                        .strokeBorder(Theme.accent, lineWidth: 2)
-                        .padding(-4)
-                        .opacity(isShown ? 1 : 0)
-                }
+        // The ring is 2 points wide and 2 points outside the picture. It is
+        // drawn over a container of the button, so that the button's frame,
+        // which VoiceOver reads, is the picture's size.
+        VStack(spacing: 0) {
+            Button(action: action) {
+                tile
+                    .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: ThemeRadius.artwork)
+                            .strokeBorder(Theme.onFillSecondary, lineWidth: isShown ? 0 : 1)
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: picture.name))
+            .accessibilityAddTraits(isShown ? .isSelected : [])
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: picture.name))
-        .accessibilityAddTraits(isShown ? .isSelected : [])
+        .overlay {
+            RoundedRectangle(cornerRadius: ThemeRadius.artwork + 4)
+                .strokeBorder(Theme.accent, lineWidth: 2)
+                .padding(-4)
+                .opacity(isShown ? 1 : 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .task(id: picture.content) { await load() }
     }
 
