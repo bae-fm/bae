@@ -41,7 +41,9 @@ enum GridMotionChecks {
     }
 
     /// No frame of a motion is missing: between two passes of the motion lies
-    /// less than two display frames, a display frame being the median gap.
+    /// less than two display frames, a display frame being the median gap, or
+    /// 1/60 s when the display runs faster, because a display that varies its
+    /// rate shows gaps of one frame of its slow rate as a normal draw.
     /// The first `startGaps` gaps are the motion's start latency: the main
     /// thread does the change's own work in them, and for the side pane the
     /// mount of its content. The numbers go to the test's
@@ -61,11 +63,12 @@ enum GridMotionChecks {
         // begins.
         let start = all.prefix(startGaps).map(\.0).reduce(0, +)
         let gaps = Array(all.dropFirst(startGaps))
-        let frame = gaps.map(\.0).sorted()[gaps.count / 2]
+        let measured = gaps.map(\.0).sorted()[gaps.count / 2]
+        let frame = max(measured, 1.0 / 60)
         let longest = gaps.map(\.0).max() ?? 0
         let slowest = moving.map(\.seconds).max() ?? 0
         print(
-            "FRAMES \(step): \(moving.count) passes, start latency \(Int(start * 1000)) ms, display frame \(Int(frame * 1000)) ms, longest gap \(Int(longest * 1000)) ms, slowest pass \(Int(slowest * 1000)) ms"
+            "FRAMES \(step): \(moving.count) passes, start latency \(Int(start * 1000)) ms, display frame \(Int(measured * 1000)) ms, longest gap \(Int(longest * 1000)) ms, slowest pass \(Int(slowest * 1000)) ms"
         )
         return gaps.enumerated().filter { $0.element.0 > frame * 2 }
             .map { index, gap in
