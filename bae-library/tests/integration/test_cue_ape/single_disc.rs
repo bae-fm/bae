@@ -190,14 +190,14 @@ async fn test_cue_ape_records_track_timing() {
 async fn test_cue_ape_track_playback_matches_reference() {
     use bae_audio::decode_audio;
 
+    // One imported album plays each of its tracks in turn.
+    let mut fixture = CueApeTestFixture::new()
+        .await
+        .unwrap_or_else(|e| panic!("failed to set up CUE/APE playback fixture: {e}"));
     for (track_index, reference_file, label) in [
         (0usize, "01 Test Artist - Track One.flac", "track 1"),
         (1usize, "02 Test Artist - Track Two.flac", "track 2"),
     ] {
-        let mut fixture = CueApeTestFixture::new()
-            .await
-            .unwrap_or_else(|e| panic!("failed to set up CUE/APE playback fixture: {e}"));
-
         let track_id = fixture.track_ids[track_index].clone();
         fixture.playback_handle.play(track_id.clone());
         let mut captured = fixture.next_capture_stream().await;
