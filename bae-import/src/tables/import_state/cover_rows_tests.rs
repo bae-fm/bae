@@ -34,6 +34,10 @@ fn fetched_bytes() -> bae_catalogs::remote_image::RemoteImage {
 /// downscaled copies.
 #[tokio::test]
 async fn a_cover_choice_round_trips_in_every_shape() {
+    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    let tables = crate::tables::ImportTables::new(db.clone());
+    let (_, hash) = stored_pane_candidate(&db).await;
+    let pane = PaneControls::of_pane_candidate(&db);
     for cover in [
         PreparedCover::Local("cover.jpg".to_string()),
         PreparedCover::Remote {
@@ -45,11 +49,7 @@ async fn a_cover_choice_round_trips_in_every_shape() {
         },
         remote_with_copies("https://example.invalid/front"),
     ] {
-        let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
-        let tables = crate::tables::ImportTables::new(db.clone());
-        let (_, hash) = stored_pane_candidate(&db).await;
-
-        PaneControls::of_pane_candidate(&db).choose_cover(&hash, &cover).await.unwrap();
+        pane.choose_cover(&hash, &cover).await.unwrap();
 
         assert_eq!(
             tables.load_import_candidate_pane_rows(&hash).await.unwrap().cover,
