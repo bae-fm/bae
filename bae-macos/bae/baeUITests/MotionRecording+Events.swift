@@ -26,7 +26,7 @@ extension MotionRecording {
 
     var eventsFile: URL { folder.appendingPathComponent("events.jsonl") }
 
-    private func lines(of file: URL) -> [[String: Any]] {
+    func lines(of file: URL) -> [[String: Any]] {
         guard let text = try? String(contentsOf: file, encoding: .utf8) else {
             return []
         }
@@ -35,6 +35,11 @@ extension MotionRecording {
                 try? JSONSerialization.jsonObject(with: Data($0.utf8))
                     as? [String: Any]
             }
+    }
+
+    /// The facts the app wrote so far, a line each.
+    func facts() -> [[String: Any]] {
+        lines(of: folder.appendingPathComponent("facts.jsonl"))
     }
 
     /// The events written so far, as core writes them.
@@ -46,7 +51,7 @@ extension MotionRecording {
     /// The album id of each title the grid has drawn.
     func albumIds() -> [String: String] {
         var ids: [String: String] = [:]
-        for line in lines(of: folder.appendingPathComponent("facts.jsonl")) {
+        for line in facts() {
             if let id = line["albumId"] as? String,
                 let title = line["title"] as? String
             {

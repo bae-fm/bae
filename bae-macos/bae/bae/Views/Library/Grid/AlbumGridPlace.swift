@@ -47,7 +47,7 @@ enum AlbumGridEvent: Equatable {
 }
 
 /// The pure core of the grid's scroll: no SwiftUI and no AppKit, only values
-/// and functions, so that it can move to Rust.
+/// and functions.
 enum AlbumGridPlace {
     /// Where the grid puts its content and scroll for `state` over `rows`,
     /// showing `visibleHeight` points: the anchor at the place it had on

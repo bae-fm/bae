@@ -171,18 +171,9 @@ struct MotionRecording {
 
     /// The passes recorded so far, in order.
     func passes() -> [Pass] {
-        guard
-            let text = try? String(
-                contentsOf: folder.appendingPathComponent("facts.jsonl"),
-                encoding: .utf8
-            )
-        else { return [] }
-        return text.split(separator: "\n")
-            .compactMap { line in
+        facts()
+            .compactMap { json in
                 guard
-                    let json = try? JSONSerialization.jsonObject(
-                        with: Data(line.utf8)
-                    ) as? [String: Any],
                     let time = json["time"] as? Double,
                     let offset = json["offset"] as? Double,
                     let shift = json["shift"] as? Double,
@@ -212,18 +203,9 @@ struct MotionRecording {
     /// The ticks of the display link recorded so far: when each began and
     /// how long the grid and its slots took to lay out.
     func ticks() -> [(began: Double, seconds: Double)] {
-        guard
-            let text = try? String(
-                contentsOf: folder.appendingPathComponent("facts.jsonl"),
-                encoding: .utf8
-            )
-        else { return [] }
-        return text.split(separator: "\n")
-            .compactMap { line in
+        facts()
+            .compactMap { json in
                 guard
-                    let json = try? JSONSerialization.jsonObject(
-                        with: Data(line.utf8)
-                    ) as? [String: Any],
                     let began = json["tick"] as? Double,
                     let seconds = json["seconds"] as? Double
                 else { return nil }
