@@ -409,29 +409,43 @@ async fn whole(
 /// window over the whole list holds them, as many items as the list counts,
 /// and a window from the key at any position starts at that position's item;
 /// and so it does after a scan adds folders.
+///
+/// The time goes to the reads, not to the store: each of the four orders reads
+/// 360 folders' list whole, in chains of 7 and 64 and by a jump at every
+/// eleventh position, before and after the scan. Each read is a check of the
+/// list at one position, so the test cannot read less and keep every order.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_chain_of_windows_holds_every_item_once_across_a_scan() {
     use crate::{ImportListOrder, ImportListView, PendingFilter};
-    for order in [
+    // The order is the list's request, not the store's state: one store holds
+    // the folders, and each order reads it before and after the scan.
+    let orders = [
         ImportListOrder::NewestFirst,
         ImportListOrder::OldestFirst,
         ImportListOrder::PathAscending,
         ImportListOrder::PathDescending,
-    ] {
-        let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
-        let tables = crate::tables::ImportTables::new(db.clone());
-        grow_mixed_import_list(&db, &tmp, 0, 300).await;
-        let list = ImportListRequest::of(ImportListView {
+    ];
+    let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
+    let tables = crate::tables::ImportTables::new(db.clone());
+    let list_of = |order| {
+        ImportListRequest::of(ImportListView {
             tab: crate::TriageTab::Pending,
             search: None,
             pending_filter: PendingFilter::All,
             order,
-        });
-        let everything = every_position(&tables, &list).await;
+        })
+    };
+    grow_mixed_import_list(&db, &tmp, 0, 300).await;
+    let mut before = Vec::new();
+    for order in orders {
+        let everything = every_position(&tables, &list_of(order)).await;
         assert!(everything.len() > 300, "the groups' headers are items too");
-        grow_mixed_import_list(&db, &tmp, 300, 360).await;
-        let grown = every_position(&tables, &list).await;
-        assert!(grown.len() > everything.len(), "{order:?}, after the scan");
+        before.push(everything.len());
+    }
+    grow_mixed_import_list(&db, &tmp, 300, 360).await;
+    for (order, before) in orders.into_iter().zip(before) {
+        let grown = every_position(&tables, &list_of(order)).await;
+        assert!(grown.len() > before, "{order:?}, after the scan");
     }
 }
 
