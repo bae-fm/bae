@@ -143,7 +143,7 @@ private class EditReads(
                 ?: listOf(languages.state, pictures.state).firstNotNullOfOrNull { it as? LiveValue.Failed }?.error
 
     /** What the open field's menu draws of the sources read. */
-    fun sourcesShown() = SourcesShown(sources?.value, sources?.state as? LiveValue.Failed) { sources?.watch() }
+    fun sourcesShown() = SourcesShown({ sources?.state }) { sources?.watch() }
 
     fun retry() {
         retryText()

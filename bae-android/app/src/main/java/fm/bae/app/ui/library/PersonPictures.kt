@@ -97,8 +97,11 @@ internal fun PersonPicturesScreen(
     var opened by remember(artistId) { mutableStateOf<ViewedPicture?>(null) }
     PersonPicturesPage(
         pictures = read.value,
-        failure = read.state as? LiveValue.Failed,
-        onRetry = read::watch,
+        failure = listOf(read.state, sources.state).firstNotNullOfOrNull { it as? LiveValue.Failed },
+        onRetry = {
+            read.watch()
+            sources.watch()
+        },
         onClose = onClose,
         onAdd = add,
         onOpen = { opened = ViewedPicture.Kept(it) },

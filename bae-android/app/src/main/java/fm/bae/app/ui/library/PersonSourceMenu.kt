@@ -27,10 +27,9 @@ import uniffi.bae_bridge.BridgePersonSourceMenus
 /** The fields of the editor that take a value from a source's menu. */
 internal enum class EditField { NAME, BIO, LINKS }
 
-/** What the sources' menus read answered, or why the read has no answer, with its Retry. */
+/** The state of the sources' menus read, which the menu reads where it draws; none while the read waits to start. */
 internal class SourcesShown(
-    val menus: BridgePersonSourceMenus?,
-    val failure: LiveValue.Failed?,
+    val state: () -> LiveValue<BridgePersonSourceMenus>?,
     val onRetry: () -> Unit,
 )
 
@@ -70,15 +69,22 @@ internal fun ColumnScope.SourceMenuItems(
     checked: BridgePersonSource?,
     onPick: (BridgePersonSource, BridgeFieldValue) -> Unit,
 ) {
-    sources.failure?.let {
-        ReadFailure(error = it.error, onRetry = sources.onRetry)
-        return
-    }
-    val menu = sources.menus?.let { field.of(it) }
-    if (menu == null) {
-        AndroidSpinner(modifier = Modifier.padding(ThemeSpace.group))
-        return
-    }
+    val menu =
+        when (val state = sources.state()) {
+            is LiveValue.Failed -> {
+                ReadFailure(error = state.error, onRetry = sources.onRetry)
+                return
+            }
+
+            is LiveValue.Current -> {
+                field.of(state.value)
+            }
+
+            else -> {
+                AndroidSpinner(modifier = Modifier.padding(ThemeSpace.group))
+                return
+            }
+        }
     menu.rows.forEach { row ->
         val name = row.source.siteName()
         when (val state = row.state) {

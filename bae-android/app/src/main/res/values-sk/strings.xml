@@ -653,7 +653,7 @@
     <string name="person_edit_unreachable_name">Offline sa bae k %1$s nedostane, takže meno zostane, ako je.</string>
     <string name="person_edit_unreachable_bio">Offline sa bae k %1$s nedostane, takže biografia zostane, ako je.</string>
     <string name="person_edit_unreachable_links">Offline sa bae k %1$s nedostane, takže odkazy zostanú, ako sú.</string>
-    <string name="person_pictures_unreachable">Offline sa bae k %1$s nedostane, takže zobrazia sa len uchované obrázky.</string>
+    <string name="person_pictures_unreachable">Offline sa bae k %1$s nedostane, takže sa zobrazia len uchované obrázky.</string>
     <string name="source_names_or">%1$s alebo %2$s</string>
     <string name="person_pictures_fetching">Načítavajú sa obrázky…</string>
     <string name="person_pictures_from">Z %1$s, neuložené</string>

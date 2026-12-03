@@ -327,7 +327,7 @@ private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(ThemeSpace.compact),
         ) {
-            SourceMenuItems(SourcesShown(sources, null) {}, EditField.BIO, BridgePersonSource.WIKIPEDIA) { _, _ -> }
+            SourceMenuItems(SourcesShown({ LiveValue.Current(sources) }) {}, EditField.BIO, BridgePersonSource.WIKIPEDIA) { _, _ -> }
         }
     }
 }
