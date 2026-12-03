@@ -21,7 +21,7 @@ enum IosTransferProgress {
 /// A transfer in the Activity sheet: its `label` over its bar, with the
 /// count and Pause of a counted transfer. A line that opens a screen
 /// (`onOpen`) ends in a chevron and opens it on a tap anywhere on the line
-/// but Pause, and VoiceOver reads it as a button.
+/// but Pause, and VoiceOver reads its words as a button.
 struct IosTransferLine: View {
     private let label: String
     private let progress: IosTransferProgress
@@ -38,15 +38,17 @@ struct IosTransferLine: View {
 
     var body: some View {
         if let onOpen {
-            // A tap anywhere on the line opens, and VoiceOver reads the
-            // line as the button that does; Pause stays its own button.
+            // A tap anywhere on the line but Pause opens: a button behind the
+            // line, which VoiceOver reads as the line's words, with Pause and
+            // the bar their own elements in front of it.
             line
-                .contentShape(.rect)
-                .onTapGesture(perform: onOpen)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(Text(verbatim: spokenLine))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction(.default, onOpen)
+                .background {
+                    Button(action: onOpen) {
+                        Color.clear.contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: spokenLine))
+                }
         }
         else {
             line
@@ -65,10 +67,12 @@ struct IosTransferLine: View {
             HStack(spacing: ThemeSpace.related) {
                 Text(verbatim: label)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHidden(onOpen != nil)
                 if case .counted(let count, _, let pause) = progress {
                     Text(verbatim: count)
                         .monospacedDigit()
                         .foregroundStyle(Theme.textSecondary)
+                        .accessibilityHidden(onOpen != nil)
                     if let pause {
                         Button(action: pause.action) {
                             Image(systemName: pause.paused ? "play.fill" : "pause.fill")
