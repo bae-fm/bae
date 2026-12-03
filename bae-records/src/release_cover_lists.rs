@@ -122,6 +122,15 @@ coven::read!(
 "#
 );
 
+// Every release that keeps a fetched list.
+#[cfg(test)]
+coven::read!(
+    writer FetchedReleases { release: String },
+    r#"
+    SELECT fetched.release_id AS release FROM release_cover_fetch AS fetched
+"#
+);
+
 impl ReleaseCoverLists {
     /// Record that a gallery of the release opened, which makes the list it
     /// keeps, if any, the one opened last.

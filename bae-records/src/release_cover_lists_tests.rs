@@ -66,15 +66,16 @@ async fn releases(db: &Store, count: usize) -> Vec<String> {
     ids
 }
 
-/// The releases of `ids` that keep a fetched list.
+/// The releases of `ids` that keep a fetched list, read in one statement.
 async fn releases_keeping_a_list(db: &Store, ids: &[String]) -> Vec<String> {
-    let mut kept = Vec::new();
-    for id in ids {
-        if rows(db, id).await.0 == 1 {
-            kept.push(id.clone());
-        }
-    }
-    kept
+    let fetched: Vec<String> = db
+        .read_rows(FetchedReleasesParams {})
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|row| row.release)
+        .collect();
+    ids.iter().filter(|id| fetched.contains(id)).cloned().collect()
 }
 
 async fn fetch_for(lists: &ReleaseCoverLists, release: &str) {
