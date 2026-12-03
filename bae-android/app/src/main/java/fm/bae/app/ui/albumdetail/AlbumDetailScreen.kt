@@ -246,6 +246,7 @@ private fun AlbumPageOverlays(
 }
 
 /** The page's commands, each run in the session, which shows a failure as a message. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun buildAlbumDetailCallbacks(
     session: OpenLibrary,
     release: BridgeRelease,
