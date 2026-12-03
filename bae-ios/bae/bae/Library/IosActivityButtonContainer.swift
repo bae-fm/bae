@@ -86,20 +86,22 @@ private struct ActivitySheetContent: View {
         IosActivity {
             ForEach(problems.shown, id: \.self) { id in
                 if let problem = problem(id) {
-                    Button {
+                    // A tap on the notice's words opens the problem; Dismiss
+                    // and Open sync settings stay buttons of their own.
+                    let show = {
                         close()
                         messages.show(problem)
-                    } label: {
-                        IosNotice(
-                            Text(verbatim: problem.title),
-                            tone: id == .syncFailure ? .warning : .danger,
-                            look: .quiet,
-                            primary: id == .syncFailure ? openSyncSettings : nil,
-                            onDismiss: { dismissed.insert(id) }
-                        )
-                        .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    IosNotice(
+                        Text(verbatim: problem.title),
+                        tone: id == .syncFailure ? .warning : .danger,
+                        look: .quiet,
+                        primary: id == .syncFailure ? openSyncSettings : nil,
+                        onDismiss: { dismissed.insert(id) }
+                    )
+                    .contentShape(.rect)
+                    .onTapGesture(perform: show)
+                    .accessibilityAction(.default, show)
                 }
             }
         } transfers: {
