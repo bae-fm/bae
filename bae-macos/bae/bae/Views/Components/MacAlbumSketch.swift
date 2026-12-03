@@ -19,16 +19,15 @@ struct MacAlbumSketch: View {
 
     /// The sample lines are formed as a release's are, so they read in the
     /// person's language.
-    private static let editionLine = PressingText.editionLine(
-        year: nil,
-        labels: [
-            BridgeLabelLine(
-                names: ["Harbor Records"],
+    private static let editionLine = PressingText.line([
+        .labels(labels: [
+            BridgeEditionLabel(
+                name: "Harbor Records",
                 catalogNumbers: ["HR-1042"]
             )
-        ],
-        area: [.country(code: "US")]
-    )
+        ]),
+        .country(code: "US"),
+    ])
     private static let copyLine = PressingText.copyLine(
         media: [.worded(label: .verbatim(text: "CD"))],
         details: [],
