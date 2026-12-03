@@ -395,6 +395,8 @@ fn a_blocked_slot_shows_as_syncs_failure() {
 #[tokio::test]
 async fn each_retried_failure_is_cleared_by_a_pass_that_syncs() {
     use coven::StorageFailure as F;
+    // One library for every failure: a pass that syncs clears each one.
+    let (manager, _temp_dir, _clock) = library_on_a_stopped_clock().await;
     for (failure, response) in [
         (F::Network, None),
         (F::Network, Some(500)),
@@ -403,7 +405,6 @@ async fn each_retried_failure_is_cleared_by_a_pass_that_syncs() {
         (F::Conflict, Some(409)),
         (F::SessionExpired, Some(404)),
     ] {
-        let (manager, _temp_dir, _clock) = library_on_a_stopped_clock().await;
         let failed = fail_a_pass(&manager, next_request_fails(failure, response), |_| true).await;
         assert_eq!(failed.retry_effect, coven::RetryEffect::Pass);
         let requests = manager.storage.request_trace().len();
@@ -420,48 +421,85 @@ async fn each_retried_failure_is_cleared_by_a_pass_that_syncs() {
             manager.storage.request_trace().len() > requests,
             "{failure:?} {response:?}: the retry ran a pass"
         );
-        manager.library.manager().close().await.unwrap();
     }
+    manager.library.manager().close().await.unwrap();
 }
 
-/// Each failure only the person can clear, or that never retries, holds every
+/// A failure only the person can clear, or that never retries, holds every
 /// pass: a retry answers with the failure at once, sending nothing to
-/// storage.
+/// storage. Each failure is a test of its own, since a held pass stays held
+/// and the next failure needs a library that has none.
+async fn a_failure_the_person_clears_holds_every_pass(
+    failure: coven::StorageFailure,
+    response: Option<u16>,
+) {
+    let (manager, _temp_dir, _clock) = library_on_a_stopped_clock().await;
+    let failed = fail_a_pass(&manager, next_request_fails(failure, response), |value| {
+        matches!(value.shown_pass(), Some(coven::LastPass::Failed { .. }))
+    })
+    .await;
+    assert_eq!(failed.retry_effect, coven::RetryEffect::Failed);
+    let requests = manager.storage.request_trace().len();
+    let answer = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+        manager.library.manager().retry_now().await.unwrap().await
+    })
+    .await
+    .expect("a held pass answers the retry at once");
+    assert!(
+        matches!(answer, bae_sync_status::SyncRetryOutcome::Failed(_)),
+        "{failure:?} {response:?}: {answer:?}"
+    );
+    assert_eq!(
+        manager.storage.request_trace().len(),
+        requests,
+        "{failure:?} {response:?}: no pass ran"
+    );
+    manager.library.manager().close().await.unwrap();
+}
+
 #[tokio::test]
-async fn each_failure_the_person_clears_holds_every_pass() {
-    use coven::StorageFailure as F;
-    for (failure, response) in [
-        (F::Authentication, Some(401)),
-        (F::PermissionDenied, Some(403)),
-        (F::ContainerNotFound, Some(404)),
-        (F::ClockSkew, Some(403)),
-        (F::QuotaExceeded, Some(507)),
-        (F::Protocol, Some(503)),
-        (F::Refused, Some(400)),
-    ] {
-        let (manager, _temp_dir, _clock) = library_on_a_stopped_clock().await;
-        let failed = fail_a_pass(&manager, next_request_fails(failure, response), |value| {
-            matches!(value.shown_pass(), Some(coven::LastPass::Failed { .. }))
-        })
+async fn a_refused_login_holds_every_pass() {
+    a_failure_the_person_clears_holds_every_pass(coven::StorageFailure::Authentication, Some(401))
         .await;
-        assert_eq!(failed.retry_effect, coven::RetryEffect::Failed);
-        let requests = manager.storage.request_trace().len();
-        let answer = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            manager.library.manager().retry_now().await.unwrap().await
-        })
-        .await
-        .expect("a held pass answers the retry at once");
-        assert!(
-            matches!(answer, bae_sync_status::SyncRetryOutcome::Failed(_)),
-            "{failure:?} {response:?}: {answer:?}"
-        );
-        assert_eq!(
-            manager.storage.request_trace().len(),
-            requests,
-            "{failure:?} {response:?}: no pass ran"
-        );
-        manager.library.manager().close().await.unwrap();
-    }
+}
+
+#[tokio::test]
+async fn a_denied_permission_holds_every_pass() {
+    a_failure_the_person_clears_holds_every_pass(
+        coven::StorageFailure::PermissionDenied,
+        Some(403),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_missing_container_holds_every_pass() {
+    a_failure_the_person_clears_holds_every_pass(
+        coven::StorageFailure::ContainerNotFound,
+        Some(404),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn clock_skew_holds_every_pass() {
+    a_failure_the_person_clears_holds_every_pass(coven::StorageFailure::ClockSkew, Some(403)).await;
+}
+
+#[tokio::test]
+async fn an_exceeded_quota_holds_every_pass() {
+    a_failure_the_person_clears_holds_every_pass(coven::StorageFailure::QuotaExceeded, Some(507))
+        .await;
+}
+
+#[tokio::test]
+async fn a_protocol_failure_holds_every_pass() {
+    a_failure_the_person_clears_holds_every_pass(coven::StorageFailure::Protocol, Some(503)).await;
+}
+
+#[tokio::test]
+async fn a_refused_request_holds_every_pass() {
+    a_failure_the_person_clears_holds_every_pass(coven::StorageFailure::Refused, Some(400)).await;
 }
 
 /// A 429 asking every request to wait ten minutes holds every pass while the
