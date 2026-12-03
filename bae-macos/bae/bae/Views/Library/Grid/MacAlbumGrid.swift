@@ -485,7 +485,6 @@ extension MacAlbumGrid {
                     album: album,
                     artistNames: appearance.displayArtistLine?.text,
                     isExpanded: isExpanded,
-                    albumId: albumId,
                     selection: selection,
                     isUnplayable: appearance.primaryReleaseUnplayable,
                     width: width,
@@ -496,7 +495,8 @@ extension MacAlbumGrid {
                     handleTap(
                         on: albumId,
                         position: position,
-                        sectionId: sectionId
+                        sectionId: sectionId,
+                        isOpen: isExpanded
                     )
                 }
             )
@@ -813,11 +813,13 @@ extension MacAlbumGrid {
     }
 
     /// Cmd toggles the album in the selection, shift extends the range, and a
-    /// plain click clears the selection and toggles the album's detail.
+    /// plain click clears the selection and closes the album's detail when the
+    /// card shows it open (`isOpen`), and opens it otherwise.
     private func handleTap(
         on albumId: String,
         position: Int,
-        sectionId: String?
+        sectionId: String?,
+        isOpen: Bool
     ) {
         let modifiers = NSEvent.modifierFlags
         if modifiers.contains(.command) {
@@ -866,11 +868,7 @@ extension MacAlbumGrid {
                     albumId: albumId,
                     sectionId: sectionId
                 )
-                uiStore.toggleAlbum(
-                    albumId,
-                    openInClickedGroup: !groupByArtist
-                        || expandedSectionId == sectionId
-                )
+                uiStore.selectAlbum(isOpen ? nil : albumId)
             }
         }
     }

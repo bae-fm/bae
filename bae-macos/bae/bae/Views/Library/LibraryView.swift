@@ -216,7 +216,7 @@ extension LibraryView {
                         },
                         state: session.albumGrid
                     ) { albumId in
-                        AlbumDetailView(albumId: albumId, drawsShadow: false)
+                        AlbumDetailView(albumId: albumId)
                     }
                     .deleteAlbumConfirmation(
                         albumId: $albumIdPendingDelete,

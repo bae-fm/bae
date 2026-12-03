@@ -7,8 +7,6 @@ import SwiftUI
 
 struct AlbumDetailView: View {
     let albumId: String
-    /// Whether the panel draws its own shadow.
-    var drawsShadow = true
     @Environment(Playback.self)
     var playback
     @Environment(Queue.self)
@@ -70,7 +68,7 @@ struct AlbumDetailView: View {
                 let selectedDetail = detail.shownRelease
                 let selectedReleaseId = selectedDetail.id
                 MacAlbumPanel(
-                    drawsShadow: drawsShadow,
+                    drawsShadow: false,
                     detail: detail,
                     onBrowseImages: {
                         presentImages(release: selectedDetail)

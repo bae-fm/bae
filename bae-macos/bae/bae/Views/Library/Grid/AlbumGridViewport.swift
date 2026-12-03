@@ -95,6 +95,25 @@ struct AlbumGridScroll: Equatable {
     /// top of the visible area to its bottom at the bottom.
     var offsets: ClosedRange<CGFloat> = 0...0
 
+    init() {}
+
+    init(offset: CGFloat, visibleHeight: CGFloat, offsets: ClosedRange<CGFloat>)
+    {
+        self.offset = offset
+        self.visibleHeight = visibleHeight
+        self.offsets = offsets
+    }
+
+    /// A scroll at `offset` over content `contentHeight` high, in a view
+    /// `visibleHeight` high.
+    init(offset: CGFloat, visibleHeight: CGFloat, contentHeight: CGFloat) {
+        self.init(
+            offset: offset,
+            visibleHeight: visibleHeight,
+            offsets: 0...max(0, contentHeight - visibleHeight)
+        )
+    }
+
     /// The content's height, from its top to its bottom.
     var contentHeight: CGFloat {
         offsets.upperBound - offsets.lowerBound + visibleHeight
@@ -537,7 +556,7 @@ extension AlbumGridViewport {
             let move = AlbumGridScroll(
                 offset: state.offset,
                 visibleHeight: size.height,
-                offsets: 0...max(0, height - size.height)
+                contentHeight: height
             )
             // The header above the grid folds with the offset, and the grid
             // takes the height the header leaves it; reporting the move here,
@@ -555,12 +574,7 @@ extension AlbumGridViewport {
             AlbumGridScroll(
                 offset: offset,
                 visibleHeight: scrollView.contentView.bounds.height,
-                offsets:
-                    0...max(
-                        0,
-                        (scrollView.documentView?.frame.height ?? 0)
-                            - scrollView.contentView.bounds.height
-                    )
+                contentHeight: scrollView.documentView?.frame.height ?? 0
             )
         )
         #if DEBUG
@@ -702,7 +716,7 @@ extension AlbumGridViewport {
         AlbumGridScroll(
             offset: state.offset,
             visibleHeight: visibleHeight,
-            offsets: 0...max(0, (rows?.contentHeight ?? 0) - visibleHeight)
+            contentHeight: rows?.contentHeight ?? 0
         )
     }
 

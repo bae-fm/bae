@@ -91,7 +91,6 @@ struct MacAlbumTileContainer: View {
     let album: BridgeAlbum
     let artistNames: String?
     let isExpanded: Bool
-    let albumId: String
     /// The multi-selection, which the card reads itself, so that a change of
     /// it draws only the cards whose selection changed.
     let selection: AlbumGridSelection
@@ -109,7 +108,7 @@ struct MacAlbumTileContainer: View {
             year: album.year,
             cover: album.cover,
             isExpanded: isExpanded,
-            isSelected: selection.contains(albumId),
+            isSelected: selection.contains(album.id),
             isUnplayable: isUnplayable,
             isHovered: isHovered,
             width: width,
