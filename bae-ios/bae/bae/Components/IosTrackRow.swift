@@ -90,6 +90,11 @@ struct IosTrackRow: View {
     /// A row's height: a field's height and the space around it.
     static var height: CGFloat { ThemeSize.hitTarget + ThemeSpace.related }
 
+    /// How long a finger holds a row before its menu opens, in seconds: less
+    /// than the half second after which the list lifts a row to move it, so
+    /// that the menu is open when the lift starts.
+    private static let menuPress: Double = 0.35
+
     /// The width of the time column, which a list heading over History's rows
     /// sets its words after.
     static let timeColumn: CGFloat = 56
@@ -123,7 +128,7 @@ struct IosTrackRow: View {
         if let menu {
             row
                 .simultaneousGesture(
-                    LongPressGesture(minimumDuration: 0.5)
+                    LongPressGesture(minimumDuration: Self.menuPress)
                         .onEnded { _ in
                             presenter?.show(row: rowId, actions: menu, frame: place.frame)
                         }
