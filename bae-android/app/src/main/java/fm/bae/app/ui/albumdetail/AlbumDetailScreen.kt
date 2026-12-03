@@ -344,6 +344,7 @@ internal fun AlbumDetailPage(
     details: DetailsRead,
     detailsOpens: DetailsOpens,
     state: LazyListState = rememberLazyListState(),
+    wording: DetailsWording = DetailsWording.Bridge,
 ) {
     val context = LocalContext.current
     val shown = detail.shownRelease
@@ -385,7 +386,7 @@ internal fun AlbumDetailPage(
     AndroidAlbumDetailContent(state) {
         leadingBlocks.forEach { block(it) }
         albumTrackGroups(detail.shownTrackList, positionColumnWidth, playback, callbacks, context)
-        item(key = "details") { ReleaseDetailsBlock(details, positionColumnWidth, detailsOpens) }
+        item(key = "details") { ReleaseDetailsBlock(details, positionColumnWidth, detailsOpens, wording) }
     }
 }
 
@@ -395,10 +396,11 @@ private fun ReleaseDetailsBlock(
     details: DetailsRead,
     positionColumnWidth: Dp,
     opens: DetailsOpens,
+    wording: DetailsWording,
 ) {
     when (val state = details.state.value) {
         is LiveQueryState.Answered -> {
-            state.value?.let { AndroidReleaseDetails(it, positionColumnWidth, opens) }
+            state.value?.let { AndroidReleaseDetails(it, positionColumnWidth, opens, wording = wording) }
         }
 
         is LiveQueryState.Failed -> {

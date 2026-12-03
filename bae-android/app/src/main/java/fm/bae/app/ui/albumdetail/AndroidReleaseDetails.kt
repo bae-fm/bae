@@ -27,12 +27,25 @@ import uniffi.bae_bridge.bridgeCatalogName
 import uniffi.bae_bridge.bridgeCatalogSite
 
 /**
+ * What the bridge names for Details: a catalog's name and mark and an audio channel count's words. A test, which has
+ * no native library, passes its own.
+ */
+internal class DetailsWording(
+    val catalogName: (BridgeCatalog) -> String,
+    val catalogSite: (BridgeCatalog) -> BridgeLinkSite,
+    val audioChannelsKey: (Long) -> String?,
+) {
+    companion object {
+        val Bridge = DetailsWording(::bridgeCatalogName, ::bridgeCatalogSite, ::bridgeAudioChannelsKey)
+    }
+}
+
+/**
  * The release's details under the album page's last track, across the screen's width: the release lines core
  * gives, then each credits section core gives, then the release's links. Every row is [ThemeSpace.edge] in, so
  * the lines, headings and pictures share the track numbers' left edge and a credit's tracks share the track
  * lengths' right edge; a work's parts start where the track titles do, [positionColumnWidth] in from the number.
- * A section with nothing in it is left out. [catalogName], [catalogSite] and [audioChannelsKey] word and mark what
- * the bridge names; a test, which has no native library, passes its own.
+ * A section with nothing in it is left out. [wording] names what the bridge names.
  */
 @Composable
 internal fun AndroidReleaseDetails(
@@ -40,13 +53,11 @@ internal fun AndroidReleaseDetails(
     positionColumnWidth: Dp,
     opens: DetailsOpens,
     modifier: Modifier = Modifier,
-    catalogName: (BridgeCatalog) -> String = ::bridgeCatalogName,
-    catalogSite: (BridgeCatalog) -> BridgeLinkSite = ::bridgeCatalogSite,
-    audioChannelsKey: (Long) -> String? = ::bridgeAudioChannelsKey,
+    wording: DetailsWording = DetailsWording.Bridge,
 ) {
     val context = LocalContext.current
     Column(modifier = modifier.fillMaxWidth()) {
-        ReleaseLines(details.head.lines(context, audioChannelsKey))
+        ReleaseLines(details.head.lines(context, wording.audioChannelsKey))
         details.creditSections.forEach { section ->
             Column(modifier = Modifier.padding(top = ThemeSpace.related)) {
                 CreditsSection(section, positionColumnWidth, opens)
@@ -55,8 +66,8 @@ internal fun AndroidReleaseDetails(
         Column(modifier = Modifier.padding(top = ThemeSpace.section)) {
             details.head.catalogs.forEach { record ->
                 SiteLinkRow(
-                    site = catalogSite(record.catalog),
-                    name = catalogName(record.catalog),
+                    site = wording.catalogSite(record.catalog),
+                    name = wording.catalogName(record.catalog),
                     tag = record.url.toString(),
                     onClick = { opens.catalog(record) },
                 )

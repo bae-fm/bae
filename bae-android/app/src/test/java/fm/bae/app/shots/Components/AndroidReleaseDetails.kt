@@ -6,9 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.albumdetail.AndroidReleaseDetails
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCatalog
 import uniffi.bae_bridge.BridgeCreditsSection
-import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeReleaseDetails
 
 /** The component shots of `AndroidReleaseDetails`, one for each row of its preview. */
@@ -45,8 +43,6 @@ private fun Details(details: BridgeReleaseDetails) =
             positionColumnWidth = 40.dp,
             opens = noDetailsOpens,
             modifier = Modifier.width(412.dp),
-            catalogName = { if (it == BridgeCatalog.DISCOGS) "Discogs" else "MusicBrainz" },
-            catalogSite = { if (it == BridgeCatalog.DISCOGS) BridgeLinkSite.DISCOGS else BridgeLinkSite.MUSIC_BRAINZ },
-            audioChannelsKey = { "core.audio.channels.stereo" },
+            wording = shotWording,
         )
     }

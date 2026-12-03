@@ -29,6 +29,7 @@ import fm.bae.app.ui.albumdetail.AlbumRatingAction
 import fm.bae.app.ui.albumdetail.AlbumRatingChoices
 import fm.bae.app.ui.albumdetail.DetailsOpens
 import fm.bae.app.ui.albumdetail.DetailsRead
+import fm.bae.app.ui.albumdetail.DetailsWording
 import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.albumdetail.PinMenuItem
 import fm.bae.app.ui.albumdetail.PlayMenuActions
@@ -48,6 +49,7 @@ import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeFile
 import uniffi.bae_bridge.BridgeFileKind
 import uniffi.bae_bridge.BridgeHearter
+import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeMessage
 import uniffi.bae_bridge.BridgeMessageArg
@@ -352,6 +354,7 @@ private fun AlbumPageContent(
                     details = detailsRead(details),
                     detailsOpens = noDetailsOpens,
                     state = state,
+                    wording = shotWording,
                 )
             }
         }
@@ -375,3 +378,11 @@ internal val noAlbumCallbacks =
 
 /** The details read of a shot or a test: it has answered with [details]. */
 internal fun detailsRead(details: BridgeReleaseDetails?) = DetailsRead(mutableStateOf(LiveQueryState.Answered(details)), retry = {})
+
+/** What a shot, which has no native library, says for the names the bridge gives Details. */
+internal val shotWording =
+    DetailsWording(
+        catalogName = { if (it == BridgeCatalog.DISCOGS) "Discogs" else "MusicBrainz" },
+        catalogSite = { if (it == BridgeCatalog.DISCOGS) BridgeLinkSite.DISCOGS else BridgeLinkSite.MUSIC_BRAINZ },
+        audioChannelsKey = { "core.audio.channels.stereo" },
+    )
