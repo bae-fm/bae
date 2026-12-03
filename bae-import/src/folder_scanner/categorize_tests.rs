@@ -539,16 +539,20 @@ fn io_error_validating_audio_surfaces_not_swallowed() {
 /// Table-driven: one subtest per extension.
 #[test]
 fn each_partial_marker_extension_skips_release() {
-    for ext in ["part", "crdownload", "download", "aria2", "partial"] {
-        let result = run_scenario(vec![
-            file("Album/01.flac", FileKind::Flac),
-            file(format!("Album/02.flac.{ext}"), FileKind::PartialMarker(ext)),
-        ]);
-        assert!(
-            result.top_level_paths().is_empty(),
-            "extension .{ext} should suppress the candidate",
-        );
+    // One scan over a folder for each extension: each folder is suppressed
+    // by its own marker, so none surfaces.
+    let mut files = Vec::new();
+    for (at, ext) in ["part", "crdownload", "download", "aria2", "partial"].into_iter().enumerate()
+    {
+        files.push(file(format!("Album{at}/01.flac"), FileKind::Flac));
+        files.push(file(format!("Album{at}/02.flac.{ext}"), FileKind::PartialMarker(ext)));
     }
+    let result = run_scenario(files);
+    assert!(
+        result.top_level_paths().is_empty(),
+        "every partial-marker extension should suppress its candidate: {:?}",
+        result.top_level_paths(),
+    );
 }
 
 /// Partial-marker extension matching is case-insensitive.
