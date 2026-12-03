@@ -114,11 +114,11 @@ internal fun PersonPicturesScreen(
         },
     )
     opened?.let { viewed ->
+        val kept = (viewed as? ViewedPicture.Source)?.let { rememberKeptRead(session, artistId, it.address) }
         PersonPictureViewer(
             viewed = viewed,
-            kept =
-                (viewed as? ViewedPicture.Source)
-                    ?.let { rememberKeptRead(session, artistId, it.address).value } == true,
+            kept = { kept?.state },
+            onRetryKept = { kept?.watch() },
             onClose = { opened = null },
             onAct = { act ->
                 if (act != PictureAct.KEEP) opened = null

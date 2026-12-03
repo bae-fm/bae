@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.data.ImageContent
+import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -24,6 +25,7 @@ import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.IconTone
+import fm.bae.app.ui.settings.ReadFailure
 import uniffi.bae_bridge.BridgeFetchedSource
 import uniffi.bae_bridge.BridgePersonPicture
 
@@ -74,12 +76,13 @@ internal enum class PictureAct {
 /**
  * One picture over black, filling the screen's width, with where it is from under it and its actions at the foot: a
  * kept picture offers Remove and Use as main, which the main picture lacks, and a source's picture offers Keep, which
- * reads Kept, off, once the library holds a copy ([kept]).
+ * reads Kept, off, once the library holds a copy ([kept] reads that, and a failed read shows with Retry).
  */
 @Composable
 internal fun PersonPictureViewer(
     viewed: ViewedPicture,
-    kept: Boolean,
+    kept: () -> LiveValue<Boolean>?,
+    onRetryKept: () -> Unit,
     onClose: () -> Unit,
     onAct: (PictureAct) -> Unit,
 ) {
@@ -117,7 +120,7 @@ internal fun PersonPictureViewer(
             modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            ViewerActions(viewed, kept, onAct)
+            ViewerActions(viewed, kept, onRetryKept, onAct)
         }
     }
 }
@@ -126,7 +129,8 @@ internal fun PersonPictureViewer(
 @Composable
 private fun ViewerActions(
     viewed: ViewedPicture,
-    kept: Boolean,
+    kept: () -> LiveValue<Boolean>?,
+    onRetryKept: () -> Unit,
     onAct: (PictureAct) -> Unit,
 ) {
     when (viewed) {
@@ -143,8 +147,26 @@ private fun ViewerActions(
         }
 
         is ViewedPicture.Source -> {
-            AndroidButton(onClick = { onAct(PictureAct.KEEP) }, kind = ButtonKind.TEXT, stage = true, enabled = !kept) {
-                Text(stringResource(if (kept) R.string.person_pictures_kept else R.string.person_pictures_keep))
+            when (val state = kept()) {
+                is LiveValue.Failed -> {
+                    ReadFailure(error = state.error, onRetry = onRetryKept)
+                }
+
+                else -> {
+                    val isKept = (state as? LiveValue.Current)?.value
+                    AndroidButton(
+                        onClick = { onAct(PictureAct.KEEP) },
+                        kind = ButtonKind.TEXT,
+                        stage = true,
+                        enabled = isKept == false,
+                    ) {
+                        Text(
+                            stringResource(
+                                if (isKept == true) R.string.person_pictures_kept else R.string.person_pictures_keep,
+                            ),
+                        )
+                    }
+                }
             }
         }
     }

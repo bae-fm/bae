@@ -104,7 +104,13 @@ class PersonEditBoardShots : BaeBoardShot() {
             Covers {
                 ScreenScene {
                     Pictures(pictureSources())
-                    PersonPictureViewer(ViewedPicture.Kept(kept(2, isMain = false)), kept = false, onClose = {}, onAct = {})
+                    PersonPictureViewer(
+                        ViewedPicture.Kept(kept(2, isMain = false)),
+                        kept = { null },
+                        onRetryKept = {},
+                        onClose = {},
+                        onAct = {},
+                    )
                 }
             }
         }
@@ -118,7 +124,8 @@ class PersonEditBoardShots : BaeBoardShot() {
                     Pictures(pictureSources())
                     PersonPictureViewer(
                         ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES[0]),
-                        kept = false,
+                        kept = { LiveValue.Current(false) },
+                        onRetryKept = {},
                         onClose = {},
                         onAct = {},
                     )
