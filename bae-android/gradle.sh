@@ -7,4 +7,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck source=toolchain.sh
 source toolchain.sh
-exec ./gradlew "$@"
+# BUILDS_CORES is the cores the builds tool reserved for the step; unset, Gradle
+# uses every core.
+exec ./gradlew ${BUILDS_CORES:+--max-workers="$BUILDS_CORES"} "$@"

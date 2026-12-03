@@ -66,6 +66,16 @@ XCODE_MACOS_SHOTS_ARGS=(-derivedDataPath "$XCODE_MACOS_SHOTS_TREE")
 XCODE_MACOS_PACKAGES_ARGS=(-clonedSourcePackagesDirPath "$XCODE_MACOS_PACKAGES")
 XCODE_IOS_ARGS=(-derivedDataPath "$XCODE_IOS_TREE")
 
+# The cores xcodebuild may use: the cores the builds tool reserved for the step
+# (BUILDS_CORES). Unset, as when the person runs a script by hand, the array is
+# empty and xcodebuild uses every core. Expand it as
+# ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"}, which an empty array needs
+# under `set -u` in bash 3.2.
+XCODE_JOBS_ARGS=()
+if [[ -n "${BUILDS_CORES:-}" ]]; then
+    XCODE_JOBS_ARGS=(-jobs "$BUILDS_CORES")
+fi
+
 # Where the build index of each tree lives, for periphery and the environment
 # audit.
 XCODE_MACOS_UNSIGNED_INDEX="$XCODE_MACOS_UNSIGNED_TREE/Index.noindex/DataStore"

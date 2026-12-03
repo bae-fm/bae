@@ -78,7 +78,7 @@ BUNDLE="$RESULTS/$BUNDLE_NAME.xcresult"
 xcodebuild_tests() {
     xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme "$SCHEME" -configuration Debug \
         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-        "${XCODE_IOS_ARGS[@]}" "$@"
+        "${XCODE_IOS_ARGS[@]}" ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "$@"
 }
 
 status=0

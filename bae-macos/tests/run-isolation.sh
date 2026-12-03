@@ -48,6 +48,26 @@ fi
         BAE_MACOS_RUN_TREE="$run_derived_data" \
         ./bae-macos/run.sh --skip-rust --no-open
 )
+if grep -Fxq -- "-jobs" "$capture"; then
+    echo "run.sh passed -jobs with BUILDS_CORES unset" >&2
+    exit 1
+fi
+
+# With BUILDS_CORES set, xcodebuild is capped to the reserved cores.
+(
+    cd "$repo_root"
+    PATH="$stub_bin:$PATH" \
+        FFMPEG_DIR="$configured_ffmpeg" \
+        BAE_RUN_ISOLATION_CAPTURE="$capture" \
+        BAE_RUN_ISOLATION_FFMPEG_CAPTURE="$ffmpeg_capture" \
+        BAE_MACOS_RUN_TREE="$run_derived_data" \
+        BUILDS_CORES=3 \
+        ./bae-macos/run.sh --skip-rust --no-open
+)
+if ! grep -Fxq -- "-jobs" "$capture" || ! grep -Fxq -- "3" "$capture"; then
+    echo "run.sh did not pass -jobs 3 for BUILDS_CORES=3" >&2
+    exit 1
+fi
 
 if [[ "$(< "$ffmpeg_capture")" != "$configured_ffmpeg" ]]; then
     echo "run.sh did not preserve the configured FFMPEG_DIR" >&2

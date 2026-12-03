@@ -120,7 +120,7 @@ xcodebuild_tests() {
     shift
     xcodebuild -project bae-macos/bae/bae.xcodeproj -scheme "$scheme" -configuration Debug \
         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-        "${tree[@]}" "${XCODE_MACOS_PACKAGES_ARGS[@]}" \
+        "${tree[@]}" "${XCODE_MACOS_PACKAGES_ARGS[@]}" ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} \
         -scmProvider system -disablePackageRepositoryCache -skipPackageUpdates \
         -disableAutomaticPackageResolution BAE_SKIP_RUST_BRIDGE=YES "$@"
 }

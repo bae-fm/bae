@@ -33,7 +33,7 @@ source scripts/xcode-trees.sh
 xcodebuild_tests() {
     xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme baeShots -configuration Debug \
         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 \
-        "${XCODE_IOS_ARGS[@]}" "$@"
+        "${XCODE_IOS_ARGS[@]}" ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "$@"
 }
 xcodebuild_tests -destination 'generic/platform=iOS Simulator' build-for-testing
 
