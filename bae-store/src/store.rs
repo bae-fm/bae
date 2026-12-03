@@ -322,11 +322,7 @@ impl Store {
     /// bae's declarations. A bug one of its calls carries back fails the
     /// test as the store drops.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn new_test(
-        schema: crate::Schema,
-        directory: &Path,
-        clock: ClockRef,
-    ) -> Result<Self, DbError> {
+    pub async fn new_test(schema: crate::Schema, directory: &Path, clock: ClockRef) -> Self {
         Self::new_test_reporting_to(schema, directory, clock, coven::task::HeardBugs::shared())
             .await
     }
@@ -339,7 +335,7 @@ impl Store {
         directory: &Path,
         clock: ClockRef,
         bugs: BugSinkRef,
-    ) -> Result<Self, DbError> {
+    ) -> Self {
         Self::new_test_within(schema, directory, clock, bugs, coven::FileBudget::for_test()).await
     }
 
@@ -353,11 +349,11 @@ impl Store {
         clock: ClockRef,
         bugs: BugSinkRef,
         files: coven::FileBudget,
-    ) -> Result<Self, DbError> {
+    ) -> Self {
         let sources = crate::TestSources::on_budget(&clock, files);
         let handle =
             crate::test_fixtures::kept_store::open_blank_copy(schema, directory, &sources).await;
-        Ok(Self::new_on(handle, sources, bugs))
+        Self::new_on(handle, sources, bugs)
     }
 }
 

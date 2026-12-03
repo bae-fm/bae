@@ -47,13 +47,8 @@ pub async fn open_kept(
     id: StoreId,
     clock: ClockRef,
 ) -> Store {
-    let installation = Coven::in_memory_with_saved_keychain(coven_app_dir(app_dir), keychain)
-        .expect("load the kept keychain");
     let sources = TestSources::on(&clock);
-    let handle = configure_store(sources.builder(&installation), schema)
-        .open(id, |_| ())
-        .await
-        .expect("open the kept store");
+    let handle = open_over_saved_keychain(schema, app_dir, keychain, id, &sources).await;
     sources.store(handle)
 }
 
@@ -192,12 +187,30 @@ pub(crate) async fn open_blank_copy(
     let blank = KeptSeeds { schema, version: 1, sizes: &[0], seed: nothing_to_seed };
     let seed = blank.kept(0).await;
     coven::copy_tree(&seed.join("app"), directory);
-    let installation =
-        sources.installation_over_saved_keychain(coven_app_dir(directory), &seed.join("keychain"));
+    open_over_saved_keychain(
+        schema,
+        directory,
+        &seed.join("keychain"),
+        read_store_id(&seed),
+        sources,
+    )
+    .await
+}
+
+/// The store `id` under `app_dir`, opened by `sources` over the device
+/// keychain saved at `keychain`.
+async fn open_over_saved_keychain(
+    schema: Schema,
+    app_dir: &Path,
+    keychain: &Path,
+    id: StoreId,
+    sources: &TestSources,
+) -> coven::CovenHandle {
+    let installation = sources.installation_over_saved_keychain(coven_app_dir(app_dir), keychain);
     configure_store(sources.builder(&installation), schema)
-        .open(read_store_id(&seed), |_| ())
+        .open(id, |_| ())
         .await
-        .expect("open the blank store's copy")
+        .expect("open the kept store")
 }
 
 fn kept_clock() -> ClockRef {

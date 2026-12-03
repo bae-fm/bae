@@ -6,9 +6,8 @@ use bae_util::test_files::TestFolder;
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 pub(crate) async fn test_sessions() -> (CatalogSessions, Store, TestFolder) {
     let temp_dir = TestFolder::new();
-    let db = Store::new_test(crate::TEST_SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock))
-        .await
-        .unwrap();
+    let db =
+        Store::new_test(crate::TEST_SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
     let sessions = CatalogSessions::new(
         bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
         db.clone(),
@@ -156,9 +155,8 @@ async fn sessions_over(
     bugs: Arc<bae_diagnostics::RecordingBugReporter>,
 ) -> (CatalogSessions, Store, TestFolder) {
     let temp_dir = TestFolder::new();
-    let db = Store::new_test(crate::TEST_SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock))
-        .await
-        .unwrap();
+    let db =
+        Store::new_test(crate::TEST_SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
     let http = bae_util::http::Http::for_test().serve("api.discogs.com", host.base_url());
     let providers = Providers::for_test(
         http.clone(),

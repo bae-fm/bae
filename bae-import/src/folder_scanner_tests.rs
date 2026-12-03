@@ -32,8 +32,7 @@ pub(super) async fn stored_scan(root: PathBuf, decisions: FolderReleaseDecisions
     let store = TestFolder::new();
     let db =
         bae_store::Store::new_test(crate::TEST_SCHEMA, store.path(), Arc::new(coven::SystemClock))
-            .await
-            .unwrap();
+            .await;
     let tables = crate::tables::ImportTables::new(db.clone());
     tables.add_watched_import_folder(&root).await.unwrap();
     for (folder, reading) in decisions.iter() {

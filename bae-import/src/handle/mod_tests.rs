@@ -50,8 +50,7 @@ pub(super) async fn setup_test_import_over(
         temp_dir.path(),
         std::sync::Arc::new(coven::SystemClock),
     )
-    .await
-    .unwrap();
+    .await;
     let parts = TestImport::new(
         db.clone(),
         providers,

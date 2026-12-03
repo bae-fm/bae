@@ -31,8 +31,7 @@ impl Library {
             temp.path(),
             Arc::new(coven::SystemClock),
         )
-        .await
-        .unwrap();
+        .await;
         let provider = FakeHost::start().await;
         let http = bae_util::http::Http::for_test()
             .serve("musicbrainz.org", provider.base_url())

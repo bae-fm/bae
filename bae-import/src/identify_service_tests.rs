@@ -26,9 +26,8 @@ pub(super) async fn setup_inner_reporting_to(
     diagnostics: bae_diagnostics::Diagnostics,
 ) -> (Arc<IdentifyServiceInner>, TestFolder) {
     let temp_dir = TestFolder::new();
-    let db = Store::new_test(crate::TEST_SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock))
-        .await
-        .unwrap();
+    let db =
+        Store::new_test(crate::TEST_SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
 
     let catalogs = crate::CatalogSessions::new(
         bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),

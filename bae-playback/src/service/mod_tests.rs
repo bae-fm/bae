@@ -188,8 +188,7 @@ pub(super) async fn seeded_store_with_track_length(
     let home = TestFolder::new();
     let db =
         bae_store::Store::new_test(crate::TEST_SCHEMA, home.path(), Arc::new(coven::SystemClock))
-            .await
-            .unwrap();
+            .await;
     seed_test_releases(&db, releases, track_length_ms).await;
     SeededStore { db, home }
 }

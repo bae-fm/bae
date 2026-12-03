@@ -39,8 +39,7 @@ impl ImportingLibrary {
             temp.path(),
             Arc::new(coven::SystemClock),
         )
-        .await
-        .unwrap();
+        .await;
         let library = TestLibrary::open(
             database,
             bae_app_dir::AppDir::under_home(temp.path()).unwrap(),

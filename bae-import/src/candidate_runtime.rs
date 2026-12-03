@@ -241,8 +241,7 @@ impl CandidateRuntime {
             directory.path(),
             Arc::new(coven::SystemClock),
         )
-        .await
-        .expect("a test runtime's database opens");
+        .await;
         Self {
             _test_directory: Some(Arc::new(directory)),
             ..Self::new(

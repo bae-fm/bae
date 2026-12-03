@@ -8,9 +8,7 @@ use std::sync::Arc;
 /// with no files or tracks yet.
 async fn library_with_release(root: &TestFolder) -> (Store, String) {
     let library_root = root.create_folder("library");
-    let db = Store::new_test(crate::TEST_SCHEMA, &library_root, Arc::new(coven::SystemClock))
-        .await
-        .unwrap();
+    let db = Store::new_test(crate::TEST_SCHEMA, &library_root, Arc::new(coven::SystemClock)).await;
     let release_id = insert_release(&db).await;
     (db, release_id)
 }

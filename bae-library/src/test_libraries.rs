@@ -424,7 +424,6 @@ async fn open_test_db_within(dir: &std::path::Path, files: coven::FileBudget) ->
         files,
     )
     .await
-    .expect("open the test database")
 }
 
 /// Open `dir/test.db` as a library, through the app's own opening step, with

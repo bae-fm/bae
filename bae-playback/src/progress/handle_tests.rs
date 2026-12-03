@@ -26,8 +26,7 @@ async fn started_reporting(
     let tmp = bae_util::test_files::TestFolder::new();
     let db =
         bae_store::Store::new_test(crate::TEST_SCHEMA, tmp.path(), Arc::new(coven::SystemClock))
-            .await
-            .unwrap();
+            .await;
     let (progress_tx, progress_rx) = tokio_mpsc::unbounded_channel();
     let handle = PlaybackProgressHandle::new(
         progress_rx,

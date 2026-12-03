@@ -11,8 +11,7 @@ async fn a_follow_ends_once_its_store_closes() {
         directory.path(),
         std::sync::Arc::new(coven::SystemClock),
     )
-    .await
-    .unwrap();
+    .await;
     let (heard, mut reports) = tokio::sync::mpsc::unbounded_channel();
     let mut follow = LibraryFollow::new(
         crate::tables::subscribe_playback_track_infos(&db, Vec::new()),
@@ -48,8 +47,7 @@ async fn an_ended_follow_takes_a_new_request() {
         directory.path(),
         std::sync::Arc::new(coven::SystemClock),
     )
-    .await
-    .unwrap();
+    .await;
     let mut follow = LibraryFollow::new(
         crate::tables::subscribe_playback_track_infos(&db, Vec::new()),
         Vec::new(),
@@ -85,8 +83,7 @@ async fn a_failed_read_is_reported_as_a_bug() {
         directory.path(),
         std::sync::Arc::new(coven::SystemClock),
     )
-    .await
-    .unwrap();
+    .await;
     let (heard, mut reports) = tokio::sync::mpsc::unbounded_channel();
     let diagnostics = bae_diagnostics::Diagnostics::noop()
         .reporting_bugs_to(std::sync::Arc::new(HeardBugs(heard)));

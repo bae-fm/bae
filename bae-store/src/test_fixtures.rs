@@ -5,9 +5,8 @@
 /// The `TestFolder` owns the file, so it must outlive the handle.
 pub async fn temp_db(schema: crate::Schema) -> (crate::Store, bae_util::test_files::TestFolder) {
     let tmp = bae_util::test_files::TestFolder::new();
-    let db = crate::Store::new_test(schema, tmp.path(), std::sync::Arc::new(coven::SystemClock))
-        .await
-        .unwrap();
+    let db =
+        crate::Store::new_test(schema, tmp.path(), std::sync::Arc::new(coven::SystemClock)).await;
     (db, tmp)
 }
 
@@ -24,8 +23,7 @@ pub async fn temp_db_hearing_bugs(
         std::sync::Arc::new(coven::SystemClock),
         heard.clone(),
     )
-    .await
-    .unwrap();
+    .await;
     (db, tmp, heard)
 }
 
@@ -42,8 +40,7 @@ pub async fn empty_db(schema: crate::Schema) -> (crate::Store, bae_util::test_fi
         tmp.path(),
         std::sync::Arc::new(coven::FixedClock::new((fixed_now()).into())),
     )
-    .await
-    .unwrap();
+    .await;
     (db, tmp)
 }
 

@@ -15,9 +15,8 @@ use bae_util::test_files::TestFolder;
 /// doesn't touch the queue the `PlayRelease` command already set.
 async fn playing_app_services(track_count: usize) -> (AppServices, Vec<String>, TestFolder) {
     let temp_dir = TestFolder::new();
-    let db = Store::new_test(bae_library::SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock))
-        .await
-        .unwrap();
+    let db =
+        Store::new_test(bae_library::SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
     let records = bae_records::test_fixtures::test_records(&db);
 
     let artist = DbArtist {

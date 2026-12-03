@@ -112,8 +112,7 @@ pub(super) async fn make_database() -> (bae_store::Store, TestFolder) {
     let tmp = TestFolder::new();
     let db =
         bae_store::Store::new_test(crate::TEST_SCHEMA, tmp.path(), Arc::new(coven::SystemClock))
-            .await
-            .unwrap();
+            .await;
     (db, tmp)
 }
 

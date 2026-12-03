@@ -59,7 +59,7 @@ impl TestSources {
             coven::task::HeardBugs::shared(),
             self.files.clone(),
         )
-        .expect("load the blank store's keychain")
+        .expect("load the kept keychain")
     }
 
     /// A builder over `installation` on these sources.

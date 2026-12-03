@@ -23,8 +23,7 @@ pub(super) async fn fixture(releases: &[(&str, &[&str])]) -> Fixture {
     let home = bae_util::test_files::TestFolder::new();
     let db =
         Store::new_test(crate::TEST_SCHEMA, home.path(), std::sync::Arc::new(coven::SystemClock))
-            .await
-            .unwrap();
+            .await;
     let records = bae_records::test_fixtures::test_records(&db);
     let artist = DbArtist {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),

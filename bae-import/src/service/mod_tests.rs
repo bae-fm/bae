@@ -110,9 +110,8 @@ impl TestService {
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 pub(crate) async fn setup_import_service() -> TestService {
     let temp_dir = TestFolder::new();
-    let db = Store::new_test(crate::TEST_SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock))
-        .await
-        .unwrap();
+    let db =
+        Store::new_test(crate::TEST_SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
 
     let preparations = crate::tables::ImportTables::new(db.clone());
     // The runtime writes its standings into the library the import commits
