@@ -203,14 +203,7 @@ extension GridApp {
             max(0, pass.content - pass.visible.height)
         }
         func wheel(_ delta: Double) {
-            let began = CACurrentMediaTime()
             app.scrollViews["album-grid"].scroll(byDeltaX: 0, deltaY: -delta)
-            let scrolled = CACurrentMediaTime()
-            defer {
-                print(
-                    "WHEEL scroll call \(Int((scrolled - began) * 1000)) ms, settle \(Int((CACurrentMediaTime() - scrolled) * 1000)) ms"
-                )
-            }
             XCTAssertTrue(
                 recording.settle(),
                 "the grid kept laying out for 4 s after a scroll"

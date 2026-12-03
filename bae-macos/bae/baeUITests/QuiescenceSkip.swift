@@ -12,7 +12,6 @@ import XCTest
 enum QuiescenceSkip {
     /// Replaces the waits once for the whole run; later calls do nothing.
     static let installed: Void = {
-        var replaced: [String] = []
         for name in ["XCUIApplicationProcess", "XCUIApplicationImpl"] {
             guard let type = NSClassFromString(name) else { continue }
             var count: UInt32 = 0
@@ -35,9 +34,7 @@ enum QuiescenceSkip {
                     method,
                     imp_implementationWithBlock(skip)
                 )
-                replaced.append("\(name) \(text)")
             }
         }
-        print("QUIESCENCE replaced: \(replaced)")
     }()
 }
