@@ -506,3 +506,18 @@ async fn the_head_has_a_line_only_when_the_release_states_a_value_of_it() {
     assert!(head.edition.is_none() && head.audio.is_none());
     assert!(head.catalogs.is_empty());
 }
+
+/// The edition line holds the release's own year when it is not the album's
+/// year, and leaves out a year that matches it.
+#[tokio::test]
+async fn the_edition_line_has_the_releases_year_unless_it_is_the_albums() {
+    for (own_year, shown) in [(2001, Some(2001)), (1992, None)] {
+        let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+        fixture()
+            .edit(|rows| rows.releases[0].pressing.typed.year = Some(own_year))
+            .write(&bae_records::test_fixtures::test_records(&db))
+            .await;
+        let edition = details_of(&db).await.head.edition;
+        assert_eq!(edition.and_then(|line| line.year), shown, "a release of {own_year}");
+    }
+}
