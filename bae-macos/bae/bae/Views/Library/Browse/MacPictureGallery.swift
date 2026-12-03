@@ -28,7 +28,7 @@ struct MacPictureGallery: View {
     @Environment(UiStore.self)
     private var uiStore
     @State
-    private var reader = PersonSourcesReader()
+    private var reader = AsyncSubscriptionReader<BridgePersonSourcePictures>()
     @State
     private var pick: Pick?
 
@@ -58,9 +58,9 @@ struct MacPictureGallery: View {
             )
         }
         .task {
+            let (sources, artistId) = (sources, artistId)
             reader.open(
-                artistId: artistId,
-                sources: sources,
+                { try await sources.pictures(artistId) },
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
@@ -78,7 +78,7 @@ struct MacPictureGallery: View {
                     }
                     MacPictureSources(
                         artistId: artistId,
-                        entries: reader.entries,
+                        pictures: reader.value,
                         pick: $pick
                     )
                 }

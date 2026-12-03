@@ -18,7 +18,7 @@ struct MacLinkCatalogSheet: View {
     @State
     private var name: String
     @State
-    private var search = CatalogSearchReader()
+    private var search = AsyncSubscriptionReader<BridgeCatalogSearchState>()
     @State
     private var selectedId: String?
     @State
@@ -74,7 +74,7 @@ struct MacLinkCatalogSheet: View {
     /// found, or why it found none.
     @ViewBuilder
     private var results: some View {
-        switch search.state {
+        switch search.value {
         case .none, .searching:
             MacSpinner()
         case .found(let matches):
@@ -92,10 +92,9 @@ struct MacLinkCatalogSheet: View {
 
     private func startSearch() {
         selectedId = nil
+        let (sources, catalog, name) = (sources, catalog, name)
         search.open(
-            catalog: catalog,
-            name: name,
-            sources: sources,
+            { try await sources.searchCatalog(catalog, name) },
             onError: { [uiStore] in uiStore.showError($0) }
         )
     }

@@ -1,4 +1,5 @@
 import BaeKit
+import OSLog
 import SwiftUI
 
 /// The person editor, which **Edit…** opens over the window: the person's
@@ -18,12 +19,16 @@ struct MacPersonEditor: View {
     private var writes
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(BugReports.self)
+    private var bugReports
+    private let logger = Logger.bae("MacPersonEditor")
     @State
     private var reader = PersonEditReader()
     @State
     private var draft = PersonEditDraft()
     @State
-    private var sourcesReader = PersonSourcesReader()
+    private var sourcesReader =
+        AsyncSubscriptionReader<BridgePersonSourceMenus>()
     @State
     private var openField: PersonField?
     /// Whether the pictures sheet shows over the editor.
@@ -107,14 +112,16 @@ struct MacPersonEditor: View {
             reader.close()
             sourcesReader.close()
         }
-        .task(id: openField) {
-            if openField == nil {
+        .task(id: MenuAsk(isOpen: openField != nil, language: language)) {
+            if openField == nil || language.isEmpty {
                 sourcesReader.close()
             }
             else {
+                let (sources, artistId, language) = (
+                    sources, artistId, language
+                )
                 sourcesReader.open(
-                    artistId: artistId,
-                    sources: sources,
+                    { try await sources.menus(artistId, language) },
                     onError: { [uiStore] in uiStore.showError($0) }
                 )
             }
@@ -132,8 +139,7 @@ struct MacPersonEditor: View {
                 .name,
                 label: "Name",
                 value: draft.name?.name ?? head.name,
-                checked: (draft.name?.source ?? reader.text?.nameSource)?
-                    .fetched,
+                checked: draft.name?.source ?? reader.text?.nameSource,
                 none: "No name"
             )
             MacEditSection(title: nil) { languageControl }
@@ -142,9 +148,8 @@ struct MacPersonEditor: View {
                 label: "Bio",
                 value: draft.bios[language]?.text ?? reader.text?.bio?.text
                     ?? "",
-                checked: (draft.bios[language]?.source
-                    ?? reader.text?.bio?.source)?
-                    .fetched,
+                checked: draft.bios[language]?.source
+                    ?? reader.text?.bio?.source,
                 none: "No bio"
             )
             field(
@@ -155,9 +160,8 @@ struct MacPersonEditor: View {
                     ?? ListFormatter.localizedString(
                         byJoining: (reader.text?.links ?? []).map(\.site.name)
                     ),
-                checked: (draft.links[language]?.source
-                    ?? reader.text?.linksSource)?
-                    .fetched,
+                checked: draft.links[language]?.source
+                    ?? reader.text?.linksSource,
                 none: "No links"
             )
             MacEditSection("Other names")
@@ -179,48 +183,48 @@ struct MacPersonEditor: View {
         _ field: PersonField,
         label: LocalizedStringKey,
         value: String,
-        checked: BridgeFetchedSource?,
+        checked: BridgePersonSource?,
         none: LocalizedStringKey
     ) -> some View {
         MacSourceField(
             label: label,
             value: value,
             source: checked?.name,
-            menu: sourcesReader.entries.map { entries in
-                SourceMenu.make(entries) {
-                    field.shown($0, language: language)
-                }
-            },
+            menu: sourcesReader.value.map { field.menu($0) },
+            offline: field.offline,
             checked: checked,
             none: none,
             isOpen: Binding(
                 get: { openField == field },
                 set: { openField = $0 ? field : nil }
             ),
-            onPick: { pick($0, for: field) }
+            onPick: { row, value in pick(row, value, for: field) }
         )
     }
 
-    /// Fill `field` with what `source` says for it.
-    private func pick(_ source: BridgeFetchedSource, for field: PersonField) {
-        guard
-            let entry = sourcesReader.entries?
-                .first(where: {
-                    $0.source == source
-                }),
-            case .answered(let values) = entry.state
-        else { return }
-        switch field {
-        case .name:
-            draft.name = values.name
-                .map { BridgeNameEdit(name: $0, source: source.personSource) }
-        case .bio:
-            draft.bios[language] = values.bios.first { $0.language == language }
-                .map { .init(text: $0.text, source: source.personSource) }
-        case .links:
+    /// Fill `field` with the value core's menu row gives.
+    private func pick(
+        _ row: BridgeMenuRow,
+        _ value: BridgeFieldValue,
+        for field: PersonField
+    ) {
+        switch (field, value) {
+        case (.name, .text(let text)):
+            draft.name = BridgeNameEdit(name: text, source: row.source)
+        case (.bio, .text(let text)):
+            draft.bios[language] = .init(text: text, source: row.source)
+        case (.links, .links(let urls)):
             draft.links[language] = BridgeLinksEdit(
-                urls: PersonField.links(values, language: language),
-                source: source.personSource
+                urls: urls,
+                source: row.source
+            )
+        default:
+            uiStore.showError(
+                logger.reportBug(
+                    operation: "pick a source's value",
+                    detail: "core gave a value of the wrong kind for the field",
+                    to: bugReports
+                )
             )
         }
     }
@@ -265,6 +269,13 @@ struct MacPersonEditor: View {
             }
         }
     }
+}
+
+/// What asks the sources for the editor's menus: a menu is open, for the
+/// library language the fields show.
+private struct MenuAsk: Hashable {
+    let isOpen: Bool
+    let language: String
 }
 
 /// The kept pictures of one person, read live.

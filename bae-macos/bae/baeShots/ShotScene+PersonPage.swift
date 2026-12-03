@@ -382,20 +382,27 @@ extension ShotScene {
         )
     }
 
-    /// The sources a modal reads: the pictures sheet's, the editor's, or the
-    /// artists a catalog lists for the link sheet.
+    /// The sources a modal reads: the pictures sheet's, the editor's menus, or
+    /// the artists a catalog lists for the link sheet.
     private static func personSources(_ modal: PersonModal?) -> PersonSources {
+        let bytes: @Sendable (String) throws -> Data = { _ in
+            try BoardArtwork.data(named: "Low Tide Hours")
+        }
         switch modal {
         case .pictures(let shot):
-            return PersonSources.fixed(sources: pictureSources(shot))
+            return PersonSources.fixed(
+                pictures: pictureSections(shot),
+                bytes: bytes
+            )
         case .link:
             return PersonSources.fixed(
-                sources: sourceAnswers(.plain),
-                search: .found(matches: catalogMatches)
+                search: .found(matches: catalogMatches),
+                bytes: bytes
             )
         default:
             return PersonSources.fixed(
-                sources: sourceAnswers(modal?.editorShot ?? .plain)
+                menus: sourceMenus(modal?.editorShot ?? .plain),
+                bytes: bytes
             )
         }
     }
@@ -432,102 +439,107 @@ extension ShotScene {
         ]
     }
 
-    /// What the sources answer in a pictures sheet's state: Wikimedia Commons
-    /// has three pictures and Discogs four.
-    private static func pictureSources(_ shot: PicturesShot)
-        -> BridgePersonSources
+    /// What core hands the pictures sheet in a state: Wikimedia Commons has
+    /// three pictures and Discogs four.
+    private static func pictureSections(_ shot: PicturesShot)
+        -> BridgePersonSourcePictures
     {
-        func answered(_ source: BridgeFetchedSource, _ count: Int)
-            -> BridgeSourceEntry
+        func section(_ source: BridgeFetchedSource, _ count: Int)
+            -> BridgePictureSection
         {
-            BridgeSourceEntry(
+            BridgePictureSection(
                 source: source,
-                state: .answered(
-                    values: BridgeSourceValues(
-                        name: nil,
-                        bios: [],
-                        links: [],
-                        otherNames: [],
-                        pictures: (1...count)
-                            .map {
-                                PicturesShot.address(source, $0)
-                            },
-                        pictureCount: UInt32(count)
-                    )
+                state: .pictures(
+                    urls: (1...count)
+                        .map { PicturesShot.address(source, $0) },
+                    count: UInt32(count)
                 )
             )
         }
-        func entry(_ source: BridgeFetchedSource, _ state: BridgeSourceState)
-            -> BridgeSourceEntry
-        {
-            BridgeSourceEntry(source: source, state: state)
+        func asking(_ source: BridgeFetchedSource) -> BridgePictureSection {
+            BridgePictureSection(source: source, state: .asking)
         }
         switch shot {
         case .fetching:
-            return BridgePersonSources(sources: [
-                entry(.commons, .asking), entry(.discogs, .asking),
-            ])
+            return BridgePersonSourcePictures(
+                sections: [asking(.commons), asking(.discogs)],
+                unreachable: []
+            )
         case .offline:
-            return BridgePersonSources(sources: [
-                entry(.commons, .unreachable), entry(.discogs, .unreachable),
-            ])
+            return BridgePersonSourcePictures(
+                sections: [],
+                unreachable: [.commons, .discogs]
+            )
         default:
-            return BridgePersonSources(sources: [
-                answered(.commons, 3), answered(.discogs, 4),
-            ])
+            return BridgePersonSourcePictures(
+                sections: [section(.commons, 3), section(.discogs, 4)],
+                unreachable: []
+            )
         }
     }
 
-    /// What the sources answer in an editor state.
-    private static func sourceAnswers(_ shot: EditorShot) -> BridgePersonSources
+    /// The menus while the sources ask, and when none can be reached.
+    private static func unansweredMenus(_ shot: EditorShot)
+        -> BridgePersonSourceMenus
     {
-        func entry(
-            _ source: BridgeFetchedSource,
-            _ state: BridgeSourceState
-        ) -> BridgeSourceEntry {
-            BridgeSourceEntry(source: source, state: state)
-        }
-        func answered(_ bio: String?) -> BridgeSourceState {
-            .answered(
-                values: BridgeSourceValues(
-                    name: nil,
-                    bios: bio.map {
-                        [BridgeSourceBio(language: "en", text: $0)]
-                    }
-                        ?? [],
-                    links: [],
-                    otherNames: [],
-                    pictures: [],
-                    pictureCount: 0
-                )
+        let menu =
+            shot == .offline
+            ? BridgeFieldMenu(rows: [], unreachable: [.wikipedia, .discogs])
+            : BridgeFieldMenu(
+                rows: [.wikipedia, .discogs, .musicBrainz]
+                    .map { BridgeMenuRow(source: $0, state: .asking) },
+                unreachable: []
             )
+        return BridgePersonSourceMenus(name: menu, bio: menu, links: menu)
+    }
+
+    /// What core hands the editor's source menus in a state.
+    private static func sourceMenus(_ shot: EditorShot)
+        -> BridgePersonSourceMenus
+    {
+        func row(_ source: BridgePersonSource, _ state: BridgeMenuRowState)
+            -> BridgeMenuRow
+        {
+            BridgeMenuRow(source: source, state: state)
+        }
+        func gives(_ text: String) -> BridgeMenuRowState {
+            .gives(value: .text(text: text))
+        }
+        let wiki = "https://example.com/wiki"
+        func menu(_ rows: [BridgeMenuRow]) -> BridgeFieldMenu {
+            BridgeFieldMenu(rows: rows, unreachable: [])
         }
         switch shot {
-        case .loading:
-            return BridgePersonSources(sources: [
-                entry(.wikipedia, .asking), entry(.discogs, .asking),
-                entry(.musicBrainz, .asking),
-            ])
-        case .offline:
-            return BridgePersonSources(sources: [
-                entry(.wikipedia, .unreachable), entry(.discogs, .unreachable),
-            ])
+        case .loading, .offline:
+            return unansweredMenus(shot)
         default:
-            return BridgePersonSources(sources: [
-                entry(
-                    .wikipedia,
-                    answered(
-                        "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
-                    )
-                ),
-                entry(
-                    .discogs,
-                    answered(
-                        "Singer and pianist from Bergen. Records for Northlight Recordings."
-                    )
-                ),
-                entry(.musicBrainz, answered(nil)),
-            ])
+            return BridgePersonSourceMenus(
+                name: menu([
+                    row(.wikipedia, .nothing),
+                    row(.discogs, gives("Juno Vale")),
+                    row(.musicBrainz, gives("Juno Vale")),
+                ]),
+                bio: menu([
+                    row(
+                        .wikipedia,
+                        gives(
+                            "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
+                        )
+                    ),
+                    row(
+                        .discogs,
+                        gives(
+                            "Singer and pianist from Bergen. Records for Northlight Recordings."
+                        )
+                    ),
+                    row(.musicBrainz, .nothing),
+                ]),
+                links: menu([
+                    row(.wikipedia, .gives(value: .links(urls: [wiki]))),
+                    row(.discogs, .nothing),
+                    row(.musicBrainz, .nothing),
+                ])
+            )
         }
     }
 

@@ -174,7 +174,8 @@ extension ReleaseGallerySubscription: PulledSubscription {}
 extension PersonHeadSubscription: PulledSubscription {}
 extension PersonSectionsSubscription: PulledSubscription {}
 extension PersonEditTextSubscription: PulledSubscription {}
-extension PersonSourcesSubscription: PulledSubscription {}
+extension PersonSourceMenusSubscription: PulledSubscription {}
+extension PersonSourcePicturesSubscription: PulledSubscription {}
 extension PersonShownTextSubscription: PulledSubscription {}
 extension PersonPicturesSubscription: PulledSubscription {}
 extension KeptSourcePicturesSubscription: PulledSubscription {}

@@ -1,35 +1,32 @@
 import BaeKit
 import SwiftUI
 
-/// The live read of a catalog's artists listed under a name, open while the
-/// Link sheet shows: it delivers where the search stands, from searching to
-/// the artists, the missing key or a catalog out of reach.
+/// The live read of a subscription that an async call opens, such as what the
+/// sources a person's records lead to answer or where a catalog's search
+/// stands: it opens the subscription in a task and delivers each value.
 @MainActor
 @Observable
-final class CatalogSearchReader {
-    /// Where the search stands; `nil` until the read delivers its first
-    /// value.
-    private(set) var state: BridgeCatalogSearchState?
+final class AsyncSubscriptionReader<Value: Sendable> {
+    /// The latest value; `nil` until the read delivers its first.
+    private(set) var value: Value?
 
     @ObservationIgnored
     private var stop: (() -> Void)?
     @ObservationIgnored
     private var opening: Task<Void, Never>?
 
-    /// Search `catalog` for `name`, ending the search before.
+    /// Read what `subscribe` opens, ending the read before.
     func open(
-        catalog: BridgeLookupCatalog,
-        name: String,
-        sources: PersonSources,
+        _ subscribe: @escaping @Sendable () async throws -> PulledValues<Value>,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         close()
         opening = Task { [weak self] in
             do {
-                let values = try await sources.searchCatalog(catalog, name)
+                let values = try await subscribe()
                 let subscription = ScreenSubscription(
                     values,
-                    onValue: { self?.state = $0 },
+                    onValue: { self?.value = $0 },
                     onError: onError
                 )
                 self?.stop = { subscription.stop() }
@@ -41,12 +38,12 @@ final class CatalogSearchReader {
         }
     }
 
-    /// End the search and forget its answer.
+    /// End the read and forget the value.
     func close() {
         opening?.cancel()
         opening = nil
         stop?()
         stop = nil
-        state = nil
+        value = nil
     }
 }

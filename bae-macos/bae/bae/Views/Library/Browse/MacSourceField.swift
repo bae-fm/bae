@@ -10,15 +10,17 @@ struct MacSourceField: View {
     let value: String
     /// The name of the source the value came from, when it is known.
     var source: String?
-    /// What the open pop-up lists; `nil` while the sources have not answered.
-    var menu: SourceMenu?
+    /// What the open pop-up lists; `nil` while core has not answered.
+    var menu: BridgeFieldMenu?
+    /// The line that names the sources core could not reach.
+    let offline: (String) -> String
     /// The source the value came from, checked in the menu.
-    var checked: BridgeFetchedSource?
+    var checked: BridgePersonSource?
     /// What a source with nothing for the field says in the menu.
     var none: LocalizedStringKey
     @Binding
     var isOpen: Bool
-    let onPick: (BridgeFetchedSource) -> Void
+    let onPick: (BridgeMenuRow, BridgeFieldValue) -> Void
 
     var body: some View {
         FieldColumn {
@@ -45,10 +47,11 @@ struct MacSourceField: View {
             if isOpen {
                 SourceMenuView(
                     menu: menu,
+                    offline: offline,
                     checked: checked,
                     none: none
-                ) { source in
-                    onPick(source)
+                ) { row, value in
+                    onPick(row, value)
                     isOpen = false
                 }
                 .background(

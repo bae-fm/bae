@@ -6,29 +6,35 @@ enum PersonField: Hashable {
     case bio
     case links
 
-    /// What `values`, the answer of a source, says for the field in the
-    /// library language `language`; `nil` when it has nothing.
-    func shown(_ values: BridgeSourceValues, language: String) -> String? {
+    /// The line a field's menu says about the sources core could not reach,
+    /// naming them in `sources`.
+    func offline(_ sources: String) -> String {
         switch self {
         case .name:
-            values.name
+            String(
+                localized:
+                    "bae cannot reach \(sources) offline, so the name stays as it is."
+            )
         case .bio:
-            values.bios.first { $0.language == language }?.text
+            String(
+                localized:
+                    "bae cannot reach \(sources) offline, so the bio stays as it is."
+            )
         case .links:
-            Self.links(values, language: language).isEmpty
-                ? nil
-                : Self.links(values, language: language).joined(separator: ", ")
+            String(
+                localized:
+                    "bae cannot reach \(sources) offline, so the links stay as they are."
+            )
         }
     }
 
-    /// The addresses `values` gives for `language`: the links for it and the
-    /// links for every language.
-    static func links(_ values: BridgeSourceValues, language: String)
-        -> [String]
-    {
-        values.links
-            .filter { $0.language == nil || $0.language == language }
-            .map(\.url)
+    /// The menu core hands over for the field.
+    func menu(_ menus: BridgePersonSourceMenus) -> BridgeFieldMenu {
+        switch self {
+        case .name: menus.name
+        case .bio: menus.bio
+        case .links: menus.links
+        }
     }
 }
 
