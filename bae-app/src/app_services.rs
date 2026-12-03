@@ -937,7 +937,7 @@ pub use person_catalogs::{
 };
 mod person_source_menus;
 pub use person_source_menus::{
-    FieldMenu, FieldValue, MenuRow, MenuState, PictureSection, PicturesState, SourceMenus,
+    FieldMenu, MenuRow, MenuState, PictureSection, PicturesState, SourceMenus, SourcePicture,
     SourcePictureSections,
 };
 mod picture_tiles;

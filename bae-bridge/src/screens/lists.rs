@@ -109,16 +109,6 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// Whether the library keeps a copy of each of a list of source pictures
-    /// for a person, read live.
-    KeptSourcePicturesSubscription:
-        bae_store::live_query::LiveValues<Vec<bool>>
-            => crate::types::BridgeKeptSourcePictures,
-    converted by |kept| crate::types::BridgeKeptSourcePictures { kept },
-    built by kept_source_pictures
-}
-
-pulled_read! {
     /// Where a search of a catalog's artists stands, from searching to the
     /// answer.
     CatalogArtistSearchSubscription:

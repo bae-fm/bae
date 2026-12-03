@@ -69,6 +69,19 @@ where
     }
 }
 
+impl PulledRead for bae_app::PersonSourcePicturesWatch {
+    type Value = bae_app::SourcePictureSections;
+
+    async fn next(&self) -> Result<Self::Value, BridgeError> {
+        bae_app::PersonSourcePicturesWatch::next(self).await.map_err(BridgeError::from)
+    }
+
+    async fn cancel(&self) -> Result<(), BridgeError> {
+        bae_app::PersonSourcePicturesWatch::cancel(self);
+        Ok(())
+    }
+}
+
 live_query_read!(
     bae_store::live_query::LiveRead<Request, Value> => Value,
     over [Request: Send + Sync + 'static, Value: Send + 'static]

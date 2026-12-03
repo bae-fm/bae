@@ -15,100 +15,93 @@ mirror_enum! { BridgeFetchedSource = bae_catalogs::person_sources::FetchedSource
     variants: { MusicBrainz, Discogs, Wikipedia, Commons },
 }
 
-/// What a source gives a field.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeFieldValue {
-    /// The name, or the bio in the shown language.
-    Text { text: String },
-    /// The links for the shown language, in the order the source gives them.
-    Links { urls: Vec<String> },
+/// The types of one field's source menu, for a field that takes `$value`.
+macro_rules! field_menu_types {
+    ($menu:ident, $row:ident, $state:ident, $value:ty) => {
+        /// Where one source's answer for a field stands.
+        #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+        pub enum $state {
+            Asking,
+            /// The source's value for the field, which a pick fills the field
+            /// with.
+            Gives {
+                value: $value,
+            },
+            /// The source answered with nothing for the field, which its row
+            /// shows as none.
+            Nothing,
+            /// The source is Discogs, which is not asked without a stored key.
+            NeedsKey,
+        }
+
+        /// One row of a field's source menu.
+        #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+        pub struct $row {
+            /// The source a pick of the row stores for the field.
+            pub source: crate::types::BridgePersonSource,
+            pub state: $state,
+        }
+
+        /// A field's source menu: a row for each source that can be asked, in
+        /// the order sources show, and the sources that could not be reached,
+        /// which the menu names in one line ("bae can't reach Wikipedia or
+        /// Discogs offline, so the bio stays as it is.") and gives no row; none
+        /// while every source can be reached.
+        #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+        pub struct $menu {
+            pub rows: Vec<$row>,
+            pub unreachable: Option<Vec<crate::types::BridgePersonSource>>,
+        }
+
+        impl $menu {
+            fn from_core(menu: bae_app::FieldMenu<$value>) -> Self {
+                use bae_app::MenuState;
+                Self {
+                    rows: menu
+                        .rows
+                        .into_iter()
+                        .map(|row| $row {
+                            source: crate::types::BridgePersonSource::from_core(row.source),
+                            state: match row.state {
+                                MenuState::Asking => $state::Asking,
+                                MenuState::Gives(value) => $state::Gives { value },
+                                MenuState::Nothing => $state::Nothing,
+                                MenuState::NeedsKey => $state::NeedsKey,
+                            },
+                        })
+                        .collect(),
+                    unreachable: menu.unreachable.map(|sources| {
+                        sources
+                            .into_iter()
+                            .map(crate::types::BridgePersonSource::from_core)
+                            .collect()
+                    }),
+                }
+            }
+        }
+    };
 }
 
-/// Where one source's answer for a field stands.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeMenuRowState {
-    Asking,
-    /// The source's value for the field, which a pick fills the field with.
-    Gives {
-        value: BridgeFieldValue,
-    },
-    /// The source answered with nothing for the field, which its row shows
-    /// as none.
-    Nothing,
-    /// The source is Discogs, which is not asked without a stored key.
-    NeedsKey,
-}
-
-/// One row of a field's source menu.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeMenuRow {
-    /// The source a pick of the row stores for the field.
-    pub source: crate::types::BridgePersonSource,
-    pub state: BridgeMenuRowState,
-}
-
-/// A field's source menu: a row for each source that can be asked, in the
-/// order sources show, and the sources that could not be reached, which the
-/// menu names in one line ("bae can't reach Wikipedia or Discogs offline, so
-/// the bio stays as it is.") and gives no row.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeFieldMenu {
-    pub rows: Vec<BridgeMenuRow>,
-    pub unreachable: Vec<crate::types::BridgePersonSource>,
-}
+// The menus of the name and the bio, which take text.
+field_menu_types!(BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState, String);
+// The menu of the links, which takes the addresses in the order the source gives them.
+field_menu_types!(BridgeLinksMenu, BridgeLinksMenuRow, BridgeLinksRowState, Vec<String>);
 
 /// The source menus of the name, the bio and the links of a person's editor,
 /// for the library language it shows.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonSourceMenus {
-    pub name: BridgeFieldMenu,
-    pub bio: BridgeFieldMenu,
-    pub links: BridgeFieldMenu,
-}
-
-impl BridgeFieldValue {
-    fn from_core(value: bae_app::FieldValue) -> Self {
-        match value {
-            bae_app::FieldValue::Text(text) => Self::Text { text },
-            bae_app::FieldValue::Links(urls) => Self::Links { urls },
-        }
-    }
-}
-
-impl BridgeFieldMenu {
-    fn from_core(menu: bae_app::FieldMenu) -> Self {
-        use bae_app::MenuState;
-        Self {
-            rows: menu
-                .rows
-                .into_iter()
-                .map(|row| BridgeMenuRow {
-                    source: crate::types::BridgePersonSource::from_core(row.source),
-                    state: match row.state {
-                        MenuState::Asking => BridgeMenuRowState::Asking,
-                        MenuState::Gives(value) => {
-                            BridgeMenuRowState::Gives { value: BridgeFieldValue::from_core(value) }
-                        }
-                        MenuState::Nothing => BridgeMenuRowState::Nothing,
-                        MenuState::NeedsKey => BridgeMenuRowState::NeedsKey,
-                    },
-                })
-                .collect(),
-            unreachable: menu
-                .unreachable
-                .into_iter()
-                .map(crate::types::BridgePersonSource::from_core)
-                .collect(),
-        }
-    }
+    pub name: BridgeTextMenu,
+    pub bio: BridgeTextMenu,
+    pub links: BridgeLinksMenu,
 }
 
 impl BridgePersonSourceMenus {
     pub(crate) fn from_core(menus: bae_app::SourceMenus) -> Self {
         Self {
-            name: BridgeFieldMenu::from_core(menus.name),
-            bio: BridgeFieldMenu::from_core(menus.bio),
-            links: BridgeFieldMenu::from_core(menus.links),
+            name: BridgeTextMenu::from_core(menus.name),
+            bio: BridgeTextMenu::from_core(menus.bio),
+            links: BridgeLinksMenu::from_core(menus.links),
         }
     }
 }
@@ -117,16 +110,26 @@ impl BridgePersonSourceMenus {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePictureSectionState {
     Asking,
-    /// The addresses of the source's pictures in its order, which a Keep
-    /// copies and the source picture's bytes are fetched by.
+    /// The source's pictures in its order.
     Pictures {
-        urls: Vec<String>,
+        pictures: Vec<BridgeSourcePicture>,
         /// How many pictures the source shows, which its section's heading
         /// counts.
         count: u32,
     },
     /// The source is Discogs, which is not asked without a stored key.
     NeedsKey,
+}
+
+/// A picture a source shows.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeSourcePicture {
+    /// The picture's address, which a Keep copies and its bytes are fetched
+    /// by.
+    pub url: String,
+    /// Whether a picture kept for the person copies it, which the picture
+    /// shows as *Kept*.
+    pub kept: bool,
 }
 
 /// The section of the pictures screen for a source that gives pictures.
@@ -143,7 +146,8 @@ pub struct BridgePictureSection {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonSourcePictures {
     pub sections: Vec<BridgePictureSection>,
-    pub unreachable: Vec<BridgeFetchedSource>,
+    /// None while every source can be reached.
+    pub unreachable: Option<Vec<BridgeFetchedSource>>,
 }
 
 impl BridgePersonSourcePictures {
@@ -158,19 +162,23 @@ impl BridgePersonSourcePictures {
                     state: match section.state {
                         PicturesState::Asking => BridgePictureSectionState::Asking,
                         PicturesState::NeedsKey => BridgePictureSectionState::NeedsKey,
-                        PicturesState::Pictures(urls) => BridgePictureSectionState::Pictures {
-                            count: u32::try_from(urls.len())
+                        PicturesState::Pictures(pictures) => BridgePictureSectionState::Pictures {
+                            count: u32::try_from(pictures.len())
                                 .expect("a source shows fewer than 2^32 pictures"),
-                            urls,
+                            pictures: pictures
+                                .into_iter()
+                                .map(|picture| BridgeSourcePicture {
+                                    url: picture.url,
+                                    kept: picture.kept,
+                                })
+                                .collect(),
                         },
                     },
                 })
                 .collect(),
             unreachable: pictures
                 .unreachable
-                .into_iter()
-                .map(BridgeFetchedSource::from_core)
-                .collect(),
+                .map(|sources| sources.into_iter().map(BridgeFetchedSource::from_core).collect()),
         }
     }
 }
@@ -241,15 +249,6 @@ impl From<bae_app::PersonCatalogError> for crate::types::BridgeError {
     fn from(error: bae_app::PersonCatalogError) -> Self {
         crate::types::BridgeError::categorized(error.category(), error)
     }
-}
-
-/// Whether the library keeps a copy of each of a list of source pictures for
-/// a person, as live as the person's kept pictures.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeKeptSourcePictures {
-    /// For each asked address in order, whether a kept picture copies it,
-    /// which the picture shows as *Kept*, off.
-    pub kept: Vec<bool>,
 }
 
 /// Where a search of a catalog's artists stands.

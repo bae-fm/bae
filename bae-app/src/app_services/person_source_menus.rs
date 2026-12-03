@@ -7,20 +7,13 @@
 use bae_catalogs::person_sources::{FetchedSource, SourceState, SourcesSnapshot};
 use bae_records::PersonSource;
 
-/// What a source gives for a field.
+/// Where one source's answer for a field stands, `V` being what the field
+/// takes: the name's or the bio's text, or the links' addresses.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FieldValue {
-    /// The name, or the bio in the shown language.
-    Text(String),
-    /// The links for the shown language, in the order the source gives them.
-    Links(Vec<String>),
-}
-
-/// Where one source's answer for a field stands.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum MenuState {
+pub enum MenuState<V> {
     Asking,
-    Gives(FieldValue),
+    /// The value the source gives the field.
+    Gives(V),
     /// The source answered with nothing for the field.
     Nothing,
     /// The source is Discogs, which is not asked without a stored key.
@@ -29,26 +22,29 @@ pub enum MenuState {
 
 /// One row of a field's menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MenuRow {
+pub struct MenuRow<V> {
     /// The source a pick of the row stores for the field.
     pub source: PersonSource,
-    pub state: MenuState,
+    pub state: MenuState<V>,
 }
 
 /// A field's menu: a row for each source that can be asked, and the sources
-/// that cannot be reached, which the menu names in one line.
+/// that cannot be reached, which the menu names in one line; none when every
+/// source can be reached.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FieldMenu {
-    pub rows: Vec<MenuRow>,
-    pub unreachable: Vec<PersonSource>,
+pub struct FieldMenu<V> {
+    pub rows: Vec<MenuRow<V>>,
+    pub unreachable: Option<Vec<PersonSource>>,
 }
 
-/// The menus of the name, the bio and the links, for one library language.
+/// The menus of the name, the bio and the links, for one library language:
+/// the name and the bio take text, the links take the links' addresses in the
+/// order the source gives them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceMenus {
-    pub name: FieldMenu,
-    pub bio: FieldMenu,
-    pub links: FieldMenu,
+    pub name: FieldMenu<String>,
+    pub bio: FieldMenu<String>,
+    pub links: FieldMenu<Vec<String>>,
 }
 
 /// The source a pick of a fetched source stores; Wikimedia Commons gives
@@ -62,42 +58,48 @@ fn stored_source(source: FetchedSource) -> Option<PersonSource> {
     }
 }
 
+/// The menu of one field: each source's value for it, as `value` reads it
+/// from what the source answered.
+fn menu<V>(
+    snapshot: &SourcesSnapshot,
+    value: impl Fn(&bae_catalogs::person_sources::SourceValues) -> Option<V>,
+) -> FieldMenu<V> {
+    let mut rows = Vec::new();
+    let mut unreachable = Vec::new();
+    for (fetched, state) in &snapshot.sources {
+        let Some(source) = stored_source(*fetched) else { continue };
+        let state = match state {
+            SourceState::Asking => MenuState::Asking,
+            SourceState::NeedsKey => MenuState::NeedsKey,
+            SourceState::Unreachable => {
+                unreachable.push(source);
+                continue;
+            }
+            SourceState::Answered(values) => match value(values) {
+                Some(value) => MenuState::Gives(value),
+                None => MenuState::Nothing,
+            },
+        };
+        rows.push(MenuRow { source, state });
+    }
+    FieldMenu { rows, unreachable: (!unreachable.is_empty()).then_some(unreachable) }
+}
+
 impl SourceMenus {
     /// The menus `snapshot` gives for the library language `language`, a
     /// canonical tag.
     pub fn of(snapshot: &SourcesSnapshot, language: &str) -> Self {
-        let menu =
-            |value: fn(&bae_catalogs::person_sources::SourceValues, &str) -> Option<FieldValue>| {
-                let mut menu = FieldMenu { rows: Vec::new(), unreachable: Vec::new() };
-                for (fetched, state) in &snapshot.sources {
-                    let Some(source) = stored_source(*fetched) else { continue };
-                    let state = match state {
-                        SourceState::Asking => MenuState::Asking,
-                        SourceState::NeedsKey => MenuState::NeedsKey,
-                        SourceState::Unreachable => {
-                            menu.unreachable.push(source);
-                            continue;
-                        }
-                        SourceState::Answered(values) => match value(values, language) {
-                            Some(value) => MenuState::Gives(value),
-                            None => MenuState::Nothing,
-                        },
-                    };
-                    menu.rows.push(MenuRow { source, state });
-                }
-                menu
-            };
         Self {
-            name: menu(|values, _| values.name.clone().map(FieldValue::Text)),
-            bio: menu(|values, language| values.bios.get(language).cloned().map(FieldValue::Text)),
-            links: menu(|values, language| {
+            name: menu(snapshot, |values| values.name.clone()),
+            bio: menu(snapshot, |values| values.bios.get(language).cloned()),
+            links: menu(snapshot, |values| {
                 let links: Vec<String> = values
                     .links
                     .iter()
                     .filter(|link| link.language.as_deref().is_none_or(|own| own == language))
                     .map(|link| link.url.clone())
                     .collect();
-                (!links.is_empty()).then_some(FieldValue::Links(links))
+                (!links.is_empty()).then_some(links)
             }),
         }
     }
@@ -107,9 +109,19 @@ impl SourceMenus {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PicturesState {
     Asking,
-    /// The addresses of the pictures the source shows, in its order.
-    Pictures(Vec<String>),
+    /// The pictures the source shows, in its order.
+    Pictures(Vec<SourcePicture>),
     NeedsKey,
+}
+
+/// A picture a source shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourcePicture {
+    /// The picture's address, which a Keep copies and its bytes are fetched
+    /// by.
+    pub url: String,
+    /// Whether a picture kept for the person copies it.
+    pub kept: bool,
 }
 
 /// A source's section of the pictures screen.
@@ -120,19 +132,21 @@ pub struct PictureSection {
 }
 
 /// The pictures every source that gives pictures shows, and the sources that
-/// could not be reached, which the screen names in one line.
+/// could not be reached, which the screen names in one line; none when every
+/// source can be reached.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcePictureSections {
     pub sections: Vec<PictureSection>,
-    pub unreachable: Vec<FetchedSource>,
+    pub unreachable: Option<Vec<FetchedSource>>,
 }
 
 impl SourcePictureSections {
     /// The sections `snapshot` gives: Discogs and Wikimedia Commons, which
     /// are the sources with pictures, each while it asks, when it needs the
     /// key, or when it shows a picture; a source that answered with none has
-    /// no section.
-    pub fn of(snapshot: &SourcesSnapshot) -> Self {
+    /// no section. A picture is kept when its address is in `kept_origins`,
+    /// the addresses the person's kept pictures copy.
+    pub fn of(snapshot: &SourcesSnapshot, kept_origins: &[String]) -> Self {
         let mut sections = Vec::new();
         let mut unreachable = Vec::new();
         for (source, state) in &snapshot.sources {
@@ -147,11 +161,20 @@ impl SourcePictureSections {
                     continue;
                 }
                 SourceState::Answered(values) if values.pictures.is_empty() => continue,
-                SourceState::Answered(values) => PicturesState::Pictures(values.pictures.clone()),
+                SourceState::Answered(values) => PicturesState::Pictures(
+                    values
+                        .pictures
+                        .iter()
+                        .map(|url| SourcePicture {
+                            kept: kept_origins.contains(url),
+                            url: url.clone(),
+                        })
+                        .collect(),
+                ),
             };
             sections.push(PictureSection { source: *source, state });
         }
-        Self { sections, unreachable }
+        Self { sections, unreachable: (!unreachable.is_empty()).then_some(unreachable) }
     }
 }
 

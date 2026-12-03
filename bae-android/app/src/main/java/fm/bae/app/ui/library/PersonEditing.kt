@@ -32,20 +32,12 @@ import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
-import uniffi.bae_bridge.BridgeFieldValue
-import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSourceMenus
-
-/** The library's languages, with the tag of the one the fields show, as core's answer names it. */
-internal class LanguageChoice(
-    val languages: BridgeLibraryLanguages?,
-    val shown: String?,
-)
 
 /** The field whose source menu is open, with what the sources answer while it is. */
 internal class OpenMenu(
@@ -58,7 +50,6 @@ internal class PersonEditShown(
     val head: BridgePersonHead,
     val text: BridgePersonEditText?,
     val pictures: BridgePersonPictures?,
-    val language: LanguageChoice,
     val menu: OpenMenu?,
 )
 
@@ -99,7 +90,6 @@ internal fun PersonEditScreen(
                 head = head,
                 text = reads.text,
                 pictures = reads.pictures.value,
-                language = LanguageChoice(reads.languages.value, reads.text?.language),
                 menu = openField?.let { OpenMenu(it, reads.sourcesShown()) },
             ),
         draft = draft,
@@ -131,7 +121,6 @@ internal fun PersonEditScreen(
 private class EditReads(
     val text: BridgePersonEditText?,
     val failedText: DisplayError?,
-    val languages: SettingsRead<BridgeLibraryLanguages>,
     val pictures: SettingsRead<BridgePersonPictures>,
     val sources: SettingsRead<BridgePersonSourceMenus>?,
     private val retryText: () -> Unit,
@@ -139,15 +128,13 @@ private class EditReads(
     /** The first read that failed, if one did. */
     val failure: DisplayError?
         get() =
-            failedText
-                ?: listOf(languages.state, pictures.state).firstNotNullOfOrNull { it as? LiveValue.Failed }?.error
+            failedText ?: (pictures.state as? LiveValue.Failed)?.error
 
     /** What the open field's menu draws of the sources read. */
     fun sourcesShown() = SourcesShown({ sources?.state }) { sources?.watch() }
 
     fun retry() {
         retryText()
-        languages.watch()
         pictures.watch()
     }
 }
@@ -163,7 +150,6 @@ private fun rememberEditReads(
     language: String?,
     asks: Boolean,
 ): EditReads {
-    val languages = rememberPersonRead(session, artistId, "the library's languages") { it.libraryLanguages() }
     val texts = session.libraryQueries.personEditText
     val text by texts.state.collectAsState()
     DisposableEffect(artistId, language, session) {
@@ -175,9 +161,8 @@ private fun rememberEditReads(
     return EditReads(
         text = text.answer,
         failedText = (text as? LiveQueryState.Failed)?.let { context.displayError(it.error) },
-        languages = languages,
         pictures = rememberPersonRead(session, artistId, "a person's pictures") { it.personPictures(artistId) },
-        sources = if (asks) rememberSourcesRead(session, artistId, text.answer?.language) else null,
+        sources = if (asks) rememberSourcesRead(session, artistId, language) else null,
         retryText = texts::retry,
     )
 }
@@ -261,11 +246,11 @@ private fun PersonEditBody(
             KeptPictures(shown.pictures?.pictures.orEmpty(), actions.pictures.onBrowse, actions.pictures.onAdd)
         }
         NameField(shown, draft, actions)
-        shown.language.languages?.takeIf { it.showsLanguageControl }?.let { languages ->
+        shown.text?.languages?.let { languages ->
             AndroidSegmentedControl(
-                options = languages.languages.map { it.name },
-                selected = languages.languages.indexOfFirst { it.tag == shown.language.shown },
-                onSelect = { actions.onLanguage(languages.languages[it].tag) },
+                options = languages.map { it.name },
+                selected = languages.indexOfFirst { it.selected },
+                onSelect = { actions.onLanguage(languages[it].tag) },
             )
         }
         TextFields(shown, draft, actions)
@@ -313,9 +298,9 @@ private fun NameField(
         onExpand = { open -> actions.onOpenField(if (open) EditField.NAME else null) },
     ) {
         shown.menu?.let { menu ->
-            SourceMenuItems(menu.sources, EditField.NAME, source) { picked, value ->
+            SourceMenuItems(menu.sources, MenuField.NAME, source) { picked, text ->
                 actions.onOpenField(null)
-                (value as? BridgeFieldValue.Text)?.let { actions.onDraft(draft.pickName(PickedText(it.text, picked))) }
+                actions.onDraft(draft.pickName(PickedText(text, picked)))
             }
         }
     }
@@ -354,11 +339,9 @@ private fun BioField(
         onExpand = { open -> actions.onOpenField(if (open) EditField.BIO else null) },
     ) {
         shown.menu?.let { menu ->
-            SourceMenuItems(menu.sources, EditField.BIO, bioSource) { picked, value ->
+            SourceMenuItems(menu.sources, MenuField.BIO, bioSource) { picked, text ->
                 actions.onOpenField(null)
-                if (language != null && value is BridgeFieldValue.Text) {
-                    actions.onDraft(draft.pickBio(language, PickedText(value.text, picked)))
-                }
+                language?.let { actions.onDraft(draft.pickBio(it, PickedText(text, picked))) }
             }
         }
     }
@@ -384,28 +367,24 @@ private fun LinksField(
         onExpand = { open -> actions.onOpenField(if (open) EditField.LINKS else null) },
     ) {
         shown.menu?.let { menu ->
-            SourceMenuItems(menu.sources, EditField.LINKS, linksSource) { picked, value ->
+            SourceMenuItems(menu.sources, MenuField.LINKS, linksSource) { picked, urls ->
                 actions.onOpenField(null)
-                if (language != null && value is BridgeFieldValue.Links) {
-                    actions.onDraft(draft.pickLinks(language, PickedLinks(value.urls, picked)))
-                }
+                language?.let { actions.onDraft(draft.pickLinks(it, PickedLinks(urls, picked))) }
             }
         }
     }
 }
 
 /**
- * The read of the source menus of [artistId]'s editor for the library [language] the text shows, open while a
- * field's menu is open; a menu waits on the text, which names the language, and a switch of language asks again.
+ * The read of the source menus of [artistId]'s editor for the library [language] the person picked (none until
+ * picked: core's first, as for the text), open while a field's menu is open; a switch of language asks again.
  */
 @Composable
 private fun rememberSourcesRead(
     session: OpenLibrary,
     artistId: String,
     language: String?,
-): SettingsRead<BridgePersonSourceMenus>? =
-    language?.let {
-        rememberPersonRead(session, artistId, "a person's source menus", listOf(it)) { library ->
-            library.personSourceMenus(artistId, it)
-        }
+): SettingsRead<BridgePersonSourceMenus> =
+    rememberPersonRead(session, artistId, "a person's source menus", listOf(language)) { library ->
+        library.personSourceMenus(artistId, language)
     }

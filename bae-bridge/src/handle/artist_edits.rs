@@ -47,18 +47,21 @@ forward! { async this => {
     }
 
     /// The source menus of the editor of the person `artist_id` for the
-    /// library language `language`, each source's row as it answers. Asking
-    /// again for another language asks the sources again.
+    /// library language `language`, or the library's first when it is none,
+    /// each source's row as it answers. Asking again for another language asks
+    /// the sources again.
     fn subscribe_person_source_menus(
         artist_id: String,
-        language: String,
+        language: Option<String>,
     ) -> std::sync::Arc<crate::PersonSourceMenusSubscription> {
-        let watch = this.services.subscribe_person_source_menus(&artist_id, &language).await?;
+        let watch =
+            this.services.subscribe_person_source_menus(&artist_id, language.as_deref()).await?;
         Ok(crate::screens::person_source_menus(watch, this.runtime.clone()))
     }
 
     /// The pictures the sources the records of the person `artist_id` lead to
-    /// show, each section as its source answers.
+    /// show, each section as its source answers, each picture with whether a
+    /// picture kept for the person copies it.
     fn subscribe_person_source_pictures(
         artist_id: String,
     ) -> std::sync::Arc<crate::PersonSourcePicturesSubscription> {

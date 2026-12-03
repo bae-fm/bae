@@ -19,16 +19,40 @@ pub struct PersonEditText {
     /// write gave.
     pub name_source: Option<bae_records::PersonSource>,
     pub text: bae_records::PersonText,
+    /// The library's languages in order, one marked as the language the
+    /// fields show, for the editor's language control; none while the
+    /// library has one language, which shows no control.
+    pub languages: Option<Vec<EditLanguage>>,
 }
 
-// The text the artist `artist` shows as keeps in the library language
-// `selected`, else in the library's first language, with the source of the
-// artist's name; the language is a row even when the person keeps nothing in
-// it, and no row for an artist the library doesn't hold.
+/// A library language the editor's language control offers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditLanguage {
+    /// The language tag, in its canonical form.
+    pub tag: String,
+    /// The language's name in its own language ("Svenska").
+    pub name: String,
+    /// Whether the editor's fields show this language.
+    pub selected: bool,
+}
+
+// A row for each library language, in the library's order, with the text the
+// artist `artist` shows as keeps in it and the source of the artist's name:
+// `selected` marks the language `chosen`, else the library's first, which the
+// editor's fields show; a language is a row even when the person keeps nothing
+// in it, and no row for an artist the library doesn't hold.
 coven::read!(
-    writer PersonEditTextRow(artist: String, selected: Option<String>),
+    writer PersonEditTextRow(artist: String, chosen: Option<String>) { selected: bool },
     r#"
-    SELECT language.*, shown.*, named.*
+    SELECT language.*, shown.*, named.*,
+           language.language_code = COALESCE(
+               (SELECT picked.language_code
+                FROM @bae_people::people::library_languages::LibraryLanguage AS picked
+                WHERE picked.language_code = :chosen),
+               (SELECT first.language_code
+                FROM @bae_people::people::library_languages::LibraryLanguage AS first
+                ORDER BY first.language_position
+                LIMIT 1)) AS selected
     FROM @bae_people::people::library_languages::LibraryLanguage AS language
     JOIN @bae_records::records::browse_fragments::ShownArtist AS asked
       ON asked.artist_id = :artist
@@ -37,14 +61,7 @@ coven::read!(
     LEFT JOIN @bae_records::records::person_edit::ShownArtistText AS shown
            ON shown.text_asked_artist = asked.artist_id
           AND shown.text_language = language.language_code
-    WHERE language.language_code = COALESCE(
-        (SELECT chosen.language_code
-         FROM @bae_people::people::library_languages::LibraryLanguage AS chosen
-         WHERE chosen.language_code = :selected),
-        (SELECT first.language_code
-         FROM @bae_people::people::library_languages::LibraryLanguage AS first
-         ORDER BY first.language_position
-         LIMIT 1))
+    ORDER BY language.language_position
 "#
 );
 
@@ -64,29 +81,43 @@ impl LibraryViews {
             .subscribe_reconfigurable(initial, |request| {
                 Ok(coven::Maybe::new(request.clone(), |request| PersonEditTextRowParams {
                     artist: request.artist_id.clone(),
-                    selected: request.language.clone(),
+                    chosen: request.language.clone(),
                 }))
             })
             .process(|_, rows| {
-                let row = rows
-                    .map(|(_, rows)| at_most_one::<PersonEditTextRowParams, _>(rows))
-                    .transpose()?
-                    .flatten();
-                row.map(|row| {
-                    let language = row.language.into_tag();
-                    let name_source = row.named.into_source()?;
-                    let text = match row.shown {
-                        Some(shown) => shown.into_text()?,
-                        None => bae_records::PersonText {
-                            language,
-                            bio: None,
-                            links: Vec::new(),
-                            links_source: None,
-                        },
-                    };
-                    Ok(PersonEditText { name_source, text })
-                })
-                .transpose()
+                let Some(rows) = rows.map(|(_, rows)| rows).filter(|rows| !rows.is_empty()) else {
+                    return Ok(None);
+                };
+                let mut languages = Vec::with_capacity(rows.len());
+                let mut chosen = None;
+                for row in rows {
+                    let tag = row.language.into_tag();
+                    let name = bae_util::language_name::own_name(&tag).map_err(|error| {
+                        bae_store::DbError::unreadable("a library language", error.to_string())
+                    })?;
+                    languages.push(EditLanguage { tag: tag.clone(), name, selected: row.selected });
+                    if row.selected {
+                        chosen = Some((tag, row.named, row.shown));
+                    }
+                }
+                let (language, named, shown) = chosen.ok_or_else(|| {
+                    bae_store::DbError::unreadable("the editor's language", "no language chosen")
+                })?;
+                let name_source = named.into_source()?;
+                let text = match shown {
+                    Some(shown) => shown.into_text()?,
+                    None => bae_records::PersonText {
+                        language,
+                        bio: None,
+                        links: Vec::new(),
+                        links_source: None,
+                    },
+                };
+                Ok(Some(PersonEditText {
+                    name_source,
+                    text,
+                    languages: (languages.len() > 1).then_some(languages),
+                }))
             })
     }
 }

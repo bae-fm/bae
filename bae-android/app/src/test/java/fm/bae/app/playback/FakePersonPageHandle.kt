@@ -3,7 +3,6 @@ package fm.bae.app.playback
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonEdit
 import uniffi.bae_bridge.CatalogArtistSearchSubscription
-import uniffi.bae_bridge.KeptSourcePicturesSubscription
 import uniffi.bae_bridge.LibraryLanguagesSubscription
 import uniffi.bae_bridge.MergePreviewSubscription
 import uniffi.bae_bridge.PersonEditTextSubscription
@@ -58,18 +57,13 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
 
     override suspend fun subscribePersonSourceMenus(
         artistId: String,
-        language: String,
+        language: String?,
     ): PersonSourceMenusSubscription = FakePersonSourceMenusSubscription()
 
     override suspend fun subscribePersonSourcePictures(artistId: String): PersonSourcePicturesSubscription =
         FakePersonSourcePicturesSubscription()
 
     override suspend fun sourcePictureBytes(url: String): ByteArray = unfaked("sourcePictureBytes")
-
-    override fun subscribeKeptSourcePictures(
-        artistId: String,
-        urls: List<String>,
-    ): KeptSourcePicturesSubscription = FakeKeptSourcePicturesSubscription()
 
     override suspend fun subscribeCatalogArtistSearch(
         catalog: BridgeLookupCatalog,

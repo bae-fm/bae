@@ -7,7 +7,6 @@ import uniffi.bae_bridge.BridgeCatalogSearchState
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeInvite
-import uniffi.bae_bridge.BridgeKeptSourcePictures
 import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeMembership
 import uniffi.bae_bridge.BridgeMergePreview
@@ -22,7 +21,6 @@ import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.CatalogArtistSearchSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
-import uniffi.bae_bridge.KeptSourcePicturesSubscription
 import uniffi.bae_bridge.LibraryLanguagesSubscription
 import uniffi.bae_bridge.LibraryNameSubscription
 import uniffi.bae_bridge.MembersSubscription
@@ -131,17 +129,6 @@ internal class FakePersonSourcePicturesSubscription : PersonSourcePicturesSubscr
     val pulls = PullChannel<BridgePersonSourcePictures>()
 
     override suspend fun next(): BridgePersonSourcePictures = pulls.next()
-
-    override suspend fun cancel() = pulls.cancel()
-
-    override fun close() = pulls.cancel()
-}
-
-/** Whether the library keeps a copy of each of a list of source pictures, which a test hands the app. */
-internal class FakeKeptSourcePicturesSubscription : KeptSourcePicturesSubscription(NoHandle) {
-    val pulls = PullChannel<BridgeKeptSourcePictures>()
-
-    override suspend fun next(): BridgeKeptSourcePictures = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

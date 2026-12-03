@@ -37,9 +37,7 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
-import fm.bae.app.ui.settings.SettingsRead
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeKeptSourcePictures
 import uniffi.bae_bridge.BridgePersonPicture
 import uniffi.bae_bridge.BridgePersonPictures
 import java.io.IOException
@@ -109,8 +107,7 @@ internal fun PersonPicturesScreen(
             sources.value?.let { shown ->
                 SourceSections(
                     shown = shown,
-                    kept = { rememberKeptRead(session, artistId, it.addresses()).value?.kept.orEmpty() },
-                    onOpen = { source, address -> opened = ViewedPicture.Source(source, address) },
+                    onOpen = { source, picture -> opened = ViewedPicture.Source(source, picture.url) },
                 )
             }
         },
@@ -118,12 +115,7 @@ internal fun PersonPicturesScreen(
     opened?.let { viewed ->
         PersonPictureViewer(
             viewed = viewed,
-            kept =
-                (viewed as? ViewedPicture.Source)
-                    ?.let { rememberKeptRead(session, artistId, listOf(it.address)) }
-                    ?.value
-                    ?.kept
-                    ?.firstOrNull() == true,
+            kept = (viewed as? ViewedPicture.Source)?.let { sources.value?.isKept(it) } == true,
             onClose = { opened = null },
             onAct = { act ->
                 if (act != PictureAct.KEEP) opened = null
@@ -132,17 +124,6 @@ internal fun PersonPicturesScreen(
         )
     }
 }
-
-/** One live read of whether the library keeps a copy of each of [addresses], open while the screen shows them. */
-@Composable
-private fun rememberKeptRead(
-    session: OpenLibrary,
-    artistId: String,
-    addresses: List<String>,
-): SettingsRead<BridgeKeptSourcePictures> =
-    rememberPersonRead(session, artistId, "a person's kept source pictures", listOf(addresses)) {
-        it.keptSourcePictures(artistId, addresses)
-    }
 
 /**
  * The pictures screen: Close, the title and Add picture… in its bar over the Kept section and the [sources]

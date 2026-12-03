@@ -14,7 +14,6 @@ import uniffi.bae_bridge.BridgeComposerSortCriterion
 import uniffi.bae_bridge.BridgeComposerSummary
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeHistoryPlay
-import uniffi.bae_bridge.BridgeKeptSourcePictures
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
 import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
@@ -181,23 +180,22 @@ class Library(
     internal fun personPictures(artistId: String): PulledSubscription<BridgePersonPictures> =
         handle.subscribePersonPictures(artistId).let { pulled(it::next, it::cancel) }
 
-    /** The source menus of [artistId]'s editor for the library language [language], each row as its source answers. */
+    /**
+     * The source menus of [artistId]'s editor for the library language [language] (none: the library's first), each
+     * row as its source answers.
+     */
     internal suspend fun personSourceMenus(
         artistId: String,
-        language: String,
+        language: String?,
     ): PulledSubscription<BridgePersonSourceMenus> =
         handle.subscribePersonSourceMenus(artistId, language).let { pulled(it::next, it::cancel) }
 
-    /** The pictures the sources of [artistId]'s linked records show, each section as its source answers. */
+    /**
+     * The pictures the sources of [artistId]'s linked records show, each section as its source answers, each picture
+     * with whether a copy of it is kept.
+     */
     internal suspend fun personSourcePictures(artistId: String): PulledSubscription<BridgePersonSourcePictures> =
         handle.subscribePersonSourcePictures(artistId).let { pulled(it::next, it::cancel) }
-
-    /** Whether the library keeps a copy of each of the source picture [addresses] of [artistId], in their order. */
-    internal fun keptSourcePictures(
-        artistId: String,
-        addresses: List<String>,
-    ): PulledSubscription<BridgeKeptSourcePictures> =
-        handle.subscribeKeptSourcePictures(artistId, addresses).let { pulled(it::next, it::cancel) }
 
     /** Where the search of [catalog]'s artists listed under [name] stands, from searching to the answer. */
     internal suspend fun catalogArtistSearch(

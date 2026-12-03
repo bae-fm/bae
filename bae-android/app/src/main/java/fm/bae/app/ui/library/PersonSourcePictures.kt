@@ -16,43 +16,41 @@ import uniffi.bae_bridge.BridgeFetchedSource
 import uniffi.bae_bridge.BridgePersonSourcePictures
 import uniffi.bae_bridge.BridgePictureSection
 import uniffi.bae_bridge.BridgePictureSectionState
+import uniffi.bae_bridge.BridgeSourcePicture
 
-/**
- * The sections of the sources that show pictures, then the one line that names the sources bae cannot reach. [kept]
- * reads which of a section's pictures the library holds a copy of.
- */
+/** The sections of the sources that show pictures, then the one line that names the sources bae cannot reach. */
 @Composable
 internal fun SourceSections(
     shown: BridgePersonSourcePictures,
-    kept: @Composable (BridgePictureSection) -> List<Boolean>,
-    onOpen: (BridgeFetchedSource, String) -> Unit,
+    onOpen: (BridgeFetchedSource, BridgeSourcePicture) -> Unit,
 ) {
     shown.sections.forEach { section ->
         key(section.source) {
-            SourcePictures(section, kept(section)) { onOpen(section.source, it) }
+            SourcePictures(section) { onOpen(section.source, it) }
         }
     }
-    if (shown.unreachable.isNotEmpty()) {
-        val names = shown.unreachable.map { it.siteName() }.orLine()
-        SourceNote(stringResource(R.string.person_pictures_unreachable, names))
+    shown.unreachable?.let { unreachable ->
+        SourceNote(stringResource(R.string.person_pictures_unreachable, unreachable.map { it.siteName() }.orLine()))
     }
 }
 
-/** The addresses of the pictures a source's section shows, in its order. */
-internal fun BridgePictureSection.addresses(): List<String> {
-    val pictures = state as? BridgePictureSectionState.Pictures
-    return pictures?.urls.orEmpty()
-}
+/** Whether the library holds a copy of the picture [viewed] opened, as the live sections say. */
+internal fun BridgePersonSourcePictures.isKept(viewed: ViewedPicture.Source): Boolean =
+    sections
+        .firstOrNull { it.source == viewed.source }
+        ?.let { it.state as? BridgePictureSectionState.Pictures }
+        ?.pictures
+        ?.firstOrNull { it.url == viewed.address }
+        ?.kept == true
 
 /**
  * One source's section as core hands it: its name and count, then its pictures with the Kept chip on those the
- * library holds a copy of ([kept], in the order of the pictures), or the words that say it needs a key.
+ * library holds a copy of, or the words that say it needs a key.
  */
 @Composable
 internal fun SourcePictures(
     section: BridgePictureSection,
-    kept: List<Boolean>,
-    onOpen: (String) -> Unit,
+    onOpen: (BridgeSourcePicture) -> Unit,
 ) {
     val name = section.source.siteName()
     when (val state = section.state) {
@@ -67,12 +65,12 @@ internal fun SourcePictures(
         is BridgePictureSectionState.Pictures -> {
             AndroidSearchSection(title = name, count = state.count.toInt())
             PictureGrid {
-                state.urls.forEachIndexed { index, address ->
+                state.pictures.forEach { picture ->
                     PictureTile(
-                        content = ImageContent.SourcePicture(address),
+                        content = ImageContent.SourcePicture(picture.url),
                         size = PICTURE_TILE,
-                        chip = stringResource(R.string.person_pictures_kept).takeIf { kept.getOrNull(index) == true },
-                        modifier = Modifier.opens { onOpen(address) },
+                        chip = stringResource(R.string.person_pictures_kept).takeIf { picture.kept },
+                        modifier = Modifier.opens { onOpen(picture) },
                     )
                 }
             }

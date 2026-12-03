@@ -375,9 +375,9 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
     let artist = bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf");
 
-    let unlinked = services.subscribe_person_source_menus(&artist, "en").await.unwrap();
+    let unlinked = services.subscribe_person_source_menus(&artist, Some("en")).await.unwrap();
     let nobody = unlinked.next().await.unwrap();
-    assert!(nobody.name.rows.is_empty() && nobody.name.unreachable.is_empty());
+    assert!(nobody.name.rows.is_empty() && nobody.name.unreachable.is_none());
 
     services
         .link_artist_catalog_record(
@@ -387,7 +387,7 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
         )
         .await
         .unwrap();
-    let watch = services.subscribe_person_source_menus(&artist, "en").await.unwrap();
+    let watch = services.subscribe_person_source_menus(&artist, Some("en")).await.unwrap();
     let first = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
     let listed: Vec<_> = first.name.rows.iter().map(|row| row.source).collect();
     assert_eq!(listed, [PersonSource::MusicBrainz, PersonSource::Wikipedia]);
@@ -396,14 +396,17 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     while !last.name.rows.is_empty() {
         last = tokio::time::timeout(HANG_GUARD, watch.next()).await.unwrap().unwrap();
     }
-    assert_eq!(last.bio.unreachable, [PersonSource::MusicBrainz, PersonSource::Wikipedia]);
+    assert_eq!(
+        last.bio.unreachable,
+        Some(vec![PersonSource::MusicBrainz, PersonSource::Wikipedia])
+    );
 
     let pictures = services.subscribe_person_source_pictures(&artist).await.unwrap();
     let mut shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();
     while !shown.sections.is_empty() {
         shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();
     }
-    assert_eq!(shown.unreachable, [bae_catalogs::person_sources::FetchedSource::Commons]);
+    assert_eq!(shown.unreachable, Some(vec![bae_catalogs::person_sources::FetchedSource::Commons]));
 }
 
 /// A source picture's bytes come from core's cache on every platform, and a

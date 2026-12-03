@@ -120,17 +120,42 @@ pub struct BridgePersonEditText {
     pub bio: Option<BridgePersonBio>,
     /// In the order the person gave them.
     pub links: Vec<BridgeWebLink>,
+    /// The library's languages in order, one marked as the language the
+    /// fields show, for the editor's language control; none while the
+    /// library has one language, which shows no control.
+    pub languages: Option<Vec<BridgeEditLanguage>>,
+}
+
+/// A library language the editor's language control offers.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeEditLanguage {
+    /// The language tag, in its canonical form.
+    pub tag: String,
+    /// The language's name in its own language ("Svenska").
+    pub name: String,
+    /// Whether the editor's fields show this language.
+    pub selected: bool,
 }
 
 impl BridgePersonEditText {
     pub(crate) fn from_core(edit: bae_views::person_editor::PersonEditText) -> Self {
-        let bae_views::person_editor::PersonEditText { name_source, text } = edit;
+        let bae_views::person_editor::PersonEditText { name_source, text, languages } = edit;
         Self {
             name_source: name_source.map(BridgePersonSource::from_core),
             links_source: text.links_source.map(BridgePersonSource::from_core),
             language: text.language,
             bio: text.bio.map(BridgePersonBio::from_core),
             links: text.links.into_iter().map(BridgeWebLink::from_core).collect(),
+            languages: languages.map(|languages| {
+                languages
+                    .into_iter()
+                    .map(|language| BridgeEditLanguage {
+                        tag: language.tag,
+                        name: language.name,
+                        selected: language.selected,
+                    })
+                    .collect()
+            }),
         }
     }
 }

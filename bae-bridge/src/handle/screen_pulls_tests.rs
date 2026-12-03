@@ -144,7 +144,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     assert!(matches!(
         handle.runtime.block_on(handle.clone().subscribe_person_source_menus(
             "00000000-0000-4000-8000-000000000098".to_string(),
-            "en".to_string()
+            Some("en".to_string())
         )),
         Err(crate::types::BridgeError::Diagnostic {
             category: crate::types::BridgeErrorCategory::ChangedMeanwhile,
@@ -154,19 +154,13 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     assert!(matches!(
         handle.runtime.block_on(handle.clone().subscribe_person_source_menus(
             "00000000-0000-4000-8000-000000000098".to_string(),
-            "not a tag!".to_string()
+            Some("not a tag!".to_string())
         )),
         Err(crate::types::BridgeError::Diagnostic {
             category: crate::types::BridgeErrorCategory::Config,
             ..
         })
     ));
-    // No picture is kept for a person the library doesn't hold.
-    let copies = handle.subscribe_kept_source_pictures(
-        "00000000-0000-4000-8000-000000000098".to_string(),
-        vec!["https://example.test/one.jpg".to_string()],
-    );
-    assert_eq!(pull_until(&handle, || Box::pin(copies.clone().next()), |_| true).kept, [false]);
     // A search that needs the key says so as a state, never as an error.
     let search = handle
         .runtime

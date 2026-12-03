@@ -247,17 +247,6 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
         ]
     );
     assert!(kept.pictures.iter().all(|picture| picture.image.is_some()));
-    // A source picture is kept once a kept picture copies its address.
-    let copies = views
-        .subscribe_source_picture_copies(
-            PERSON,
-            &["https://example.test/p.jpg".to_string(), "https://example.test/q.jpg".to_string()],
-        )
-        .next_inline()
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(copies, [true, false]);
     let head = views
         .subscribe_person_head(Some(PERSON.into()))
         .next_inline()

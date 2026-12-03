@@ -17,7 +17,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.library.LanguageChoice
+import fm.bae.app.ui.library.MenuField
 import fm.bae.app.ui.library.PersonEditActions
 import fm.bae.app.ui.library.PersonEditDraft
 import fm.bae.app.ui.library.PersonEditPage
@@ -35,16 +35,12 @@ import uniffi.bae_bridge.BridgeCatalogArtistMatch
 import uniffi.bae_bridge.BridgeCatalogSays
 import uniffi.bae_bridge.BridgeCatalogSearchState
 import uniffi.bae_bridge.BridgeCreditName
+import uniffi.bae_bridge.BridgeEditLanguage
 import uniffi.bae_bridge.BridgeFetchedSource
-import uniffi.bae_bridge.BridgeFieldMenu
-import uniffi.bae_bridge.BridgeFieldValue
-import uniffi.bae_bridge.BridgeLibraryLanguage
-import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeLinkedRecord
+import uniffi.bae_bridge.BridgeLinksMenu
 import uniffi.bae_bridge.BridgeLookupCatalog
-import uniffi.bae_bridge.BridgeMenuRow
-import uniffi.bae_bridge.BridgeMenuRowState
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonHead
@@ -55,6 +51,10 @@ import uniffi.bae_bridge.BridgePersonSourceMenus
 import uniffi.bae_bridge.BridgePersonSourcePictures
 import uniffi.bae_bridge.BridgePictureSection
 import uniffi.bae_bridge.BridgePictureSectionState
+import uniffi.bae_bridge.BridgeSourcePicture
+import uniffi.bae_bridge.BridgeTextMenu
+import uniffi.bae_bridge.BridgeTextMenuRow
+import uniffi.bae_bridge.BridgeTextRowState
 import uniffi.bae_bridge.BridgeWebLink
 
 /** The shots of a person's editor and pictures screen, drawn as their boards draw them. */
@@ -164,11 +164,7 @@ private const val ENGLISH_BIO =
 private val DISCOGS_PICTURES = listOf("1", "2", "3", "4").map { "https://example.test/discogs/$it.jpg" }
 
 private val languages =
-    BridgeLibraryLanguages(
-        languages = listOf(BridgeLibraryLanguage("en", "English"), BridgeLibraryLanguage("sv", "Svenska")),
-        canChange = true,
-        showsLanguageControl = true,
-    )
+    listOf(BridgeEditLanguage("en", "English", selected = true), BridgeEditLanguage("sv", "Svenska", selected = false))
 
 private val found =
     listOf(
@@ -221,51 +217,55 @@ private const val WIKIPEDIA_BIO =
 
 private fun row(
     source: BridgePersonSource,
-    state: BridgeMenuRowState,
-) = BridgeMenuRow(source, state)
+    state: BridgeTextRowState,
+) = BridgeTextMenuRow(source, state)
 
 private fun bioMenu(
-    rows: List<BridgeMenuRow>,
-    unreachable: List<BridgePersonSource> = emptyList(),
+    rows: List<BridgeTextMenuRow>,
+    unreachable: List<BridgePersonSource>? = null,
 ) = BridgePersonSourceMenus(
-    name = BridgeFieldMenu(emptyList(), emptyList()),
-    bio = BridgeFieldMenu(rows, unreachable),
-    links = BridgeFieldMenu(emptyList(), emptyList()),
+    name = BridgeTextMenu(emptyList(), null),
+    bio = BridgeTextMenu(rows, unreachable),
+    links = BridgeLinksMenu(emptyList(), null),
 )
 
 /** The bio menu with each source's answer, or [asking] while none has answered. */
 private fun sources(asking: Boolean): BridgePersonSourceMenus {
-    fun gives(text: String) = if (asking) BridgeMenuRowState.Asking else BridgeMenuRowState.Gives(BridgeFieldValue.Text(text))
+    fun gives(text: String) = if (asking) BridgeTextRowState.Asking else BridgeTextRowState.Gives(text)
     return bioMenu(
         listOf(
             row(BridgePersonSource.WIKIPEDIA, gives(WIKIPEDIA_BIO)),
             row(BridgePersonSource.DISCOGS, gives("Singer and pianist from Bergen.")),
-            row(BridgePersonSource.MUSIC_BRAINZ, if (asking) BridgeMenuRowState.Asking else BridgeMenuRowState.Nothing),
+            row(BridgePersonSource.MUSIC_BRAINZ, if (asking) BridgeTextRowState.Asking else BridgeTextRowState.Nothing),
         ),
     )
 }
 
-/** The bio menu when Wikipedia and Discogs cannot be reached. */
-private fun unreachableMenu() =
-    bioMenu(
-        listOf(row(BridgePersonSource.MUSIC_BRAINZ, BridgeMenuRowState.Nothing)),
-        listOf(BridgePersonSource.WIKIPEDIA, BridgePersonSource.DISCOGS),
-    )
+/** The bio menu when Wikipedia and Discogs cannot be reached: the one line that names them, and no row. */
+private fun unreachableMenu() = bioMenu(emptyList(), listOf(BridgePersonSource.WIKIPEDIA, BridgePersonSource.DISCOGS))
 
+/** A source's section of [urls], the one at [keptIndex] a picture the library holds a copy of. */
 private fun section(
     source: BridgeFetchedSource,
     urls: List<String>,
-) = BridgePictureSection(source, BridgePictureSectionState.Pictures(urls, urls.size.toUInt()))
+    keptIndex: Int? = null,
+) = BridgePictureSection(
+    source,
+    BridgePictureSectionState.Pictures(
+        urls.mapIndexed { index, url -> BridgeSourcePicture(url, kept = index == keptIndex) },
+        urls.size.toUInt(),
+    ),
+)
 
 /** The sources that show pictures, answered: Wikimedia Commons with three, Discogs with four. */
 private fun pictureSources() =
     BridgePersonSourcePictures(
         sections =
             listOf(
-                section(BridgeFetchedSource.COMMONS, DISCOGS_PICTURES.take(3)),
+                section(BridgeFetchedSource.COMMONS, DISCOGS_PICTURES.take(3), keptIndex = 2),
                 section(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES),
             ),
-        unreachable = emptyList(),
+        unreachable = null,
     )
 
 /** The pictures screen when Wikimedia Commons and Discogs cannot be reached. */
@@ -292,6 +292,7 @@ private val text =
         language = "en",
         bio = BridgePersonBio(ENGLISH_BIO, BridgePersonSource.WIKIPEDIA),
         links = linkSites.map { BridgeWebLink("https://example.test/${it.name}", it, opensAtOnce = true) },
+        languages = languages,
     )
 
 @Composable
@@ -302,7 +303,6 @@ private fun Editor(otherNames: List<String> = emptyList()) {
                 head = head(otherNames),
                 text = text,
                 pictures = pictures(),
-                language = LanguageChoice(languages, "en"),
                 menu = null,
             ),
         draft = PersonEditDraft(),
@@ -327,7 +327,7 @@ private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(ThemeSpace.compact),
         ) {
-            SourceMenuItems(SourcesShown({ LiveValue.Current(sources) }) {}, EditField.BIO, BridgePersonSource.WIKIPEDIA) { _, _ -> }
+            SourceMenuItems(SourcesShown({ LiveValue.Current(sources) }) {}, MenuField.BIO, BridgePersonSource.WIKIPEDIA) { _, _ -> }
         }
     }
 }
@@ -341,6 +341,6 @@ private fun Pictures(sources: BridgePersonSourcePictures) {
         onClose = {},
         onAdd = {},
         onOpen = {},
-        sources = { SourceSections(sources, kept = { listOf(false, false, true, false) }, onOpen = { _, _ -> }) },
+        sources = { SourceSections(sources, onOpen = { _, _ -> }) },
     )
 }

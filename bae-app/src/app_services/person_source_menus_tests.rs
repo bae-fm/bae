@@ -61,14 +61,16 @@ fn each_menu_lists_what_the_sources_give_in_the_shown_language() {
         "sv",
     );
 
-    let row = |source, state| MenuRow { source, state };
+    fn row<V>(source: PersonSource, state: MenuState<V>) -> MenuRow<V> {
+        MenuRow { source, state }
+    }
     use PersonSource::{Discogs, MusicBrainz, Wikipedia};
     assert_eq!(
         menus.name.rows,
         [
             row(MusicBrainz, MenuState::Nothing),
             row(Discogs, MenuState::Nothing),
-            row(Wikipedia, MenuState::Gives(FieldValue::Text("Wiki Name".into()))),
+            row(Wikipedia, MenuState::Gives("Wiki Name".to_string())),
         ]
     );
     assert_eq!(
@@ -76,7 +78,7 @@ fn each_menu_lists_what_the_sources_give_in_the_shown_language() {
         [
             row(MusicBrainz, MenuState::Nothing),
             row(Discogs, MenuState::Nothing),
-            row(Wikipedia, MenuState::Gives(FieldValue::Text("Svensk bio.".into()))),
+            row(Wikipedia, MenuState::Gives("Svensk bio.".to_string())),
         ]
     );
     // A link a source gives for no language is in every language.
@@ -86,18 +88,15 @@ fn each_menu_lists_what_the_sources_give_in_the_shown_language() {
             row(MusicBrainz, MenuState::Nothing),
             row(
                 Discogs,
-                MenuState::Gives(FieldValue::Links(vec![
-                    "https://all.test/a".into(),
-                    "https://all.test/b".into()
-                ]))
+                MenuState::Gives(vec![
+                    "https://all.test/a".to_string(),
+                    "https://all.test/b".to_string()
+                ])
             ),
-            row(
-                Wikipedia,
-                MenuState::Gives(FieldValue::Links(vec!["https://sv.wikipedia.test/a".into()]))
-            ),
+            row(Wikipedia, MenuState::Gives(vec!["https://sv.wikipedia.test/a".to_string()])),
         ]
     );
-    assert!(menus.name.unreachable.is_empty());
+    assert!(menus.name.unreachable.is_none());
 }
 
 /// A source that is still asking or needs the key keeps its row, and one
@@ -119,13 +118,13 @@ fn an_unreachable_source_is_named_in_one_line_not_listed() {
         [
             MenuRow {
                 source: PersonSource::MusicBrainz,
-                state: MenuState::Gives(FieldValue::Text("Music Name".into()))
+                state: MenuState::Gives("Music Name".to_string())
             },
             MenuRow { source: PersonSource::Discogs, state: MenuState::NeedsKey },
         ]
     );
-    assert_eq!(menus.name.unreachable, [PersonSource::Wikipedia]);
-    assert_eq!(menus.bio.unreachable, [PersonSource::Wikipedia]);
+    assert_eq!(menus.name.unreachable, Some(vec![PersonSource::Wikipedia]));
+    assert_eq!(menus.bio.unreachable, Some(vec![PersonSource::Wikipedia]));
 
     let asking = SourceMenus::of(
         &snapshot([
@@ -157,7 +156,7 @@ fn offline_a_menu_names_every_source_and_lists_none() {
     assert!(offline.bio.rows.is_empty());
     assert_eq!(
         offline.bio.unreachable,
-        [PersonSource::MusicBrainz, PersonSource::Discogs, PersonSource::Wikipedia]
+        Some(vec![PersonSource::MusicBrainz, PersonSource::Discogs, PersonSource::Wikipedia])
     );
 }
 
@@ -172,42 +171,52 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
             ..SourceValues::default()
         })
     };
-    let shown = SourcePictureSections::of(&snapshot([
-        pictures(&["https://never.test/shown.jpg"]),
-        pictures(&["https://img.test/one.jpg", "https://img.test/two.jpg"]),
-        SourceState::Unreachable,
-        SourceState::Answered(SourceValues::default()),
-    ]));
+    let kept = ["https://img.test/two.jpg".to_string()];
+    let shown = SourcePictureSections::of(
+        &snapshot([
+            pictures(&["https://never.test/shown.jpg"]),
+            pictures(&["https://img.test/one.jpg", "https://img.test/two.jpg"]),
+            SourceState::Unreachable,
+            SourceState::Answered(SourceValues::default()),
+        ]),
+        &kept,
+    );
     assert_eq!(
         shown.sections,
         [PictureSection {
             source: FetchedSource::Discogs,
             state: PicturesState::Pictures(vec![
-                "https://img.test/one.jpg".into(),
-                "https://img.test/two.jpg".into()
+                SourcePicture { url: "https://img.test/one.jpg".into(), kept: false },
+                SourcePicture { url: "https://img.test/two.jpg".into(), kept: true },
             ])
         }]
     );
-    assert!(shown.unreachable.is_empty());
+    assert!(shown.unreachable.is_none());
 
-    let waiting = SourcePictureSections::of(&snapshot([
-        SourceState::Asking,
-        SourceState::NeedsKey,
-        SourceState::Asking,
-        SourceState::Unreachable,
-    ]));
+    let waiting = SourcePictureSections::of(
+        &snapshot([
+            SourceState::Asking,
+            SourceState::NeedsKey,
+            SourceState::Asking,
+            SourceState::Unreachable,
+        ]),
+        &[],
+    );
     assert_eq!(
         waiting.sections,
         [PictureSection { source: FetchedSource::Discogs, state: PicturesState::NeedsKey }]
     );
-    assert_eq!(waiting.unreachable, [FetchedSource::Commons]);
+    assert_eq!(waiting.unreachable, Some(vec![FetchedSource::Commons]));
 
-    let offline = SourcePictureSections::of(&snapshot([
-        SourceState::Unreachable,
-        SourceState::Unreachable,
-        SourceState::Unreachable,
-        SourceState::Unreachable,
-    ]));
+    let offline = SourcePictureSections::of(
+        &snapshot([
+            SourceState::Unreachable,
+            SourceState::Unreachable,
+            SourceState::Unreachable,
+            SourceState::Unreachable,
+        ]),
+        &[],
+    );
     assert!(offline.sections.is_empty());
-    assert_eq!(offline.unreachable, [FetchedSource::Discogs, FetchedSource::Commons]);
+    assert_eq!(offline.unreachable, Some(vec![FetchedSource::Discogs, FetchedSource::Commons]));
 }

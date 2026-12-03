@@ -66,9 +66,31 @@ async fn the_editor_shows_the_asked_library_language() {
         );
     }
 
-    let german = text_for(&db, PERSON, Some("de")).await.unwrap().text;
-    assert_eq!(german.language, "de");
-    assert!(german.bio.is_none() && german.links.is_empty());
+    let german = text_for(&db, PERSON, Some("de")).await.unwrap();
+    assert_eq!(german.text.language, "de");
+    assert!(german.text.bio.is_none() && german.text.links.is_empty());
+    // The languages mark the one the fields show, in the library's order.
+    let marked = |text: &PersonEditText| {
+        text.languages
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|language| (language.tag.clone(), language.selected))
+            .collect::<Vec<_>>()
+    };
+    let expected =
+        |selected: &str| ["en", "sv", "de"].map(|tag| (tag.to_string(), tag == selected)).to_vec();
+    assert_eq!(marked(&german), expected("de"));
+    assert_eq!(marked(&text_for(&db, PERSON, None).await.unwrap()), expected("en"));
+    assert_eq!(marked(&text_for(&db, PERSON, Some("fr")).await.unwrap()), expected("en"));
+}
+
+/// A library with one language offers no language to pick.
+#[tokio::test]
+async fn a_library_with_one_language_offers_no_language_control() {
+    let (db, _tmp) = seeded().await;
+    set_languages(&db, &["en"]).await;
+    assert!(text_for(&db, PERSON, None).await.unwrap().languages.is_none());
 }
 
 /// An artist merged away shows the text of the artist it shows as, and an

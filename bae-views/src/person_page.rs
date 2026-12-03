@@ -142,24 +142,6 @@ coven::read!(
 "#
 );
 
-// For each address in the JSON array `:urls`, in order, whether a picture kept
-// for the artist `artist` shows as copies the source picture at it.
-coven::read!(
-    writer SourcePictureCopies(artist: String, urls: String) { kept: bool },
-    r#"
-    SELECT EXISTS (
-               SELECT 1
-               FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
-               WHERE kept.picture_artist = (
-                         SELECT asked.shown_artist_id
-                         FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-                         WHERE asked.artist_id = :artist)
-                 AND kept.picture_origin_url = address.value) AS kept
-    FROM json_each(:urls) AS address
-    ORDER BY address.key
-"#
-);
-
 /// The pictures kept for a person, in the order they were kept, and how many
 /// there are.
 #[derive(Debug, Clone, PartialEq)]
@@ -454,19 +436,6 @@ impl LibraryViews {
                 count: list_count(exactly_one::<PersonPicturesCountParams, _>(count)?.pictures)?,
             })
         })
-    }
-
-    /// Follow, for each source picture address in `urls`, in order, whether the
-    /// library keeps a copy of it for `artist`.
-    pub fn subscribe_source_picture_copies(
-        &self,
-        artist: &str,
-        urls: &[String],
-    ) -> coven::LiveQuery<Vec<bool>, bae_store::DbError> {
-        let urls = serde_json::Value::from(urls.to_vec()).to_string();
-        self.store
-            .subscribe(SourcePictureCopiesParams { artist: artist.to_string(), urls })
-            .process(|rows| Ok(rows.into_iter().map(|row| row.kept).collect()))
     }
 
     /// Follow the bio and links `artist`'s page shows for a device set to
