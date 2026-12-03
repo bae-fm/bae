@@ -89,21 +89,19 @@ struct AlbumGridAnchor: Equatable {
 /// Where the grid's scroll view stands: its content offset, the height it
 /// shows, and the offsets its content scrolls between.
 struct AlbumGridScroll: Equatable {
-    var offset: CGFloat = 0
-    var visibleHeight: CGFloat = 0
+    var offset: CGFloat
+    var visibleHeight: CGFloat
     /// The offsets the scroll moves between: from the content's top at the
     /// top of the visible area to its bottom at the bottom.
-    var offsets: ClosedRange<CGFloat> = 0...0
+    var offsets: ClosedRange<CGFloat>
 
-    init() {}
-
-    init(offset: CGFloat, visibleHeight: CGFloat, offsets: ClosedRange<CGFloat>)
-    {
-        self.offset = offset
-        self.visibleHeight = visibleHeight
-        self.offsets = offsets
+    /// The content's height, from its top to its bottom.
+    var contentHeight: CGFloat {
+        offsets.upperBound - offsets.lowerBound + visibleHeight
     }
+}
 
+extension AlbumGridScroll {
     /// A scroll at `offset` over content `contentHeight` high, in a view
     /// `visibleHeight` high.
     init(offset: CGFloat, visibleHeight: CGFloat, contentHeight: CGFloat) {
@@ -112,11 +110,6 @@ struct AlbumGridScroll: Equatable {
             visibleHeight: visibleHeight,
             offsets: 0...max(0, contentHeight - visibleHeight)
         )
-    }
-
-    /// The content's height, from its top to its bottom.
-    var contentHeight: CGFloat {
-        offsets.upperBound - offsets.lowerBound + visibleHeight
     }
 }
 
