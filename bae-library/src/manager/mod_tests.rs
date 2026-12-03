@@ -39,6 +39,11 @@ pub(super) struct TestManager {
     pub(super) installation: coven::Coven,
 }
 
+/// A manager over a store coven creates as the app does: its keys, its
+/// schema and its first write. Creating the store takes about 0.33 s of the
+/// 0.37 s this takes, and opening the library over it and the test artist
+/// the rest, so a test that uses this takes at least that. The time is
+/// coven's creation of a store; a cheaper one is a change to coven.
 pub(super) async fn setup_test_manager() -> (TestManager, TestFolder) {
     setup_test_manager_with_clock(Arc::new(coven::SystemClock)).await
 }
@@ -170,6 +175,9 @@ pub(super) async fn manager_with_release() -> (TestManager, TestFolder, DbAlbum,
 /// Connect injected storage as [`connect_test_cloud_uploading`] does, then
 /// pause uploads while a test seeds its queue. Sync stays started: coven
 /// uploads only while it is, so the test's own drain sends what it seeds.
+///
+/// Connecting takes about 0.16 s: coven sets up the S3 storage and a pass
+/// uploads what the library wrote so far.
 pub(super) async fn connect_test_cloud(manager: &TestManager) -> Arc<MemoryStorage> {
     connect_test_cloud_uploading(manager).await;
     manager.library.manager().store.set_uploads_paused(true).await.unwrap();
