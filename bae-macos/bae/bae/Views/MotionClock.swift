@@ -73,6 +73,40 @@ struct SpringTrack {
     }
 }
 
+/// A motion that begins one frame after its first layout: the first layout
+/// of a motion mounts or builds what it moves and can take longer than a
+/// frame, so the spring begins at the frame after it and does not use up its
+/// first frames.
+struct LateStart {
+    private enum Phase {
+        case idle
+        case awaitsLayout
+        case awaitsFrame
+    }
+
+    private var phase = Phase.idle
+
+    /// A motion has begun and its first layout has not run.
+    mutating func begin() {
+        phase = .awaitsLayout
+    }
+
+    /// The first layout of the motion runs now: whether it is the first.
+    mutating func layoutRan() -> Bool {
+        guard phase == .awaitsLayout else { return false }
+        phase = .awaitsFrame
+        return true
+    }
+
+    /// A frame comes: whether it is the one after the first layout, which
+    /// the spring begins at.
+    mutating func frameCame() -> Bool {
+        guard phase == .awaitsFrame else { return false }
+        phase = .idle
+        return true
+    }
+}
+
 /// The one object that owns a display link, and the time every view that
 /// follows it reads. Each tick sets the time and runs each follower in the
 /// same callback, so that what the followers move shows in one frame.

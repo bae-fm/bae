@@ -102,7 +102,7 @@ extension AlbumGridDocumentView {
             fromShift: pending.shift,
             distance: distance
         )
-        motionStarted = true
+        lateStart.begin()
         clock.follow(self) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }

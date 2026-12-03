@@ -44,13 +44,9 @@ final class AlbumGridDocumentView: NSView {
     /// An animated change that has begun and not reached the rows yet.
     var pending: AlbumGridPendingMotion?
     var motion: AlbumGridMotion?
-    /// Whether the motion's first frame is next, which shows the places the
-    /// slots started from.
-    var motionStarted = false
-    /// A detail's motion showed its first frame: the first pass of a motion
-    /// builds and lays out the slots it needs, which can take longer than a
-    /// frame, so the spring begins at the frame after it.
-    private var motionBegins = false
+    /// A detail's motion shows the places the slots started from in its
+    /// first pass, and its spring begins at the frame after it.
+    var lateStart = LateStart()
     #if DEBUG
         /// The grid has shown its first rows, which a UI test waits for.
         var announcedReady = false
@@ -192,22 +188,15 @@ final class AlbumGridDocumentView: NSView {
     /// once its spring has settled.
     private func progress(_ viewport: AlbumGridViewport) -> CGFloat {
         guard var current = motion else { return 1 }
-        if motionStarted {
-            motionStarted = false
-            // A detail's motion begins with this frame; the pane's began
-            // with the pane's own first frame, which this frame may follow.
-            if current.kind == .detail {
-                motionBegins = true
-                return 0
-            }
+        // A detail's motion begins with this frame; the pane's began with the
+        // pane's own first frame, which this frame may follow.
+        if lateStart.layoutRan(), current.kind == .detail {
+            return 0
         }
-        if motionBegins {
-            motionBegins = false
-            if current.kind == .detail {
-                current = current.begun(at: clock.time)
-                motion = current
-                return 0
-            }
+        if lateStart.frameCame(), current.kind == .detail {
+            current = current.begun(at: clock.time)
+            motion = current
+            return 0
         }
         // The pane's motion ends with the window's pane track, which the
         // window may begin after this motion did; a detail's own spring ends

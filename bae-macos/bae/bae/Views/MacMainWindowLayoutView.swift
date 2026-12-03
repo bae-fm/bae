@@ -23,12 +23,9 @@ final class MacMainWindowLayoutView: NSView {
     private var sidePaneShown = false
     /// How far the pane has come, 0 closed to 1 open, when no motion runs.
     private var paneShare: CGFloat = 0
-    /// A pane's motion has begun and its first layout has not run: that
-    /// layout mounts the pane's content, and can take longer than a frame.
-    private var awaitsPaneLayout = false
-    /// The first layout of the pane's motion has run: the motion begins at
-    /// the next frame, so that the layout does not use up its first frames.
-    private var rebasesPane = false
+    /// The pane's motion begins at the frame after its first layout, which
+    /// mounts the pane's content.
+    private var paneStart = LateStart()
     private var appliedContentRest: MainContentRest??
     private var appliedPaneMounted: Bool?
 
@@ -80,15 +77,14 @@ final class MacMainWindowLayoutView: NSView {
             start: now,
             velocity: speed
         )
-        awaitsPaneLayout = true
+        paneStart.begin()
         clock.follow(self) { [weak self] time in
             MainActor.assumeIsolated { self?.tick(at: time) }
         }
     }
 
     private func tick(at time: CFTimeInterval) {
-        if rebasesPane, let track = clock.paneTrack {
-            rebasesPane = false
+        if paneStart.frameCame(), let track = clock.paneTrack {
             clock.paneTrack = track.restarted(at: time)
         }
         needsLayout = true
@@ -119,12 +115,7 @@ final class MacMainWindowLayoutView: NSView {
     override func layout() {
         super.layout()
         guard let parts else { return }
-        defer {
-            if awaitsPaneLayout {
-                awaitsPaneLayout = false
-                rebasesPane = true
-            }
-        }
+        defer { _ = paneStart.layoutRan() }
         let share = currentPaneShare()
         clock.appliedPaneShare = Double(share)
         let width = bounds.width
