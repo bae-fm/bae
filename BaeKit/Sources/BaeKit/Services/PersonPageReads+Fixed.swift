@@ -28,7 +28,7 @@
             works: [BridgeComposerDetailRow] = []
         ) -> PersonPageReads {
             let answers = UnansweredCount()
-            PersonPageReads(
+            return PersonPageReads(
                 head: {
                     .fixed(answers: answers) { id in
                         id == head.artistId ? head : nil
