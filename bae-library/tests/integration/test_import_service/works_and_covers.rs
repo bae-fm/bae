@@ -354,63 +354,95 @@ async fn import_resizes_oversized_cover_to_jpeg_thumbnail() {
 
 // ── metadata draft + user edit at commit ───────────────────────────────────
 
-/// The time goes to the four imports, one for each cover format: each reads
-/// and decodes its folder's audio and its picture, and the animated pictures
-/// are 1200 pixels wide.
-#[tokio::test]
-async fn import_gif_and_webp_covers_stores_first_image_as_jpeg() {
-    // One library takes every import: each format is its own album.
+/// An imported GIF or WebP cover is stored as a JPEG, whatever its size, and
+/// the source artwork stays as it was. Each format is a test of its own.
+///
+/// The time goes to the import: it reads and decodes its folder's audio and
+/// its picture, and the animated pictures are 1200 pixels wide.
+async fn import_a_cover_stores_its_first_image_as_jpeg(
+    name: &str,
+    bytes: &[u8],
+    dimensions: (u32, u32),
+) {
     let f = ImportFixture::new().await;
-    for (case, (name, bytes, dimensions)) in [
-        ("solid.gif", bae_util::test_cover_art::SOLID_GIF, (16, 8)),
-        ("solid.webp", bae_util::test_cover_art::SOLID_WEBP, (16, 8)),
-        ("animated.gif", bae_util::test_cover_art::ANIMATED_GIF, (1200, 600)),
-        ("animated.webp", bae_util::test_cover_art::ANIMATED_WEBP, (1200, 600)),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let release = discogs_release("Cover Format Album", &["Track"]);
-        let release_id_key = f.fakes.seed_discogs_test_release(release);
+    let release = discogs_release("Cover Format Album", &["Track"]);
+    let release_id_key = f.fakes.seed_discogs_test_release(release);
 
-        let album_dir = f.temp.path().join(format!("album-{case}"));
-        f.temp.create_folder(&album_dir);
-        generate_album_files(&f.temp, &album_dir, &["01 Track.flac"]);
-        f.temp.write(album_dir.join(name), bytes);
-        let import_id = f.ids.new_id().to_string();
-        f.handle
-            .send_command(ImportCommand {
-                selected_cover: Some(CoverSelection::Local(name.to_string())),
-                ..bae_import::test_imports::folder_import(
-                    &import_id,
-                    album_dir.clone(),
-                    bae_import::test_imports::discogs_release(release_id_key),
-                )
-            })
+    let album_dir = f.temp.path().join("album");
+    f.temp.create_folder(&album_dir);
+    generate_album_files(&f.temp, &album_dir, &["01 Track.flac"]);
+    f.temp.write(album_dir.join(name), bytes);
+    let import_id = f.ids.new_id().to_string();
+    f.handle
+        .send_command(ImportCommand {
+            selected_cover: Some(CoverSelection::Local(name.to_string())),
+            ..bae_import::test_imports::folder_import(
+                &import_id,
+                album_dir.clone(),
+                bae_import::test_imports::discogs_release(release_id_key),
+            )
+        })
+        .await
+        .unwrap();
+    let mut progress_rx = f.handle.subscribe_import(import_id);
+    let (release_id, _) = bae_import::test_imports::try_wait_for_import_complete(&mut progress_rx)
+        .await
+        .unwrap_or_else(|error| panic!("{name}: {error}"));
+    let content_type = f.library.records().cover_content_type(&release_id).await.unwrap().unwrap();
+    assert_eq!(content_type, bae_util::content_type::ContentType::Jpeg);
+    let stored =
+        bae_library::test_libraries::read_cover_image_bytes(f.library.manager(), &release_id)
             .await
             .unwrap();
-        let mut progress_rx = f.handle.subscribe_import(import_id);
-        let (release_id, _) =
-            bae_import::test_imports::try_wait_for_import_complete(&mut progress_rx)
-                .await
-                .unwrap_or_else(|error| panic!("{name}: {error}"));
-        let content_type =
-            f.library.records().cover_content_type(&release_id).await.unwrap().unwrap();
-        assert_eq!(content_type, bae_util::content_type::ContentType::Jpeg);
-        let stored =
-            bae_library::test_libraries::read_cover_image_bytes(f.library.manager(), &release_id)
-                .await
-                .unwrap();
-        assert_eq!(image::guess_format(&stored).unwrap(), image::ImageFormat::Jpeg);
-        let decoded = image::load_from_memory(&stored).unwrap();
-        assert_eq!((decoded.width(), decoded.height()), dimensions);
-        let pixel = decoded.to_rgb8().get_pixel(0, 0).0;
-        for (actual, expected) in pixel.into_iter().zip([120u8, 40, 200]) {
-            assert!(actual.abs_diff(expected) <= 3, "{name}: {pixel:?}");
-        }
-        assert_eq!(f.temp.read(album_dir.join(name)), bytes, "source artwork stays unchanged");
-        assert_cover_row_describes_stored_bytes(&f, &release_id).await;
+    assert_eq!(image::guess_format(&stored).unwrap(), image::ImageFormat::Jpeg);
+    let decoded = image::load_from_memory(&stored).unwrap();
+    assert_eq!((decoded.width(), decoded.height()), dimensions);
+    let pixel = decoded.to_rgb8().get_pixel(0, 0).0;
+    for (actual, expected) in pixel.into_iter().zip([120u8, 40, 200]) {
+        assert!(actual.abs_diff(expected) <= 3, "{name}: {pixel:?}");
     }
+    assert_eq!(f.temp.read(album_dir.join(name)), bytes, "source artwork stays unchanged");
+    assert_cover_row_describes_stored_bytes(&f, &release_id).await;
+}
+
+#[tokio::test]
+async fn import_a_solid_gif_cover_stores_it_as_jpeg() {
+    import_a_cover_stores_its_first_image_as_jpeg(
+        "solid.gif",
+        bae_util::test_cover_art::SOLID_GIF,
+        (16, 8),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn import_a_solid_webp_cover_stores_it_as_jpeg() {
+    import_a_cover_stores_its_first_image_as_jpeg(
+        "solid.webp",
+        bae_util::test_cover_art::SOLID_WEBP,
+        (16, 8),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn import_an_animated_gif_cover_stores_its_first_image_as_jpeg() {
+    import_a_cover_stores_its_first_image_as_jpeg(
+        "animated.gif",
+        bae_util::test_cover_art::ANIMATED_GIF,
+        (1200, 600),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn import_an_animated_webp_cover_stores_its_first_image_as_jpeg() {
+    import_a_cover_stores_its_first_image_as_jpeg(
+        "animated.webp",
+        bae_util::test_cover_art::ANIMATED_WEBP,
+        (1200, 600),
+    )
+    .await;
 }
 
 #[tokio::test]
