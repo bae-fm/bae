@@ -252,18 +252,23 @@ async fn import_list_row_kinds_cost() {
     }
 }
 
-/// The statements a window of `rows` rows of `kind` reads, whose rows are
-/// all of that kind.
-async fn statements_of(kind: Kind, rows: u64) -> usize {
-    let lib = library_of(kind, rows).await;
-    let (read, statements) = read_window(&lib, kind, rows).await;
-    assert_eq!(read.rows.len() as u64, rows, "{kind:?}: the window holds every row");
-    statements
+/// The statements a window of 2 rows and a window of 10 rows of `kind` read,
+/// over one library of ten rows, all of that kind.
+async fn statements_of_two_window_sizes(kind: Kind) -> (usize, usize) {
+    let lib = library_of(kind, 10).await;
+    let mut statements = [0; 2];
+    for (at, rows) in [2, 10].into_iter().enumerate() {
+        let (read, read_statements) = read_window(&lib, kind, rows).await;
+        assert_eq!(read.rows.len() as u64, rows, "{kind:?}: the window holds every row");
+        statements[at] = read_statements;
+    }
+    (statements[0], statements[1])
 }
 
 #[tokio::test]
 async fn a_window_reads_imported_rows_in_statements_its_size_does_not_change() {
-    assert_eq!(statements_of(Kind::Imported, 2).await, statements_of(Kind::Imported, 10).await);
+    let (small, large) = statements_of_two_window_sizes(Kind::Imported).await;
+    assert_eq!(small, large);
 }
 
 /// An imported row whose file waits in this device's upload queue shows it
@@ -302,7 +307,8 @@ async fn an_imported_row_shows_its_records_whatever_the_window_holds() {
 
 #[tokio::test]
 async fn a_window_reads_linked_rows_in_statements_its_size_does_not_change() {
-    assert_eq!(statements_of(Kind::Linked, 2).await, statements_of(Kind::Linked, 10).await);
+    let (small, large) = statements_of_two_window_sizes(Kind::Linked).await;
+    assert_eq!(small, large);
 }
 
 /// A linked row names what its stored release, read whole, says it is: its
@@ -339,21 +345,18 @@ async fn a_linked_row_names_the_records_its_whole_release_does() {
 
 #[tokio::test]
 async fn a_window_reads_invalid_rows_in_statements_its_size_does_not_change() {
-    assert_eq!(statements_of(Kind::Invalid, 2).await, statements_of(Kind::Invalid, 10).await);
+    let (small, large) = statements_of_two_window_sizes(Kind::Invalid).await;
+    assert_eq!(small, large);
 }
 
 #[tokio::test]
 async fn a_window_reads_no_draft_rows_in_statements_its_size_does_not_change() {
-    assert_eq!(
-        statements_of(Kind::FolderCover, 2).await,
-        statements_of(Kind::FolderCover, 10).await
-    );
+    let (small, large) = statements_of_two_window_sizes(Kind::FolderCover).await;
+    assert_eq!(small, large);
 }
 
 #[tokio::test]
 async fn a_window_reads_embedded_cover_rows_in_statements_its_size_does_not_change() {
-    assert_eq!(
-        statements_of(Kind::EmbeddedCover, 2).await,
-        statements_of(Kind::EmbeddedCover, 10).await
-    );
+    let (small, large) = statements_of_two_window_sizes(Kind::EmbeddedCover).await;
+    assert_eq!(small, large);
 }
