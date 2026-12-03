@@ -1,12 +1,10 @@
 import BaeKit
 import SwiftUI
 
-/// One group core gives, worded: the pictures it lists under its name, and
-/// the spinner of a source whose list has not arrived.
+/// One group core gives, worded: the pictures it lists under its name.
 struct IosGalleryGroup: Identifiable {
     let id: String
     let name: String
-    let waiting: Bool
     let pictures: [GalleryPicture]
 }
 
