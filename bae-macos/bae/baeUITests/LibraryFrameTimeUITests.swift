@@ -5,7 +5,7 @@ import XCTest
 /// its layout passes (`MotionRecording`): between two passes of a motion lies
 /// at most one and a half display frames, and no pass takes longer than a
 /// display frame. The test prints each motion's numbers.
-final class LibraryFrameTimeUITests: XCTestCase {
+final class LibraryFrameTimeUITests: GridTestCase {
     private static let albums = LibraryDetailSwitchUITests.albums(
         count: 40,
         tracks: 8

@@ -11,7 +11,7 @@ import XCTest
 ///
 /// A test with an album open makes the first change only (a test's time
 /// limit), and the tests with none open make both.
-final class LibraryListChangeUITests: XCTestCase {
+final class LibraryListChangeUITests: GridTestCase {
     private static let albums = LibraryDetailSwitchUITests.albums(
         count: 40,
         tracks: 4

@@ -13,7 +13,7 @@ import XCTest
 ///   it stood;
 /// - the open album's card stays between where it stood before the change
 ///   and where it stands after, on every pass.
-final class LibraryDetailMotionUITests: XCTestCase {
+final class LibraryDetailMotionUITests: GridTestCase {
     override func setUp() {
         continueAfterFailure = false
     }

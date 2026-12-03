@@ -4,7 +4,7 @@ import XCTest
 /// running app on a library core built, read from the app's own recording of
 /// its grid (`MotionRecording`). However the detail closes, it closes as its
 /// row does: the slot shrinks on more than one pass, on the detail's spring.
-final class LibraryClosePathsUITests: XCTestCase {
+final class LibraryClosePathsUITests: GridTestCase {
     private static let albums = LibraryDetailSwitchUITests.albums(
         count: 12,
         tracks: 6

@@ -11,7 +11,7 @@ import XCTest
 /// leave it: the same scroll offset, the same detail height, the same cards
 /// in the same places. On every pass no two cards overlap, the scroll stays
 /// inside the content and the clicked card stays where it was on screen.
-final class LibraryClickSequenceUITests: XCTestCase {
+final class LibraryClickSequenceUITests: GridTestCase {
     private static let albums = LibraryDetailSwitchUITests.albums(
         count: 40,
         tracks: 20

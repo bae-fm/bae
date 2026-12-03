@@ -6,7 +6,7 @@ import XCTest
 /// and nothing moves once the scroll rests: after the last pass that changed
 /// the scroll offset, every pass shows the heading and every card where that
 /// pass does, including a scroll that rests with the heading half collapsed.
-final class LibraryHeadingUITests: XCTestCase {
+final class LibraryHeadingUITests: GridTestCase {
     private static let albums = LibraryDetailSwitchUITests.albums(
         count: 40,
         tracks: 3

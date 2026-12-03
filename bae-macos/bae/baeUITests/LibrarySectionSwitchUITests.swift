@@ -5,7 +5,7 @@ import XCTest
 /// read from the app's own recording of its grid (`MotionRecording`). The
 /// library comes back on its first frame as it left: the detail open at its
 /// height, and nothing moving.
-final class LibrarySectionSwitchUITests: XCTestCase {
+final class LibrarySectionSwitchUITests: GridTestCase {
     private static let albums = (0..<12)
         .map { index in
             LibraryFixture.Album(

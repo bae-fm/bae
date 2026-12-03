@@ -11,7 +11,7 @@ import XCTest
 /// - the heading's left edge stands where the cards' does on every pass;
 /// - no picture of the window shows a card blank;
 /// - the pane closing brings every card back to where it stood.
-final class LibrarySidePaneUITests: XCTestCase {
+final class LibrarySidePaneUITests: GridTestCase {
     private static let albums = LibraryDetailSwitchUITests.albums(
         count: 40,
         tracks: 4

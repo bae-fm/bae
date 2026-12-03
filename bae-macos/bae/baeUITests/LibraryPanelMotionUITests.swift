@@ -6,7 +6,7 @@ import XCTest
 /// picture that shows the detail's panel, the panel's top edge stands at its
 /// slot's top, so the panel opens and closes with its row and is never drawn
 /// above it.
-final class LibraryPanelMotionUITests: XCTestCase {
+final class LibraryPanelMotionUITests: GridTestCase {
     /// Tracks enough to make the detail taller than the visible area.
     private static let tracks = 60
 
