@@ -70,7 +70,6 @@ public final class LibraryProjectionStore {
     }
 
     public func activateWork(_ id: String) {
-        if workReader?.id != id { work = LibraryProjectionState() }
         workReader =
             workReader
             ?? detailReader(
