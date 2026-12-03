@@ -158,7 +158,13 @@ private struct GalleryPage: View {
 
     var body: some View {
         ZStack {
+            // A tap off the picture closes the gallery. The tap is on this
+            // layer, not on the page: on the page, a lone failure text
+            // would be one element as big as the page.
             Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onDismiss)
+                .accessibilityHidden(true)
             switch phase {
             case .loading:
                 IosLightboxWait()
@@ -177,8 +183,6 @@ private struct GalleryPage: View {
                 failed(failure)
             }
         }
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onDismiss)
         .onGeometryChange(for: CGFloat.self) {
             max($0.size.width, $0.size.height)
         } action: {
