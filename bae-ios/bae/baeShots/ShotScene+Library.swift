@@ -46,9 +46,10 @@ extension ShotScene {
             // not on this iPhone.
             return albumsScreen(albumsLibrary(rows, track: .northbound, elapsed: 88))
         },
-        // The grid scrolled to its foot, so its title sits in the bar.
+        // The grid scrolled one row, which is 239 points of tile, title and
+        // spacing, so the second row sits under the bar.
         ShotScene(id: "ios.library.albums.scrolled") {
-            albumsScreen(albumsLibrary(BoardLibrary.albums), scrolled: true)
+            albumsScreen(albumsLibrary(BoardLibrary.albums), scrolledBy: 239)
         },
         ShotScene(id: "ios.library.albums.grouped") {
             albumsScreen(
@@ -337,11 +338,13 @@ extension ShotScene {
     }
 
     /// The library screen on Albums, grouped by artist when `grouped`, and
-    /// scrolled to the grid's foot when `scrolled`.
+    /// scrolled to the grid's foot when `scrolled`, or `scrolledBy` points
+    /// from its top.
     private static func albumsScreen(
         _ shot: ShotLibrary,
         grouped: Bool = false,
         scrolled: Bool = false,
+        scrolledBy offset: CGFloat = 0,
         isReady: @escaping @MainActor () -> Bool = { true }
     ) -> ShotStage {
         let browse = LibraryBrowse()
@@ -349,7 +352,8 @@ extension ShotScene {
         return shot.stage(
             IosLibraryScreenContainer(browse: browse)
                 .defaultScrollAnchor(scrolled ? .bottom : nil),
-            isReady: isReady
+            isReady: isReady,
+            isDrawn: { offset == 0 || $0.hasScrolled(to: offset) }
         )
     }
 

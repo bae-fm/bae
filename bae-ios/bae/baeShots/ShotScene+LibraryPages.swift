@@ -147,7 +147,7 @@ extension UIView {
     /// whether it has got there: a page that is drawn scrolled starts at the
     /// top and the shot waits for it to move.
     @MainActor
-    fileprivate func hasScrolled(to offset: CGFloat) -> Bool {
+    func hasScrolled(to offset: CGFloat) -> Bool {
         guard let scrollView = firstScrollView() else { return false }
         if abs(scrollView.contentOffset.y + scrollView.adjustedContentInset.top - offset) < 1 {
             return true
