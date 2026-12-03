@@ -71,9 +71,9 @@ impl AppServices {
             PickList::Release => {
                 Ok(bae_records::TrackList::Picked(track_ids.into_iter().collect()))
             }
-            PickList::Scope(scope) => {
-                Ok(self.inner.views.list_picked_tracks(scope, track_ids).await?.into())
-            }
+            PickList::Scope(scope) => Ok(bae_records::TrackList::PickedInList(
+                self.inner.views.list_picked_tracks(scope, track_ids).await?,
+            )),
         }
     }
 

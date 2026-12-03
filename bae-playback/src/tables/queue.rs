@@ -532,7 +532,7 @@ fn add_manual_on(
     };
     let base = queue_row_on(sql)?.next_entry;
     match tracks {
-        bae_records::TrackList::Given(_) => {
+        bae_records::TrackList::Given(_) | bae_records::TrackList::PickedInList(_) => {
             sql.run(&QueueGivenTracksParams { tracks: &track_ids, base, start })?
         }
         bae_records::TrackList::Picked(_) => {

@@ -25,6 +25,28 @@ async fn picked_tracks_read_in_their_release_s_order() {
         listed[4].clone(),
     ]);
 
+    let in_list = TrackList::PickedInList(vec![
+        "missing-track".to_string(),
+        listed[4].clone(),
+        listed[1].clone(),
+    ]);
+    let in_list_reads = {
+        let in_list = in_list.clone();
+        db.read(move |sql| {
+            Ok([
+                in_list.ordered_on(&sql, TrackReading::Named)?,
+                in_list.ordered_leaving_out_missing_picks(&sql)?,
+            ])
+        })
+        .await
+        .unwrap()
+    };
+    assert_eq!(
+        in_list_reads[0],
+        ["missing-track".to_string(), listed[4].clone(), listed[1].clone()]
+    );
+    assert_eq!(in_list_reads[1], [listed[4].clone(), listed[1].clone()]);
+
     let reads = db
         .read(move |sql| {
             Ok([

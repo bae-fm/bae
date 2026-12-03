@@ -470,8 +470,8 @@ pub(super) fn fill_on(
         ContextFill::Tracks { tracks, start } => {
             // A given list's start index counts every track it names and the
             // fill names the ones the library lacks. A picked list counts only
-            // the tracks the library holds, in the order their release lists
-            // them, and names none.
+            // the tracks the library holds, in the order its read gave, and
+            // names none.
             let left_out = match &tracks {
                 bae_records::TrackList::Given(_) => {
                     statement_rows(sql, &MissingTracksParams { tracks: tracks.ids_json() })?
@@ -479,7 +479,9 @@ pub(super) fn fill_on(
                         .map(|row| row.track_id)
                         .collect()
                 }
-                bae_records::TrackList::Picked(_) => Vec::new(),
+                bae_records::TrackList::Picked(_) | bae_records::TrackList::PickedInList(_) => {
+                    Vec::new()
+                }
             };
             let track_ids = tracks.ordered_leaving_out_missing_picks(sql)?;
             if track_ids.is_empty() {

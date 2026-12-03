@@ -115,6 +115,10 @@ pub enum TrackList {
     /// in once, in the order its release lists it (by release, then stored
     /// position).
     Picked(BTreeSet<String>),
+    /// Tracks a person picked in a list that shows them, which the list's own
+    /// read already put in the order an action takes them: each once, the
+    /// ones the library lacks first.
+    PickedInList(Vec<String>),
 }
 
 /// Which of a list's tracks a read of it returns.
@@ -142,6 +146,7 @@ impl TrackList {
         match self {
             Self::Given(ids) => ids.len(),
             Self::Picked(ids) => ids.len(),
+            Self::PickedInList(ids) => ids.len(),
         }
     }
 
@@ -150,6 +155,7 @@ impl TrackList {
         match self {
             Self::Given(ids) => serde_json::to_string(ids),
             Self::Picked(ids) => serde_json::to_string(ids),
+            Self::PickedInList(ids) => serde_json::to_string(ids),
         }
         .expect("track ids serialize as JSON")
     }
@@ -164,8 +170,8 @@ impl TrackList {
         let ids = self.ids_json();
         let tracks = ids.as_str();
         Ok(match (self, reading) {
-            (Self::Given(ids), TrackReading::Named) => ids.clone(),
-            (Self::Given(_), TrackReading::Held) => {
+            (Self::Given(ids) | Self::PickedInList(ids), TrackReading::Named) => ids.clone(),
+            (Self::Given(_) | Self::PickedInList(_), TrackReading::Held) => {
                 statement_rows(sql, &HeldGivenTracksParams { tracks })?
                     .into_iter()
                     .map(|row| row.track_id)
@@ -196,14 +202,17 @@ impl TrackList {
     ) -> Result<Vec<String>, DbError> {
         let reading = match self {
             Self::Given(_) => TrackReading::Named,
-            Self::Picked(_) => TrackReading::Held,
+            Self::Picked(_) | Self::PickedInList(_) => TrackReading::Held,
         };
         let ordered = self.ordered_on(sql, reading)?;
-        if let Self::Picked(picked) = self {
-            for id in picked {
-                if !ordered.contains(id) {
-                    tracing::warn!(track_id = %id, "picked track the library lacks left out");
-                }
+        let picked: Vec<&String> = match self {
+            Self::Given(_) => Vec::new(),
+            Self::Picked(picked) => picked.iter().collect(),
+            Self::PickedInList(picked) => picked.iter().collect(),
+        };
+        for id in picked {
+            if !ordered.contains(id) {
+                tracing::warn!(track_id = %id, "picked track the library lacks left out");
             }
         }
         Ok(ordered)
