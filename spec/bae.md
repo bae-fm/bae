@@ -109,7 +109,8 @@ over, logged, takes over when that copy is gone.
 The Android app is the full phone app. On iOS, bae-ios contains the phone
 app's start-up and release machinery, the welcome and opening screens and
 the library screens. Each phone screen that bae-ios adds matches its iOS
-board, not the Android app's screen. At launch the iOS app opens the first
+board, not the Android app's screen. No iOS list draws a line between its rows: headings
+and spacing group them. At launch the iOS app opens the first
 library on the iPhone and shows the library screen, as the Android app
 does: the Albums, Artists and Composers views, the artist, composer, work
 and album pages, the Libraries screen, the mini player and Activity, with

@@ -1,5 +1,5 @@
 # IosList
 
-An inset list of `IosRow`s on the grouped background, its corners rounded, with a hairline between rows from the text's left edge.
+An inset list of `IosRow`s on the grouped background, its corners rounded, with no line between rows.
 
-**In the code:** iOS: `IosList` (`bae-ios/bae/bae/Components/IosList.swift`), which draws the hairline above each row from where the row says its text starts.
+**In the code:** iOS: `IosList` (`bae-ios/bae/bae/Components/IosList.swift`).

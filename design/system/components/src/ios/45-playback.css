@@ -19,9 +19,8 @@
 .bae-i-fp-novolume { margin-top: var(--space-section); color: var(--text-secondary); text-align: center; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-fp-foot { display: flex; justify-content: space-evenly; margin-top: auto; padding-bottom: var(--space-related); }
 
-/* A receiver's row: the kind's symbol in the leading column, the name over its kind, the control at the end, and a hairline above every row but the first, from the text's edge. */
+/* A receiver's row: the kind's symbol in the leading column, the name over its kind, the control at the end. */
 .bae-i-castrow { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: var(--size-hit-target-ios); padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
-.bae-i-castrow + .bae-i-castrow::before, .sc-host-x:has(> .bae-i-castrow) + .sc-host-x > .bae-i-castrow::before { content: ""; position: absolute; top: 0; left: calc(var(--space-edge) + var(--size-lead-ios) + var(--space-group)); right: 0; height: 1px; background: var(--hairline); }
 .bae-i-castrow-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); }
 .bae-i-castrow-icon { flex: none; width: var(--size-lead-ios); display: flex; justify-content: center; }
 .bae-i-castrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }

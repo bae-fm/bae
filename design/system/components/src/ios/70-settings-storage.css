@@ -8,9 +8,9 @@
 .bae-usage-i .bae-usage-num { font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
 .bae-usage-key-i { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 
-/* The Pinning screen: Pins at once over its control, then each release 16 points in, a hairline under it. */
+/* The Pinning screen: Pins at once over its control, then each release 16 points in. */
 .bae-i-pinsum { display: flex; flex-direction: column; gap: var(--space-related); padding: var(--space-related) var(--space-edge) var(--space-group); }
-.bae-i-pinrow { display: flex; flex-direction: column; gap: var(--space-inline); padding: var(--space-group) var(--space-edge); border-bottom: 1px solid var(--hairline); }
+.bae-i-pinrow { display: flex; flex-direction: column; gap: var(--space-inline); padding: var(--space-group) var(--space-edge); }
 .bae-i-pinrow-head { display: flex; align-items: center; gap: var(--space-related); margin: calc(-1 * var(--space-field-inset)) 0; }
 .bae-i-pinrow-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--type-heading-ios-weight); }
 .bae-i-pinrow-gone { font-weight: var(--type-body-ios-weight); color: var(--text-secondary); }

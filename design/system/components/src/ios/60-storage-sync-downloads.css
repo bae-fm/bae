@@ -15,10 +15,9 @@
 .bae-errdis-panel-ios .bae-errdis-chain { font: var(--type-mono-ios-weight) var(--type-mono-ios-size)/var(--type-mono-ios-line-height) var(--font-mono); }
 .bae-errdis-panel-ios .bae-errdis-copy { top: 0; right: 0; }
 
-/* The Activity sheet's cells: each problem or transfer 16 points in from the list's edges, a hairline between cells. */
+/* The Activity sheet's cells: each problem or transfer 16 points in from the list's edges, with no line between cells. */
 .bae-i-act { display: flex; flex-direction: column; flex: 1; }
 .bae-i-act-cell { position: relative; padding: var(--space-field-inset) var(--space-edge); }
-.bae-i-act-cell + .bae-i-act-cell::before { content: ""; position: absolute; top: 0; left: var(--space-edge); right: 0; height: 1px; background: var(--hairline); }
 .bae-i-xfer { display: flex; flex-direction: column; gap: var(--space-compact); }
 .bae-i-xfer-line { display: flex; align-items: center; gap: var(--space-related); min-height: var(--size-lead-ios); }
 .bae-i-xfer-label { flex: 1; }

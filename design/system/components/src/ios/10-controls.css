@@ -41,15 +41,13 @@
 .bae-i-section-note { margin: 0; padding: var(--space-compact) var(--space-edge) 0; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-list { display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius-card); }
 
-/* A row: 44 points or more, 16 points in from the list's edges, and the hairline above every row but the first, from the text's left edge. */
+/* A row: 44 points or more, 16 points in from the list's edges, with no line between rows. */
 .bae-i-row { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
-.bae-i-row + .bae-i-row::before, .sc-host-x + .sc-host-x > .bae-i-row::before { content: ""; position: absolute; top: 0; left: var(--space-edge); right: 0; height: 1px; background: var(--hairline); }
 .bae-i-row-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); }
 .bae-i-row-off { opacity: var(--opacity-off); }
 .bae-i-row-icon { flex: none; display: flex; color: var(--accent); }
-/* A person's picture leads the row, and the hairline above the row starts at its text. A status chip follows the title. */
+/* A person's picture leads the row. A status chip follows the title. */
 .bae-i-row-lead { flex: none; display: flex; }
-.bae-i-row + .bae-i-row-avatar::before, .sc-host-x + .sc-host-x > .bae-i-row-avatar::before { left: calc(var(--space-edge) + var(--size-row-artwork-ios) + var(--space-group)); }
 .bae-i-row-title .bae-chip { margin-left: var(--space-related); vertical-align: middle; }
 .bae-i-row-lines { flex: 1; min-width: 0; }
 .bae-i-row-title { overflow: hidden; text-overflow: ellipsis; }
@@ -81,10 +79,8 @@
 .bae-i-switch-on .bae-i-switch-knob { left: 22px; }
 .bae-i-switch-off { opacity: var(--opacity-off); cursor: default; }
 
-/* A text field as a list's row, with the hairline above it when a row or another field is above it, from the text's left edge. */
+/* A text field as a list's row. */
 .bae-i-field { position: relative; display: flex; align-items: center; min-height: 44px; padding: var(--space-field-inset) var(--space-edge); box-sizing: border-box; }
-.bae-i-row + .bae-i-field::before, .bae-i-field + .bae-i-field::before, .bae-i-field + .bae-i-row::before,
-.sc-host-x:has(> .bae-i-row, > .bae-i-field) + .sc-host-x > .bae-i-field::before, .sc-host-x:has(> .bae-i-field) + .sc-host-x > .bae-i-row::before { content: ""; position: absolute; top: 0; left: var(--space-edge); right: 0; height: 1px; background: var(--hairline); }
 .bae-i-field { gap: var(--space-group); }
 .bae-i-field-title { flex: none; width: 120px; }
 .bae-i-field-text { flex: 1; min-width: 0; min-height: 1lh; overflow-wrap: anywhere; }

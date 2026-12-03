@@ -91,7 +91,7 @@
       props.note ? h('p', { className: 'bae-i-section-note' }, props.note) : null);
   }
 
-  // A list of rows inset from the screen's edges on the grouped background, with a hairline between rows from the text's left edge.
+  // A list of rows inset from the screen's edges on the grouped background, with no line between rows.
   function IosList(props) {
     return h('div', { className: 'bae-i-list' }, props.children);
   }

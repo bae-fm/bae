@@ -2,10 +2,8 @@
 .bae-i-listhead { padding: var(--space-section) var(--space-edge) var(--space-compact); font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
 .bae-i-listhead-quiet { padding-top: var(--space-related); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 
-/* A library row: the cover beside the title and subtitle, 16 points in, with a hairline between rows from the text's edge. */
+/* A library row: the cover beside the title and subtitle, 16 points in, with no line between rows. */
 .bae-i-librow { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: var(--size-hit-target-ios); padding: var(--space-compact) var(--space-edge); }
-.bae-i-librow + .bae-i-librow::before, .sc-host-x:has(> .bae-i-librow) + .sc-host-x > .bae-i-librow::before { content: ""; position: absolute; top: 0; left: calc(var(--space-edge) + var(--size-row-artwork-ios) + var(--space-group)); right: 0; height: 1px; background: var(--hairline); }
-.bae-i-librow-noart + .bae-i-librow::before, .bae-i-librow + .bae-i-librow-noart::before, .sc-host-x:has(> .bae-i-librow) + .sc-host-x > .bae-i-librow-noart::before { left: var(--space-edge); }
 .bae-i-librow-part { padding-left: var(--space-page); }
 .bae-i-librow-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); }
 .bae-i-librow-text { flex: 1; min-width: 0; }
