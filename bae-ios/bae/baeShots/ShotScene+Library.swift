@@ -209,6 +209,7 @@ extension ShotScene {
         ShotScene(id: "ios.activity.sheet.launch-problem", taps: "Activity") {
             activitySheet(
                 waitingUploads(failure: nil),
+                bars: [.uploads: 0],
                 launchProblems: LaunchProblems(
                     signInSettings: DisplayError(
                         line: "The sign-in settings file is missing.",
@@ -224,7 +225,8 @@ extension ShotScene {
                         category: .signedOut(provider: .dropbox),
                         detail: "Dropbox refused the refreshed token"
                     )
-                )
+                ),
+                bars: [.uploads: 0]
             )
         },
         ShotScene(id: "ios.activity.sheet.paused", taps: "Activity") {
