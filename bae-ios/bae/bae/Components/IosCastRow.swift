@@ -93,14 +93,18 @@ struct IosCastRow: View {
                 // One container, so that its texts are read before the end.
                 label
                     .accessibilityElement(children: .contain)
-                    .accessibilitySortPriority(1)
+                    .accessibilitySortPriority(2)
             }
             else {
                 Button(action: onPlay) { label }
                     .buttonStyle(.plain)
+                    .accessibilitySortPriority(2)
             }
             if waiting != nil {
+                // Read after the words and before the end, as the board
+                // lists them, though the end's frame starts higher.
                 IosSpinner()
+                    .accessibilitySortPriority(1)
             }
             trailing(name: name, active: isActive)
         }
