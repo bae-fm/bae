@@ -30,24 +30,12 @@ struct IosLightbox<Content: View, Strip: View>: View {
                 .ignoresSafeArea()
                 .onTapGesture(perform: onClose)
                 .accessibilityHidden(true)
-            content
-                .accessibilityLabel(Text(verbatim: label))
+            // Close comes before the picture in the reading order, as the
+            // board lists it, and is drawn over it.
+            closeButton
+                .zIndex(1)
                 .accessibilitySortPriority(1)
-        }
-        .overlay(alignment: .topTrailing) {
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .themeIcon(.medium)
-                    .foregroundStyle(Theme.onFill)
-                    .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
-                    .background(Theme.scrim, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Close"))
-            // Close is read before the picture, as the board lists it,
-            // though it is drawn over it.
-            .accessibilitySortPriority(2)
-            .padding(.horizontal, ThemeSpace.edge)
+            content
         }
         .overlay(alignment: .bottom) {
             foot
@@ -58,6 +46,20 @@ struct IosLightbox<Content: View, Strip: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityAddTraits(.isModal)
+    }
+
+    private var closeButton: some View {
+        Button(action: onClose) {
+            Image(systemName: "xmark")
+                .themeIcon(.medium)
+                .foregroundStyle(Theme.onFill)
+                .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                .background(Theme.scrim, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Close"))
+        .padding(.horizontal, ThemeSpace.edge)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
     }
 
     /// The shown picture's name over the strip.
@@ -103,6 +105,7 @@ struct IosLightboxWait: View {
             ProgressView()
                 .progressViewStyle(.circular)
                 .tint(Theme.onFill)
+                .accessibilityLabel(Text("Loading"))
             Text("Loading the image…")
                 .themeText(.body)
                 .foregroundStyle(Theme.onFillSecondary)
