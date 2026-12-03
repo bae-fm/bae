@@ -295,8 +295,10 @@ async fn test_shuffled_play_then_unshuffle_yields_source_order() {
 #[tokio::test]
 async fn test_shuffle_off_returns_the_whole_lane_to_its_order() {
     let source = names(&["t1", "t2", "t3", "t4", "t5", "t6"]);
+    // One library for every round: playing the release again starts a new
+    // context, which each round shuffles anew.
+    let mut f = release(&["t1", "t2", "t3", "t4", "t5", "t6"]).await;
     for _ in 0..8 {
-        let mut f = release(&["t1", "t2", "t3", "t4", "t5", "t6"]).await;
         f.play_from("t1").await;
         f.queue.set_shuffle(true).await.unwrap();
         for _ in 0..3 {
