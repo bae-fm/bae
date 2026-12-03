@@ -99,8 +99,9 @@ internal fun DetailsSection(
 }
 
 /**
- * A row of names under a hairline: the [name] over its [role], and the [tracks] it covers at the end. [indent] sets a
- * part of a work in by its depth.
+ * A row of names: the [name] over its [role], or under it when [roleAbove], and the [tracks] it covers at the end,
+ * under a hairline in a sheet. [onPage] draws the row as the album page does: no hairline, and the page's edge in
+ * from each side. [indent] sets a part of a work in by its depth.
  */
 @Composable
 internal fun DetailsRow(
@@ -109,18 +110,30 @@ internal fun DetailsRow(
     tracks: String?,
     modifier: Modifier = Modifier,
     indent: Int = 0,
+    onPage: Boolean = false,
+    roleAbove: Boolean = false,
 ) {
-    AndroidDivider()
+    if (!onPage) AndroidDivider()
     Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = ThemeSpace.related),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = if (onPage) ThemeSpace.edge else 0.dp,
+                    vertical = if (onPage) ThemeSpace.compact else ThemeSpace.related,
+                ),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(start = ThemeSpace.edge * indent)) {
-            Text(text = name, style = ThemeText.body.style)
-            role?.let {
-                Text(text = it, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val roleLine: @Composable () -> Unit = {
+                role?.let {
+                    Text(text = it, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
+            if (roleAbove) roleLine()
+            Text(text = name, style = ThemeText.body.style)
+            if (!roleAbove) roleLine()
         }
         tracks?.let {
             Text(text = it, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
@@ -152,33 +165,45 @@ internal fun DetailsCreditsSection(
 ) {
     when (section) {
         is BridgeCreditsSection.Musicians -> {
-            DetailsSection(stringResource(R.string.release_details_musicians)) {
-                DetailsCredits(section.credits, opens)
-            }
+            DetailsSection(stringResource(section.titleRes())) { DetailsCredits(section.credits, opens) }
         }
 
         is BridgeCreditsSection.Works -> {
-            val heading =
-                when (section.heading) {
-                    BridgeWorksHeading.WORK -> R.string.release_details_work
-                    BridgeWorksHeading.WORKS -> R.string.search_section_works
-                }
-            DetailsSection(stringResource(heading)) { DetailsWorks(section.works, opens) }
+            DetailsSection(stringResource(section.titleRes())) { DetailsWorks(section.works, opens) }
         }
 
         is BridgeCreditsSection.Production -> {
-            DetailsSection(stringResource(R.string.release_details_production)) {
-                DetailsCredits(section.credits, opens)
-            }
+            DetailsSection(stringResource(section.titleRes())) { DetailsCredits(section.credits, opens) }
         }
 
         is BridgeCreditsSection.Other -> {
-            DetailsSection(stringResource(R.string.release_details_other)) {
-                DetailsCredits(section.credits, opens)
-            }
+            DetailsSection(stringResource(section.titleRes())) { DetailsCredits(section.credits, opens) }
         }
     }
 }
+
+/** The words that head a section of credits or works, as core heads it. */
+internal fun BridgeCreditsSection.titleRes(): Int =
+    when (this) {
+        is BridgeCreditsSection.Musicians -> {
+            R.string.release_details_musicians
+        }
+
+        is BridgeCreditsSection.Works -> {
+            when (heading) {
+                BridgeWorksHeading.WORK -> R.string.release_details_work
+                BridgeWorksHeading.WORKS -> R.string.search_section_works
+            }
+        }
+
+        is BridgeCreditsSection.Production -> {
+            R.string.release_details_production
+        }
+
+        is BridgeCreditsSection.Other -> {
+            R.string.release_details_other
+        }
+    }
 
 /** The works of a section: each title over its composers, a part set in by its depth. */
 @Composable

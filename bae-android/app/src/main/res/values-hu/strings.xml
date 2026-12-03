@@ -514,16 +514,8 @@
     <string name="stars_rate">Értékelés: 5 csillagból %1$d</string>
     <string name="rate">Értékelés</string>
     <string name="clear_rating">Értékelés törlése</string>
-    <string name="file_kind_audio">%1$s hang</string>
-    <string name="file_kind_image">%1$s kép</string>
-    <string name="file_kind_damaged_image">Sérült kép</string>
-    <string name="file_kind_cue_sheet">CUE-lap</string>
-    <string name="file_kind_rip_log">Rippelési napló</string>
-    <string name="file_kind_accuraterip_report">AccurateRip-jelentés</string>
-    <string name="file_kind_playlist">Lejátszási lista</string>
-    <string name="file_kind_text">Szöveg</string>
-    <string name="file_kind_pdf">PDF-dokumentum</string>
     <string name="release_details_work">Mű</string>
+    <string name="work_by">szerző: %1$s</string>
     <string name="track_menu_credits">Közreműködők</string>
     <string name="track_menu_go_to_album">Ugrás az albumra</string>
     <string name="track_menu_remove_from_queue">Eltávolítás a sorból</string>
@@ -533,7 +525,6 @@
     <string name="track_one">%1$s. szám</string>
     <string name="track_many">Számok: %1$s</string>
     <string name="track_run_span">%1$s–%2$s</string>
-    <string name="file_kind_other">Fájl</string>
     <string name="set_primary_release">Beállítás elsődleges kiadásként</string>
     <string name="sync_cause_changes_stay">A módosításaid ezen az eszközön maradnak.</string>
     <string name="s3_replace_key">Kulcs cseréje</string>

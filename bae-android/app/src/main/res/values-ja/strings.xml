@@ -507,16 +507,8 @@
     <string name="stars_rate">5つ星中%1$dで評価</string>
     <string name="rate">評価</string>
     <string name="clear_rating">評価を消去</string>
-    <string name="file_kind_audio">%1$s オーディオ</string>
-    <string name="file_kind_image">%1$s イメージ</string>
-    <string name="file_kind_damaged_image">破損した画像</string>
-    <string name="file_kind_cue_sheet">CUEシート</string>
-    <string name="file_kind_rip_log">リッピングログ</string>
-    <string name="file_kind_accuraterip_report">AccurateRipレポート</string>
-    <string name="file_kind_playlist">プレイリスト</string>
-    <string name="file_kind_text">テキスト</string>
-    <string name="file_kind_pdf">PDF書類</string>
     <string name="release_details_work">作品</string>
+    <string name="work_by">作者: %1$s</string>
     <string name="track_menu_credits">クレジット</string>
     <string name="track_menu_go_to_album">アルバムへ移動</string>
     <string name="track_menu_remove_from_queue">キューから削除</string>
@@ -526,7 +518,6 @@
     <string name="track_one">トラック %1$s</string>
     <string name="track_many">トラック %1$s</string>
     <string name="track_run_span">%1$s〜%2$s</string>
-    <string name="file_kind_other">ファイル</string>
     <string name="set_primary_release">主要リリースに設定</string>
     <string name="sync_cause_changes_stay">変更内容はこのデバイスに残ります。</string>
     <string name="s3_replace_key">キーを置き換える</string>

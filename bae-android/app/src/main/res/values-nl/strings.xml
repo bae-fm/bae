@@ -516,16 +516,8 @@
     <string name="stars_rate">Beoordeel met %1$d van 5 sterren</string>
     <string name="rate">Beoordelen</string>
     <string name="clear_rating">Beoordeling wissen</string>
-    <string name="file_kind_audio">%1$s-audio</string>
-    <string name="file_kind_image">%1$s-afbeelding</string>
-    <string name="file_kind_damaged_image">Beschadigde afbeelding</string>
-    <string name="file_kind_cue_sheet">Cuesheet</string>
-    <string name="file_kind_rip_log">Riplogboek</string>
-    <string name="file_kind_accuraterip_report">AccurateRip-rapport</string>
-    <string name="file_kind_playlist">Afspeellijst</string>
-    <string name="file_kind_text">Tekst</string>
-    <string name="file_kind_pdf">PDF-document</string>
     <string name="release_details_work">Werk</string>
+    <string name="work_by">door %1$s</string>
     <string name="track_menu_credits">Credits</string>
     <string name="track_menu_go_to_album">Ga naar album</string>
     <string name="track_menu_remove_from_queue">Uit wachtrij verwijderen</string>
@@ -535,7 +527,6 @@
     <string name="track_one">Nummer %1$s</string>
     <string name="track_many">Nummers %1$s</string>
     <string name="track_run_span">%1$s tot %2$s</string>
-    <string name="file_kind_other">Bestand</string>
     <string name="set_primary_release">Instellen als primaire release</string>
     <string name="sync_cause_changes_stay">Je wijzigingen blijven op dit apparaat.</string>
     <string name="s3_replace_key">Sleutel vervangen</string>

@@ -514,16 +514,8 @@
     <string name="stars_rate">Βαθμολόγηση με %1$d από 5 αστέρια</string>
     <string name="rate">Βαθμολόγηση</string>
     <string name="clear_rating">Διαγραφή βαθμολογίας</string>
-    <string name="file_kind_audio">Ήχος %1$s</string>
-    <string name="file_kind_image">Εικόνα %1$s</string>
-    <string name="file_kind_damaged_image">Κατεστραμμένη εικόνα</string>
-    <string name="file_kind_cue_sheet">Φύλλο CUE</string>
-    <string name="file_kind_rip_log">Αρχείο καταγραφής αντιγραφής</string>
-    <string name="file_kind_accuraterip_report">Αναφορά AccurateRip</string>
-    <string name="file_kind_playlist">Λίστα αναπαραγωγής</string>
-    <string name="file_kind_text">Κείμενο</string>
-    <string name="file_kind_pdf">Έγγραφο PDF</string>
     <string name="release_details_work">Έργο</string>
+    <string name="work_by">από %1$s</string>
     <string name="track_menu_credits">Συντελεστές</string>
     <string name="track_menu_go_to_album">Μετάβαση στο άλμπουμ</string>
     <string name="track_menu_remove_from_queue">Αφαίρεση από την ουρά</string>
@@ -533,7 +525,6 @@
     <string name="track_one">Κομμάτι %1$s</string>
     <string name="track_many">Κομμάτια %1$s</string>
     <string name="track_run_span">%1$s έως %2$s</string>
-    <string name="file_kind_other">Αρχείο</string>
     <string name="set_primary_release">Ορισμός ως κύρια κυκλοφορία</string>
     <string name="sync_cause_changes_stay">Οι αλλαγές σας παραμένουν σε αυτή τη συσκευή.</string>
     <string name="s3_replace_key">Αντικατάσταση κλειδιού</string>

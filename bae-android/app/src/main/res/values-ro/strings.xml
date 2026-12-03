@@ -523,16 +523,8 @@
     <string name="stars_rate">Evaluează cu %1$d din 5 stele</string>
     <string name="rate">Evaluează</string>
     <string name="clear_rating">Șterge evaluarea</string>
-    <string name="file_kind_audio">Audio %1$s</string>
-    <string name="file_kind_image">Imagine %1$s</string>
-    <string name="file_kind_damaged_image">Imagine deteriorată</string>
-    <string name="file_kind_cue_sheet">Fișier CUE</string>
-    <string name="file_kind_rip_log">Jurnal de extragere</string>
-    <string name="file_kind_accuraterip_report">Raport AccurateRip</string>
-    <string name="file_kind_playlist">Playlist</string>
-    <string name="file_kind_text">Text</string>
-    <string name="file_kind_pdf">Document PDF</string>
     <string name="release_details_work">Operă</string>
+    <string name="work_by">de %1$s</string>
     <string name="track_menu_credits">Contribuții</string>
     <string name="track_menu_go_to_album">Mergi la album</string>
     <string name="track_menu_remove_from_queue">Elimină din coadă</string>
@@ -542,7 +534,6 @@
     <string name="track_one">Piesa %1$s</string>
     <string name="track_many">Piesele %1$s</string>
     <string name="track_run_span">%1$s până la %2$s</string>
-    <string name="file_kind_other">Fișier</string>
     <string name="set_primary_release">Setează ca ediție principală</string>
     <string name="sync_cause_changes_stay">Modificările tale rămân pe acest dispozitiv.</string>
     <string name="s3_replace_key">Înlocuiește cheia</string>

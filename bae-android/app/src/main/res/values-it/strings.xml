@@ -523,16 +523,8 @@
     <string name="stars_rate">Valuta %1$d stelle su 5</string>
     <string name="rate">Valuta</string>
     <string name="clear_rating">Rimuovi valutazione</string>
-    <string name="file_kind_audio">Audio %1$s</string>
-    <string name="file_kind_image">Immagine %1$s</string>
-    <string name="file_kind_damaged_image">Immagine danneggiata</string>
-    <string name="file_kind_cue_sheet">File CUE</string>
-    <string name="file_kind_rip_log">Registro di estrazione</string>
-    <string name="file_kind_accuraterip_report">Rapporto AccurateRip</string>
-    <string name="file_kind_playlist">Playlist</string>
-    <string name="file_kind_text">Testo</string>
-    <string name="file_kind_pdf">Documento PDF</string>
     <string name="release_details_work">Opera</string>
+    <string name="work_by">di %1$s</string>
     <string name="track_menu_credits">Crediti</string>
     <string name="track_menu_go_to_album">Vai all’album</string>
     <string name="track_menu_remove_from_queue">Rimuovi dalla coda</string>
@@ -542,7 +534,6 @@
     <string name="track_one">Traccia %1$s</string>
     <string name="track_many">Tracce %1$s</string>
     <string name="track_run_span">%1$s a %2$s</string>
-    <string name="file_kind_other">File</string>
     <string name="set_primary_release">Imposta come pubblicazione principale</string>
     <string name="sync_cause_changes_stay">Le tue modifiche restano su questo dispositivo.</string>
     <string name="s3_replace_key">Sostituisci chiave</string>

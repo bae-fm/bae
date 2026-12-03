@@ -8,12 +8,14 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
+import fm.bae.app.data.LiveQueryState
 import fm.bae.app.heartersText
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
@@ -26,6 +28,7 @@ import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.albumdetail.AlbumRatingAction
 import fm.bae.app.ui.albumdetail.AlbumRatingChoices
 import fm.bae.app.ui.albumdetail.DetailsOpens
+import fm.bae.app.ui.albumdetail.DetailsRead
 import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.albumdetail.PinMenuItem
 import fm.bae.app.ui.albumdetail.PlayMenuActions
@@ -346,7 +349,7 @@ private fun AlbumPageContent(
                     releaseDownloadControl = {},
                     gallery = { GalleryAccess(read = { null }, focus = {}) },
                     shownRating = { detail.rating },
-                    details = details,
+                    details = detailsRead(details),
                     detailsOpens = noDetailsOpens,
                     state = state,
                 )
@@ -369,3 +372,6 @@ internal val noAlbumCallbacks =
         onRateAlbum = {},
         track = noTrackActions,
     )
+
+/** The details read of a shot or a test: it has answered with [details]. */
+internal fun detailsRead(details: BridgeReleaseDetails?) = DetailsRead(mutableStateOf(LiveQueryState.Answered(details)), retry = {})

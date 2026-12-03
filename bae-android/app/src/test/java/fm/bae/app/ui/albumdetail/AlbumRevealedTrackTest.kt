@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.shots.Covers
+import fm.bae.app.shots.detailsRead
 import fm.bae.app.shots.noAlbumCallbacks
 import fm.bae.app.shots.noDetailsOpens
 import fm.bae.app.ui.PreviewData
@@ -45,7 +46,7 @@ class AlbumRevealedTrackTest {
                         releaseDownloadControl = {},
                         gallery = { GalleryAccess(read = { null }, focus = {}) },
                         shownRating = { detail.rating },
-                        details = null,
+                        details = detailsRead(null),
                         detailsOpens = noDetailsOpens,
                     )
                 }

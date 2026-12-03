@@ -75,6 +75,23 @@ pub fn bridge_catalog_name(catalog: crate::types::BridgeCatalog) -> String {
     catalog.name().to_string()
 }
 
+/// The site whose mark a link to the catalog draws: the catalog's own where
+/// the apps have one, else the plain website's.
+#[uniffi::export]
+pub fn bridge_catalog_site(catalog: crate::types::BridgeCatalog) -> crate::types::BridgeLinkSite {
+    use crate::types::{BridgeCatalog as C, BridgeLinkSite as S};
+    match catalog {
+        C::MusicBrainz => S::MusicBrainz,
+        C::Discogs => S::Discogs,
+        C::AllMusic => S::AllMusic,
+        C::Bandcamp => S::Bandcamp,
+        C::Wikidata => S::Wikidata,
+        C::AppleMusic | C::Deezer | C::Genius | C::MusikSammler | C::RateYourMusic | C::Spotify => {
+            S::Website
+        }
+    }
+}
+
 mirror_enum! {
     BridgeCatalog = bae_catalogs::catalog::Catalog,
     from_core: pub fn,

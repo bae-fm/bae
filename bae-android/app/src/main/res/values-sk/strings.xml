@@ -532,16 +532,8 @@
     <string name="stars_rate">Ohodnotiť %1$d z 5 hviezdičiek</string>
     <string name="rate">Ohodnotiť</string>
     <string name="clear_rating">Zrušiť hodnotenie</string>
-    <string name="file_kind_audio">Zvuk %1$s</string>
-    <string name="file_kind_image">Obrázok %1$s</string>
-    <string name="file_kind_damaged_image">Poškodený obrázok</string>
-    <string name="file_kind_cue_sheet">Súbor CUE</string>
-    <string name="file_kind_rip_log">Protokol ripovania</string>
-    <string name="file_kind_accuraterip_report">Správa AccurateRip</string>
-    <string name="file_kind_playlist">Playlist</string>
-    <string name="file_kind_text">Text</string>
-    <string name="file_kind_pdf">Dokument PDF</string>
     <string name="release_details_work">Dielo</string>
+    <string name="work_by">od %1$s</string>
     <string name="track_menu_credits">Podieľali sa</string>
     <string name="track_menu_go_to_album">Prejsť na album</string>
     <string name="track_menu_remove_from_queue">Odstrániť z poradia</string>
@@ -551,7 +543,6 @@
     <string name="track_one">Skladba %1$s</string>
     <string name="track_many">Skladby %1$s</string>
     <string name="track_run_span">%1$s až %2$s</string>
-    <string name="file_kind_other">Súbor</string>
     <string name="set_primary_release">Nastaviť ako hlavné vydanie</string>
     <string name="sync_cause_changes_stay">Tvoje zmeny zostanú na tomto zariadení.</string>
     <string name="s3_replace_key">Nahradiť kľúč</string>

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.shots.Covers
+import fm.bae.app.shots.detailsRead
 import fm.bae.app.shots.noAlbumCallbacks
 import fm.bae.app.shots.noDetailsOpens
 import fm.bae.app.ui.TestTheme
@@ -52,7 +53,7 @@ class AlbumTransferRowTest {
                         releaseDownloadControl = { Text("Transfer row") },
                         gallery = { GalleryAccess(read = { null }, focus = {}) },
                         shownRating = { detail.rating },
-                        details = null,
+                        details = detailsRead(null),
                         detailsOpens = noDetailsOpens,
                     )
                 }

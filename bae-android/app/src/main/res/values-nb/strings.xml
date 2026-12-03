@@ -514,16 +514,8 @@
     <string name="stars_rate">Gi %1$d av 5 stjerner</string>
     <string name="rate">Vurder</string>
     <string name="clear_rating">Fjern vurdering</string>
-    <string name="file_kind_audio">%1$s-lyd</string>
-    <string name="file_kind_image">%1$s-bilde</string>
-    <string name="file_kind_damaged_image">Skadet bilde</string>
-    <string name="file_kind_cue_sheet">Cue-ark</string>
-    <string name="file_kind_rip_log">Rippelogg</string>
-    <string name="file_kind_accuraterip_report">AccurateRip-rapport</string>
-    <string name="file_kind_playlist">Spilleliste</string>
-    <string name="file_kind_text">Tekst</string>
-    <string name="file_kind_pdf">PDF-dokument</string>
     <string name="release_details_work">Verk</string>
+    <string name="work_by">av %1$s</string>
     <string name="track_menu_credits">Medvirkende</string>
     <string name="track_menu_go_to_album">Gå til album</string>
     <string name="track_menu_remove_from_queue">Fjern fra kø</string>
@@ -533,7 +525,6 @@
     <string name="track_one">Spor %1$s</string>
     <string name="track_many">Spor %1$s</string>
     <string name="track_run_span">%1$s til %2$s</string>
-    <string name="file_kind_other">Fil</string>
     <string name="set_primary_release">Angi som primær utgivelse</string>
     <string name="sync_cause_changes_stay">Endringene dine blir på denne enheten.</string>
     <string name="s3_replace_key">Bytt nøkkel</string>

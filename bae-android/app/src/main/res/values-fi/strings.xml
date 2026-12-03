@@ -514,16 +514,8 @@
     <string name="stars_rate">Arvostele %1$d / 5 tähteä</string>
     <string name="rate">Arvostele</string>
     <string name="clear_rating">Poista arvostelu</string>
-    <string name="file_kind_audio">%1$s-ääni</string>
-    <string name="file_kind_image">%1$s-kuva</string>
-    <string name="file_kind_damaged_image">Vioittunut kuva</string>
-    <string name="file_kind_cue_sheet">CUE-tiedosto</string>
-    <string name="file_kind_rip_log">Kopiointiloki</string>
-    <string name="file_kind_accuraterip_report">AccurateRip-raportti</string>
-    <string name="file_kind_playlist">Soittolista</string>
-    <string name="file_kind_text">Teksti</string>
-    <string name="file_kind_pdf">PDF-dokumentti</string>
     <string name="release_details_work">Teos</string>
+    <string name="work_by">tekijä: %1$s</string>
     <string name="track_menu_credits">Tekijät</string>
     <string name="track_menu_go_to_album">Siirry albumiin</string>
     <string name="track_menu_remove_from_queue">Poista jonosta</string>
@@ -533,7 +525,6 @@
     <string name="track_one">Kappale %1$s</string>
     <string name="track_many">Kappaleet %1$s</string>
     <string name="track_run_span">%1$s–%2$s</string>
-    <string name="file_kind_other">Tiedosto</string>
     <string name="set_primary_release">Aseta ensisijaiseksi julkaisuksi</string>
     <string name="sync_cause_changes_stay">Muutoksesi pysyvät tällä laitteella.</string>
     <string name="s3_replace_key">Vaihda avain</string>

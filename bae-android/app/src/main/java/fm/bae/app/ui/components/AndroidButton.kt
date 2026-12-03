@@ -1,6 +1,7 @@
 package fm.bae.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.LocalPrimaryFill
+import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
 
@@ -47,8 +49,10 @@ enum class ButtonAlign { TEXT, FIELD }
  * beside it (Cancel, Keep) the screen's text colour, so the accent and the danger colour never sit side
  * by side. [icon] leads the words, as the album page's pin control draws it. [large] is the welcome
  * screen's size. [alignTo] moves a text button's words over the text or field above it, cancelling the
- * button's own 12dp side padding. A [stage] button sits on the gallery's backdrop, which is dark in both modes: a tonal
- * one draws dark mode's tile under white words, and a text one dark mode's accent.
+ * button's own 12dp side padding. An outlined [small] button is 32dp tall with 12dp beside its words; a [menu]
+ * button opens a menu, which its down arrow after the words says. A [stage] button sits on the gallery's backdrop,
+ * which is dark in both modes: a tonal one draws dark mode's tile under white words, and a text one dark mode's
+ * accent.
  */
 @Composable
 fun AndroidButton(
@@ -61,16 +65,13 @@ fun AndroidButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     stage: Boolean = false,
+    small: Boolean = false,
+    menu: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val aligned =
-        when (alignTo) {
-            null -> modifier
-            ButtonAlign.TEXT -> modifier.offset(x = -TEXT_BUTTON_PADDING)
-            ButtonAlign.FIELD -> modifier.offset(x = FIELD_TEXT_INSET - TEXT_BUTTON_PADDING)
-        }
-    val sized = (if (large) aligned.height(LARGE_HEIGHT) else aligned).withoutMinimumWidth()
-    val labelled = withIcon(icon, content)
+    val sized = modifier.sizedFor(alignTo, large, small)
+    val labelled = withMenuArrow(menu, withIcon(icon, content))
+    val padding = if (small) PaddingValues(horizontal = ThemeSpace.group) else ButtonDefaults.ContentPadding
     val toneColor = tone.color()
     when (kind) {
         ButtonKind.FILLED -> {
@@ -96,7 +97,7 @@ fun AndroidButton(
 
         ButtonKind.OUTLINED -> {
             if (toneColor == null) {
-                PlainOutlinedButton(onClick, sized, enabled, labelled)
+                PlainOutlinedButton(onClick, sized, enabled, padding, labelled)
             } else {
                 OutlinedButton(
                     onClick = onClick,
@@ -104,6 +105,7 @@ fun AndroidButton(
                     enabled = enabled,
                     colors = outlinedColors(toneColor),
                     border = BorderStroke(1.dp, toneColor),
+                    contentPadding = padding,
                     content = labelled,
                 )
             }
@@ -149,6 +151,20 @@ private fun ButtonTone.color(): Color? =
         ButtonTone.INVERSE -> MaterialTheme.colorScheme.inversePrimary
     }
 
+/** The button's label [content], with a down arrow after it when [menu]. */
+private fun withMenuArrow(
+    menu: Boolean,
+    content: @Composable RowScope.() -> Unit,
+): @Composable RowScope.() -> Unit =
+    if (!menu) {
+        content
+    } else {
+        {
+            content()
+            Icon(SymbolIcons.ExpandMore, contentDescription = null, modifier = Modifier.size(ThemeIcon.medium))
+        }
+    }
+
 /** The button's label [content], after the [icon] and a gap when there is one. */
 private fun withIcon(
     icon: ImageVector?,
@@ -164,12 +180,34 @@ private fun withIcon(
         }
     }
 
+/** This modifier with the button's offset for [alignTo] and its height for [large] or [small], at no least width. */
+private fun Modifier.sizedFor(
+    alignTo: ButtonAlign?,
+    large: Boolean,
+    small: Boolean,
+): Modifier {
+    val aligned =
+        when (alignTo) {
+            null -> this
+            ButtonAlign.TEXT -> offset(x = -TEXT_BUTTON_PADDING)
+            ButtonAlign.FIELD -> offset(x = FIELD_TEXT_INSET - TEXT_BUTTON_PADDING)
+        }
+    val height =
+        when {
+            large -> aligned.height(LARGE_HEIGHT)
+            small -> aligned.height(SMALL_HEIGHT)
+            else -> aligned
+        }
+    return height.withoutMinimumWidth()
+}
+
 /** An outlined button in no tone: its words in the text colour, inside a 1dp edge in the secondary one. */
 @Composable
 private fun PlainOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier,
     enabled: Boolean,
+    padding: PaddingValues,
     content: @Composable RowScope.() -> Unit,
 ) {
     OutlinedButton(
@@ -178,6 +216,7 @@ private fun PlainOutlinedButton(
         enabled = enabled,
         colors = outlinedColors(MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.dp, outlineColor(enabled)),
+        contentPadding = padding,
         content = content,
     )
 }
@@ -203,6 +242,7 @@ private fun Modifier.withoutMinimumWidth(): Modifier =
     }
 
 private val LARGE_HEIGHT = 48.dp
+private val SMALL_HEIGHT = 32.dp
 
 /** Material's text button pads its words 12dp from each side. */
 internal val TEXT_BUTTON_PADDING = 12.dp

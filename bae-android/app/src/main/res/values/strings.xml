@@ -602,17 +602,8 @@
     <string name="stars_rate">Rate %1$d of 5 stars</string>
     <string name="rate">Rate</string>
     <string name="clear_rating">Clear rating</string>
-    <string name="file_kind_audio">%1$s audio</string>
-    <string name="file_kind_image">%1$s image</string>
-    <string name="file_kind_damaged_image">Damaged image</string>
-    <string name="file_kind_cue_sheet">Cue sheet</string>
-    <string name="file_kind_rip_log">Rip log</string>
-    <string name="file_kind_accuraterip_report">AccurateRip report</string>
-    <string name="file_kind_playlist">Playlist</string>
-    <string name="file_kind_text">Text</string>
-    <string name="file_kind_pdf">PDF document</string>
     <string name="release_details_work">Work</string>
-    <string name="work_by">by</string>
+    <string name="work_by">by %1$s</string>
     <string name="track_menu_credits">Credits</string>
     <string name="track_menu_go_to_album">Go to album</string>
     <string name="track_menu_remove_from_queue">Remove from queue</string>
@@ -622,7 +613,6 @@
     <string name="track_one">Track %1$s</string>
     <string name="track_many">Tracks %1$s</string>
     <string name="track_run_span">%1$s to %2$s</string>
-    <string name="file_kind_other">File</string>
     <string name="set_primary_release">Set as primary release</string>
     <string name="sync_cause_changes_stay">Your changes stay on this device.</string>
     <string name="s3_replace_key">Replace key</string>

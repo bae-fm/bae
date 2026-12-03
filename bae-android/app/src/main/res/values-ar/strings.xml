@@ -552,16 +552,8 @@
     <string name="stars_rate">تقييم بـ %1$d من 5 نجوم</string>
     <string name="rate">تقييم</string>
     <string name="clear_rating">مسح التقييم</string>
-    <string name="file_kind_audio">صوت %1$s</string>
-    <string name="file_kind_image">صورة %1$s</string>
-    <string name="file_kind_damaged_image">صورة تالفة</string>
-    <string name="file_kind_cue_sheet">ملف CUE</string>
-    <string name="file_kind_rip_log">سجل النسخ</string>
-    <string name="file_kind_accuraterip_report">تقرير AccurateRip</string>
-    <string name="file_kind_playlist">قائمة تشغيل</string>
-    <string name="file_kind_text">نص</string>
-    <string name="file_kind_pdf">مستند PDF</string>
     <string name="release_details_work">العمل</string>
+    <string name="work_by">بواسطة %1$s</string>
     <string name="track_menu_credits">الاعتمادات</string>
     <string name="track_menu_go_to_album">الانتقال إلى الألبوم</string>
     <string name="track_menu_remove_from_queue">إزالة من قائمة الانتظار</string>
@@ -571,7 +563,6 @@
     <string name="track_one">المقطع %1$s</string>
     <string name="track_many">المقاطع %1$s</string>
     <string name="track_run_span">%1$s إلى %2$s</string>
-    <string name="file_kind_other">ملف</string>
     <string name="set_primary_release">تعيين كإصدار رئيسي</string>
     <string name="sync_cause_changes_stay">تبقى تغييراتك على هذا الجهاز.</string>
     <string name="s3_replace_key">استبدال المفتاح</string>
