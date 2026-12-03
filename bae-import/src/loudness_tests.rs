@@ -20,6 +20,15 @@ async fn sink_with(total: Option<u64>, done: u64, errors: u32) -> LoudnessProgre
     sink
 }
 
+/// A sink whose progress reports to no row, for a test that reads only the
+/// sink's own counts.
+fn unreported_sink(total: Option<u64>, done: u64, errors: u32) -> LoudnessProgressSink {
+    let mut sink = LoudnessProgressSink::new(total, LoudnessProgress::unreported(total));
+    sink.done_frames = done;
+    sink.decode_error_count = errors;
+    sink
+}
+
 #[tokio::test]
 async fn measured_frames_control_progress_value_and_determinacy() {
     let event_tx = crate::ImportEventBus::new(crate::CandidateRuntime::for_test().await);
@@ -69,30 +78,30 @@ async fn a_failed_meter_makes_the_track_broken_not_silent() {
     assert!(reason.contains("add_frames failed"), "{reason}");
 }
 
-#[tokio::test]
-async fn broken_reason_flags_shortfall_and_errors_not_clean() {
+#[test]
+fn broken_reason_flags_shortfall_and_errors_not_clean() {
     assert!(
-        sink_with(Some(1000), 1000, 0).await.broken_reason().is_none(),
+        unreported_sink(Some(1000), 1000, 0).broken_reason().is_none(),
         "a full-window decode is clean"
     );
     assert!(
-        sink_with(Some(1000), 970, 0).await.broken_reason().is_none(),
+        unreported_sink(Some(1000), 970, 0).broken_reason().is_none(),
         "a 3% shortfall is boundary rounding, within slack"
     );
     assert!(
-        sink_with(Some(1000), 100, 0).await.broken_reason().is_some(),
+        unreported_sink(Some(1000), 100, 0).broken_reason().is_some(),
         "a 90% shortfall is a truncated body"
     );
     assert!(
-        sink_with(Some(1000), 1000, 1).await.broken_reason().is_some(),
+        unreported_sink(Some(1000), 1000, 1).broken_reason().is_some(),
         "a fatal decode error is broken even with the full window"
     );
     assert!(
-        sink_with(None, 0, 0).await.broken_reason().is_none(),
+        unreported_sink(None, 0, 0).broken_reason().is_none(),
         "with no expected count, a shortfall can't be asserted"
     );
 
-    let mut complete_with_discard = sink_with(Some(1000), 1000, 0).await;
+    let mut complete_with_discard = unreported_sink(Some(1000), 1000, 0);
     bae_audio::DecodedSink::add_discarded_packet_count(&mut complete_with_discard, 1);
     bae_audio::DecodedSink::add_discarded_packet_count(&mut complete_with_discard, 1);
     assert_eq!(complete_with_discard.discarded_packet_count, 2);
@@ -101,7 +110,7 @@ async fn broken_reason_flags_shortfall_and_errors_not_clean() {
         "a discarded packet is recoverable when frame coverage is complete"
     );
 
-    let mut unknown_with_discard = sink_with(None, 0, 0).await;
+    let mut unknown_with_discard = unreported_sink(None, 0, 0);
     bae_audio::DecodedSink::add_discarded_packet_count(&mut unknown_with_discard, 1);
     assert!(
         unknown_with_discard.broken_reason().is_some(),
