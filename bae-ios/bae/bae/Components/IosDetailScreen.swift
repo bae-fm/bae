@@ -30,6 +30,7 @@ struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
     }
 
     var body: some View {
+        IosScreen(back: back, person: person) {
             trailing
         } content: {
             GeometryReader { page in
