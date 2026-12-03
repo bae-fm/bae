@@ -3,7 +3,9 @@ package fm.bae.app.ui.components
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -34,7 +36,7 @@ internal fun Modifier.heldForMenu(
     reorderable: Boolean,
 ): Modifier =
     this
-        .then(if (reorderable) Modifier.closesMenuOnMove({ open }) { onOpenChange(false) } else Modifier)
+        .then(if (reorderable) Modifier.closesMenuOnMove(open) { onOpenChange(false) } else Modifier)
         .then(if (open) Modifier.pressedLayer(inset) else Modifier)
         .then(menu?.let { Modifier.menuActionsForScreenReaders(it) } ?: Modifier)
         .then(opensMenuOnLongPress(onClick, menu?.let { { onOpenChange(true) } }, title))
@@ -56,23 +58,30 @@ private fun opensMenuOnLongPress(
         )
     }
 
-/** The row under the finger as it moves: the menu a long press opened closes once the finger moves past the slop. */
+/**
+ * The row under the finger as it moves: while the menu is [open], once the finger moves past the slop the menu a long
+ * press opened closes. The handler restarts when [open] changes, so it always reads the current value.
+ */
 private fun Modifier.closesMenuOnMove(
-    menuOpen: () -> Boolean,
+    open: Boolean,
     close: () -> Unit,
 ): Modifier =
-    pointerInput(Unit) {
-        awaitPointerEventScope {
-            var origin: Offset? = null
-            while (true) {
-                val held = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed }
-                if (held == null || !menuOpen()) {
-                    origin = null
-                } else {
-                    val from = origin ?: held.position.also { origin = it }
-                    if ((held.position - from).getDistance() > viewConfiguration.touchSlop) {
-                        close()
+    composed {
+        val closeNow = rememberUpdatedState(close)
+        pointerInput(open) {
+            if (!open) return@pointerInput
+            awaitPointerEventScope {
+                var origin: Offset? = null
+                while (true) {
+                    val held = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed }
+                    if (held == null) {
                         origin = null
+                    } else {
+                        val from = origin ?: held.position.also { origin = it }
+                        if ((held.position - from).getDistance() > viewConfiguration.touchSlop) {
+                            closeNow.value()
+                            origin = null
+                        }
                     }
                 }
             }
