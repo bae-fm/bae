@@ -1,7 +1,3 @@
-import os.log
-
-private let logger = Logger.bae("InitialLibraries")
-
 extension BridgeHost {
     /// The libraries on this device. A UI test's launch on a device with
     /// none names the device it stands for (`uiTestDevice`), and the listing
@@ -13,7 +9,6 @@ extension BridgeHost {
         uiTestDevice: String?
     ) async throws -> BridgeLibraryListing {
         let listing = try await listLibraries()
-        logger.info("startup: the first listing is done")
         #if DEBUG
             if listing.libraries.isEmpty, let uiTestDevice {
                 _ = try await createLibrary(
@@ -22,7 +17,6 @@ extension BridgeHost {
                     deviceName: uiTestDevice,
                     setup: BridgeLibrarySetup(host: self)
                 )
-                logger.info("startup: the test's library is created")
                 return try await listLibraries()
             }
         #endif
