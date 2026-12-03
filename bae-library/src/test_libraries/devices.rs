@@ -137,6 +137,10 @@ where
 /// [`run_library_test`] over the library's first device and one device
 /// restored from it; both are closed before the runtime ends. The test may
 /// open either device's store again (`TestDevice::reopen_with`).
+///
+/// Making the two takes about 1 s, half for each: coven creates a store with
+/// its keys, sets up S3 storage and syncs, and the second device restores
+/// from the first's code. A test of this takes at least that.
 pub fn run_two_device_test<F>(test: F)
 where
     F: AsyncFnOnce(&mut TwoDevices) + Send + 'static,

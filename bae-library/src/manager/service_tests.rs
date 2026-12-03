@@ -65,6 +65,11 @@ async fn opening_a_library_keeps_its_download_queue() {
 /// Four releases imported from folders, so on Done — A, then C and B, each
 /// queued for upload once imported, then D, imported in that order — each
 /// listed for the folder it was imported from.
+///
+/// A test of this takes the manager and the cloud connection (about 0.5 s)
+/// and the four imports, each about 0.3 to 0.6 s of reading, hashing and
+/// writing a folder. The imports run one after the other because the list's
+/// order depends on the order they finish in.
 async fn done_with_two_uploading(
     manager: &TestManager,
     dir: &TestFolder,

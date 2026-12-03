@@ -61,6 +61,10 @@ async fn artist_name(db: &bae_store::Store, artist_id: &str) -> String {
 /// going and changing, the artists they name being renamed or merged by
 /// another device, the credit names they print, and the release moving to
 /// another album. A release nobody imported moves for none of it.
+///
+/// It runs over two stores because the artist renames and merges it follows
+/// are written by another device, and making two stores takes the time of
+/// two coven store creations.
 #[test]
 fn a_done_row_follows_its_library_album() {
     bae_store::test_devices::run_two_store_test(crate::TEST_SCHEMA, async |devices| {
