@@ -11,7 +11,7 @@ extension ShotScene {
     static let libraryPageScenes: [ShotScene] = [
         ShotScene(id: "ios.library.person") { personPage(BoardPerson.juno) },
         ShotScene(id: "ios.library.person.menu", taps: "More") {
-            personPage(BoardPerson.juno)
+            personPage(BoardPerson.junoShortBio)
         },
         ShotScene(id: "ios.library.person.band") { personPage(BoardPerson.band) },
         ShotScene(id: "ios.library.person.long") { personPage(BoardPerson.mara) },
