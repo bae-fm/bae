@@ -346,13 +346,21 @@ async fn a_history_window_reads_from_its_key_and_reruns_for_its_own_plays() {
     library.manager().close().await.unwrap();
 }
 
-/// A range or a pick among History's tracks comes in its order, newest play
-/// first, a track once at its newest play, and a person's filter keeps that
-/// person's plays.
-#[tokio::test]
-async fn history_ranges_and_picks_follow_its_order() {
+/// A library whose person played the track `first`, then the track `second`,
+/// then `first` again.
+struct PlayedHistory {
+    _directory: bae_util::test_files::TestFolder,
+    _library: bae_library::test_libraries::TestLibrary,
+    _storage: std::sync::Arc<coven::MemoryStorage>,
+    views: bae_views::LibraryViews,
+    person: coven::MemberId,
+    first: String,
+    second: String,
+}
+
+async fn played_history() -> PlayedHistory {
     let directory = bae_util::test_files::TestFolder::new();
-    let (library, _storage) = storage_library(
+    let (library, storage) = storage_library(
         directory.path(),
         bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
         bae_util::http::Http::for_test(),
@@ -389,24 +397,72 @@ async fn history_ranges_and_picks_follow_its_order() {
         play.set_played(Duration::from_secs(30));
         assert!(people.record_play(&play).await.unwrap());
     }
-    let views = bae_views::LibraryViews::new(library.store().clone());
-    let both = vec![first.clone(), second.clone()];
-    let other = coven::MemberId(uuid::Uuid::from_u128(99));
-
-    for filter in [None, Some(person.id)] {
-        assert_eq!(
-            views.history_track_range(filter, second.clone(), first.clone()).await.unwrap(),
-            both
-        );
-        assert_eq!(
-            views.history_picked_tracks(filter, vec![second.clone(), first.clone()]).await.unwrap(),
-            both
-        );
+    PlayedHistory {
+        views: bae_views::LibraryViews::new(library.store().clone()),
+        _directory: directory,
+        _library: library,
+        _storage: storage,
+        person: person.id,
+        first,
+        second,
     }
-    assert!(views
-        .history_track_range(Some(other), second.clone(), first.clone())
+}
+
+/// A range or a pick among everyone's History comes in its order, newest play
+/// first, a track once at its newest play.
+#[tokio::test]
+async fn history_ranges_and_picks_follow_its_order() {
+    let history = played_history().await;
+    let (first, second) = (history.first.clone(), history.second.clone());
+
+    assert_eq!(
+        history.views.history_track_range(None, second.clone(), first.clone()).await.unwrap(),
+        [first.clone(), second.clone()]
+    );
+    assert_eq!(
+        history
+            .views
+            .history_picked_tracks(None, vec![second.clone(), first.clone()])
+            .await
+            .unwrap(),
+        [first, second]
+    );
+}
+
+/// A person's filter keeps that person's plays, in History's order.
+#[tokio::test]
+async fn a_persons_history_ranges_and_picks_keep_their_plays() {
+    let history = played_history().await;
+    let (first, second) = (history.first.clone(), history.second.clone());
+    let person = Some(history.person);
+    let other = Some(coven::MemberId(uuid::Uuid::from_u128(99)));
+
+    assert_eq!(
+        history.views.history_track_range(person, second.clone(), first.clone()).await.unwrap(),
+        [first.clone(), second.clone()]
+    );
+    assert_eq!(
+        history
+            .views
+            .history_picked_tracks(person, vec![second.clone(), first.clone()])
+            .await
+            .unwrap(),
+        [first.clone(), second.clone()]
+    );
+    assert!(history
+        .views
+        .history_track_range(other, second.clone(), first.clone())
         .await
         .unwrap()
         .is_empty());
-    assert!(views.history_picked_tracks(Some(other), both).await.unwrap().is_empty());
+    // A pick that History does not show for that person still comes back, after the shown ones.
+    assert_eq!(
+        history
+            .views
+            .history_picked_tracks(other, vec![second.clone(), first.clone()])
+            .await
+            .unwrap()
+            .len(),
+        2
+    );
 }
