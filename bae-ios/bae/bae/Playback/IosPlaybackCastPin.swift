@@ -97,6 +97,9 @@ struct IosPlaybackCastPin: View {
         Binding(
             get: { code },
             set: { typed in
+                // The field writes back the code it was given when it takes
+                // focus, which is no edit.
+                guard typed != code else { return }
                 code = typed
                 editedSinceAsked = true
             }
