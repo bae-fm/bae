@@ -60,7 +60,7 @@ internal fun AndroidReleaseDetails(
     wording: DetailsWording = DetailsWording.Bridge,
 ) {
     val context = LocalContext.current
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth().padding(bottom = ThemeSpace.section)) {
         ReleaseLines(details.head.lines(context, wording.audioChannelsKey))
         details.creditSections.forEach { section ->
             Column(modifier = Modifier.padding(top = ThemeSpace.related)) {
