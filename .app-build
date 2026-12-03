@@ -93,6 +93,18 @@ limit android 15m
 limit android-tests 10m
 
 test mac ./bae-macos/test.sh --run-only {class}
+# A unit test hosts a view or reads a store and answers on the events it waits
+# on, so each takes well under a second.
+test-time mac 5s 3s
+# Hosts the grid beside a panel and moves the panel in and out four times in
+# each of four scenes. Each move plays the queue panel's real 0.24 s spring,
+# because the grid lays itself out for that spring's frames, and then waits for
+# the grid to come to rest and reads the accessibility tree; the four moves are
+# the two the behavior needs and the same two again, to show the places repeat.
+test-time mac a column change keeps the slot on top 20s
+# Hosts the release header 40 times, because the field height it checks went
+# wrong in a few hostings in a thousand, so fewer hostings would not catch it.
+test-time mac every field is as tall as its own font 6s
 test mac:shots ./bae-macos/test.sh --run-only --bundle baeShots {class}
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A UI test launches the app and its library (a few seconds), then each click
