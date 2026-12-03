@@ -43,7 +43,6 @@ final class AlbumGridDocumentView: NSView {
     var panelShadows: [AlbumGridCell.Identity: AlbumGridShadowView] = [:]
     /// An animated change that has begun and not reached the rows yet.
     var pending: AlbumGridPendingMotion?
-    var armed = false
     var motion: AlbumGridMotion?
     /// Whether the motion's first frame is next, which shows the places the
     /// slots started from.
@@ -71,9 +70,7 @@ final class AlbumGridDocumentView: NSView {
         self.hosted = hosted
         viewport?.inputArrived()
         inputCount += 1
-        if pending != nil {
-            armed = true
-        }
+        pending?.armed = true
         needsLayout = true
     }
 
@@ -95,15 +92,12 @@ final class AlbumGridDocumentView: NSView {
             shift: viewport.shift(visibleHeight: viewport.visibleHeight),
             shown: slots.mapValues(\.frame)
         )
-        armed = false
         clock.refresh()
     }
 
     /// The change that began the animated change has reached the rows.
     func armMotion() {
-        if pending != nil {
-            armed = true
-        }
+        pending?.armed = true
     }
 
     func tick() {
@@ -175,9 +169,8 @@ final class AlbumGridDocumentView: NSView {
         viewport: AlbumGridViewport,
         visibleHeight: CGFloat
     ) {
-        guard let pending, armed else { return }
+        guard let pending, pending.armed else { return }
         self.pending = nil
-        armed = false
         if let rows,
             pending.rows?.rows != rows.rows
                 || pending.metrics?.leadingInset != input.metrics.leadingInset
@@ -303,7 +296,6 @@ final class AlbumGridDocumentView: NSView {
     }
 
     private func root(_ view: AnyView) -> AnyView {
-        guard let hosted else { return view }
-        return hosted.install(on: view)
+        hosted.installed(on: view)
     }
 }

@@ -123,14 +123,6 @@ struct PlacedTrackRow: Equatable {
     }
 }
 
-/// What the scroll view did, for what follows the scroll: the header above
-/// the grid and a reveal.
-struct AlbumGridMove: Equatable {
-    let offset: CGFloat
-    let visibleHeight: CGFloat
-    let contentHeight: CGFloat
-}
-
 /// Where the grid's scroll stands, the slot it keeps where it is on screen
 /// as the rows change, and how far the grid has come in showing the album
 /// the person asked to see.
@@ -193,7 +185,7 @@ final class AlbumGridViewport {
     /// reached the grid's rows already.
     var armMotion: () -> Void = {}
     /// The scroll view moved, whoever moved it.
-    var onMove: (AlbumGridMove) -> Void = { _ in }
+    var onMove: (AlbumGridScroll) -> Void = { _ in }
     /// The scroll view's scroll phase changed.
     var onPhase: (ScrollPhase) -> Void = { _ in }
     /// The person scrolled with a wheel or a trackpad.
@@ -542,10 +534,10 @@ extension AlbumGridViewport {
         }
         writing = false
         if target != nil {
-            let move = AlbumGridMove(
+            let move = AlbumGridScroll(
                 offset: state.offset,
                 visibleHeight: size.height,
-                contentHeight: height
+                offsets: 0...max(0, height - size.height)
             )
             // The header above the grid folds with the offset, and the grid
             // takes the height the header leaves it; reporting the move here,
@@ -560,10 +552,15 @@ extension AlbumGridViewport {
         guard !writing else { return }
         scrolled(to: offset)
         onMove(
-            AlbumGridMove(
+            AlbumGridScroll(
                 offset: offset,
                 visibleHeight: scrollView.contentView.bounds.height,
-                contentHeight: scrollView.documentView?.frame.height ?? 0
+                offsets:
+                    0...max(
+                        0,
+                        (scrollView.documentView?.frame.height ?? 0)
+                            - scrollView.contentView.bounds.height
+                    )
             )
         )
         #if DEBUG

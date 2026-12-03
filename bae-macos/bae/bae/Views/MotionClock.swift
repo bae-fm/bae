@@ -51,6 +51,17 @@ struct SpringTrack {
             )
     }
 
+    /// This track as it is, with its spring begun at `time`.
+    func restarted(at time: CFTimeInterval) -> SpringTrack {
+        SpringTrack(
+            spring,
+            from: from,
+            to: to,
+            start: time,
+            velocity: velocity
+        )
+    }
+
     func isSettled(at time: CFTimeInterval) -> Bool {
         distance == 0 || time - start >= spring.settlingDuration
     }
@@ -73,8 +84,8 @@ final class MotionClock {
     private var followers: [ObjectIdentifier: Follower] = [:]
     /// The view whose screen the display link follows.
     private weak var view: NSView?
-    private var link: CADisplayLink?
-    private var linkTarget: LinkTarget?
+    /// The display link and the object it calls, which live together.
+    private var running: (link: CADisplayLink, target: LinkTarget)?
 
     /// The side pane's motion, while the pane opens or closes: 0 is closed
     /// and 1 is open. Every view that moves with the pane reads it.
@@ -90,9 +101,8 @@ final class MotionClock {
     func attach(to view: NSView) {
         guard self.view !== view else { return }
         self.view = view
-        link?.invalidate()
-        link = nil
-        linkTarget = nil
+        running?.link.invalidate()
+        running = nil
         if !followers.isEmpty { startLink() }
     }
 
@@ -111,22 +121,21 @@ final class MotionClock {
     func stopFollowing(_ owner: AnyObject) {
         followers[ObjectIdentifier(owner)] = nil
         if followers.isEmpty {
-            link?.isPaused = true
+            running?.link.isPaused = true
         }
     }
 
     private func startLink() {
-        if link == nil, let view {
+        if running == nil, let view {
             let target = LinkTarget(self)
             let link = view.displayLink(
                 target: target,
                 selector: #selector(LinkTarget.tick)
             )
             link.add(to: .main, forMode: .common)
-            self.link = link
-            linkTarget = target
+            running = (link, target)
         }
-        link?.isPaused = false
+        running?.link.isPaused = false
     }
 
     fileprivate func tick(at timestamp: CFTimeInterval) {
@@ -135,7 +144,7 @@ final class MotionClock {
             follower(time)
         }
         if followers.isEmpty {
-            link?.isPaused = true
+            running?.link.isPaused = true
         }
     }
 

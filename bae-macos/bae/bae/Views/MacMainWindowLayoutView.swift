@@ -2,13 +2,6 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-private func makeHostingView() -> NSHostingView<AnyView> {
-    let view = NSHostingView(rootView: AnyView(EmptyView()))
-    view.sizingOptions = [.intrinsicContentSize]
-    view.safeAreaRegions = []
-    return view
-}
-
 /// The main window's parts as AppKit lays them out: the title bar across the
 /// top, the active section and the docked side pane side by side under it,
 /// and the now playing bar along the bottom, each in a hosting view. The
@@ -19,10 +12,10 @@ final class MacMainWindowLayoutView: NSView {
     override var isFlipped: Bool { true }
 
     let clock = MotionClock()
-    private let titleBar = makeHostingView()
-    private let content = makeHostingView()
-    private let queuePanel = makeHostingView()
-    private let nowPlayingBar = makeHostingView()
+    private let titleBar = NSHostingView<AnyView>.intrinsic()
+    private let content = NSHostingView<AnyView>.intrinsic()
+    private let queuePanel = NSHostingView<AnyView>.intrinsic()
+    private let nowPlayingBar = NSHostingView<AnyView>.intrinsic()
 
     private var parts: MacMainWindowParts?
     private var hosted: HostedEnvironment?
@@ -96,13 +89,7 @@ final class MacMainWindowLayoutView: NSView {
     private func tick(at time: CFTimeInterval) {
         if rebasesPane, let track = clock.paneTrack {
             rebasesPane = false
-            clock.paneTrack = SpringTrack(
-                track.spring,
-                from: track.from,
-                to: track.to,
-                start: time,
-                velocity: track.velocity
-            )
+            clock.paneTrack = track.restarted(at: time)
         }
         needsLayout = true
         layoutSubtreeIfNeeded()
@@ -210,8 +197,7 @@ final class MacMainWindowLayoutView: NSView {
     }
 
     private func root(_ view: some View) -> AnyView {
-        guard let hosted else { return AnyView(view) }
-        return hosted.install(on: AnyView(view))
+        hosted.installed(on: view)
     }
 }
 

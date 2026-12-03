@@ -30,13 +30,7 @@ struct AlbumGridMotion {
     func begun(at time: CFTimeInterval) -> AlbumGridMotion {
         AlbumGridMotion(
             kind: kind,
-            track: SpringTrack(
-                track.spring,
-                from: track.from,
-                to: track.to,
-                start: time,
-                velocity: track.velocity
-            ),
+            track: track.restarted(at: time),
             from: from,
             fromShift: fromShift,
             distance: distance
@@ -122,4 +116,6 @@ struct AlbumGridPendingMotion {
     let shift: CGFloat
     /// The frame of each slot in the document.
     let shown: [AlbumGridCell.Identity: CGRect]
+    /// The change that began the animated change has reached the rows.
+    var armed = false
 }

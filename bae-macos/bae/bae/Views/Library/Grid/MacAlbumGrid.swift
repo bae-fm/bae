@@ -777,11 +777,12 @@ extension MacAlbumGrid {
     /// The scroll moved: the header above the grid follows it, the card on
     /// top is the one the grid keeps, and a reveal that scrolls may have
     /// arrived.
-    private func moved(_ move: AlbumGridMove) {
+    private func moved(_ move: AlbumGridScroll) {
         followAnchor()
-        let span = max(0, move.contentHeight - move.visibleHeight)
         headerCollapse?
-            .reportScroll(offset: min(max(move.offset, 0), span))
+            .reportScroll(
+                offset: min(max(move.offset, 0), move.offsets.upperBound)
+            )
         if let reveal {
             albumGridLogger.debug(
                 "reveal of \(reveal.albumId): scroll to \(move.offset)"

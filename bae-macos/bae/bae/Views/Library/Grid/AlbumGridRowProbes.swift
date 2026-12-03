@@ -10,19 +10,10 @@ import SwiftUI
 /// the pass that first draws a grouped list.
 @MainActor
 final class AlbumGridRowProbes {
-    private let card = NSHostingView(rootView: AnyView(EmptyView()))
-    private let cardWithoutArtists = NSHostingView(
-        rootView: AnyView(EmptyView())
-    )
-    private let heading = NSHostingView(rootView: AnyView(EmptyView()))
+    private let card = NSHostingView<AnyView>.intrinsic()
+    private let cardWithoutArtists = NSHostingView<AnyView>.intrinsic()
+    private let heading = NSHostingView<AnyView>.intrinsic()
     private var measuredWidth: CGFloat?
-
-    init() {
-        for probe in [card, cardWithoutArtists, heading] {
-            probe.sizingOptions = [.intrinsicContentSize]
-            probe.safeAreaRegions = []
-        }
-    }
 
     /// Fills in the heights of `heights` for cards `cardWidth` wide.
     func measure(
@@ -32,36 +23,25 @@ final class AlbumGridRowProbes {
     ) {
         guard cardWidth > 0, measuredWidth != cardWidth else { return }
         measuredWidth = cardWidth
-        card.rootView = Self.root(
-            AlbumCardPlaceholder(width: cardWidth),
-            hosted
+        card.rootView = hosted.installed(
+            on: AlbumCardPlaceholder(width: cardWidth)
         )
-        cardWithoutArtists.rootView = Self.root(
-            AlbumCardPlaceholder(width: cardWidth, showsArtists: false),
-            hosted
+        cardWithoutArtists.rootView = hosted.installed(
+            on: AlbumCardPlaceholder(width: cardWidth, showsArtists: false)
         )
-        heading.rootView = Self.root(
-            MacArtistGroupHeading(
+        heading.rootView = hosted.installed(
+            on: MacArtistGroupHeading(
                 name: "Artist",
                 picture: nil,
                 countLabel: BridgeCountLabel(
                     key: "core.library.album_count",
                     count: 1
                 )
-            ),
-            hosted
+            )
         )
         heights.cardText = card.fittingSize.height - cardWidth
         heights.cardTextWithoutArtists =
             cardWithoutArtists.fittingSize.height - cardWidth
         heights.heading = heading.fittingSize.height
-    }
-
-    private static func root(
-        _ view: some View,
-        _ hosted: HostedEnvironment?
-    ) -> AnyView {
-        guard let hosted else { return AnyView(view) }
-        return hosted.install(on: AnyView(view))
     }
 }
