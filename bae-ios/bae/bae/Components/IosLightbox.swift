@@ -52,6 +52,11 @@ struct IosLightbox<Content: View, Strip: View>: View {
         .overlay(alignment: .bottom) {
             foot
         }
+        // One dialog element that contains the picture, Close and the foot:
+        // the modal trait on each of those three views would leave only the
+        // topmost one, the foot, readable.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: label))
         .accessibilityAddTraits(.isModal)
     }
 
