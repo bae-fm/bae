@@ -98,13 +98,22 @@ async fn stored_with_text(verdict: &TerminalVerdict, pool: Vec<TextLine>) -> (St
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
     // The library stays open as long as the test holds its handle.
     std::mem::forget(tmp);
-    let candidate = track_files_candidate(&[("01 Track.flac", 123_456)]);
+    let hash = store_in(&db, 0, verdict, pool).await;
+    (db, hash)
+}
+
+/// [`stored_with_text`] in a library that exists, for the `n`th scanned
+/// candidate: its files differ in size from every other's, so the library
+/// holds each apart.
+async fn store_in(db: &Store, n: u64, verdict: &TerminalVerdict, pool: Vec<TextLine>) -> String {
+    let candidate = track_files_candidate(&[("01 Track.flac", 123_456 + n)]);
     let hash = candidate.content_hash();
-    store_candidate_state(&db, &candidate, &host_root("/music/Album")).await;
-    let mut row = new_candidate_row(&hash, &host_root("/music/Album"), verdict);
+    let folder = host_root(&format!("/music/Album{n}"));
+    store_candidate_state(db, &candidate, &folder).await;
+    let mut row = new_candidate_row(&hash, &folder, verdict);
     row.signals.text_pool = pool;
     assert!(crate::tables::ImportTables::new(db.clone()).store_verdict(&row).await.unwrap());
-    (db, hash)
+    hash
 }
 
 /// The write that stores a verdict also stores where each release stands in
@@ -428,13 +437,16 @@ fn listing(
 #[tokio::test]
 async fn verdict_cards_statement_names_the_picked_release_and_the_failed_check() {
     use bae_catalogs::search::SourceTracks::{Listed, Nothing};
+    // One library holds every verdict, each over its own candidate.
+    let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
+    std::mem::forget(tmp);
     let picked = found(vec![listing("fits", Some(Listed { count: 11 }))], vec![0], None, 11);
-    let (db, hash) = stored_with_text(&picked, Vec::new()).await;
+    let hash = store_in(&db, 0, &picked, Vec::new()).await;
     let cards = stored_cards(&db, &hash).await;
     assert_eq!(cards.decision, Some(bae_identify::FoundDecision::Picks("fits".to_string())));
 
     let unchecked = found(vec![listing("a", Some(Nothing))], vec![0], None, 11);
-    let (db, hash) = stored_with_text(&unchecked, Vec::new()).await;
+    let hash = store_in(&db, 1, &unchecked, Vec::new()).await;
     let cards = stored_cards(&db, &hash).await;
     assert_eq!(
         cards.decision,
@@ -449,7 +461,7 @@ async fn verdict_cards_statement_names_the_picked_release_and_the_failed_check()
         Some(bae_identify::MediumConflict::CdRip),
         11,
     );
-    let (db, hash) = stored_with_text(&ruled_out, Vec::new()).await;
+    let hash = store_in(&db, 2, &ruled_out, Vec::new()).await;
     let cards = stored_cards(&db, &hash).await;
     assert_eq!(
         cards.decision,
@@ -466,7 +478,7 @@ async fn verdict_cards_statement_names_the_picked_release_and_the_failed_check()
         None,
         11,
     );
-    let (db, hash) = stored_with_text(&several, Vec::new()).await;
+    let hash = store_in(&db, 3, &several, Vec::new()).await;
     let cards = stored_cards(&db, &hash).await;
     assert_eq!(cards.decision, Some(bae_identify::FoundDecision::Declined(None)));
 
@@ -486,7 +498,7 @@ async fn verdict_cards_statement_names_the_picked_release_and_the_failed_check()
         track_count: 11,
         ledger: None,
     };
-    let (db, hash) = stored_with_text(&failed, Vec::new()).await;
+    let hash = store_in(&db, 4, &failed, Vec::new()).await;
     let cards = stored_cards(&db, &hash).await;
     assert_eq!(cards.decision, None, "a failed verdict decides nothing");
 }
