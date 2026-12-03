@@ -96,28 +96,33 @@ struct IosTrackRow: View {
 
     var body: some View {
         let isOpen = presenter?.open?.row == rowId
-        let row = Button(action: tap) { content }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .padding(.horizontal, ThemeSpace.edge)
-            .frame(minHeight: Self.height)
-            .background {
-                if isOpen {
-                    RoundedRectangle(cornerRadius: ThemeRadius.card)
-                        .fill(Theme.surfaceElevated)
-                        .padding(.horizontal, ThemeSpace.related)
-                }
+        let row = Button {
+            // The finger that opened the menu lifts over the row: not a tap.
+            if presenter?.open?.row != rowId { tap() }
+        } label: {
+            content
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .padding(.horizontal, ThemeSpace.edge)
+        .frame(minHeight: Self.height)
+        .background {
+            if isOpen {
+                RoundedRectangle(cornerRadius: ThemeRadius.card)
+                    .fill(Theme.surfaceElevated)
+                    .padding(.horizontal, ThemeSpace.related)
             }
-            .background(isDragging ? Theme.surfaceElevated : Theme.background)
-            .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
-            } action: {
-                place.frame = $0
-            }
+        }
+        .background(isDragging ? Theme.surfaceElevated : Theme.background)
+        .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: {
+            place.frame = $0
+        }
         if let menu {
             row
-                .highPriorityGesture(
+                .simultaneousGesture(
                     LongPressGesture(minimumDuration: 0.5)
                         .onEnded { _ in
                             presenter?.show(row: rowId, actions: menu, frame: place.frame)
