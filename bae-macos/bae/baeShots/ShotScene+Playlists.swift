@@ -131,8 +131,10 @@ extension ShotScene {
                             NewPlaylistSheetState(
                                 name: "Sunday morning",
                                 sharing: sharing,
-                                pickedTrackIds: [],
-                                pickedIn: .release
+                                picked: DraggedTracks(
+                                    list: .release,
+                                    trackIds: []
+                                )
                             )
                         ),
                         onCancel: {},

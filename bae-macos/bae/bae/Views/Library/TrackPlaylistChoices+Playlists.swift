@@ -25,8 +25,7 @@ extension TrackPlaylistChoices {
             onNewPlaylist: { trackIds in
                 uiStore.presentNewPlaylist(
                     NewPlaylistSheetState(
-                        pickedTrackIds: trackIds,
-                        pickedIn: list
+                        picked: DraggedTracks(list: list, trackIds: trackIds)
                     )
                 )
             }

@@ -28,14 +28,22 @@ enum TrackDragPayload {
     }
 
     /// The tracks `payload` carries, or nil for a string no drag of several
-    /// tracks made.
-    static func tracks(in payload: String) -> DraggedTracks? {
+    /// tracks made. A string that carries the marker and is not a whole drag
+    /// of several tracks throws.
+    static func tracks(in payload: String) throws -> DraggedTracks? {
         let lines =
             payload.split(separator: "\n", omittingEmptySubsequences: true)
             .map(String.init)
-        guard lines.count > 2, lines[0] == marker,
-            let list = BridgeTrackList(line: lines[1])
-        else { return nil }
+        guard lines.first == marker else { return nil }
+        guard lines.count > 2, let list = BridgeTrackList(line: lines[1]) else {
+            throw MalformedTrackDrag(payload: payload)
+        }
         return DraggedTracks(list: list, trackIds: Array(lines.dropFirst(2)))
     }
+}
+
+/// A string that carries a drag of several tracks' marker and no list and
+/// tracks after it.
+struct MalformedTrackDrag: Error {
+    let payload: String
 }

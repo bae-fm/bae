@@ -53,10 +53,10 @@ private struct NewPlaylistSheetPresenter: ViewModifier {
             do {
                 let playlistId = try await library.playlistWrites
                     .createOfPicked(
-                        sheet.pickedIn,
+                        sheet.picked.list,
                         sheet.name,
                         sheet.sharing,
-                        sheet.pickedTrackIds
+                        sheet.picked.trackIds
                     )
                 // Cancel, while the write ran, leaves the screen as it was.
                 guard !Task.isCancelled else { return }

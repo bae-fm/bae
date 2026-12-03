@@ -275,15 +275,17 @@ struct UiStoreNewPlaylistSheetTests {
 
         store.presentNewPlaylist(
             NewPlaylistSheetState(
-                pickedTrackIds: ["track-a", "track-b"],
-                pickedIn: .release
+                picked: DraggedTracks(
+                    list: .release,
+                    trackIds: ["track-a", "track-b"]
+                )
             )
         )
 
         #expect(store.newPlaylistSheet?.sharing == .private)
         #expect(store.newPlaylistSheet?.name == "")
         #expect(
-            store.newPlaylistSheet?.pickedTrackIds == ["track-a", "track-b"]
+            store.newPlaylistSheet?.picked.trackIds == ["track-a", "track-b"]
         )
     }
 }

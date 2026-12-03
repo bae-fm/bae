@@ -18,24 +18,34 @@ struct TrackDragPayloadTests {
     ]
 
     @Test("several picked tracks and their list round-trip", arguments: lists)
-    func picksAndListRoundTrip(list: BridgeTrackList) {
+    func picksAndListRoundTrip(list: BridgeTrackList) throws {
         let payload = TrackDragPayload.encode(
             ["track-b", "track-a"],
             from: list
         )
 
         #expect(
-            TrackDragPayload.tracks(in: payload)
+            try TrackDragPayload.tracks(in: payload)
                 == DraggedTracks(list: list, trackIds: ["track-b", "track-a"])
         )
     }
 
     @Test("a dragged track alone is its id, which is no drag of several tracks")
-    func oneTrackIsItsId() {
+    func oneTrackIsItsId() throws {
         let payload = TrackDragPayload.encode(["track-a"], from: .upNext)
 
         #expect(payload == "track-a")
-        #expect(TrackDragPayload.tracks(in: payload) == nil)
+        #expect(try TrackDragPayload.tracks(in: payload) == nil)
+    }
+
+    @Test("a drag that carries the marker and no list or tracks throws")
+    func aBrokenDragThrows() {
+        #expect(throws: MalformedTrackDrag.self) {
+            try TrackDragPayload.tracks(in: "bae-tracks\nnowhere\ntrack-a")
+        }
+        #expect(throws: MalformedTrackDrag.self) {
+            try TrackDragPayload.tracks(in: "bae-tracks\nrelease")
+        }
     }
 
     @Test("a line no list made names no list")

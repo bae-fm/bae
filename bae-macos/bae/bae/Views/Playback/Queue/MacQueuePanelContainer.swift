@@ -50,7 +50,9 @@ struct MacQueuePanelContainer: View {
         }
         return .newPlaylist {
             uiStore.presentNewPlaylist(
-                NewPlaylistSheetState(pickedTrackIds: [], pickedIn: .release)
+                NewPlaylistSheetState(
+                    picked: DraggedTracks(list: .release, trackIds: [])
+                )
             )
         }
     }
