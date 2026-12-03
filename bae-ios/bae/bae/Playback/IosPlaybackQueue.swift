@@ -166,8 +166,8 @@ private struct IosQueueSheet: View {
                     }
                 }
                 .onInsert(of: IosEntryDrag.types) { to, providers in
-                    Task {
-                        guard let id = await IosEntryDrag.ids(providers).first,
+                    IosEntryDrag.firstId(in: providers) { id in
+                        guard
                             let from = (0..<playbackStore.upcomingTotal)
                                 .first(where: {
                                     playbackStore.upcomingItem(at: upcomingSource(of: $0))?.entryId
