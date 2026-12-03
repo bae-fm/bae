@@ -30,7 +30,6 @@ async fn pins_now(manager: &LibraryManager) -> Option<bae_views::TransferBatch> 
 async fn pinnable_releases(test: &TestManager, count: usize) -> Vec<String> {
     let manager = test.library.manager();
     connect_test_cloud(test).await;
-    let mut releases = Vec::with_capacity(count);
     let originals = TestFolder::new();
     // Every release is queued before one drain uploads them all.
     let mut releases = Vec::with_capacity(count);
