@@ -176,6 +176,10 @@ private enum LineKind {
 private struct IosTrackMenuLineStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed ? Theme.tile : Color.clear)
+            .background {
+                if configuration.isPressed {
+                    Rectangle().fill(Theme.tile)
+                }
+            }
     }
 }
