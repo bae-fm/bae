@@ -150,7 +150,8 @@ private fun Shown(
 ) = Covers {
     AndroidTrackRow(
         data = data,
-        menu = menu(),
+        // An open menu is drawn beside the row by OpenMenu: the real popup is a second root the shots cannot settle.
+        menu = if (menuOpen) null else menu(),
         menuOpen = menuOpen,
         onMenuOpenChange = {},
         onClick = {},
