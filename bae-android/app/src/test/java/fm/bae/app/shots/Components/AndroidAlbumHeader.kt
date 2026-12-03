@@ -1,9 +1,12 @@
 package fm.bae.app.shots
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AndroidAlbumHeader
 import fm.bae.app.ui.components.AndroidButton
@@ -20,6 +23,7 @@ import uniffi.bae_bridge.BridgeOtherDevice
 import uniffi.bae_bridge.BridgeRater
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseArea
+import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeStars
 import uniffi.bae_bridge.BridgeTermLabel
@@ -38,7 +42,7 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
     @Test
     fun androidComponentAlbumHeaderWithPlay() =
         component("android.component.album-header.with-play") {
-            Header(harborDetail) { AndroidButton(onClick = {}) { Text(stringResource(R.string.play)) } }
+            Header(harborDetail) { PlayButton() }
         }
 
     @Test
@@ -66,7 +70,40 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
                 ),
             )
         }
+
+    @Test
+    fun androidComponentAlbumHeaderTwoReleases() =
+        component("android.component.album-header.two-releases") {
+            Header(twoReleases(harborRelease.copy(name = BridgeReleaseName.Named("CD")))) { PlayButton() }
+        }
+
+    @Test
+    fun androidComponentAlbumHeaderLongWords() =
+        component("android.component.album-header.long-words") {
+            val release = harborRelease.copy(name = BridgeReleaseName.Named("LP · 2014 reissue"))
+            val detail = twoReleases(release)
+            Header(
+                detail.copy(
+                    album =
+                        detail.album.copy(
+                            title = "Low Tide Hours and Other Songs from the Harbor",
+                            artistLine = creditLineNamed("Mara Quill and the Saltmarsh Brass Ensemble"),
+                        ),
+                ),
+            ) { PlayButton() }
+        }
 }
+
+@Composable
+private fun PlayButton() = AndroidButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.play)) }
+
+/** [release] shown first of the album's two releases. */
+private fun twoReleases(release: BridgeRelease): BridgeAlbumDetail =
+    harborDetail.copy(
+        releases = listOf(release, harborRelease.copy(id = "rel-other", name = BridgeReleaseName.Named("LP"))),
+        shownRelease = release,
+        showsReleaseChoices = true,
+    )
 
 @Composable
 private fun Header(
@@ -79,7 +116,7 @@ private fun Header(
         galleryItemCount = 0u,
         onShowGallery = {},
         onShowWhere = {},
-        onShowDetails = {},
+        onSelectRelease = {},
         shownRating = { detail.rating },
         actions = actions,
     )
