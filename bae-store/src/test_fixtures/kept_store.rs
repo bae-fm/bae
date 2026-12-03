@@ -118,9 +118,15 @@ impl KeptSeeds {
             let dir = root.join(size.to_string());
             if !dir.exists() {
                 let started = Instant::now();
-                // Test processes run at once and each makes the seed it finds
-                // missing, so each builds in a folder of its own.
-                let building = root.join(format!("{size}.building.{}", std::process::id()));
+                // Test processes, and the tests inside one, run at once and each
+                // makes the seed it finds missing, so each builds in a folder
+                // of its own.
+                static BUILDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                let building = root.join(format!(
+                    "{size}.building.{}.{}",
+                    std::process::id(),
+                    BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+                ));
                 if building.exists() {
                     std::fs::remove_dir_all(&building).expect("clear an unfinished seed");
                 }
