@@ -263,17 +263,27 @@ private fun PersonLinkRow(
     link: BridgeWebLink,
     onClick: () -> Unit,
 ) {
-    val name = link.site.name()
+    SiteLinkRow(site = link.site, name = link.site.name(), tag = link.url, onClick = onClick)
+}
+
+/** A row that opens a site: the [site]'s mark and its [name] in the accent, with the link named by [tag]. */
+@Composable
+internal fun SiteLinkRow(
+    site: BridgeLinkSite,
+    name: String,
+    tag: String,
+    onClick: () -> Unit,
+) {
     val label =
         buildAnnotatedString {
-            withLink(LinkAnnotation.Clickable(tag = link.url, linkInteractionListener = { onClick() })) { append(name) }
+            withLink(LinkAnnotation.Clickable(tag = tag, linkInteractionListener = { onClick() })) { append(name) }
         }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SiteMark(site = link.site, size = 18.dp)
+        SiteMark(site = site, size = 18.dp)
         Text(text = label, style = ThemeText.body.style, color = MaterialTheme.colorScheme.primary)
     }
 }

@@ -15,14 +15,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import fm.bae.app.R
 import fm.bae.app.creditRoleText
 import fm.bae.app.currentLocale
@@ -48,6 +49,18 @@ internal class DetailsOpens(
     val work: (String) -> Unit,
     val catalog: (BridgeReleaseRecord) -> Unit,
 )
+
+/** What a tap on a name, a work or a catalog of Details opens: [openPerson] and [openWork] push a page. */
+@Composable
+internal fun rememberDetailsOpens(
+    openPerson: (BridgePersonLink) -> Unit,
+    openWork: (String) -> Unit,
+): DetailsOpens {
+    val uriHandler = LocalUriHandler.current
+    return remember(openPerson, openWork, uriHandler) {
+        DetailsOpens(person = openPerson, work = openWork, catalog = { uriHandler.openUri(it.url.toString()) })
+    }
+}
 
 /**
  * The tracks a row covers as the person reads them: `Track 10`, `Tracks 1 to 6`, `Tracks 1, 3, and 7`. Core gives a
@@ -85,27 +98,6 @@ internal fun DetailsSection(
     }
 }
 
-/** One fact of the release: its [label] at the start and its [value] at the end, under a hairline. */
-@Composable
-internal fun DetailsFactRow(
-    label: String,
-    value: String,
-) {
-    AndroidDivider()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = ThemeSpace.related),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(text = label, style = ThemeText.body.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text = value,
-            style = ThemeText.body.style,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f).padding(start = ThemeSpace.group),
-        )
-    }
-}
-
 /**
  * A row of names under a hairline: the [name] over its [role], and the [tracks] it covers at the end. [indent] sets a
  * part of a work in by its depth.
@@ -136,15 +128,20 @@ internal fun DetailsRow(
     }
 }
 
-/** A work's title, which opens its page when tapped. */
+/** A work's title, which opens its page when tapped, in [styles] when given. */
 internal fun workTitle(
     title: String,
     workId: String,
     open: (String) -> Unit,
+    styles: TextLinkStyles? = null,
 ): AnnotatedString =
     buildAnnotatedString {
         append(title)
-        addLink(LinkAnnotation.Clickable(tag = workId, linkInteractionListener = { open(workId) }), 0, title.length)
+        addLink(
+            LinkAnnotation.Clickable(tag = workId, styles = styles, linkInteractionListener = { open(workId) }),
+            0,
+            title.length,
+        )
     }
 
 /** One section of credits or works, headed as core heads it, its rows as core gives them. */
@@ -221,9 +218,10 @@ private fun DetailsCredits(
 internal fun linkedNames(
     names: List<BridgeNameLink>,
     open: (BridgePersonLink) -> Unit,
+    styles: TextLinkStyles? = null,
 ): AnnotatedString {
     val locale = LocalContext.current.currentLocale()
-    return remember(names, locale, open) {
+    return remember(names, locale, open, styles) {
         val text = ListFormatter.getInstance(locale).format(names.map { it.name })
         buildAnnotatedString {
             append(text)
@@ -234,7 +232,11 @@ internal fun linkedNames(
                 from = start + person.name.length
                 person.link?.let { link ->
                     addLink(
-                        LinkAnnotation.Clickable(tag = person.name, linkInteractionListener = { open(link) }),
+                        LinkAnnotation.Clickable(
+                            tag = person.name,
+                            styles = styles,
+                            linkInteractionListener = { open(link) },
+                        ),
                         start,
                         from,
                     )
