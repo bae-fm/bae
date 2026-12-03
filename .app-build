@@ -101,7 +101,7 @@ test-time mac 5s 3s
 # because the grid lays itself out for that spring's frames, and then waits for
 # the grid to come to rest and reads the accessibility tree; the four moves are
 # the two the behavior needs and the same two again, to show the places repeat.
-test-time mac slot 20s
+test-time mac springs 20s
 # Hosts the release header 40 times, because the field height it checks went
 # wrong in a few hostings in a thousand, so fewer hostings would not catch it.
 test-time mac hosting 6s

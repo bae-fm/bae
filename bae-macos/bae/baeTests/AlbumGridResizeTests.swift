@@ -189,7 +189,7 @@ struct AlbumGridResizeTests {
     }
 
     @Test(
-        "a column change keeps the slot on top",
+        "a column change keeps the slot on top as the panel springs",
         arguments: [
             // Album 100's row has more than half of itself in view, and the
             // row above less, wherever the lazy grid places them: it places
