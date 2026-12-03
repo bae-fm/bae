@@ -121,7 +121,7 @@ enum BoardPerson {
         "Ada Lindqvist",
         Content(
             bio:
-                "Ada Lindqvist is a composer and arranger who writes for chamber ensembles and records with the Northlight String Quartet. Her scores are known for their long, slow lines and for leaving room for the players to breathe. She wrote her first quartet for a friend's wedding, and the piece has since been played in more than thirty countries. She also arranges folk songs for strings, and spends part of each year as a guest teacher at a small conservatory by the sea.",
+                "Ada Lindqvist is a composer and arranger who writes for chamber ensembles and records with the Northlight String Quartet.",
             links: [junoSites[0], junoSites[3], junoSites[4]],
             albums: [],
             works: [
