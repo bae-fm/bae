@@ -112,9 +112,10 @@ struct IosRow<Trailing: View>: View {
         switch press {
         case nil:
             if hasTrailing {
-                // One element for the title and subtitle, so that the sort
-                // priority puts it before the end control as a whole.
-                content.accessibilityElement(children: .combine)
+                // One container for the title and subtitle, so that the sort
+                // priority puts both before the end control, each read as
+                // its own text, as the board lists them.
+                content.accessibilityElement(children: .contain)
             }
             else {
                 content
