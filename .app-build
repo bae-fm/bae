@@ -108,24 +108,15 @@ test-time mac hosting 6s
 test mac:shots ./bae-macos/test.sh --run-only --bundle baeShots {class}
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A UI test launches the app and its library (a few seconds), then each click
-# and typed key waits for the app to answer, so a test of a dozen actions takes
-# about 15 s.
-test-time mac:ui 45s 20s
+# and typed key waits for the app to answer. The 14 tests ran 9 s on average
+# and 12 to 15 s for the slower ones, and no step took over 5.5 s, so a test
+# gets twice the slower ones' time and a step about twice the slowest step.
+test-time mac:ui 25s 10s
 # Types a seven-letter query into the search field one key at a time, and after
 # each key opens the Edit menu to read its items, over a library of 300 albums.
 # The test checks the menu between keystrokes while results arrive, so it
-# cannot skip a key or a menu read.
-test-time mac:ui testSearchFieldsTextCopiesWhileResultsArrive 60s
-# Selects all of a 120-row import list three times, through the keyboard and the
-# Edit menu, and reads the selected count after each. Each way of selecting is
-# the behavior under test, so the test cannot drop one.
-test-time mac:ui testSelectAllReachesEveryListedRowAndStillSelectsText 55s
-# Launches a library of 241 albums, searches twice and scrolls the grid by
-# steps back to its top, each step a scroll the grid has to lay out. The far
-# album and the return to the top are the behavior under test, so the library
-# cannot be smaller than the distance the grid has to scroll.
-test-time mac:ui testPickedResultFarDownTheGridIsScrolledIntoView 60s
-test-time mac:ui testSelectAllReachesEveryListedRowAndStillSelectsText 55s
+# cannot skip a key or a menu read. It ran 19.4 s, with a step of 5.5 s.
+test-time mac:ui testSearchFieldsTextCopiesWhileResultsArrive 30s 10s
 # The UI tests launch the app and drive its windows, baeTests hosts views in
 # windows that a shot display added or removed at the same time moves onto a
 # real display, and the baeShots classes add and remove that shot display
