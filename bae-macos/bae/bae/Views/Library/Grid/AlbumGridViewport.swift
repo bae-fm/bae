@@ -212,9 +212,6 @@ final class AlbumGridViewport {
 
     var anchor: AlbumGridAnchor? { state.anchor }
 
-    /// The scroll's offset.
-    var offset: CGFloat { state.offset }
-
     /// The height of the content the laid-out rows stand in.
     var contentHeight: CGFloat? { rows?.contentHeight }
 

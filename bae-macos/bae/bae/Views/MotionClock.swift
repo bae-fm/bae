@@ -87,10 +87,6 @@ final class MotionClock {
     /// The time of the last tick, or of the last `refresh`.
     private(set) var time: CFTimeInterval = CACurrentMediaTime()
 
-    init(view: NSView? = nil) {
-        self.view = view
-    }
-
     func attach(to view: NSView) {
         guard self.view !== view else { return }
         self.view = view

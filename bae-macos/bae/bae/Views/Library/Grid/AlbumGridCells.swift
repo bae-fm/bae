@@ -106,24 +106,6 @@ struct AlbumGridLayout: RandomAccessCollection {
         everyCardShowsArtistLine: Bool,
         columnCount: Int,
         idAt: @escaping (Int) -> String?,
-        open: AlbumGridOpenCard?
-    ) {
-        self.init(
-            totalCount: totalCount,
-            sections: sections,
-            everyCardShowsArtistLine: everyCardShowsArtistLine,
-            columnCount: columnCount,
-            idAt: idAt,
-            opens: open.map { [$0] } ?? []
-        )
-    }
-
-    init(
-        totalCount: Int,
-        sections: [BridgeLibraryBrowseSection],
-        everyCardShowsArtistLine: Bool,
-        columnCount: Int,
-        idAt: @escaping (Int) -> String?,
         opens: [AlbumGridOpenCard]
     ) {
         self.columnCount = columnCount
@@ -199,13 +181,6 @@ struct AlbumGridLayout: RandomAccessCollection {
             }
         }
         return nil
-    }
-
-    /// The row that holds the card at list position `position`, in the group
-    /// of the artist `sectionId`, nil when the slots hold no such card.
-    func row(ofPosition position: Int, sectionId: String?) -> Int? {
-        index(of: .position(position, sectionId: sectionId))
-            .map { $0 / columnCount }
     }
 
     /// The key of the detail in slot `index`, nil when the slot is no detail.
@@ -299,20 +274,6 @@ struct AlbumGridCells: RandomAccessCollection {
         totalCount: Int,
         columnCount: Int,
         idAt: @escaping (Int) -> String?,
-        open: AlbumGridOpenCard?
-    ) {
-        self.init(
-            totalCount: totalCount,
-            columnCount: columnCount,
-            idAt: idAt,
-            opens: open.map { [$0] } ?? []
-        )
-    }
-
-    init(
-        totalCount: Int,
-        columnCount: Int,
-        idAt: @escaping (Int) -> String?,
         opens: [AlbumGridOpenCard]
     ) {
         self.init(
@@ -325,22 +286,6 @@ struct AlbumGridCells: RandomAccessCollection {
 
     /// The slots of the list's `positions`, with the details of `opens`
     /// whose cards are among them.
-    init(
-        positions: Range<Int>,
-        columnCount: Int,
-        idAt: @escaping (Int) -> String?,
-        open: AlbumGridOpenCard?,
-        sectionId: String? = nil
-    ) {
-        self.init(
-            positions: positions,
-            columnCount: columnCount,
-            idAt: idAt,
-            opens: open.map { [$0] } ?? [],
-            sectionId: sectionId
-        )
-    }
-
     init(
         positions: Range<Int>,
         columnCount: Int,
