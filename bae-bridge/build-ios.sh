@@ -12,8 +12,10 @@ cd "$(dirname "$0")/.."
 IOS_TARGET_DIR="target-ios"
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-    echo "Usage: $0 [--release]"
+    echo "Usage: $0 [--release] [--simulator-only]"
     echo "  Builds bae-bridge for iOS (device + simulator). Debug by default."
+    echo "  --simulator-only builds only the simulator slice, which the tests and"
+    echo "  the shots run on, and writes an xcframework with that slice alone."
     echo ""
     echo "  BAE_BRIDGE_FEATURES selects the cargo feature set (default:"
     echo "  'oauth-providers,cloudkit,cast'; iOS builds no desktop code). The Swift"
@@ -29,10 +31,20 @@ fi
 
 CARGO_PROFILE="debug"
 CARGO_FLAGS=""
-if [[ "${1:-}" == "--release" ]]; then
-    CARGO_PROFILE="release"
-    CARGO_FLAGS="--release"
-fi
+SIMULATOR_ONLY=NO
+for argument in "$@"; do
+    case "$argument" in
+        --release)
+            CARGO_PROFILE="release"
+            CARGO_FLAGS="--release"
+            ;;
+        --simulator-only) SIMULATOR_ONLY=YES ;;
+        *)
+            echo "Unknown argument '$argument'" >&2
+            exit 1
+            ;;
+    esac
+done
 
 # The bridge's cargo features, from which the Swift #if conditions are derived.
 # Only an unset variable takes the default; the baeium build is `cast`.
@@ -113,12 +125,14 @@ SIM_SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 # FFmpeg needs zlib, which the cdylib link has to name.
 IOS_RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-lz"
 
-echo "Building for iOS device (arm64, $CARGO_PROFILE, features: $BAE_BRIDGE_FEATURES)..."
-FFMPEG_DIR="$FFMPEG_DEVICE" \
-IPHONEOS_DEPLOYMENT_TARGET="$IOS_DEPLOYMENT_TARGET" \
-RUSTFLAGS="$IOS_RUSTFLAGS" \
-BINDGEN_EXTRA_CLANG_ARGS="--target=arm64-apple-ios16.0 -isysroot $DEVICE_SDK -I$FFMPEG_DEVICE/include" \
-./scripts/cargo.sh build $CARGO_FLAGS --target aarch64-apple-ios --target-dir "$IOS_TARGET_DIR" -p bae-bridge --features "$BAE_BRIDGE_FEATURES"
+if [[ "$SIMULATOR_ONLY" == NO ]]; then
+    echo "Building for iOS device (arm64, $CARGO_PROFILE, features: $BAE_BRIDGE_FEATURES)..."
+    FFMPEG_DIR="$FFMPEG_DEVICE" \
+    IPHONEOS_DEPLOYMENT_TARGET="$IOS_DEPLOYMENT_TARGET" \
+    RUSTFLAGS="$IOS_RUSTFLAGS" \
+    BINDGEN_EXTRA_CLANG_ARGS="--target=arm64-apple-ios16.0 -isysroot $DEVICE_SDK -I$FFMPEG_DEVICE/include" \
+    ./scripts/cargo.sh build $CARGO_FLAGS --target aarch64-apple-ios --target-dir "$IOS_TARGET_DIR" -p bae-bridge --features "$BAE_BRIDGE_FEATURES"
+fi
 
 echo "Building for iOS simulator (arm64, $CARGO_PROFILE, features: $BAE_BRIDGE_FEATURES)..."
 FFMPEG_DIR="$FFMPEG_SIM" \
@@ -160,8 +174,11 @@ python3 bae-bridge/swift-cancellable.py mobile "$BAE_BRIDGE_FEATURES" "$CANCELLA
 # the formatted file to stdout and leaves the file on disk as it was. The
 # generator discards that output, so formatting changes nothing and only costs
 # time.
+# Both slices compile the same Rust, so either library gives the same bindings.
+BINDGEN_SLICE="aarch64-apple-ios"
+[[ "$SIMULATOR_ONLY" == YES ]] && BINDGEN_SLICE="aarch64-apple-ios-sim"
 "$BINDGEN" generate \
-    --library "$IOS_TARGET_DIR/aarch64-apple-ios/$CARGO_PROFILE/libbae_bridge.a" \
+    --library "$IOS_TARGET_DIR/$BINDGEN_SLICE/$CARGO_PROFILE/libbae_bridge.a" \
     --language swift \
     --config "$CANCELLABLE_CONFIG" \
     --out-dir "$SWIFT_BINDINGS_DIR/" \
@@ -179,33 +196,59 @@ echo "Generating the theme (Apple)..."
 
 # A Rust staticlib doesn't carry its C dependencies, so the FFmpeg libs are
 # merged in and the app links only the xcframework. libswscale is not linked.
-echo "Merging FFmpeg static libs into the bridge lib..."
-DEVICE_MERGED="$IOS_TARGET_DIR/aarch64-apple-ios/$CARGO_PROFILE/libbae_bridge_merged.a"
+# A merged library is written again only when one of its inputs is newer: each
+# is about 1.8 GB.
+merge_slice() {
+    local merged="$1" ffmpeg="$2" bridge="$3" input
+    local inputs=("$bridge" "$ffmpeg/lib/libavcodec.a" "$ffmpeg/lib/libavformat.a" \
+        "$ffmpeg/lib/libavutil.a" "$ffmpeg/lib/libswresample.a")
+    if [[ -f "$merged" ]]; then
+        local fresh=YES
+        for input in "${inputs[@]}"; do
+            [[ "$input" -nt "$merged" ]] && fresh=NO
+        done
+        if [[ "$fresh" == YES ]]; then
+            return
+        fi
+    fi
+    echo "Merging FFmpeg static libs into $merged..."
+    libtool -static -o "$merged" "${inputs[@]}"
+}
 SIM_MERGED="$IOS_TARGET_DIR/aarch64-apple-ios-sim/$CARGO_PROFILE/libbae_bridge_merged.a"
-libtool -static -o "$DEVICE_MERGED" \
-    "$IOS_TARGET_DIR/aarch64-apple-ios/$CARGO_PROFILE/libbae_bridge.a" \
-    "$FFMPEG_DEVICE/lib/libavcodec.a" \
-    "$FFMPEG_DEVICE/lib/libavformat.a" \
-    "$FFMPEG_DEVICE/lib/libavutil.a" \
-    "$FFMPEG_DEVICE/lib/libswresample.a"
-libtool -static -o "$SIM_MERGED" \
-    "$IOS_TARGET_DIR/aarch64-apple-ios-sim/$CARGO_PROFILE/libbae_bridge.a" \
-    "$FFMPEG_SIM/lib/libavcodec.a" \
-    "$FFMPEG_SIM/lib/libavformat.a" \
-    "$FFMPEG_SIM/lib/libavutil.a" \
-    "$FFMPEG_SIM/lib/libswresample.a"
+merge_slice "$SIM_MERGED" "$FFMPEG_SIM" "$IOS_TARGET_DIR/aarch64-apple-ios-sim/$CARGO_PROFILE/libbae_bridge.a"
+SLICE_ARGUMENTS=()
+if [[ "$SIMULATOR_ONLY" == NO ]]; then
+    DEVICE_MERGED="$IOS_TARGET_DIR/aarch64-apple-ios/$CARGO_PROFILE/libbae_bridge_merged.a"
+    merge_slice "$DEVICE_MERGED" "$FFMPEG_DEVICE" "$IOS_TARGET_DIR/aarch64-apple-ios/$CARGO_PROFILE/libbae_bridge.a"
+    SLICE_ARGUMENTS=(-library "$DEVICE_MERGED" -headers "$SWIFT_BINDINGS_DIR/headers")
+fi
+SLICE_ARGUMENTS+=(-library "$SIM_MERGED" -headers "$SWIFT_BINDINGS_DIR/headers")
 
-echo "Writing the XCFramework's iOS slices..."
+# The headers are copied only when their content changed, so the xcframework's
+# own freshness check below sees an unchanged build as unchanged.
 mkdir -p "$SWIFT_BINDINGS_DIR/headers"
-cp "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" "$SWIFT_BINDINGS_DIR/headers/"
-cp "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" "$SWIFT_BINDINGS_DIR/headers/module.modulemap"
+cmp -s "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" "$SWIFT_BINDINGS_DIR/headers/bae_bridgeFFI.h" ||
+    cp "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.h" "$SWIFT_BINDINGS_DIR/headers/"
+cmp -s "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" "$SWIFT_BINDINGS_DIR/headers/module.modulemap" ||
+    cp "$SWIFT_BINDINGS_DIR/bae_bridgeFFI.modulemap" "$SWIFT_BINDINGS_DIR/headers/module.modulemap"
 
-# The macOS slice build-macos.sh wrote stays in the xcframework.
-python3 bae-bridge/xcframework.py write ios BaeKit/Frameworks/BaeBridgeFFI.xcframework \
-    -library "$DEVICE_MERGED" \
-    -headers "$SWIFT_BINDINGS_DIR/headers" \
-    -library "$SIM_MERGED" \
-    -headers "$SWIFT_BINDINGS_DIR/headers"
+# The macOS slice build-macos.sh wrote stays in the xcframework. It is written
+# again only when it lacks a slice of this build, or a library or header is
+# newer than it: it is about 3.3 GB.
+XCFRAMEWORK="BaeKit/Frameworks/BaeBridgeFFI.xcframework"
+XCFRAMEWORK_SLICES=(--simulator)
+[[ "$SIMULATOR_ONLY" == NO ]] && XCFRAMEWORK_SLICES=(--device --simulator)
+XCFRAMEWORK_FRESH=YES
+python3 bae-bridge/xcframework.py has ios "$XCFRAMEWORK" "${XCFRAMEWORK_SLICES[@]}" || XCFRAMEWORK_FRESH=NO
+if [[ "$XCFRAMEWORK_FRESH" == YES ]]; then
+    for input in "$SIM_MERGED" ${DEVICE_MERGED:+"$DEVICE_MERGED"} "$SWIFT_BINDINGS_DIR"/headers/*; do
+        [[ "$input" -nt "$XCFRAMEWORK/Info.plist" ]] && XCFRAMEWORK_FRESH=NO
+    done
+fi
+if [[ "$XCFRAMEWORK_FRESH" == NO ]]; then
+    echo "Writing the XCFramework's iOS slices..."
+    python3 bae-bridge/xcframework.py write ios "$XCFRAMEWORK" "${SLICE_ARGUMENTS[@]}"
+fi
 touch "$COMPLETION_STAMP"
 
 echo ""

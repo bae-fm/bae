@@ -37,16 +37,27 @@ targets:
           MARKER="bae-bridge/swift-bindings-ios/.generation-complete"
           BINDINGS_SOURCE="bae-bridge/swift-bindings-ios/bae_bridge.swift"
           BINDINGS="BaeKit/Sources/BaeBridge/bae_bridge_ios.swift"
-          # Every file the last device build of the bridge read, as cargo
+          # Every file the last build of the bridge read, as cargo
           # recorded it, plus the lockfile and the crates' manifests, which
           # decide what it reads.
-          DEP_INFO="target-ios/aarch64-apple-ios/debug/libbae_bridge.d"
+          # The tests and the shots run only in the simulator, and their
+          # scripts set BAE_IOS_SIMULATOR_ONLY=YES to build only that slice;
+          # a build for a device needs both.
+          if [ "${BAE_IOS_SIMULATOR_ONLY:-NO}" = YES ]; then
+            DEP_INFO="target-ios/aarch64-apple-ios-sim/debug/libbae_bridge.d"
+            SLICES="--simulator"
+            BUILD_FLAGS="--simulator-only"
+          else
+            DEP_INFO="target-ios/aarch64-apple-ios/debug/libbae_bridge.d"
+            SLICES="--device --simulator"
+            BUILD_FLAGS=""
+          fi
           # The bridge a different BAE_IOS_MULTICAST built finds receivers
           # another way, and build-ios.sh wrote the setting it built with into
           # Features.xcconfig.
           NEEDS_BUILD=0
           if [ ! -f "$MARKER" ] || [ ! -f "$BINDINGS_SOURCE" ] || [ ! -f "$DEP_INFO" ] ||
-            ! python3 bae-bridge/xcframework.py has ios BaeKit/Frameworks/BaeBridgeFFI.xcframework ||
+            ! python3 bae-bridge/xcframework.py has ios BaeKit/Frameworks/BaeBridgeFFI.xcframework $SLICES ||
             ! grep -qx "BAE_BRIDGE_MULTICAST = ${BAE_IOS_MULTICAST:-NO}" bae-ios/bae/Features.xcconfig; then
             NEEDS_BUILD=1
           else
@@ -77,7 +88,7 @@ targets:
           fi
           if [ "$NEEDS_BUILD" -eq 1 ]; then
             echo "Bridge inputs changed (${CHANGED:-no recorded build}), rebuilding..."
-            ./bae-bridge/build-ios.sh
+            ./bae-bridge/build-ios.sh $BUILD_FLAGS
           fi
           # A fresh worktree can have the xcframework cached but no bindings file.
           if [ ! -f "$BINDINGS" ] || [ "$BINDINGS_SOURCE" -nt "$BINDINGS" ]; then

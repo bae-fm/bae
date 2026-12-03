@@ -75,6 +75,10 @@ RESULTS="$(mktemp -d)"
 trap 'rm -rf "$RESULTS"' EXIT
 BUNDLE="$RESULTS/$BUNDLE_NAME.xcresult"
 
+# The tests run only in the simulator, so the project's bridge step builds only
+# that slice too.
+export BAE_IOS_SIMULATOR_ONLY=YES
+
 xcodebuild_tests() {
     xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme "$SCHEME" -configuration Debug \
         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
@@ -88,7 +92,7 @@ if [[ "$ACTION" != test-without-building ]]; then
     # last generated, so generate it from project.yml now: a test file added
     # since would not be built and would never run. The shots' targets
     # compile builds' shots harness, so write it first.
-    ./bae-bridge/build-ios.sh
+    ./bae-bridge/build-ios.sh --simulator-only
     builds shots harness ios --into bae-ios/bae/shots-harness
     (cd bae-ios/bae && xcodegen)
     # The xcframework's simulator slice is arm64 only (build-ios.sh), and a

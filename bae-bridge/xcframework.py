@@ -8,8 +8,9 @@ present. Each platform's build script writes only its own slices with
 `write`, and the slices of the other platform already in the xcframework are
 carried over unchanged, so a checkout that builds both platforms keeps both.
 
-    xcframework.py has <macos|ios> <xcframework>
-        Exit 0 when the xcframework holds a slice for the platform.
+    xcframework.py has <macos|ios> <xcframework> [--device] [--simulator]
+        Exit 0 when the xcframework holds a slice for the platform, and, for
+        each of --device and --simulator given, an iOS slice for it.
     xcframework.py write <macos|ios> <xcframework> -library <lib> -headers <dir> ...
         Replace the platform's slices with the libraries given.
 """
@@ -33,8 +34,15 @@ def libraries(xcframework):
         return plistlib.load(handle)["AvailableLibraries"]
 
 
-def has(platform, xcframework):
-    return any(library["SupportedPlatform"] == platform for library in libraries(xcframework))
+def has(platform, xcframework, variants=()):
+    """Whether the xcframework holds a slice for `platform`, and for each of
+    `variants` ("device" or "simulator") a slice of that kind."""
+    slices = [library for library in libraries(xcframework) if library["SupportedPlatform"] == platform]
+    if not slices:
+        return False
+    simulator = [library for library in slices if library.get("SupportedPlatformVariant") == "simulator"]
+    device = [library for library in slices if library.get("SupportedPlatformVariant") != "simulator"]
+    return all({"device": device, "simulator": simulator}[variant] for variant in variants)
 
 
 def carried_arguments(platform, xcframework):
@@ -75,9 +83,9 @@ def main(arguments):
         sys.exit(__doc__)
     command, platform, xcframework, rest = arguments[0], arguments[1], arguments[2], arguments[3:]
     if command == "has":
-        if rest:
+        if any(argument not in ("--device", "--simulator") for argument in rest):
             sys.exit(__doc__)
-        sys.exit(0 if has(platform, xcframework) else 1)
+        sys.exit(0 if has(platform, xcframework, [argument[2:] for argument in rest]) else 1)
     if not rest:
         sys.exit(__doc__)
     write(platform, xcframework, rest)
