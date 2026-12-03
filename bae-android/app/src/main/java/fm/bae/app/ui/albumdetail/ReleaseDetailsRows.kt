@@ -1,5 +1,6 @@
 package fm.bae.app.ui.albumdetail
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -7,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -28,12 +31,16 @@ internal fun CreditsSection(
     positionColumnWidth: Dp,
     opens: DetailsOpens,
 ) {
-    AndroidSearchSection(stringResource(section.titleRes()))
-    when (section) {
-        is BridgeCreditsSection.Musicians -> section.credits.forEach { MusicianRow(it, opens) }
-        is BridgeCreditsSection.Works -> section.works.forEach { WorkRow(it, positionColumnWidth, opens) }
-        is BridgeCreditsSection.Production -> section.credits.forEach { RoleRow(it, opens) }
-        is BridgeCreditsSection.Other -> section.credits.forEach { RoleRow(it, opens) }
+    val title = stringResource(section.titleRes())
+    // A region named by its heading, as a screen reader finds each section of the details.
+    Column(modifier = Modifier.semantics { contentDescription = title }) {
+        AndroidSearchSection(title)
+        when (section) {
+            is BridgeCreditsSection.Musicians -> section.credits.forEach { MusicianRow(it, opens) }
+            is BridgeCreditsSection.Works -> section.works.forEach { WorkRow(it, positionColumnWidth, opens) }
+            is BridgeCreditsSection.Production -> section.credits.forEach { RoleRow(it, opens) }
+            is BridgeCreditsSection.Other -> section.credits.forEach { RoleRow(it, opens) }
+        }
     }
 }
 

@@ -9,7 +9,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import fm.bae.app.R
 import fm.bae.app.durationUnitsText
 import fm.bae.app.factSeparator
 import fm.bae.app.text
@@ -63,7 +67,10 @@ internal fun AndroidReleaseDetails(
                 CreditsSection(section, positionColumnWidth, opens)
             }
         }
-        Column(modifier = Modifier.padding(top = ThemeSpace.section)) {
+        val linksLabel = stringResource(R.string.person_links)
+        Column(
+            modifier = Modifier.padding(top = ThemeSpace.section).semantics { contentDescription = linksLabel },
+        ) {
             details.head.catalogs.forEach { record ->
                 SiteLinkRow(
                     site = wording.catalogSite(record.catalog),
