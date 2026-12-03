@@ -308,6 +308,9 @@ fn invalid(candidate: &FolderCandidate) -> ImportEvent {
 
 #[tokio::test]
 async fn a_candidate_leaving_or_reshaped_ends_its_work() {
+    // One runtime for every case: each case scans its candidate in again, so
+    // the work it starts is new, and the other key's work goes on throughout.
+    let runtime = CandidateRuntime::for_test().await;
     for grouping in [None, Some(crate::CandidateKey::grouping("group-1"))] {
         let mut candidate =
             folder_candidate(&crate::CandidateKey::test_rooted("/watch/a/rel1"), "/watch/a");
@@ -334,7 +337,6 @@ async fn a_candidate_leaving_or_reshaped_ends_its_work() {
             ),
         ];
         for (name, departure) in departures {
-            let runtime = CandidateRuntime::for_test().await;
             runtime.record_event(&scanned(candidate.clone()));
             let tokens = start_both(&runtime, &key);
             let other = start_both(&runtime, &crate::CandidateKey::test_rooted("/watch/a/other"));
