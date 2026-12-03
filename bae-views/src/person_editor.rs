@@ -79,7 +79,7 @@ impl LibraryViews {
                 artist: artist.to_string(),
                 chosen: chosen.map(str::to_string),
             })
-            .process(|rows| person_edit_text(rows))
+            .process(person_edit_text)
     }
 
     /// Follow the text the editor's fields show for `initial`, or nothing.
