@@ -75,15 +75,13 @@ private fun BridgeReleaseHead.lines(
 ): List<String> {
     val separator = context.factSeparator()
     val edition =
-        edition?.let {
-            listOfNotNull(
-                it.year?.let(context::yearText),
-                listOfNotNull(it.label, it.catalogNumber)
-                    .joinToString(" ") { line -> line.text(context) }
-                    .ifEmpty { null },
-                it.country?.text(context),
-            ).joinToString(separator)
-        }
+        listOfNotNull(
+            editionYear?.let(context::yearText),
+            listOfNotNull(edition?.label, edition?.catalogNumber)
+                .joinToString(" ") { line -> line.text(context) }
+                .ifEmpty { null },
+            edition?.country?.text(context),
+        ).joinToString(separator)
     val copy =
         copy?.let {
             listOfNotNull(it.medium?.text(context), it.length?.let(context::durationUnitsText)).joinToString(separator)

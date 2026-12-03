@@ -238,8 +238,8 @@ extension ShotScene {
             cover: detail.shownRelease.cover,
             head: BridgeReleaseHead(
                 year: 1992,
+                editionYear: nil,
                 edition: BridgeEditionLine(
-                    year: nil,
                     label: names("Harbor Records"),
                     catalogNumber: names("HR-1042"),
                     country: country

@@ -96,7 +96,7 @@ impl BridgeCoveredTracks {
 pub struct BridgeDetailsCredit {
     pub role: BridgeCreditRole,
     pub people: Vec<BridgeNameLink>,
-    /// The picture a row that shows one draws: the first of `people` who has one.
+    /// The picture a row that shows one draws.
     pub picture: Option<super::BridgeImageRef>,
     /// The tracks the row covers; `None` for a row covering every track.
     pub tracks: Option<BridgeCoveredTracks>,
@@ -104,12 +104,10 @@ pub struct BridgeDetailsCredit {
 
 impl BridgeDetailsCredit {
     fn from_core(credit: core::DetailsCredit) -> Self {
-        let people: Vec<BridgeNameLink> =
-            credit.people.into_iter().map(BridgeNameLink::from_core).collect();
         Self {
             role: BridgeCreditRole::from_core(credit.role),
-            picture: people.iter().find_map(|person| person.picture.clone()),
-            people,
+            picture: credit.picture.map(super::BridgeImageRef::from_core),
+            people: credit.people.into_iter().map(BridgeNameLink::from_core).collect(),
             tracks: credit.tracks.map(BridgeCoveredTracks::from_core),
         }
     }
@@ -316,8 +314,6 @@ impl BridgeReleaseSection {
 /// its country, each only when the release states it.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeEditionLine {
-    /// The release's own year, when it is not the album's.
-    pub year: Option<i32>,
     pub label: Option<BridgeFactLine>,
     pub catalog_number: Option<BridgeFactLine>,
     pub country: Option<BridgeFactLine>,
@@ -337,6 +333,9 @@ pub struct BridgeCopyLine {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleaseHead {
     pub year: Option<i32>,
+    /// The year a phone's edition line starts with: the release's own, left
+    /// out where it is the album's year.
+    pub edition_year: Option<i32>,
     pub edition: Option<BridgeEditionLine>,
     pub copy: Option<BridgeCopyLine>,
     pub audio: Option<super::BridgeSourceAudioSummary>,
@@ -347,8 +346,8 @@ impl BridgeReleaseHead {
     fn from_core(head: core::ReleaseHead) -> Self {
         Self {
             year: head.year,
+            edition_year: head.edition_year,
             edition: head.edition.map(|edition| BridgeEditionLine {
-                year: edition.year,
                 label: edition.label.map(BridgeFactLine::names),
                 catalog_number: edition.catalog_number.map(BridgeFactLine::names),
                 country: edition.country.map(BridgeFactLine::area),

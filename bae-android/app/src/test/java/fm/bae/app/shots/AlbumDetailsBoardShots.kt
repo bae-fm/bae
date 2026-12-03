@@ -151,9 +151,9 @@ internal fun releaseDetails(): BridgeReleaseDetails {
         head =
             BridgeReleaseHead(
                 year = 1992,
+                editionYear = null,
                 edition =
                     BridgeEditionLine(
-                        year = null,
                         label = line("core.label.list_separator", "Harbor Records"),
                         catalogNumber = line("core.label.list_separator", "HR-1042"),
                         country = line("core.audio.list_separator", "US"),

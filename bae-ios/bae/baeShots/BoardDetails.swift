@@ -16,6 +16,7 @@ enum BoardDetails {
             cover: nil,
             head: BridgeReleaseHead(
                 year: nil,
+                editionYear: nil,
                 edition: nil,
                 copy: nil,
                 audio: nil,

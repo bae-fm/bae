@@ -507,17 +507,52 @@ async fn the_head_has_a_line_only_when_the_release_states_a_value_of_it() {
     assert!(head.catalogs.is_empty());
 }
 
-/// The edition line holds the release's own year when it is not the album's
-/// year, and leaves out a year that matches it.
+/// The edition line starts with the release's own year when it is not the
+/// album's year.
 #[tokio::test]
-async fn the_edition_line_has_the_releases_year_unless_it_is_the_albums() {
-    for (own_year, shown) in [(2001, Some(2001)), (1992, None)] {
-        let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-        fixture()
-            .edit(|rows| rows.releases[0].pressing.typed.year = Some(own_year))
-            .write(&bae_records::test_fixtures::test_records(&db))
-            .await;
-        let edition = details_of(&db).await.head.edition;
-        assert_eq!(edition.and_then(|line| line.year), shown, "a release of {own_year}");
-    }
+async fn the_edition_line_has_the_releases_own_year_when_it_is_not_the_albums() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    fixture()
+        .edit(|rows| rows.releases[0].pressing.typed.year = Some(2001))
+        .write(&bae_records::test_fixtures::test_records(&db))
+        .await;
+    assert_eq!(details_of(&db).await.head.edition_year, Some(2001));
+}
+
+/// The edition line leaves out a year that is the album's.
+#[tokio::test]
+async fn the_edition_line_leaves_out_a_year_that_is_the_albums() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    fixture()
+        .edit(|rows| rows.releases[0].pressing.typed.year = Some(1992))
+        .write(&bae_records::test_fixtures::test_records(&db))
+        .await;
+    assert_eq!(details_of(&db).await.head.edition_year, None);
+}
+
+/// A credit row draws the picture of the first of its people who has one.
+#[tokio::test]
+async fn a_credit_carries_the_picture_of_its_first_person_who_has_one() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let records = bae_records::test_fixtures::test_records(&db);
+    fixture()
+        .release_role(&id(41), &release(), &id(PIA), (Catalog::MusicBrainz, performer()))
+        .write(&records)
+        .await;
+    let credit = |details: &ReleaseDetails| {
+        let CreditsSection::Musicians { credits } = &details.credit_sections[0] else {
+            panic!("the first section is Musicians");
+        };
+        credits[0].clone()
+    };
+    assert_eq!(credit(&details_of(&db).await).picture, None);
+
+    let version = bae_records::test_fixtures::live_query::write_artist_image(
+        &records,
+        &id(PIA),
+        "artist image bytes",
+    )
+    .await;
+    let picture = credit(&details_of(&db).await).picture.expect("the person's picture");
+    assert_eq!((picture.id, picture.version), (id(PIA), version));
 }
