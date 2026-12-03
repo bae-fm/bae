@@ -45,7 +45,7 @@ enum BoardPerson {
         "Juno Vale",
         Content(
             bio:
-                "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since.",
+                "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since. Her songs are recorded live in one room, with the singer and the piano close to the microphones, and she has toured the same small halls every autumn for ten years. Her second record sold out its first pressing in a week, and she still answers every letter she gets. She now writes for other singers as well, and teaches a short course on writing for voice each spring.",
             links: junoSites,
             albums: [
                 BoardLibrary.album("Winter Kitchen", "Juno Vale", 1998),
@@ -61,7 +61,7 @@ enum BoardPerson {
         "Mara Quill",
         Content(
             bio:
-                "Mara Quill is a singer, guitarist and songwriter who has made records for more than forty years, alone, with her quartet and with the Northlight String Quartet.",
+                "Mara Quill is a singer, guitarist and songwriter who has made records for more than forty years, alone, with her quartet and with the Northlight String Quartet. She writes most of her songs on a guitar she bought second-hand as a student, and records them in a few takes. Her live shows mix new songs with old ones, and she is known for rewriting a verse on the night. She has produced records for younger singers, and she keeps a small label that releases one album a year, always on vinyl first.",
             links: Array(junoSites.prefix(4)) + [junoSites[9]],
             albums: [
                 BoardLibrary.album("Driftwood", "Mara Quill", 1972),
@@ -87,7 +87,7 @@ enum BoardPerson {
         "Northlight String Quartet",
         Content(
             bio:
-                "Northlight String Quartet is a string quartet that plays new music and records with singers. Its members met as students and have kept the same line-up since their first concert.",
+                "Northlight String Quartet is a string quartet that plays new music and records with singers. Its members met as students and have kept the same line-up since their first concert. They rehearse four days a week in a converted schoolroom, and they play from memory whenever the music allows it. Their records of new music have been commissioned by festivals across the country, and they give one open rehearsal each month. They also teach young quartets, and several of their students now play in orchestras and chamber groups of their own.",
             links: Array(junoSites.prefix(2)) + [junoSites[3]],
             albums: [BoardLibrary.album("Bowed Light", "Northlight String Quartet", 2001)],
             works: [],
@@ -105,7 +105,7 @@ enum BoardPerson {
         "Ada Lindqvist",
         Content(
             bio:
-                "Ada Lindqvist is a composer and arranger who writes for chamber ensembles and records with the Northlight String Quartet.",
+                "Ada Lindqvist is a composer and arranger who writes for chamber ensembles and records with the Northlight String Quartet. Her scores are known for their long, slow lines and for leaving room for the players to breathe. She wrote her first quartet for a friend's wedding, and the piece has since been played in more than thirty countries. She also arranges folk songs for strings, and spends part of each year as a guest teacher at a small conservatory by the sea.",
             links: [junoSites[0], junoSites[3], junoSites[4]],
             albums: [],
             works: [
