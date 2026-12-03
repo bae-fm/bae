@@ -8,8 +8,7 @@ extension ShotScene {
     /// them, the current track playing and paused, and with its artist; a
     /// listed track, two in a run and the current one; History's, with its
     /// time and who played it; and one a move is writing. The long-pressed
-    /// row with its menu open has no shot: the menu is the system's, which a
-    /// shot cannot open.
+    /// row with its menu open has no shot: a shot draws no press.
     static let iosTrackRowScenes: [ShotScene] = [
         component("ios.component.track-row.default") {
             VStack(spacing: 0) {
