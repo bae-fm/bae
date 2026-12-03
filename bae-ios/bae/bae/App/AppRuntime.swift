@@ -3,6 +3,17 @@ import Foundation
 /// What a debug launch's environment asks of it: a UI test's launch names
 /// itself, and may ask for a library and the fixture that library holds.
 enum AppRuntime {
+    /// Whether the full player slides in and out. A UI test's launch turns
+    /// the slide off, so the player is open when it exists and the test
+    /// never waits for a slide to end.
+    static var animatesFullPlayer: Bool {
+        #if DEBUG
+        return !isUITesting(environment: ProcessInfo.processInfo.environment)
+        #else
+        return true
+        #endif
+    }
+
     #if DEBUG
     /// A UI test's launch, whose bae directory is a fresh temporary
     /// folder and whose keys stay in an in-memory keychain.

@@ -33,7 +33,10 @@ struct LibraryOpenScreen: View {
                         .transition(.move(edge: .bottom))
                 }
             }
-            .animation(.snappy, value: playbackScreens.isFullPlayerOpen)
+            .animation(
+                AppRuntime.animatesFullPlayer ? .snappy : nil,
+                value: playbackScreens.isFullPlayerOpen
+            )
             .overlay {
                 IosSidePauseContainer()
                 CastRefusalAlertContainer()

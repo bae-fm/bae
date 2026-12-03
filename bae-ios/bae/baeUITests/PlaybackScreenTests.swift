@@ -87,9 +87,6 @@ final class PlaybackScreenTests: XCTestCase {
         track.tap()
         let player = app.otherElements["Now playing"]
         XCTAssertTrue(player.appears(timeout: 30))
-        // The player exists while its sheet still slides up, and a tap on it
-        // then does nothing.
-        wait(until: { player.frame.minY == 0 }, "The full player finishes opening")
         return player
     }
 
