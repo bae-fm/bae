@@ -970,7 +970,7 @@
    "x": 1280,
    "y": 3032
   },
-  "mac.library.albums.album-open.more-detail.dc.html": {
+  "mac.library.albums.album-open-more-detail.dc.html": {
    "h": 1020,
    "page": "album",
    "title": "MacOS: Album, opened in the grid, with More detail",
@@ -9260,7 +9260,7 @@
   "android.album.on-another-device-sheet.dc.html",
   "android.album.page.every-storage-state.dc.html",
   "mac.library.albums.album-two-releases.dc.html",
-  "mac.library.albums.album-open.more-detail.dc.html",
+  "mac.library.albums.album-open-more-detail.dc.html",
   "mac.library.album-menu.dc.html",
   "android.search.typing.dc.html",
   "android.search.results.dc.html",
