@@ -127,34 +127,43 @@ async fn test_delete_release_with_multiple_releases_preserves_album() {
 }
 
 /// Deleted rows disappear immediately, offline too; the uploads their files
-/// were queued for go with them, and the person's originals stay.
-#[tokio::test]
-async fn deletion_retires_queued_file_uploads_and_keeps_the_originals() {
-    for delete_album in [false, true] {
-        let (test, temp) = setup_test_manager().await;
-        let manager = test.library.manager();
-        let storage = connect_test_cloud(&test).await;
-        let source = temp.path().join("source");
-        let release = insert_release_with_queued_uploads(
-            manager,
-            &temp,
-            &source,
-            "Album",
-            &[("track.flac", b"audio")],
-        )
-        .await;
-        store_test_cover(manager, &release.id, b"cover").await;
-        finish_bound_uploads(manager).await;
-        storage.set_online(false);
-        if delete_album {
-            manager.delete_album(&release.album_id).await.unwrap();
-        } else {
-            manager.delete_release(&release.id).await.unwrap();
-        }
-        assert!(find_release(manager, &release.id).await.is_none());
-        assert_eq!(temp.read(source.join("track.flac")), b"audio");
-        assert_eq!(manager.store.queued_upload_count_for_test().await.unwrap(), 0);
+/// were queued for go with them, and the person's originals stay. Deleting
+/// the release and deleting its album are tests of their own, since each
+/// needs a release whose uploads are still queued.
+async fn deletion_retires_queued_file_uploads_and_keeps_the_originals(delete_album: bool) {
+    let (test, temp) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let storage = connect_test_cloud(&test).await;
+    let source = temp.path().join("source");
+    let release = insert_release_with_queued_uploads(
+        manager,
+        &temp,
+        &source,
+        "Album",
+        &[("track.flac", b"audio")],
+    )
+    .await;
+    store_test_cover(manager, &release.id, b"cover").await;
+    finish_bound_uploads(manager).await;
+    storage.set_online(false);
+    if delete_album {
+        manager.delete_album(&release.album_id).await.unwrap();
+    } else {
+        manager.delete_release(&release.id).await.unwrap();
     }
+    assert!(find_release(manager, &release.id).await.is_none());
+    assert_eq!(temp.read(source.join("track.flac")), b"audio");
+    assert_eq!(manager.store.queued_upload_count_for_test().await.unwrap(), 0);
+}
+
+#[tokio::test]
+async fn deleting_a_release_retires_its_queued_file_uploads_and_keeps_the_originals() {
+    deletion_retires_queued_file_uploads_and_keeps_the_originals(false).await;
+}
+
+#[tokio::test]
+async fn deleting_an_album_retires_its_queued_file_uploads_and_keeps_the_originals() {
+    deletion_retires_queued_file_uploads_and_keeps_the_originals(true).await;
 }
 
 /// A closed store refuses deletion; reopening it proves no rows were changed.
