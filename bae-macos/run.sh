@@ -94,6 +94,10 @@ XCODEBUILD_ARGUMENTS=(
     "${XCODE_MACOS_RUN_ARGS[@]}"
     "${XCODE_MACOS_PACKAGES_ARGS[@]}"
     ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"}
+    # The packages are resolved already (test.sh passes the same two flags), so
+    # xcodebuild neither checks them for updates nor resolves them again.
+    -skipPackageUpdates
+    -disableAutomaticPackageResolution
     BAE_APP_GENERATE_INFOPLIST_FILE=NO
     BAE_APP_INFOPLIST_FILE=bae/Info.plist
     BAE_APP_BUNDLE_IDENTIFIER="$BUNDLE_ID"
