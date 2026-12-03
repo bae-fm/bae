@@ -15,7 +15,8 @@ extension ShotScene {
         + settingsAppearanceScenes
         + peopleScenes + albumCoverScenes + albumLightboxScenes + playbackScenes
         + albumEditorScenes + pickedTracksScenes
-        + albumRatingScenes + albumCreditsScenes + albumStorageScenes
+        + albumRatingScenes + albumMoreDetailScenes + albumCreditsScenes
+        + albumStorageScenes
         + searchScenes
         + [groupedAlbumsScene, inactiveLibraryScene]
 }
