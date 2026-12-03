@@ -140,7 +140,7 @@ extension ShotScene {
             shot.messages.perform("reach the cloud") {
                 throw BridgeError.Diagnostic(
                     category: .network,
-                    detail: "connection to the storage endpoint timed out"
+                    detail: "The request timed out."
                 )
             }
             return albumsScreen(shot) { shot.messages.shown != nil }
@@ -150,7 +150,7 @@ extension ShotScene {
             shot.messages.show(
                 BridgeError.Diagnostic(
                     category: .internal,
-                    detail: "no such column: albums.sort_title"
+                    detail: "Could not read the album list.\nno such column: albums.sort_title"
                 )
             )
             return albumsScreen(shot)
