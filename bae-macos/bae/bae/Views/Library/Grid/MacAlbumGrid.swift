@@ -63,10 +63,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         get { held.columnsWidth }
         nonmutating set { held.columnsWidth = newValue }
     }
-    private var openCount: Int {
-        get { held.openCount }
-        nonmutating set { held.openCount = newValue }
-    }
+    private var openCount: Int { held.openCount }
 
     private var drawn: AlbumGridSource { lists.drawn ?? source }
     private var list: AlbumList { drawn.list }
@@ -163,10 +160,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 fullWidth: fullWidth
             )
             let layout = cells(columnCount: metrics.columnCount)
-            // The cards draw the selection, so the grid draws again when it
-            // changes.
-            // swiftlint:disable:next redundant_discardable_let
-            let _ = selection.selectedIds
             // swiftlint:disable:next redundant_discardable_let
             let _ = connectViewport()
             AlbumGridScrollView(
@@ -262,7 +255,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 }
                 // A detail that opens where none stood is a new slot.
                 if closed == nil, albumId != nil {
-                    openCount += 1
+                    held.openedDetail()
                 }
                 // Whoever opens or closes a detail, the rows change on the
                 // detail's spring. A click on a card began it already.
@@ -278,14 +271,8 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             .onChange(of: openCard) { _, card in
                 // The detail stands under its album's card wherever core
                 // places it.
-                guard let card, let held = detailCard,
-                    held.albumId == card.albumId
-                else { return }
-                detailCard = AlbumGridOpenCard(
-                    albumId: card.albumId,
-                    position: card.position,
-                    key: held.key
-                )
+                guard let card else { return }
+                held.moveDetailCard(to: card)
             }
             .onReceive(uiStore.albumReveals.requests) { request in
                 reveal = request
@@ -490,7 +477,6 @@ extension MacAlbumGrid {
         let isExpanded =
             uiStore.selectedAlbumId == albumId
             && (!groupByArtist || expandedSectionId == sectionId)
-        let isSelected = selection.contains(albumId)
         let menu = cardMenu(for: albumId)
         let payload = dragPayload(for: albumId)
         return { width in
@@ -499,7 +485,8 @@ extension MacAlbumGrid {
                     album: album,
                     artistNames: appearance.displayArtistLine?.text,
                     isExpanded: isExpanded,
-                    isSelected: isSelected,
+                    albumId: albumId,
+                    selection: selection,
                     isUnplayable: appearance.primaryReleaseUnplayable,
                     width: width,
                     menu: menu,
@@ -873,16 +860,15 @@ extension MacAlbumGrid {
                 sectionId: sectionId
             )
             followAnchor()
-            let isOpen =
-                uiStore.selectedAlbumId == albumId
-                && (!groupByArtist || expandedSectionId == sectionId)
             viewport.animated(.detail) {
                 openedCard = AlbumGridCard(
                     albumId: albumId,
                     sectionId: sectionId
                 )
-                uiStore.selectAlbum(
-                    isOpen ? nil : albumId
+                uiStore.toggleAlbum(
+                    albumId,
+                    openInClickedGroup: !groupByArtist
+                        || expandedSectionId == sectionId
                 )
             }
         }

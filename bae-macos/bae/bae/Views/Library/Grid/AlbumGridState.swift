@@ -35,7 +35,26 @@ final class AlbumGridState {
     /// How many times a detail has opened where none stood: each open's
     /// detail slot is a new view that measures itself and reports its height,
     /// also when a detail that is still closing is opened again.
-    var openCount = 0
+    private(set) var openCount = 0
+
+    /// A detail opened where none stood.
+    func openedDetail() {
+        openCount += 1
+    }
+
+    /// The detail of `card`'s album, when one stands, stands under `card`'s
+    /// position, with the key it had.
+    func moveDetailCard(to card: AlbumGridOpenCard) {
+        guard let held = detailCard, held.albumId == card.albumId else {
+            return
+        }
+        detailCard = AlbumGridOpenCard(
+            albumId: card.albumId,
+            position: card.position,
+            key: held.key
+        )
+    }
+
     #if DEBUG
         /// The album whose detail stood when the grid last came to rest,
         /// which says what a UI test's next event announces.

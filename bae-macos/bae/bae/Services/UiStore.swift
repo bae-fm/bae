@@ -515,3 +515,13 @@ struct OpenDocument: Equatable {
     let name: String
     let text: String
 }
+
+extension UiStore {
+    /// Closes the detail of `albumId` when it is open, in the group the
+    /// person clicked when `inClickedGroup`, and opens it otherwise.
+    func toggleAlbum(_ albumId: String, openInClickedGroup inClickedGroup: Bool)
+    {
+        selectedAlbumId =
+            selectedAlbumId == albumId && inClickedGroup ? nil : albumId
+    }
+}
