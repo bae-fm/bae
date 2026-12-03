@@ -8,7 +8,7 @@ import UIKit
 /// runs when the press has held for `duration` with the row's frame on the
 /// screen; `moved` runs each time the finger then moves more than
 /// `moveDistance` points from where it pressed.
-struct IosRowPress: UIViewRepresentable {
+struct IosRowLongPress: UIViewRepresentable {
     let duration: TimeInterval
     let moveDistance: CGFloat
     let opened: (CGRect) -> Void
@@ -55,14 +55,14 @@ struct IosRowPress: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var view: RowView?
-        private var parent: IosRowPress
+        private var parent: IosRowLongPress
         private var start = CGPoint.zero
 
-        init(_ parent: IosRowPress) {
+        init(_ parent: IosRowLongPress) {
             self.parent = parent
         }
 
-        func update(_ parent: IosRowPress) {
+        func update(_ parent: IosRowLongPress) {
             self.parent = parent
         }
 

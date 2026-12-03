@@ -116,7 +116,7 @@ struct IosTrackRow: View {
         .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
         .background {
             if let menu {
-                IosRowPress(duration: Self.menuPress, moveDistance: 10) { frame in
+                IosRowLongPress(duration: Self.menuPress, moveDistance: 10) { frame in
                     presenter?.show(row: rowId, actions: menu, frame: frame)
                 } moved: {
                     if moves { presenter?.close(row: rowId) }
