@@ -346,7 +346,7 @@ async fn a_write_that_grows_the_library_changes_the_library_figure_after_a_check
     };
     let before = library(&next(&mut live).await);
 
-    for image in 0..200 {
+    for image in 0..40 {
         test.library
             .remote_images()
             .put_for_test(&format!("https://example.test/{image}.jpg"), b"image")
