@@ -102,6 +102,7 @@ private struct ActivitySheetContent: View {
                     .contentShape(.rect)
                     .onTapGesture(perform: show)
                     .accessibilityAction(.default, show)
+                    .accessibilityRemoveTraits(.isButton)
                 }
             }
         } transfers: {
