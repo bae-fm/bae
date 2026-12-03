@@ -140,7 +140,11 @@ extension ShotScene {
             libraryName: shot.awaited(name),
             ratingSystems: shot.awaited(BoardSettings.ratings(canChange: admin))
         )
-        return shot.stage(LibrarySettingsScreen(back: Text("Settings")))
+        let membership = shot.membership
+        return shot.stage(
+            LibrarySettingsScreen(back: Text("Settings")),
+            isReady: { changes.isEmpty || membership.adminChanges(at: .library) != nil }
+        )
     }
 
     /// The Playback page, with Play on other devices on when `castEnabled`,
