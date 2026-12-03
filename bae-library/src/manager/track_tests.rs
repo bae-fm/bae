@@ -141,19 +141,18 @@ async fn seed_release_tracks(manager: &LibraryManager, count: usize) -> Vec<Stri
     let release = create_test_release(&album.id);
     manager.records.insert_album(&album).await.unwrap();
     insert_release(manager, &release).await;
-    let mut track_ids = Vec::with_capacity(count);
-    for i in 0..count {
-        let track_id = bae_util::test_ids::test_uuid(&format!("track-{i}"));
-        let track = bae_records::DbTrack::new_test(
-            &release.id,
-            &track_id,
-            &format!("Track Title {i}"),
-            u32::try_from(i + 1).expect("a test track number fits u32"),
-        );
-        manager.records.insert_track(&track).await.unwrap();
-        track_ids.push(track_id);
-    }
-    track_ids
+    let tracks: Vec<_> = (0..count)
+        .map(|i| {
+            bae_records::DbTrack::new_test(
+                &release.id,
+                &bae_util::test_ids::test_uuid(&format!("track-{i}")),
+                &format!("Track Title {i}"),
+                u32::try_from(i + 1).expect("a test track number fits u32"),
+            )
+        })
+        .collect();
+    manager.records.insert_tracks(&tracks).await.unwrap();
+    tracks.into_iter().map(|track| track.id).collect()
 }
 
 /// Play the seeded release from its first track.

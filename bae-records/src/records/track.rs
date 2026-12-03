@@ -151,6 +151,15 @@ impl Records {
         self.store.call_sql(move |sql| insert_track_row(&sql, &track)).await
     }
 
+    /// Write every track in one write, for a test that needs many.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn insert_tracks(&self, tracks: &[DbTrack]) -> Result<(), DbError> {
+        let tracks = tracks.to_vec();
+        self.store
+            .call_sql(move |sql| tracks.iter().try_for_each(|track| insert_track_row(&sql, track)))
+            .await
+    }
+
     /// A release's mediums, in order, for a test that reads a release's
     /// rows back.
     #[cfg(any(test, feature = "test-utils"))]
