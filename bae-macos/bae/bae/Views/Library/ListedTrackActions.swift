@@ -136,7 +136,11 @@ private struct InstallsListedTrackActions: ViewModifier {
                 uiStore.pickedTracks.extend(
                     to: targetId,
                     readRange: {
-                        try await library.trackIdsBetween(list, $0, $1)
+                        try await library.trackListReads.idsBetween(
+                            list,
+                            $0,
+                            $1
+                        )
                     },
                     onFailure: uiStore.showError
                 )

@@ -136,18 +136,8 @@ public final class Library: Sendable, Observable {
     public let artistWrites: ArtistWrites
     /// The reads of a person's page.
     public let personReads: PersonReads
-    /// The tracks from the anchor to the target, both included, in the order
-    /// `list` shows them, which core reads: what a shift-click picks.
-    public let trackIdsBetween:
-        @Sendable (
-            _ list: BridgeTrackList, _ anchorId: String, _ targetId: String
-        ) async throws -> [String]
-    /// The tracks a person picked in `list`, each once, in the order the list
-    /// shows them, which core reads: what a drop of picked tracks puts where
-    /// they land.
-    public let pickedTracksInOrder:
-        @Sendable (_ list: BridgeTrackList, _ trackIds: [String]) async throws
-            -> [String]
+    /// The reads of the tracks a person picks in a list.
+    public let trackListReads: TrackListReads
     /// The writes that rate, heart, delete and choose the primary release of
     /// an album.
     public let albumWrites: AlbumWrites
@@ -278,12 +268,7 @@ public final class Library: Sendable, Observable {
         playlistWrites: PlaylistWrites = PlaylistWrites(),
         artistWrites: ArtistWrites = ArtistWrites(),
         personReads: PersonReads = PersonReads(),
-        trackIdsBetween:
-            @escaping @Sendable (BridgeTrackList, String, String) async throws
-            -> [String] = { _, _, _ in throw StubError.notImplemented },
-        pickedTracksInOrder:
-            @escaping @Sendable (BridgeTrackList, [String]) async throws
-            -> [String] = { _, _ in throw StubError.notImplemented },
+        trackListReads: TrackListReads = TrackListReads(),
         albumWrites: AlbumWrites = AlbumWrites()
     ) {
         self.albumList = albumList
@@ -317,8 +302,7 @@ public final class Library: Sendable, Observable {
         self.playlistWrites = playlistWrites
         self.artistWrites = artistWrites
         self.personReads = personReads
-        self.trackIdsBetween = trackIdsBetween
-        self.pickedTracksInOrder = pickedTracksInOrder
+        self.trackListReads = trackListReads
         self.albumWrites = albumWrites
     }
 
@@ -387,10 +371,7 @@ extension Library {
             playlistWrites: .live(handle),
             artistWrites: .live(handle),
             personReads: PersonReads(handle: handle),
-            trackIdsBetween: Self.trackIdsBetween(handle),
-            pickedTracksInOrder: {
-                try await handle.pickedTracksInOrder(list: $0, trackIds: $1)
-            },
+            trackListReads: TrackListReads(handle: handle),
             albumWrites: .live(handle)
         )
     }
@@ -512,19 +493,6 @@ extension Library {
         _ handle: any AppHandleProtocol
     ) -> @Sendable () -> DetailQuery<BridgePlaylistDetail> {
         { DetailQuery(handle.subscribePlaylistDetail()) }
-    }
-
-    /// Read the tracks from an anchor to a target in a list through `handle`.
-    private static func trackIdsBetween(
-        _ handle: any AppHandleProtocol
-    ) -> @Sendable (BridgeTrackList, String, String) async throws -> [String] {
-        {
-            try await handle.trackIdsBetween(
-                list: $0,
-                anchorId: $1,
-                targetId: $2
-            )
-        }
     }
 
     /// The album list read through `handle`, under each sort and grouping

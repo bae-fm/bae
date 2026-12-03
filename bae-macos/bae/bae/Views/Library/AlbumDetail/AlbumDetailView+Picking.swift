@@ -10,7 +10,11 @@ extension AlbumDetailView {
                 uiStore.pickedTracks.extend(
                     to: targetId,
                     readRange: {
-                        try await library.trackIdsBetween(.release, $0, $1)
+                        try await library.trackListReads.idsBetween(
+                            .release,
+                            $0,
+                            $1
+                        )
                     },
                     onFailure: uiStore.showError
                 )

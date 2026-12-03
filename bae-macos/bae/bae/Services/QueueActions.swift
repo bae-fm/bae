@@ -120,7 +120,7 @@ enum DroppedTracks {
                 ids += try await order.albums(albumIds, in: library).map(\.id)
             }
             else if let picked = try TrackDragPayload.tracks(in: payload) {
-                ids += try await library.pickedTracksInOrder(
+                ids += try await library.trackListReads.pickedInOrder(
                     picked.list,
                     picked.trackIds
                 )
