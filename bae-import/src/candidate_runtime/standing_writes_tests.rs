@@ -360,8 +360,10 @@ async fn an_import_outlives_its_candidate_leaving_the_scan() {
             tags: None,
         })),
     ];
+    // One runtime for every departure: each import ends in the failure that
+    // frees its key, and the next scans the candidate in again.
+    let runtime = CandidateRuntime::for_test().await;
     for departure in departures {
-        let runtime = CandidateRuntime::for_test().await;
         runtime.record_event(&scanned(folder_candidate(key, "/watch/a")));
         claim(&runtime, key).await;
         runtime.record_event(&progress(key, 42));
