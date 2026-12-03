@@ -135,3 +135,38 @@ test android ./bae-android/test-class.sh {class}
 # element shows before they waited for it. A step is the launch or one tap's
 # idle wait, up to 7 s.
 test-time ios 45s 15s
+
+# The cores each kind of job books (builds help, CORES): 1, 2 or 4. A step that
+# compiles books 4, a test run 2, and shots 1 for each simulator device.
+cores step macos 4
+cores step macos-tests 4
+cores step macos-shots-tests 4
+cores step macos-tests-all 4
+cores step ios-tests 4
+cores step ios-shots-tests 4
+cores step ios-tests-all 4
+cores step android-bridge 4
+cores step android 4
+cores step android-tests 4
+cores step macos-tests-run 2
+cores test mac 2
+cores test mac:shots 2
+cores test mac:ui 2
+cores test ios 2
+cores test ios:shots 2
+cores test android 2
+cores shots mac 1
+cores shots android 1
+cores shots ios 1
+cores cargo build 4
+cores cargo check 4
+cores cargo clippy 4
+cores cargo doc 4
+cores cargo rustc 4
+cores cargo rustdoc 4
+cores cargo test 4
+cores cargo bench 4
+cores cargo run 4
+cores cargo install 4
+cores cargo nextest 4
+cores cargo mutants 4
