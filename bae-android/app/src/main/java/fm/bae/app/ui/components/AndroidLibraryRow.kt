@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,8 +35,9 @@ import uniffi.bae_bridge.BridgePlaylistCover
  * null or blank, so the row is shorter) and a [trailing] label at the end, a track's duration. A track
  * or a credit has no picture ([noArt]); an artist or composer with none is a plain tile ([missing]).
  * A playlist draws its [playlistCover] where the others draw [art]. A [part] is indented under its
- * group's heading work; an [inset] row, on the composer and work pages, sets its text further in,
- * in a taller row. A row with a [who] names whose it is with that person's picture before the [trailing] label. A
+ * group's heading work; a [round] picture is a person's; an [accent] title opens the person's page; an [inset]
+ * row, on the composer and work pages, sets its text further in, in a taller row. A row with a [who] names whose
+ * it is with that person's picture before the [trailing] label. A
  * row with an [onClick] opens something.
  */
 @Composable
@@ -50,6 +52,8 @@ internal fun AndroidLibraryRow(
     missing: Boolean = false,
     part: Boolean = false,
     inset: Boolean = false,
+    round: Boolean = false,
+    accent: Boolean = false,
     who: AvatarFace? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -63,7 +67,7 @@ internal fun AndroidLibraryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!noArt) {
-            RowArt(art = art, playlistCover = playlistCover, missing = missing)
+            RowArt(art = art, playlistCover = playlistCover, missing = missing, round = round)
             Spacer(modifier = Modifier.width(ThemeSpace.group))
         }
         // One traversal group: TalkBack reads the title and subtitle together before the trailing duration.
@@ -83,6 +87,7 @@ internal fun AndroidLibraryRow(
             Text(
                 text = title,
                 style = ThemeText.rowTitle.style,
+                color = if (accent) MaterialTheme.colorScheme.primary else Color.Unspecified,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -120,8 +125,10 @@ private fun RowArt(
     art: BridgeImageRef?,
     playlistCover: BridgePlaylistCover?,
     missing: Boolean,
+    round: Boolean,
 ) {
     val tile = Modifier.size(ThemeSize.rowArtwork)
+    val corner = if (round) ThemeSize.rowArtwork / 2 else ThemeRadius.artwork
     if (playlistCover != null) {
         PlaylistPicture(
             cover = playlistCover,
@@ -129,11 +136,11 @@ private fun RowArt(
             modifier = tile,
         )
     } else if (missing) {
-        Box(tile.clip(RoundedCornerShape(ThemeRadius.artwork)).background(BaeTheme.surfaces.missingArt))
+        Box(tile.clip(RoundedCornerShape(corner)).background(BaeTheme.surfaces.missingArt))
     } else {
         Artwork(
             cover = art,
-            cornerRadius = ThemeRadius.artwork,
+            cornerRadius = corner,
             iconPadding = ThemeSpace.group,
             modifier = tile,
         )

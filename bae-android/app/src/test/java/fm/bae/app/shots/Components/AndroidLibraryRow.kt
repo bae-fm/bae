@@ -58,4 +58,20 @@ class AndroidLibraryRowShots : BaeBoardShot() {
                 )
             }
         }
+
+    @Test
+    fun androidComponentLibraryRowPerson() =
+        component("android.component.library-row.person") {
+            Covers {
+                AndroidLibraryRow(title = "Mara Quill", subtitle = "12 albums", art = PreviewData.imageRef("Mara Quill"), round = true)
+            }
+        }
+
+    @Test
+    fun androidComponentLibraryRowAccent() =
+        component("android.component.library-row.accent") {
+            Covers {
+                AndroidLibraryRow(title = "Mara Quill", subtitle = "12 albums", art = PreviewData.imageRef("Mara Quill"), accent = true)
+            }
+        }
 }
