@@ -171,13 +171,6 @@ fn materialize(fixture: &Fixture, tmp: &TestFolder) -> (PathBuf, HashMap<String,
     (canonical_folder, ocr_map)
 }
 
-/// A throwaway library database over a temp dir, which must outlive it.
-async fn make_database() -> (bae_store::Store, TestFolder) {
-    let tmp = TestFolder::new();
-    let library = bae_library::test_libraries::open_test_library(tmp.path()).await;
-    (library.store().clone(), tmp)
-}
-
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn drive_fixture(
     fixture: &Fixture,
@@ -186,7 +179,7 @@ async fn drive_fixture(
 ) -> (Vec<String>, Vec<String>) {
     let candidates = bae_import::CandidateRuntime::for_test().await;
     let tx = ImportEventBus::new(candidates.clone());
-    let (db, _lib_tmp) = make_database().await;
+    let (db, _lib_tmp) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let handle: ExtractionService = ExtractionService::new(
         tokio::runtime::Handle::current(),
         tx,
@@ -291,18 +284,35 @@ async fn assert_fixture(fixture_path: &Path) {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn run_all_candidate_text_fixtures() {
-    let dir = fixtures_dir();
-    let mut fixture_count = 0;
-    for name in bae_util::test_files::fixture_entries(&dir) {
-        let path = dir.join(name);
-        if path.extension().and_then(|e| e.to_str()) != Some("json") {
-            continue;
-        }
-        fixture_count += 1;
-        assert_fixture(&path).await;
-    }
+/// Each fixture file is a test of its own, so the corpus runs in parallel.
+macro_rules! candidate_text_fixtures {
+    ($($test:ident: $file:literal,)*) => {
+        $(
+            #[tokio::test(flavor = "multi_thread")]
+            async fn $test() {
+                assert_fixture(&fixtures_dir().join($file)).await;
+            }
+        )*
 
-    assert!(fixture_count > 0, "no JSON fixtures found under {dir:?}");
+        /// Every fixture file in the folder has a test above.
+        #[test]
+        fn every_candidate_text_fixture_has_a_test() {
+            let mut tested: Vec<String> = vec![$($file.to_string()),*];
+            let mut found: Vec<String> = bae_util::test_files::fixture_entries(&fixtures_dir())
+                .into_iter()
+                .filter(|name| name.ends_with(".json"))
+                .collect();
+            tested.sort_unstable();
+            found.sort_unstable();
+            assert_eq!(found, tested);
+        }
+    };
+}
+
+candidate_text_fixtures! {
+    a_catalog_number_only_the_folder_name_carries_survives: "folder_name_only_catalog.json",
+    a_booklet_of_credits_and_legal_prose_keeps_the_artist_and_album: "heavy_booklet.json",
+    one_name_read_clean_and_garbled_keeps_its_clean_form: "ocr_variant_cluster.json",
+    a_cover_alone_gives_the_artist_and_album: "single_image_minimal.json",
+    a_double_sided_vinyl_drops_its_side_headers_and_credits: "vinyl_double_side.json",
 }
