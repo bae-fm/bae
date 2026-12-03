@@ -158,21 +158,39 @@ internal fun AndroidTrackRow(
     dragging: Boolean = false,
     reorderable: Boolean = false,
 ) {
+    val menuOpen = remember { mutableStateOf(false) }
+    AndroidTrackRow(data, menu, menuOpen.value, { menuOpen.value = it }, modifier, onClick, dragging, reorderable)
+}
+
+/**
+ * The row with its menu's open state [menuOpen] given and [onMenuOpenChange] told when the row changes it, as the
+ * design system's `menu` prop gives it.
+ */
+@Composable
+internal fun AndroidTrackRow(
+    data: TrackRowData,
+    menu: TrackMenuActions?,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    dragging: Boolean = false,
+    reorderable: Boolean = false,
+) {
     // A row with a listing is spaced as a list row is; the album page's row is not.
     val listed = data.listing != null
     val inset = if (listed) ThemeSpace.edge else 0.dp
-    val menuOpen = remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier =
                 Modifier
-                    .then(if (dragging && !menuOpen.value) Modifier.lifted() else Modifier)
+                    .then(if (dragging && !menuOpen) Modifier.lifted() else Modifier)
                     .then(modifier)
                     .fillMaxWidth()
                     // A group of its own, so the lead's traversal index puts it first within its row and not ahead of
                     // the page above the row.
                     .semantics { isTraversalGroup = true }
-                    .heldForMenu(menu, onClick, data.title, inset, menuOpen, reorderable)
+                    .heldForMenu(menu, onClick, data.title, inset, menuOpen, onMenuOpenChange, reorderable)
                     .padding(if (listed) LIST_ROW_PADDING else ALBUM_ROW_PADDING),
             horizontalArrangement = if (listed) Arrangement.spacedBy(ThemeSpace.group) else Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
@@ -193,8 +211,8 @@ internal fun AndroidTrackRow(
         // The menu opens at the pressed layer's trailing edge, under the row or over it near the screen's foot.
         menu?.let {
             Box(modifier = Modifier.align(Alignment.BottomEnd).offset(x = ThemeSpace.related - inset)) {
-                AndroidMenu(expanded = menuOpen.value, onDismissRequest = { menuOpen.value = false }) {
-                    TrackMenuItems(it, close = { menuOpen.value = false })
+                AndroidMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
+                    TrackMenuItems(it, close = { onMenuOpenChange(false) })
                 }
             }
         }

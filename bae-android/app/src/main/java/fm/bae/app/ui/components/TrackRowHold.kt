@@ -3,7 +3,6 @@ package fm.bae.app.ui.components
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -30,14 +29,15 @@ internal fun Modifier.heldForMenu(
     onClick: (() -> Unit)?,
     title: String,
     inset: Dp,
-    open: MutableState<Boolean>,
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
     reorderable: Boolean,
 ): Modifier =
     this
-        .then(if (reorderable) Modifier.closesMenuOnMove({ open.value }) { open.value = false } else Modifier)
-        .then(if (open.value) Modifier.pressedLayer(inset) else Modifier)
+        .then(if (reorderable) Modifier.closesMenuOnMove({ open }) { onOpenChange(false) } else Modifier)
+        .then(if (open) Modifier.pressedLayer(inset) else Modifier)
         .then(menu?.let { Modifier.menuActionsForScreenReaders(it) } ?: Modifier)
-        .then(opensMenuOnLongPress(onClick, menu?.let { { open.value = true } }, title))
+        .then(opensMenuOnLongPress(onClick, menu?.let { { onOpenChange(true) } }, title))
 
 /** A tap runs [onClick] and a long press runs [onLongPress], each only when the row has it. */
 @Composable

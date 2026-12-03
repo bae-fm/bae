@@ -5,13 +5,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
@@ -66,7 +61,7 @@ class AndroidTrackRowShots : BaeBoardShot() {
     fun androidComponentTrackRowMenu() =
         component("android.component.track-row.menu") {
             Box(modifier = Modifier.fillMaxWidth().height(MENU_BOX_HEIGHT)) {
-                Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge)) { Shown(albumPage(), held = compose) }
+                Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge)) { Shown(albumPage(), menuOpen = true) }
                 OpenMenu(top = ALBUM_ROW_HEIGHT, end = MENU_TRAILING_GAP) {
                     AndroidMenuItemStyle { TrackMenuItems(menu(), close = {}) }
                 }
@@ -77,7 +72,7 @@ class AndroidTrackRowShots : BaeBoardShot() {
     fun androidComponentTrackRowMenuListed() =
         component("android.component.track-row.menu-listed") {
             Box(modifier = Modifier.fillMaxWidth().height(LISTED_MENU_BOX_HEIGHT)) {
-                Shown(listed(), held = compose)
+                Shown(listed(), menuOpen = true)
                 OpenMenu(top = LISTED_ROW_HEIGHT, end = MENU_TRAILING_GAP) {
                     AndroidMenuItemStyle { TrackMenuItems(menu(withRemoval = true), close = {}) }
                 }
@@ -89,7 +84,7 @@ class AndroidTrackRowShots : BaeBoardShot() {
     fun androidComponentTrackRowMenuAbove() =
         component("android.component.track-row.menu-above") {
             Box(modifier = Modifier.fillMaxWidth().height(ABOVE_MENU_BOX_HEIGHT)) {
-                Box(modifier = Modifier.align(Alignment.BottomStart)) { Shown(listed(), held = compose) }
+                Box(modifier = Modifier.align(Alignment.BottomStart)) { Shown(listed(), menuOpen = true) }
                 OpenMenu(top = LISTED_ROW_HEIGHT, end = MENU_TRAILING_GAP, above = true) {
                     AndroidMenuItemStyle { TrackMenuItems(menu(withRemoval = true), close = {}) }
                 }
@@ -151,17 +146,14 @@ private fun menu(withRemoval: Boolean = false) =
 private fun Shown(
     data: TrackRowData,
     dragging: Boolean = false,
-    held: ComposeTestRule? = null,
+    menuOpen: Boolean = false,
 ) = Covers {
-    AndroidTrackRow(data = data, menu = menu(), onClick = {}, dragging = dragging)
-    held?.let { HeldByLongPress(it, data.title) }
-}
-
-/** Holds the row named [title] as a person does, so that the row opens its menu and draws its pressed layer. */
-@Composable
-private fun HeldByLongPress(
-    rule: ComposeTestRule,
-    title: String,
-) {
-    LaunchedEffect(Unit) { rule.onNodeWithText(title).performTouchInput { longClick() } }
+    AndroidTrackRow(
+        data = data,
+        menu = menu(),
+        menuOpen = menuOpen,
+        onMenuOpenChange = {},
+        onClick = {},
+        dragging = dragging,
+    )
 }
