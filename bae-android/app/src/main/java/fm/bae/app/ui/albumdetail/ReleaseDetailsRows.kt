@@ -54,8 +54,8 @@ private fun MusicianRow(
         title = linkedNames(credit.people, opens.person, accentLinks()),
         subtitle = context.creditRoleText(credit.role),
         trailing = credit.tracks?.let(context::trackRunsText),
-        art = credit.people.firstNotNullOfOrNull { it.picture },
-        missing = credit.people.none { it.picture != null },
+        art = credit.picture,
+        missing = credit.picture == null,
         round = true,
         accent = true,
     )
@@ -107,5 +107,5 @@ private fun byWriters(
         val parts = template.split(WRITERS_MARK, limit = 2)
         append(parts[0])
         append(writers)
-        append(parts.getOrElse(1) { "" })
+        append(parts[1])
     }

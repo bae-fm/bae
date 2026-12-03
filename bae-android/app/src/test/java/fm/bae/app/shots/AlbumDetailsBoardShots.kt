@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
+import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AndroidTrackCredits
 import fm.bae.app.ui.components.AndroidSheetHeading
 import org.junit.Test
@@ -112,6 +113,7 @@ internal fun credit(
 ) = BridgeDetailsCredit(
     role = BridgeCreditRole(BridgeTermLabel.Verbatim(role), emptyList()),
     people = names.split(" and ").map(::person),
+    picture = PreviewData.imageRef(names.substringBefore(" and ")),
     tracks = covered(*tracks),
 )
 
@@ -151,6 +153,7 @@ internal fun releaseDetails(): BridgeReleaseDetails {
                 year = 1992,
                 edition =
                     BridgeEditionLine(
+                        year = null,
                         label = line("core.label.list_separator", "Harbor Records"),
                         catalogNumber = line("core.label.list_separator", "HR-1042"),
                         country = line("core.audio.list_separator", "US"),

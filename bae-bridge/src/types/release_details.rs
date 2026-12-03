@@ -96,15 +96,20 @@ impl BridgeCoveredTracks {
 pub struct BridgeDetailsCredit {
     pub role: BridgeCreditRole,
     pub people: Vec<BridgeNameLink>,
+    /// The picture a row that shows one draws: the first of `people` who has one.
+    pub picture: Option<super::BridgeImageRef>,
     /// The tracks the row covers; `None` for a row covering every track.
     pub tracks: Option<BridgeCoveredTracks>,
 }
 
 impl BridgeDetailsCredit {
     fn from_core(credit: core::DetailsCredit) -> Self {
+        let people: Vec<BridgeNameLink> =
+            credit.people.into_iter().map(BridgeNameLink::from_core).collect();
         Self {
             role: BridgeCreditRole::from_core(credit.role),
-            people: credit.people.into_iter().map(BridgeNameLink::from_core).collect(),
+            picture: people.iter().find_map(|person| person.picture.clone()),
+            people,
             tracks: credit.tracks.map(BridgeCoveredTracks::from_core),
         }
     }
@@ -311,6 +316,8 @@ impl BridgeReleaseSection {
 /// its country, each only when the release states it.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeEditionLine {
+    /// The release's own year, when it is not the album's.
+    pub year: Option<i32>,
     pub label: Option<BridgeFactLine>,
     pub catalog_number: Option<BridgeFactLine>,
     pub country: Option<BridgeFactLine>,
@@ -341,6 +348,7 @@ impl BridgeReleaseHead {
         Self {
             year: head.year,
             edition: head.edition.map(|edition| BridgeEditionLine {
+                year: edition.year,
                 label: edition.label.map(BridgeFactLine::names),
                 catalog_number: edition.catalog_number.map(BridgeFactLine::names),
                 country: edition.country.map(BridgeFactLine::area),

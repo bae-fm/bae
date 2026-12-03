@@ -28,17 +28,15 @@ import uniffi.bae_bridge.bridgeCatalogSite
 
 /**
  * The release's details under the album page's last track, across the screen's width: the release lines core
- * gives (leaving out a year that is the album's, [albumYear]), then each credits section core gives, then the
- * release's links. Every row is [ThemeSpace.edge] in, so the lines, headings and pictures share the track numbers'
- * left edge and a credit's tracks share the track lengths' right edge; a work's parts start where the track titles
- * do, [positionColumnWidth] in from the number. A section with nothing in it is left out. [catalogName],
- * [catalogSite] and [audioChannelsKey] word and mark what the bridge names; a test, which has no native library,
- * passes its own.
+ * gives, then each credits section core gives, then the release's links. Every row is [ThemeSpace.edge] in, so
+ * the lines, headings and pictures share the track numbers' left edge and a credit's tracks share the track
+ * lengths' right edge; a work's parts start where the track titles do, [positionColumnWidth] in from the number.
+ * A section with nothing in it is left out. [catalogName], [catalogSite] and [audioChannelsKey] word and mark what
+ * the bridge names; a test, which has no native library, passes its own.
  */
 @Composable
 internal fun AndroidReleaseDetails(
     details: BridgeReleaseDetails,
-    albumYear: Int?,
     positionColumnWidth: Dp,
     opens: DetailsOpens,
     modifier: Modifier = Modifier,
@@ -48,7 +46,7 @@ internal fun AndroidReleaseDetails(
 ) {
     val context = LocalContext.current
     Column(modifier = modifier.fillMaxWidth()) {
-        ReleaseLines(details.head.lines(context, albumYear, audioChannelsKey))
+        ReleaseLines(details.head.lines(context, audioChannelsKey))
         details.creditSections.forEach { section ->
             Column(modifier = Modifier.padding(top = ThemeSpace.related)) {
                 CreditsSection(section, positionColumnWidth, opens)
@@ -68,19 +66,18 @@ internal fun AndroidReleaseDetails(
 }
 
 /**
- * The edition line (the release's own year when it is not the album's, then label and catalog number, then country),
+ * The edition line (the year core gives, then label and catalog number, then country),
  * the copy line and the audio line, each when stated.
  */
 private fun BridgeReleaseHead.lines(
     context: Context,
-    albumYear: Int?,
     audioChannelsKey: (Long) -> String?,
 ): List<String> {
     val separator = context.factSeparator()
     val edition =
         edition?.let {
             listOfNotNull(
-                year?.takeIf { it != albumYear }?.let(context::yearText),
+                it.year?.let(context::yearText),
                 listOfNotNull(it.label, it.catalogNumber)
                     .joinToString(" ") { line -> line.text(context) }
                     .ifEmpty { null },

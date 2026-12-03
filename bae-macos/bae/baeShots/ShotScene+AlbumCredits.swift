@@ -185,6 +185,9 @@ extension ShotScene {
         BridgeDetailsCredit(
             role: .word(role),
             people: names.map { person($0) },
+            picture: names.first.map {
+                BridgeImageRef(id: $0, version: "1", imageType: .artist)
+            },
             tracks: tracks
         )
     }
@@ -236,6 +239,7 @@ extension ShotScene {
             head: BridgeReleaseHead(
                 year: 1992,
                 edition: BridgeEditionLine(
+                    year: nil,
                     label: names("Harbor Records"),
                     catalogNumber: names("HR-1042"),
                     country: country

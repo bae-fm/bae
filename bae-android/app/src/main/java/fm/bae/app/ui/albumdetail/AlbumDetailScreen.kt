@@ -385,7 +385,7 @@ internal fun AlbumDetailPage(
     AndroidAlbumDetailContent(state) {
         leadingBlocks.forEach { block(it) }
         albumTrackGroups(detail.shownTrackList, positionColumnWidth, playback, callbacks, context)
-        item(key = "details") { ReleaseDetailsBlock(details, detail.album.year, positionColumnWidth, detailsOpens) }
+        item(key = "details") { ReleaseDetailsBlock(details, positionColumnWidth, detailsOpens) }
     }
 }
 
@@ -393,13 +393,12 @@ internal fun AlbumDetailPage(
 @Composable
 private fun ReleaseDetailsBlock(
     details: DetailsRead,
-    albumYear: Int?,
     positionColumnWidth: Dp,
     opens: DetailsOpens,
 ) {
     when (val state = details.state.value) {
         is LiveQueryState.Answered -> {
-            state.value?.let { AndroidReleaseDetails(it, albumYear, positionColumnWidth, opens) }
+            state.value?.let { AndroidReleaseDetails(it, positionColumnWidth, opens) }
         }
 
         is LiveQueryState.Failed -> {

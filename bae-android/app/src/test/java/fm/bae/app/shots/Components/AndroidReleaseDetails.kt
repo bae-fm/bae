@@ -42,7 +42,6 @@ private fun Details(details: BridgeReleaseDetails) =
     Covers {
         AndroidReleaseDetails(
             details = details,
-            albumYear = 1992,
             positionColumnWidth = 40.dp,
             opens = noDetailsOpens,
             modifier = Modifier.width(412.dp),

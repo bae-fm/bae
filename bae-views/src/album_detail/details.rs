@@ -247,10 +247,12 @@ pub enum ReleaseFact {
     },
 }
 
-/// The edition line of a Mac's Details: the release's label and catalog number,
-/// then its country, each only when the release states it.
+/// The edition line of a Details: the release's own year when it is not the
+/// album's, then its label and catalog number, then its country, each only
+/// when the release states it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditionLine {
+    pub year: Option<i32>,
     pub label: Option<Vec<String>>,
     pub catalog_number: Option<Vec<String>>,
     pub country: Option<ReleaseArea>,
@@ -277,7 +279,11 @@ pub struct ReleaseHead {
 }
 
 impl ReleaseHead {
-    fn of(facts: &[ReleaseFact], catalogs: Vec<bae_catalogs::records::ReleaseRecord>) -> Self {
+    fn of(
+        facts: &[ReleaseFact],
+        edition_year: Option<i32>,
+        catalogs: Vec<bae_catalogs::records::ReleaseRecord>,
+    ) -> Self {
         let label = facts.iter().find_map(|fact| match fact {
             ReleaseFact::Label { names } => Some(names.clone()),
             _ => None,
@@ -303,8 +309,11 @@ impl ReleaseHead {
                 ReleaseFact::Released { year } => Some(*year),
                 _ => None,
             }),
-            edition: (label.is_some() || catalog_number.is_some() || country.is_some())
-                .then_some(EditionLine { label, catalog_number, country }),
+            edition: (edition_year.is_some()
+                || label.is_some()
+                || catalog_number.is_some()
+                || country.is_some())
+            .then_some(EditionLine { year: edition_year, label, catalog_number, country }),
             copy: (medium.is_some() || length.is_some()).then_some(CopyLine { medium, length }),
             audio: facts.iter().find_map(|fact| match fact {
                 ReleaseFact::Audio { summary } => Some(summary.clone()),
@@ -379,7 +388,9 @@ impl ReleaseDetails {
         .into_iter()
         .flatten()
         .collect();
-        let head = ReleaseHead::of(&facts, detail.records.clone());
+        // The edition line shows the release's own year, and leaves it out where it is the album's year.
+        let edition_year = release.pressing.typed.year.filter(|year| Some(*year) != album.year);
+        let head = ReleaseHead::of(&facts, edition_year, detail.records.clone());
         let release_sections = [
             (!facts.is_empty()).then_some(ReleaseSection::Release { facts }),
             (!detail.records.is_empty())

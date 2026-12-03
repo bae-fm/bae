@@ -177,6 +177,7 @@ enum BoardDetails {
         BridgeDetailsCredit(
             role: .word(role),
             people: [name(person)],
+            picture: nil,
             tracks: covered(runs)
         )
     }
