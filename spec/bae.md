@@ -1090,6 +1090,8 @@ instruments, tracks and the words between a work's writers are grey. In a track'
 in its row's own text colour. A link underlines under the pointer.
 On a Mac, VoiceOver reads the sheet's cover and links, then its head, then each
 credits section by its heading, and Done last.
+On Android, TalkBack finds each credits section and the catalog links as a region named by its heading (*Links* for the
+catalog links) and reads each row's names before the tracks it covers.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
 a sheet on Android and iOS, titled with the track's title and its number
