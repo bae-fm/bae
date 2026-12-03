@@ -47,10 +47,10 @@ struct PlaylistEntries<Notice: View>: View {
                     .entryDrag(entry.positionId, enabled: yours)
             }
             .onInsert(of: yours ? IosEntryDrag.types : []) { destination, providers in
-                Task {
-                    guard let id = await IosEntryDrag.ids(providers).first,
-                        let from = shown.firstIndex(where: { $0.positionId == id })
-                    else { return }
+                IosEntryDrag.firstId(in: providers) { id in
+                    guard let from = shown.firstIndex(where: { $0.positionId == id }) else {
+                        return
+                    }
                     move(from: IndexSet(integer: from), to: destination)
                 }
             }

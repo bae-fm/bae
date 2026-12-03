@@ -9,18 +9,17 @@ import UniformTypeIdentifiers
 enum IosEntryDrag {
     static let types = [UTType(exportedAs: "fm.bae.entry-move")]
 
-    /// The entry ids in the providers a list received from a drop.
-    static func ids(_ providers: [NSItemProvider]) async -> [String] {
-        var ids: [String] = []
-        for provider in providers {
-            let data = try? await provider.loadDataRepresentation(
-                forTypeIdentifier: types[0].identifier
-            )
-            if let data, let id = String(data: data, encoding: .utf8) {
-                ids.append(id)
+    /// Reads the id of the entry a drop carried, and runs `done` with it on
+    /// the main actor.
+    static func firstId(
+        in providers: [NSItemProvider],
+        then done: @escaping @MainActor (String) -> Void
+    ) {
+        providers.first?
+            .loadDataRepresentation(forTypeIdentifier: types[0].identifier) { data, _ in
+                guard let data, let id = String(data: data, encoding: .utf8) else { return }
+                Task { @MainActor in done(id) }
             }
-        }
-        return ids
     }
 }
 

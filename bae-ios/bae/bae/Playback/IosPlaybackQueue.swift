@@ -125,10 +125,10 @@ private struct IosQueueSheet: View {
                     row(entry)
                 }
                 .onInsert(of: IosEntryDrag.types) { to, providers in
-                    Task {
-                        guard let id = await IosEntryDrag.ids(providers).first,
-                            let from = manualRows.firstIndex(where: { $0.entryId == id })
-                        else { return }
+                    IosEntryDrag.firstId(in: providers) { id in
+                        guard let from = manualRows.firstIndex(where: { $0.entryId == id }) else {
+                            return
+                        }
                         move(in: .manual, from: IndexSet(integer: from), to: to)
                     }
                 }
