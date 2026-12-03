@@ -68,7 +68,6 @@ struct AlbumDetailView: View {
                 let selectedDetail = detail.shownRelease
                 let selectedReleaseId = selectedDetail.id
                 MacAlbumPanel(
-                    drawsShadow: false,
                     detail: detail,
                     onBrowseImages: {
                         presentImages(release: selectedDetail)

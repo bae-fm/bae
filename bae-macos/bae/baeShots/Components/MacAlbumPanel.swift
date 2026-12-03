@@ -197,6 +197,15 @@ extension ShotScene {
             // which sets a stub one that would hide it.
             .environment(browsePanelImages)
             .albumDetailPreviewEnvironment()
+            // The board's panel shadow is 0 18px 28px, which the album grid
+            // draws under its detail's slot in the app.
+            .background {
+                ShadowedFace(
+                    cornerRadius: ThemeRadius.panel,
+                    blur: ThemeShadow.panelBlur,
+                    offset: ThemeShadow.panelOffset
+                )
+            }
         }
     }
 

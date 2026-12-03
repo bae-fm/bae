@@ -4,10 +4,6 @@ import SwiftUI
 /// The expanded album-detail card; `AlbumDetailView` owns the state and
 /// supplies every callback.
 struct MacAlbumPanel: View {
-    /// Whether the panel draws its own shadow. The album grid's row draws
-    /// the shadow of its detail instead, so that the shadow follows the row's
-    /// height while the row opens.
-    var drawsShadow = true
     /// The album and its releases as its detail read returned them; the
     /// release picker names each release from here.
     let detail: AlbumDetail
@@ -133,16 +129,6 @@ struct MacAlbumPanel: View {
             RoundedRectangle(cornerRadius: ThemeRadius.panel)
                 .strokeBorder(Theme.hairline, lineWidth: 1)
         )
-        // The board's panel shadow is 0 18px 28px.
-        .background {
-            if drawsShadow {
-                ShadowedFace(
-                    cornerRadius: ThemeRadius.panel,
-                    blur: ThemeShadow.panelBlur,
-                    offset: ThemeShadow.panelOffset
-                )
-            }
-        }
         .overlay(alignment: .topTrailing) {
             MacCloseButton(onClose: onClose)
                 .padding(ThemeSpace.edge)

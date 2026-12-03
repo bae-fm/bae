@@ -570,11 +570,14 @@ extension AlbumGridViewport {
     func clipMoved(to offset: CGFloat, in scrollView: NSScrollView) {
         guard !writing else { return }
         scrolled(to: offset)
+        guard let document = scrollView.documentView else {
+            preconditionFailure("the grid's scroll view has no document")
+        }
         onMove(
             AlbumGridScroll(
                 offset: offset,
                 visibleHeight: scrollView.contentView.bounds.height,
-                contentHeight: scrollView.documentView?.frame.height ?? 0
+                contentHeight: document.frame.height
             )
         )
         #if DEBUG
