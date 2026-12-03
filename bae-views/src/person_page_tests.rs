@@ -247,6 +247,17 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
         ]
     );
     assert!(kept.pictures.iter().all(|picture| picture.image.is_some()));
+    // A source picture is kept once a kept picture copies its address.
+    let origins = views.subscribe_person_kept_origins(PERSON).next_inline().await.unwrap().unwrap();
+    assert_eq!(origins, ["https://example.test/p.jpg"]);
+    let is_kept = |url: &'static str| {
+        let views = views.clone();
+        async move {
+            views.subscribe_source_picture_kept(PERSON, url).next_inline().await.unwrap().unwrap()
+        }
+    };
+    assert!(is_kept("https://example.test/p.jpg").await);
+    assert!(!is_kept("https://example.test/q.jpg").await);
     let head = views
         .subscribe_person_head(Some(PERSON.into()))
         .next_inline()

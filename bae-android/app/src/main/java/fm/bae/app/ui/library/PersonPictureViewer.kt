@@ -26,7 +26,6 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.IconTone
 import uniffi.bae_bridge.BridgeFetchedSource
 import uniffi.bae_bridge.BridgePersonPicture
-import uniffi.bae_bridge.BridgeSourcePicture
 
 /** A picture opened over the pictures screen: a kept one, or one a source shows. */
 internal sealed interface ViewedPicture {
@@ -36,7 +35,7 @@ internal sealed interface ViewedPicture {
 
     class Source(
         val source: BridgeFetchedSource,
-        val picture: BridgeSourcePicture,
+        val address: String,
     ) : ViewedPicture
 }
 
@@ -62,7 +61,7 @@ internal enum class PictureAct {
             }
 
             this == KEEP && viewed is ViewedPicture.Source -> {
-                session.appHandle.keepPersonSourcePicture(artistId, viewed.picture.url)
+                session.appHandle.keepPersonSourcePicture(artistId, viewed.address)
             }
 
             else -> {
@@ -100,7 +99,7 @@ internal fun PersonPictureViewer(
                 }
 
                 is ViewedPicture.Source -> {
-                    PictureTile(content = ImageContent.SourcePicture(viewed.picture.url), size = maxWidth, chip = null)
+                    PictureTile(content = ImageContent.SourcePicture(viewed.address), size = maxWidth, chip = null)
                 }
             }
         }

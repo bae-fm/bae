@@ -37,6 +37,7 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
+import fm.bae.app.ui.settings.SettingsRead
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgePersonPicture
 import uniffi.bae_bridge.BridgePersonPictures
@@ -93,7 +94,6 @@ internal fun PersonPicturesScreen(
         rememberPersonRead(session, artistId, "a person's source pictures") { it.personSourcePictures(artistId) }
     val add = rememberPictureAdder(session, artistId)
     var opened by remember(artistId) { mutableStateOf<ViewedPicture?>(null) }
-    var keptHere by remember(opened) { mutableStateOf(false) }
     PersonPicturesPage(
         pictures = read.value,
         failure = { listOf(read.state, sources.state).firstNotNullOfOrNull { it as? LiveValue.Failed } },
@@ -108,7 +108,7 @@ internal fun PersonPicturesScreen(
             sources.value?.let { shown ->
                 SourceSections(
                     shown = shown,
-                    onOpen = { source, picture -> opened = ViewedPicture.Source(source, picture) },
+                    onOpen = { source, picture -> opened = ViewedPicture.Source(source, picture.url) },
                 )
             }
         },
@@ -116,19 +116,28 @@ internal fun PersonPicturesScreen(
     opened?.let { viewed ->
         PersonPictureViewer(
             viewed = viewed,
-            kept = (viewed as? ViewedPicture.Source)?.picture?.kept == true || keptHere,
+            kept =
+                (viewed as? ViewedPicture.Source)
+                    ?.let { rememberKeptRead(session, artistId, it.address).value } == true,
             onClose = { opened = null },
             onAct = { act ->
                 if (act != PictureAct.KEEP) opened = null
-                session.messages.perform("${act.name} a picture of $artistId") {
-                    act.run(session, artistId, viewed)
-                    // The picture opened was read before the copy; it shows Kept once the copy is made.
-                    if (act == PictureAct.KEEP) keptHere = true
-                }
+                session.messages.perform("${act.name} a picture of $artistId") { act.run(session, artistId, viewed) }
             },
         )
     }
 }
+
+/** One live read of whether the library keeps a copy of the source picture at [address], open while it shows. */
+@Composable
+private fun rememberKeptRead(
+    session: OpenLibrary,
+    artistId: String,
+    address: String,
+): SettingsRead<Boolean> =
+    rememberPersonRead(session, artistId, "a person's kept source picture", listOf(address)) {
+        it.keptSourcePicture(artistId, address)
+    }
 
 /**
  * The pictures screen: Close, the title and Add picture… in its bar over the Kept section and the [sources]

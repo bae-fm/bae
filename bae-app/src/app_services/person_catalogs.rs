@@ -7,6 +7,9 @@ use bae_catalogs::artist_search::CatalogSearchState;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
+use bae_views::person_editor::PersonEditText;
+
+use super::sources_watch::SourcesWatch;
 
 /// Why a person's page could not ask the catalogs.
 #[derive(Debug, thiserror::Error)]
@@ -32,74 +35,15 @@ pub enum PersonCatalogError {
     InvalidLanguage(#[from] bae_util::name_key::InvalidLanguage),
 }
 
-/// The menus of a person's editor, pulled as the sources answer; once every
-/// source has answered, the pulls end, and cancelling them ends the asks.
-pub type PersonSourceMenusWatch = crate::WatchedValues<SourcesSnapshot, SourceMenus>;
+/// The menus of a person's editor, pulled as the sources answer and as the
+/// language the editor shows changes, until cancelled; cancelling them ends
+/// the asks.
+pub type PersonSourceMenusWatch = SourcesWatch<Option<PersonEditText>, SourceMenus>;
 
-/// The pictures the sources of a person show, each with whether a picture
-/// kept for the person copies it: pulled as the sources answer and as the
-/// person's kept pictures change, until it is cancelled.
-pub struct PersonSourcePicturesWatch {
-    pulls: tokio::sync::Mutex<PicturesPull>,
-    stop: bae_library::CancellationToken,
-}
-
-/// What a pull of the pictures has seen of its two inputs.
-struct PicturesPull {
-    snapshots: tokio::sync::watch::Receiver<SourcesSnapshot>,
-    /// Whether every source has answered, so the snapshots change no more.
-    snapshots_ended: bool,
-    kept: bae_store::live_query::LiveValues<bae_views::person_page::KeptPersonPictures>,
-    /// The addresses the person's kept pictures copy, once read.
-    kept_origins: Option<Vec<String>>,
-    /// Whether an input changed since the last pull answered.
-    changed: bool,
-}
-
-impl PersonSourcePicturesWatch {
-    /// The next sections: the first once the kept pictures have been read,
-    /// then one after each change of the sources or of the kept pictures.
-    pub async fn next(
-        &self,
-    ) -> Result<SourcePictureSections, bae_store::live_query::LiveQueryError> {
-        use bae_store::live_query::LiveQueryError;
-        let mut pull = self.pulls.lock().await;
-        let pull = &mut *pull;
-        loop {
-            if pull.changed {
-                if let Some(origins) = &pull.kept_origins {
-                    pull.changed = false;
-                    return Ok(SourcePictureSections::of(&pull.snapshots.borrow(), origins));
-                }
-            }
-            tokio::select! {
-                biased;
-                () = self.stop.cancelled() => return Err(LiveQueryError::Cancelled),
-                changed = pull.snapshots.changed(), if !pull.snapshots_ended => {
-                    pull.snapshots_ended = changed.is_err();
-                    pull.changed |= changed.is_ok();
-                }
-                kept = pull.kept.next() => {
-                    let kept = kept?;
-                    pull.kept_origins =
-                        Some(kept.pictures.into_iter().filter_map(|p| p.origin_url).collect());
-                    pull.changed = true;
-                }
-            }
-        }
-    }
-
-    /// End the pulls and the asks.
-    pub fn cancel(&self) {
-        self.stop.cancel();
-    }
-}
-
-impl Drop for PersonSourcePicturesWatch {
-    fn drop(&mut self) {
-        self.stop.cancel();
-    }
-}
+/// The pictures the sources of a person show, each with whether a picture kept
+/// for the person copies it: pulled as the sources answer and as the person's
+/// kept pictures change, ended as the menus are.
+pub type PersonSourcePicturesWatch = SourcesWatch<Vec<String>, SourcePictureSections>;
 
 /// Where a search of a catalog's artists stands, pulled as it changes.
 pub type CatalogSearchWatch = crate::WatchedValues<CatalogSearchState, CatalogSearchState>;
@@ -140,7 +84,8 @@ impl AppServices {
     /// The menus of the editor of the person `artist_id` for the library
     /// language `language`, or the library's first when it is none or the
     /// library does not keep it, as the sources the person's linked records
-    /// lead to answer.
+    /// lead to answer. The language follows the one the editor's text read
+    /// shows for the same ask.
     pub async fn subscribe_person_source_menus(
         &self,
         artist_id: &str,
@@ -151,17 +96,13 @@ impl AppServices {
                 bae_util::name_key::NameKeys::for_language(tag).map(|keys| keys.tag().to_string())
             })
             .transpose()?;
-        // The language is the one the editor's text read shows for the same ask.
-        let language = self
-            .inner
-            .views
-            .person_edit_language(artist_id, asked.as_deref())
-            .await?
-            .ok_or_else(|| PersonCatalogError::ArtistMissing(artist_id.to_string()))?;
-        self.watch_person_sources(artist_id, move |snapshot: &SourcesSnapshot| {
-            Some(SourceMenus::of(snapshot, &language))
-        })
-        .await
+        let (snapshots, stop) = self.ask_person_sources(artist_id).await?;
+        let text = self.inner.manager.values_until_closed(
+            self.inner.views.follow_person_edit_text(artist_id, asked.as_deref()),
+        );
+        Ok(SourcesWatch::new(snapshots, stop, text, |snapshot, text| {
+            text.as_ref().map(|text| SourceMenus::of(snapshot, &text.text.language))
+        }))
     }
 
     /// The pictures the sources the person `artist_id`'s linked records lead
@@ -170,36 +111,19 @@ impl AppServices {
         &self,
         artist_id: &str,
     ) -> Result<PersonSourcePicturesWatch, PersonCatalogError> {
-        let (mut snapshots, stop) = self.ask_person_sources(artist_id).await?;
-        snapshots.mark_changed();
-        let kept = self.subscribe_person_pictures(artist_id);
-        Ok(PersonSourcePicturesWatch {
-            pulls: tokio::sync::Mutex::new(PicturesPull {
-                snapshots,
-                snapshots_ended: false,
-                kept,
-                kept_origins: None,
-                changed: false,
-            }),
-            stop,
-        })
+        let (snapshots, stop) = self.ask_person_sources(artist_id).await?;
+        let kept = self
+            .inner
+            .manager
+            .values_until_closed(self.inner.views.subscribe_person_kept_origins(artist_id));
+        Ok(SourcesWatch::new(snapshots, stop, kept, |snapshot, origins| {
+            Some(SourcePictureSections::of(snapshot, origins))
+        }))
     }
 
     /// Ask the sources the records `artist_id` links lead to what they say of
-    /// the person, bios in each of the library's languages, and pull each
-    /// state the asks publish as `shown` turns it.
-    async fn watch_person_sources<V>(
-        &self,
-        artist_id: &str,
-        shown: impl Fn(&SourcesSnapshot) -> Option<V> + Send + Sync + 'static,
-    ) -> Result<crate::WatchedValues<SourcesSnapshot, V>, PersonCatalogError> {
-        let (states, stop) = self.ask_person_sources(artist_id).await?;
-        Ok(crate::WatchedValues::new(states, stop, shown))
-    }
-
-    /// Ask the sources the records `artist_id` links lead to what they say of
-    /// the person: the states the asks publish, the token that ends them,
-    /// and the library's languages in order.
+    /// the person, bios in each of the library's languages: the states the
+    /// asks publish, and the token that ends them.
     async fn ask_person_sources(
         &self,
         artist_id: &str,

@@ -115,6 +115,19 @@ impl AppHandle {
         )
     }
 
+    /// Whether the library keeps a copy of the source picture at `url` for the
+    /// person `artist_id`.
+    pub fn subscribe_source_picture_kept(
+        &self,
+        artist_id: String,
+        url: String,
+    ) -> Arc<crate::SourcePictureKeptSubscription> {
+        crate::screens::source_picture_kept(
+            self.services.subscribe_source_picture_kept(&artist_id, &url),
+            self.runtime.clone(),
+        )
+    }
+
     /// What merging the people `first_id` and `second_id` shows before
     /// anything merges.
     pub fn subscribe_merge_preview(

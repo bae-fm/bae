@@ -69,15 +69,19 @@ where
     }
 }
 
-impl PulledRead for bae_app::PersonSourcePicturesWatch {
-    type Value = bae_app::SourcePictureSections;
+impl<L, V> PulledRead for bae_app::SourcesWatch<L, V>
+where
+    L: Clone + PartialEq + Send + Sync + 'static,
+    V: Send + Sync + 'static,
+{
+    type Value = V;
 
-    async fn next(&self) -> Result<Self::Value, BridgeError> {
-        bae_app::PersonSourcePicturesWatch::next(self).await.map_err(BridgeError::from)
+    async fn next(&self) -> Result<V, BridgeError> {
+        bae_app::SourcesWatch::next(self).await.map_err(BridgeError::from)
     }
 
     async fn cancel(&self) -> Result<(), BridgeError> {
-        bae_app::PersonSourcePicturesWatch::cancel(self);
+        bae_app::SourcesWatch::cancel(self);
         Ok(())
     }
 }

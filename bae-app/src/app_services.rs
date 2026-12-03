@@ -935,6 +935,8 @@ mod person_catalogs;
 pub use person_catalogs::{
     CatalogSearchWatch, PersonCatalogError, PersonSourceMenusWatch, PersonSourcePicturesWatch,
 };
+mod sources_watch;
+pub use sources_watch::SourcesWatch;
 mod person_source_menus;
 pub use person_source_menus::{
     FieldMenu, MenuRow, MenuState, PictureSection, PicturesState, SourceMenus, SourcePicture,

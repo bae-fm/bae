@@ -109,6 +109,15 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// Whether the library keeps a copy of a source picture for a person, read
+    /// live.
+    SourcePictureKeptSubscription:
+        bae_store::live_query::LiveValues<bool> => bool,
+    converted by |kept| kept,
+    built by source_picture_kept
+}
+
+pulled_read! {
     /// Where a search of a catalog's artists stands, from searching to the
     /// answer.
     CatalogArtistSearchSubscription:

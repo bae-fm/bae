@@ -197,6 +197,15 @@ class Library(
     internal suspend fun personSourcePictures(artistId: String): PulledSubscription<BridgePersonSourcePictures> =
         handle.subscribePersonSourcePictures(artistId).let { pulled(it::next, it::cancel) }
 
+    /** Whether the library keeps a copy of the source picture at [address] for [artistId]. */
+    internal fun keptSourcePicture(
+        artistId: String,
+        address: String,
+    ): PulledSubscription<Boolean> {
+        val read = handle.subscribeSourcePictureKept(artistId, address)
+        return pulled(read::next, read::cancel)
+    }
+
     /** Where the search of [catalog]'s artists listed under [name] stands, from searching to the answer. */
     internal suspend fun catalogArtistSearch(
         catalog: BridgeLookupCatalog,

@@ -12,6 +12,7 @@ import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
 import uniffi.bae_bridge.PersonSourceMenusSubscription
 import uniffi.bae_bridge.PersonSourcePicturesSubscription
+import uniffi.bae_bridge.SourcePictureKeptSubscription
 
 /**
  * The person page's calls of the bridge handle the Android tests run against:
@@ -64,6 +65,11 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
         FakePersonSourcePicturesSubscription()
 
     override suspend fun sourcePictureBytes(url: String): ByteArray = unfaked("sourcePictureBytes")
+
+    override fun subscribeSourcePictureKept(
+        artistId: String,
+        url: String,
+    ): SourcePictureKeptSubscription = FakeSourcePictureKeptSubscription()
 
     override suspend fun subscribeCatalogArtistSearch(
         catalog: BridgeLookupCatalog,

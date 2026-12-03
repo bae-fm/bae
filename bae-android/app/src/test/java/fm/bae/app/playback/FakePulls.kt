@@ -36,6 +36,7 @@ import uniffi.bae_bridge.PersonSourcePicturesSubscription
 import uniffi.bae_bridge.PersonSubscription
 import uniffi.bae_bridge.QueueSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
+import uniffi.bae_bridge.SourcePictureKeptSubscription
 import uniffi.bae_bridge.UnmeteredOnlySubscription
 import uniffi.bae_bridge.UploadsPausedSubscription
 
@@ -270,6 +271,17 @@ internal class FakeUnmeteredOnlySubscription : UnmeteredOnlySubscription(NoHandl
 /** Whether uploads are paused, which nothing delivers: each pull waits until cancelled. */
 internal class FakeUploadsPausedSubscription : UploadsPausedSubscription(NoHandle) {
     private val pulls = PullChannel<Boolean>()
+
+    override suspend fun next(): Boolean = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** Whether the library keeps a copy of a source picture, which a test hands the app. */
+internal class FakeSourcePictureKeptSubscription : SourcePictureKeptSubscription(NoHandle) {
+    val pulls = PullChannel<Boolean>()
 
     override suspend fun next(): Boolean = pulls.next()
 

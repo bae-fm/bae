@@ -281,6 +281,17 @@ impl AppServices {
         manager.values_until_closed(self.inner.views.subscribe_person_pictures(artist_id))
     }
 
+    /// Whether the library keeps a copy of the source picture at `url` for the
+    /// person `artist_id`.
+    pub fn subscribe_source_picture_kept(
+        &self,
+        artist_id: &str,
+        url: &str,
+    ) -> bae_store::live_query::LiveValues<bool> {
+        let manager = &self.inner.manager;
+        manager.values_until_closed(self.inner.views.subscribe_source_picture_kept(artist_id, url))
+    }
+
     /// The bio and links the page of `artist_id` shows for a device set to
     /// the language `device_language`, a language tag.
     pub fn subscribe_person_shown_text(

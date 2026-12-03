@@ -66,23 +66,20 @@ coven::read!(
 );
 
 impl LibraryViews {
-    /// The library language the editor of `artist` shows when it asks for
-    /// `chosen`, which the text read decides: `chosen` while the library keeps
-    /// it, else the library's first. None for an artist the library doesn't
-    /// hold.
-    pub async fn person_edit_language(
+    /// Follow the text the editor's fields show for the library language
+    /// `chosen` of `artist`, as [`Self::subscribe_person_edit_text`] shows it:
+    /// none for a person the library doesn't hold.
+    pub fn follow_person_edit_text(
         &self,
         artist: &str,
         chosen: Option<&str>,
-    ) -> Result<Option<String>, bae_store::DbError> {
-        let rows = self
-            .store
-            .read_rows(PersonEditTextRowParams {
+    ) -> coven::LiveQuery<Option<PersonEditText>, bae_store::DbError> {
+        self.store
+            .subscribe(PersonEditTextRowParams {
                 artist: artist.to_string(),
                 chosen: chosen.map(str::to_string),
             })
-            .await?;
-        Ok(rows.into_iter().find(|row| row.selected).map(|row| row.language.into_tag()))
+            .process(|rows| person_edit_text(rows))
     }
 
     /// Follow the text the editor's fields show for `initial`, or nothing.
@@ -103,43 +100,42 @@ impl LibraryViews {
                     chosen: request.language.clone(),
                 }))
             })
-            .process(|_, rows| {
-                let Some(rows) = rows.map(|(_, rows)| rows).filter(|rows| !rows.is_empty()) else {
-                    return Ok(None);
-                };
-                let several = rows.iter().any(|row| row.several);
-                let mut languages = Vec::with_capacity(rows.len());
-                let mut chosen = None;
-                for row in rows {
-                    let tag = row.language.into_tag();
-                    languages.push(EditLanguage {
-                        language: bae_people::people::LibraryLanguageName::of(tag.clone())?,
-                        selected: row.selected,
-                    });
-                    if row.selected {
-                        chosen = Some((tag, row.named, row.shown));
-                    }
-                }
-                let (language, named, shown) = chosen.ok_or_else(|| {
-                    bae_store::DbError::unreadable("the editor's language", "no language chosen")
-                })?;
-                let name_source = named.into_source()?;
-                let text = match shown {
-                    Some(shown) => shown.into_text()?,
-                    None => bae_records::PersonText {
-                        language,
-                        bio: None,
-                        links: Vec::new(),
-                        links_source: None,
-                    },
-                };
-                Ok(Some(PersonEditText {
-                    name_source,
-                    text,
-                    languages: several.then_some(languages),
-                }))
-            })
+            .process(|_, rows| person_edit_text(rows.map(|(_, rows)| rows).unwrap_or_default()))
     }
+}
+
+/// The text the editor shows, from a row for each library language: none
+/// without a row, for a person the library doesn't hold.
+fn person_edit_text(
+    rows: Vec<PersonEditTextRowRow>,
+) -> Result<Option<PersonEditText>, bae_store::DbError> {
+    if rows.is_empty() {
+        return Ok(None);
+    }
+    let several = rows.iter().any(|row| row.several);
+    let mut languages = Vec::with_capacity(rows.len());
+    let mut chosen = None;
+    for row in rows {
+        let tag = row.language.into_tag();
+        languages.push(EditLanguage {
+            language: bae_people::people::LibraryLanguageName::of(tag.clone())?,
+            selected: row.selected,
+        });
+        if row.selected {
+            chosen = Some((tag, row.named, row.shown));
+        }
+    }
+    let (language, named, shown) = chosen.ok_or_else(|| {
+        bae_store::DbError::unreadable("the editor's language", "no language chosen")
+    })?;
+    let name_source = named.into_source()?;
+    let text = match shown {
+        Some(shown) => shown.into_text()?,
+        None => {
+            bae_records::PersonText { language, bio: None, links: Vec::new(), links_source: None }
+        }
+    };
+    Ok(Some(PersonEditText { name_source, text, languages: several.then_some(languages) }))
 }
 
 #[cfg(test)]

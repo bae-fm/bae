@@ -142,6 +142,37 @@ coven::read!(
 "#
 );
 
+// The addresses of the source pictures that the pictures kept for the artist
+// `artist` shows as copy, in the order they were kept.
+coven::read!(
+    writer PersonKeptOrigins(artist: String) { origin: String },
+    r#"
+    SELECT kept.picture_origin_url AS origin
+    FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
+    WHERE kept.picture_artist = (
+              SELECT asked.shown_artist_id
+              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+              WHERE asked.artist_id = :artist)
+      AND kept.picture_origin_url IS NOT NULL
+    ORDER BY kept.picture_position, kept.picture_id
+"#
+);
+
+// Whether a picture kept for the artist `artist` shows as copies the source
+// picture at `url`; no row for an artist the library doesn't hold.
+coven::read!(
+    writer SourcePictureKept(artist: String, url: String) { kept: bool },
+    r#"
+    SELECT EXISTS (
+               SELECT 1
+               FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
+               WHERE kept.picture_artist = asked.shown_artist_id
+                 AND kept.picture_origin_url = :url) AS kept
+    FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+    WHERE asked.artist_id = :artist
+"#
+);
+
 /// The pictures kept for a person, in the order they were kept, and how many
 /// there are.
 #[derive(Debug, Clone, PartialEq)]
@@ -436,6 +467,31 @@ impl LibraryViews {
                 count: list_count(exactly_one::<PersonPicturesCountParams, _>(count)?.pictures)?,
             })
         })
+    }
+
+    /// Follow the addresses of the source pictures the pictures kept for
+    /// `artist` copy.
+    pub fn subscribe_person_kept_origins(
+        &self,
+        artist: &str,
+    ) -> coven::LiveQuery<Vec<String>, bae_store::DbError> {
+        self.store
+            .subscribe(PersonKeptOriginsParams { artist: artist.to_string() })
+            .process(|rows| Ok(rows.into_iter().map(|row| row.origin).collect()))
+    }
+
+    /// Follow whether a picture kept for `artist` copies the source picture at
+    /// `url`.
+    pub fn subscribe_source_picture_kept(
+        &self,
+        artist: &str,
+        url: &str,
+    ) -> coven::LiveQuery<bool, bae_store::DbError> {
+        self.store
+            .subscribe(SourcePictureKeptParams { artist: artist.to_string(), url: url.to_string() })
+            .process(|rows| {
+                Ok(at_most_one::<SourcePictureKeptParams, _>(rows)?.is_some_and(|row| row.kept))
+            })
     }
 
     /// Follow the bio and links `artist`'s page shows for a device set to
