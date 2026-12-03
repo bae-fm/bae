@@ -64,12 +64,6 @@ public final class Library: Sendable, Observable {
         @Sendable () -> KeyedDetailQuery<
             BridgeReleaseGallery, GalleryRequest<String>
         >
-    public let artistDetail: @Sendable () -> DetailQuery<BridgeArtistDetail>
-    public let composerDetail: @Sendable () -> DetailQuery<BridgeComposerDetail>
-    /// The rows of one composer's page.
-    public let composerPageList:
-        @Sendable (_ artistId: String)
-            -> BridgeListQueries<BridgeComposerDetailRow>
     public let workDetail: @Sendable () -> DetailQuery<BridgeWorkDetail>
     /// Open the live read of every playlist this device holds.
     public let playlists: @Sendable () -> PulledValues<BridgePlaylistListing>
@@ -191,19 +185,6 @@ public final class Library: Sendable, Observable {
             > = {
                 fatalError("Library release gallery is not installed")
             },
-        artistDetail:
-            @escaping @Sendable () -> DetailQuery<BridgeArtistDetail> = {
-                fatalError("Library artist detail is not installed")
-            },
-        composerDetail:
-            @escaping @Sendable () -> DetailQuery<BridgeComposerDetail> = {
-                fatalError("Library composer detail is not installed")
-            },
-        composerPageList:
-            @escaping @Sendable (String)
-            -> BridgeListQueries<BridgeComposerDetailRow> = { _ in
-                fatalError("Library composer page list is not installed")
-            },
         workDetail: @escaping @Sendable () -> DetailQuery<BridgeWorkDetail> = {
             fatalError("Library work detail is not installed")
         },
@@ -281,9 +262,6 @@ public final class Library: Sendable, Observable {
         self.albumDetail = albumDetail
         self.releaseDetail = releaseDetail
         self.releaseGallery = releaseGallery
-        self.artistDetail = artistDetail
-        self.composerDetail = composerDetail
-        self.composerPageList = composerPageList
         self.workDetail = workDetail
         self.playlists = playlists
         self.playlistDetail = playlistDetail
@@ -333,11 +311,6 @@ extension Library {
             releaseGallery: {
                 KeyedDetailQuery(handle.subscribeReleaseGallery())
             },
-            artistDetail: { DetailQuery(handle.subscribeArtistDetail()) },
-            composerDetail: {
-                DetailQuery(handle.subscribeComposerDetail())
-            },
-            composerPageList: Self.composerPageList(handle),
             workDetail: { DetailQuery(handle.subscribeWorkDetail()) },
             playlists: Self.playlists(handle),
             playlistDetail: Self.playlistDetail(handle),
@@ -585,21 +558,6 @@ extension Library {
         }
     }
 
-    /// One composer's page rows, read through `handle`.
-    private static func composerPageList(
-        _ handle: any AppHandleProtocol
-    )
-        -> @Sendable (String) -> BridgeListQueries<BridgeComposerDetailRow>
-    {
-        { artistId in
-            BridgeListQueries(
-                handle: handle,
-                list: .composerPage(artistId: artistId),
-                rows: Self.composerPageRows
-            )
-        }
-    }
-
     /// Opens, through `handle`, the list of artists that match each text
     /// the person types into an artist picker.
     private static func artistSearch(
@@ -702,17 +660,6 @@ extension Library {
         return rows
     }
 
-    private static func composerPageRows(
-        _ rows: BridgeListRows
-    ) -> [BridgeComposerDetailRow] {
-        guard case .composerPage(let rows) = rows else {
-            preconditionFailure(
-                "a composer's page delivered rows of another list"
-            )
-        }
-        return rows
-    }
-
     private static func artistSearchRows(
         _ rows: BridgeListRows
     ) -> [BridgeArtistSearchResult] {
@@ -739,28 +686,6 @@ where Id == BridgeAlbumDetailRequest, Value == BridgeAlbumDetail {
 
 extension KeyedDetailQuery where Id == String, Value == BridgeRelease {
     init(_ subscription: ReleaseDetailSubscription) {
-        self.init(
-            setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
-                DetailDelivery(id: $0.id, value: $0.value)
-            }
-        )
-    }
-}
-
-extension KeyedDetailQuery where Id == String, Value == BridgeArtistDetail {
-    init(_ subscription: ArtistDetailSubscription) {
-        self.init(
-            setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
-                DetailDelivery(id: $0.id, value: $0.value)
-            }
-        )
-    }
-}
-
-extension KeyedDetailQuery where Id == String, Value == BridgeComposerDetail {
-    init(_ subscription: ComposerDetailSubscription) {
         self.init(
             setId: { try subscription.setId(id: $0) },
             values: PulledValues(subscription) {

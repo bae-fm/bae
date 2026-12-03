@@ -66,33 +66,6 @@ pub fn subscribe_track_credits(
     detail_read(library, library_views.subscribe_track_credits(None), |credits| credits)
 }
 
-/// The artist detail view's artist as it changes; another artist is a
-/// new id on the same read.
-pub fn subscribe_artist_detail(
-    library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::album_detail::ArtistDetail> {
-    detail_read(
-        library,
-        library_views.subscribe_artist_detail(None),
-        bae_views::artist::resolve_artist_detail_projection,
-    )
-}
-
-/// The composer detail view's composer and the work its page opens first,
-/// as they change; another composer is a new id on the same read. The page's
-/// rows are a list of their own (`AppServices::subscribe_composer_detail_rows`).
-pub fn subscribe_composer_detail(
-    library: &LibraryManager,
-    library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::album_detail::ComposerDetail> {
-    detail_read(
-        library,
-        library_views.subscribe_composer_detail(None),
-        bae_views::composer_detail::resolve_composer_detail_projection,
-    )
-}
-
 /// The header of the person page as it changes: the person the read is set
 /// to, shown as the artist it merged into; another person is a new id on
 /// the same read.

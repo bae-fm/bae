@@ -107,15 +107,6 @@ pub struct BridgeWorkReleaseSummary {
     pub cover: Option<BridgeImageRef>,
 }
 
-/// A composer's page above its rows: the composer, and the work the page
-/// opens first. Its rows are read through the list's view
-/// (`BridgeList::ComposerPage`).
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeComposerDetail {
-    pub composer: BridgeComposerSummary,
-    pub default_work_id: Option<String>,
-}
-
 /// One row of a composer's page, in the page's order: its works, then its
 /// unlinked release credits, then its unlinked track credits.
 #[derive(Debug, Clone, uniffi::Record)]
@@ -221,22 +212,6 @@ impl BridgeArtistSearchResult {
             matched_credit_name,
         }
     }
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeArtistDetail {
-    pub artist: BridgeArtistSummary,
-    /// The artist's other printed names, in name order, which its page lists
-    /// and edits.
-    pub credit_names: Vec<BridgeArtistCreditName>,
-    /// The artist's albums in discography order: year ascending with unknown
-    /// years last, then title.
-    pub albums: Vec<BridgeAlbumAppearance>,
-    /// How many other printed names the page lists; it shows them when
-    /// there are any.
-    pub credit_name_count: u64,
-    /// How many albums the page lists.
-    pub album_count: u64,
 }
 
 #[derive(Debug, Clone, Copy, uniffi::Enum)]

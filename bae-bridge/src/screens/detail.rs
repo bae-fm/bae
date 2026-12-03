@@ -111,20 +111,12 @@ impl DetailValue for crate::types::BridgeTrackCredits {
     type Core = bae_views::album_detail::TrackCredits;
 }
 
-impl DetailValue for crate::types::BridgeArtistDetail {
-    type Core = bae_views::album_detail::ArtistDetail;
-}
-
 impl DetailValue for crate::types::BridgePersonHead {
     type Core = bae_views::person_page::PersonHead;
 }
 
 impl DetailValue for crate::types::BridgePersonEditText {
     type Core = bae_views::person_editor::PersonEditText;
-}
-
-impl DetailValue for crate::types::BridgeComposerDetail {
-    type Core = bae_views::album_detail::ComposerDetail;
 }
 
 impl DetailValue for crate::types::BridgePlaylistDetail {
@@ -227,13 +219,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    object: ArtistDetailSubscription,
-    built by artist_detail,
-    snapshot: BridgeArtistDetailSnapshot,
-    value: crate::types::BridgeArtistDetail,
-}
-
-detail_subscription! {
     object: PersonHeadSubscription,
     built by person_head,
     snapshot: BridgePersonHeadSnapshot,
@@ -247,13 +232,6 @@ detail_subscription! {
     value: crate::types::BridgePersonEditText,
     id: crate::types::BridgePersonEditTextRequest
         = bae_views::person_editor::PersonEditTextRequest,
-}
-
-detail_subscription! {
-    object: ComposerDetailSubscription,
-    built by composer_detail,
-    snapshot: BridgeComposerDetailSnapshot,
-    value: crate::types::BridgeComposerDetail,
 }
 
 detail_subscription! {

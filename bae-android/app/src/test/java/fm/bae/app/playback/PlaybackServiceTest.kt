@@ -34,8 +34,6 @@ import uniffi.bae_bridge.AlbumDetailSubscription
 import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumDetailSnapshot
-import uniffi.bae_bridge.BridgeComposerDetail
-import uniffi.bae_bridge.BridgeComposerDetailSnapshot
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
@@ -53,7 +51,6 @@ import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeTrackCreditsSnapshot
 import uniffi.bae_bridge.BridgeWorkDetail
 import uniffi.bae_bridge.BridgeWorkDetailSnapshot
-import uniffi.bae_bridge.ComposerDetailSubscription
 import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PersonEditTextSubscription
@@ -202,18 +199,6 @@ internal class FakeAlbumDetailSubscription(
     override fun setId(id: BridgeAlbumDetailRequest) = read.setId(id)
 
     override suspend fun next(): BridgeAlbumDetailSnapshot = read.next().let { (id, value) -> BridgeAlbumDetailSnapshot(id, value) }
-
-    override suspend fun cancel() = read.cancel()
-
-    override fun close() = read.cancel()
-}
-
-internal class FakeComposerDetailSubscription(
-    val read: FakeDetailRead<String, BridgeComposerDetail>,
-) : ComposerDetailSubscription(NoHandle) {
-    override fun setId(id: String) = read.setId(id)
-
-    override suspend fun next(): BridgeComposerDetailSnapshot = read.next().let { (id, value) -> BridgeComposerDetailSnapshot(id, value) }
 
     override suspend fun cancel() = read.cancel()
 

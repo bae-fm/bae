@@ -6,8 +6,7 @@ use super::*;
 use crate::live_reads;
 use bae_library::LiveDetail;
 use bae_views::album_detail::{
-    AlbumDetail, AlbumDetailRequest, ArtistDetail, ComposerDetail, ReleaseDetail, ReleaseDetails,
-    TrackCredits, WorkDetail,
+    AlbumDetail, AlbumDetailRequest, ReleaseDetail, ReleaseDetails, TrackCredits, WorkDetail,
 };
 
 impl AppServices {
@@ -35,12 +34,6 @@ impl AppServices {
         live_reads::subscribe_track_credits(&self.inner.manager, &self.inner.views)
     }
 
-    /// The artist detail view's artist as it changes; see
-    /// [`live_reads::subscribe_artist_detail`].
-    pub fn subscribe_artist_detail(&self) -> LiveDetail<ArtistDetail> {
-        live_reads::subscribe_artist_detail(&self.inner.manager, &self.inner.views)
-    }
-
     /// The person page's header as it changes; see
     /// [`live_reads::subscribe_person_head`].
     pub fn subscribe_person_head(&self) -> LiveDetail<bae_views::person_page::PersonHead> {
@@ -56,12 +49,6 @@ impl AppServices {
         bae_views::person_editor::PersonEditTextRequest,
     > {
         live_reads::subscribe_person_edit_text(&self.inner.manager, &self.inner.views)
-    }
-
-    /// The composer detail view's composer as it changes; see
-    /// [`live_reads::subscribe_composer_detail`].
-    pub fn subscribe_composer_detail(&self) -> LiveDetail<ComposerDetail> {
-        live_reads::subscribe_composer_detail(&self.inner.manager, &self.inner.views)
     }
 
     /// The work detail view's work as it changes; see

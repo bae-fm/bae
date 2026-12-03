@@ -6,7 +6,7 @@
 //! Its tables and the triggers keeping them are `composer_detail.sql`.
 
 use super::*;
-use crate::album_detail::{ComposerDetail, ComposerDetailItem, ComposerDetailRow, ComposerHeading};
+use crate::album_detail::{ComposerDetailItem, ComposerDetailRow, ComposerHeading};
 use crate::composer::work_summary;
 use crate::track_lists::track_ids;
 use bae_store::list_windows::SortValue;
@@ -63,28 +63,6 @@ impl LibraryViews {
     ) -> Result<Option<DbComposerDetail>, DbError> {
         let artist_id = artist_id.to_string();
         self.store.read(move |sql| find_composer_detail_on(&sql, &artist_id)).await
-    }
-
-    /// Follow the composer `initial` names, or none. The detail view moves to
-    /// another composer through the request handle, not another query.
-    pub fn subscribe_composer_detail(
-        &self,
-        initial: Option<String>,
-    ) -> coven::ReconfigurableLiveQuery<Option<String>, ComposerDetailProjection, bae_store::DbError>
-    {
-        self.store
-            .subscribe_reconfigurable(initial, |artist_id| {
-                Ok(coven::Maybe::new(artist_id.clone(), |artist| ComposerHeadParams {
-                    artist: artist.clone(),
-                }))
-            })
-            .process(|_, rows| {
-                let row = rows
-                    .map(|(_, rows)| at_most_one::<ComposerHeadParams, _>(rows))
-                    .transpose()?
-                    .flatten();
-                Ok(ComposerDetailProjection { detail: composer_detail_rows_of(row)? })
-            })
     }
 
     /// The rows of `artist_id`'s page from `offset`, at most `limit`.
@@ -184,20 +162,6 @@ impl LibraryViews {
         let artist_id = artist_id.to_string();
         self.store.read(move |sql| composer_page_key_at_on(&sql, &artist_id, parts, position)).await
     }
-}
-
-/// One delivery of a composer's page above its rows, as the detail view
-/// shows it.
-pub fn resolve_composer_detail_projection(
-    projection: ComposerDetailProjection,
-) -> Option<ComposerDetail> {
-    projection.detail.map(composer_detail_of)
-}
-
-/// Converts the composer and the work its page opens first, as the database
-/// read returned them, into the page's `ComposerDetail`.
-fn composer_detail_of(raw: DbComposerDetail) -> ComposerDetail {
-    ComposerDetail { composer: raw.composer, default_work_id: raw.default_work_id }
 }
 
 /// One delivery of a composer's page's window as the page shows it.
@@ -681,6 +645,7 @@ fn find_composer_detail_on(
 }
 
 /// The composer as its head row holds it.
+#[cfg(test)]
 fn composer_detail_rows_of(
     row: Option<ComposerHeadRow>,
 ) -> Result<Option<DbComposerDetail>, DbError> {
@@ -691,11 +656,6 @@ fn composer_detail_rows_of(
         })
     })
     .transpose()
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ComposerDetailProjection {
-    pub detail: Option<DbComposerDetail>,
 }
 
 #[cfg(test)]

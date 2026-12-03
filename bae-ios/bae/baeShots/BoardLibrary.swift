@@ -85,40 +85,6 @@ enum BoardLibrary {
         artist("Mara Quill Quartet", albums: 2),
     ]
 
-    /// Mara Quill's page: four albums, and no other name.
-    static let maraQuill = BridgeArtistDetail(
-        artist: artist("Mara Quill", albums: 4),
-        creditNames: [],
-        albums: [
-            album("Driftwood", "Mara Quill", 1972),
-            album("Northbound", "Mara Quill", 1974),
-            album("Field Recordings", "Mara Quill", 1979),
-            album("Low Tide Hours", "Mara Quill", 1992),
-        ],
-        creditNameCount: 0,
-        albumCount: 4
-    )
-
-    /// The Cold Assassins' page: three albums, and the two other names their
-    /// tracks credit them by.
-    static let coldAssassins = BridgeArtistDetail(
-        artist: artist("The Cold Assassins", albums: 3),
-        creditNames: ["Cold Assassins", "The Cold Assassins Band"]
-            .map {
-                BridgeArtistCreditName(
-                    artistId: id("The Cold Assassins"),
-                    credit: BridgeCreditName(key: $0, name: $0)
-                )
-            },
-        albums: [
-            album("Paper Lanterns", "The Cold Assassins", 1971),
-            album("Late Arrivals", "The Cold Assassins", 1974),
-            album("Long Weekend", "The Cold Assassins", 1976),
-        ],
-        creditNameCount: 2,
-        albumCount: 3
-    )
-
     // MARK: The person and the libraries
 
     /// Ana, the person this iPhone's library knows as its own, with no

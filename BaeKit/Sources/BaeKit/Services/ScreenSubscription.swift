@@ -180,8 +180,6 @@ extension KeptSourcePictureSubscription: PulledSubscription {}
 extension CatalogArtistSearchSubscription: PulledSubscription {}
 extension MergePreviewSubscription: PulledSubscription {}
 extension LibraryLanguagesSubscription: PulledSubscription {}
-extension ArtistDetailSubscription: PulledSubscription {}
-extension ComposerDetailSubscription: PulledSubscription {}
 extension WorkDetailSubscription: PulledSubscription {}
 extension StorageSelectionSubscription: PulledSubscription {}
 extension StorageQueuesSubscription: PulledSubscription {}

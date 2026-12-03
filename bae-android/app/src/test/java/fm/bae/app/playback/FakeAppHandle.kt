@@ -10,7 +10,6 @@ import uniffi.bae_bridge.AlbumPlaceSubscription
 import uniffi.bae_bridge.AlbumSectionsSubscription
 import uniffi.bae_bridge.AlbumSelectionSubscription
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.ArtistDetailSubscription
 import uniffi.bae_bridge.BridgeAccessKeyOutcome
 import uniffi.bae_bridge.BridgeAddDevice
 import uniffi.bae_bridge.BridgeAddDeviceRequest
@@ -86,7 +85,6 @@ import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.BridgeWorkChild
 import uniffi.bae_bridge.BridgeWorkSummary
 import uniffi.bae_bridge.CastReceiversSubscription
-import uniffi.bae_bridge.ComposerDetailSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
@@ -326,8 +324,6 @@ internal open class FakeAppHandle(
 
     override fun subscribeAlbumDetail(): AlbumDetailSubscription =
         FakeAlbumDetailSubscription(FakeDetailRead { albumDetails[it.albumId] }).also(albumDetailSubscriptions::add)
-
-    override fun subscribeComposerDetail(): ComposerDetailSubscription = FakeComposerDetailSubscription(FakeDetailRead { null })
 
     override fun subscribeWorkDetail(): WorkDetailSubscription = FakeWorkDetailSubscription(FakeDetailRead { null })
 
@@ -792,8 +788,6 @@ internal open class FakeAppHandle(
     override fun stopCasting() {
         unfaked("stopCasting")
     }
-
-    override fun subscribeArtistDetail(): ArtistDetailSubscription = unfaked("subscribeArtistDetail")
 
     override suspend fun approveAddDevice(request: BridgeAddDeviceRequest) {
         unfaked("approveAddDevice")

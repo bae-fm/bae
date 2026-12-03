@@ -1,9 +1,8 @@
-use bae_records::{DbArtist, DbWork};
+use bae_records::DbWork;
 use bae_views::album_detail::{
-    ComposerDetail, ComposerDetailItem, ComposerDetailRow, ComposerHeading, WorkDetail,
-    WorkReleaseSummary,
+    ComposerDetailItem, ComposerDetailRow, ComposerHeading, WorkDetail, WorkReleaseSummary,
 };
-use bae_views::{DbComposerSummary, DbWorkSummary};
+use bae_views::DbWorkSummary;
 use std::sync::Arc;
 
 fn track_detail(
@@ -437,36 +436,6 @@ fn upload_progress_keeps_the_counts_and_their_phase() {
     assert_eq!(value.queued, 1);
     assert_eq!(value.uploading, 2);
     assert_eq!(value.activity, crate::types::BridgeUploadActivity::Uploading);
-}
-
-#[test]
-fn composer_detail_conversion_carries_the_composer_and_its_first_work() {
-    let created_at = bae_util::timestamp::parse_rfc3339("2026-01-01T00:00:00Z").unwrap();
-    let detail = ComposerDetail {
-        composer: DbComposerSummary {
-            artist: DbArtist {
-                id: "artist-composer-a".to_string(),
-                name: "Composer Name A".to_string(),
-                sort_name: Some("Composer Name Sort A".to_string()),
-                discogs_artist_id: None,
-                musicbrainz_artist_id: None,
-                created_at,
-            },
-            image: None,
-            work_count: 2,
-            linked_release_count: 1,
-        },
-        default_work_id: Some("work-parent-a".to_string()),
-    };
-
-    let bridge = super::BridgeComposerDetail::from_core(detail);
-
-    assert_eq!(
-        bridge.composer.count_line,
-        crate::types::BridgeCountLabel { key: "core.library.work_count".to_string(), count: 2 },
-        "the composer's line counts its works"
-    );
-    assert_eq!(bridge.default_work_id.as_deref(), Some("work-parent-a"));
 }
 
 #[test]

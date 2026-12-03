@@ -14,12 +14,6 @@ enum BoardComposers {
         composer("Tomas Brell", works: 2),
     ]
 
-    /// Ada Lindqvist, whose page the composer boards open.
-    static let adaLindqvist = BridgeComposerDetail(
-        composer: composer("Ada Lindqvist", works: 3),
-        defaultWorkId: BoardLibrary.id("Low Tide Suite")
-    )
-
     /// Ada Lindqvist's page under her row: her works with the suite's parts
     /// set in, the releases that credit her, and the recordings that do.
     static let adaLindqvistRows: [BridgeComposerDetailRow] = [

@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::album::AlbumAppearanceRow;
-use crate::album_detail::{AlbumAppearance, ArtistDetail};
 use bae_records::records::files::ArtistImageVersion;
 
 mod list;
@@ -85,23 +84,6 @@ impl LibraryViews {
 /// One delivery of an artist list window as the list shows it.
 pub fn resolve_artist_window(read: WindowRead<DbArtistSummary>) -> crate::ListWindowValue {
     crate::ListWindowValue::of(read, crate::ListRows::Artists)
-}
-
-/// One delivery of the artist detail as the detail view shows it.
-pub fn resolve_artist_detail_projection(
-    projection: ArtistDetailProjection,
-) -> Option<ArtistDetail> {
-    projection.detail.map(artist_detail_of)
-}
-
-/// An artist's page as its rows read it.
-fn artist_detail_of(raw: DbArtistDetail) -> ArtistDetail {
-    ArtistDetail {
-        artist: raw.artist,
-        credit_names: raw.credit_names,
-        albums: raw.albums.into_iter().map(AlbumAppearance::from_raw).collect(),
-        credit_name_count: raw.credit_name_count,
-    }
 }
 
 /// The reads of [`ArtistPageHead`] and the artist's albums of the artist

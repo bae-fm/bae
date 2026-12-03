@@ -330,18 +330,6 @@ impl AppHandle {
         )
     }
 
-    pub fn subscribe_artist_detail(&self) -> Arc<crate::ArtistDetailSubscription> {
-        crate::screens::artist_detail(self.services.subscribe_artist_detail(), self.runtime.clone())
-    }
-
-    /// The composer detail view's read, showing nothing until `set_id`.
-    pub fn subscribe_composer_detail(&self) -> Arc<crate::ComposerDetailSubscription> {
-        crate::screens::composer_detail(
-            self.services.subscribe_composer_detail(),
-            self.runtime.clone(),
-        )
-    }
-
     /// The work detail view's read, showing nothing until `set_id`.
     pub fn subscribe_work_detail(&self) -> Arc<crate::WorkDetailSubscription> {
         crate::screens::work_detail(self.services.subscribe_work_detail(), self.runtime.clone())
