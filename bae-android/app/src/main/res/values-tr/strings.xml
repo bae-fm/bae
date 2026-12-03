@@ -634,7 +634,11 @@
     <string name="person_edit_none_bio">Biyografi yok</string>
     <string name="person_edit_none_links">Bağlantı yok</string>
     <string name="person_edit_source_needs_key">Discogs anahtarı gerekir</string>
-    <string name="person_edit_source_unreachable">Çevrimdışı olduğu için bae ona ulaşamıyor</string>
+    <string name="person_edit_unreachable_name">Çevrimdışı olduğu için bae %1$s kaynağına ulaşamıyor, bu yüzden ad olduğu gibi kalır.</string>
+    <string name="person_edit_unreachable_bio">Çevrimdışı olduğu için bae %1$s kaynağına ulaşamıyor, bu yüzden biyografi olduğu gibi kalır.</string>
+    <string name="person_edit_unreachable_links">Çevrimdışı olduğu için bae %1$s kaynağına ulaşamıyor, bu yüzden bağlantılar olduğu gibi kalır.</string>
+    <string name="person_pictures_unreachable">Çevrimdışı olduğu için bae %1$s kaynağına ulaşamıyor, bu yüzden yalnızca saklanan görseller gösterilir.</string>
+    <string name="source_names_or">%1$s veya %2$s</string>
     <string name="person_pictures_fetching">Resimler getiriliyor…</string>
     <string name="person_pictures_from">%1$s kaynağından, saklanmadı</string>
     <string name="person_pictures_keep">Sakla</string>

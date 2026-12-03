@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,13 +29,10 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
-import fm.bae.app.data.ImageContent
 import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidScreen
-import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
@@ -47,14 +42,12 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeKeptSourcePictures
 import uniffi.bae_bridge.BridgePersonPicture
 import uniffi.bae_bridge.BridgePersonPictures
-import uniffi.bae_bridge.BridgeSourceEntry
-import uniffi.bae_bridge.BridgeSourceState
 import java.io.IOException
 
 private val logger = BaeLogger("bae.PersonPictures")
 
 /** The side of a picture's tile on the pictures screen. */
-private val PICTURE_TILE = 116.dp
+internal val PICTURE_TILE = 116.dp
 
 /**
  * The action that adds a picture to [artistId]: it opens the system's photo picker and keeps the picked image, the
@@ -98,7 +91,8 @@ internal fun PersonPicturesScreen(
     onClose: () -> Unit,
 ) {
     val read = rememberPersonRead(session, artistId, "a person's pictures") { it.personPictures(artistId) }
-    val sources = rememberPersonRead(session, artistId, "a person's sources") { it.personSources(artistId) }
+    val sources =
+        rememberPersonRead(session, artistId, "a person's source pictures") { it.personSourcePictures(artistId) }
     val add = rememberPictureAdder(session, artistId)
     var opened by remember(artistId) { mutableStateOf<ViewedPicture?>(null) }
     PersonPicturesPage(
@@ -109,14 +103,12 @@ internal fun PersonPicturesScreen(
         onAdd = add,
         onOpen = { opened = ViewedPicture.Kept(it) },
         sources = {
-            sources.value?.sources.orEmpty().forEach { entry ->
-                key(entry.source) {
-                    SourcePictures(
-                        entry = entry,
-                        kept = rememberKeptRead(session, artistId, entry.addresses()).value?.kept.orEmpty(),
-                        onOpen = { opened = ViewedPicture.Source(entry.source, it) },
-                    )
-                }
+            sources.value?.let { shown ->
+                SourceSections(
+                    shown = shown,
+                    kept = { rememberKeptRead(session, artistId, it.addresses()).value?.kept.orEmpty() },
+                    onOpen = { source, address -> opened = ViewedPicture.Source(source, address) },
+                )
             }
         },
     )
@@ -136,12 +128,6 @@ internal fun PersonPicturesScreen(
             },
         )
     }
-}
-
-/** The addresses of the pictures a source's answer holds, as its section reads them. */
-private fun BridgeSourceEntry.addresses(): List<String> {
-    val answer = state as? BridgeSourceState.Answered
-    return answer?.values?.pictures.orEmpty()
 }
 
 /** One live read of whether the library keeps a copy of each of [addresses], open while the screen shows them. */
@@ -215,7 +201,7 @@ internal fun KeptPictureGrid(
 }
 
 /** A tap that opens a picture, which leaves the tile's own words, such as its chip, as they are. */
-private fun Modifier.opens(open: () -> Unit): Modifier =
+internal fun Modifier.opens(open: () -> Unit): Modifier =
     pointerInput(open) { detectTapGestures { open() } }
         .semantics(mergeDescendants = false) {
             onClick {
@@ -226,65 +212,10 @@ private fun Modifier.opens(open: () -> Unit): Modifier =
 
 /** Three-wide rows of picture tiles. */
 @Composable
-private fun PictureGrid(content: @Composable () -> Unit) {
+internal fun PictureGrid(content: @Composable () -> Unit) {
     FlowRow(
         modifier = Modifier.padding(horizontal = ThemeSpace.edge),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
     ) { content() }
-}
-
-/**
- * One source's section: its name and count as its answer says, then its pictures with the Kept chip on those the
- * library holds a copy of ([kept], in the order of the pictures), or the words that say why it has none.
- */
-@Composable
-internal fun SourcePictures(
-    entry: BridgeSourceEntry,
-    kept: List<Boolean>,
-    onOpen: (String) -> Unit,
-) {
-    val name = entry.source.siteName()
-    when (val state = entry.state) {
-        BridgeSourceState.Asking -> {
-            AndroidSearchSection(title = name)
-            AndroidSpinner(
-                text = stringResource(R.string.person_pictures_fetching),
-                modifier = Modifier.padding(horizontal = ThemeSpace.edge),
-            )
-        }
-
-        is BridgeSourceState.Answered -> {
-            AndroidSearchSection(title = name, count = state.values.pictureCount.toInt())
-            PictureGrid {
-                state.values.pictures.forEachIndexed { index, address ->
-                    PictureTile(
-                        content = ImageContent.SourcePicture(address),
-                        size = PICTURE_TILE,
-                        chip = stringResource(R.string.person_pictures_kept).takeIf { kept.getOrNull(index) == true },
-                        modifier = Modifier.opens { onOpen(address) },
-                    )
-                }
-            }
-        }
-
-        BridgeSourceState.NeedsKey -> {
-            SourceNote(stringResource(R.string.person_edit_source_needs_key))
-        }
-
-        BridgeSourceState.Unreachable -> {
-            SourceNote(stringResource(R.string.person_link_unreachable, name))
-        }
-    }
-}
-
-/** The words that say why a source shows no pictures. */
-@Composable
-private fun SourceNote(words: String) {
-    Text(
-        text = words,
-        style = ThemeText.body.style,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = ThemeSpace.edge),
-    )
 }

@@ -625,7 +625,11 @@
     <string name="person_edit_none_bio">プロフィールなし</string>
     <string name="person_edit_none_links">リンクなし</string>
     <string name="person_edit_source_needs_key">Discogsのキーが必要です</string>
-    <string name="person_edit_source_unreachable">オフラインのため、baeは接続できません</string>
+    <string name="person_edit_unreachable_name">オフラインのため、baeは%1$sに接続できず、名前はそのままです。</string>
+    <string name="person_edit_unreachable_bio">オフラインのため、baeは%1$sに接続できず、プロフィールはそのままです。</string>
+    <string name="person_edit_unreachable_links">オフラインのため、baeは%1$sに接続できず、リンクはそのままです。</string>
+    <string name="person_pictures_unreachable">オフラインのため、baeは%1$sに接続できず、保管した画像だけを表示します。</string>
+    <string name="source_names_or">%1$sまたは%2$s</string>
     <string name="person_pictures_fetching">画像を取得中…</string>
     <string name="person_pictures_from">%1$sから、未保存</string>
     <string name="person_pictures_keep">保存</string>

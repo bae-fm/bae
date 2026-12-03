@@ -632,7 +632,11 @@
     <string name="person_edit_none_bio">Ingen bio</string>
     <string name="person_edit_none_links">Inga länkar</string>
     <string name="person_edit_source_needs_key">Behöver en Discogs-nyckel</string>
-    <string name="person_edit_source_unreachable">Offline, så bae kan inte nå den</string>
+    <string name="person_edit_unreachable_name">bae kan inte nå %1$s offline, så namnet förblir som det är.</string>
+    <string name="person_edit_unreachable_bio">bae kan inte nå %1$s offline, så biografin förblir som den är.</string>
+    <string name="person_edit_unreachable_links">bae kan inte nå %1$s offline, så länkarna förblir som de är.</string>
+    <string name="person_pictures_unreachable">bae kan inte nå %1$s offline, så bara sparade bilder visas.</string>
+    <string name="source_names_or">%1$s eller %2$s</string>
     <string name="person_pictures_fetching">Hämtar bilder…</string>
     <string name="person_pictures_from">Från %1$s, inte sparad</string>
     <string name="person_pictures_keep">Spara</string>

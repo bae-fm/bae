@@ -641,7 +641,11 @@
     <string name="person_edit_none_bio">Nessuna bio</string>
     <string name="person_edit_none_links">Nessun link</string>
     <string name="person_edit_source_needs_key">Serve una chiave Discogs</string>
-    <string name="person_edit_source_unreachable">Offline, bae non può raggiungerla</string>
+    <string name="person_edit_unreachable_name">Offline, bae non può raggiungere %1$s, quindi il nome resta com’è.</string>
+    <string name="person_edit_unreachable_bio">Offline, bae non può raggiungere %1$s, quindi la biografia resta com’è.</string>
+    <string name="person_edit_unreachable_links">Offline, bae non può raggiungere %1$s, quindi i link restano come sono.</string>
+    <string name="person_pictures_unreachable">Offline, bae non può raggiungere %1$s, quindi si vedono solo le immagini conservate.</string>
+    <string name="source_names_or">%1$s o %2$s</string>
     <string name="person_pictures_fetching">Recupero delle immagini…</string>
     <string name="person_pictures_from">Da %1$s, non conservata</string>
     <string name="person_pictures_keep">Conserva</string>

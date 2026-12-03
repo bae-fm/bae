@@ -625,7 +625,11 @@
     <string name="person_edit_none_bio">소개 없음</string>
     <string name="person_edit_none_links">링크 없음</string>
     <string name="person_edit_source_needs_key">Discogs 키가 필요합니다</string>
-    <string name="person_edit_source_unreachable">오프라인이라 bae가 연결할 수 없습니다</string>
+    <string name="person_edit_unreachable_name">오프라인이라 bae가 %1$s에 연결할 수 없어서 이름은 그대로 유지됩니다.</string>
+    <string name="person_edit_unreachable_bio">오프라인이라 bae가 %1$s에 연결할 수 없어서 소개는 그대로 유지됩니다.</string>
+    <string name="person_edit_unreachable_links">오프라인이라 bae가 %1$s에 연결할 수 없어서 링크는 그대로 유지됩니다.</string>
+    <string name="person_pictures_unreachable">오프라인이라 bae가 %1$s에 연결할 수 없어서 보관한 사진만 표시됩니다.</string>
+    <string name="source_names_or">%1$s 또는 %2$s</string>
     <string name="person_pictures_fetching">사진을 가져오는 중…</string>
     <string name="person_pictures_from">%1$s에서, 보관하지 않음</string>
     <string name="person_pictures_keep">보관</string>

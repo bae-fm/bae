@@ -641,7 +641,11 @@
     <string name="person_edit_none_bio">Sin bio</string>
     <string name="person_edit_none_links">Sin enlaces</string>
     <string name="person_edit_source_needs_key">Necesita una clave de Discogs</string>
-    <string name="person_edit_source_unreachable">Sin conexión, bae no puede alcanzarla</string>
+    <string name="person_edit_unreachable_name">Sin conexión, bae no puede alcanzar %1$s, así que el nombre se queda como está.</string>
+    <string name="person_edit_unreachable_bio">Sin conexión, bae no puede alcanzar %1$s, así que la biografía se queda como está.</string>
+    <string name="person_edit_unreachable_links">Sin conexión, bae no puede alcanzar %1$s, así que los enlaces se quedan como están.</string>
+    <string name="person_pictures_unreachable">Sin conexión, bae no puede alcanzar %1$s, así que solo se muestran las imágenes guardadas.</string>
+    <string name="source_names_or">%1$s o %2$s</string>
     <string name="person_pictures_fetching">Obteniendo imágenes…</string>
     <string name="person_pictures_from">De %1$s, sin guardar</string>
     <string name="person_pictures_keep">Guardar</string>

@@ -643,7 +643,11 @@
     <string name="person_edit_none_bio">אין ביוגרפיה</string>
     <string name="person_edit_none_links">אין קישורים</string>
     <string name="person_edit_source_needs_key">נדרש מפתח של Discogs</string>
-    <string name="person_edit_source_unreachable">אין חיבור, ולכן bae לא מצליח להגיע אליו</string>
+    <string name="person_edit_unreachable_name">אין חיבור, ולכן bae לא מצליח להגיע אל %1$s, ולכן השם נשאר כמו שהוא.</string>
+    <string name="person_edit_unreachable_bio">אין חיבור, ולכן bae לא מצליח להגיע אל %1$s, ולכן הביוגרפיה נשארת כמו שהיא.</string>
+    <string name="person_edit_unreachable_links">אין חיבור, ולכן bae לא מצליח להגיע אל %1$s, ולכן הקישורים נשארים כמו שהם.</string>
+    <string name="person_pictures_unreachable">אין חיבור, ולכן bae לא מצליח להגיע אל %1$s, ולכן רק תמונות שנשמרו מוצגות.</string>
+    <string name="source_names_or">%1$s או %2$s</string>
     <string name="person_pictures_fetching">מביא תמונות…</string>
     <string name="person_pictures_from">מתוך %1$s, לא נשמרה</string>
     <string name="person_pictures_keep">שמירה</string>

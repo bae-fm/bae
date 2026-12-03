@@ -27,32 +27,34 @@ import fm.bae.app.ui.library.PersonPictureViewer
 import fm.bae.app.ui.library.PersonPicturesPage
 import fm.bae.app.ui.library.PictureActions
 import fm.bae.app.ui.library.SourceMenuItems
-import fm.bae.app.ui.library.SourcePictures
+import fm.bae.app.ui.library.SourceSections
 import fm.bae.app.ui.library.SourcesShown
 import fm.bae.app.ui.library.ViewedPicture
-import fm.bae.app.ui.library.bioIn
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCatalogArtistMatch
 import uniffi.bae_bridge.BridgeCatalogSays
 import uniffi.bae_bridge.BridgeCatalogSearchState
 import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeFetchedSource
+import uniffi.bae_bridge.BridgeFieldMenu
+import uniffi.bae_bridge.BridgeFieldValue
 import uniffi.bae_bridge.BridgeLibraryLanguage
 import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeLinkedRecord
 import uniffi.bae_bridge.BridgeLookupCatalog
+import uniffi.bae_bridge.BridgeMenuRow
+import uniffi.bae_bridge.BridgeMenuRowState
 import uniffi.bae_bridge.BridgePersonBio
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonPicture
 import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSource
-import uniffi.bae_bridge.BridgePersonSources
-import uniffi.bae_bridge.BridgeSourceBio
-import uniffi.bae_bridge.BridgeSourceEntry
-import uniffi.bae_bridge.BridgeSourceState
-import uniffi.bae_bridge.BridgeSourceValues
+import uniffi.bae_bridge.BridgePersonSourceMenus
+import uniffi.bae_bridge.BridgePersonSourcePictures
+import uniffi.bae_bridge.BridgePictureSection
+import uniffi.bae_bridge.BridgePictureSectionState
 import uniffi.bae_bridge.BridgeWebLink
 
 /** The shots of a person's editor and pictures screen, drawn as their boards draw them. */
@@ -86,7 +88,7 @@ class PersonEditBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonEditOffline() =
         shot("android.library.person-edit.offline", EDIT_BOARD) {
-            Covers { ScreenScene { EditorWithMenu(unreachable()) } }
+            Covers { ScreenScene { EditorWithMenu(unreachableMenu()) } }
         }
 
     /** The pictures screen: the kept pictures and each source's. */
@@ -127,7 +129,7 @@ class PersonEditBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonPicturesOffline() =
         shot("android.library.person-pictures.offline", EDIT_BOARD) {
-            Covers { ScreenScene { Pictures(unreachable(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS)) } }
+            Covers { ScreenScene { Pictures(unreachablePictures()) } }
         }
 
     /** The screen that links a MusicBrainz record, with the artists the search found. */
@@ -214,57 +216,64 @@ private fun kept(
 
 private fun pictures() = BridgePersonPictures(pictures = listOf(kept(1, isMain = true), kept(2, isMain = false)), count = 2u)
 
-private fun values(
-    bio: String?,
-    pictureCount: UInt = 0u,
-    pictures: List<String> = emptyList(),
-) = BridgeSourceValues(
-    name = null,
-    bios = listOfNotNull(bio?.let { BridgeSourceBio("en", it) }),
-    links = emptyList(),
-    otherNames = emptyList(),
-    pictures = pictures,
-    pictureCount = pictureCount,
+private const val WIKIPEDIA_BIO =
+    "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano."
+
+private fun row(
+    source: BridgePersonSource,
+    state: BridgeMenuRowState,
+) = BridgeMenuRow(source, state)
+
+private fun bioMenu(
+    rows: List<BridgeMenuRow>,
+    unreachable: List<BridgePersonSource> = emptyList(),
+) = BridgePersonSourceMenus(
+    name = BridgeFieldMenu(emptyList(), emptyList()),
+    bio = BridgeFieldMenu(rows, unreachable),
+    links = BridgeFieldMenu(emptyList(), emptyList()),
 )
 
-/** Each source's answer, or [asking] while none has answered. */
-private fun sources(asking: Boolean): BridgePersonSources {
-    fun answer(
-        source: BridgeFetchedSource,
-        values: BridgeSourceValues,
-    ) = BridgeSourceEntry(source, if (asking) BridgeSourceState.Asking else BridgeSourceState.Answered(values))
-    return BridgePersonSources(
+/** The bio menu with each source's answer, or [asking] while none has answered. */
+private fun sources(asking: Boolean): BridgePersonSourceMenus {
+    fun gives(text: String) = if (asking) BridgeMenuRowState.Asking else BridgeMenuRowState.Gives(BridgeFieldValue.Text(text))
+    return bioMenu(
         listOf(
-            answer(
-                BridgeFetchedSource.WIKIPEDIA,
-                values("Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano."),
-            ),
-            answer(BridgeFetchedSource.DISCOGS, values("Singer and pianist from Bergen.")),
-            answer(BridgeFetchedSource.MUSIC_BRAINZ, values(null)),
+            row(BridgePersonSource.WIKIPEDIA, gives(WIKIPEDIA_BIO)),
+            row(BridgePersonSource.DISCOGS, gives("Singer and pianist from Bergen.")),
+            row(BridgePersonSource.MUSIC_BRAINZ, if (asking) BridgeMenuRowState.Asking else BridgeMenuRowState.Nothing),
         ),
     )
 }
+
+/** The bio menu when Wikipedia and Discogs cannot be reached. */
+private fun unreachableMenu() =
+    bioMenu(
+        listOf(row(BridgePersonSource.MUSIC_BRAINZ, BridgeMenuRowState.Nothing)),
+        listOf(BridgePersonSource.WIKIPEDIA, BridgePersonSource.DISCOGS),
+    )
+
+private fun section(
+    source: BridgeFetchedSource,
+    urls: List<String>,
+) = BridgePictureSection(source, BridgePictureSectionState.Pictures(urls, urls.size.toUInt()))
 
 /** The sources that show pictures, answered: Wikimedia Commons with three, Discogs with four. */
 private fun pictureSources() =
-    BridgePersonSources(
-        listOf(
-            BridgeSourceEntry(
-                BridgeFetchedSource.COMMONS,
-                BridgeSourceState.Answered(values(null, 3u, DISCOGS_PICTURES.take(3))),
+    BridgePersonSourcePictures(
+        sections =
+            listOf(
+                section(BridgeFetchedSource.COMMONS, DISCOGS_PICTURES.take(3)),
+                section(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES),
             ),
-            BridgeSourceEntry(BridgeFetchedSource.DISCOGS, BridgeSourceState.Answered(values(null, 4u, DISCOGS_PICTURES))),
-        ),
+        unreachable = emptyList(),
     )
 
-/** The [sources] out of reach, or the three that give a field's value when none is named. */
-private fun unreachable(vararg sources: BridgeFetchedSource): BridgePersonSources {
-    val named = sources.toList().ifEmpty { listOf(WIKIPEDIA_SOURCE, BridgeFetchedSource.DISCOGS, MUSIC_BRAINZ_SOURCE) }
-    return BridgePersonSources(named.map { BridgeSourceEntry(it, BridgeSourceState.Unreachable) })
-}
-
-private val WIKIPEDIA_SOURCE = BridgeFetchedSource.WIKIPEDIA
-private val MUSIC_BRAINZ_SOURCE = BridgeFetchedSource.MUSIC_BRAINZ
+/** The pictures screen when Wikimedia Commons and Discogs cannot be reached. */
+private fun unreachablePictures() =
+    BridgePersonSourcePictures(
+        sections = emptyList(),
+        unreachable = listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS),
+    )
 
 private fun head(otherNames: List<String>) =
     BridgePersonHead(
@@ -305,7 +314,7 @@ private fun Editor(otherNames: List<String> = emptyList()) {
 
 /** The editor with the bio's source menu drawn over it, as its window would show it. */
 @Composable
-private fun EditorWithMenu(sources: BridgePersonSources) {
+private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
     Box {
         Editor()
         Column(
@@ -318,19 +327,13 @@ private fun EditorWithMenu(sources: BridgePersonSources) {
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(ThemeSpace.compact),
         ) {
-            SourceMenuItems(
-                sources = SourcesShown(sources, null) {},
-                valueOf = { it.bioIn("en") },
-                shown = { it },
-                none = stringResource(R.string.person_edit_none_bio),
-                checked = BridgePersonSource.WIKIPEDIA,
-            ) { _, _ -> }
+            SourceMenuItems(SourcesShown(sources, null) {}, EditField.BIO, BridgePersonSource.WIKIPEDIA) { _, _ -> }
         }
     }
 }
 
 @Composable
-private fun Pictures(sources: BridgePersonSources) {
+private fun Pictures(sources: BridgePersonSourcePictures) {
     PersonPicturesPage(
         pictures = pictures(),
         failure = null,
@@ -338,8 +341,6 @@ private fun Pictures(sources: BridgePersonSources) {
         onClose = {},
         onAdd = {},
         onOpen = {},
-        sources = {
-            sources.sources.forEach { SourcePictures(entry = it, kept = listOf(false, false, true, false), onOpen = {}) }
-        },
+        sources = { SourceSections(sources, kept = { listOf(false, false, true, false) }, onOpen = { _, _ -> }) },
     )
 }

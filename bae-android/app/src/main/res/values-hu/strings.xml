@@ -632,7 +632,11 @@
     <string name="person_edit_none_bio">Nincs életrajz</string>
     <string name="person_edit_none_links">Nincsenek hivatkozások</string>
     <string name="person_edit_source_needs_key">Discogs-kulcs szükséges</string>
-    <string name="person_edit_source_unreachable">Offline, ezért a bae nem éri el</string>
+    <string name="person_edit_unreachable_name">Offline a bae nem éri el ezt: %1$s, ezért a név változatlan marad.</string>
+    <string name="person_edit_unreachable_bio">Offline a bae nem éri el ezt: %1$s, ezért az életrajz változatlan marad.</string>
+    <string name="person_edit_unreachable_links">Offline a bae nem éri el ezt: %1$s, ezért a hivatkozások változatlanok maradnak.</string>
+    <string name="person_pictures_unreachable">Offline a bae nem éri el ezt: %1$s, ezért csak a megőrzött képek látszanak.</string>
+    <string name="source_names_or">%1$s vagy %2$s</string>
     <string name="person_pictures_fetching">Képek lekérése…</string>
     <string name="person_pictures_from">Forrás: %1$s, nincs megtartva</string>
     <string name="person_pictures_keep">Megtartás</string>

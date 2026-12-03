@@ -169,7 +169,7 @@ class ImageStore(
             handle.fetchReleaseImageBytes(releaseId, source, pixels)
         },
         fetchAvatarBytes = { handle.avatar(it) },
-        fetchSourcePictureBytes = ::downloadSourcePicture,
+        fetchSourcePictureBytes = { handle.sourcePictureBytes(it) },
     )
 
     private val decoded = bitmapCache(decodedBudget)

@@ -634,7 +634,11 @@
     <string name="person_edit_none_bio">Keine Bio</string>
     <string name="person_edit_none_links">Keine Links</string>
     <string name="person_edit_source_needs_key">Braucht einen Discogs-Schlüssel</string>
-    <string name="person_edit_source_unreachable">Offline, daher kann bae sie nicht erreichen</string>
+    <string name="person_edit_unreachable_name">bae kann %1$s offline nicht erreichen, daher bleibt der Name unverändert.</string>
+    <string name="person_edit_unreachable_bio">bae kann %1$s offline nicht erreichen, daher bleibt die Biografie unverändert.</string>
+    <string name="person_edit_unreachable_links">bae kann %1$s offline nicht erreichen, daher bleiben die Links unverändert.</string>
+    <string name="person_pictures_unreachable">bae kann %1$s offline nicht erreichen, daher werden nur behaltene Bilder angezeigt.</string>
+    <string name="source_names_or">%1$s oder %2$s</string>
     <string name="person_pictures_fetching">Bilder werden geladen…</string>
     <string name="person_pictures_from">Von %1$s, nicht behalten</string>
     <string name="person_pictures_keep">Behalten</string>

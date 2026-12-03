@@ -641,7 +641,11 @@
     <string name="person_edit_none_bio">Aucune bio</string>
     <string name="person_edit_none_links">Aucun lien</string>
     <string name="person_edit_source_needs_key">Nécessite une clé Discogs</string>
-    <string name="person_edit_source_unreachable">Hors ligne, bae ne peut pas l’atteindre</string>
+    <string name="person_edit_unreachable_name">Hors ligne, bae ne peut pas atteindre %1$s, donc le nom reste inchangé.</string>
+    <string name="person_edit_unreachable_bio">Hors ligne, bae ne peut pas atteindre %1$s, donc la bio reste inchangée.</string>
+    <string name="person_edit_unreachable_links">Hors ligne, bae ne peut pas atteindre %1$s, donc les liens restent inchangés.</string>
+    <string name="person_pictures_unreachable">Hors ligne, bae ne peut pas atteindre %1$s, donc seules les images conservées s’affichent.</string>
+    <string name="source_names_or">%1$s ou %2$s</string>
     <string name="person_pictures_fetching">Récupération des images…</string>
     <string name="person_pictures_from">De %1$s, non conservée</string>
     <string name="person_pictures_keep">Conserver</string>

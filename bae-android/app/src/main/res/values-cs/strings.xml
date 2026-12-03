@@ -652,7 +652,11 @@
     <string name="person_edit_none_bio">Bez bia</string>
     <string name="person_edit_none_links">Bez odkazů</string>
     <string name="person_edit_source_needs_key">Potřebuje klíč Discogs</string>
-    <string name="person_edit_source_unreachable">Offline, bae se k němu nedostane</string>
+    <string name="person_edit_unreachable_name">Offline se bae k %1$s nedostane, takže jméno zůstane, jak je.</string>
+    <string name="person_edit_unreachable_bio">Offline se bae k %1$s nedostane, takže biografie zůstane, jak je.</string>
+    <string name="person_edit_unreachable_links">Offline se bae k %1$s nedostane, takže odkazy zůstanou, jak jsou.</string>
+    <string name="person_pictures_unreachable">Offline se bae k %1$s nedostane, takže zobrazí se jen uchované obrázky.</string>
+    <string name="source_names_or">%1$s nebo %2$s</string>
     <string name="person_pictures_fetching">Načítání obrázků…</string>
     <string name="person_pictures_from">Z %1$s, neuloženo</string>
     <string name="person_pictures_keep">Uložit</string>

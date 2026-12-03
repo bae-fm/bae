@@ -641,7 +641,11 @@
     <string name="person_edit_none_bio">Fără bio</string>
     <string name="person_edit_none_links">Fără linkuri</string>
     <string name="person_edit_source_needs_key">Are nevoie de o cheie Discogs</string>
-    <string name="person_edit_source_unreachable">Offline, bae nu o poate atinge</string>
+    <string name="person_edit_unreachable_name">Offline, bae nu poate atinge %1$s, așa că numele rămâne neschimbat.</string>
+    <string name="person_edit_unreachable_bio">Offline, bae nu poate atinge %1$s, așa că biografia rămâne neschimbată.</string>
+    <string name="person_edit_unreachable_links">Offline, bae nu poate atinge %1$s, așa că linkurile rămân neschimbate.</string>
+    <string name="person_pictures_unreachable">Offline, bae nu poate atinge %1$s, așa că se văd doar imaginile păstrate.</string>
+    <string name="source_names_or">%1$s sau %2$s</string>
     <string name="person_pictures_fetching">Se aduc imaginile…</string>
     <string name="person_pictures_from">Din %1$s, nepăstrată</string>
     <string name="person_pictures_keep">Păstrează</string>

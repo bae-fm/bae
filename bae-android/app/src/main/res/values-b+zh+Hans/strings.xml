@@ -625,7 +625,11 @@
     <string name="person_edit_none_bio">无简介</string>
     <string name="person_edit_none_links">无链接</string>
     <string name="person_edit_source_needs_key">需要 Discogs 密钥</string>
-    <string name="person_edit_source_unreachable">已离线，bae 无法连接</string>
+    <string name="person_edit_unreachable_name">离线时 bae 无法连接 %1$s，所以名称保持不变。</string>
+    <string name="person_edit_unreachable_bio">离线时 bae 无法连接 %1$s，所以简介保持不变。</string>
+    <string name="person_edit_unreachable_links">离线时 bae 无法连接 %1$s，所以链接保持不变。</string>
+    <string name="person_pictures_unreachable">离线时 bae 无法连接 %1$s，所以只显示已保留的图片。</string>
+    <string name="source_names_or">%1$s或%2$s</string>
     <string name="person_pictures_fetching">正在获取图片…</string>
     <string name="person_pictures_from">来自 %1$s，未保留</string>
     <string name="person_pictures_keep">保留</string>

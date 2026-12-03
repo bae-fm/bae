@@ -632,7 +632,11 @@
     <string name="person_edit_none_bio">Χωρίς βιογραφικό</string>
     <string name="person_edit_none_links">Χωρίς συνδέσμους</string>
     <string name="person_edit_source_needs_key">Χρειάζεται κλειδί Discogs</string>
-    <string name="person_edit_source_unreachable">Εκτός σύνδεσης, το bae δεν μπορεί να την προσεγγίσει</string>
+    <string name="person_edit_unreachable_name">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s, οπότε το όνομα μένει όπως είναι.</string>
+    <string name="person_edit_unreachable_bio">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s, οπότε το βιογραφικό μένει όπως είναι.</string>
+    <string name="person_edit_unreachable_links">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s, οπότε οι σύνδεσμοι μένουν όπως είναι.</string>
+    <string name="person_pictures_unreachable">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s, οπότε εμφανίζονται μόνο οι φυλαγμένες εικόνες.</string>
+    <string name="source_names_or">%1$s ή %2$s</string>
     <string name="person_pictures_fetching">Λήψη εικόνων…</string>
     <string name="person_pictures_from">Από %1$s, δεν διατηρείται</string>
     <string name="person_pictures_keep">Διατήρηση</string>

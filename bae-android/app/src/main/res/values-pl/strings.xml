@@ -652,7 +652,11 @@
     <string name="person_edit_none_bio">Brak biogramu</string>
     <string name="person_edit_none_links">Brak linków</string>
     <string name="person_edit_source_needs_key">Wymaga klucza Discogs</string>
-    <string name="person_edit_source_unreachable">Offline, więc bae nie może go osiągnąć</string>
+    <string name="person_edit_unreachable_name">Offline bae nie może połączyć się z %1$s, więc imię zostaje bez zmian.</string>
+    <string name="person_edit_unreachable_bio">Offline bae nie może połączyć się z %1$s, więc biogram zostaje bez zmian.</string>
+    <string name="person_edit_unreachable_links">Offline bae nie może połączyć się z %1$s, więc linki zostają bez zmian.</string>
+    <string name="person_pictures_unreachable">Offline bae nie może połączyć się z %1$s, więc widać tylko zachowane obrazy.</string>
+    <string name="source_names_or">%1$s lub %2$s</string>
     <string name="person_pictures_fetching">Pobieranie zdjęć…</string>
     <string name="person_pictures_from">Z %1$s, niezachowane</string>
     <string name="person_pictures_keep">Zachowaj</string>

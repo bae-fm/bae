@@ -652,7 +652,11 @@
     <string name="person_edit_none_bio">Без біографії</string>
     <string name="person_edit_none_links">Без посилань</string>
     <string name="person_edit_source_needs_key">Потрібен ключ Discogs</string>
-    <string name="person_edit_source_unreachable">Офлайн, тому bae не може його досягти</string>
+    <string name="person_edit_unreachable_name">Офлайн bae не може досягти %1$s, тому ім’я лишається як є.</string>
+    <string name="person_edit_unreachable_bio">Офлайн bae не може досягти %1$s, тому біографія лишається як є.</string>
+    <string name="person_edit_unreachable_links">Офлайн bae не може досягти %1$s, тому посилання лишаються як є.</string>
+    <string name="person_pictures_unreachable">Офлайн bae не може досягти %1$s, тому показано лише збережені зображення.</string>
+    <string name="source_names_or">%1$s або %2$s</string>
     <string name="person_pictures_fetching">Отримання зображень…</string>
     <string name="person_pictures_from">З %1$s, не збережено</string>
     <string name="person_pictures_keep">Зберегти</string>

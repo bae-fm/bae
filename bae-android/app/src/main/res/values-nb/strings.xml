@@ -632,7 +632,11 @@
     <string name="person_edit_none_bio">Ingen bio</string>
     <string name="person_edit_none_links">Ingen lenker</string>
     <string name="person_edit_source_needs_key">Trenger en Discogs-nøkkel</string>
-    <string name="person_edit_source_unreachable">Frakoblet, så bae kan ikke nå den</string>
+    <string name="person_edit_unreachable_name">bae kan ikke nå %1$s frakoblet, så navnet forblir som det er.</string>
+    <string name="person_edit_unreachable_bio">bae kan ikke nå %1$s frakoblet, så biografien forblir som den er.</string>
+    <string name="person_edit_unreachable_links">bae kan ikke nå %1$s frakoblet, så lenkene forblir som de er.</string>
+    <string name="person_pictures_unreachable">bae kan ikke nå %1$s frakoblet, så bare lagrede bilder vises.</string>
+    <string name="source_names_or">%1$s eller %2$s</string>
     <string name="person_pictures_fetching">Henter bilder…</string>
     <string name="person_pictures_from">Fra %1$s, ikke beholdt</string>
     <string name="person_pictures_keep">Behold</string>

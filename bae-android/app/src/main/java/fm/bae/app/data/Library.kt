@@ -30,7 +30,8 @@ import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgePersonShownText
-import uniffi.bae_bridge.BridgePersonSources
+import uniffi.bae_bridge.BridgePersonSourceMenus
+import uniffi.bae_bridge.BridgePersonSourcePictures
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistListing
 import uniffi.bae_bridge.BridgeReleaseDetails
@@ -180,9 +181,16 @@ class Library(
     internal fun personPictures(artistId: String): PulledSubscription<BridgePersonPictures> =
         handle.subscribePersonPictures(artistId).let { pulled(it::next, it::cancel) }
 
-    /** What the sources the records of [artistId] lead to say of them, each as it answers; asks as it is read. */
-    internal suspend fun personSources(artistId: String): PulledSubscription<BridgePersonSources> =
-        handle.subscribePersonSources(artistId).let { pulled(it::next, it::cancel) }
+    /** The source menus of [artistId]'s editor for the library language [language], each row as its source answers. */
+    internal suspend fun personSourceMenus(
+        artistId: String,
+        language: String,
+    ): PulledSubscription<BridgePersonSourceMenus> =
+        handle.subscribePersonSourceMenus(artistId, language).let { pulled(it::next, it::cancel) }
+
+    /** The pictures the sources of [artistId]'s linked records show, each section as its source answers. */
+    internal suspend fun personSourcePictures(artistId: String): PulledSubscription<BridgePersonSourcePictures> =
+        handle.subscribePersonSourcePictures(artistId).let { pulled(it::next, it::cancel) }
 
     /** Whether the library keeps a copy of each of the source picture [addresses] of [artistId], in their order. */
     internal fun keptSourcePictures(

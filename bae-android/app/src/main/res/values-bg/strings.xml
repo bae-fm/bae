@@ -634,7 +634,11 @@
     <string name="person_edit_none_bio">Без биография</string>
     <string name="person_edit_none_links">Без връзки</string>
     <string name="person_edit_source_needs_key">Изисква ключ на Discogs</string>
-    <string name="person_edit_source_unreachable">Офлайн е и bae не може да го достигне</string>
+    <string name="person_edit_unreachable_name">Офлайн bae не може да достигне %1$s, затова името остава непроменено.</string>
+    <string name="person_edit_unreachable_bio">Офлайн bae не може да достигне %1$s, затова биографията остава непроменена.</string>
+    <string name="person_edit_unreachable_links">Офлайн bae не може да достигне %1$s, затова връзките остават непроменени.</string>
+    <string name="person_pictures_unreachable">Офлайн bae не може да достигне %1$s, затова се показват само запазените снимки.</string>
+    <string name="source_names_or">%1$s или %2$s</string>
     <string name="person_pictures_fetching">Извличане на снимки…</string>
     <string name="person_pictures_from">От %1$s, не е запазена</string>
     <string name="person_pictures_keep">Запазване</string>

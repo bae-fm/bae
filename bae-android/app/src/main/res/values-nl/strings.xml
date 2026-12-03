@@ -634,7 +634,11 @@
     <string name="person_edit_none_bio">Geen bio</string>
     <string name="person_edit_none_links">Geen links</string>
     <string name="person_edit_source_needs_key">Heeft een Discogs-sleutel nodig</string>
-    <string name="person_edit_source_unreachable">Offline, dus bae kan de bron niet bereiken</string>
+    <string name="person_edit_unreachable_name">Offline kan bae %1$s niet bereiken, dus de naam blijft zoals die is.</string>
+    <string name="person_edit_unreachable_bio">Offline kan bae %1$s niet bereiken, dus de bio blijft zoals die is.</string>
+    <string name="person_edit_unreachable_links">Offline kan bae %1$s niet bereiken, dus de links blijven zoals ze zijn.</string>
+    <string name="person_pictures_unreachable">Offline kan bae %1$s niet bereiken, dus alleen bewaarde afbeeldingen worden getoond.</string>
+    <string name="source_names_or">%1$s of %2$s</string>
     <string name="person_pictures_fetching">Afbeeldingen ophalen…</string>
     <string name="person_pictures_from">Van %1$s, niet bewaard</string>
     <string name="person_pictures_keep">Bewaren</string>

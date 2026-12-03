@@ -32,13 +32,14 @@ import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
+import uniffi.bae_bridge.BridgeFieldValue
 import uniffi.bae_bridge.BridgeLibraryLanguages
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonPictures
-import uniffi.bae_bridge.BridgePersonSources
+import uniffi.bae_bridge.BridgePersonSourceMenus
 
 /** The library's languages, with the tag of the one the fields show, as core's answer names it. */
 internal class LanguageChoice(
@@ -132,7 +133,7 @@ private class EditReads(
     val failedText: DisplayError?,
     val languages: SettingsRead<BridgeLibraryLanguages>,
     val pictures: SettingsRead<BridgePersonPictures>,
-    val sources: SettingsRead<BridgePersonSources>?,
+    val sources: SettingsRead<BridgePersonSourceMenus>?,
     private val retryText: () -> Unit,
 ) {
     /** The first read that failed, if one did. */
@@ -176,7 +177,7 @@ private fun rememberEditReads(
         failedText = (text as? LiveQueryState.Failed)?.let { context.displayError(it.error) },
         languages = languages,
         pictures = rememberPersonRead(session, artistId, "a person's pictures") { it.personPictures(artistId) },
-        sources = if (asks) rememberSourcesRead(session, artistId) else null,
+        sources = if (asks) rememberSourcesRead(session, artistId, text.answer?.language) else null,
         retryText = texts::retry,
     )
 }
@@ -312,15 +313,9 @@ private fun NameField(
         onExpand = { open -> actions.onOpenField(if (open) EditField.NAME else null) },
     ) {
         shown.menu?.let { menu ->
-            SourceMenuItems(
-                sources = menu.sources,
-                valueOf = { it.name },
-                shown = { it },
-                none = stringResource(R.string.person_edit_none_name),
-                checked = source,
-            ) { picked, value ->
+            SourceMenuItems(menu.sources, EditField.NAME, source) { picked, value ->
                 actions.onOpenField(null)
-                actions.onDraft(draft.pickName(PickedText(value, picked)))
+                (value as? BridgeFieldValue.Text)?.let { actions.onDraft(draft.pickName(PickedText(it.text, picked))) }
             }
         }
     }
@@ -329,6 +324,17 @@ private fun NameField(
 /** The bio and the links of the language the editor shows, each with its source and the menu that picks another's. */
 @Composable
 private fun TextFields(
+    shown: PersonEditShown,
+    draft: PersonEditDraft,
+    actions: PersonEditActions,
+) {
+    BioField(shown, draft, actions)
+    LinksField(shown, draft, actions)
+}
+
+/** The bio of the language the editor shows, with its source and the menu that picks another's. */
+@Composable
+private fun BioField(
     shown: PersonEditShown,
     draft: PersonEditDraft,
     actions: PersonEditActions,
@@ -348,18 +354,24 @@ private fun TextFields(
         onExpand = { open -> actions.onOpenField(if (open) EditField.BIO else null) },
     ) {
         shown.menu?.let { menu ->
-            SourceMenuItems(
-                sources = menu.sources,
-                valueOf = { it.bioIn(language) },
-                shown = { it },
-                none = stringResource(R.string.person_edit_none_bio),
-                checked = bioSource,
-            ) { picked, value ->
+            SourceMenuItems(menu.sources, EditField.BIO, bioSource) { picked, value ->
                 actions.onOpenField(null)
-                if (language != null) actions.onDraft(draft.pickBio(language, PickedText(value, picked)))
+                if (language != null && value is BridgeFieldValue.Text) {
+                    actions.onDraft(draft.pickBio(language, PickedText(value.text, picked)))
+                }
             }
         }
     }
+}
+
+/** The links of the language the editor shows, with their source and the menu that picks another's. */
+@Composable
+private fun LinksField(
+    shown: PersonEditShown,
+    draft: PersonEditDraft,
+    actions: PersonEditActions,
+) {
+    val language = shown.text?.language
     val links = language?.let { draft.links[it] }
     val linksSource = links?.source ?: shown.text?.linksSource
     val storedLinks = shown.text?.links.orEmpty()
@@ -372,23 +384,28 @@ private fun TextFields(
         onExpand = { open -> actions.onOpenField(if (open) EditField.LINKS else null) },
     ) {
         shown.menu?.let { menu ->
-            SourceMenuItems(
-                sources = menu.sources,
-                valueOf = { it.linksIn(language) },
-                shown = { context.namesLine(it) },
-                none = stringResource(R.string.person_edit_none_links),
-                checked = linksSource,
-            ) { picked, value ->
+            SourceMenuItems(menu.sources, EditField.LINKS, linksSource) { picked, value ->
                 actions.onOpenField(null)
-                if (language != null) actions.onDraft(draft.pickLinks(language, PickedLinks(value, picked)))
+                if (language != null && value is BridgeFieldValue.Links) {
+                    actions.onDraft(draft.pickLinks(language, PickedLinks(value.urls, picked)))
+                }
             }
         }
     }
 }
 
-/** The read of what the sources say of [artistId], open while a field's menu is open. */
+/**
+ * The read of the source menus of [artistId]'s editor for the library [language] the text shows, open while a
+ * field's menu is open; a menu waits on the text, which names the language, and a switch of language asks again.
+ */
 @Composable
 private fun rememberSourcesRead(
     session: OpenLibrary,
     artistId: String,
-) = rememberPersonRead(session, artistId, "a person's sources") { it.personSources(artistId) }
+    language: String?,
+): SettingsRead<BridgePersonSourceMenus>? =
+    language?.let {
+        rememberPersonRead(session, artistId, "a person's source menus", listOf(it)) { library ->
+            library.personSourceMenus(artistId, it)
+        }
+    }

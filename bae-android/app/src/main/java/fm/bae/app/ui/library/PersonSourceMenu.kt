@@ -7,42 +7,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.data.LiveValue
+import fm.bae.app.namesLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.settings.ReadFailure
 import uniffi.bae_bridge.BridgeFetchedSource
+import uniffi.bae_bridge.BridgeFieldMenu
+import uniffi.bae_bridge.BridgeFieldValue
+import uniffi.bae_bridge.BridgeMenuRowState
 import uniffi.bae_bridge.BridgePersonSource
-import uniffi.bae_bridge.BridgePersonSources
-import uniffi.bae_bridge.BridgeSourceState
-import uniffi.bae_bridge.BridgeSourceValues
+import uniffi.bae_bridge.BridgePersonSourceMenus
 
 /** The fields of the editor that take a value from a source's menu. */
 internal enum class EditField { NAME, BIO, LINKS }
 
-/** The bio a source gives in the library language [language]; none when it has none. */
-internal fun BridgeSourceValues.bioIn(language: String?): String? = bios.firstOrNull { it.language == language }?.text
-
-/** The addresses of the links a source gives for the library language [language]; none when it has none. */
-internal fun BridgeSourceValues.linksIn(language: String?): List<String>? =
-    links
-        .filter { it.language == null || it.language == language }
-        .map { it.url }
-        .takeIf { it.isNotEmpty() }
-
-/** The sources' answer a field's menu draws: what they say, or why the read has no answer, with its Retry. */
+/** What the sources' menus read answered, or why the read has no answer, with its Retry. */
 internal class SourcesShown(
-    val answer: BridgePersonSources?,
+    val menus: BridgePersonSourceMenus?,
     val failure: LiveValue.Failed?,
     val onRetry: () -> Unit,
 )
 
 /** The source a fetched source stands for in a stored value; Wikimedia Commons gives pictures only, so none. */
-internal fun BridgeFetchedSource.personSource(): BridgePersonSource? =
+private fun BridgeFetchedSource.personSource(): BridgePersonSource? =
     when (this) {
         BridgeFetchedSource.WIKIPEDIA -> BridgePersonSource.WIKIPEDIA
         BridgeFetchedSource.DISCOGS -> BridgePersonSource.DISCOGS
@@ -57,62 +50,106 @@ internal fun BridgeFetchedSource.siteName(): String {
     return if (person != null) person.siteName() else stringResource(R.string.person_source_commons)
 }
 
+/** The names of sources on one line, the last after "or" ("Wikipedia or Discogs"). */
+@Composable
+internal fun List<String>.orLine(): String {
+    val context = LocalContext.current
+    val last = lastOrNull() ?: return ""
+    return if (size == 1) last else context.getString(R.string.source_names_or, context.namesLine(dropLast(1)), last)
+}
+
 /**
- * The rows of a field's source menu: each source that gives the field a value ([valueOf] reads it from a source's
- * answer, and [shown] says it in words), the one the field's value came from checked, a source with nothing for the
- * field dimmed with [none], a source still answering with a spinner, and one that cannot be asked or reached saying
- * so. A failed read shows its failure with Retry. Picking a row hands the source and its value to [onPick].
+ * The rows of [field]'s source menu as core hands them, the one the field's value came from ([checked]) with a ✓,
+ * then the line that names the sources bae cannot reach. A failed read shows its failure with Retry. Picking a row
+ * hands the source and its value to [onPick].
  */
 @Composable
-internal fun <Value> ColumnScope.SourceMenuItems(
+internal fun ColumnScope.SourceMenuItems(
     sources: SourcesShown,
-    valueOf: (BridgeSourceValues) -> Value?,
-    shown: @Composable (Value) -> String,
-    none: String,
+    field: EditField,
     checked: BridgePersonSource?,
-    onPick: (BridgePersonSource, Value) -> Unit,
+    onPick: (BridgePersonSource, BridgeFieldValue) -> Unit,
 ) {
     sources.failure?.let {
         ReadFailure(error = it.error, onRetry = sources.onRetry)
         return
     }
-    val answer = sources.answer
-    if (answer == null) {
+    val menu = sources.menus?.let { field.of(it) }
+    if (menu == null) {
         AndroidSpinner(modifier = Modifier.padding(ThemeSpace.group))
         return
     }
-    answer.sources.forEach { entry ->
-        val source = entry.source.personSource() ?: return@forEach
-        val name = entry.source.siteName()
-        when (val state = entry.state) {
-            BridgeSourceState.Asking -> {
+    menu.rows.forEach { row ->
+        val name = row.source.siteName()
+        when (val state = row.state) {
+            BridgeMenuRowState.Asking -> {
                 SourceRow(title = name, checked = false, enabled = false, onClick = {}) { AndroidSpinner() }
             }
 
-            is BridgeSourceState.Answered -> {
-                val value = valueOf(state.values)
+            is BridgeMenuRowState.Gives -> {
                 SourceRow(
                     title = name,
-                    checked = source == checked,
-                    enabled = value != null,
-                    onClick = { value?.let { onPick(source, it) } },
-                ) { Text(text = value?.let { shown(it) } ?: none, style = ThemeText.detail.style) }
+                    checked = row.source == checked,
+                    enabled = true,
+                    onClick = { onPick(row.source, state.value) },
+                ) { Text(text = state.value.shown(), style = ThemeText.detail.style) }
             }
 
-            BridgeSourceState.NeedsKey -> {
+            BridgeMenuRowState.Nothing -> {
+                SourceRow(title = name, checked = false, enabled = false, onClick = {}) {
+                    Text(text = field.noneText(), style = ThemeText.detail.style)
+                }
+            }
+
+            BridgeMenuRowState.NeedsKey -> {
                 SourceRow(title = name, checked = false, enabled = false, onClick = {}) {
                     Text(stringResource(R.string.person_edit_source_needs_key), style = ThemeText.detail.style)
                 }
             }
-
-            BridgeSourceState.Unreachable -> {
-                SourceRow(title = name, checked = false, enabled = false, onClick = {}) {
-                    Text(stringResource(R.string.person_edit_source_unreachable), style = ThemeText.detail.style)
-                }
-            }
         }
     }
+    if (menu.unreachable.isNotEmpty()) {
+        Text(
+            text = stringResource(field.unreachableLine(), menu.unreachable.map { it.siteName() }.orLine()),
+            style = ThemeText.detail.style,
+            modifier = Modifier.padding(ThemeSpace.group),
+        )
+    }
 }
+
+private fun EditField.of(menus: BridgePersonSourceMenus): BridgeFieldMenu =
+    when (this) {
+        EditField.NAME -> menus.name
+        EditField.BIO -> menus.bio
+        EditField.LINKS -> menus.links
+    }
+
+/** The line that names the sources bae cannot reach and says the field stays as it is. */
+private fun EditField.unreachableLine(): Int =
+    when (this) {
+        EditField.NAME -> R.string.person_edit_unreachable_name
+        EditField.BIO -> R.string.person_edit_unreachable_bio
+        EditField.LINKS -> R.string.person_edit_unreachable_links
+    }
+
+/** What the person reads of a source's value in its menu row. */
+@Composable
+private fun BridgeFieldValue.shown(): String =
+    when (this) {
+        is BridgeFieldValue.Text -> text
+        is BridgeFieldValue.Links -> LocalContext.current.namesLine(urls)
+    }
+
+/** The words a menu row shows for a source with nothing for this field. */
+@Composable
+private fun EditField.noneText(): String =
+    stringResource(
+        when (this) {
+            EditField.NAME -> R.string.person_edit_none_name
+            EditField.BIO -> R.string.person_edit_none_bio
+            EditField.LINKS -> R.string.person_edit_none_links
+        },
+    )
 
 /** One source's row: its name, with a ✓ when its value is the field's, over what it says. */
 @Composable

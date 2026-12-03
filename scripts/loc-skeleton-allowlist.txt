@@ -284,3 +284,4 @@ ja	person_source_commons
 ko	person_source_commons
 zh-Hans	person_source_commons
 zh-Hant	person_source_commons
+de	person_edit_unreachable_name

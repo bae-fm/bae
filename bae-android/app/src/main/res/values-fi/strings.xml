@@ -632,7 +632,11 @@
     <string name="person_edit_none_bio">Ei elämäkertaa</string>
     <string name="person_edit_none_links">Ei linkkejä</string>
     <string name="person_edit_source_needs_key">Tarvitsee Discogs-avaimen</string>
-    <string name="person_edit_source_unreachable">Offline-tilassa bae ei tavoita sitä</string>
+    <string name="person_edit_unreachable_name">Offline-tilassa bae ei tavoita palvelua %1$s, joten nimi pysyy ennallaan.</string>
+    <string name="person_edit_unreachable_bio">Offline-tilassa bae ei tavoita palvelua %1$s, joten elämäkerta pysyy ennallaan.</string>
+    <string name="person_edit_unreachable_links">Offline-tilassa bae ei tavoita palvelua %1$s, joten linkit pysyvät ennallaan.</string>
+    <string name="person_pictures_unreachable">Offline-tilassa bae ei tavoita palvelua %1$s, joten vain tallennetut kuvat näkyvät.</string>
+    <string name="source_names_or">%1$s tai %2$s</string>
     <string name="person_pictures_fetching">Haetaan kuvia…</string>
     <string name="person_pictures_from">Lähde %1$s, ei säilytetty</string>
     <string name="person_pictures_keep">Säilytä</string>
