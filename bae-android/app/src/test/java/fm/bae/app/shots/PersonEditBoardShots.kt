@@ -307,7 +307,7 @@ private fun Editor(otherNames: List<String> = emptyList()) {
                 menu = null,
             ),
         draft = PersonEditDraft(),
-        failure = { null },
+        failure = null,
         onRetry = {},
         actions = PersonEditActions({}, {}, {}, {}, {}, PictureActions({}, {}, {})),
     )
