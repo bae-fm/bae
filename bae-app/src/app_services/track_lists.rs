@@ -1,6 +1,6 @@
 //! The tracks a person picks in a list: what a shift-click picks between two
-//! rows, and the order an action takes several picked tracks in. Core reads
-//! both from the list, in the order the list shows its rows.
+//! rows, and what an action takes several picked tracks as. Core reads both
+//! from the list, in the order the list shows its rows.
 
 use super::*;
 use bae_views::track_lists::TrackListScope;
@@ -12,6 +12,14 @@ pub enum PickList {
     Release,
     /// Any other list, in its own order.
     Scope(TrackListScope),
+}
+
+/// Why an action on picked tracks failed: reading the picks in the list's
+/// order, or the action itself.
+#[derive(Debug)]
+pub enum PickedTracksError<E> {
+    Order(bae_library::LibraryError),
+    Action(E),
 }
 
 impl AppServices {
@@ -37,31 +45,92 @@ impl AppServices {
     }
 
     /// The tracks `track_ids`, which a person picked in `list` and gave in no
-    /// order, as an action takes them: each once, in the order `list` shows
-    /// them, the picks it no longer shows after them in their release's order.
-    pub async fn picked_tracks(
-        &self,
-        list: PickList,
-        track_ids: Vec<String>,
-    ) -> Result<bae_records::TrackList, bae_library::LibraryError> {
-        match list {
-            PickList::Release => Ok(bae_records::TrackList::picked(track_ids)),
-            PickList::Scope(scope) => {
-                let shown = self.inner.views.list_picked_tracks(scope, track_ids.clone()).await?;
-                Ok(bae_records::TrackList::picked_in_list(track_ids, shown))
-            }
-        }
-    }
-
-    /// The tracks `track_ids`, picked in `list`, each once in the order an
-    /// action takes them (`picked_tracks`), with a pick the library lacks
-    /// first.
+    /// order, each once in the order an action takes them: the order `list`
+    /// shows them, the picks it does not show after them in their release's
+    /// order, and a pick the library lacks first.
     pub async fn picked_tracks_in_order(
         &self,
         list: PickList,
         track_ids: Vec<String>,
     ) -> Result<Vec<String>, bae_library::LibraryError> {
-        let tracks = self.picked_tracks(list, track_ids).await?;
-        Ok(self.inner.records.tracks_in_order(tracks).await?)
+        match list {
+            PickList::Release => Ok(self.inner.records.picked_tracks_in_order(track_ids).await?),
+            PickList::Scope(scope) => {
+                Ok(self.inner.views.list_picked_tracks(scope, track_ids).await?)
+            }
+        }
+    }
+
+    /// `picked_tracks_in_order`, as the list an action names its tracks by.
+    async fn picked_tracks(
+        &self,
+        list: PickList,
+        track_ids: Vec<String>,
+    ) -> Result<bae_records::TrackList, bae_library::LibraryError> {
+        match list {
+            PickList::Release => {
+                Ok(bae_records::TrackList::Picked(track_ids.into_iter().collect()))
+            }
+            PickList::Scope(scope) => {
+                Ok(self.inner.views.list_picked_tracks(scope, track_ids).await?.into())
+            }
+        }
+    }
+
+    /// Play the tracks picked in `list` from the first the library holds.
+    pub async fn play_picked_tracks(
+        &self,
+        list: PickList,
+        track_ids: Vec<String>,
+    ) -> Result<bae_playback::PlayOutcome, PickedTracksError<bae_playback::PlayError>> {
+        let tracks = self.picked_tracks(list, track_ids).await.map_err(PickedTracksError::Order)?;
+        self.playback_play_tracks(tracks, bae_playback::tables::TracksStart::Index(0))
+            .await
+            .map_err(PickedTracksError::Action)
+    }
+
+    /// Add the tracks picked in `list` to the end of Up Next, and return how
+    /// many it added.
+    pub async fn add_picked_to_queue(
+        &self,
+        list: PickList,
+        track_ids: Vec<String>,
+    ) -> Result<usize, PickedTracksError<bae_playback::QueueEditError>> {
+        let tracks = self.picked_tracks(list, track_ids).await.map_err(PickedTracksError::Order)?;
+        self.playback_add_to_queue(tracks).await.map_err(PickedTracksError::Action)
+    }
+
+    /// Add the tracks picked in `list` to the front of Up Next, and return how
+    /// many it added.
+    pub async fn add_picked_next(
+        &self,
+        list: PickList,
+        track_ids: Vec<String>,
+    ) -> Result<usize, PickedTracksError<bae_playback::QueueEditError>> {
+        let tracks = self.picked_tracks(list, track_ids).await.map_err(PickedTracksError::Order)?;
+        self.playback_add_next(tracks).await.map_err(PickedTracksError::Action)
+    }
+
+    /// Make a playlist holding the tracks picked in `list`.
+    pub async fn create_playlist_of_picked(
+        &self,
+        list: PickList,
+        name: &str,
+        sharing: bae_people::people::Sharing,
+        track_ids: Vec<String>,
+    ) -> Result<uuid::Uuid, PickedTracksError<bae_people::collections::CollectionError>> {
+        let tracks = self.picked_tracks(list, track_ids).await.map_err(PickedTracksError::Order)?;
+        self.create_playlist(name, sharing, tracks).await.map_err(PickedTracksError::Action)
+    }
+
+    /// Add the tracks picked in `list` to the end of the playlist `playlist`.
+    pub async fn append_picked_to_playlist(
+        &self,
+        playlist: uuid::Uuid,
+        list: PickList,
+        track_ids: Vec<String>,
+    ) -> Result<(), PickedTracksError<bae_people::collections::CollectionError>> {
+        let tracks = self.picked_tracks(list, track_ids).await.map_err(PickedTracksError::Order)?;
+        self.append_playlist_entries(playlist, tracks).await.map_err(PickedTracksError::Action)
     }
 }

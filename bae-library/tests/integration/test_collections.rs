@@ -230,8 +230,9 @@ async fn picked_tracks_go_into_a_playlist_in_their_release_s_order() {
         &[(&first, "First"), (&second, "Second")],
     )
     .await;
-    let picked =
-        |ids: &[&String]| bae_records::TrackList::picked(ids.iter().map(|id| id.to_string()));
+    let picked = |ids: &[&String]| {
+        bae_records::TrackList::Picked(ids.iter().map(|id| id.to_string()).collect())
+    };
     let tracks = |id| {
         let people = people.clone();
         async move {
@@ -294,8 +295,9 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
         &[(&first, "First"), (&second, "Second"), (&third, "Third")],
     )
     .await;
-    let picked =
-        |ids: &[&String]| bae_records::TrackList::picked(ids.iter().map(|id| id.to_string()));
+    let picked = |ids: &[&String]| {
+        bae_records::TrackList::Picked(ids.iter().map(|id| id.to_string()).collect())
+    };
     let id = library
         .manager()
         .create_playlist("Evening", Sharing::Private, vec![third.clone(), third.clone()])
@@ -405,8 +407,9 @@ async fn picked_tracks_go_into_an_empty_playlist_from_its_start() {
         &[(&first, "First"), (&second, "Second")],
     )
     .await;
-    let picked =
-        |ids: &[&String]| bae_records::TrackList::picked(ids.iter().map(|id| id.to_string()));
+    let picked = |ids: &[&String]| {
+        bae_records::TrackList::Picked(ids.iter().map(|id| id.to_string()).collect())
+    };
     let id = library
         .manager()
         .create_playlist("Evening", Sharing::Private, Vec::<String>::new())

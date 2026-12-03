@@ -64,13 +64,6 @@ internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
         unfaked("removePlaylistEntry")
     }
 
-    override suspend fun insertPickedIntoPlaylist(
-        playlist: String,
-        list: BridgeTrackList,
-        trackIds: List<String>,
-        place: BridgeInsertPlace,
-    ): Unit = unfaked("insertPickedIntoPlaylist")
-
     override suspend fun insertTracksIntoPlaylist(
         playlist: String,
         trackIds: List<String>,

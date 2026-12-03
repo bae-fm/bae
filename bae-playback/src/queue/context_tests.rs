@@ -504,7 +504,7 @@ async fn picked_tracks_play_in_their_release_s_order() {
     let filled = f
         .queue
         .play(ContextFill::Tracks {
-            tracks: bae_records::TrackList::picked(picked),
+            tracks: bae_records::TrackList::Picked(picked),
             start: TracksStart::Index(0),
         })
         .await

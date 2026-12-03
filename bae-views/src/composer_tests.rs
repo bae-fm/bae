@@ -927,7 +927,7 @@ async fn a_works_ranges_and_picks_follow_the_order_of_its_page() {
             .work_picked_tracks(work(), vec![last.clone(), "no-such-track".into(), first.clone()])
             .await
             .unwrap(),
-        [first, last]
+        [first, last, "no-such-track".to_string()]
     );
 }
 

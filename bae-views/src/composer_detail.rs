@@ -346,7 +346,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that the composer `artist`'s page credits, in the order it lists them.
 coven::read!(
-    writer ComposerCreditPickedTracks(artist: String, picked: String),
+    writer ComposerCreditPickedTracks(artist: String, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(

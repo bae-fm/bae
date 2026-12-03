@@ -71,7 +71,6 @@ every_build = [
     "AppHandle.get_config",
     "AppHandle.get_uploads_paused",
     "AppHandle.insert_in_queue",
-    "AppHandle.insert_picked_into_playlist",
     "AppHandle.insert_tracks_into_playlist",
     "AppHandle.invite_person",
     "AppHandle.library_name",

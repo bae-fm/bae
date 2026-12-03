@@ -24,17 +24,6 @@ public struct PlaylistWrites: Sendable {
             _ list: BridgeTrackList,
             _ trackIds: [String]
         ) async throws -> Void
-    /// Add the tracks a person picked in `list`, `trackIds` in no order, at
-    /// `place` in a playlist, in the order the list shows them. A failed
-    /// write, such as one naming a track the library lacks or an entry the
-    /// playlist no longer holds, adds none.
-    public let insertPicked:
-        @Sendable (
-            _ playlistId: String,
-            _ list: BridgeTrackList,
-            _ trackIds: [String],
-            _ place: BridgeInsertPlace
-        ) async throws -> Void
     /// Add `trackIds` to the end of a playlist in the order given. A failed
     /// write, such as one naming a track the library lacks, adds none.
     public let appendTracks:
@@ -79,12 +68,6 @@ public struct PlaylistWrites: Sendable {
         appendPicked:
             @escaping @Sendable (String, BridgeTrackList, [String]) async throws
             -> Void = { _, _, _ in throw StubError.notImplemented },
-        insertPicked:
-            @escaping @Sendable (
-                String, BridgeTrackList, [String], BridgeInsertPlace
-            ) async throws -> Void = { _, _, _, _ in
-                throw StubError.notImplemented
-            },
         appendTracks:
             @escaping @Sendable (String, [String]) async throws -> Void = {
                 _,
@@ -117,7 +100,6 @@ public struct PlaylistWrites: Sendable {
     ) {
         self.createOfPicked = createOfPicked
         self.appendPicked = appendPicked
-        self.insertPicked = insertPicked
         self.appendTracks = appendTracks
         self.insertTracks = insertTracks
         self.edit = edit
@@ -144,14 +126,6 @@ extension PlaylistWrites {
                     playlist: $0,
                     list: $1,
                     trackIds: $2
-                )
-            },
-            insertPicked: {
-                try await handle.insertPickedIntoPlaylist(
-                    playlist: $0,
-                    list: $1,
-                    trackIds: $2,
-                    place: $3
                 )
             },
             appendTracks: {

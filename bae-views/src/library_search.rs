@@ -218,7 +218,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that the search `pattern` finds, in the order its results list them.
 coven::read!(
-    writer FoundPickedTracks(pattern: Option<String>, picked: String),
+    writer FoundPickedTracks(pattern: Option<String>, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(

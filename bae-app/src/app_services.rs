@@ -947,7 +947,7 @@ pub use picture_tiles::OutsidePicture;
 pub use picture_tiles::TiledPicture;
 mod playback_reads;
 mod track_lists;
-pub use track_lists::PickList;
+pub use track_lists::{PickList, PickedTracksError};
 mod queue_reads;
 #[cfg(desktop)]
 mod release_files_reads;

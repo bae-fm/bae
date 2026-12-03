@@ -152,11 +152,11 @@ coven::write!(
 
 // [`QueueGivenTracks`] in the order a picked list puts them.
 coven::write!(
-    QueuePickedTracks(tracks: &'p str, listed: &'p str, base: i64, start: i64),
+    QueuePickedTracks(tracks: &'p str, base: i64, start: i64),
     r#"
     INSERT INTO playback_manual (entry, position, track_id)
     SELECT :base + added.place - 1, :start + added.place - 1, added.track_id
-    FROM @bae_records::records::track_list::PickedTracks(tracks: :tracks, listed: :listed) AS added
+    FROM @bae_records::records::track_list::PickedTracks(tracks: :tracks) AS added
 "#
 );
 
@@ -535,9 +535,8 @@ fn add_manual_on(
         bae_records::TrackList::Given(_) => {
             sql.run(&QueueGivenTracksParams { tracks: &track_ids, base, start })?
         }
-        bae_records::TrackList::Picked { .. } => {
-            let listed = tracks.listed_json();
-            sql.run(&QueuePickedTracksParams { tracks: &track_ids, listed: &listed, base, start })?
+        bae_records::TrackList::Picked(_) => {
+            sql.run(&QueuePickedTracksParams { tracks: &track_ids, base, start })?
         }
     };
     sql.run(&SetNextEntryParams { next_entry: base + count })?;

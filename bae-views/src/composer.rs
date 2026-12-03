@@ -437,7 +437,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that perform the work `work`, in the order its page lists them.
 coven::read!(
-    writer WorkPickedTracks(work: String, picked: String),
+    writer WorkPickedTracks(work: String, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(

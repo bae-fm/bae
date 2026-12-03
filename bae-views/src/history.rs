@@ -251,7 +251,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that History lists, in its order.
 coven::read!(
-    writer HistoryPickedTracks(picked: String),
+    writer HistoryPickedTracks(picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(
@@ -273,7 +273,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that the person `person`'s History lists, in its order.
 coven::read!(
-    writer PersonHistoryPickedTracks(person: coven::MemberId, picked: String),
+    writer PersonHistoryPickedTracks(person: coven::MemberId, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(

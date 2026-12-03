@@ -336,8 +336,7 @@ forward! { async this => {
     /// them, from the first the library holds. The answer says nothing of
     /// picks the library lacks.
     fn play_picked_tracks(list: crate::types::BridgeTrackList, track_ids: Vec<String>) -> crate::types::BridgePlayOutcome {
-        let tracks = this.services.picked_tracks(list.into_core()?, track_ids).await.map_err(BridgeError::from)?;
-        let played = this.services.playback_play_tracks(tracks, bae_playback::tables::TracksStart::Index(0)).await?;
+        let played = this.services.play_picked_tracks(list.into_core()?, track_ids).await?;
         Ok(crate::types::BridgePlayOutcome::from_core(played))
     }
 
@@ -480,8 +479,7 @@ impl AppHandle {
     ) -> Result<u32, BridgeError> {
         let services = self.services.clone();
         self.run_exported("AppHandle.add_picked_to_queue", move |_| async move {
-            let tracks = services.picked_tracks(list.into_core()?, track_ids).await?;
-            Ok(services.playback_add_to_queue(tracks).await? as u32)
+            Ok(services.add_picked_to_queue(list.into_core()?, track_ids).await? as u32)
         })
         .await
     }
@@ -506,8 +504,7 @@ impl AppHandle {
     ) -> Result<u32, BridgeError> {
         let services = self.services.clone();
         self.run_exported("AppHandle.add_picked_next", move |_| async move {
-            let tracks = services.picked_tracks(list.into_core()?, track_ids).await?;
-            Ok(services.playback_add_next(tracks).await? as u32)
+            Ok(services.add_picked_next(list.into_core()?, track_ids).await? as u32)
         })
         .await
     }

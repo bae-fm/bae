@@ -97,7 +97,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that the playlist `playlist` lists, in its order.
 coven::read!(
-    writer PlaylistPickedTracks(playlist: Option<String>, picked: String),
+    writer PlaylistPickedTracks(playlist: Option<String>, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(

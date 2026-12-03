@@ -203,11 +203,15 @@ impl Records {
         Ok(self.store.read_rows(statement).await?.into_iter().map(|row| row.id).collect())
     }
 
-    /// The tracks `tracks` names, in the order an action puts them in: a
-    /// picked track the library lacks comes first, so a write that adds the
-    /// tracks refuses it.
-    pub async fn tracks_in_order(&self, tracks: TrackList) -> Result<Vec<String>, DbError> {
-        self.store.read(move |sql| tracks.ordered_on(&sql, TrackReading::Named)).await
+    /// The tracks a person picked, each once, in the order their release
+    /// lists them (by release, then stored position). A pick the library lacks
+    /// comes first, so a write that adds the tracks refuses it.
+    pub async fn picked_tracks_in_order(
+        &self,
+        track_ids: Vec<String>,
+    ) -> Result<Vec<String>, DbError> {
+        let picked = TrackList::Picked(track_ids.into_iter().collect());
+        self.store.read(move |sql| picked.ordered_on(&sql, TrackReading::Named)).await
     }
 
     /// Every track id in the library, in a deterministic base order (the same

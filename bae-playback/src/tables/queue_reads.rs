@@ -249,7 +249,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that Up Next holds, in the order it plays them.
 coven::read!(
-    writer UpNextPickedTracks(picked: String),
+    writer UpNextPickedTracks(picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(
@@ -271,7 +271,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that come after the playing one, in the queue's order.
 coven::read!(
-    writer UpcomingPickedTracks(picked: String),
+    writer UpcomingPickedTracks(picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(

@@ -48,3 +48,15 @@ impl BridgeTrackList {
         Ok(bae_app::PickList::Scope(scope))
     }
 }
+
+impl<E> From<bae_app::PickedTracksError<E>> for BridgeError
+where
+    BridgeError: From<E>,
+{
+    fn from(error: bae_app::PickedTracksError<E>) -> Self {
+        match error {
+            bae_app::PickedTracksError::Order(error) => error.into(),
+            bae_app::PickedTracksError::Action(error) => error.into(),
+        }
+    }
+}
