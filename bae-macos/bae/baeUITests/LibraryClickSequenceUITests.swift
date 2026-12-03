@@ -33,12 +33,12 @@ final class LibraryClickSequenceUITests: GridTestCase {
 
     @MainActor
     func testTwoQuickClicksAfterTheFirst() throws {
-        try play(gaps: [0.10, 0.10])
+        try play(gaps: [0.10, 0.10], comparingWithSlowClicks: false)
     }
 
     @MainActor
     func testTwoVeryQuickClicksAfterTheFirst() throws {
-        try play(gaps: [0.03, 0.03])
+        try play(gaps: [0.03, 0.03], comparingWithSlowClicks: false)
     }
 
     /// A second click on the card beside the first, while the first click's
@@ -84,11 +84,15 @@ final class LibraryClickSequenceUITests: GridTestCase {
     }
 
     /// Clicks the first card in the top row, then once more after each of
-    /// `gaps` seconds, then clicks it twice more with the grid at rest, and
-    /// compares the rest after the quick clicks with the rest after the
-    /// slow ones. `gaps` has an even count, so that the detail ends open.
+    /// `gaps` seconds. With `comparingWithSlowClicks` it then clicks the card
+    /// twice more with the grid at rest and compares the rest after the quick
+    /// clicks with the rest after the slow ones; the quick-gap tests leave
+    /// that to the tests with recorded gaps, to fit 10 s. `gaps` has an even count, so that the detail ends open.
     @MainActor
-    private func play(gaps: [Double]) throws {
+    private func play(
+        gaps: [Double],
+        comparingWithSlowClicks: Bool = true
+    ) throws {
         let run = try GridApp(self, albums: Self.albums)
         let first = try XCTUnwrap(run.recording.cardRows().first?.first)
         let before = try XCTUnwrap(run.recording.passes().last)
@@ -119,6 +123,14 @@ final class LibraryClickSequenceUITests: GridTestCase {
                 before: before,
                 after: before
             )
+
+        guard comparingWithSlowClicks else {
+            XCTAssertTrue(
+                found.isEmpty,
+                "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+            )
+            return
+        }
 
         // The same clicks a second apart: close, then open. A click inside
         // the system's double-click interval of the last one is a double
