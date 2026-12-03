@@ -171,14 +171,12 @@ extension ReleaseDetailSubscription: PulledSubscription {}
 extension ReleaseDetailsSubscription: PulledSubscription {}
 extension TrackCreditsSubscription: PulledSubscription {}
 extension ReleaseGallerySubscription: PulledSubscription {}
-extension PersonHeadSubscription: PulledSubscription {}
-extension PersonSectionsSubscription: PulledSubscription {}
 extension PersonEditTextSubscription: PulledSubscription {}
 extension PersonSourceMenusSubscription: PulledSubscription {}
 extension PersonSourcePicturesSubscription: PulledSubscription {}
-extension PersonShownTextSubscription: PulledSubscription {}
 extension PersonPicturesSubscription: PulledSubscription {}
-extension KeptSourcePicturesSubscription: PulledSubscription {}
+extension PersonPictureSubscription: PulledSubscription {}
+extension KeptSourcePictureSubscription: PulledSubscription {}
 extension CatalogArtistSearchSubscription: PulledSubscription {}
 extension MergePreviewSubscription: PulledSubscription {}
 extension LibraryLanguagesSubscription: PulledSubscription {}

@@ -280,17 +280,6 @@ public final class PersonPageReads: Sendable, Observable {
     }
 }
 
-extension KeyedDetailQuery where Id == String, Value == BridgePersonHead {
-    init(_ subscription: PersonHeadSubscription) {
-        self.init(
-            setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
-                DetailDelivery(id: $0.id, value: $0.value)
-            }
-        )
-    }
-}
-
 extension KeyedDetailQuery
 where Id == BridgePersonEditTextRequest, Value == BridgePersonEditText {
     init(_ subscription: PersonEditTextSubscription) {
@@ -301,10 +290,6 @@ where Id == BridgePersonEditTextRequest, Value == BridgePersonEditText {
             }
         )
     }
-}
-
-extension BridgePersonMember: Identifiable {
-    public var id: String { artistId }
 }
 
 extension BridgeMergeCandidate: Identifiable {
