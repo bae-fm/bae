@@ -41,19 +41,15 @@ struct WorkPageContainer: View {
                 title: detail.work.title,
                 subtitle: detail.work.composerNames,
                 art: .cover(detail.work.representativeCover.map(ImageContent.libraryImage)),
-                first: true,
                 action: nil
             )
             if !detail.childWorks.isEmpty {
                 IosListHeading(Text("Works"))
-                ForEach(Array(detail.childWorks.enumerated()), id: \.element.workId) {
-                    index,
-                    work in
+                ForEach(detail.childWorks, id: \.workId) { work in
                     IosLibraryRow(
                         title: work.title,
                         subtitle: work.composerNames,
-                        art: .cover(work.representativeCover.map(ImageContent.libraryImage)),
-                        first: index == 0
+                        art: .cover(work.representativeCover.map(ImageContent.libraryImage))
                     ) {
                         open(.work(id: work.workId))
                     }
@@ -61,14 +57,11 @@ struct WorkPageContainer: View {
             }
             if !detail.releases.isEmpty {
                 IosListHeading(Text("Releases"))
-                ForEach(Array(detail.releases.enumerated()), id: \.element.releaseId) {
-                    index,
-                    release in
+                ForEach(detail.releases, id: \.releaseId) { release in
                     IosLibraryRow(
                         title: release.albumTitle,
                         subtitle: release.metadataText,
-                        art: .cover(release.cover.map(ImageContent.libraryImage)),
-                        first: index == 0
+                        art: .cover(release.cover.map(ImageContent.libraryImage))
                     ) {
                         open(.album(id: release.albumId))
                     }

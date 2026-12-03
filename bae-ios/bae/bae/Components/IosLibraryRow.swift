@@ -16,8 +16,7 @@ enum IosLibraryRowArt {
 /// One row of a plain library list, such as the artist and composer lists
 /// and the artist, composer and work pages' rows: its art, its `title` over
 /// its `subtitle`, and its `trailing` words. `part` sets the row in from its
-/// work's row, as a movement under its work. A hairline runs above the row
-/// from its text unless it is `first` in its run. A tap runs `action`; a row
+/// work's row, as a movement under its work. No line divides the rows. A tap runs `action`; a row
 /// with no `action` opens nothing. A track's row is `IosTrackRow`.
 struct IosLibraryRow: View {
     private let title: String
@@ -26,7 +25,6 @@ struct IosLibraryRow: View {
     private let art: IosLibraryRowArt
     private let isPart: Bool
     private let isAccent: Bool
-    private let isFirst: Bool
     private let action: (() -> Void)?
 
     init(
@@ -36,7 +34,6 @@ struct IosLibraryRow: View {
         art: IosLibraryRowArt,
         part: Bool = false,
         accent: Bool = false,
-        first: Bool,
         action: (() -> Void)?
     ) {
         self.title = title
@@ -45,7 +42,6 @@ struct IosLibraryRow: View {
         self.art = art
         self.isPart = part
         self.isAccent = accent
-        self.isFirst = first
         self.action = action
     }
 
@@ -60,14 +56,6 @@ struct IosLibraryRow: View {
             }
         }
         .background(Theme.background)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(Theme.hairline)
-                .frame(height: ThemeSpace.hairline)
-                .padding(.leading, textStart)
-                .opacity(isFirst ? 0 : 1)
-                .accessibilityHidden(true)
-        }
     }
 
     private var content: some View {
@@ -120,13 +108,6 @@ struct IosLibraryRow: View {
     private var hasArt: Bool {
         if case .none = art { return false }
         return true
-    }
-
-    /// Where the row's text starts, where the hairline above it starts.
-    private var textStart: CGFloat {
-        var start = isPart ? ThemeSpace.page : ThemeSpace.edge
-        if hasArt { start += ThemeSize.rowArtwork + ThemeSpace.group }
-        return start
     }
 }
 

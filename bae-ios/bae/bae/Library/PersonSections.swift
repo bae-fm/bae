@@ -138,12 +138,12 @@ private struct PersonRowList<Row: Identifiable & Sendable & Equatable, RowView: 
 where Row.ID: Sendable {
     let list: PaginatedList<Row>
     let limit: Int?
-    let row: (Row?, _ first: Bool) -> RowView
+    let row: (Row?) -> RowView
 
     init(
         list: PaginatedList<Row>,
         limit: Int?,
-        @ViewBuilder row: @escaping (Row?, _ first: Bool) -> RowView
+        @ViewBuilder row: @escaping (Row?) -> RowView
     ) {
         self.list = list
         self.limit = limit
@@ -155,7 +155,7 @@ where Row.ID: Sendable {
         // sets the rows one under another.
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(0..<min(list.positionCount, limit ?? .max), id: \.self) { position in
-                row(list.row(at: position), position == 0)
+                row(list.row(at: position))
                     .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
                         await list.holdPage(containing: position)
                     }
@@ -175,14 +175,13 @@ private struct PersonMemberRows: View {
     private var open
 
     var body: some View {
-        PersonRowList(list: list, limit: limit) { member, first in
+        PersonRowList(list: list, limit: limit) { member in
             if let member {
                 IosLibraryRow(
                     title: member.name,
                     subtitle: member.instruments.isEmpty
                         ? nil : ListFormatter.localizedString(byJoining: member.instruments),
-                    art: .picture(member.picture.map(ImageContent.libraryImage)),
-                    first: first
+                    art: .picture(member.picture.map(ImageContent.libraryImage))
                 ) {
                     open(.artist(id: member.artistId))
                 }
@@ -205,13 +204,12 @@ private struct PersonAlbumRows: View {
     private var open
 
     var body: some View {
-        PersonRowList(list: list, limit: limit) { row, first in
+        PersonRowList(list: list, limit: limit) { row in
             if let row {
                 IosLibraryRow(
                     title: row.album.title,
                     subtitle: subtitle(row.album),
-                    art: .cover(row.album.cover.map(ImageContent.libraryImage)),
-                    first: first
+                    art: .cover(row.album.cover.map(ImageContent.libraryImage))
                 ) {
                     open(.album(id: row.album.id))
                 }
@@ -239,14 +237,13 @@ private struct PersonWorkRows: View {
     private var open
 
     var body: some View {
-        PersonRowList(list: list, limit: limit) { row, first in
+        PersonRowList(list: list, limit: limit) { row in
             if let row {
                 IosLibraryRow(
                     title: row.work.title,
                     subtitle: row.work.composerNames,
                     art: .cover(row.work.representativeCover.map(ImageContent.libraryImage)),
-                    part: row.part,
-                    first: first
+                    part: row.part
                 ) {
                     open(.work(id: row.work.workId))
                 }

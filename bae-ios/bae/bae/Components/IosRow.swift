@@ -40,8 +40,7 @@ enum IosRowLead {
 /// (`trailing`). `look` draws the title in the accent, as a row that does
 /// something, or in red. `tone` colours the subtitle, or the value when there
 /// is no subtitle, in a status's colour. `lead` leads the row with an SF
-/// Symbol in the accent, or a person's picture or initials, and then the
-/// hairline above the row starts at the text. `tag` puts a status chip after
+/// Symbol in the accent, or a person's picture or initials. `tag` puts a status chip after
 /// the title. `press` says what a tap does: open a screen, with a chevron at
 /// the end; run something; or choose the row from a list of choices, with a
 /// checkmark on the chosen one. `off` dims the row while it can't be used.
@@ -101,7 +100,6 @@ struct IosRow<Trailing: View>: View {
         .accessibilityElement(children: .contain)
         .disabled(isOff)
         .opacity(isOff ? ThemeOpacity.off : 1)
-        .containerValue(\.iosListTextStart, textStart)
     }
 
     /// Whether the row ends in a control of its own, such as a switch or a
@@ -201,13 +199,6 @@ struct IosRow<Trailing: View>: View {
         case .action: Theme.accent
         case .destructive: Theme.danger
         }
-    }
-
-    /// Where the row's text starts: after the lead's column for a person's
-    /// picture, else at the row's inset.
-    private var textStart: CGFloat {
-        guard case .avatar = lead else { return ThemeSpace.edge }
-        return ThemeSpace.edge + ThemeSize.rowArtwork + ThemeSpace.group
     }
 }
 

@@ -4,8 +4,7 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// `IosTrackRow`: an album's track, two in a run, the hairline between
-    /// them, the current track playing and paused, and with its artist; a
+    /// `IosTrackRow`: an album's track, two in a run, the current track playing and paused, and with its artist; a
     /// listed track, two in a run and the current one; History's, with its
     /// time and who played it; and one a move is writing. The long-pressed
     /// row with its menu open has no shot: a shot draws no press.

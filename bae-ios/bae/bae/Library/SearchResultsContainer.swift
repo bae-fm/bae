@@ -142,14 +142,13 @@ struct SearchResultsContainer: View {
     }
 
     private func albums(_ albums: [BridgeAlbumSearchResult]) -> some View {
-        ForEach(Array(albums.enumerated()), id: \.element.id) { index, album in
+        ForEach(albums, id: \.id) { album in
             IosLibraryRow(
                 title: album.title,
                 subtitle: FactList.joined([
                     album.artistLine.text, album.year.map { PressingText.year($0) },
                 ]),
-                art: .cover(album.cover.map(ImageContent.libraryImage)),
-                first: index == 0
+                art: .cover(album.cover.map(ImageContent.libraryImage))
             ) {
                 open(.album(id: album.id))
             }
@@ -157,12 +156,11 @@ struct SearchResultsContainer: View {
     }
 
     private func artists(_ artists: [BridgeArtistSummary]) -> some View {
-        ForEach(Array(artists.enumerated()), id: \.element.artistId) { index, artist in
+        ForEach(artists, id: \.artistId) { artist in
             IosLibraryRow(
                 title: artist.name,
                 subtitle: artist.countLine.localizedLine,
-                art: .picture(artist.image.map(ImageContent.libraryImage)),
-                first: index == 0
+                art: .picture(artist.image.map(ImageContent.libraryImage))
             ) {
                 open(.artist(id: artist.artistId))
             }
@@ -178,12 +176,11 @@ struct SearchResultsContainer: View {
     }
 
     private func composers(_ composers: [BridgeComposerSummary]) -> some View {
-        ForEach(Array(composers.enumerated()), id: \.element.artistId) { index, composer in
+        ForEach(composers, id: \.artistId) { composer in
             IosLibraryRow(
                 title: composer.name,
                 subtitle: composer.countLine.localizedLine,
-                art: .picture(composer.image.map(ImageContent.libraryImage)),
-                first: index == 0
+                art: .picture(composer.image.map(ImageContent.libraryImage))
             ) {
                 open(.composer(id: composer.artistId))
             }
@@ -191,12 +188,11 @@ struct SearchResultsContainer: View {
     }
 
     private func works(_ works: [BridgeWorkSummary]) -> some View {
-        ForEach(Array(works.enumerated()), id: \.element.workId) { index, work in
+        ForEach(works, id: \.workId) { work in
             IosLibraryRow(
                 title: work.title,
                 subtitle: work.composerNames,
-                art: .cover(work.representativeCover.map(ImageContent.libraryImage)),
-                first: index == 0
+                art: .cover(work.representativeCover.map(ImageContent.libraryImage))
             ) {
                 open(.work(id: work.workId))
             }

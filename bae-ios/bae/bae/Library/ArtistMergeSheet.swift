@@ -71,7 +71,7 @@ private struct ArtistMergeRows: View {
             IosSection {
                 IosList {
                     ForEach(0..<list.positionCount, id: \.self) { position in
-                        row(list.row(at: position), first: position == 0)
+                        row(list.row(at: position))
                             .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
                                 await list.holdPage(containing: position)
                             }
@@ -82,13 +82,12 @@ private struct ArtistMergeRows: View {
     }
 
     @ViewBuilder
-    private func row(_ other: BridgeArtistSummary?, first: Bool) -> some View {
+    private func row(_ other: BridgeArtistSummary?) -> some View {
         if let other {
             IosLibraryRow(
                 title: other.name,
                 subtitle: other.countLine.localizedLine,
-                art: .picture(other.image.map(ImageContent.libraryImage)),
-                first: first
+                art: .picture(other.image.map(ImageContent.libraryImage))
             ) {
                 onPick(other)
             }

@@ -4,15 +4,15 @@ import SwiftUI
 @testable import baeViews
 
 extension ShotScene {
-    /// `IosLibraryRow`: two in a run, the hairline between them; with no
+    /// `IosLibraryRow`: two in a run; with no
     /// art; set in as a part; with the missing-art tile; with a person's round
     /// picture; with trailing words; with its title in the accent; and one that
     /// opens nothing.
     static let iosLibraryRowScenes: [ShotScene] = [
         pictured("ios.component.library-row.default") {
             VStack(spacing: 0) {
-                row(first: true)
-                row(first: false)
+                row()
+                row()
             }
         },
         pictured("ios.component.library-row.no-cover") {
@@ -43,7 +43,6 @@ extension ShotScene {
         trailing: String? = nil,
         part: Bool = false,
         accent: Bool = false,
-        first: Bool = true,
         still: Bool = false
     ) -> IosLibraryRow {
         IosLibraryRow(
@@ -53,7 +52,6 @@ extension ShotScene {
             art: art,
             part: part,
             accent: accent,
-            first: first,
             action: still ? nil : {}
         )
     }

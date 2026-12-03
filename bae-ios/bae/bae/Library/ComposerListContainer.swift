@@ -40,7 +40,7 @@ private struct ComposerRows: View {
     var body: some View {
         LazyVStack(spacing: 0) {
             ForEach(0..<list.positionCount, id: \.self) { position in
-                row(list.row(at: position), first: position == 0)
+                row(list.row(at: position))
                     .measuresRow(into: $rowHeight)
                     .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
                         await list.holdPage(containing: position)
@@ -51,13 +51,12 @@ private struct ComposerRows: View {
     }
 
     @ViewBuilder
-    private func row(_ composer: BridgeComposerSummary?, first: Bool) -> some View {
+    private func row(_ composer: BridgeComposerSummary?) -> some View {
         if let composer {
             IosLibraryRow(
                 title: composer.name,
                 subtitle: composer.countLine.localizedLine,
-                art: .picture(composer.image.map(ImageContent.libraryImage)),
-                first: first
+                art: .picture(composer.image.map(ImageContent.libraryImage))
             ) {
                 open(.composer(id: composer.artistId))
             }

@@ -40,7 +40,7 @@ private struct ArtistRows: View {
     var body: some View {
         LazyVStack(spacing: 0) {
             ForEach(0..<list.positionCount, id: \.self) { position in
-                row(list.row(at: position), first: position == 0)
+                row(list.row(at: position))
                     .measuresRow(into: $rowHeight)
                     .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
                         await list.holdPage(containing: position)
@@ -51,13 +51,12 @@ private struct ArtistRows: View {
     }
 
     @ViewBuilder
-    private func row(_ artist: BridgeArtistSummary?, first: Bool) -> some View {
+    private func row(_ artist: BridgeArtistSummary?) -> some View {
         if let artist {
             IosLibraryRow(
                 title: artist.name,
                 subtitle: artist.countLine.localizedLine,
-                art: .picture(artist.image.map(ImageContent.libraryImage)),
-                first: first
+                art: .picture(artist.image.map(ImageContent.libraryImage))
             ) {
                 open(.artist(id: artist.artistId))
             }

@@ -33,7 +33,7 @@ struct IosDetailsSection: Hashable {
 }
 
 /// The sections of a track's Credits, one under another,
-/// each its heading over rows set apart by hairlines.
+/// each its heading over its rows.
 struct IosDetailsSections: View {
     private let sections: [IosDetailsSection]
 
@@ -53,7 +53,7 @@ struct IosDetailsSections: View {
     }
 }
 
-/// A row, with a hairline above it.
+/// A row.
 private struct IosDetailsRowView: View {
     let row: IosDetailsRow
 
@@ -66,13 +66,6 @@ private struct IosDetailsRowView: View {
             .padding(.vertical, ThemeSpace.related)
             .padding(.horizontal, ThemeSpace.edge)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(Theme.hairline)
-                    .frame(height: ThemeSpace.hairline)
-                    .padding(.horizontal, ThemeSpace.edge)
-                    .accessibilityHidden(true)
-            }
     }
 
     private var content: some View {

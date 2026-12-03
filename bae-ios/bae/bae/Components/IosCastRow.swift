@@ -105,10 +105,6 @@ struct IosCastRow: View {
             trailing(name: name, active: isActive)
         }
         .padding(.trailing, hasEnd(active: isActive) || waiting != nil ? ThemeSpace.edge : 0)
-        .containerValue(
-            \.iosListTextStart,
-            ThemeSpace.edge + ThemeSize.lead + ThemeSpace.group
-        )
         .accessibilityElement(children: .contain)
     }
 

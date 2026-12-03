@@ -95,7 +95,6 @@ private struct IosReleaseCreditRow: View {
                 trailing: tracks,
                 art: .picture(nil),
                 accent: true,
-                first: true,
                 action: name.link.map { route in { open(route) } }
             )
         case .work(let title, let writers, let tracks, let depth):

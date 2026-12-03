@@ -71,14 +71,13 @@ struct AddToPlaylistSheet: View, Identifiable {
             )
             .padding(.horizontal, ThemeSpace.edge)
         case .read(let listing):
-            ForEach(Array(listing.addTargets.enumerated()), id: \.element.id) { index, playlist in
+            ForEach(listing.addTargets, id: \.id) { playlist in
                 IosLibraryRow(
                     title: playlist.name,
                     subtitle: FactList.joined([
                         playlist.trackCount.localizedLine, playlist.sharing.label,
                     ]),
-                    art: .playlist(playlist.cover),
-                    first: index == 0
+                    art: .playlist(playlist.cover)
                 ) {
                     add(to: playlist.id)
                 }

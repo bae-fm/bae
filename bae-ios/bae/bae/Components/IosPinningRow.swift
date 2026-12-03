@@ -68,12 +68,6 @@ struct IosPinningRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // The sort priority orders the row's own elements only.
         .accessibilityElement(children: .contain)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Theme.hairline)
-                .frame(height: ThemeSpace.hairline)
-                .accessibilityHidden(true)
-        }
     }
 
     @ViewBuilder

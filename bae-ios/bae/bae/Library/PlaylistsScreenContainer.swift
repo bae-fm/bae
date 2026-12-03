@@ -62,14 +62,13 @@ struct PlaylistsScreenContainer: View {
         }
         else {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(listing.listed.enumerated()), id: \.element.id) { index, playlist in
+                ForEach(listing.listed, id: \.id) { playlist in
                     IosLibraryRow(
                         title: playlist.name,
                         subtitle: FactList.joined([
                             playlist.trackCount.localizedLine, playlist.sharing.label,
                         ]),
-                        art: .playlist(playlist.cover),
-                        first: index == 0
+                        art: .playlist(playlist.cover)
                     ) {
                         open(.playlist(id: playlist.id))
                     }
