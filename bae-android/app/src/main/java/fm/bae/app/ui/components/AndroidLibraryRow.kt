@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.BaeTheme
@@ -43,6 +44,42 @@ import uniffi.bae_bridge.BridgePlaylistCover
 @Composable
 internal fun AndroidLibraryRow(
     title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    trailing: String? = null,
+    art: BridgeImageRef? = null,
+    playlistCover: BridgePlaylistCover? = null,
+    noArt: Boolean = false,
+    missing: Boolean = false,
+    part: Boolean = false,
+    inset: Boolean = false,
+    round: Boolean = false,
+    accent: Boolean = false,
+    who: AvatarFace? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    AndroidLibraryRow(
+        title = AnnotatedString(title),
+        modifier = modifier,
+        subtitle = subtitle,
+        trailing = trailing,
+        art = art,
+        playlistCover = playlistCover,
+        noArt = noArt,
+        missing = missing,
+        part = part,
+        inset = inset,
+        round = round,
+        accent = accent,
+        who = who,
+        onClick = onClick,
+    )
+}
+
+/** The row as above, with a [title] that has links in it, such as a credit's several names. */
+@Composable
+internal fun AndroidLibraryRow(
+    title: AnnotatedString,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     trailing: String? = null,
