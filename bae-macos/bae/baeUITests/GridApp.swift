@@ -239,7 +239,7 @@ extension GridApp {
                 if remaining < 1 { break }
                 // The first turn only learns the scale: a turn that is too
                 // long scrolls past the end.
-                let delta = remaining * (step == 0 ? 0.5 : 0.9) / scale
+                let delta = remaining * (step == 0 ? 0.7 : 0.97) / scale
                 wheel(delta)
                 let moved = try last().offset - pass.offset
                 if moved > 1 { scale = moved / delta }
