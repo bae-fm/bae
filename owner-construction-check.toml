@@ -756,6 +756,8 @@ task_types = [
 ]
 # Starts a list view's task with the list's reads; its handle stops it.
 "bae-app/src/app_services/list_reads.rs" = ["AppServices::open_list_view"]
+# Builds a sources watch with the state its pulls keep of its two inputs.
+"bae-app/src/app_services/sources_watch.rs" = ["SourcesWatch::new"]
 # Starts the identification queue's task; its handle stops it.
 # The service that makes the import list's pictures starts with the import
 # handle that asks it.
