@@ -23,7 +23,12 @@ final class LibraryClickSequenceUITests: GridTestCase {
 
     @MainActor
     func testClicksAsFastAsAHandWithRecordedGaps() throws {
-        try play(gaps: [0.70, 0.66, 0.72, 0.40])
+        try play(gaps: [0.70, 0.66])
+    }
+
+    @MainActor
+    func testClicksAsFastAsAHandWithMoreRecordedGaps() throws {
+        try play(gaps: [0.72, 0.40])
     }
 
     @MainActor

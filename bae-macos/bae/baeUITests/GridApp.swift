@@ -233,11 +233,13 @@ extension GridApp {
             // How far the wheel moves the grid for a delta, learned from
             // each step.
             var scale = 1.0
-            for _ in 0..<8 {
+            for step in 0..<8 {
                 let pass = try last()
                 let remaining = end(of: pass) - pass.offset
                 if remaining < 1 { break }
-                let delta = remaining * 0.97 / scale
+                // The first turn only learns the scale: a turn that is too
+                // long scrolls past the end.
+                let delta = remaining * (step == 0 ? 0.5 : 0.9) / scale
                 wheel(delta)
                 let moved = try last().offset - pass.offset
                 if moved > 1 { scale = moved / delta }
