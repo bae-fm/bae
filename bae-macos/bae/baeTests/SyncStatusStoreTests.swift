@@ -203,11 +203,6 @@ struct SyncStatusStoreTests {
     private func bridgeConfig(
         storage: BridgeStorageLocation? = nil
     ) -> BridgeConfig {
-        .test(
-            libraryId: "test-library",
-            libraryPath: "/test",
-            storage: storage,
-            maxConcurrentTransfersInUse: 1
-        )
+        .test(storage: storage)
     }
 }
