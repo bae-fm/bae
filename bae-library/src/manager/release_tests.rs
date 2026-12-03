@@ -167,32 +167,41 @@ async fn deleting_an_album_retires_its_queued_file_uploads_and_keeps_the_origina
 }
 
 /// A closed store refuses deletion; reopening it proves no rows were changed.
+/// Deleting the release and deleting its album are tests of their own, since
+/// each needs a library that nothing has deleted from.
+async fn deletion_refuses_an_unavailable_database_without_losing_rows(delete_album: bool) {
+    let (manager, _temp, album, release) = manager_with_release().await;
+    store_test_cover(manager.library.manager(), &release.id, b"cover").await;
+    let before = library_rows::deletable_rows(&manager.library.manager().store).await;
+    let id = manager.library.manager().store.store_id();
+    manager.library.manager().store.close().await.unwrap();
+    let error = if delete_album {
+        manager.library.manager().delete_album(&album.id).await.unwrap_err()
+    } else {
+        manager.library.manager().delete_release(&release.id).await.unwrap_err()
+    };
+    assert!(matches!(error, LibraryError::Database(_)), "{error}");
+    let handle = bae_store::configure_store(
+        bae_store::test_devices::test_builder(&manager.installation),
+        crate::SCHEMA,
+    )
+    .open(id, |_| ())
+    .await
+    .unwrap();
+    let reopened =
+        bae_store::test_devices::store_under(handle, manager.library.manager().clock.clone());
+    assert_eq!(library_rows::deletable_rows(&reopened).await, before);
+    reopened.close().await.unwrap();
+}
+
 #[tokio::test]
-async fn deletion_refuses_an_unavailable_database_without_losing_rows() {
-    for delete_album in [false, true] {
-        let (manager, _temp, album, release) = manager_with_release().await;
-        store_test_cover(manager.library.manager(), &release.id, b"cover").await;
-        let before = library_rows::deletable_rows(&manager.library.manager().store).await;
-        let id = manager.library.manager().store.store_id();
-        manager.library.manager().store.close().await.unwrap();
-        let error = if delete_album {
-            manager.library.manager().delete_album(&album.id).await.unwrap_err()
-        } else {
-            manager.library.manager().delete_release(&release.id).await.unwrap_err()
-        };
-        assert!(matches!(error, LibraryError::Database(_)), "{error}");
-        let handle = bae_store::configure_store(
-            bae_store::test_devices::test_builder(&manager.installation),
-            crate::SCHEMA,
-        )
-        .open(id, |_| ())
-        .await
-        .unwrap();
-        let reopened =
-            bae_store::test_devices::store_under(handle, manager.library.manager().clock.clone());
-        assert_eq!(library_rows::deletable_rows(&reopened).await, before);
-        reopened.close().await.unwrap();
-    }
+async fn deleting_a_release_refuses_an_unavailable_database_without_losing_rows() {
+    deletion_refuses_an_unavailable_database_without_losing_rows(false).await;
+}
+
+#[tokio::test]
+async fn deleting_an_album_refuses_an_unavailable_database_without_losing_rows() {
+    deletion_refuses_an_unavailable_database_without_losing_rows(true).await;
 }
 
 /// Deleting a release cascade-deletes its `covers` row (the FK on `covers.id`
