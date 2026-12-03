@@ -43,7 +43,7 @@ struct MacPersonSectionRows: View {
 private struct PositionRows<
     Row: Identifiable & Sendable & Equatable,
     RowView: View
->: View {
+>: View where Row.ID: Sendable {
     let list: PaginatedList<Row>
     let shown: Int
     @ViewBuilder
