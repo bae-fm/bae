@@ -42,8 +42,8 @@ final class PersonEditReader {
             open: reads.editText,
             onValue: { [weak self] _, text in
                 self?.text = text
-                if self?.language != text.language {
-                    self?.language = text.language
+                if self?.language != text?.language {
+                    self?.language = text?.language
                 }
             },
             onError: { _, error in onError(error) }
