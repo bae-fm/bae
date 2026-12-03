@@ -1,18 +1,7 @@
 //! Resolved composer/work types and their pure projections from DB aggregates.
 
 use super::*;
-use crate::{
-    DbComposerSummary, DbReleaseRoleSummary, DbTrackRoleSummary, DbWorkReleaseSummary,
-    DbWorkSummary,
-};
-
-/// A composer's page above its rows: the composer, and the work the page
-/// opens first, the first its rows list.
-#[derive(Debug, Clone)]
-pub struct ComposerDetail {
-    pub composer: DbComposerSummary,
-    pub default_work_id: Option<String>,
-}
+use crate::{DbReleaseRoleSummary, DbTrackRoleSummary, DbWorkReleaseSummary, DbWorkSummary};
 
 /// One row of a composer's page: its id, the heading it opens when it is the
 /// first of its part of the page, and what it shows.
