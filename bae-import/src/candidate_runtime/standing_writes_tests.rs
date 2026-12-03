@@ -341,15 +341,60 @@ async fn only_the_claiming_import_moves_its_claim() {
 /// The scan dropping a candidate an import holds — the folder removed, read
 /// with other files, or found invalid — does not end the import. The claim
 /// stays until the import's own ending, so no second import takes the key
-/// meanwhile.
-#[tokio::test]
-async fn an_import_outlives_its_candidate_leaving_the_scan() {
+/// meanwhile. Each way of leaving is a test of its own, over a runtime of its
+/// own.
+async fn an_import_outlives_its_candidate_leaving_the_scan(
+    departure: impl FnOnce(&crate::CandidateKey) -> ImportEvent,
+) {
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
-    let mut reshaped = folder_candidate(key, "/watch/a");
-    reshaped.file_edit_revision = 1;
-    let departures = [
-        ImportEvent::Scan(ScanEvent::CandidateRemoved { candidate_key: key.clone() }),
-        scanned(reshaped),
+    let departure = departure(key);
+    let runtime = CandidateRuntime::for_test().await;
+    runtime.record_event(&scanned(folder_candidate(key, "/watch/a")));
+    claim(&runtime, key).await;
+    runtime.record_event(&progress(key, 42));
+
+    runtime.record_event(&departure);
+    assert!(runtime.import_claimed(key).await.unwrap(), "{departure:?}");
+    assert!(
+        matches!(
+            runtime.claim_for_import(key, "imp-2", false).await,
+            Err(crate::ImportError::CandidateImportInProgress)
+        ),
+        "{departure:?} let a second import claim the key"
+    );
+
+    runtime.move_import(key, "imp-1", None).await.unwrap();
+    runtime.record_event(&ImportEvent::ImportProgress {
+        candidate_key: key.clone(),
+        progress: ImportProgress::Failed {
+            error: "the files changed".to_string(),
+            import_id: "imp-1".to_string(),
+        },
+    });
+    assert!(runtime.snapshot(key).await.unwrap().is_none(), "{departure:?}");
+}
+
+#[tokio::test]
+async fn an_import_outlives_its_folder_being_removed_from_the_scan() {
+    an_import_outlives_its_candidate_leaving_the_scan(|key| {
+        ImportEvent::Scan(ScanEvent::CandidateRemoved { candidate_key: key.clone() })
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_import_outlives_its_folder_being_read_with_other_files() {
+    an_import_outlives_its_candidate_leaving_the_scan(|key| {
+        let mut reshaped = folder_candidate(key, "/watch/a");
+        reshaped.file_edit_revision = 1;
+        scanned(reshaped)
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_import_outlives_its_folder_being_found_invalid() {
+    an_import_outlives_its_candidate_leaving_the_scan(|key| {
         ImportEvent::Scan(ScanEvent::InvalidCandidate(InvalidCandidate {
             path: key.test_folder(),
             name: "rel1".to_string(),
@@ -358,36 +403,9 @@ async fn an_import_outlives_its_candidate_leaving_the_scan() {
             grouping: None,
             files: Vec::new(),
             tags: None,
-        })),
-    ];
-    // One runtime for every departure: each import ends in the failure that
-    // frees its key, and the next scans the candidate in again.
-    let runtime = CandidateRuntime::for_test().await;
-    for departure in departures {
-        runtime.record_event(&scanned(folder_candidate(key, "/watch/a")));
-        claim(&runtime, key).await;
-        runtime.record_event(&progress(key, 42));
-
-        runtime.record_event(&departure);
-        assert!(runtime.import_claimed(key).await.unwrap(), "{departure:?}");
-        assert!(
-            matches!(
-                runtime.claim_for_import(key, "imp-2", false).await,
-                Err(crate::ImportError::CandidateImportInProgress)
-            ),
-            "{departure:?} let a second import claim the key"
-        );
-
-        runtime.move_import(key, "imp-1", None).await.unwrap();
-        runtime.record_event(&ImportEvent::ImportProgress {
-            candidate_key: key.clone(),
-            progress: ImportProgress::Failed {
-                error: "the files changed".to_string(),
-                import_id: "imp-1".to_string(),
-            },
-        });
-        assert!(runtime.snapshot(key).await.unwrap().is_none(), "{departure:?}");
-    }
+        }))
+    })
+    .await;
 }
 
 /// Claiming a candidate for an import ends whatever run or answer its
