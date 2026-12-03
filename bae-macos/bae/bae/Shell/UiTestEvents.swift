@@ -50,17 +50,17 @@
                 let path = baeAppProcessEnvironment["BAE_UI_TESTING_EVENTS"]
             else { return }
             DispatchQueue.main.async {
-                guard
-                    var line = try? JSONSerialization.data(
-                        withJSONObject: object,
-                        options: [.sortedKeys]
-                    ),
-                    let handle = FileHandle(forWritingAtPath: path)
-                else { return }
-                line.append(10)
-                defer { try? handle.close() }
-                _ = try? handle.seekToEnd()
-                try? handle.write(contentsOf: line)
+                do {
+                    try JSONLines.append(
+                        object,
+                        to: URL(fileURLWithPath: path)
+                    )
+                }
+                catch {
+                    baeAppLogger.error(
+                        "the UI test's event \(object) cannot be written: \(error)"
+                    )
+                }
             }
         }
     }

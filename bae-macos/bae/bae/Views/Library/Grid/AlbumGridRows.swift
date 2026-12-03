@@ -181,9 +181,13 @@ struct AlbumGridRows {
                     case .heading, .album, .placeholder, .detail:
                         var id = cell.id
                         if case .detail(let albumId) = cell {
-                            id = .detail(
-                                layout.detailKey(atSlot: index) ?? albumId
-                            )
+                            guard let key = layout.detailKey(atSlot: index)
+                            else {
+                                preconditionFailure(
+                                    "the detail of \(albumId) at slot \(index) has no key"
+                                )
+                            }
+                            id = .detail(key)
                         }
                         return Slot(
                             cell: cell,

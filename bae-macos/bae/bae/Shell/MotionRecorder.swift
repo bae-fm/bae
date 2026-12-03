@@ -33,10 +33,15 @@
         private init(folder: URL) {
             self.folder = folder
             super.init()
-            try? FileManager.default.createDirectory(
-                at: folder.appendingPathComponent("frames"),
-                withIntermediateDirectories: true
-            )
+            do {
+                try FileManager.default.createDirectory(
+                    at: folder.appendingPathComponent("frames"),
+                    withIntermediateDirectories: true
+                )
+            }
+            catch {
+                fail("the frames folder cannot be created: \(error)")
+            }
         }
 
         /// Starts recording `window` once it is on screen.
@@ -208,21 +213,14 @@
         private var titles: [String: String] = [:]
 
         private func append(_ facts: [String: Any]) {
-            guard
-                var line = try? JSONSerialization.data(
-                    withJSONObject: facts,
-                    options: [.sortedKeys]
+            do {
+                try JSONLines.append(
+                    facts,
+                    to: folder.appendingPathComponent("facts.jsonl")
                 )
-            else { return }
-            line.append(10)
-            let file = folder.appendingPathComponent("facts.jsonl")
-            if let handle = try? FileHandle(forWritingTo: file) {
-                defer { try? handle.close() }
-                _ = try? handle.seekToEnd()
-                try? handle.write(contentsOf: line)
             }
-            else {
-                try? line.write(to: file)
+            catch {
+                fail("the facts file cannot be written: \(error)")
             }
         }
 
