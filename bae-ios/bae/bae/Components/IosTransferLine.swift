@@ -44,12 +44,20 @@ struct IosTransferLine: View {
                 .contentShape(.rect)
                 .onTapGesture(perform: onOpen)
                 .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text(verbatim: spokenLine))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, onOpen)
         }
         else {
             line
         }
+    }
+
+    /// What VoiceOver reads for the line as a button: the label, then the
+    /// count of a counted transfer.
+    private var spokenLine: String {
+        guard case .counted(let count, _, _) = progress else { return label }
+        return "\(label) \(count)"
     }
 
     private var line: some View {
