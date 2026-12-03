@@ -135,7 +135,7 @@ impl DbArtistSummary {
 }
 
 /// Raw artist-detail aggregate, which the artist views resolve into the
-/// display-ready `crate::album_detail::ArtistDetail`.
+/// artist page.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbArtistDetail {
     pub artist: DbArtistSummary,
