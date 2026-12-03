@@ -294,7 +294,8 @@ private struct NowPlayingQueueRow: View {
         let play = { playback.playPause(for: playbackStore.nowPlaying) }
         let duration = DurationClock.text(track.track.durationMs.map(Int64.init))
         switch track.display {
-        case .library(let display):
+        case .library(let listed):
+            let display = listed.display
             TrackRow(
                 track: TrackMenuTrack(
                     trackId: track.track.trackId,
