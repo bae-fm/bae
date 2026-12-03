@@ -190,7 +190,6 @@ private struct MacAlbumActions: View {
     init(
         detail: AlbumDetail,
         currentReleaseId: String?,
-        albumHeadDetail: BridgeAlbumHeadDetail,
         onSelectRelease: @escaping (String) -> Void,
         onPlay: @escaping () -> Void,
         onShowDetails: @escaping () -> Void,
@@ -200,7 +199,6 @@ private struct MacAlbumActions: View {
     ) {
         self.detail = detail
         self.currentReleaseId = currentReleaseId
-        self.albumHeadDetail = albumHeadDetail
         self.onSelectRelease = onSelectRelease
         self.onPlay = onPlay
         self.onShowDetails = onShowDetails
