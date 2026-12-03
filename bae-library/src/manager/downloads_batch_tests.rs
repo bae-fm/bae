@@ -22,26 +22,37 @@ async fn pins_now(manager: &LibraryManager) -> Option<bae_views::TransferBatch> 
 
 /// `count` releases stored in the cloud, none of their files kept here, each
 /// with bytes of its own.
+///
+/// A test with this many releases takes about 0.5 s for the manager and the
+/// cloud connection, and about 0.15 s for each release: its rows, its upload
+/// and its eviction. The counts under test are of releases that were really
+/// pinned, so a test needs as many releases as it counts.
 async fn pinnable_releases(test: &TestManager, count: usize) -> Vec<String> {
     let manager = test.library.manager();
     connect_test_cloud(test).await;
     let mut releases = Vec::with_capacity(count);
     let originals = TestFolder::new();
+    // Every release is queued before one drain uploads them all.
+    let mut releases = Vec::with_capacity(count);
     for index in 0..count {
         let bytes = format!("release-{index}-bytes").into_bytes();
-        let release = uploaded_release_with_files(
+        let release = insert_local_release_with_files(
             manager,
             &originals,
             format!("pin-source-{index}"),
             &format!("Album Title {index}"),
             &[("track.flac", &bytes)],
-            false,
         )
         .await;
-        for file in release_files(manager, &release).await {
+        manager.upload_release(&release.id).await.unwrap();
+        releases.push(release.id);
+    }
+    let uploaded = manager.drain_uploads_expecting_work().await.unwrap();
+    assert_eq!(uploaded, count, "each release file uploaded");
+    for release in &releases {
+        for file in release_files(manager, release).await {
             manager.evict_file_for_test(file.file).await.unwrap();
         }
-        releases.push(release);
     }
     releases
 }
