@@ -25,10 +25,7 @@ struct ComposerDetailPane: View {
 
     private var work: some View {
         ScrollView {
-            if case .work(let workId) = session.detailSelection,
-                let workDetail = libraryProjections.work.value,
-                workDetail.work.id == workId
-            {
+            if let workDetail = libraryProjections.work.value {
                 MacWorkDetail(
                     detail: workDetail,
                     openWork: { session.selectWork($0) },

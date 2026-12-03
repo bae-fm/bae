@@ -15,12 +15,14 @@ final class AsyncSubscriptionReader<Value: Sendable> {
     @ObservationIgnored
     private var opening: Task<Void, Never>?
 
-    /// Read what `subscribe` opens, ending the read before.
+    /// Read what `subscribe` opens, ending the read before. The value stays
+    /// until the new read delivers its first, so a screen keeps drawing the
+    /// last answer.
     func open(
         _ subscribe: @escaping @Sendable () async throws -> PulledValues<Value>,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
-        close()
+        endRead()
         opening = Task { [weak self] in
             do {
                 let values = try await subscribe()
@@ -40,10 +42,14 @@ final class AsyncSubscriptionReader<Value: Sendable> {
 
     /// End the read and forget the value.
     func close() {
+        endRead()
+        value = nil
+    }
+
+    private func endRead() {
         opening?.cancel()
         opening = nil
         stop?()
         stop = nil
-        value = nil
     }
 }

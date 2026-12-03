@@ -417,7 +417,7 @@ extension ShotScene {
             BridgeCatalogArtistMatch(
                 recordId: id,
                 name: name,
-                says: says
+                says: [says]
             )
         }
         return [

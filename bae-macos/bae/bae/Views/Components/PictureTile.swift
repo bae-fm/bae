@@ -24,7 +24,10 @@ struct PictureTile: View {
                         .themeText(.detail)
                         .foregroundStyle(Theme.onFill)
                         .padding(.horizontal, ThemeSpace.related)
-                        .background(Theme.accent, in: Capsule())
+                        .background(
+                            isMain ? Theme.accent : Theme.scrim,
+                            in: Capsule()
+                        )
                         .padding(.bottom, ThemeSpace.inline)
                 }
             }

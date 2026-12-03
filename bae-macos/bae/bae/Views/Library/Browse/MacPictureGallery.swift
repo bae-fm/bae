@@ -213,10 +213,10 @@ struct MacPictureGallery: View {
         from source: Text,
         @ViewBuilder actions: () -> some View
     ) -> some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+        VStack(alignment: .center, spacing: ThemeSpace.related) {
             picture
                 .frame(width: Self.detailSize, height: Self.detailSize)
-                .clipShape(Circle())
+                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.cover))
             Text(verbatim: personName)
                 .themeText(.heading)
             source
