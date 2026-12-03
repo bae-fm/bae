@@ -28,6 +28,48 @@ struct IosTrackMenuActions {
     var remove: IosTrackRemoval?
 }
 
+/// One line of a track menu.
+struct IosTrackMenuLine: Identifiable {
+    let id: Int
+    let kind: IosTrackMenuLineKind
+}
+
+enum IosTrackMenuLineKind {
+    /// The space with a hairline between the menu's actions and the list's
+    /// own removal.
+    case divider
+    case action(Text, destructive: Bool, run: () -> Void)
+}
+
+extension IosTrackMenuActions {
+    /// The menu's lines, in order: Play (when the menu has it), Play next,
+    /// Add to queue, Add to playlist… (while the person can make playlists),
+    /// Credits, Go to album (in every list but the album page), then the
+    /// list's own removal in red under a divider.
+    var lines: [IosTrackMenuLine] {
+        var lines: [IosTrackMenuLine] = []
+        func add(_ title: Text, destructive: Bool = false, _ run: @escaping () -> Void) {
+            lines.append(
+                IosTrackMenuLine(
+                    id: lines.count,
+                    kind: .action(title, destructive: destructive, run: run)
+                )
+            )
+        }
+        if let play { add(Text("Play"), play) }
+        add(Text("Play next"), playNext)
+        add(Text("Add to queue"), addToQueue)
+        if let addToPlaylist { add(Text("Add to playlist…"), addToPlaylist) }
+        add(Text("Credits"), credits)
+        if let goToAlbum { add(Text("Go to album"), goToAlbum) }
+        if let remove {
+            lines.append(IosTrackMenuLine(id: lines.count, kind: .divider))
+            add(remove.label, destructive: true, remove.run)
+        }
+        return lines
+    }
+}
+
 /// The items of a track menu for `actions`, in order. The list's own removal
 /// is in red under a divider (`divided`); an accessibility action list draws
 /// no divider.
@@ -36,23 +78,20 @@ struct IosTrackMenuItems: View {
     var divided = true
 
     var body: some View {
-        if let play = actions.play {
-            Button(action: play) { Text("Play") }
-        }
-        Button(action: actions.playNext) { Text("Play next") }
-        Button(action: actions.addToQueue) { Text("Add to queue") }
-        if let addToPlaylist = actions.addToPlaylist {
-            Button(action: addToPlaylist) { Text("Add to playlist…") }
-        }
-        Button(action: actions.credits) { Text("Credits") }
-        if let goToAlbum = actions.goToAlbum {
-            Button(action: goToAlbum) { Text("Go to album") }
-        }
-        if let remove = actions.remove {
-            if divided {
-                Divider()
+        ForEach(actions.lines) { line in
+            switch line.kind {
+            case .divider:
+                if divided {
+                    Divider()
+                }
+            case .action(let title, let destructive, let run):
+                if destructive {
+                    Button(role: .destructive, action: run) { title }
+                }
+                else {
+                    Button(action: run) { title }
+                }
             }
-            Button(role: .destructive, action: remove.run) { remove.label }
         }
     }
 }

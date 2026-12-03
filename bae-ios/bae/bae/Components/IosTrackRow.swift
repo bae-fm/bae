@@ -86,9 +86,6 @@ struct IosTrackRow: View {
     /// A row's height: a field's height and the space around it.
     static var height: CGFloat { ThemeSize.hitTarget + ThemeSpace.related }
 
-    /// How long a finger holds a row before its menu opens, in seconds.
-    private static let menuPress: Double = 0.35
-
     /// The width of the time column, which a list heading over History's rows
     /// sets its words after.
     static let timeColumn: CGFloat = 56
@@ -106,17 +103,16 @@ struct IosTrackRow: View {
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: Self.height)
         .background {
-            if isOpen {
-                RoundedRectangle(cornerRadius: ThemeRadius.card)
-                    .fill(Theme.surfaceElevated)
-                    .padding(.horizontal, ThemeSpace.related)
-            }
+            RoundedRectangle(cornerRadius: ThemeRadius.card)
+                .fill(Theme.surfaceElevated)
+                .padding(.horizontal, ThemeSpace.related)
+                .opacity(isOpen ? 1 : 0)
         }
         .background(isDragging ? Theme.surfaceElevated : Theme.background)
         .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
         .background {
             if let menu {
-                IosRowLongPress(duration: Self.menuPress, moveDistance: 10) { frame in
+                IosRowLongPress { frame in
                     presenter?.show(row: rowId, actions: menu, frame: frame)
                 } moved: {
                     if moves { presenter?.close(row: rowId) }

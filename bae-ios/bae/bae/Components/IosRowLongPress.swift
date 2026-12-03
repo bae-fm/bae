@@ -9,14 +9,18 @@ import UIKit
 /// screen; `moved` runs each time the finger then moves more than
 /// `moveDistance` points from where it pressed.
 struct IosRowLongPress: UIViewRepresentable {
-    let duration: TimeInterval
-    let moveDistance: CGFloat
+    /// How long a finger holds a row before it opens its menu, in seconds.
+    private static let duration: TimeInterval = 0.35
+    /// How far the finger moves from where it pressed before it moves the
+    /// row, in points.
+    private static let moveDistance: CGFloat = 10
+
     let opened: (CGRect) -> Void
     let moved: () -> Void
 
     func makeUIView(context: Context) -> RowView {
         let view = RowView()
-        view.press.minimumPressDuration = duration
+        view.press.minimumPressDuration = Self.duration
         view.press.addTarget(context.coordinator, action: #selector(Coordinator.pressed))
         view.press.delegate = context.coordinator
         context.coordinator.view = view
@@ -24,7 +28,6 @@ struct IosRowLongPress: UIViewRepresentable {
     }
 
     func updateUIView(_ view: RowView, context: Context) {
-        view.press.minimumPressDuration = duration
         context.coordinator.update(self)
     }
 
@@ -75,7 +78,7 @@ struct IosRowLongPress: UIViewRepresentable {
                 parent.opened(view.convert(view.bounds, to: nil))
             case .changed:
                 let point = press.location(in: nil)
-                if hypot(point.x - start.x, point.y - start.y) > parent.moveDistance {
+                if hypot(point.x - start.x, point.y - start.y) > IosRowLongPress.moveDistance {
                     parent.moved()
                 }
             default:

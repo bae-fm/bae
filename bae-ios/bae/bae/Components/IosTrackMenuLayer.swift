@@ -55,7 +55,7 @@ struct IosTrackMenuLayer: View {
                 let origin = screen.frame(in: .global).origin
                 let row = open.frame.offsetBy(dx: -origin.x, dy: -origin.y)
                 let highlight = row.insetBy(dx: ThemeSpace.related, dy: 0)
-                let lines = Self.lines(open.actions)
+                let lines = open.actions.lines
                 let below =
                     row.maxY + ThemeSpace.related + Self.height(of: lines)
                     <= screen.size.height - screen.safeAreaInsets.bottom
@@ -95,7 +95,7 @@ struct IosTrackMenuLayer: View {
         }
     }
 
-    private func menu(_ lines: [Line]) -> some View {
+    private func menu(_ lines: [IosTrackMenuLine]) -> some View {
         VStack(spacing: 0) {
             ForEach(lines) { line in
                 switch line.kind {
@@ -129,7 +129,7 @@ struct IosTrackMenuLayer: View {
         .shadow(color: Theme.shadow, radius: 16, y: 8)
     }
 
-    private static func height(of lines: [Line]) -> CGFloat {
+    private static func height(of lines: [IosTrackMenuLine]) -> CGFloat {
         let content = lines.reduce(CGFloat(0)) { sum, line in
             switch line.kind {
             case .divider: sum + dividerHeight
@@ -138,38 +138,6 @@ struct IosTrackMenuLayer: View {
         }
         return content + 2 * ThemeSpace.related
     }
-
-    /// The menu's lines, in the order the track menu lists them.
-    private static func lines(_ actions: IosTrackMenuActions) -> [Line] {
-        var lines: [Line] = []
-        func add(_ title: Text, destructive: Bool = false, _ run: @escaping () -> Void) {
-            lines.append(Line(id: lines.count, kind: .action(title, destructive, run)))
-        }
-        if let play = actions.play { add(Text("Play"), play) }
-        add(Text("Play next"), actions.playNext)
-        add(Text("Add to queue"), actions.addToQueue)
-        if let addToPlaylist = actions.addToPlaylist {
-            add(Text("Add to playlist…"), addToPlaylist)
-        }
-        add(Text("Credits"), actions.credits)
-        if let goToAlbum = actions.goToAlbum { add(Text("Go to album"), goToAlbum) }
-        if let remove = actions.remove {
-            lines.append(Line(id: lines.count, kind: .divider))
-            add(remove.label, destructive: true, remove.run)
-        }
-        return lines
-    }
-}
-
-/// One line of the track menu.
-private struct Line: Identifiable {
-    let id: Int
-    let kind: LineKind
-}
-
-private enum LineKind {
-    case divider
-    case action(Text, Bool, () -> Void)
 }
 
 /// A menu line: the tile fill under it while a finger presses it.
@@ -177,9 +145,9 @@ private struct IosTrackMenuLineStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
-                if configuration.isPressed {
-                    Rectangle().fill(Theme.tile)
-                }
+                Rectangle()
+                    .fill(Theme.tile)
+                    .opacity(configuration.isPressed ? 1 : 0)
             }
     }
 }
