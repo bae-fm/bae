@@ -12,9 +12,9 @@ import androidx.compose.ui.Modifier
 import fm.bae.app.ui.appearance.ThemeSpace
 
 /**
- * The album page below its bar: the page's [content] in a list that [state] scrolls, blocks in a column
- * [ThemeSpace.edge] in from the edges. The margin is the list's own padding, so rows scroll under it to the bar's edge
- * as the board's do.
+ * The album page below its bar: the page's [content] in a list that [state] scrolls. The list pads only its top and
+ * foot, so rows scroll under the bar's edge as the board's do; each block and track pads its own sides
+ * [ThemeSpace.edge], and the release's details span the screen's width.
  */
 @Composable
 internal fun AndroidAlbumDetailContent(
@@ -24,12 +24,16 @@ internal fun AndroidAlbumDetailContent(
     LazyColumn(
         state = state,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(ThemeSpace.edge),
+        contentPadding = PaddingValues(vertical = ThemeSpace.edge),
         content = content,
     )
 }
 
 /** One block of the page: the board spaces them 8 dp apart, while the track rows below touch. */
 internal fun LazyListScope.block(content: @Composable () -> Unit) {
-    item { Box(modifier = Modifier.padding(bottom = ThemeSpace.related)) { content() } }
+    item {
+        Box(modifier = Modifier.padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = ThemeSpace.related)) {
+            content()
+        }
+    }
 }

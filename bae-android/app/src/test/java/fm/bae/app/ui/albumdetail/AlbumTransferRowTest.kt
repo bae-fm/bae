@@ -8,6 +8,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.shots.Covers
 import fm.bae.app.shots.noAlbumCallbacks
+import fm.bae.app.shots.noDetailsOpens
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -51,6 +52,8 @@ class AlbumTransferRowTest {
                         releaseDownloadControl = { Text("Transfer row") },
                         gallery = { GalleryAccess(read = { null }, focus = {}) },
                         shownRating = { detail.rating },
+                        details = null,
+                        detailsOpens = noDetailsOpens,
                     )
                 }
             }

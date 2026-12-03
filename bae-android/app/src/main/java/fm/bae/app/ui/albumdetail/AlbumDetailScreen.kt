@@ -1,19 +1,10 @@
 package fm.bae.app.ui.albumdetail
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -23,26 +14,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import fm.bae.app.OpenLibrary
-import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
-import fm.bae.app.text
-import fm.bae.app.ui.BaeTheme
-import fm.bae.app.ui.appearance.ThemeOpacity
-import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.components.PageDeletionShown
 import fm.bae.app.ui.components.rememberPageDeletion
@@ -59,18 +36,13 @@ import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRelease
+import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeStars
 
 internal data class AlbumPlaybackState(
     val currentTrackId: String?,
     val isPlaying: Boolean,
-)
-
-/** What the album page opens: another release and the shown release's Details. */
-internal class AlbumPageOpens(
-    val release: (String) -> Unit,
-    val details: () -> Unit,
 )
 
 internal data class AlbumDetailCallbacks(
@@ -85,15 +57,13 @@ internal data class AlbumDetailCallbacks(
     val onPlayReleaseNext: () -> Unit,
     val onAddReleaseToQueue: () -> Unit,
     val onRateAlbum: (BridgeStars?) -> Unit,
-    /** Opens the Details page of the shown release. */
-    val onShowDetails: () -> Unit,
     /** What the items of a track's menu do. */
     val track: TrackActions,
 )
 
 /**
- * Album detail: header, a release picker when the album has several releases,
- * and the selected release's tracks grouped by side.
+ * Album detail: the head, with a menu of the releases when the album has several, the selected release's tracks
+ * grouped by side, and under the last track the release's details, whose names and works [detailsOpens] opens.
  */
 @Composable
 fun AlbumDetailScreen(
@@ -103,7 +73,7 @@ fun AlbumDetailScreen(
     initialTrackId: String? = null,
     onBack: () -> Unit,
     backLabel: String,
-    onShowDetails: (releaseId: String) -> Unit,
+    detailsOpens: DetailsOpens,
 ) {
     val query by session.libraryQueries.album.state
         .collectAsState()
@@ -125,15 +95,12 @@ fun AlbumDetailScreen(
     ActivateAlbumQuery(session, albumId, selectedReleaseId, requestedTrackId)
 
     val loadError = (query as? LiveQueryState.Failed)?.error?.let(LocalContext.current::displayError)
-    val pageOpens =
-        AlbumPageOpens(
-            release = {
-                selectedReleaseId = it
-                requestedTrackId = null
-            },
-            details = { detail?.let { onShowDetails(it.shownRelease.id) } },
-        )
-    val loaded = detail?.let { loadedAlbum(session, it, heart, track, pageOpens) }
+    val selectRelease: (String) -> Unit = {
+        selectedReleaseId = it
+        requestedTrackId = null
+    }
+    val loaded = detail?.let { loadedAlbum(session, it, heart, track, selectRelease) }
+    val details = releaseDetails(session, detail?.shownRelease?.id)
     AndroidDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
@@ -157,7 +124,7 @@ fun AlbumDetailScreen(
         if (rating && stars != null && loaded != null) {
             AlbumRatingSheet(rating = stars, onRate = loaded.callbacks.onRateAlbum, onDismiss = { rating = false })
         }
-        AlbumPageBody(session, loaded, albumDetailPlaceholder(query, loadError))
+        AlbumPageBody(session, loaded, details, detailsOpens, albumDetailPlaceholder(query, loadError))
     }
 }
 
@@ -168,10 +135,10 @@ private fun loadedAlbum(
     detail: BridgeAlbumDetail,
     heart: AlbumHeartChoice,
     track: TrackActions,
-    opens: AlbumPageOpens,
+    selectRelease: (String) -> Unit,
 ) = LoadedAlbum(
     detail,
-    buildAlbumDetailCallbacks(session, detail.shownRelease, track, opens),
+    buildAlbumDetailCallbacks(session, detail.shownRelease, track, selectRelease),
     heart.rememberShownRating(detail.rating),
 )
 
@@ -180,13 +147,15 @@ private fun loadedAlbum(
 private fun ColumnScope.AlbumPageBody(
     session: OpenLibrary,
     loaded: LoadedAlbum?,
+    details: BridgeReleaseDetails?,
+    detailsOpens: DetailsOpens,
     placeholder: AlbumDetailPlaceholder,
 ) {
     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         if (loaded == null) {
             AlbumDetailPlaceholderBox(placeholder = placeholder, onRetry = session.libraryQueries.album::retry)
         } else {
-            AlbumLoaded(session, loaded)
+            AlbumLoaded(session, loaded, details, detailsOpens)
         }
     }
 }
@@ -202,6 +171,8 @@ private class LoadedAlbum(
 private fun AlbumLoaded(
     session: OpenLibrary,
     loaded: LoadedAlbum,
+    details: BridgeReleaseDetails?,
+    detailsOpens: DetailsOpens,
 ) {
     val nowPlaying by session.playback.nowPlaying.collectAsState()
     val isPlaying by session.playback.isPlaying.collectAsState()
@@ -213,7 +184,27 @@ private fun AlbumLoaded(
         releaseDownloadControl = { rel -> ReleaseTransferLines(session = session, release = rel) },
         gallery = { releaseId -> rememberReleaseGalleryModel(session, releaseId).access },
         shownRating = { loaded.shownRating.value },
+        details = details,
+        detailsOpens = detailsOpens,
     )
+}
+
+/**
+ * The details of the release [releaseId], read live while the page shows it: null while the read has not answered,
+ * has failed or finds no such release, in which cases the page draws no details.
+ */
+@Composable
+private fun releaseDetails(
+    session: OpenLibrary,
+    releaseId: String?,
+): BridgeReleaseDetails? {
+    val store = session.libraryQueries.releaseDetails
+    val query by store.state.collectAsState()
+    if (releaseId != null) {
+        LaunchedEffect(releaseId, session) { store.activate(releaseId) }
+        DisposableEffect(releaseId, session) { onDispose { store.deactivate(releaseId) } }
+    }
+    return (query as? LiveQueryState.Answered)?.value?.takeIf { it.releaseId == releaseId }
 }
 
 /**
@@ -251,7 +242,7 @@ private fun buildAlbumDetailCallbacks(
     session: OpenLibrary,
     release: BridgeRelease,
     track: TrackActions,
-    opens: AlbumPageOpens,
+    selectRelease: (String) -> Unit,
 ): AlbumDetailCallbacks {
     fun runPlayReleaseCommand(
         operation: (BridgeRelease) -> String,
@@ -274,8 +265,7 @@ private fun buildAlbumDetailCallbacks(
     }
 
     return AlbumDetailCallbacks(
-        onSelectRelease = opens.release,
-        onShowDetails = opens.details,
+        onSelectRelease = selectRelease,
         onPause = { session.playback.pause() },
         onResume = { session.playback.play() },
         onPlayTrack = { trackId ->
@@ -314,7 +304,10 @@ private fun buildAlbumDetailCallbacks(
     )
 }
 
-/** The album page below its bar: [detail]'s blocks in the page's padded column. */
+/**
+ * The album page below its bar: [detail]'s blocks in the page's 16 dp column, then its tracks, then the release's
+ * [details] across the screen's width. The list scrolls with [state].
+ */
 @Composable
 internal fun AlbumDetailPage(
     detail: BridgeAlbumDetail,
@@ -324,6 +317,9 @@ internal fun AlbumDetailPage(
     releaseDownloadControl: @Composable (BridgeRelease) -> Unit,
     gallery: @Composable (releaseId: String) -> GalleryAccess,
     shownRating: () -> BridgeAlbumRating,
+    details: BridgeReleaseDetails?,
+    detailsOpens: DetailsOpens,
+    state: LazyListState = rememberLazyListState(),
 ) {
     val context = LocalContext.current
     val shown = detail.shownRelease
@@ -358,7 +354,6 @@ internal fun AlbumDetailPage(
             onShowWhere = { showWhere = true },
         )
     // The page's blocks, then core's track list: a revealed track's index is among the list's items.
-    val state = rememberLazyListState()
     val revealed = detail.revealedTrackItem
     LaunchedEffect(shown.id, revealed) {
         if (revealed != null) state.scrollToItem(leadingBlocks.size + revealed.toInt())
@@ -366,51 +361,6 @@ internal fun AlbumDetailPage(
     AndroidAlbumDetailContent(state) {
         leadingBlocks.forEach { block(it) }
         albumTrackGroups(detail.shownTrackList, positionColumnWidth, playback, callbacks, context)
+        details?.let { item(key = "details") { AndroidReleaseDetails(it, positionColumnWidth, detailsOpens) } }
     }
 }
-
-/** The album's releases as chips, the shown one on the accent's tint; a tap shows that release. */
-@Composable
-internal fun AndroidReleasePicker(
-    detail: BridgeAlbumDetail,
-    onSelect: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.small
-    val label = stringResource(R.string.release_picker_label)
-    Row(
-        modifier = Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
-    ) {
-        detail.releases.forEachIndexed { index, rel ->
-            val chosen = index == detail.shownReleaseIndex.toInt()
-            val face =
-                if (chosen) {
-                    Modifier.background(colors.primary.copy(alpha = ThemeOpacity.tint))
-                } else {
-                    Modifier.border(1.dp, BaeTheme.colors.hairlineStrong, shape)
-                }
-            Box(
-                modifier =
-                    Modifier
-                        .heightIn(min = RELEASE_CHIP_HEIGHT)
-                        .clip(shape)
-                        .then(face)
-                        .selectable(selected = chosen, onClick = { onSelect(rel.id) }, role = Role.RadioButton)
-                        .padding(horizontal = ThemeSpace.edge),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = rel.name.text(context),
-                    style = ThemeText.androidLabel.style,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-private val RELEASE_CHIP_HEIGHT = 32.dp

@@ -1,5 +1,6 @@
 package fm.bae.app.ui.albumdetail
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -39,23 +40,37 @@ internal fun LazyListScope.albumTrackGroups(
     context: android.content.Context,
 ) {
     itemsIndexed(items, key = { index, item -> item.key(index) }) { _, item ->
-        when (item) {
-            is BridgeTrackListItem.Side -> {
-                AndroidEyebrow(text = item.side.headingText(context))
-            }
+        // The album page's column: the list pads no sides, so the details below the tracks can span the screen.
+        Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge)) {
+            TrackListItem(item, positionColumnWidth, playback, callbacks, context)
+        }
+    }
+}
 
-            is BridgeTrackListItem.Track -> {
-                AlbumTrackRow(item.track, positionColumnWidth, playback, callbacks, context)
-            }
+@Composable
+private fun TrackListItem(
+    item: BridgeTrackListItem,
+    positionColumnWidth: Dp,
+    playback: AlbumPlaybackState,
+    callbacks: AlbumDetailCallbacks,
+    context: android.content.Context,
+) {
+    when (item) {
+        is BridgeTrackListItem.Side -> {
+            AndroidEyebrow(text = item.side.headingText(context))
+        }
 
-            is BridgeTrackListItem.SideTime -> {
-                Text(
-                    text = context.durationUnitsText(item.time),
-                    style = ThemeText.detail.style,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = ThemeSpace.related),
-                )
-            }
+        is BridgeTrackListItem.Track -> {
+            AlbumTrackRow(item.track, positionColumnWidth, playback, callbacks, context)
+        }
+
+        is BridgeTrackListItem.SideTime -> {
+            Text(
+                text = context.durationUnitsText(item.time),
+                style = ThemeText.detail.style,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = ThemeSpace.related),
+            )
         }
     }
 }

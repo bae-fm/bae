@@ -1,7 +1,9 @@
 package fm.bae.app.ui.albumdetail
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidButton
@@ -10,7 +12,7 @@ import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeRelease
 
-/** The blocks above the track list: the header, the release picker and the transfer lines, each when it applies. */
+/** The blocks above the track list: the header and the transfer lines, each when it applies. */
 @Composable
 internal fun albumLeadingBlocks(
     detail: BridgeAlbumDetail,
@@ -30,14 +32,16 @@ internal fun albumLeadingBlocks(
                 galleryItemCount = shown.galleryItemCount,
                 onShowGallery = onShowGallery,
                 onShowWhere = onShowWhere,
-                onShowDetails = callbacks.onShowDetails,
+                onSelectRelease = callbacks.onSelectRelease,
                 shownRating = shownRating,
                 actions = {
-                    AndroidButton(onClick = callbacks.onPlayRelease) { Text(stringResource(R.string.play)) }
+                    AndroidButton(
+                        onClick = callbacks.onPlayRelease,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.play)) }
                 },
             )
         }
-        if (detail.showsReleaseChoices) add { AndroidReleasePicker(detail, onSelect = callbacks.onSelectRelease) }
         if (shown.showsTransferLines) add { releaseDownloadControl(shown) }
     }
 }

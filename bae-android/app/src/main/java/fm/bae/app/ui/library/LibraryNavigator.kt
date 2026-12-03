@@ -6,7 +6,6 @@ import fm.bae.app.LibraryListing
 import fm.bae.app.OpenLibrary
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.albumdetail.AlbumDetailScreen
-import fm.bae.app.ui.albumdetail.ReleaseDetailsScreen
 import fm.bae.app.ui.albumdetail.rememberDetailsOpens
 import fm.bae.app.ui.downloads.DownloadsScreen
 import fm.bae.app.ui.settings.LibrarySettingsScreen
@@ -39,11 +38,6 @@ internal sealed interface LibraryDestination {
 
     data class Album(
         val target: AlbumTarget,
-    ) : Catalog
-
-    /** An album's Details for one of its releases. */
-    data class ReleaseDetails(
-        val releaseId: String,
     ) : Catalog
 
     data class Work(
@@ -191,12 +185,12 @@ private fun CatalogDestinationScreen(
                 initialTrackId = target.initialTrackId,
                 onBack = onBack,
                 backLabel = backLabel,
-                onShowDetails = { onPush(LibraryDestination.ReleaseDetails(it)) },
+                detailsOpens =
+                    rememberDetailsOpens(
+                        openPerson = { onPush(it.destination()) },
+                        openWork = pushWork,
+                    ),
             )
-        }
-
-        is LibraryDestination.ReleaseDetails -> {
-            ReleaseDetailsDestination(session, destination, onBack, backLabel, onPush)
         }
 
         is LibraryDestination.Work -> {
@@ -255,28 +249,6 @@ private fun BridgePersonLink.destination(): LibraryDestination =
         is BridgePersonLink.Artist -> LibraryDestination.Person(id)
         is BridgePersonLink.Composer -> LibraryDestination.Person(id)
     }
-
-/** An album's Details, whose names and works open their pages. */
-@Composable
-private fun ReleaseDetailsDestination(
-    session: OpenLibrary,
-    destination: LibraryDestination.ReleaseDetails,
-    onBack: () -> Unit,
-    backLabel: String,
-    onPush: (LibraryDestination) -> Unit,
-) {
-    ReleaseDetailsScreen(
-        session = session,
-        releaseId = destination.releaseId,
-        onBack = onBack,
-        backLabel = backLabel,
-        opens =
-            rememberDetailsOpens(
-                openPerson = { onPush(it.destination()) },
-                openWork = { onPush(LibraryDestination.Work(it)) },
-            ),
-    )
-}
 
 /** The playlists, a playlist's page and History. */
 @Composable

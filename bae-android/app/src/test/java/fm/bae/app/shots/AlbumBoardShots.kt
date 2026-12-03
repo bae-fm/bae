@@ -4,7 +4,10 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -22,6 +25,7 @@ import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
 import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.albumdetail.AlbumRatingAction
 import fm.bae.app.ui.albumdetail.AlbumRatingChoices
+import fm.bae.app.ui.albumdetail.DetailsOpens
 import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.albumdetail.PinMenuItem
 import fm.bae.app.ui.albumdetail.PlayMenuActions
@@ -47,6 +51,7 @@ import uniffi.bae_bridge.BridgeMessageArg
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeOtherDevice
 import uniffi.bae_bridge.BridgeRater
+import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseRecord
 import uniffi.bae_bridge.BridgeSourceAudioDescriptor
@@ -300,11 +305,29 @@ internal fun AlbumPage(
     ScreenScene { AlbumPageContent(detail, playingLowTideHours, playback) { AlbumOptionsMenu(boardMenu) } }
 }
 
+/** What a tap on a name, a work or a catalog in the release's details opens in a shot: nothing. */
+internal val noDetailsOpens = DetailsOpens(person = {}, work = {}, catalog = {})
+
+/** The album page scrolled to the release's [details] under its last track, as the credits boards draw it. */
+@Composable
+internal fun AlbumPageAtDetails(
+    detail: BridgeAlbumDetail,
+    details: BridgeReleaseDetails,
+) {
+    val state = rememberLazyListState()
+    LaunchedEffect(Unit) { state.scrollToItem(Int.MAX_VALUE) }
+    ScreenScene {
+        AlbumPageContent(detail, playingLowTideHours, details = details, state = state) { AlbumOptionsMenu(boardMenu) }
+    }
+}
+
 @Composable
 private fun AlbumPageContent(
     detail: BridgeAlbumDetail,
     bar: PlayerStaging,
     playback: AlbumPlaybackState = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
+    details: BridgeReleaseDetails? = null,
+    state: LazyListState = rememberLazyListState(),
     actions: @Composable RowScope.() -> Unit,
 ) {
     Covers {
@@ -323,6 +346,9 @@ private fun AlbumPageContent(
                     releaseDownloadControl = {},
                     gallery = { GalleryAccess(read = { null }, focus = {}) },
                     shownRating = { detail.rating },
+                    details = details,
+                    detailsOpens = noDetailsOpens,
+                    state = state,
                 )
             }
         }
@@ -341,6 +367,5 @@ internal val noAlbumCallbacks =
         onPlayReleaseNext = {},
         onAddReleaseToQueue = {},
         onRateAlbum = {},
-        onShowDetails = {},
         track = noTrackActions,
     )

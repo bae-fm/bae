@@ -1,39 +1,32 @@
 package fm.bae.app.shots
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
-import fm.bae.app.ui.albumdetail.AndroidReleaseDetails
 import fm.bae.app.ui.albumdetail.AndroidTrackCredits
-import fm.bae.app.ui.albumdetail.DetailsOpens
 import fm.bae.app.ui.components.AndroidSheetHeading
-import fm.bae.app.ui.library.AndroidDetailScreen
 import org.junit.Test
 import uniffi.bae_bridge.BridgeAudioFormat
 import uniffi.bae_bridge.BridgeCatalog
+import uniffi.bae_bridge.BridgeCopyLine
 import uniffi.bae_bridge.BridgeCoveredTracks
 import uniffi.bae_bridge.BridgeCreditRole
 import uniffi.bae_bridge.BridgeCreditsSection
 import uniffi.bae_bridge.BridgeDetailsCredit
 import uniffi.bae_bridge.BridgeDetailsWork
 import uniffi.bae_bridge.BridgeDurationUnits
+import uniffi.bae_bridge.BridgeEditionLine
 import uniffi.bae_bridge.BridgeFactLine
 import uniffi.bae_bridge.BridgeFactTerm
-import uniffi.bae_bridge.BridgeFileKind
 import uniffi.bae_bridge.BridgeNameLink
 import uniffi.bae_bridge.BridgePeopleLine
 import uniffi.bae_bridge.BridgePersonLink
 import uniffi.bae_bridge.BridgeReleaseDetails
-import uniffi.bae_bridge.BridgeReleaseFact
 import uniffi.bae_bridge.BridgeReleaseHead
 import uniffi.bae_bridge.BridgeReleaseRecord
-import uniffi.bae_bridge.BridgeReleaseSection
 import uniffi.bae_bridge.BridgeSourceAudioDescriptor
 import uniffi.bae_bridge.BridgeSourceAudioLayout
 import uniffi.bae_bridge.BridgeSourceAudioSummary
@@ -42,13 +35,13 @@ import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeTrackRun
 import uniffi.bae_bridge.BridgeWorksHeading
 
-/** The shots of the Details page and of a track's Credits, which draw the sections core gives, as the boards do. */
+/** The shots of the album page scrolled to its details and of a track's Credits, which draw what core gives, as the boards do. */
 class AlbumDetailsBoardShots : BaeBoardShot() {
     @Test
-    fun androidAlbumCredits() = shot("android.album.credits", TALL_BOARD) { DetailsPage(creditedDetails()) }
+    fun androidAlbumCredits() = shot("android.album.credits", DETAILS_BOARD) { AlbumPageAtDetails(boardAlbum(), creditedDetails()) }
 
     @Test
-    fun androidAlbumCreditsNone() = shot("android.album.credits.none", TALL_BOARD) { DetailsPage(releaseDetails()) }
+    fun androidAlbumCreditsNone() = shot("android.album.credits.none", DETAILS_BOARD) { AlbumPageAtDetails(boardAlbum(), releaseDetails()) }
 
     @Test
     fun androidAlbumTrackCredits() =
@@ -93,7 +86,10 @@ class AlbumDetailsBoardShots : BaeBoardShot() {
         }
 }
 
-private val opens = DetailsOpens(person = {}, work = {}, catalog = {})
+private val opens = noDetailsOpens
+
+/** The height of the credits boards, which draw the page scrolled to its details. */
+private val DETAILS_BOARD = 1560.dp
 
 private fun person(name: String) = BridgeNameLink(name, BridgePersonLink.Artist("art-$name"), null)
 
@@ -109,7 +105,7 @@ private fun covered(vararg runs: BridgeTrackRun) =
         else -> BridgeCoveredTracks.Runs(runs.toList())
     }
 
-private fun credit(
+internal fun credit(
     role: String,
     names: String,
     vararg tracks: BridgeTrackRun,
@@ -132,12 +128,6 @@ private fun work(
     tracks = covered(*tracks),
 )
 
-private fun file(
-    name: String,
-    kind: BridgeFileKind,
-    bytes: ULong,
-) = boardFile(name, kind).copy(fileSize = bytes)
-
 private fun line(
     separator: String,
     vararg terms: String,
@@ -146,8 +136,8 @@ private fun line(
     terms.map { BridgeFactTerm.Worded(BridgeTermLabel.Verbatim(it)) },
 )
 
-/** Low Tide Hours' Details with its facts, catalogs and files, and no credits. */
-private fun releaseDetails(): BridgeReleaseDetails {
+/** Low Tide Hours' details with its release lines and catalogs, and no credits. */
+internal fun releaseDetails(): BridgeReleaseDetails {
     val detail = boardAlbum()
     val flac = BridgeAudioFormat(codec = "FLAC", sampleRateHz = 44_100, bitsPerSample = 16, bitrateKbps = null, channels = 2)
     return BridgeReleaseDetails(
@@ -156,42 +146,35 @@ private fun releaseDetails(): BridgeReleaseDetails {
         title = detail.album.title,
         artistLine = creditLineNamed("Mara Quill"),
         cover = null,
-        head = BridgeReleaseHead(year = null, edition = null, copy = null, audio = null, catalogs = emptyList()),
-        releaseSections =
-            listOf(
-                BridgeReleaseSection.Release(
-                    listOf(
-                        BridgeReleaseFact.Label(line("core.label.list_separator", "Harbor Records")),
-                        BridgeReleaseFact.CatalogNumber(line("core.label.list_separator", "HR-1042")),
-                        BridgeReleaseFact.Country(line("core.audio.list_separator", "US")),
-                        BridgeReleaseFact.Released(1992),
-                        BridgeReleaseFact.Medium(line("core.audio.list_separator", "CD")),
-                        BridgeReleaseFact.Length(BridgeDurationUnits.MinutesOnly(52u)),
-                        BridgeReleaseFact.Audio(
-                            BridgeSourceAudioSummary.Uniform(BridgeSourceAudioDescriptor(BridgeSourceAudioLayout.FILE, flac)),
-                        ),
+        head =
+            BridgeReleaseHead(
+                year = 1992,
+                edition =
+                    BridgeEditionLine(
+                        label = line("core.label.list_separator", "Harbor Records"),
+                        catalogNumber = line("core.label.list_separator", "HR-1042"),
+                        country = line("core.audio.list_separator", "US"),
                     ),
-                ),
-                BridgeReleaseSection.Catalogs(
+                copy =
+                    BridgeCopyLine(
+                        medium = line("core.audio.list_separator", "CD"),
+                        length = BridgeDurationUnits.MinutesOnly(52u),
+                    ),
+                audio =
+                    BridgeSourceAudioSummary.Uniform(BridgeSourceAudioDescriptor(BridgeSourceAudioLayout.FILE, flac)),
+                catalogs =
                     listOf(
-                        BridgeReleaseRecord(BridgeCatalog.DISCOGS, Uri.parse("https://example.com/discogs")),
                         BridgeReleaseRecord(BridgeCatalog.MUSIC_BRAINZ, Uri.parse("https://example.com/musicbrainz")),
+                        BridgeReleaseRecord(BridgeCatalog.DISCOGS, Uri.parse("https://example.com/discogs")),
                     ),
-                ),
-                BridgeReleaseSection.Files(
-                    listOf(
-                        file("Low Tide Hours.log", BridgeFileKind.RipLog, 4_000uL),
-                        file("Low Tide Hours.cue", BridgeFileKind.CueSheet, 2_000uL),
-                        file("booklet.pdf", BridgeFileKind.Pdf, 3_400_000uL),
-                    ),
-                ),
             ),
+        releaseSections = emptyList(),
         creditSections = emptyList(),
     )
 }
 
 /** The same Details with the credits the board lists. */
-private fun creditedDetails(): BridgeReleaseDetails =
+internal fun creditedDetails(): BridgeReleaseDetails =
     releaseDetails().let { details ->
         details.copy(
             creditSections =
@@ -234,25 +217,3 @@ private fun creditedDetails(): BridgeReleaseDetails =
                 ),
         )
     }
-
-@Composable
-private fun DetailsPage(details: BridgeReleaseDetails) {
-    ScreenScene {
-        Covers {
-            AndroidDetailScreen(
-                onBack = {},
-                backLabel = stringResource(R.string.back_to_album, details.title),
-                nowPlayingBar = { Bar(playingLowTideHours) },
-            ) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    AndroidReleaseDetails(
-                        details,
-                        opens,
-                        catalogName = { if (it == BridgeCatalog.DISCOGS) "Discogs" else "MusicBrainz" },
-                        audioChannelsKey = { "core.audio.channels.stereo" },
-                    )
-                }
-            }
-        }
-    }
-}
