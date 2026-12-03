@@ -2,7 +2,7 @@
 //! release leaving or an artist merging moves them, and every sort's windows
 //! read from an index.
 
-use crate::tests::{both_ways, library, place_of};
+use crate::tests::{library, place_of};
 use crate::*;
 use bae_records::test_fixtures::album_listing::*;
 use bae_records::test_fixtures::artists_apart::{
