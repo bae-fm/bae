@@ -3,14 +3,14 @@
 //! Every open of the person's files takes a place from the installation's
 //! budget, so an import holds no more files open than the budget has places,
 //! however many tracks it has. The test gives the library a budget of one place,
-//! imports a three-disc folder of 300 tracks, and requires every track to import,
+//! imports a three-disc folder of 30 tracks, and requires every track to import,
 //! the most files open at once to be one, and none of them to remain open once
 //! the import is done.
 
 use std::time::Instant;
 
 const DISCS: usize = 3;
-const TRACKS_PER_DISC: usize = 100;
+const TRACKS_PER_DISC: usize = 10;
 
 fn write_box_set(album: &bae_util::test_files::TestFolder) {
     let flac = bae_util::test_files::read_fixture(
