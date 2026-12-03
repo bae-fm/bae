@@ -232,6 +232,14 @@ fn owner_key() -> coven::S3Credentials {
 /// copy, and their phone, which then replaced their keys. This copy has synced
 /// since and still holds the keys the phone replaced, so it can no longer
 /// send; it is closed.
+///
+/// Building it takes over a second: a library that sets up S3 storage and
+/// closes (about 0.5 s), the phone's restore from the code and its key
+/// replacement (about 0.6 s), and the laptop's sync until it learns of the
+/// replacement (about 0.2 s). Each of those is coven's real key, storage and
+/// store work, and a test that restores over this copy replaces it, so no two
+/// tests can share one. A test that builds it takes that time and the time of
+/// its own restores.
 struct KeysReplacedElsewhere {
     store: coven::StoreId,
     /// This device's id in its copy.
