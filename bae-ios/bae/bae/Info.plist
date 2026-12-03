@@ -32,19 +32,6 @@
 	<string>$(BAE_GIT_COMMIT)</string>
 	<key>BaeSentryDsn</key>
 	<string>$(BAE_SENTRY_DSN)</string>
-	<key>UTExportedTypeDeclarations</key>
-	<array>
-		<dict>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-			</array>
-			<key>UTTypeDescription</key>
-			<string>A list row being moved</string>
-			<key>UTTypeIdentifier</key>
-			<string>fm.bae.entry-move</string>
-		</dict>
-	</array>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_airplay._tcp</string>
