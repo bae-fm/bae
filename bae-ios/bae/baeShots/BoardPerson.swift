@@ -28,6 +28,10 @@ enum BoardPerson {
         let works: [(title: String, part: Bool)]
         var members: [BridgePersonMember] = []
         var memberOf: [BridgePersonMember] = []
+        /// How many albums and works the person has in all, when the page
+        /// lists only the first five of them.
+        var albumCount: Int?
+        var workCount: Int?
         let roles: [(role: String, albums: [BridgeAlbumAppearance])]
     }
 
@@ -95,6 +99,8 @@ enum BoardPerson {
                 member("Mara Quill Quartet", "Guitar and voice"),
                 member("Northlight String Quartet", "First violin"),
             ],
+            albumCount: 24,
+            workCount: 31,
             roles: []
         )
     )
@@ -161,7 +167,7 @@ enum BoardPerson {
         }
         var albumRows: [BridgePersonSectionKind: [BridgeAlbumAppearance]] = [:]
         if !albums.isEmpty {
-            sections.append(section(.albums, count: albums.count))
+            sections.append(section(.albums, count: content.albumCount ?? albums.count))
             albumRows[.albums] = albums
         }
         if !content.memberOf.isEmpty {
@@ -175,7 +181,7 @@ enum BoardPerson {
             sections.append(
                 section(
                     .works,
-                    count: heads.count,
+                    count: content.workCount ?? heads.count,
                     shown: heads.count > 5 ? heads[5] : works.count
                 )
             )
