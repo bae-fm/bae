@@ -374,12 +374,14 @@ coven::read!(
 );
 
 // Each track that performs a work, as a list shows it, with its link to the
-// work and the columns the work's page orders its tracks by.
+// work and its place in its work's page, numbered from 1.
 coven::fragment!(
-    WorkPerformedTrack { performed_work_id: String, title_key: Vec<u8> },
+    WorkPerformedTrack { performed_work_id: String, page_place: i64 },
     r#"
-    SELECT shown.work_id AS performed_work_id, shown.title_key, shown.album_id AS order_album,
-           shown.album_order, shown.release_id AS order_release,
+    SELECT shown.work_id AS performed_work_id,
+           ROW_NUMBER() OVER (PARTITION BY shown.work_id
+                              ORDER BY shown.title_key, shown.album_id, shown.album_order,
+                                       shown.release_id, link.track_position, link.position) AS page_place,
            link.*, performed_track.*
     FROM @bae_records::records::browse_fragments::WorkPerformances AS shown
     JOIN @bae_records::records::browse_fragments::TrackWorkLink AS link
@@ -405,8 +407,7 @@ coven::read!(
            ON performed.performed_work_id = work.work_id
     JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE work.work_id = :work
-    ORDER BY performed.title_key, performed.order_album, performed.album_order,
-             performed.order_release, performed.track_position, performed.position
+    ORDER BY performed.page_place
 "#
 );
 
@@ -415,10 +416,7 @@ coven::read!(
 coven::fragment!(
     WorkTracksOrdered(work: String) { track_id: String, place: i64 },
     r#"
-    SELECT performed.track_id,
-           ROW_NUMBER() OVER (ORDER BY performed.title_key, performed.order_album,
-                                       performed.album_order, performed.order_release,
-                                       performed.track_position, performed.position) AS place
+    SELECT performed.track_id, performed.page_place AS place
     FROM @crate::composer::WorkPerformedTrack AS performed
     WHERE performed.performed_work_id = :work
 "#
