@@ -123,7 +123,9 @@ impl KeptSeeds {
             let dir = root.join(size.to_string());
             if !dir.exists() {
                 let started = Instant::now();
-                let building = root.join(format!("{size}.building"));
+                // Test processes run at once and each makes the seed it finds
+                // missing, so each builds in a folder of its own.
+                let building = root.join(format!("{size}.building.{}", std::process::id()));
                 if building.exists() {
                     std::fs::remove_dir_all(&building).expect("clear an unfinished seed");
                 }
@@ -143,8 +145,13 @@ impl KeptSeeds {
                 store.close().await.expect("close the seeded store");
                 std::fs::write(building.join("store-id"), store.store_id().to_string())
                     .expect("write the store id");
-                std::fs::rename(&building, &dir).expect("keep the seed");
-                eprintln!("SEEDED n={size} in {:.1} s", started.elapsed().as_secs_f64());
+                if std::fs::rename(&building, &dir).is_ok() {
+                    eprintln!("SEEDED n={size} in {:.1} s", started.elapsed().as_secs_f64());
+                } else {
+                    // Another process kept this seed first.
+                    assert!(dir.exists(), "keep the seed");
+                    std::fs::remove_dir_all(&building).expect("drop the duplicate seed");
+                }
             }
             previous = Some((size, dir));
         }
@@ -162,6 +169,35 @@ impl KeptSeeds {
             open_kept(self.schema, &tmp.join("app"), &tmp.join("keychain"), id, kept_clock()).await;
         (store, tmp)
     }
+}
+
+/// The store every test starts from: the one `Store::new_test_within` opens
+/// in a copy of a blank store of `schema`, created and closed once for this
+/// schema and coven pin under `target/bench-seed`. The copy goes into
+/// `directory`, and the installation `sources` makes opens it over the blank
+/// store's saved keychain.
+pub(crate) async fn open_blank_copy(
+    schema: Schema,
+    directory: &Path,
+    sources: &TestSources,
+) -> coven::CovenHandle {
+    fn nothing_to_seed<'a>(
+        _: &'a Store,
+        _: &'a Path,
+        _: u64,
+        _: u64,
+    ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
+        Box::pin(async {})
+    }
+    let blank = KeptSeeds { schema, version: 1, sizes: &[0], seed: nothing_to_seed };
+    let seed = blank.kept(0).await;
+    coven::copy_tree(&seed.join("app"), directory);
+    let installation =
+        sources.installation_over_saved_keychain(coven_app_dir(directory), &seed.join("keychain"));
+    configure_store(sources.builder(&installation), schema)
+        .open(read_store_id(&seed), |_| ())
+        .await
+        .expect("open the blank store's copy")
 }
 
 fn kept_clock() -> ClockRef {

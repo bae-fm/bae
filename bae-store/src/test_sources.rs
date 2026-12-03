@@ -46,6 +46,22 @@ impl TestSources {
         )
     }
 
+    /// [`Self::installation`] over the device keychain saved at `keychain`: the
+    /// same device again, which opens the stores it had.
+    pub(crate) fn installation_over_saved_keychain(
+        &self,
+        app_dir: std::path::PathBuf,
+        keychain: &std::path::Path,
+    ) -> coven::Coven {
+        coven::Coven::in_memory_with_saved_keychain_sharing(
+            app_dir,
+            keychain,
+            coven::task::HeardBugs::shared(),
+            self.files.clone(),
+        )
+        .expect("load the blank store's keychain")
+    }
+
     /// A builder over `installation` on these sources.
     pub fn builder(&self, installation: &coven::Coven) -> coven::CovenBuilder {
         crate::store_builder(installation, self.clock.clone(), self.ids.clone())

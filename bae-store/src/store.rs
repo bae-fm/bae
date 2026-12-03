@@ -355,15 +355,8 @@ impl Store {
         files: coven::FileBudget,
     ) -> Result<Self, DbError> {
         let sources = crate::TestSources::on_budget(&clock, files);
-        let installation =
-            sources.installation(bae_app_dir::AppDir::at(directory)?.coven_app_dir());
-        let handle = crate::test_devices::create_test_store(
-            sources.builder(&installation),
-            schema,
-            "Test Library",
-            "Test Device",
-        )
-        .await?;
+        let handle =
+            crate::test_fixtures::kept_store::open_blank_copy(schema, directory, &sources).await;
         Ok(Self::new_on(handle, sources, bugs))
     }
 }
