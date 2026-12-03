@@ -76,6 +76,15 @@ if [[ -n "${BUILDS_CORES:-}" ]]; then
     XCODE_JOBS_ARGS=(-jobs "$BUILDS_CORES")
 fi
 
+# The builds that builds runs write no index: nothing reads it there, and it
+# takes 43 to 107 MB a tree. CI's periphery and environment audit read the index
+# of CI's own builds, which have no BUILDS_CORES, and so do the builds the
+# person runs by hand. Expand it like XCODE_JOBS_ARGS.
+XCODE_INDEX_ARGS=()
+if [[ -n "${BUILDS_CORES:-}" ]]; then
+    XCODE_INDEX_ARGS=(COMPILER_INDEX_STORE_ENABLE=NO)
+fi
+
 # Where the build index of each tree lives, for periphery and the environment
 # audit.
 XCODE_MACOS_UNSIGNED_INDEX="$XCODE_MACOS_UNSIGNED_TREE/Index.noindex/DataStore"

@@ -94,6 +94,7 @@ XCODEBUILD_ARGUMENTS=(
     "${XCODE_MACOS_RUN_ARGS[@]}"
     "${XCODE_MACOS_PACKAGES_ARGS[@]}"
     ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"}
+    ${XCODE_INDEX_ARGS[@]+"${XCODE_INDEX_ARGS[@]}"}
     # The packages are resolved already (test.sh passes the same two flags), so
     # xcodebuild neither checks them for updates nor resolves them again.
     -skipPackageUpdates
