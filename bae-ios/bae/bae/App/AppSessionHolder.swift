@@ -511,6 +511,11 @@ extension AppSessionHolder {
         }
     }
 
+    /// Whether the full player slides in and out (`AppRuntime`).
+    var animatesFullPlayer: Bool {
+        AppRuntime.animatesFullPlayer(environment: environment)
+    }
+
     /// The device a UI test's launch that asks for a library stands for;
     /// nil for any other launch.
     private var uiTestDevice: String? {

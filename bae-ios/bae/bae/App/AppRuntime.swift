@@ -6,9 +6,9 @@ enum AppRuntime {
     /// Whether the full player slides in and out. A UI test's launch turns
     /// the slide off, so the player is open when it exists and the test
     /// never waits for a slide to end.
-    static var animatesFullPlayer: Bool {
+    static func animatesFullPlayer(environment: [String: String]) -> Bool {
         #if DEBUG
-        return !isUITesting(environment: ProcessInfo.processInfo.environment)
+        return !isUITesting(environment: environment)
         #else
         return true
         #endif

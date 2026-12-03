@@ -81,8 +81,11 @@ struct ContentView: View {
                 onFilesRemain: { holder.showRemovalIncomplete($0) }
             )
         case .libraryOpen(let service):
-            LibraryOpenScreen(service: service)
-                .id(ObjectIdentifier(service))
+            LibraryOpenScreen(
+                service: service,
+                animatesFullPlayer: holder.animatesFullPlayer
+            )
+            .id(ObjectIdentifier(service))
         case .recovery(let recovery):
             RecoveryScreen(recovery: recovery, holder: holder)
                 .id(recovery.libraryId)

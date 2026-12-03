@@ -8,6 +8,7 @@ import SwiftUI
 /// is closed; the full player and its sheets show it over themselves.
 struct LibraryOpenScreen: View {
     let service: AppService
+    let animatesFullPlayer: Bool
 
     @State
     private var path: [LibraryRoute] = []
@@ -34,7 +35,7 @@ struct LibraryOpenScreen: View {
                 }
             }
             .animation(
-                AppRuntime.animatesFullPlayer ? .snappy : nil,
+                animatesFullPlayer ? .snappy : nil,
                 value: playbackScreens.isFullPlayerOpen
             )
             .overlay {
