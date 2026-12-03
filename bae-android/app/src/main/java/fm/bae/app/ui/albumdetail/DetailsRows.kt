@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -119,6 +120,8 @@ internal fun DetailsRow(
         modifier =
             modifier
                 .fillMaxWidth()
+                // One group, so a screen reader reads the names and then the tracks of a row before the next row's.
+                .semantics { isTraversalGroup = true }
                 .padding(
                     horizontal = if (onPage) ThemeSpace.edge else 0.dp,
                     vertical = if (onPage) ThemeSpace.compact else ThemeSpace.related,
