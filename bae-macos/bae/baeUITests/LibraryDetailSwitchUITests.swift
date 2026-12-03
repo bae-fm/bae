@@ -94,6 +94,9 @@ final class LibraryDetailSwitchUITests: GridTestCase {
             },
             "the detail did not scroll out of view"
         )
+        // The wheel's last turns reach the grid after the detail is out of
+        // view: the click is judged from where the scroll rests.
+        XCTAssertTrue(run.recording.settle(quiet: 0.3), "the scroll kept going")
         let rows = run.recording.cardRows()
         let middle = try XCTUnwrap(rows[rows.count / 2].first)
         let switched = try run.switching(to: middle.title)
