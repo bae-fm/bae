@@ -176,6 +176,13 @@ pub(crate) async fn stored_counts(db: &bae_store::Store) -> Vec<StoredCountsRow>
     db.read_rows(StoredCountsParams {}).await.unwrap()
 }
 
+// The row `PlantPlacement` planted for `key`.
+#[cfg(test)]
+coven::write!(
+    ErasePlacement(key: &'p crate::CandidateKey),
+    r#"DELETE FROM import_list_placement WHERE key = :key"#
+);
+
 // A release placed alone at the top of a watched folder, with the tab and
 // command columns a test gives it: what the command columns read.
 #[cfg(test)]

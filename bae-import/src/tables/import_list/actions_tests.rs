@@ -3,6 +3,20 @@ use crate::tables::import_list::selection::selection_params;
 use crate::{IdentificationStatus, TriagePlacement, TriageRuntimeFacts, TriageTab};
 use bae_store::WriteStatements as _;
 
+/// One library for every call of a test: each call plants a row, reads its
+/// commands and erases the row.
+struct Library {
+    db: bae_store::Store,
+    _tmp: bae_util::test_files::TestFolder,
+}
+
+impl Library {
+    async fn new() -> Self {
+        let (db, _tmp) = bae_store::test_fixtures::temp_db(crate::TEST_SCHEMA).await;
+        Self { db, _tmp }
+    }
+}
+
 /// The columns of one release's `import_list_placement` row that its command
 /// columns read. `lookup` is the stored `lookup` column: `"answered"`,
 /// `"failed"`, or `None` with no lookup stored.
@@ -28,14 +42,14 @@ impl PlacementRow {
     /// The commands a release offers, read by the list's selection over a
     /// library that places it with these columns and holds a standing of
     /// the given facts.
-    async fn actions(&self, live: &TriageRuntimeFacts) -> Vec<CandidateAction> {
+    async fn actions(&self, lib: &Library, live: &TriageRuntimeFacts) -> Vec<CandidateAction> {
         let (tab, pending_state, failed) = match self.placement {
             TriagePlacement::Pending => ("pending", Some("not_looked_up"), false),
             TriagePlacement::Failed => ("pending", Some("import_error"), true),
             TriagePlacement::Done => ("done", None, false),
             TriagePlacement::Skipped => ("skipped", None, false),
         };
-        let (db, _tmp) = bae_store::test_fixtures::temp_db(crate::TEST_SCHEMA).await;
+        let db = &lib.db;
         let key = crate::CandidateKey::from(b"k".to_vec());
         let planted = key.clone();
         let (actionable, draft_valid, lookup, separable) =
@@ -59,12 +73,22 @@ impl PlacementRow {
         .unwrap();
         // Two keys naming the release select it twice, so the selection
         // offers Combine too, counting no row unless the release can join one.
-        let rows = db.read_rows(selection_params(&[key.clone(), key])).await.unwrap();
-        rows.into_iter()
+        let rows = db.read_rows(selection_params(&[key.clone(), key.clone()])).await.unwrap();
+        let actions = rows
+            .into_iter()
             .filter_map(|row| Some((row.command?, row.offering?)))
             .filter(|(_, offering)| *offering > 0)
             .map(|(command, _)| CandidateAction::ALL[usize::try_from(command).unwrap()])
-            .collect()
+            .collect();
+        // The next call plants its own row under the same key.
+        db.call(move |sql| {
+            crate::tables::import_state::plant_facts_on(sql, &key, &TriageRuntimeFacts::default())?;
+            sql.run(&super::test_reads::ErasePlacementParams { key: &key })?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+        actions
     }
 }
 
@@ -80,6 +104,7 @@ fn identifying(status: IdentificationStatus) -> TriageRuntimeFacts {
 /// included — whose draft would import.
 #[tokio::test]
 async fn every_pending_candidate_with_a_valid_draft_offers_import() {
+    let lib = Library::new().await;
     let rest = TriageRuntimeFacts::default();
     for placement in [
         TriagePlacement::Pending,
@@ -89,17 +114,17 @@ async fn every_pending_candidate_with_a_valid_draft_offers_import() {
     ] {
         let pending = placement.tab() == TriageTab::Pending;
         assert_eq!(
-            placed(placement, None).actions(&rest).await.contains(&CandidateAction::Import),
+            placed(placement, None).actions(&lib, &rest).await.contains(&CandidateAction::Import),
             pending,
             "{placement:?}"
         );
         assert!(!PlacementRow::of(true, &placement, false, None, false)
-            .actions(&rest)
+            .actions(&lib, &rest)
             .await
             .contains(&CandidateAction::Import));
         assert_eq!(
             PlacementRow::of(false, &placement, true, None, false)
-                .actions(&TriageRuntimeFacts::default())
+                .actions(&lib, &TriageRuntimeFacts::default())
                 .await,
             vec![CandidateAction::RevealFolder],
             "a candidate that cannot be acted on still shows where it is"
@@ -109,8 +134,9 @@ async fn every_pending_candidate_with_a_valid_draft_offers_import() {
 
 #[tokio::test]
 async fn skipped_candidates_offer_restore_without_replacing_metadata() {
+    let lib = Library::new().await;
     assert_eq!(
-        placed(TriagePlacement::Skipped, None).actions(&TriageRuntimeFacts::default()).await,
+        placed(TriagePlacement::Skipped, None).actions(&lib, &TriageRuntimeFacts::default()).await,
         vec![CandidateAction::Combine, CandidateAction::Restore, CandidateAction::RevealFolder]
     );
 }
@@ -120,6 +146,7 @@ async fn skipped_candidates_offer_restore_without_replacing_metadata() {
 /// is still waiting for the worker or running.
 #[tokio::test]
 async fn a_queued_or_running_import_offers_only_its_cancel() {
+    let lib = Library::new().await;
     for step in [
         crate::ImportStep::Preparing(crate::PrepareStep::Queued),
         crate::ImportStep::Running(crate::ImportPhase::ReadingFiles),
@@ -127,7 +154,7 @@ async fn a_queued_or_running_import_offers_only_its_cancel() {
         let importing = TriageRuntimeFacts { identification: None, import: Some(step) };
         for placement in [TriagePlacement::Pending, TriagePlacement::Failed] {
             assert_eq!(
-                placed(placement, None).actions(&importing).await,
+                placed(placement, None).actions(&lib, &importing).await,
                 vec![CandidateAction::CancelImport, CandidateAction::RevealFolder],
                 "{step:?}, {placement:?}"
             );
@@ -139,25 +166,29 @@ async fn a_queued_or_running_import_offers_only_its_cancel() {
 /// not offered a cancel it would refuse.
 #[tokio::test]
 async fn an_import_writing_its_release_offers_no_cancel() {
+    let lib = Library::new().await;
     let writing = TriageRuntimeFacts {
         identification: None,
         import: Some(crate::ImportStep::Running(crate::ImportPhase::Finalizing)),
     };
     assert_eq!(
-        placed(TriagePlacement::Pending, None).actions(&writing).await,
+        placed(TriagePlacement::Pending, None).actions(&lib, &writing).await,
         vec![CandidateAction::RevealFolder]
     );
 }
 
 #[tokio::test]
 async fn a_draft_cannot_be_replaced_while_identification_is_running() {
+    let lib = Library::new().await;
     for status in [
         IdentificationStatus::Queued,
         IdentificationStatus::Running,
         IdentificationStatus::Finalizing,
     ] {
         assert_eq!(
-            placed(TriagePlacement::Pending, Some("answered")).actions(&identifying(status)).await,
+            placed(TriagePlacement::Pending, Some("answered"))
+                .actions(&lib, &identifying(status))
+                .await,
             vec![
                 CandidateAction::CancelIdentification,
                 CandidateAction::Skip,
@@ -172,11 +203,15 @@ async fn a_draft_cannot_be_replaced_while_identification_is_running() {
 /// import, since it is not what imports — until that is asked.
 #[tokio::test]
 async fn a_pick_being_read_offers_import_until_it_is_asked() {
+    let lib = Library::new().await;
     for draft_valid in [true, false] {
         let row = PlacementRow::of(true, &TriagePlacement::Pending, draft_valid, None, false);
         assert_eq!(
-            row.actions(&identifying(IdentificationStatus::ReadingPick { import_asked: false }))
-                .await,
+            row.actions(
+                &lib,
+                &identifying(IdentificationStatus::ReadingPick { import_asked: false })
+            )
+            .await,
             vec![
                 CandidateAction::Import,
                 CandidateAction::CancelIdentification,
@@ -186,8 +221,11 @@ async fn a_pick_being_read_offers_import_until_it_is_asked() {
             "draft valid: {draft_valid}"
         );
         assert_eq!(
-            row.actions(&identifying(IdentificationStatus::ReadingPick { import_asked: true }))
-                .await,
+            row.actions(
+                &lib,
+                &identifying(IdentificationStatus::ReadingPick { import_asked: true })
+            )
+            .await,
             vec![
                 CandidateAction::CancelIdentification,
                 CandidateAction::Skip,
@@ -203,13 +241,14 @@ async fn a_pick_being_read_offers_import_until_it_is_asked() {
 /// write the answer every other command would overwrite.
 #[tokio::test]
 async fn active_identification_cannot_be_overwritten_by_a_bulk_action() {
+    let lib = Library::new().await;
     for status in [
         IdentificationStatus::Queued,
         IdentificationStatus::Running,
         IdentificationStatus::Finalizing,
     ] {
         assert_eq!(
-            placed(TriagePlacement::Pending, None).actions(&identifying(status)).await,
+            placed(TriagePlacement::Pending, None).actions(&lib, &identifying(status)).await,
             vec![
                 CandidateAction::CancelIdentification,
                 CandidateAction::Skip,
@@ -225,24 +264,25 @@ async fn active_identification_cannot_be_overwritten_by_a_bulk_action() {
 /// that can be acted on combines.
 #[tokio::test]
 async fn a_candidate_offers_separating_or_combining_while_it_is_settled_nowhere() {
+    let lib = Library::new().await;
     let rest = TriageRuntimeFacts::default();
     let grouped = PlacementRow::of(true, &TriagePlacement::Pending, true, None, true);
-    assert!(grouped.actions(&rest).await.contains(&CandidateAction::Separate));
-    assert!(!grouped.actions(&rest).await.contains(&CandidateAction::Combine));
+    assert!(grouped.actions(&lib, &rest).await.contains(&CandidateAction::Separate));
+    assert!(!grouped.actions(&lib, &rest).await.contains(&CandidateAction::Combine));
     let blocked = PlacementRow::of(false, &TriagePlacement::Failed, true, None, true);
     assert_eq!(
-        blocked.actions(&rest).await,
+        blocked.actions(&lib, &rest).await,
         vec![CandidateAction::Separate, CandidateAction::RevealFolder]
     );
     let lone = placed(TriagePlacement::Pending, Some("answered"));
-    assert!(lone.actions(&rest).await.contains(&CandidateAction::Combine));
+    assert!(lone.actions(&lib, &rest).await.contains(&CandidateAction::Combine));
     let done = PlacementRow::of(true, &TriagePlacement::Done, true, None, true);
-    assert_eq!(done.actions(&rest).await, vec![CandidateAction::RevealFolder]);
+    assert_eq!(done.actions(&lib, &rest).await, vec![CandidateAction::RevealFolder]);
     let importing = TriageRuntimeFacts {
         identification: None,
         import: Some(crate::ImportStep::Running(crate::ImportPhase::ReadingFiles)),
     };
-    assert!(!grouped.actions(&importing).await.contains(&CandidateAction::Separate));
+    assert!(!grouped.actions(&lib, &importing).await.contains(&CandidateAction::Separate));
 }
 
 /// A candidate is offered identifying only while no lookup is stored for
@@ -250,13 +290,17 @@ async fn a_candidate_offers_separating_or_combining_while_it_is_settled_nowhere(
 /// stood. A failed lookup is retried rather than identified again.
 #[tokio::test]
 async fn only_a_candidate_with_no_stored_lookup_offers_identify() {
+    let lib = Library::new().await;
     let rest = TriageRuntimeFacts::default();
     for placement in [TriagePlacement::Pending, TriagePlacement::Failed] {
-        assert!(placed(placement, None).actions(&rest).await.contains(&CandidateAction::Identify));
+        assert!(placed(placement, None)
+            .actions(&lib, &rest)
+            .await
+            .contains(&CandidateAction::Identify));
         for lookup in ["answered", "failed"] {
             assert!(
                 !placed(placement, Some(lookup))
-                    .actions(&rest)
+                    .actions(&lib, &rest)
                     .await
                     .contains(&CandidateAction::Identify),
                 "{placement:?} with a stored {lookup:?} lookup"
@@ -267,9 +311,10 @@ async fn only_a_candidate_with_no_stored_lookup_offers_identify() {
 
 #[tokio::test]
 async fn lookup_and_finalization_failures_offer_retry() {
+    let lib = Library::new().await;
     for placement in [TriagePlacement::Pending, TriagePlacement::Failed] {
         assert!(placed(placement, Some("failed"))
-            .actions(&TriageRuntimeFacts::default())
+            .actions(&lib, &TriageRuntimeFacts::default())
             .await
             .contains(&CandidateAction::RetryIdentification));
     }
@@ -277,16 +322,16 @@ async fn lookup_and_finalization_failures_offer_retry() {
         failure: crate::SaveFailure::NotWritten { error: "Provider unavailable".to_owned() },
     });
     assert!(placed(TriagePlacement::Pending, None)
-        .actions(&failure)
+        .actions(&lib, &failure)
         .await
         .contains(&CandidateAction::RetryIdentification));
     assert!(!placed(TriagePlacement::Pending, None)
-        .actions(&TriageRuntimeFacts::default())
+        .actions(&lib, &TriageRuntimeFacts::default())
         .await
         .contains(&CandidateAction::RetryIdentification));
     assert!(
         !placed(TriagePlacement::Pending, Some("answered"))
-            .actions(&TriageRuntimeFacts::default())
+            .actions(&lib, &TriageRuntimeFacts::default())
             .await
             .contains(&CandidateAction::RetryIdentification),
         "a lookup that finished offers no retry"
@@ -297,12 +342,13 @@ async fn lookup_and_finalization_failures_offer_retry() {
 /// way on every run, so neither identifying nor retrying is offered.
 #[tokio::test]
 async fn an_answer_that_fails_again_offers_no_retry() {
+    let lib = Library::new().await;
     let failure = identifying(IdentificationStatus::FinalizationFailed {
         failure: crate::SaveFailure::Inapplicable {
             error: "the release lists a track with no title".to_owned(),
         },
     });
-    let actions = placed(TriagePlacement::Pending, None).actions(&failure).await;
+    let actions = placed(TriagePlacement::Pending, None).actions(&lib, &failure).await;
     assert!(!actions.contains(&CandidateAction::RetryIdentification));
     assert!(!actions.contains(&CandidateAction::Identify));
 }
