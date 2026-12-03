@@ -49,8 +49,7 @@ struct PersonSeeAllVirtualizationTests {
                 seeAll: PersonSeeAll(
                     artistId: "composer-0",
                     personName: "Composer Name",
-                    section: .works,
-                    sectionTitle: "Works"
+                    section: .works
                 )
             )
             .environment(BugReports.recording())

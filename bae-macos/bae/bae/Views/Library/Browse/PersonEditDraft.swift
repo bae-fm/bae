@@ -1,10 +1,29 @@
 import BaeKit
+import SwiftUI
 
 /// The fields of a person's editor a source fills.
 enum PersonField: Hashable {
     case name
     case bio
     case links
+
+    /// The field's label in the editor.
+    var label: LocalizedStringKey {
+        switch self {
+        case .name: "Name"
+        case .bio: "Bio"
+        case .links: "Links"
+        }
+    }
+
+    /// What a source with nothing for the field says in the field's menu.
+    var none: LocalizedStringKey {
+        switch self {
+        case .name: "No name"
+        case .bio: "No bio"
+        case .links: "No links"
+        }
+    }
 
     /// The line a field's menu says about the sources core could not reach,
     /// naming them in `sources`.
@@ -43,16 +62,10 @@ enum PersonField: Hashable {
 /// renamed, removed or added. A field the person did not touch has no entry
 /// and stays as the library holds it.
 struct PersonEditDraft: Equatable {
-    /// A bio picked from a source.
-    struct PickedBio: Equatable {
-        let text: String
-        let source: BridgePersonSource?
-    }
-
     /// The name picked from a source.
     var name: BridgeNameEdit?
     /// The bio picked in each language, by language tag.
-    var bios: [String: PickedBio] = [:]
+    var bios: [String: BridgeBioEdit] = [:]
     /// The addresses picked in each language, by language tag, with the
     /// source they came from.
     var links: [String: BridgeLinksEdit] = [:]
@@ -74,10 +87,7 @@ struct PersonEditDraft: Equatable {
             .map { tag in
                 BridgeLanguageTextEdit(
                     language: tag,
-                    bio: bios[tag]
-                        .map {
-                            BridgeBioEdit(text: $0.text, picked: $0.source)
-                        },
+                    bio: bios[tag],
                     links: links[tag]
                 )
             }

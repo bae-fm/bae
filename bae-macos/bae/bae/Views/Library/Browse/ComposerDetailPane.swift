@@ -4,10 +4,10 @@ import SwiftUI
 /// The composer mode's detail pane: a composer's person page, or a work's
 /// detail.
 struct ComposerDetailPane: View {
-    /// The selected work's detail, once it has been read.
-    let workDetail: BridgeWorkDetail?
     @Environment(LibraryBrowseSession.self)
     private var session
+    @Environment(LibraryProjectionStore.self)
+    private var libraryProjections
     @Environment(UiStore.self)
     private var uiStore
 
@@ -25,7 +25,10 @@ struct ComposerDetailPane: View {
 
     private var work: some View {
         ScrollView {
-            if let workDetail {
+            if case .work(let workId) = session.detailSelection,
+                let workDetail = libraryProjections.work.value,
+                workDetail.work.id == workId
+            {
                 MacWorkDetail(
                     detail: workDetail,
                     openWork: { session.selectWork($0) },

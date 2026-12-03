@@ -11,6 +11,10 @@ final class PersonEditReader {
     private(set) var languages: BridgeLibraryLanguages?
     /// The text of the language core shows; it carries that language.
     private(set) var text: BridgePersonEditText?
+    /// The language of `text`, `nil` until the first text arrives. Views
+    /// that need only the language read this, so a text of the same language
+    /// does not redraw them.
+    private(set) var language: String?
 
     @ObservationIgnored
     private var stops: [() -> Void] = []
@@ -36,7 +40,12 @@ final class PersonEditReader {
             BridgePersonEditText, BridgePersonEditTextRequest
         >(
             open: reads.editText,
-            onValue: { [weak self] _, text in self?.text = text },
+            onValue: { [weak self] _, text in
+                self?.text = text
+                if self?.language != text.language {
+                    self?.language = text.language
+                }
+            },
             onError: { _, error in onError(error) }
         )
         textReader.show(
@@ -73,5 +82,6 @@ final class PersonEditReader {
         head = nil
         languages = nil
         text = nil
+        language = nil
     }
 }

@@ -21,32 +21,12 @@ struct MacPersonSectionRows: View {
                 hold: { await albums.holdPage(containing: $0) }
             )
         case .members(let members):
-            LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
-                ForEach(0..<shown, id: \.self) { index in
-                    MacPersonMemberRow(row: members.row(at: index))
-                        .task(
-                            id: RowLoadID(
-                                epoch: members.loadEpoch,
-                                index: index
-                            )
-                        ) {
-                            await members.holdPage(containing: index)
-                        }
-                }
+            PositionRows(list: members, shown: shown) {
+                MacPersonMemberRow(row: $0)
             }
         case .works(let works):
-            LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
-                ForEach(0..<shown, id: \.self) { index in
-                    MacPersonWorkRow(row: works.row(at: index))
-                        .task(
-                            id: RowLoadID(
-                                epoch: works.loadEpoch,
-                                index: index
-                            )
-                        ) {
-                            await works.holdPage(containing: index)
-                        }
-                }
+            PositionRows(list: works, shown: shown) {
+                MacPersonWorkRow(row: $0)
             }
         }
     }
@@ -55,6 +35,31 @@ struct MacPersonSectionRows: View {
     /// capped at `limit`.
     private var shown: Int {
         min(limit ?? list.positionCount, list.positionCount)
+    }
+}
+
+/// The first `shown` positions of a paginated list as rows, each row asking
+/// the list to hold the page it is in.
+private struct PositionRows<
+    Row: Identifiable & Sendable & Equatable,
+    RowView: View
+>: View {
+    let list: PaginatedList<Row>
+    let shown: Int
+    @ViewBuilder
+    let row: (Row?) -> RowView
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
+            ForEach(0..<shown, id: \.self) { index in
+                row(list.row(at: index))
+                    .task(
+                        id: RowLoadID(epoch: list.loadEpoch, index: index)
+                    ) {
+                        await list.holdPage(containing: index)
+                    }
+            }
+        }
     }
 }
 

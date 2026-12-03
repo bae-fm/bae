@@ -20,7 +20,7 @@ struct MacPersonSeeAll: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.section) {
                 VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                    Text(seeAll.sectionTitle)
+                    Text(seeAll.section.title)
                         .themeText(.title)
                     Text(seeAll.personName)
                         .themeText(.detail)

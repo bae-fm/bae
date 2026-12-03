@@ -106,7 +106,6 @@ struct PersonSeeAll {
     let artistId: String
     let personName: String
     let section: BridgePersonSectionKind
-    let sectionTitle: String
 }
 
 // MARK: - LibraryBrowseSession

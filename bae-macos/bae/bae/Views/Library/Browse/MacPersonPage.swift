@@ -23,8 +23,6 @@ struct MacPersonPage: View {
     @State
     private var reader = PersonPageReader()
     @State
-    private var bioExpanded = false
-    @State
     private var pendingLink: BridgeWebLink?
     /// The width of the page's column, which sizes its tile rows.
     @State
@@ -153,15 +151,7 @@ struct MacPersonPage: View {
     private var bio: some View {
         if let bio = reader.shownText?.bio {
             VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                Text(bio.text)
-                    .themeText(.body)
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(bioExpanded ? nil : 4)
-                if !bioExpanded {
-                    Button("More") { bioExpanded = true }
-                        .buttonStyle(.accentBorderless)
-                        .accessibilityAddTraits(.isLink)
-                }
+                MacCutText(text: bio.text, lines: 4)
                 Text(bio.source.credit)
                     .themeText(.detail)
                     .foregroundStyle(Theme.textTertiary)
@@ -206,7 +196,7 @@ struct MacPersonPage: View {
     }
 
     private func open(_ link: BridgeWebLink) {
-        openCoreAddress(
+        CoreAddress.open(
             link.url,
             operation: "open a person's link",
             logger: Logger.bae("MacPersonPage"),

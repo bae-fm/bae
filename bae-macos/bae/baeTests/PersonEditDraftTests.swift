@@ -48,7 +48,10 @@ struct PersonEditDraftTests {
     @Test("a picked bio goes with its language and the source it came from")
     func pickedBioGoesWithSource() throws {
         var draft = PersonEditDraft()
-        draft.bios["sv"] = .init(text: "En sångerska.", source: .wikipedia)
+        draft.bios["sv"] = BridgeBioEdit(
+            text: "En sångerska.",
+            picked: .wikipedia
+        )
         let edit = try #require(draft.edit)
         let text = try #require(edit.texts.first)
         #expect(text.language == "sv")

@@ -85,17 +85,10 @@ public final class PersonSources: Sendable, Observable {
         /// are `menus`, the pictures sheet's sections `pictures`, a catalog
         /// search stands at `search`, and `bytes` gives the bytes of a source picture.
         public static func fixed(
-            menus: BridgePersonSourceMenus = BridgePersonSourceMenus(
-                name: BridgeFieldMenu(rows: [], unreachable: []),
-                bio: BridgeFieldMenu(rows: [], unreachable: []),
-                links: BridgeFieldMenu(rows: [], unreachable: [])
-            ),
-            pictures: BridgePersonSourcePictures = BridgePersonSourcePictures(
-                sections: [],
-                unreachable: []
-            ),
-            search: BridgeCatalogSearchState = .searching,
-            bytes: @escaping @Sendable (String) throws -> Data = { _ in Data() }
+            menus: BridgePersonSourceMenus,
+            pictures: BridgePersonSourcePictures,
+            search: BridgeCatalogSearchState,
+            bytes: @escaping @Sendable (String) throws -> Data
         ) -> PersonSources {
             PersonSources(
                 menus: { _, _ in .fixed(menus) },

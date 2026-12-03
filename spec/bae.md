@@ -402,8 +402,9 @@ the list. The list shows beside a page only while the person browses the
 artists or composers list. A person's or a work's page opened from anywhere
 else (an album's Details, the album page, search or another page) opens in the
 Library in place of what it showed, at full width, as the same card with no
-list beside it. Back is in the Library's content, at the start of the heading
-above the page, and never in the title bar. Beside a list, Back comes before
+list beside it. On a Mac, Back is in the title bar after the traffic lights;
+elsewhere it is in the Library's content, at the start of the heading above the
+page, and never in the title bar. Beside a list, Back comes before
 the view's name. Over a page opened in place, Back is alone in the heading and
 returns to what the Library showed before the page opened. On macOS, VoiceOver reads the view menu by the
 view's name alone. VoiceOver reads the menu for adding a sort criterion as
@@ -741,7 +742,7 @@ sheet opens and never stores. Each section's heading counts its pictures. Only D
 give pictures, so the sections are theirs, and a source that gave none has no
 section; a Discogs section without a stored key says it needs the key. Offline,
 only the kept pictures show, and one line under them names every source bae
-can't reach ("bae can't reach Wikimedia Commons or Discogs offline, so only
+can't reach ("bae cannot reach Wikimedia Commons or Discogs offline, so only
 kept pictures show."). bae fetches the bytes of each source picture on every
 platform, a phone included. **Keep** copies a source's picture into
 the library, and shows *Kept*, off, once the library holds a copy; the copy
@@ -790,7 +791,7 @@ stores the row's source with it. A linked Discogs record asks nothing without
 a stored Discogs key, and the menu shows Discogs as needing the key; a phone
 stores no key, so on a phone Discogs always needs it. A source bae can't reach
 has no row: the menu says in one line which sources, naming every one of them
-("bae can't reach Wikipedia or Discogs offline, so the bio stays as it is."),
+("bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is."),
 and the field stays as it is. Switching the language asks the sources
 again. The editor has no *Edited* choice and no note that a source has changed.
 The write holds only what the person changed, so a field they left alone stays

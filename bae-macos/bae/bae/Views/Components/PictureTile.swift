@@ -1,22 +1,26 @@
 import BaeKit
 import SwiftUI
 
-/// One picture of a person: a round tile of the picture 72 points across.
-/// `isMain` puts the Main chip on the picture the person's page shows and
-/// rings the tile in the accent.
+/// One picture of a person: a round tile of the picture, 72 points across
+/// unless `size` says another. `isMain` puts the Main chip on the picture the
+/// person's page shows and rings the tile in the accent; another `chip` says
+/// where the picture came from.
 struct PictureTile: View {
     let image: BridgeImageRef?
     var isMain = false
+    var size: CGFloat = 72
+    var chip: LocalizedStringKey?
 
-    private static var size: CGFloat { 72 }
+    /// The chip the tile shows: Main on the main picture, else `chip`.
+    private var label: LocalizedStringKey? { isMain ? "Main" : chip }
 
     var body: some View {
-        Artwork(imageRef: image, pointSize: Self.size, cornerRadius: nil)
-            .frame(width: Self.size, height: Self.size)
+        Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
+            .frame(width: size, height: size)
             .clipShape(Circle())
             .overlay(alignment: .bottom) {
-                if isMain {
-                    Text("Main")
+                if let label {
+                    Text(label)
                         .themeText(.detail)
                         .foregroundStyle(Theme.onFill)
                         .padding(.horizontal, ThemeSpace.related)

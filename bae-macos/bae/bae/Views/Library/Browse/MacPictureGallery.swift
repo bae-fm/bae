@@ -1,7 +1,5 @@
-import AppKit
 import BaeKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The person's pictures sheet: the kept pictures, then a section for each
 /// linked source that offers pictures, which bae fetches as the sheet opens
@@ -10,6 +8,8 @@ import UniformTypeIdentifiers
 /// source's picture offers Keep.
 struct MacPictureGallery: View {
     let artistId: String
+    /// The person's name, which the picked picture shows under it.
+    let personName: String
     let onClose: () -> Void
 
     /// A picture the person picked: one the person keeps, or one a source
@@ -31,19 +31,36 @@ struct MacPictureGallery: View {
     private var reader = AsyncSubscriptionReader<BridgePersonSourcePictures>()
     @State
     private var pick: Pick?
+    /// The picture the person added with Add picture…, which carries a chip.
+    @State
+    private var added: String?
+    @State
+    private var writer = PictureWriter()
 
     /// The sheet for the person `artistId`; `pick` is the picture it starts
     /// on, for a shot.
-    init(artistId: String, pick: Pick? = nil, onClose: @escaping () -> Void) {
+    init(
+        artistId: String,
+        personName: String,
+        pick: Pick? = nil,
+        added: String? = nil,
+        onClose: @escaping () -> Void
+    ) {
         self.artistId = artistId
+        self.personName = personName
         self.onClose = onClose
         _pick = State(initialValue: pick)
+        _added = State(initialValue: added)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             MacModalHeader(title: "Pictures", large: true) {
-                MacButton("Add picture…", action: addPicture)
+                MacButton("Add picture…") {
+                    writer.addPicture(writes, artistId, uiStore) {
+                        added = $0
+                    }
+                }
                 MacButton("Done", action: onClose)
                     .keyboardShortcut(.cancelAction)
             }
@@ -64,7 +81,10 @@ struct MacPictureGallery: View {
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
-        .onDisappear { reader.close() }
+        .onDisappear {
+            reader.close()
+            writer.cancel()
+        }
     }
 
     private func content(_ kept: BridgePersonPictures) -> some View {
@@ -77,18 +97,19 @@ struct MacPictureGallery: View {
                         }
                     }
                     MacPictureSources(
-                        artistId: artistId,
-                        pictures: reader.value,
+                        reader: reader,
                         pick: $pick
                     )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            detail(kept)
+            detail
                 .frame(width: 320)
         }
         .padding(ThemeSpace.section)
     }
+
+    private static let detailSize: CGFloat = 300
 
     // MARK: - Tiles
 
@@ -96,12 +117,16 @@ struct MacPictureGallery: View {
         Button {
             pick = .kept(picture.pictureId)
         } label: {
-            PictureTile(image: picture.image, isMain: picture.isMain)
-                .overlay {
-                    if pick == .kept(picture.pictureId) {
-                        Circle().strokeBorder(Theme.accent, lineWidth: 2)
-                    }
-                }
+            PictureTile(
+                image: picture.image,
+                isMain: picture.isMain,
+                size: 112,
+                chip: added == picture.pictureId ? "From this Mac" : nil
+            )
+            .overlay {
+                Circle().strokeBorder(Theme.accent, lineWidth: 2)
+                    .opacity(pick == .kept(picture.pictureId) ? 1 : 0)
+            }
         }
         .buttonStyle(.plain)
     }
@@ -109,52 +134,28 @@ struct MacPictureGallery: View {
     // MARK: - The picked picture
 
     @ViewBuilder
-    private func detail(_ kept: BridgePersonPictures) -> some View {
+    private var detail: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             switch pick {
             case .kept(let id):
-                if let picture = kept.pictures.first(where: { $0.id == id }) {
-                    Artwork(
-                        imageRef: picture.image,
-                        pointSize: 320,
-                        cornerRadius: nil
-                    )
-                    .aspectRatio(1, contentMode: .fit)
-                    Text("Kept in your library")
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                    HStack {
-                        MacButton("Use as main") {
-                            write { try await $0.setMainPicture($1, id) }
+                SubscriptionReader(
+                    id: id,
+                    subscribe: { reads.keptPicture(artistId, id) },
+                    content: { delivered in
+                        // `delivered` is nil until the read answers, and its
+                        // picture nil once the picture is removed.
+                        if let delivered, let picture = delivered {
+                            keptDetail(picture)
                         }
-                        .disabled(picture.isMain)
-                        MacButton("Remove") {
-                            pick = nil
-                            write { try await $0.removePicture($1, id) }
-                        }
-                        .destructive()
                     }
-                }
+                )
             case .source(let source, let url):
-                RemotePicture(address: url)
-                    .aspectRatio(1, contentMode: .fit)
-                Text("From \\(source.name), not kept")
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
                 SubscriptionReader(
                     id: url,
-                    subscribe: { reads.keptSourcePictures(artistId, [url]) },
-                    content: { copies in
-                        if copies?.kept.first ?? false {
-                            MacButton("Kept") {}
-                                .disabled(true)
-                        }
-                        else {
-                            MacButton("Keep") {
-                                write {
-                                    try await $0.keepSourcePicture($1, url)
-                                }
-                            }
+                    subscribe: { reads.keptSourcePicture(artistId, url) },
+                    content: { copy in
+                        if let copy {
+                            sourceDetail(source, url: url, kept: copy.kept)
                         }
                     }
                 )
@@ -164,29 +165,72 @@ struct MacPictureGallery: View {
         }
     }
 
-    // MARK: - Writes
-
-    private func addPicture() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        write { writes, artistId in
-            try await writes.keepPicture(artistId, try Data(contentsOf: url))
+    private func sourceDetail(
+        _ source: BridgeFetchedSource,
+        url: String,
+        kept: Bool
+    ) -> some View {
+        pickedPicture(
+            RemotePicture(address: url),
+            from: Text("From \(source.name), not kept")
+        ) {
+            if kept {
+                MacButton("Kept", kind: .primary) {}
+                    .disabled(true)
+            }
+            else {
+                MacButton("Keep", kind: .primary) {
+                    write { try await $0.keepSourcePicture($1, url) }
+                }
+            }
         }
     }
+
+    private func keptDetail(_ picture: BridgePersonPicture) -> some View {
+        pickedPicture(
+            Artwork(
+                imageRef: picture.image,
+                pointSize: Self.detailSize,
+                cornerRadius: nil
+            ),
+            from: Text("Kept in your library")
+        ) {
+            MacButton("Remove") {
+                pick = nil
+                write { try await $0.removePicture($1, picture.pictureId) }
+            }
+            MacButton("Use as main", kind: .primary) {
+                write { try await $0.setMainPicture($1, picture.pictureId) }
+            }
+            .disabled(picture.isMain)
+        }
+    }
+
+    /// The picked picture large, under it the person's name and where the
+    /// picture is from, then its actions.
+    private func pickedPicture(
+        _ picture: some View,
+        from source: Text,
+        @ViewBuilder actions: () -> some View
+    ) -> some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+            picture
+                .frame(width: Self.detailSize, height: Self.detailSize)
+                .clipShape(Circle())
+            Text(verbatim: personName)
+                .themeText(.heading)
+            source
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
+            HStack { actions() }
+        }
+    }
+
+    // MARK: - Writes
 
     private func write(
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
-        let (writes, artistId, uiStore) = (writes, artistId, uiStore)
-        Task {
-            do {
-                try await body(writes, artistId)
-            }
-            catch {
-                uiStore.showError(error)
-            }
-        }
+        writer.write(writes, artistId, uiStore, body)
     }
 }

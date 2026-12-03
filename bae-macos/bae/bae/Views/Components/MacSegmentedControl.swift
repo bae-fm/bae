@@ -104,7 +104,7 @@ struct MacSegmentedControl: View {
             MacRadioGroupAccessibility(
                 labels: segments.map(\.label),
                 frames: segments.indices.map { frames[$0] },
-                selectedIndex: segments.firstIndex { $0.isSelected } ?? 0,
+                isSelected: segments.map(\.isSelected),
                 isEnabled: !off,
                 select: { segments[$0].choose() }
             )

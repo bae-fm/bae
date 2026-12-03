@@ -72,7 +72,10 @@ struct MacPersonEditor: View {
                     .keyboardShortcut(.cancelAction)
                 MacButton("Save", kind: .primary, action: save)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(reader.head == nil || saving != nil)
+                    .disabled(
+                        reader.head == nil || reader.language == nil
+                            || saving != nil
+                    )
             }
             .padding(ThemeSpace.section)
         }
@@ -80,7 +83,7 @@ struct MacPersonEditor: View {
         .overlay {
             if let catalog = linking, let name = reader.head?.name {
                 ZStack {
-                    Color.black.opacity(0.35)
+                    MacScrim()
                     MacLinkCatalogSheet(
                         artistId: artistId,
                         personName: name,
@@ -91,9 +94,10 @@ struct MacPersonEditor: View {
             }
         }
         .overlay {
-            if browsing {
+            if browsing, let name = reader.head?.name {
                 MacPictureGallery(
                     artistId: artistId,
+                    personName: name,
                     onClose: { browsing = false }
                 )
                 .background(Theme.surfaceElevated)
@@ -112,14 +116,13 @@ struct MacPersonEditor: View {
             reader.close()
             sourcesReader.close()
         }
-        .task(id: MenuAsk(isOpen: openField != nil, language: language)) {
-            if openField == nil || language.isEmpty {
+        .task(id: MenuAsk(isOpen: openField != nil, language: reader.language))
+        {
+            if openField == nil {
                 sourcesReader.close()
             }
-            else {
-                let (sources, artistId, language) = (
-                    sources, artistId, language
-                )
+            else if let language = reader.language {
+                let (sources, artistId) = (sources, artistId)
                 sourcesReader.open(
                     { try await sources.menus(artistId, language) },
                     onError: { [uiStore] in uiStore.showError($0) }
@@ -135,35 +138,9 @@ struct MacPersonEditor: View {
                 artistId: artistId,
                 onBrowse: { browsing = true }
             )
-            field(
-                .name,
-                label: "Name",
-                value: draft.name?.name ?? head.name,
-                checked: draft.name?.source ?? reader.text?.nameSource,
-                none: "No name"
-            )
-            MacEditSection(title: nil) { languageControl }
-            field(
-                .bio,
-                label: "Bio",
-                value: draft.bios[language]?.text ?? reader.text?.bio?.text
-                    ?? "",
-                checked: draft.bios[language]?.source
-                    ?? reader.text?.bio?.source,
-                none: "No bio"
-            )
-            field(
-                .links,
-                label: "Links",
-                value: draft.links[language]
-                    .map { $0.urls.joined(separator: ", ") }
-                    ?? ListFormatter.localizedString(
-                        byJoining: (reader.text?.links ?? []).map(\.site.name)
-                    ),
-                checked: draft.links[language]?.source
-                    ?? reader.text?.linksSource,
-                none: "No links"
-            )
+            EditTextsReader(reader: reader) { text in
+                texts(head, text)
+            }
             MacEditSection("Other names")
             MacOtherNames(names: head.alsoCreditedAs ?? [], draft: $draft)
             MacEditSection("Linked to")
@@ -175,30 +152,28 @@ struct MacPersonEditor: View {
         }
     }
 
-    /// The tag of the library language the fields show: the one core says.
-    private var language: String { reader.text?.language ?? "" }
-
     /// A field with its source menu.
     private func field(
         _ field: PersonField,
-        label: LocalizedStringKey,
+        language: String,
         value: String,
-        checked: BridgePersonSource?,
-        none: LocalizedStringKey
+        checked: BridgePersonSource?
     ) -> some View {
         MacSourceField(
-            label: label,
+            label: field.label,
             value: value,
             source: checked?.name,
-            menu: sourcesReader.value.map { field.menu($0) },
+            menu: { sourcesReader.value.map { field.menu($0) } },
             offline: field.offline,
             checked: checked,
-            none: none,
+            none: field.none,
             isOpen: Binding(
                 get: { openField == field },
                 set: { openField = $0 ? field : nil }
             ),
-            onPick: { row, value in pick(row, value, for: field) }
+            onPick: { row, value in
+                pick(row, value, for: field, language: language)
+            }
         )
     }
 
@@ -206,13 +181,14 @@ struct MacPersonEditor: View {
     private func pick(
         _ row: BridgeMenuRow,
         _ value: BridgeFieldValue,
-        for field: PersonField
+        for field: PersonField,
+        language: String
     ) {
         switch (field, value) {
         case (.name, .text(let text)):
             draft.name = BridgeNameEdit(name: text, source: row.source)
         case (.bio, .text(let text)):
-            draft.bios[language] = .init(text: text, source: row.source)
+            draft.bios[language] = BridgeBioEdit(text: text, picked: row.source)
         case (.links, .links(let urls)):
             draft.links[language] = BridgeLinksEdit(
                 urls: urls,
@@ -232,7 +208,7 @@ struct MacPersonEditor: View {
     /// The control that lists the library's languages, each by its own
     /// name, and switches the fields that differ per language.
     @ViewBuilder
-    private var languageControl: some View {
+    private func languageControl(_ language: String) -> some View {
         if let languages = reader.languages, languages.showsLanguageControl {
             MacSegmentedControl(
                 selection: Binding(
@@ -271,11 +247,45 @@ struct MacPersonEditor: View {
     }
 }
 
+extension MacPersonEditor {
+    /// The fields the edit text fills: the name, the language control, the
+    /// bio and the links.
+    @ViewBuilder
+    private func texts(_ head: BridgePersonHead, _ text: BridgePersonEditText)
+        -> some View
+    {
+        let language = text.language
+        field(
+            .name,
+            language: language,
+            value: draft.name?.name ?? head.name,
+            checked: draft.name?.source ?? text.nameSource
+        )
+        MacEditSection(title: nil) { languageControl(language) }
+        field(
+            .bio,
+            language: language,
+            value: draft.bios[language]?.text ?? text.bio?.text ?? "",
+            checked: draft.bios[language]?.picked ?? text.bio?.source
+        )
+        field(
+            .links,
+            language: language,
+            value: draft.links[language]
+                .map { $0.urls.joined(separator: ", ") }
+                ?? ListFormatter.localizedString(
+                    byJoining: text.links.map(\.site.name)
+                ),
+            checked: draft.links[language]?.source ?? text.linksSource
+        )
+    }
+}
+
 /// What asks the sources for the editor's menus: a menu is open, for the
 /// library language the fields show.
 private struct MenuAsk: Hashable {
     let isOpen: Bool
-    let language: String
+    let language: String?
 }
 
 /// The kept pictures of one person, read live.
@@ -299,5 +309,19 @@ private struct PersonPicturesReader: View {
                 }
             }
         )
+    }
+}
+
+/// The edit text of the library language the fields show, read here so a new
+/// text redraws only the fields it fills.
+private struct EditTextsReader<Content: View>: View {
+    let reader: PersonEditReader
+    @ViewBuilder
+    let content: (BridgePersonEditText) -> Content
+
+    var body: some View {
+        if let text = reader.text {
+            content(text)
+        }
     }
 }

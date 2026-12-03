@@ -25,10 +25,9 @@
             albums:
                 @escaping @Sendable (BridgePersonSectionKind)
                 -> [BridgeAlbumAppearance] = { _ in [] },
-            members: [BridgePersonMember] = [],
-            works: [BridgeComposerDetailRow] = [],
-            answers: UnansweredCount = UnansweredCount()
+            works: [BridgeComposerDetailRow] = []
         ) -> PersonPageReads {
+            let answers = UnansweredCount()
             PersonPageReads(
                 head: {
                     .fixed(answers: answers) { id in
@@ -59,11 +58,12 @@
                         )
                     )
                 },
-                keptSourcePictures: { _, urls in
+                keptPicture: { _, id in
+                    .fixed(pictures.first { $0.pictureId == id })
+                },
+                keptSourcePicture: { _, url in
                     .fixed(
-                        BridgeKeptSourcePictures(
-                            kept: urls.map { keptSources.contains($0) }
-                        )
+                        BridgeKeptSourcePicture(kept: keptSources.contains(url))
                     )
                 },
                 mergeFinder: { _, _ in
@@ -74,7 +74,7 @@
                     .fixed(albums(section), answers: answers)
                 },
                 memberQueries: { _, _ in
-                    .fixed(members, answers: answers)
+                    .fixed([BridgePersonMember](), answers: answers)
                 },
                 workQueries: { _ in
                     .fixed(works, answers: answers)

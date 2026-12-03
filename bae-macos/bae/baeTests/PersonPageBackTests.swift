@@ -44,8 +44,7 @@ struct PersonPageBackTests {
             PersonSeeAll(
                 artistId: "artist-1",
                 personName: "Mara Quill",
-                section: .albums,
-                sectionTitle: "Albums"
+                section: .albums
             )
         )
         #expect(session.backTitle(in: .artists) == "Mara Quill")
@@ -65,8 +64,7 @@ struct PersonPageBackTests {
             PersonSeeAll(
                 artistId: "artist-1",
                 personName: "Mara Quill",
-                section: .works,
-                sectionTitle: "Works"
+                section: .works
             )
         )
         session.selectArtist("artist-2")

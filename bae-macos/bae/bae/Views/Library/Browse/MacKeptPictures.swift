@@ -1,7 +1,5 @@
-import AppKit
 import BaeKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The person's kept pictures in the editor: a round tile for each of the
 /// person's own copies, the main picture with the Main chip and the accent
@@ -17,6 +15,8 @@ struct MacKeptPictures: View {
     private var writes
     @Environment(UiStore.self)
     private var uiStore
+    @State
+    private var writer = PictureWriter()
 
     var body: some View {
         HStack(alignment: .top, spacing: ThemeSpace.group) {
@@ -44,34 +44,17 @@ struct MacKeptPictures: View {
                 }
             }
             MacButton("Browse sources…", action: onBrowse)
-            MacButton("Add picture…", action: pick)
+            MacButton("Add picture…") {
+                writer.addPicture(writes, artistId, uiStore)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Open the system's picker; the picked file joins the kept pictures.
-    private func pick() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        write { writes, artistId in
-            let bytes = try Data(contentsOf: url)
-            try await writes.keepPicture(artistId, bytes)
-        }
+        .onDisappear { writer.cancel() }
     }
 
     private func write(
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
-        let (writes, artistId, uiStore) = (writes, artistId, uiStore)
-        Task {
-            do {
-                try await body(writes, artistId)
-            }
-            catch {
-                uiStore.showError(error)
-            }
-        }
+        writer.write(writes, artistId, uiStore, body)
     }
 }

@@ -9,9 +9,10 @@ public final class PersonWrites: Sendable, Observable {
     public let edit:
         @Sendable (_ artistId: String, _ edit: BridgePersonEdit) async throws
             -> Void
-    /// Keep the image in `bytes` as a picture of a person.
+    /// Keep the image in `bytes` as a picture of a person; gives the new
+    /// picture's id.
     public let keepPicture:
-        @Sendable (_ artistId: String, _ bytes: Data) async throws -> Void
+        @Sendable (_ artistId: String, _ bytes: Data) async throws -> String
     public let setMainPicture:
         @Sendable (_ artistId: String, _ pictureId: String) async throws
             -> Void
@@ -38,7 +39,7 @@ public final class PersonWrites: Sendable, Observable {
             @escaping @Sendable (String, BridgePersonEdit) async throws
             -> Void = { _, _ in throw StubError.notImplemented },
         keepPicture:
-            @escaping @Sendable (String, Data) async throws -> Void = {
+            @escaping @Sendable (String, Data) async throws -> String = {
                 _,
                 _ in throw StubError.notImplemented
             },
@@ -80,7 +81,7 @@ public final class PersonWrites: Sendable, Observable {
         self.init(
             edit: { try await handle.editPerson(artistId: $0, edit: $1) },
             keepPicture: {
-                _ = try await handle.keepPersonPicture(
+                try await handle.keepPersonPicture(
                     artistId: $0,
                     bytes: $1,
                     originUrl: nil

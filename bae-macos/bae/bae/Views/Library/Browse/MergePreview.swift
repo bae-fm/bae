@@ -102,7 +102,7 @@ struct MergePreview: View {
                 HStack(spacing: ThemeSpace.compact) {
                     Text(verbatim: section.kind.title)
                         .foregroundStyle(Theme.textSecondary)
-                    Text(verbatim: String(section.count))
+                    Text(verbatim: section.count.formatted())
                         .foregroundStyle(Theme.textTertiary)
                 }
                 .themeText(.detail)

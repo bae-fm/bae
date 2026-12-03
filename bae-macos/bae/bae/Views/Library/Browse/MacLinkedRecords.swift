@@ -59,7 +59,7 @@ struct MacLinkedRecords: View {
     }
 
     private func open(_ record: BridgeLinkedRecord) {
-        openCoreAddress(
+        CoreAddress.open(
             record.url,
             operation: "open a person's linked record",
             logger: logger,

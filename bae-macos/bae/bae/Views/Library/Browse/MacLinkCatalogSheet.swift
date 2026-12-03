@@ -39,7 +39,7 @@ struct MacLinkCatalogSheet: View {
 
     var body: some View {
         MacSheet(
-            title: Text("Link \\(bridgeLookupCatalogName(catalog: catalog))"),
+            title: Text("Link \(bridgeLookupCatalogName(catalog: catalog))"),
             width: 480
         ) {
             VStack(alignment: .leading, spacing: ThemeSpace.related) {

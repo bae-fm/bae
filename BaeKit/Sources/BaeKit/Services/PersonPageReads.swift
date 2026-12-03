@@ -32,11 +32,16 @@ public final class PersonPageReads: Sendable, Observable {
         @Sendable (_ artistId: String) -> PulledValues<
             BridgePersonPictures
         >
-    /// Whether the library keeps a copy of each source picture address in
-    /// `urls` for an artist, in the order given.
-    public let keptSourcePictures:
-        @Sendable (_ artistId: String, _ urls: [String]) -> PulledValues<
-            BridgeKeptSourcePictures
+    /// The picture `pictureId` kept for an artist; `nil` once it is removed.
+    public let keptPicture:
+        @Sendable (_ artistId: String, _ pictureId: String) -> PulledValues<
+            BridgePersonPicture?
+        >
+    /// Whether the library keeps a copy of the source picture at `url` for an
+    /// artist.
+    public let keptSourcePicture:
+        @Sendable (_ artistId: String, _ url: String) -> PulledValues<
+            BridgeKeptSourcePicture
         >
     /// The reads of the people a merge's finder finds for a text, everyone
     /// but the artist whose page the merge starts on.
@@ -89,9 +94,13 @@ public final class PersonPageReads: Sendable, Observable {
         pictures:
             @escaping @Sendable (String) -> PulledValues<BridgePersonPictures> =
             { _ in fatalError("Person page reads are not installed") },
-        keptSourcePictures:
-            @escaping @Sendable (String, [String]) -> PulledValues<
-                BridgeKeptSourcePictures
+        keptPicture:
+            @escaping @Sendable (String, String) -> PulledValues<
+                BridgePersonPicture?
+            > = { _, _ in fatalError("Person page reads are not installed") },
+        keptSourcePicture:
+            @escaping @Sendable (String, String) -> PulledValues<
+                BridgeKeptSourcePicture
             > = { _, _ in fatalError("Person page reads are not installed") },
         mergeFinder:
             @escaping @Sendable (String, String)
@@ -124,7 +133,8 @@ public final class PersonPageReads: Sendable, Observable {
         self.editText = editText
         self.languages = languages
         self.pictures = pictures
-        self.keptSourcePictures = keptSourcePictures
+        self.keptPicture = keptPicture
+        self.keptSourcePicture = keptSourcePicture
         self.mergeFinder = mergeFinder
         self.mergePreview = mergePreview
         self.albumQueries = albumQueries
@@ -159,11 +169,16 @@ public final class PersonPageReads: Sendable, Observable {
             pictures: {
                 PulledValues(handle.subscribePersonPictures(artistId: $0))
             },
-            keptSourcePictures: {
+            keptPicture: {
                 PulledValues(
-                    handle.subscribeKeptSourcePictures(
+                    handle.subscribePersonPicture(artistId: $0, pictureId: $1)
+                )
+            },
+            keptSourcePicture: {
+                PulledValues(
+                    handle.subscribeKeptSourcePicture(
                         artistId: $0,
-                        urls: $1
+                        url: $1
                     )
                 )
             },

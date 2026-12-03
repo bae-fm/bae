@@ -1,29 +1,6 @@
 import BaeKit
 import SwiftUI
 
-extension BridgePersonSource {
-    /// The source's name on a menu line.
-    var name: String {
-        switch self {
-        case .musicBrainz: "MusicBrainz"
-        case .discogs: "Discogs"
-        case .wikipedia: "Wikipedia"
-        }
-    }
-}
-
-extension BridgeFetchedSource {
-    /// The source's name on a pictures section's heading.
-    var name: String {
-        switch self {
-        case .musicBrainz: "MusicBrainz"
-        case .discogs: "Discogs"
-        case .wikipedia: "Wikipedia"
-        case .commons: String(localized: "Wikimedia Commons")
-        }
-    }
-}
-
 extension BridgeFieldValue {
     /// What a menu line shows of the value a source gives.
     var shown: String {
@@ -31,13 +8,6 @@ extension BridgeFieldValue {
         case .text(let text): text
         case .links(let urls): urls.joined(separator: ", ")
         }
-    }
-}
-
-extension [BridgePersonSource] {
-    /// The sources named in one phrase, joined by "or".
-    var named: String {
-        map(\.name).formatted(.list(type: .or))
     }
 }
 
@@ -62,8 +32,8 @@ struct SourceMenuView: View {
                 ForEach(menu.rows, id: \.source) { row in
                     line(row)
                 }
-                if !menu.unreachable.isEmpty {
-                    Text(verbatim: offline(menu.unreachable.named))
+                if let unreachable = menu.unreachable {
+                    Text(verbatim: offline(unreachable.named()))
                         .themeText(.body)
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -82,8 +52,18 @@ struct SourceMenuView: View {
             if case .gives(let value) = row.state { onPick(row, value) }
         } label: {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                Text(verbatim: (isOn ? "✓ " : "") + row.source.name)
+                Text(verbatim: row.source.name)
                     .themeText(.rowTitle)
+                    .overlay(alignment: .leading) {
+                        // The check hangs in the margin, so the names share
+                        // one left edge.
+                        Image(systemName: "checkmark")
+                            .themeIcon(.small)
+                            .opacity(isOn ? 1 : 0)
+                            .alignmentGuide(.leading) {
+                                $0[.trailing] + ThemeSpace.inline
+                            }
+                    }
                 detail(row.state)
             }
             .foregroundStyle(

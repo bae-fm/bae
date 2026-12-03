@@ -26,7 +26,7 @@ struct MacCatalogMatches: View {
                     Text(verbatim: match.name)
                         .themeText(.rowTitle)
                         .foregroundStyle(Theme.textPrimary)
-                    if let says = match.says.line {
+                    if let says = match.says {
                         Text(verbatim: says)
                             .themeText(.detail)
                             .foregroundStyle(Theme.textSecondary)
@@ -47,28 +47,5 @@ struct MacCatalogMatches: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-}
-
-extension BridgeCatalogSays {
-    /// What the catalog says of the artist, as one line: MusicBrainz's
-    /// disambiguation, country and years; Discogs says nothing in words.
-    var line: String? {
-        switch self {
-        case .musicBrainz(
-            let disambiguation,
-            _,
-            let country,
-            let begin,
-            let end
-        ):
-            let years = [begin, end].compactMap { $0 }.joined(separator: "–")
-            let parts = [disambiguation, country, years.isEmpty ? nil : years]
-                .compactMap { $0 }
-            return parts.isEmpty
-                ? nil : ListFormatter.localizedString(byJoining: parts)
-        case .discogs:
-            return nil
-        }
     }
 }

@@ -242,7 +242,7 @@ extension LibraryView {
                             composerRow(at: index, list: composerList)
                         }
                     } detail: {
-                        ComposerDetailPane(workDetail: selectedWorkDetail)
+                        ComposerDetailPane()
                             .detailRead(
                                 id: session.detailSelection.workId,
                                 activate: libraryProjections.activateWork,
@@ -332,15 +332,5 @@ extension LibraryView {
                 }
             }
         )
-    }
-
-    /// The work the composers pane shows when a work is selected, once its
-    /// read has delivered it.
-    private var selectedWorkDetail: BridgeWorkDetail? {
-        guard case .work(let workId) = session.detailSelection,
-            let detail = libraryProjections.work.value,
-            detail.work.id == workId
-        else { return nil }
-        return detail
     }
 }

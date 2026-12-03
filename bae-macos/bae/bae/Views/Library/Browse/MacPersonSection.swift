@@ -73,8 +73,7 @@ struct MacPersonSection: View {
                 PersonSeeAll(
                     artistId: artistId,
                     personName: personName,
-                    section: section.kind,
-                    sectionTitle: section.kind.title
+                    section: section.kind
                 )
             )
         }

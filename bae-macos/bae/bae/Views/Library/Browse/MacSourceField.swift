@@ -10,8 +10,10 @@ struct MacSourceField: View {
     let value: String
     /// The name of the source the value came from, when it is known.
     var source: String?
-    /// What the open pop-up lists; `nil` while core has not answered.
-    var menu: BridgeFieldMenu?
+    /// What the open pop-up lists; `nil` while core has not answered. The
+    /// field calls it only while the pop-up is open, so a view that draws the
+    /// field does not read what the menu changes.
+    var menu: () -> BridgeFieldMenu? = { nil }
     /// The line that names the sources core could not reach.
     let offline: (String) -> String
     /// The source the value came from, checked in the menu.
@@ -46,7 +48,7 @@ struct MacSourceField: View {
         .overlay(alignment: .bottomTrailing) {
             if isOpen {
                 SourceMenuView(
-                    menu: menu,
+                    menu: menu(),
                     offline: offline,
                     checked: checked,
                     none: none
@@ -66,7 +68,7 @@ struct MacSourceField: View {
 
     private var popUp: some View {
         MacButton(kind: .fieldAction) {
-            isOpen.toggle()
+            isOpen = !isOpen
         } label: {
             HStack(spacing: ThemeSpace.inline) {
                 if let source {

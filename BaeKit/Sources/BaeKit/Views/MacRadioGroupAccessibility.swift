@@ -13,10 +13,12 @@
         let groupLabel: String?
         let labels: [String]
         let frames: [CGRect?]
-        let selectedIndex: Int
+        /// Whether each choice is the chosen one; none is when no choice is.
+        let isSelected: [Bool]
         let isEnabled: Bool
         let select: (Int) -> Void
 
+        /// A group whose chosen choice is the one at `selectedIndex`.
         public init(
             groupLabel: String? = nil,
             labels: [String],
@@ -25,10 +27,29 @@
             isEnabled: Bool = true,
             select: @escaping (Int) -> Void
         ) {
+            self.init(
+                groupLabel: groupLabel,
+                labels: labels,
+                frames: frames,
+                isSelected: labels.indices.map { $0 == selectedIndex },
+                isEnabled: isEnabled,
+                select: select
+            )
+        }
+
+        /// A group whose choices each say whether they are the chosen one.
+        public init(
+            groupLabel: String? = nil,
+            labels: [String],
+            frames: [CGRect?],
+            isSelected: [Bool],
+            isEnabled: Bool = true,
+            select: @escaping (Int) -> Void
+        ) {
             self.groupLabel = groupLabel
             self.labels = labels
             self.frames = frames
-            self.selectedIndex = selectedIndex
+            self.isSelected = isSelected
             self.isEnabled = isEnabled
             self.select = select
         }
@@ -45,7 +66,7 @@
             private var radios: [Radio] = []
             fileprivate var groupLabel: String?
             fileprivate var frames: [CGRect?] = []
-            fileprivate var selectedIndex = 0
+            fileprivate var isSelected: [Bool] = []
             fileprivate var isEnabled = true
             fileprivate var select: (Int) -> Void = { _ in }
 
@@ -61,7 +82,7 @@
                 }
                 groupLabel = spec.groupLabel
                 frames = spec.frames
-                selectedIndex = spec.selectedIndex
+                isSelected = spec.isSelected
                 isEnabled = spec.isEnabled
                 select = spec.select
             }
@@ -125,7 +146,7 @@
                 let group = group
                 let index = index
                 return MainActor.assumeIsolated {
-                    group?.selectedIndex == index
+                    group?.isSelected[index] ?? false
                 }
             }
 

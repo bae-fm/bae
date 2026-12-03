@@ -228,20 +228,22 @@ pub struct BridgePersonPictures {
     pub count: u32,
 }
 
+impl BridgePersonPicture {
+    pub(crate) fn from_core(picture: bae_records::records::artist_pictures::KeptPicture) -> Self {
+        Self {
+            picture_id: picture.picture_id,
+            image: picture.image.map(crate::types::BridgeImageRef::from_core),
+            is_main: picture.is_main,
+            origin_url: picture.origin_url,
+        }
+    }
+}
+
 impl BridgePersonPictures {
     pub(crate) fn from_core(kept: bae_views::person_page::KeptPersonPictures) -> Self {
         Self {
             count: u32::try_from(kept.count).expect("a person keeps fewer than 2^32 pictures"),
-            pictures: kept
-                .pictures
-                .into_iter()
-                .map(|picture| BridgePersonPicture {
-                    picture_id: picture.picture_id,
-                    image: picture.image.map(crate::types::BridgeImageRef::from_core),
-                    is_main: picture.is_main,
-                    origin_url: picture.origin_url,
-                })
-                .collect(),
+            pictures: kept.pictures.into_iter().map(BridgePersonPicture::from_core).collect(),
         }
     }
 }
