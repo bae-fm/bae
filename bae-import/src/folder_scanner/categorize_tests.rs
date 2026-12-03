@@ -535,24 +535,39 @@ fn io_error_validating_audio_surfaces_not_swallowed() {
     assert!(result.is_err(), "an I/O fault during validation must surface as an error");
 }
 
-/// Every supported partial-marker extension suppresses the release.
-/// Table-driven: one subtest per extension.
+/// A partial-marker file of extension `ext` beside a release's audio
+/// suppresses the release.
+fn a_partial_marker_extension_skips_release(ext: &'static str) {
+    let result = run_scenario(vec![
+        file("Album/01.flac", FileKind::Flac),
+        file(format!("Album/02.flac.{ext}"), FileKind::PartialMarker(ext)),
+    ]);
+    assert!(result.top_level_paths().is_empty(), "extension .{ext} should suppress the candidate",);
+}
+
 #[test]
-fn each_partial_marker_extension_skips_release() {
-    // One scan over a folder for each extension: each folder is suppressed
-    // by its own marker, so none surfaces.
-    let mut files = Vec::new();
-    for (at, ext) in ["part", "crdownload", "download", "aria2", "partial"].into_iter().enumerate()
-    {
-        files.push(file(format!("Album{at}/01.flac"), FileKind::Flac));
-        files.push(file(format!("Album{at}/02.flac.{ext}"), FileKind::PartialMarker(ext)));
-    }
-    let result = run_scenario(files);
-    assert!(
-        result.top_level_paths().is_empty(),
-        "every partial-marker extension should suppress its candidate: {:?}",
-        result.top_level_paths(),
-    );
+fn a_part_marker_skips_release() {
+    a_partial_marker_extension_skips_release("part");
+}
+
+#[test]
+fn a_crdownload_marker_skips_release() {
+    a_partial_marker_extension_skips_release("crdownload");
+}
+
+#[test]
+fn a_download_marker_skips_release() {
+    a_partial_marker_extension_skips_release("download");
+}
+
+#[test]
+fn an_aria2_marker_skips_release() {
+    a_partial_marker_extension_skips_release("aria2");
+}
+
+#[test]
+fn a_partial_marker_skips_release() {
+    a_partial_marker_extension_skips_release("partial");
 }
 
 /// Partial-marker extension matching is case-insensitive.
