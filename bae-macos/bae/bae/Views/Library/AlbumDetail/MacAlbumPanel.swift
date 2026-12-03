@@ -4,10 +4,10 @@ import SwiftUI
 /// The expanded album-detail card; `AlbumDetailView` owns the state and
 /// supplies every callback.
 struct MacAlbumPanel: View {
-    /// The album grid's row draws the panel's shadow, so that the shadow
-    /// follows the row's height while the row opens.
-    @Environment(\.rowDrawsPanelShadow)
-    private var rowDrawsShadow
+    /// Whether the panel draws its own shadow. The album grid's row draws
+    /// the shadow of its detail instead, so that the shadow follows the row's
+    /// height while the row opens.
+    var drawsShadow = true
     /// The album and its releases as its detail read returned them; the
     /// release picker names each release from here.
     let detail: AlbumDetail
@@ -135,7 +135,7 @@ struct MacAlbumPanel: View {
         )
         // The board's panel shadow is 0 18px 28px.
         .background {
-            if !rowDrawsShadow {
+            if drawsShadow {
                 ShadowedFace(
                     cornerRadius: ThemeRadius.panel,
                     blur: ThemeShadow.panelBlur,
@@ -195,10 +195,4 @@ struct MacAlbumPanel: View {
 enum ThemeShadow {
     static let panelBlur: CGFloat = 28
     static let panelOffset: CGFloat = 18
-}
-
-extension EnvironmentValues {
-    /// The row the panel stands in draws the panel's shadow.
-    @Entry
-    var rowDrawsPanelShadow = false
 }

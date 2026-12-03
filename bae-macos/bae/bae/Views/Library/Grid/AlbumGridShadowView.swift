@@ -16,12 +16,11 @@ final class AlbumGridShadowView: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        face.backgroundColor = NSColor(white: 0, alpha: 0.02).cgColor
         face.shadowColor = NSColor(Theme.shadow).cgColor
         face.shadowOpacity = 1
-        // A layer's blur radius is twice the deviation of its Gaussian, as
-        // the board's CSS blur is.
-        face.shadowRadius = ThemeShadow.panelBlur
+        // A CSS blur of B is a Gaussian of deviation B / 2, which is the
+        // radius of a layer's shadow (`ShadowedFace` does the same).
+        face.shadowRadius = ThemeShadow.panelBlur / 2
         face.shadowOffset = CGSize(width: 0, height: -ThemeShadow.panelOffset)
         layer?.addSublayer(face)
     }

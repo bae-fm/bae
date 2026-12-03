@@ -40,7 +40,6 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
         Color.clear
             .overlay(alignment: .topLeading) {
                 expansionContent(albumId)
-                    .environment(\.rowDrawsPanelShadow, true)
                     .frame(width: width)
                     // The detail's own height, which the rows learn, whatever
                     // height its row has opened to.
