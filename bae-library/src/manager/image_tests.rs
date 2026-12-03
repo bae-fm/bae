@@ -19,18 +19,31 @@ async fn change_cover_stores_a_resized_jpeg_thumbnail() {
     ::image::DynamicImage::ImageRgb8(image)
         .write_to(&mut bytes, ::image::ImageFormat::Png)
         .unwrap();
-    assert_changed_cover("art.png", &bytes.into_inner(), ContentType::Png, (768, 256)).await;
+    let (test, _temp_dir, _album, release) = manager_with_release().await;
+    let manager = test.library.manager();
+    assert_changed_cover(
+        manager,
+        &release,
+        "art.png",
+        &bytes.into_inner(),
+        ContentType::Png,
+        (768, 256),
+    )
+    .await;
 }
 
 #[tokio::test]
 async fn change_cover_stores_gif_and_webp_as_jpeg_without_replacing_source() {
+    // One release for every format: each pick replaces the cover before it.
+    let (test, _temp_dir, _album, release) = manager_with_release().await;
+    let manager = test.library.manager();
     for (name, bytes, content_type, dimensions) in [
         ("solid.gif", bae_util::test_cover_art::SOLID_GIF, ContentType::Gif, (16, 8)),
         ("solid.webp", bae_util::test_cover_art::SOLID_WEBP, ContentType::Webp, (16, 8)),
         ("animated.gif", bae_util::test_cover_art::ANIMATED_GIF, ContentType::Gif, (768, 384)),
         ("animated.webp", bae_util::test_cover_art::ANIMATED_WEBP, ContentType::Webp, (768, 384)),
     ] {
-        assert_changed_cover(name, bytes, content_type, dimensions).await;
+        assert_changed_cover(manager, &release, name, bytes, content_type, dimensions).await;
     }
 }
 
@@ -102,18 +115,13 @@ async fn an_undecodable_cover_pick_is_refused_as_unreadable_artwork() {
 }
 
 async fn assert_changed_cover(
+    manager: &LibraryManager,
+    release: &bae_records::DbRelease,
     filename: &str,
     cover_bytes: &[u8],
     content_type: ContentType,
     dimensions: (u32, u32),
 ) {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let release = create_test_release(&album.id);
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
-
     let source_dir = TestFolder::new();
     let source_path = source_dir.path().join(filename);
     source_dir.write(&source_path, cover_bytes);
