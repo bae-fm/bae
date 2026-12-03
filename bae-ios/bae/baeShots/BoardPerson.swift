@@ -178,7 +178,8 @@ enum BoardPerson {
                 name: name,
                 picture: BoardArtwork.ref(name, type: .artist),
                 alsoCreditedAs: nil,
-                linked: []
+                linked: [],
+                unlinked: []
             ),
             sections: BridgePersonSections(sections: sections),
             shownText: BridgePersonShownText(
