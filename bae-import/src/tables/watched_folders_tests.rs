@@ -11,11 +11,14 @@ use std::path::PathBuf;
 /// refuses the other.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn overlapping_folders_added_at_once_keep_only_one() {
-    for _ in 0..20 {
-        let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-        let tables = crate::tables::ImportTables::new(db.clone());
-        let outer = host_root("/music");
-        let inner = host_root("/music/inner");
+    // One store for every round: each round races its own pair of folders,
+    // apart from the other rounds' pairs, so a round starts with nothing to
+    // overlap.
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let tables = crate::tables::ImportTables::new(db.clone());
+    for round in 0..20 {
+        let outer = host_root(&format!("/music{round}"));
+        let inner = host_root(&format!("/music{round}/inner"));
         let (first, second) = tokio::join!(
             tables.add_watched_import_folder(&outer),
             tables.add_watched_import_folder(&inner),
@@ -33,7 +36,7 @@ async fn overlapping_folders_added_at_once_keep_only_one() {
             (1, 1),
             "one folder is watched and the overlapping one refused: {first:?} / {second:?}"
         );
-        assert_eq!(tables.load_watched_import_folders().await.unwrap().len(), 1);
+        assert_eq!(tables.load_watched_import_folders().await.unwrap().len(), round + 1);
     }
 }
 
