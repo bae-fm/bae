@@ -100,6 +100,14 @@ fn a_cover_asked_for_at_launch_waits_for_storage_and_then_reads() {
 /// cover's version names that device. When the completion arrives the
 /// version becomes the file's alone, so an app that failed to read the cover
 /// asks for it again, and the cover reads.
+///
+/// The test takes about 3 s, which it spends on the order it checks: the
+/// first device reopens on the raised schema (0.5 s), the second device
+/// reopens on it after waiting to be blocked by the update (0.8 s), and the
+/// two devices then sync the cover's row and its file one after the other,
+/// each a wait for a real sync pass. No step can run before the one it
+/// follows, and the two reopens cannot be skipped, since the raise is what
+/// makes the row arrive before its file.
 #[test]
 fn a_cover_whose_row_arrives_before_its_file_moves_its_version_when_the_file_lands() {
     crate::test_libraries::run_two_device_test(async |devices| {
