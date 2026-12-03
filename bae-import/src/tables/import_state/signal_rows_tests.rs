@@ -114,10 +114,11 @@ async fn every_settled_signal_shape_round_trips() {
     // twice; or none.
     let isrcs =
         [vec!["IT0000000002", "IT0000000001", "IT0000000002"], vec!["YU0000000001"], Vec::new()];
+    // One store for every case: each stores its signals over the last case's.
+    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    let tables = crate::tables::ImportTables::new(db.clone());
+    let (_, hash) = stored_pane_candidate(&db).await;
     for (at, (what, origin, disc_id, barcode, text)) in cases.into_iter().enumerate() {
-        let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
-        let tables = crate::tables::ImportTables::new(db.clone());
-        let (_, hash) = stored_pane_candidate(&db).await;
         let signals = Signals {
             pane: PaneSignals {
                 origin,
