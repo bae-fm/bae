@@ -8,14 +8,11 @@ use super::*;
 /// with the edits and files the copy had not sent.
 #[test]
 fn a_copy_behind_another_installation_answers_with_its_unsent_work() {
-    crate::test_libraries::run_two_device_test(async |devices| {
-        devices
-            .a_mut()
-            .restore_backup_behind(async |device| {
-                device.manager().records.insert_album(&create_test_album()).await.unwrap();
-            })
-            .await;
-        let copy = devices.a();
+    crate::test_libraries::run_first_device_test(async |copy| {
+        copy.restore_backup_behind(async |device| {
+            device.manager().records.insert_album(&create_test_album()).await.unwrap();
+        })
+        .await;
         copy.manager().records.insert_album(&create_test_album()).await.unwrap();
         let unsent = copy.store().unsent_before_removal().await.unwrap();
         assert!(unsent.writes > 0, "the copy has not sent its own write yet");

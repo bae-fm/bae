@@ -121,6 +121,19 @@ where
     });
 }
 
+/// [`run_library_test`] giving the test the library's first device to change,
+/// as a test of one device that reopens its own store needs.
+pub fn run_first_device_test<F>(test: F)
+where
+    F: AsyncFnOnce(&mut TestDevice) + Send + 'static,
+{
+    stores::on_device_runtime(async move || {
+        let mut library = DeviceLibrary::new().await;
+        test(&mut library.first).await;
+        library.first.close().await;
+    });
+}
+
 /// [`run_library_test`] over the library's first device and one device
 /// restored from it; both are closed before the runtime ends. The test may
 /// open either device's store again (`TestDevice::reopen_with`).

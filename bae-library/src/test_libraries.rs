@@ -11,7 +11,10 @@ mod profiles;
 mod records;
 mod storage;
 
-pub use devices::{run_library_test, run_two_device_test, DeviceLibrary, TestDevice, TwoDevices};
+pub use devices::{
+    run_first_device_test, run_library_test, run_two_device_test, DeviceLibrary, TestDevice,
+    TwoDevices,
+};
 pub use playback::{
     start_capture_playback, start_manual_playback, start_manual_playback_with_clock,
 };
