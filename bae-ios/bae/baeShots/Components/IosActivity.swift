@@ -47,7 +47,8 @@ extension ShotScene {
                     "core.activity.pinning",
                     count: BridgeTransferBatch(done: 2, total: 5).text,
                     share: 0.3,
-                    pause: IosTransferPause(paused: false) {}
+                    pause: IosTransferPause(paused: false) {},
+                    onOpen: {}
                 )
             }
         },
@@ -59,7 +60,8 @@ extension ShotScene {
                     "core.activity.pinning",
                     count: BridgeQueueWait.paused.text,
                     share: 0.3,
-                    pause: IosTransferPause(paused: true) {}
+                    pause: IosTransferPause(paused: true) {},
+                    onOpen: {}
                 )
             }
         },
