@@ -346,24 +346,50 @@ fn now(lib: &Library, placed: Placed) -> Moved {
     moves([(lib.release("Album"), Some(placed))])
 }
 
-/// The verdict kinds that hold no find place the release by themselves.
+/// The verdict kinds that hold no find place the release by themselves. Each
+/// kind is a test of its own, since each needs a library whose release no
+/// verdict has placed.
+async fn a_verdict_kind_places_its_release(kind: &str, track_count: Option<u32>, placed: Placed) {
+    let lib = looked_up().await;
+    assert_eq!(
+        lib.moved(lib.verdict("Album", kind, track_count)).await,
+        now(&lib, placed),
+        "{kind}"
+    );
+}
+
 #[tokio::test]
-async fn each_verdict_kind_places_its_release() {
-    for (kind, track_count, placed) in [
-        ("not_found", None, found("Album").needs_you("not_found")),
-        ("manual_only", Some(11), found("Album").needs_you("nothing_to_look_up")),
-        ("failed", Some(11), found("Album").state("lookup_error")),
-        ("error", None, found("Album").state("error")),
-        // Nothing found that agreement kept.
-        ("found", Some(11), found("Album").needs_you("not_found")),
-    ] {
-        let lib = looked_up().await;
-        assert_eq!(
-            lib.moved(lib.verdict("Album", kind, track_count)).await,
-            now(&lib, placed),
-            "{kind}"
-        );
-    }
+async fn a_verdict_that_found_nothing_places_its_release_as_not_found() {
+    a_verdict_kind_places_its_release("not_found", None, found("Album").needs_you("not_found"))
+        .await;
+}
+
+#[tokio::test]
+async fn a_manual_only_verdict_places_its_release_as_nothing_to_look_up() {
+    a_verdict_kind_places_its_release(
+        "manual_only",
+        Some(11),
+        found("Album").needs_you("nothing_to_look_up"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_failed_verdict_places_its_release_as_a_lookup_error() {
+    a_verdict_kind_places_its_release("failed", Some(11), found("Album").state("lookup_error"))
+        .await;
+}
+
+#[tokio::test]
+async fn an_error_verdict_places_its_release_as_an_error() {
+    a_verdict_kind_places_its_release("error", None, found("Album").state("error")).await;
+}
+
+/// Nothing found that agreement kept.
+#[tokio::test]
+async fn a_found_verdict_with_no_kept_find_places_its_release_as_not_found() {
+    a_verdict_kind_places_its_release("found", Some(11), found("Album").needs_you("not_found"))
+        .await;
 }
 
 /// The run's ledger, saying what each step found: nothing anywhere.
@@ -401,33 +427,72 @@ async fn keeping_ones_own_draft_leaves_the_release_unmatched() {
 }
 
 /// A found verdict picks its one pressing when its lead's tracklist fits the
-/// folder; otherwise it says why it picks none.
+/// folder; otherwise it says why it picks none. Each tracklist is a test of
+/// its own, since each needs a library whose release no verdict has placed.
+async fn a_found_verdict_is_judged_by_its_lead_listing(
+    source_tracks: (Option<&str>, Option<i64>),
+    placed: Placed,
+) {
+    let lib = looked_up().await;
+    lib.run(lib.verdict("Album", "found", Some(11))).await;
+    // Before it found anything, it found nothing that could be the folder's.
+    let expected = match placed == found("Album").needs_you("not_found") {
+        true => moves([]),
+        false => now(&lib, placed),
+    };
+    assert_eq!(
+        lib.moved(
+            lib.concluded("Album", found_verdict(11, [(found_release(0, source_tracks), 0)]))
+        )
+        .await,
+        expected,
+        "{source_tracks:?}"
+    );
+}
+
 #[tokio::test]
-async fn a_found_verdict_is_judged_by_its_lead() {
-    for (source_tracks, placed) in [
-        ((Some("listed"), Some(11)), found("Album").state("unmatched")),
-        ((Some("listed"), Some(12)), found("Album").needs_you("not_found")),
-        ((Some("unreadable"), None), found("Album").needs_you("not_found")),
-        ((Some("nothing"), None), found("Album").needs_you("no_tracklist")),
-        ((None, None), found("Album").needs_you("no_tracklist")),
-    ] {
-        let lib = looked_up().await;
-        lib.run(lib.verdict("Album", "found", Some(11))).await;
-        // Before it found anything, it found nothing that could be the
-        // folder's.
-        let expected = match placed == found("Album").needs_you("not_found") {
-            true => moves([]),
-            false => now(&lib, placed),
-        };
-        assert_eq!(
-            lib.moved(
-                lib.concluded("Album", found_verdict(11, [(found_release(0, source_tracks), 0)]))
-            )
-            .await,
-            expected,
-            "{source_tracks:?}"
-        );
-    }
+async fn a_lead_listing_the_folders_tracks_leaves_its_pressing_unmatched() {
+    a_found_verdict_is_judged_by_its_lead_listing(
+        (Some("listed"), Some(11)),
+        found("Album").state("unmatched"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_lead_listing_more_tracks_than_the_folder_picks_none() {
+    a_found_verdict_is_judged_by_its_lead_listing(
+        (Some("listed"), Some(12)),
+        found("Album").needs_you("not_found"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_lead_with_an_unreadable_tracklist_picks_none() {
+    a_found_verdict_is_judged_by_its_lead_listing(
+        (Some("unreadable"), None),
+        found("Album").needs_you("not_found"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_lead_with_no_tracks_says_it_has_no_tracklist() {
+    a_found_verdict_is_judged_by_its_lead_listing(
+        (Some("nothing"), None),
+        found("Album").needs_you("no_tracklist"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_lead_with_no_tracklist_says_so() {
+    a_found_verdict_is_judged_by_its_lead_listing(
+        (None, None),
+        found("Album").needs_you("no_tracklist"),
+    )
+    .await;
 }
 
 /// Several pressings are the person's to pick between; the lead is the
