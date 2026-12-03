@@ -20,7 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,7 +49,6 @@ import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSection
 import uniffi.bae_bridge.BridgePersonSectionKind
 import uniffi.bae_bridge.BridgeWebLink
-import java.util.Locale
 
 /** The side of the small picture the bar shows once the header scrolls under it. */
 private val BAR_PICTURE = 28.dp
@@ -157,12 +158,12 @@ private fun PersonPageOf(
     opens: PersonOpens,
     onSeeAll: (PersonSeeAll) -> Unit,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val uriHandler = LocalUriHandler.current
     var asking by remember(head.artistId) { mutableStateOf<BridgeWebLink?>(null) }
     val id = head.artistId
     val sections = rememberPersonRead(session, id, "a person's sections") { it.personSections(id) }
-    val deviceLanguage = Locale.getDefault().toLanguageTag()
+    val deviceLanguage = LocalConfiguration.current.locales[0].toLanguageTag()
     val text = rememberPersonRead(session, id, "a person's text") { it.personShownText(id, deviceLanguage) }
     val failure = listOf(sections, text).firstNotNullOfOrNull { it.state as? LiveValue.Failed }
     if (failure != null) {
@@ -177,7 +178,7 @@ private fun PersonPageOf(
         state = listState,
         opens = opens,
         onSeeAll = { section ->
-            val title = context.getString(R.string.person_see_all_title, section.title, head.name)
+            val title = resources.getString(R.string.person_see_all_title, section.title, head.name)
             onSeeAll(PersonSeeAll(PersonSectionRequest(head.artistId, section.kind), title))
         },
         onOpenLink = { link -> if (link.opensAtOnce) uriHandler.openUri(link.url) else asking = link },
