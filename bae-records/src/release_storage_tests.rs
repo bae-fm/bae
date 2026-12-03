@@ -14,6 +14,10 @@ async fn audio_elsewhere(
 /// audio files in the write that applies that file's record here, and names
 /// none on that device itself or for a release whose only file elsewhere is
 /// not audio.
+///
+/// It runs over two stores that sync three times (their releases, their
+/// files, their coven file ids), so its time is two store creations and those
+/// syncs.
 #[test]
 fn the_storage_row_names_the_device_that_alone_holds_its_audio() {
     use bae_util::content_type::ContentType::{Flac, Jpeg};

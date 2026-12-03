@@ -54,6 +54,11 @@ pub(crate) fn set_casting(
 /// A controller over a fresh library, on the runtime it returns, serving
 /// casts on loopback. The `TestFolder` owns that library's files, so it must
 /// outlive the controller.
+///
+/// Making it takes most of a cast test's 0.5 to 0.8 s: a runtime and the
+/// app's services over a library that coven creates, and the controller's
+/// loopback server. A cast test cannot start from less than a library, since
+/// the controller reads the cast setting and the receivers from its tables.
 pub(crate) fn test_controller(
     discovery: RendererDiscovery,
 ) -> (tokio::runtime::Runtime, Arc<CastController>, AppServices, bae_util::test_files::TestFolder) {

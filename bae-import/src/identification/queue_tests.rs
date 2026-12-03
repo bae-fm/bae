@@ -201,6 +201,10 @@ async fn a_typed_search_is_not_delayed_by_automatic_identification() {
 /// A candidate a person opens in a pane is started ahead of the requests
 /// waiting before it, and its run's lookups are admitted ahead of requested
 /// calls already waiting on the limiter.
+///
+/// It scans and identifies as many folders as the queue runs at once, plus
+/// two that wait behind them, so its time is a scan and a barcode lookup for
+/// each of those folders.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_open_candidate_runs_first_and_its_lookups_go_ahead() {
     let fixture = Fixture::new("open-candidate-first").await;

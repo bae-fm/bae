@@ -717,6 +717,10 @@ async fn a_pick_outside_the_verdict_archives_what_it_fetched() {
 /// Picking a release the run read from its Disc ID answer asks for the
 /// release itself before anything applies it, and stores the release a
 /// complete read from scratch stores: its annotation among its notes.
+///
+/// It needs two fixtures, one for the pick and one that reads the release
+/// from scratch to compare it with, each a library with its own scanned
+/// folders.
 #[tokio::test(flavor = "multi_thread")]
 async fn picking_a_release_read_from_its_disc_id_answer_reads_it_in_full() {
     let (fixture, dir) = two_pressings_fixture("disc-id-pick").await;

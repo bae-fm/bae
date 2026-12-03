@@ -120,6 +120,10 @@ struct Library {
 
 /// Import a two-track file-per-track release (with a folder cover) and a
 /// three-track single-file CUE release into one library.
+///
+/// A test of this takes about 0.9 s: the library's creation and the two
+/// imports, each of which reads its folder's audio, tags and cover. The server
+/// tests read what those imports wrote, so each test needs both.
 async fn seed_library() -> Library {
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
     let (library, db_temp) = bae_library::test_libraries::setup_test_library_with(
