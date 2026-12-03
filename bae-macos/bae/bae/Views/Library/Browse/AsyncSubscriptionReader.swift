@@ -31,8 +31,13 @@ final class AsyncSubscriptionReader<Value: Sendable> {
                     onValue: { self?.value = $0 },
                     onError: onError
                 )
-                self?.stop = { subscription.stop() }
-                if Task.isCancelled { self?.close() }
+                if Task.isCancelled {
+                    // A newer read took this one's place; end only this one.
+                    subscription.stop()
+                }
+                else {
+                    self?.stop = { subscription.stop() }
+                }
             }
             catch {
                 if !Task.isCancelled { onError(error) }
