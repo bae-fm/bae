@@ -354,6 +354,9 @@ async fn import_resizes_oversized_cover_to_jpeg_thumbnail() {
 
 // ── metadata draft + user edit at commit ───────────────────────────────────
 
+/// The time goes to the four imports, one for each cover format: each reads
+/// and decodes its folder's audio and its picture, and the animated pictures
+/// are 1200 pixels wide.
 #[tokio::test]
 async fn import_gif_and_webp_covers_stores_first_image_as_jpeg() {
     // One library takes every import: each format is its own album.

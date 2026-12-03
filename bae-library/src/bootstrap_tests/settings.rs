@@ -69,6 +69,9 @@ async fn a_restore_over_this_devices_copy_starts_at_a_new_librarys_settings() {
 /// reset is the clean slate, and a bad setting may be part of what it
 /// clears. The reset loads the store from storage, which needs a deeper
 /// stack than a test thread's.
+///
+/// The time is three stores: the library's creation, its opening to change a
+/// setting, and the reset's own loading of the store from storage.
 #[test]
 fn a_reset_starts_at_a_new_librarys_settings() {
     bae_store::test_devices::on_device_runtime(async || {

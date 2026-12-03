@@ -23,6 +23,9 @@ fn write_box_set(album: &bae_util::test_files::TestFolder) {
     }
 }
 
+/// The time goes to importing 30 FLAC files one at a time under a budget of
+/// one place: each file waits for the place the one before it held. A shorter
+/// box set would not give the budget enough files to hold back.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_box_set_imports_with_a_budget_of_one_place() {
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();

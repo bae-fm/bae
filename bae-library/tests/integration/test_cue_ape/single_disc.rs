@@ -186,6 +186,10 @@ async fn test_cue_ape_records_track_timing() {
 /// Direct playback of each CUE/APE track must produce audio matching its
 /// XLD-split reference FLAC: the track's sample window is decoded and trimmed to
 /// the right region, with no decode errors shifting the audio.
+///
+/// The time goes to importing the album once and decoding its APE image for
+/// each track: FFmpeg seeks to an APE frame boundary, so each track decodes
+/// from up to one frame before its start.
 #[tokio::test]
 async fn test_cue_ape_track_playback_matches_reference() {
     use bae_audio::decode_audio;
