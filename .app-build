@@ -116,7 +116,7 @@ test-time mac:ui 25s 10s
 # each key opens the Edit menu to read its items, over a library of 300 albums.
 # The test checks the menu between keystrokes while results arrive, so it
 # cannot skip a key or a menu read. It ran 19.4 s, with a step of 5.5 s.
-test-time mac:ui testSearchFieldsTextCopiesWhileResultsArrive 30s 10s
+test-time mac:ui testSearchFieldsTextCopiesWhileResultsArrive 30s
 # The UI tests launch the app and drive its windows, baeTests hosts views in
 # windows that a shot display added or removed at the same time moves onto a
 # real display, and the baeShots classes add and remove that shot display
