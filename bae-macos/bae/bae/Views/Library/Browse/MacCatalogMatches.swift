@@ -27,13 +27,9 @@ struct MacCatalogMatches: View {
                         .themeText(.rowTitle)
                         .foregroundStyle(Theme.textPrimary)
                     if let says = match.says {
-                        Text(
-                            verbatim: ListFormatter.localizedString(
-                                byJoining: says
-                            )
-                        )
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
+                        Text(verbatim: says.joined(separator: ", "))
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
                 Spacer(minLength: ThemeSpace.related)
