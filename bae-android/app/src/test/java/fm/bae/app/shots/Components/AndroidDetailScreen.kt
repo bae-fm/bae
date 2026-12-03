@@ -36,7 +36,29 @@ class AndroidDetailScreenShots : BaeBoardShot() {
                 )
             }
         }
+
+    @Test
+    fun androidComponentDetailScreenBackToArtists() =
+        component("android.component.detail-screen.back-to-artists") { DetailBack(R.string.back_to_artists) }
+
+    @Test
+    fun androidComponentDetailScreenBackToComposers() =
+        component("android.component.detail-screen.back-to-composers") { DetailBack(R.string.back_to_composers) }
 }
+
+/** The detail screen whose back button is named [back]. */
+@Composable
+private fun DetailBack(back: Int) =
+    Images {
+        AndroidDetailScreen(
+            onBack = {},
+            backLabel = stringResource(back),
+            nowPlayingBar = { Bar(playing) },
+            modifier = Modifier.height(520.dp),
+        ) {
+            PreviewSlot("The page", style = ThemeText.body.style)
+        }
+    }
 
 /** The detail screen with [actions] in its bar and the preview's dashed stand-in for the page. */
 @Composable
