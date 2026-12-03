@@ -140,7 +140,6 @@ async fn seed_release_tracks(manager: &LibraryManager, count: usize) -> Vec<Stri
     let album = create_test_album();
     let release = create_test_release(&album.id);
     manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
     let tracks: Vec<_> = (0..count)
         .map(|i| {
             bae_records::DbTrack::new_test(
@@ -151,7 +150,16 @@ async fn seed_release_tracks(manager: &LibraryManager, count: usize) -> Vec<Stri
             )
         })
         .collect();
-    manager.records.insert_tracks(&tracks).await.unwrap();
+    manager
+        .records
+        .insert_release_with_tracks(
+            &release,
+            &[bae_records::DbReleaseMedium::new_test(&release.id)],
+            &tracks,
+            &[],
+        )
+        .await
+        .unwrap();
     tracks.into_iter().map(|track| track.id).collect()
 }
 
