@@ -31,6 +31,9 @@ struct TrackMenuHost<Content: View>: View {
     /// The track whose Add to playlist sheet shows.
     @State
     private var adding: String?
+    /// The menu a long press on one of the content's rows has open.
+    @State
+    private var presenter = IosTrackMenuPresenter()
 
     init(@ViewBuilder content: @escaping (TrackMenuOpener) -> Content) {
         self.content = content
@@ -62,5 +65,7 @@ struct TrackMenuHost<Content: View>: View {
                 )
             ) { $0 }
         }
+        .environment(\.trackMenuPresenter, presenter)
+        .overlay { IosTrackMenuLayer(presenter: presenter) }
     }
 }

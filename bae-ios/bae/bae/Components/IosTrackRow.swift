@@ -17,9 +17,11 @@ enum IosTrackRowLead {
 /// The row every iOS track list draws: an album's tracks, a playlist's, the
 /// queue's, History's, search's and a work's recordings. A place sets what
 /// the row shows (`lead`, `cover`, `line`, `who`, `current`); its menu is the
-/// same everywhere (`IosTrackMenuActions`) and opens with a long press, as an
-/// iOS context menu does, over a rounded highlight set in from the row's
-/// edges, and VoiceOver offers its actions on the row. `tap` plays the track
+/// same everywhere (`IosTrackMenuActions`) and opens with a long press over
+/// the screen's dimmed scrim, with the row on a rounded highlight set in from
+/// its edges, and VoiceOver offers its actions on the row. On a row that
+/// `moves`, moving the finger while it still holds the row closes the menu,
+/// and the list's own move takes the row. `tap` plays the track
 /// or opens its album, as the list says. The title is in the accent on the
 /// `current` track. No line divides the rows. `dragging` draws the row a move
 /// is writing, raised over the rows on the elevated fill.
@@ -33,8 +35,19 @@ struct IosTrackRow: View {
     private let isCurrent: Bool
     private let isPlaying: Bool
     private let isDragging: Bool
+    private let moves: Bool
     private let menu: IosTrackMenuActions?
     private let tap: () -> Void
+
+    @Environment(\.trackMenuPresenter)
+    private var presenter
+    /// This row, as the menu's presenter names the row it shows.
+    @State
+    private var rowId = UUID()
+    /// Where the row is on the screen, which the menu reads when a press
+    /// opens it. Not state: the row never draws it.
+    @State
+    private var place = RowPlace()
 
     /// - Parameters:
     ///   - cover: `.cover` draws the album's cover before the words; `.none`
@@ -42,6 +55,8 @@ struct IosTrackRow: View {
     ///   - line: The words under the title.
     ///   - duration: The track's length; empty draws none.
     ///   - who: The person who played the track, drawn before the length.
+    ///   - moves: Whether the person can move the row, which the list does:
+    ///     moving the finger on a held row closes its menu.
     ///   - menu: What a long press opens; nil opens none, for a track the
     ///     library no longer holds.
     init(
@@ -54,6 +69,7 @@ struct IosTrackRow: View {
         current: Bool = false,
         playing: Bool = false,
         dragging: Bool = false,
+        moves: Bool = false,
         menu: IosTrackMenuActions?,
         tap: @escaping () -> Void
     ) {
@@ -66,6 +82,7 @@ struct IosTrackRow: View {
         self.isCurrent = current
         self.isPlaying = playing
         self.isDragging = dragging
+        self.moves = moves
         self.menu = menu
         self.tap = tap
     }
@@ -78,17 +95,41 @@ struct IosTrackRow: View {
     static let timeColumn: CGFloat = 56
 
     var body: some View {
+        let isOpen = presenter?.open?.row == rowId
         let row = Button(action: tap) { content }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .padding(.horizontal, ThemeSpace.edge)
             .frame(minHeight: Self.height)
+            .background {
+                if isOpen {
+                    RoundedRectangle(cornerRadius: ThemeRadius.card)
+                        .fill(Theme.surfaceElevated)
+                        .padding(.horizontal, ThemeSpace.related)
+                }
+            }
             .background(isDragging ? Theme.surfaceElevated : Theme.background)
             .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: {
+                place.frame = $0
+            }
         if let menu {
             row
-                .contentShape(.contextMenuPreview, IosTrackRowHighlight())
-                .contextMenu { IosTrackMenuItems(actions: menu) }
+                .highPriorityGesture(
+                    LongPressGesture(minimumDuration: 0.5)
+                        .onEnded { _ in
+                            presenter?.show(row: rowId, actions: menu, frame: place.frame)
+                        }
+                )
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 10, coordinateSpace: .global)
+                        .onChanged { _ in
+                            presenter?.close(row: rowId)
+                        },
+                    including: moves && isOpen ? .gesture : .none
+                )
                 .accessibilityActions { IosTrackMenuItems(actions: menu, divided: false) }
         }
         else {
@@ -182,11 +223,7 @@ struct IosTrackRow: View {
     private static var whoSide: CGFloat { 24 }
 }
 
-/// The shape the screen lifts out of the dimmed list while a track's menu is
-/// open: the row set in from its edges by a gap, with rounded corners.
-private struct IosTrackRowHighlight: Shape {
-    func path(in rect: CGRect) -> Path {
-        RoundedRectangle(cornerRadius: ThemeRadius.card)
-            .path(in: rect.insetBy(dx: ThemeSpace.related, dy: 0))
-    }
+/// Where a row is on the screen.
+private final class RowPlace {
+    var frame = CGRect.zero
 }

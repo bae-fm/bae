@@ -192,6 +192,7 @@ private struct IosQueueSheet: View {
             opener: opener,
             current: .never,
             dragging: moves.values.contains { $0.entryId == entry.entryId },
+            moves: true,
             remove: IosTrackRemoval(label: Text("Remove from queue")) {
                 send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
             },

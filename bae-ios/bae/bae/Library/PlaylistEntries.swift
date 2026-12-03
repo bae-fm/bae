@@ -87,6 +87,7 @@ struct PlaylistEntries<Notice: View>: View {
             listed: entry.track,
             opener: opener,
             dragging: pending?.entry == entry.positionId,
+            moves: yours,
             remove: yours
                 ? IosTrackRemoval(label: Text("Remove from playlist")) {
                     remove(entry.positionId)
