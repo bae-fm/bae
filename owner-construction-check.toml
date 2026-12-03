@@ -516,6 +516,8 @@ task_types = [
     "bae_bridge::screens::setup::SetupStateWriter",
     # One subscriber's pulls of what a watch channel holds.
     "bae_app::watched_values::WatchedValues",
+    # The same, with a live read of the library to answer with.
+    "bae_app::app_services::sources_watch::SourcesWatch",
     "bae_bridge::screens::setup::BridgeLibrarySetup",
     "bae_bridge::screens::setup::BridgeLibraryOpening",
     "bae_bridge::screens::closing::BridgeLibraryClosing",
