@@ -124,7 +124,14 @@ private struct IosQueueSheet: View {
                 ForEach(manualRows, id: \.entryId) { entry in
                     row(entry)
                 }
-                .onMove { from, to in move(in: .manual, from: from, to: to) }
+                .onInsert(of: IosEntryDrag.types) { to, providers in
+                    Task {
+                        guard let id = await IosEntryDrag.ids(providers).first,
+                            let from = manualRows.firstIndex(where: { $0.entryId == id })
+                        else { return }
+                        move(in: .manual, from: IndexSet(integer: from), to: to)
+                    }
+                }
             } header: {
                 IosQueueSection(
                     Text("Up next"),
@@ -154,12 +161,22 @@ private struct IosQueueSheet: View {
                                 .queueListRow()
                         }
                     }
-                    .moveDisabled(entry == nil)
                     .task(id: UpcomingHold(epoch: playbackStore.upcomingEpoch, index: source)) {
                         await playbackStore.holdUpcoming(at: source)
                     }
                 }
-                .onMove { from, to in move(in: .context, from: from, to: to) }
+                .onInsert(of: IosEntryDrag.types) { to, providers in
+                    Task {
+                        guard let id = await IosEntryDrag.ids(providers).first,
+                            let from = (0..<playbackStore.upcomingTotal)
+                                .first(where: {
+                                    playbackStore.upcomingItem(at: upcomingSource(of: $0))?.entryId
+                                        == id
+                                })
+                        else { return }
+                        move(in: .context, from: IndexSet(integer: from), to: to)
+                    }
+                }
                 if let readFailure = playbackStore.upcomingFailure {
                     UpcomingFailureNotice(error: readFailure)
                         .queueListRow()
@@ -201,6 +218,7 @@ private struct IosQueueSheet: View {
                 }
             }
         )
+        .entryDrag(entry.entryId)
         .queueListRow()
     }
 

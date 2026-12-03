@@ -38,16 +38,22 @@ struct PlaylistEntries<Notice: View>: View {
 
     var body: some View {
         let yours = detail.summary.yours
-        let onMove: ((IndexSet, Int) -> Void)? = yours ? { move(from: $0, to: $1) } : nil
         List {
             head
                 .playlistListRow()
             ForEach(shown, id: \.positionId) { entry in
                 row(entry)
                     .playlistListRow()
-                    .moveDisabled(!yours)
+                    .entryDrag(entry.positionId, enabled: yours)
             }
-            .onMove(perform: onMove)
+            .onInsert(of: yours ? IosEntryDrag.types : []) { destination, providers in
+                Task {
+                    guard let id = await IosEntryDrag.ids(providers).first,
+                        let from = shown.firstIndex(where: { $0.positionId == id })
+                    else { return }
+                    move(from: IndexSet(integer: from), to: destination)
+                }
+            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

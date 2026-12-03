@@ -30,8 +30,8 @@ final class PlaybackScreenTests: XCTestCase {
     }
 
     /// The queue lists the track playing under Now playing and the album's
-    /// next tracks under Playing from; a swipe removes a row, and a long
-    /// press lifts one to move it.
+    /// next tracks under Playing from; a track's menu removes a row, and a long
+    /// press and a drag lifts one to move it.
     @MainActor
     func testTheQueueListsTheAlbumAndRemovesAndMovesRows() throws {
         let app = try launchPlaying()
@@ -50,8 +50,8 @@ final class PlaybackScreenTests: XCTestCase {
         XCTAssertTrue(third.exists)
         XCTAssertLessThan(second.frame.minY, third.frame.minY)
 
-        third.swipeLeft()
-        app.buttons["Remove"].tap()
+        app.openTrackMenu(of: "Third Track")
+        app.buttons["Remove from queue"].tap()
         XCTAssertTrue(third.disappears(timeout: 30))
 
         fourth.dragRow(onto: second, atEdge: 0.2)
