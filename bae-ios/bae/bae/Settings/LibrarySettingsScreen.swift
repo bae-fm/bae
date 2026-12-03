@@ -79,6 +79,8 @@ struct LibrarySettingsScreen: View {
                 AdminChangesList(place: .library)
             }
         }
+        .onAppear { membership.showAdminChanges(at: .library) }
+        .onDisappear { membership.hideAdminChanges(at: .library) }
         .sheet(isPresented: $isRenaming) {
             if let current = name.value {
                 RenameLibrarySheet(current: current)

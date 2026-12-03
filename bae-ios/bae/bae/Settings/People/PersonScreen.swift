@@ -69,7 +69,7 @@ private struct PersonPage: View {
     private var member: BridgeMember { person.membership }
 
     var body: some View {
-        AdminChangesList(place: .person(member: member.id), followed: false)
+        AdminChangesList(place: .person(member: member.id))
         IosSection(note: member.access?.keyLine.map { Text(verbatim: $0) }) {
             IosList {
                 IosRow(Text("Role"), value: Text(verbatim: member.role.label)) {

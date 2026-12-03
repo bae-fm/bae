@@ -5,11 +5,11 @@ import SwiftUI
 /// Changes from this device: each named by what it asks, with how it stands
 /// as a chip at the row's end, waiting until sync publishes it, then done,
 /// refused with why, or stopped with why, and Dismiss once it has ended. The
-/// list follows the place's changes while it shows, unless an owner reads
-/// them (`followed: false`), and shows only while there is one.
+/// page that shows it reads the place's changes
+/// (`MembershipStore.showAdminChanges`), and the list shows only while there
+/// is one.
 struct AdminChangesList: View {
     let place: BridgeAdminChangePlace
-    var followed = true
 
     @Environment(MembershipStore.self)
     private var membership
@@ -34,8 +34,6 @@ struct AdminChangesList: View {
                 }
             }
         }
-        .onAppear { if followed { membership.showAdminChanges(at: place) } }
-        .onDisappear { if followed { membership.hideAdminChanges(at: place) } }
     }
 }
 

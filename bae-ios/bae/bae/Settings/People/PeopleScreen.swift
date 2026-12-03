@@ -34,7 +34,7 @@ struct PeopleScreen: View {
         IosScreen(Text("People and devices"), back: back) {
             ScrollView {
                 MembershipFailure()
-                AdminChangesList(place: .people, followed: false)
+                AdminChangesList(place: .people)
                 YouSection { sheet = .name($0) }
                 PeopleSection { invite in
                     sheet = .invitation(invite.id)
