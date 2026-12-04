@@ -1,4 +1,4 @@
-//! How a released handle's library close ends when it panics.
+//! How a library close ends when it fails or panics.
 
 use std::sync::{Arc, Mutex};
 
@@ -108,4 +108,24 @@ fn a_released_close_that_panics_inline_is_reported_not_unwound() {
     assert_eq!(operation, super::CLOSE_RELEASED);
     assert!(!hooked.holds_about(message), "the panic is reported once");
     assert_eq!(reports.reports(), Vec::new());
+}
+
+/// A close the app asked for that fails reports its error as a bug, since
+/// the library closed all the same, and still hands it to the caller.
+#[test]
+fn a_close_that_fails_is_reported_as_a_bug_and_returned() {
+    let sessions = crate::host::LibrarySessions::new();
+    let session = open_session(&sessions);
+    let (diagnostics, reports) = reporting();
+
+    let closed = session.end(
+        async { Err(bae_library::LibraryError::Internal("the store did not close".to_string())) },
+        &diagnostics,
+    );
+
+    assert!(matches!(closed, Some(Err(_))), "the caller hears the failure");
+    let reported = reports.reports();
+    assert_eq!(reported.len(), 1, "the failure is reported once: {reported:?}");
+    assert_eq!(reported[0].0, super::CLOSE);
+    assert!(reported[0].1.contains("the store did not close"), "{reported:?}");
 }

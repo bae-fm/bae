@@ -178,12 +178,21 @@ type Closing = Result<(), bae_library::LibraryError>;
 /// What closing a released handle's library is reported as.
 const CLOSE_RELEASED: &str = "close the library its handle released";
 
+/// What a close the app asked for is reported as.
+const CLOSE: &str = "close the library";
+
 impl Session {
     /// Close the open library with `closing` on its runtime, then shut the
     /// runtime down, waiting for every task on it to end. After a removal
     /// deleted the store only the runtime is left to end. `None` when the
-    /// session already ended.
-    fn end(&self, closing: impl std::future::Future<Output = Closing>) -> Option<Closing> {
+    /// session already ended. The steps after a failed one still run, so
+    /// the library is closed either way: the close's error is reported to
+    /// `diagnostics` as the bug it is, and returned for the caller to log.
+    fn end(
+        &self,
+        closing: impl std::future::Future<Output = Closing>,
+        diagnostics: &bae_diagnostics::Diagnostics,
+    ) -> Option<Closing> {
         let state = std::mem::replace(
             &mut *self.0.lock().unwrap_or_else(PoisonError::into_inner),
             SessionState::Ended,
@@ -191,6 +200,9 @@ impl Session {
         let (ending, under_way) = state.ending();
         let ended = end(ending, closing);
         drop(under_way);
+        if let Some(Err(error)) = &ended {
+            diagnostics.report_failure(CLOSE, error);
+        }
         ended
     }
 
@@ -454,12 +466,14 @@ impl AppHandle {
     /// Blocks until done, so it is called off the UI thread and never from the
     /// app runtime. Every later call on this handle fails. Each step the close
     /// runs is written to `closing`'s stream, when the app shows the close.
+    /// The library is closed whether or not this fails: a failure is a bug,
+    /// which core reports, and the caller only logs it.
     pub fn close_library(
         &self,
         closing: Option<std::sync::Arc<crate::BridgeLibraryClosing>>,
     ) -> Result<(), BridgeError> {
         self.session
-            .end(self.closing(crate::screens::ClosingFeed::new(closing).steps()))
+            .end(self.closing(crate::screens::ClosingFeed::new(closing).steps()), &self.diagnostics)
             .ok_or_else(|| {
                 BridgeError::from(bae_library::LibraryError::Internal(
                     "the library is already closed".to_string(),
