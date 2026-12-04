@@ -114,15 +114,6 @@ pub enum BridgeFileRole {
     Other,
 }
 
-/// The name of a catalog that answers questions — "MusicBrainz",
-/// "Discogs".
-///
-/// A brand name, so it is not translated and needs no catalog key.
-#[uniffi::export]
-pub fn bridge_lookup_catalog_name(catalog: crate::types::BridgeLookupCatalog) -> String {
-    catalog.into_core().display_name().to_string()
-}
-
 /// Every catalog, in the one order surfaces list them in.
 ///
 /// A surface that names the catalogs describing something reads them in this

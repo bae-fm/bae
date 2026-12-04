@@ -32,6 +32,15 @@ pub struct BridgeLinkedRecord {
     pub url: String,
 }
 
+/// The name of a catalog that answers questions — "MusicBrainz",
+/// "Discogs".
+///
+/// A brand name, so it is not translated and needs no catalog key.
+#[uniffi::export]
+pub fn bridge_lookup_catalog_name(catalog: crate::types::BridgeLookupCatalog) -> String {
+    catalog.into_core().display_name().to_string()
+}
+
 impl BridgePersonHead {
     pub(crate) fn from_core(head: bae_views::person_page::PersonHead) -> Self {
         let bae_views::person_page::PersonHead {
