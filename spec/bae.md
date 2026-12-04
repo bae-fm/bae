@@ -3482,8 +3482,8 @@ release reads as pinned, here and in the album and release details, once this
 device keeps every one of its files whole, and the views change as each pin
 finishes.
 
-**On a phone** the Storage page shows the library's releases as a list the
-person only reads, with no control that changes where a release's files are: no upload,
+**On a phone** the Releases page, under Storage (§4.7), shows the library's
+releases as a list the person only reads, with no control that changes where a release's files are: no upload,
 move, make local or delete files. Each row shows the release's album title, its
 credits and its files' total size, and its state: *Pinned* when this phone
 keeps every file whole, *Pinning* while the pin runs, *In cloud* when its files
