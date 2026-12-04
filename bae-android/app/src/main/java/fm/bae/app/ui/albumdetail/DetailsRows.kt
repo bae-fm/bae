@@ -122,7 +122,8 @@ internal fun DetailsRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                // One group, so a screen reader reads the names and then the tracks of a row before the next row's.
+                // One group: a screen reader reads a row's names, then its tracks, before the next row. The tracks
+                // stand beside the first line of the names, so their place on screen would put them first.
                 .semantics { isTraversalGroup = true }
                 .padding(
                     horizontal = if (onPage) ThemeSpace.edge else 0.dp,
@@ -131,7 +132,13 @@ internal fun DetailsRow(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f).padding(start = ThemeSpace.edge * indent)) {
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .semantics { traversalIndex = -1f }
+                    .padding(start = ThemeSpace.edge * indent),
+        ) {
             val roleLine: @Composable () -> Unit = {
                 role?.let {
                     Text(text = it, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -142,7 +149,6 @@ internal fun DetailsRow(
             if (!roleAbove) roleLine()
         }
         tracks?.let {
-            // After every line of the names, though it stands beside the first lines.
             Box(modifier = Modifier.semantics(mergeDescendants = true) { traversalIndex = 1f }) {
                 Text(text = it, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
             }
