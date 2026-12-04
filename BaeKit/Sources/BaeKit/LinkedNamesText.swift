@@ -60,10 +60,7 @@ public struct LinkedNamesText: View {
             .environment(
                 \.openURL,
                 OpenURLAction { url in
-                    guard let link = Self.person(at: url, in: people) else {
-                        return .discarded
-                    }
-                    onOpen(link)
+                    onOpen(Self.person(at: url, in: people))
                     return .handled
                 }
             )
@@ -71,14 +68,17 @@ public struct LinkedNamesText: View {
 
     private static let scheme = "bae-name"
 
-    /// A link's address is the position of its name in the list.
+    /// A link's address is the position of its name in the list. Only
+    /// `sentence` makes these addresses, so any other is a bug.
     private static func person(at url: URL, in people: [BridgeNameLink])
-        -> BridgePersonLink?
+        -> BridgePersonLink
     {
         guard url.scheme == scheme, let index = Int(url.path()),
-            people.indices.contains(index)
-        else { return nil }
-        return people[index].link
+            people.indices.contains(index), let link = people[index].link
+        else {
+            preconditionFailure("No linked name at \(url)")
+        }
+        return link
     }
 
     var sentence: AttributedString {

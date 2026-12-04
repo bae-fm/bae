@@ -86,7 +86,12 @@ struct MacCreditSections: View {
             MacLinkText(text: work.title) { onOpenWork(work.workId) }
         } role: {
             if let composers = work.composers {
-                MacPeopleText(people: composers.people, onOpen: onOpen)
+                // The role column's grey, like the words between the writers.
+                MacPeopleText(
+                    people: composers.people,
+                    linkTint: Theme.textSecondary,
+                    onOpen: onOpen
+                )
             }
         }
     }
