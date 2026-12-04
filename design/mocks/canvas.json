@@ -2586,6 +2586,14 @@
    "x": 770,
    "y": 19204
   },
+  "mac.settings.import.no-key.dc.html": {
+   "h": 600,
+   "page": "settings",
+   "title": "MacOS: Import, Discogs on with no key saved",
+   "w": 690,
+   "x": 0,
+   "y": 34370
+  },
   "mac.settings.import.discogs-connected.dc.html": {
    "h": 600,
    "page": "settings",
@@ -9398,6 +9406,7 @@
   "android.storage.pinning.none.dc.html",
   "mac.settings.import.dc.html",
   "mac.settings.import.checking-key.dc.html",
+  "mac.settings.import.no-key.dc.html",
   "mac.settings.import.key-rejected.dc.html",
   "mac.settings.import.discogs-connected.dc.html",
   "mac.settings.import.key-unvalidated.dc.html",
