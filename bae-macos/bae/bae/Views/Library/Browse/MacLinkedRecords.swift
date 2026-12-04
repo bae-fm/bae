@@ -29,6 +29,14 @@ struct MacLinkedRecords: View {
                         chip(record)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(
+                        Text(
+                            verbatim:
+                                "\(bridgeLookupCatalogName(catalog: record.catalog)) \(record.recordId)"
+                        )
+                    )
+                    .accessibilityAddTraits(.isLink)
+                    .accessibilityRemoveTraits(.isButton)
                 }
                 ForEach(unlinked, id: \.self) { catalog in
                     Button {

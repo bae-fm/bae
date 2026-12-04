@@ -37,8 +37,6 @@ struct MacSourceField: View {
                     .padding(.top, ThemeSpace.compact)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
-                    .accessibilityLabel(Text(label))
-                    .accessibilityValue(Text(verbatim: value))
                 popUp
             }
         }

@@ -151,9 +151,27 @@ extension ShotScene {
         {
             zip(kinds, counts).map { BridgeMergeSection(kind: $0, count: $1) }
         }
-        let own = person.sections.map(\.kind)
-        let ownCounts = person.sections.map(\.count)
+        // The board's merge counts only what the people are credited on:
+        // the person's memberships are no part of it.
+        let credited = person.sections.filter { !$0.kind.isMembers }
+        let own = credited.map(\.kind)
+        let ownCounts = credited.map(\.count)
         let other = [role("Guitar"), role("Producer")]
+        let otherCounts: [UInt64] = [1, 1]
+        // The merged page adds the other person's credits to the same
+        // sections and appends the sections only the other has.
+        var merged = zip(own, ownCounts)
+            .map { kind, count in
+                BridgeMergeSection(
+                    kind: kind,
+                    count: count
+                        + zip(other, otherCounts).filter { $0.0 == kind }
+                        .map(\.1).reduce(0, +)
+                )
+            }
+        merged += zip(other, otherCounts)
+            .filter { !own.contains($0.0) }
+            .map { BridgeMergeSection(kind: $0, count: $1) }
         return BridgeMergePreview(
             first: BridgeMergePerson(
                 head: head(person.name),
@@ -161,11 +179,11 @@ extension ShotScene {
             ),
             second: BridgeMergePerson(
                 head: head("Mara Quil"),
-                sections: counted(other, [1, 1])
+                sections: counted(other, otherCounts)
             ),
             merged: BridgeMergedPage(
                 picture: cover(person.name),
-                sections: counted(own, ownCounts.map { $0 + 1 })
+                sections: merged
             )
         )
     }
