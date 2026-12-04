@@ -9,7 +9,7 @@ extension ShotScene {
     /// full one with no release selected, a release selected with its files
     /// in the inspector, the inspector open with nothing selected, and the
     /// smallest window and the narrowed columns with and without the
-    /// inspector.
+    /// inspector, and the one whose files upload.
     static let storageManagerWindowScenes: [ShotScene] = [
         ShotScene(
             id: "mac.storage.window",
@@ -28,6 +28,21 @@ extension ShotScene {
                 height: 608,
                 selected: "rel-row-2",
                 inspector: true
+            )
+        },
+        ShotScene(
+            id: "mac.storage.window.uploading-inspector",
+            size: CGSize(width: 1100, height: 660),
+            frame: .window(title: "Storage Manager", titleBar: .themed)
+        ) {
+            storageManagerStage(
+                width: 1_100,
+                height: 660,
+                selected: "rel-row-4",
+                inspector: true,
+                files: ["rel-row-4": uploadingFiles.files],
+                uploads: [uploadingFiles.upload],
+                fileShares: uploadingFiles.shares
             )
         },
         ShotScene(
@@ -173,6 +188,118 @@ extension ShotScene {
         ]
     }()
 
+    /// The files of the board's uploading release, the fourth of its twelve:
+    /// four tracks, the cover and two text files. The first track is being
+    /// sent, 70 percent of it so far, the next two wait their turn and the
+    /// rest are stored.
+    private struct UploadingRelease {
+        let files: [BridgeFile]
+        let upload: PreviewData.PreviewReleaseUpload
+        /// How much of each file being sent has gone, by its upload's file id.
+        let shares: [String: Double]
+    }
+
+    private static let uploadingFiles: UploadingRelease = {
+        struct Entry {
+            let name: String
+            let size: UInt64
+            let kind: BridgeFileKind
+        }
+        let entries = [
+            Entry(
+                name: "01 Harbor Lights.flac",
+                size: 34_100_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "02 The Long Way Home.flac",
+                size: 38_900_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "03 Second Floor.flac",
+                size: 28_200_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "04 Low Tide Hours.flac",
+                size: 37_600_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "cover.jpg",
+                size: 1_200_000,
+                kind: .image(format: "JPEG")
+            ),
+            Entry(name: "Field Recordings.cue", size: 2_000, kind: .cueSheet),
+            Entry(name: "Field Recordings.log", size: 6_000, kind: .ripLog),
+        ]
+        let files = entries.map { entry in
+            BridgeFile(
+                id: "rel-row-4-\(entry.name)",
+                originalFilename: entry.name,
+                name: entry.name,
+                folder: nil,
+                kind: entry.kind,
+                fileSize: entry.size,
+                contentType: "application/octet-stream",
+                isImage: false,
+                audioFormat: nil
+            )
+        }
+        func upload(
+            _ file: BridgeFile,
+            _ state: BridgeUploadFileState
+        ) -> (String, BridgeFileUpload) {
+            (
+                file.id,
+                BridgeFileUpload(
+                    fileId: "upload-\(file.id)",
+                    state: state,
+                    pending: nil
+                )
+            )
+        }
+        let sending = [
+            upload(files[0], .uploading),
+            upload(files[1], .waiting),
+            upload(files[2], .waiting),
+        ]
+        return UploadingRelease(
+            files: files,
+            upload: PreviewData.PreviewReleaseUpload(
+                releaseId: "rel-row-4",
+                upload: BridgeReleaseUpload(
+                    progress: BridgeUploadProgress(
+                        queued: 2,
+                        uploading: 1,
+                        activity: .uploading
+                    ),
+                    summary: [
+                        PreviewData.transferCount(
+                            "core.queue.uploading",
+                            1,
+                            .moving
+                        ),
+                        PreviewData.transferCount(
+                            "core.queue.queued_to_upload",
+                            2,
+                            .waiting
+                        ),
+                        PreviewData.transferCount(
+                            "core.queue.stored",
+                            4,
+                            .done
+                        ),
+                    ],
+                    missing: nil
+                ),
+                files: Dictionary(uniqueKeysWithValues: sending)
+            ),
+            shares: ["upload-\(files[0].id)": 0.7]
+        )
+    }()
+
     /// The Storage Manager `width` by `height` points as its board draws it
     /// under the title bar, with the real inspector when `inspector`.
     @MainActor
@@ -181,7 +308,10 @@ extension ShotScene {
         height: CGFloat,
         selected: String? = nil,
         inspector: Bool = false,
-        narrowed: Bool = false
+        narrowed: Bool = false,
+        files: [String: [BridgeFile]] = ["rel-row-2": boardSelectedFiles],
+        uploads: [PreviewData.PreviewReleaseUpload] = [],
+        fileShares: [String: Double] = [:]
     ) -> ShotStage {
         let fixture = StorageManagerPreviewFixture(
             rows: boardStorageRows,
@@ -189,11 +319,14 @@ extension ShotScene {
             inspectorPresented: inspector,
             downloads: [],
             outputs: [],
-            uploads: [],
+            uploads: uploads,
             queues: boardStorageQueues(pinning: "rel-row-6"),
-            files: ["rel-row-2": boardSelectedFiles]
+            files: files
         )
-        let streams = BoardTransferStreams(pinning: "rel-row-6")
+        let streams = BoardTransferStreams(
+            pinning: "rel-row-6",
+            fileShares: fileShares
+        )
         let images = coverStore()
         let manager =
             fixture.environment(

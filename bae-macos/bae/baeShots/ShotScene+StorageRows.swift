@@ -219,14 +219,19 @@ extension ShotScene {
 
 /// The streams the board's Storage Manager footer reads: the release
 /// `pinning` pins at 3.1 MB/s, the files being uploaded go at 6.4 MB/s, and
-/// the release `exporting`, when there is one, is 42 percent written.
+/// the release `exporting`, when there is one, is 42 percent written. A file
+/// in `fileShares`, by its upload's file id, is that share sent.
 @MainActor
 struct BoardTransferStreams {
     let downloads: DownloadStore
     let outputs: OutputStore
     let outbox: OutboxStore
 
-    init(pinning: String, exporting: String? = nil) {
+    init(
+        pinning: String,
+        exporting: String? = nil,
+        fileShares: [String: Double] = [:]
+    ) {
         downloads = DownloadStore(
             releaseProgress: .downloads(
                 holding: [
@@ -246,6 +251,7 @@ struct BoardTransferStreams {
         )
         outbox = OutboxStore(
             uploadsPaused: false,
+            fileShares: .fileShares(holding: fileShares),
             releaseProgress: .releaseUploads(
                 holding: [
                     "rel-row-4": BridgeReleaseUploadTransfer(
