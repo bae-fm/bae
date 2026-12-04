@@ -206,39 +206,6 @@ final class GridWindow {
         try await Wait.until("the grid to draw two rows of cards", within: 20) {
             recording.cardRows().count >= 2
         }
-        // A grid whose rows were ready when it first laid out keeps an album
-        // on top a ring's reach below the start; a test starts as a grid does
-        // whose rows arrive after its first layout.
-        session.albumGrid.startOverForTesting()
-        do {
-            try await Wait.until("the grid to rest at its start", within: 5) {
-                let last = recording.passes().last
-                return last?.offset == 0 && last?.anchor == ""
-                    && last?.motion == false
-            }
-        }
-        catch {
-            let last = recording.passes().last
-            throw GridNotAtItsStart(
-                cause: "\(error)",
-                offset: last?.offset,
-                anchor: last?.anchor,
-                motion: last?.motion,
-                passes: recording.passes().count
-            )
-        }
-    }
-
-    struct GridNotAtItsStart: Error, CustomStringConvertible {
-        let cause: String
-        let offset: Double?
-        let anchor: String?
-        let motion: Bool?
-        let passes: Int
-
-        var description: String {
-            "\(cause); the last of \(passes) passes: offset \(String(describing: offset)), anchor \(String(describing: anchor)), motion \(String(describing: motion))"
-        }
     }
 
     struct RecordingFailed: Error, CustomStringConvertible {

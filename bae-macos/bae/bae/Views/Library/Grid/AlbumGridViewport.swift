@@ -185,17 +185,6 @@ final class AlbumGridViewport {
     /// while they turn animations off, as a shot does.
     var animatesChanges = true
 
-    #if DEBUG
-        /// Puts the scroll back as a grid starts with it: at the content's
-        /// start, with no anchor. A grid test's window starts there, as an
-        /// app does that has shown the grid before its rows arrive.
-        func resetScrollForTesting() {
-            state = AlbumGridScrollState()
-            applyPending = true
-            requestLayout()
-        }
-    #endif
-
     /// A scroll view takes this viewport: the first layout pass of a scroll
     /// view that starts at the top sets its offset from the viewport's
     /// state, so that a grid built again stands where the last one stood.

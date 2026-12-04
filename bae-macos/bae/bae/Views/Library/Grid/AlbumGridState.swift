@@ -56,13 +56,6 @@ final class AlbumGridState {
     }
 
     #if DEBUG
-        /// Puts the grid where an app's grid starts when its rows arrive after
-        /// its first layout: at the content's start, keeping no card.
-        func startOverForTesting() {
-            lists.keep(nil)
-            viewport.resetScrollForTesting()
-        }
-
         /// The album whose detail stood when the grid last came to rest,
         /// which says what a UI test's next event announces.
         var restedAlbum: String?
