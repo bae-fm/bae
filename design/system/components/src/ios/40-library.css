@@ -48,6 +48,8 @@
 /* A track row: the lead column, the title over its second line and the length, 16 points in from both edges, with no line between rows. On the album page it is 52 points tall, so the rows don't crowd. */
 .bae-i-track { position: relative; display: flex; align-items: center; gap: var(--space-related); min-height: calc(var(--size-hit-target-ios) + var(--space-related)); padding: 0 var(--space-edge); }
 .bae-i-track-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-related); }
+/* The row's button is the whole row, as the app's is: its height is the row's, not its words'. */
+.bae-i-track:not(.bae-i-track-listed) .bae-i-track-tap { align-self: stretch; }
 .bae-i-track-lead { flex: none; width: var(--size-lead-ios); display: flex; justify-content: flex-start; }
 .bae-i-track-pos { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .bae-i-track-text { flex: 1; min-width: 0; padding: var(--space-field-inset) 0; }
