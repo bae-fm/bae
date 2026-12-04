@@ -421,7 +421,8 @@ extension ShotScene {
     private static func personPage(
         _ person: BoardPerson,
         edit: EditorShot? = nil,
-        answers: UnansweredCount
+        answers: UnansweredCount,
+        asked: AskedReads
     ) -> PersonReads {
         let tiles = person.sections.map { section in
             (
@@ -457,7 +458,10 @@ extension ShotScene {
                 bio: BridgePersonBio(text: person.bio, source: .wikipedia),
                 links: person.links.isEmpty ? nil : person.webLinks
             ),
-            albums: { kind in tiles.first { $0.kind == kind }?.albums ?? [] },
+            albums: { kind in
+                asked.mark()
+                return tiles.first { $0.kind == kind }?.albums ?? []
+            },
             members: person.sections.flatMap { $0.members }
                 .map { member in
                     BridgePersonMember(
@@ -611,27 +615,18 @@ extension ShotScene {
     ) -> ShotStage {
         let uiStore = UiStore()
         let answers = UnansweredCount()
+        let asked = AskedReads()
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             artists: person.list.map {
                 artistSummary($0, albums: 1)
             },
-            composers: person.list.map {
-                BridgeComposerSummary(
-                    artistId: $0,
-                    name: $0,
-                    countLine: BridgeCountLabel(
-                        key: "core.library.work_count",
-                        count: 1
-                    ),
-                    linkedReleaseCount: 1,
-                    image: cover($0)
-                )
-            },
+            composers: person.list.map(composerSummary),
             personReads: personPage(
                 person,
                 edit: modal?.editorShot,
-                answers: answers
+                answers: answers,
+                asked: asked
             ),
             personEditorReads: personEditor(
                 person,
@@ -655,15 +650,46 @@ extension ShotScene {
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
             backing: backing,
-            playbackStore: boardPlayback(),
+            playbackStore: playingGlassWeather(),
             images: images,
             size: CGSize(width: 1200, height: height)
         )
         return ShotStage(window, images: images) {
             ((backing.session.artists.list?.positionCount ?? 0) > 0
                 || (backing.session.composers.list?.positionCount ?? 0) > 0)
-                && answers.value == 0
+                && asked.hasRows && answers.value == 0
         }
+    }
+
+    /// The composer `name` as the Composers list shows it.
+    private static func composerSummary(_ name: String)
+        -> BridgeComposerSummary
+    {
+        BridgeComposerSummary(
+            artistId: name,
+            name: name,
+            countLine: BridgeCountLabel(
+                key: "core.library.work_count",
+                count: 1
+            ),
+            linkedReleaseCount: 1,
+            image: cover(name)
+        )
+    }
+
+    /// The now-playing bar the person boards draw.
+    @MainActor
+    private static func playingGlassWeather() -> PlaybackStore {
+        boardPlayback(
+            progress: 72.0 / 281.0,
+            held: 0.4,
+            playing: BoardNowPlaying(
+                title: "Glass Weather",
+                artist: "Juno Vale",
+                positionMs: 72_000,
+                durationMs: 281_000
+            )
+        )
     }
 
     /// Open `modal` over the page of `person`, as the page's menu opens it.
@@ -775,5 +801,18 @@ extension ShotScene {
             ),
             sections: sections
         )
+    }
+}
+
+/// Whether the page has asked for the tiles of a section, which it does once
+/// its sections arrive.
+final class AskedReads: @unchecked Sendable {
+    private let lock = NSLock()
+    private var rows = false
+
+    var hasRows: Bool { lock.withLock { rows } }
+
+    func mark() {
+        lock.withLock { rows = true }
     }
 }
