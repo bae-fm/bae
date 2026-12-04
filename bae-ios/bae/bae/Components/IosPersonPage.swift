@@ -137,6 +137,24 @@ private struct IosPersonBio: View {
     private var isTruncated: Bool { fullHeight > shownHeight + 1 }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            bioText
+            if isTruncated, !isExpanded {
+                Button {
+                    isExpanded = true
+                } label: {
+                    Text("More")
+                        .themeText(.body)
+                        .foregroundStyle(Theme.accent)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.top, ThemeSpace.edge)
+        .padding(.horizontal, ThemeSpace.edge)
+    }
+
+    private var bioText: some View {
         Text(verbatim: bio)
             .themeText(.body)
             .foregroundStyle(Theme.textSecondary)
@@ -160,21 +178,5 @@ private struct IosPersonBio: View {
                     }
                     .accessibilityHidden(true)
             }
-            .overlay(alignment: .bottomTrailing) {
-                if isTruncated, !isExpanded {
-                    Button {
-                        isExpanded = true
-                    } label: {
-                        Text("More")
-                            .themeText(.body)
-                            .foregroundStyle(Theme.accent)
-                            .padding(.leading, ThemeSpace.group)
-                            .background(Theme.background)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.top, ThemeSpace.edge)
-            .padding(.horizontal, ThemeSpace.edge)
     }
 }
