@@ -28,8 +28,8 @@ struct IosHistory: View {
                 IosPullDownButton(menu.shownName) {
                     Picker(selection: $person) {
                         Text("Everyone").tag(String?.none)
-                        ForEach(menu.people, id: \.person) { someone in
-                            Text(verbatim: someone.name).tag(Optional(someone.person))
+                        ForEach(menu.people, id: \.member) { someone in
+                            Text(verbatim: someone.name).tag(Optional(someone.member))
                         }
                     } label: {
                         EmptyView()
@@ -78,7 +78,7 @@ struct IosHistory: View {
 /// History's choice of whose plays, as its list's count hands it over: the
 /// people it offers and whose plays it shows.
 private struct HistoryMenu {
-    let people: [BridgeHistoryPerson]
+    let people: [BridgeHistoryMember]
     let shown: BridgeHistoryShown
 
     init(count: BridgeListCount) {
@@ -93,7 +93,7 @@ private struct HistoryMenu {
     var shownName: Text {
         switch shown {
         case .everyone: Text("Everyone")
-        case .person(let name): Text(verbatim: name)
+        case .member(let name): Text(verbatim: name)
         }
     }
 
@@ -101,7 +101,7 @@ private struct HistoryMenu {
     var emptyTitle: Text {
         switch shown {
         case .everyone: Text("No plays yet")
-        case .person(let name): Text("No plays from \(name)")
+        case .member(let name): Text("No plays from \(name)")
         }
     }
 }
@@ -147,7 +147,7 @@ private struct HistoryPlays: View {
                     listed: play.track,
                     opener: opener,
                     lead: .time(HistoryWords.time(play.startedAt)),
-                    who: play.person,
+                    who: play.member,
                     current: .never,
                     tap: .opensAlbum
                 )

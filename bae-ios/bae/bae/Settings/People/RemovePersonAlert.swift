@@ -6,7 +6,7 @@ import SwiftUI
 /// the admin deletes in the provider's console. Remove calls `removeMember`
 /// and the page closes once the person has left.
 struct RemovePersonAlert: View {
-    let person: BridgePerson
+    let person: BridgeLibraryMember
     @Binding
     var isPresented: Bool
 

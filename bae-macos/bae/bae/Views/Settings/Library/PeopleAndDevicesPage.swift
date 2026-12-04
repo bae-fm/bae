@@ -173,7 +173,7 @@ struct PeopleAndDevicesPage: View {
                 }
                 switch shown {
                 case .people:
-                    AdminChangesSection(place: .people)
+                    AdminChangesSection(place: .members)
                     youSection
                     peopleSection
                 case .person(let memberId):
@@ -342,17 +342,17 @@ struct PeopleAndDevicesPage: View {
 
     /// Returns the person whose page is open when the store's shown person
     /// has the member id this page holds.
-    private func person(_ memberId: String) -> BridgePerson? {
+    private func person(_ memberId: String) -> BridgeLibraryMember? {
         guard let shown = store.person.shown, shown.key == memberId
         else { return nil }
         return shown.value
     }
 
-    private var selfPerson: BridgePerson? {
+    private var selfPerson: BridgeLibraryMember? {
         store.people?.own
     }
 
-    private func displayName(_ person: BridgePerson) -> String {
+    private func displayName(_ person: BridgeLibraryMember) -> String {
         person.profile?.name ?? String(localized: "No profile yet")
     }
 }
@@ -459,7 +459,7 @@ extension PeopleAndDevicesPage {
         }
     }
 
-    private var others: [BridgePerson] {
+    private var others: [BridgeLibraryMember] {
         store.people?.others ?? []
     }
 
@@ -479,9 +479,9 @@ extension PeopleAndDevicesPage {
     // MARK: - A person
 
     @ViewBuilder
-    private func personSections(_ person: BridgePerson) -> some View {
+    private func personSections(_ person: BridgeLibraryMember) -> some View {
         let member = person.membership
-        AdminChangesSection(place: .person(member: String(member.id)))
+        AdminChangesSection(place: .member(member: String(member.id)))
         MacSection {
             MacRow("Role", value: member.role.label) {
                 if store.selfIsAdmin && !member.isSelf {
@@ -521,7 +521,7 @@ extension PeopleAndDevicesPage {
     /// this person's own page the device this Mac is reads "This device" with
     /// no menu, and Add device… sits under the box.
     @ViewBuilder
-    private func devicesSections(_ person: BridgePerson) -> some View {
+    private func devicesSections(_ person: BridgeLibraryMember) -> some View {
         let member = person.membership
         MacSection {
             ForEach(member.activeDevices, id: \.id) { device in
@@ -573,8 +573,8 @@ extension PeopleAndDevicesPage {
         -> BridgeAdminChangePlace?
     {
         switch page {
-        case .people: .people
-        case .person(let memberId): .person(member: memberId)
+        case .people: .members
+        case .person(let memberId): .member(member: memberId)
         case .devices: nil
         }
     }

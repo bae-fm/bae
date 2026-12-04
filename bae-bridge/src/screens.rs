@@ -433,7 +433,7 @@ pulled_read! {
 pulled_read! {
     /// The store's members and their devices.
     MembersSubscription:
-        LiveValues<bae_people::membership::Members> => crate::types::BridgeMembership,
+        LiveValues<bae_members::membership::Members> => crate::types::BridgeMembership,
     converted by crate::types::BridgeMembership::from_core,
     built by members
 }
@@ -441,18 +441,18 @@ pulled_read! {
 pulled_read! {
     /// The person using this device, the other people, and how many people and
     /// devices the library has.
-    PeopleSubscription:
-        LiveValues<bae_people::people::PeopleView> => crate::types::BridgePeople,
-    converted by crate::types::BridgePeople::from_core,
+    MembersViewSubscription:
+        LiveValues<bae_members::profiles::MembersView> => crate::types::BridgeMembersView,
+    converted by crate::types::BridgeMembersView::from_core,
     built by people
 }
 
 pulled_read! {
     /// One person of the library, by member id: none once they have left.
-    PersonSubscription:
-        LiveValues<Option<bae_people::people::Person>> => Option<crate::types::BridgePerson>,
-    converted by |person: Option<bae_people::people::Person>| {
-        person.map(crate::types::BridgePerson::from_core)
+    MemberSubscription:
+        LiveValues<Option<bae_members::profiles::Member>> => Option<crate::types::BridgeLibraryMember>,
+    converted by |person: Option<bae_members::profiles::Member>| {
+        person.map(crate::types::BridgeLibraryMember::from_core)
     },
     built by person
 }
@@ -482,7 +482,7 @@ pulled_read! {
     /// The admin changes this device asked for, each until the person
     /// dismisses its outcome.
     AdminChangesSubscription:
-        LiveValues<bae_people::admin_change::AdminChanges> => crate::types::BridgeAdminChanges,
+        LiveValues<bae_members::admin_change::AdminChanges> => crate::types::BridgeAdminChanges,
     converted by crate::types::BridgeAdminChanges::from_core,
     built by admin_changes
 }
@@ -532,7 +532,7 @@ pulled_read! {
 pulled_read! {
     /// How the library shows the ratings of its albums and of its tracks.
     RatingSystemsSubscription:
-        LiveValues<bae_people::people::RatingSystemsSettings> => crate::types::BridgeRatingSystems,
+        LiveValues<bae_members::profiles::RatingSystemsSettings> => crate::types::BridgeRatingSystems,
     converted by crate::types::BridgeRatingSystems::from_core,
     built by rating_systems
 }

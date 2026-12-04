@@ -14,8 +14,8 @@ pub mod library_name;
 mod library_standing;
 mod local_lifecycle;
 pub mod manager;
+pub mod members;
 mod outbox_watch;
-pub mod people;
 #[cfg(desktop)]
 pub mod save;
 mod saved_restore_codes;

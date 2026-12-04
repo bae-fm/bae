@@ -1,7 +1,7 @@
 use bae_library::followed::query_matching;
 use bae_library::test_libraries::{own_profile, storage_library};
-use bae_people::collections::{RatingTarget, Stars};
-use bae_people::people::Sharing;
+use bae_members::collections::{RatingTarget, Stars};
+use bae_members::profiles::Sharing;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_ids::test_uuid;
 
@@ -22,8 +22,8 @@ async fn ratings_and_playlist_edits_preserve_identity_order_and_audience() {
     )
     .await;
     let store = library.store().clone();
-    let people = bae_people::People::new(store.clone(), coven::FileBudget::for_test());
-    let person = own_profile(library.people()).await;
+    let profiles = bae_members::Profiles::new(store.clone(), coven::FileBudget::for_test());
+    let person = own_profile(library.profiles()).await;
     let release = test_uuid("collection-release");
     let first = test_uuid("collection-first");
     let second = test_uuid("collection-second");
@@ -36,18 +36,18 @@ async fn ratings_and_playlist_edits_preserve_identity_order_and_audience() {
     )
     .await;
     let target = RatingTarget::Track(first.clone());
-    people.set_rating(target.clone(), Some(Stars::Three)).await.unwrap();
-    people.set_rating(target.clone(), Some(Stars::Five)).await.unwrap();
-    let ratings = people.ratings().await.unwrap();
+    profiles.set_rating(target.clone(), Some(Stars::Three)).await.unwrap();
+    profiles.set_rating(target.clone(), Some(Stars::Five)).await.unwrap();
+    let ratings = profiles.ratings().await.unwrap();
     assert_eq!(ratings.len(), 1);
-    assert_eq!(ratings[0].person, person.id);
+    assert_eq!(ratings[0].member, person.id);
     assert_eq!(ratings[0].stars, Stars::Five);
-    people.set_rating(target, None).await.unwrap();
-    assert!(people.ratings().await.unwrap().is_empty());
-    people.set_rating(RatingTarget::Album(album.clone()), Some(Stars::Two)).await.unwrap();
+    profiles.set_rating(target, None).await.unwrap();
+    assert!(profiles.ratings().await.unwrap().is_empty());
+    profiles.set_rating(RatingTarget::Album(album.clone()), Some(Stars::Two)).await.unwrap();
 
     let id = coven::IdSource::new_id(&coven::UuidIds);
-    let playlist = people
+    let playlist = profiles
         .create_playlist(id, "Evening", Sharing::Private, Vec::new(), Vec::new().into())
         .await
         .unwrap();
@@ -55,59 +55,59 @@ async fn ratings_and_playlist_edits_preserve_identity_order_and_audience() {
     let a = coven::IdSource::new_id(&coven::UuidIds);
     let b = coven::IdSource::new_id(&coven::UuidIds);
     let c = coven::IdSource::new_id(&coven::UuidIds);
-    people.append_playlist_entry(id, a, first.clone()).await.unwrap();
-    people.append_playlist_entry(id, b, second).await.unwrap();
-    people.append_playlist_entry(id, c, first.clone()).await.unwrap();
-    let order = |entries: Vec<bae_people::collections::PlaylistEntry>| {
+    profiles.append_playlist_entry(id, a, first.clone()).await.unwrap();
+    profiles.append_playlist_entry(id, b, second).await.unwrap();
+    profiles.append_playlist_entry(id, c, first.clone()).await.unwrap();
+    let order = |entries: Vec<bae_members::collections::PlaylistEntry>| {
         entries.iter().map(|entry| entry.position_id).collect::<Vec<_>>()
     };
-    assert_eq!(order(people.playlist_entries(id).await.unwrap()), vec![a, b, c]);
+    assert_eq!(order(profiles.playlist_entries(id).await.unwrap()), vec![a, b, c]);
     // move_playlist_entry puts the entry just before or just after the entry
     // it names, or one place up or down, and keeps it in the playlist at
     // either end. It refuses a move that names an entry the playlist lacks,
     // and the order stays as it was.
-    use bae_people::collections::{BesideEntry, EntryPlace};
-    people.move_playlist_entry(id, b, EntryPlace::Beside(BesideEntry::Before(a))).await.unwrap();
-    assert_eq!(order(people.playlist_entries(id).await.unwrap()), vec![b, a, c]);
-    people.move_playlist_entry(id, b, EntryPlace::Beside(BesideEntry::After(c))).await.unwrap();
-    assert_eq!(order(people.playlist_entries(id).await.unwrap()), vec![a, c, b]);
-    people.move_playlist_entry(id, b, EntryPlace::Down).await.unwrap();
-    assert_eq!(order(people.playlist_entries(id).await.unwrap()), vec![a, c, b]);
+    use bae_members::collections::{BesideEntry, EntryPlace};
+    profiles.move_playlist_entry(id, b, EntryPlace::Beside(BesideEntry::Before(a))).await.unwrap();
+    assert_eq!(order(profiles.playlist_entries(id).await.unwrap()), vec![b, a, c]);
+    profiles.move_playlist_entry(id, b, EntryPlace::Beside(BesideEntry::After(c))).await.unwrap();
+    assert_eq!(order(profiles.playlist_entries(id).await.unwrap()), vec![a, c, b]);
+    profiles.move_playlist_entry(id, b, EntryPlace::Down).await.unwrap();
+    assert_eq!(order(profiles.playlist_entries(id).await.unwrap()), vec![a, c, b]);
     let nil = uuid::Uuid::nil();
-    assert!(people.move_playlist_entry(id, nil, EntryPlace::Up).await.is_err());
-    assert!(people
+    assert!(profiles.move_playlist_entry(id, nil, EntryPlace::Up).await.is_err());
+    assert!(profiles
         .move_playlist_entry(id, a, EntryPlace::Beside(BesideEntry::After(nil)))
         .await
         .is_err());
-    assert!(people
+    assert!(profiles
         .move_playlist_entry(id, nil, EntryPlace::Beside(BesideEntry::Before(a)))
         .await
         .is_err());
-    assert_eq!(order(people.playlist_entries(id).await.unwrap()), vec![a, c, b]);
-    people.move_playlist_entry(id, c, EntryPlace::Up).await.unwrap();
-    assert_eq!(order(people.playlist_entries(id).await.unwrap()), vec![c, a, b]);
-    people.move_playlist_entry(id, c, EntryPlace::Up).await.unwrap();
-    assert_eq!(order(people.playlist_entries(id).await.unwrap()), vec![c, a, b]);
-    people.move_playlist_entry(id, a, EntryPlace::Down).await.unwrap();
-    let entries = people.playlist_entries(id).await.unwrap();
+    assert_eq!(order(profiles.playlist_entries(id).await.unwrap()), vec![a, c, b]);
+    profiles.move_playlist_entry(id, c, EntryPlace::Up).await.unwrap();
+    assert_eq!(order(profiles.playlist_entries(id).await.unwrap()), vec![c, a, b]);
+    profiles.move_playlist_entry(id, c, EntryPlace::Up).await.unwrap();
+    assert_eq!(order(profiles.playlist_entries(id).await.unwrap()), vec![c, a, b]);
+    profiles.move_playlist_entry(id, a, EntryPlace::Down).await.unwrap();
+    let entries = profiles.playlist_entries(id).await.unwrap();
     assert_eq!(entries.iter().map(|entry| entry.position_id).collect::<Vec<_>>(), vec![c, b, a]);
     assert_eq!(entries[0].track_id, first);
-    people.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
+    profiles.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
     let playlists = playlists_now(library.store()).await;
     assert_eq!(playlists[0].sharing, Sharing::Household);
     assert_eq!(playlists[0].name, "Gathering");
     // edit_playlist refuses a blank name and changes neither the name nor who
     // sees the playlist.
-    assert!(people.edit_playlist(id, "  ", Sharing::Private).await.is_err());
+    assert!(profiles.edit_playlist(id, "  ", Sharing::Private).await.is_err());
     let playlists = playlists_now(library.store()).await;
     assert_eq!(playlists[0].sharing, Sharing::Household);
     assert_eq!(playlists[0].name, "Gathering");
-    assert_eq!(people.playlist_entries(id).await.unwrap(), entries);
-    people.remove_playlist_entry(id, b).await.unwrap();
-    assert_eq!(people.playlist_entries(id).await.unwrap().len(), 2);
-    people.delete_playlist(id).await.unwrap();
+    assert_eq!(profiles.playlist_entries(id).await.unwrap(), entries);
+    profiles.remove_playlist_entry(id, b).await.unwrap();
+    assert_eq!(profiles.playlist_entries(id).await.unwrap().len(), 2);
+    profiles.delete_playlist(id).await.unwrap();
     assert!(playlists_now(library.store()).await.is_empty());
-    assert!(people.playlist_entries(id).await.unwrap().is_empty());
+    assert!(profiles.playlist_entries(id).await.unwrap().is_empty());
     library.manager().close().await.unwrap();
 }
 
@@ -120,7 +120,8 @@ async fn a_playlist_is_made_holding_its_tracks_or_not_at_all() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let release = test_uuid("made-release");
     let first = test_uuid("made-first");
     let second = test_uuid("made-second");
@@ -142,7 +143,7 @@ async fn a_playlist_is_made_holding_its_tracks_or_not_at_all() {
         .await
         .unwrap();
     let tracks: Vec<String> =
-        people.playlist_entries(id).await.unwrap().into_iter().map(|e| e.track_id).collect();
+        profiles.playlist_entries(id).await.unwrap().into_iter().map(|e| e.track_id).collect();
     assert_eq!(tracks, vec![second.clone(), first.clone(), second.clone()]);
 
     let unknown = test_uuid("made-unknown");
@@ -166,7 +167,8 @@ async fn several_tracks_are_added_to_a_playlist_together_or_not_at_all() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let first = test_uuid("several-first");
     let second = test_uuid("several-second");
     bae_records::test_fixtures::album_with_tracks(
@@ -182,7 +184,7 @@ async fn several_tracks_are_added_to_a_playlist_together_or_not_at_all() {
         .await
         .unwrap();
     let tracks = || async {
-        people
+        profiles
             .playlist_entries(id)
             .await
             .unwrap()
@@ -220,7 +222,8 @@ async fn picked_tracks_go_into_a_playlist_in_their_release_s_order() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let first = test_uuid("picked-first");
     let second = test_uuid("picked-second");
     bae_records::test_fixtures::album_with_tracks(
@@ -234,9 +237,9 @@ async fn picked_tracks_go_into_a_playlist_in_their_release_s_order() {
         bae_records::TrackList::Picked(ids.iter().map(|id| id.to_string()).collect())
     };
     let tracks = |id| {
-        let people = people.clone();
+        let profiles = profiles.clone();
         async move {
-            people
+            profiles
                 .playlist_entries(id)
                 .await
                 .unwrap()
@@ -276,7 +279,7 @@ async fn picked_tracks_go_into_a_playlist_in_their_release_s_order() {
 /// playlist lacks, or a pick the library lacks, adds none of them.
 #[tokio::test]
 async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
-    use bae_people::collections::{BesideEntry, InsertPlace};
+    use bae_members::collections::{BesideEntry, InsertPlace};
     let directory = bae_util::test_files::TestFolder::new();
     let (library, _storage) = storage_library(
         directory.path(),
@@ -284,7 +287,8 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let first = test_uuid("inserted-first");
     let second = test_uuid("inserted-second");
     let third = test_uuid("inserted-third");
@@ -303,7 +307,7 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
         .create_playlist("Evening", Sharing::Private, vec![third.clone(), third.clone()])
         .await
         .unwrap();
-    let entries = || async { people.playlist_entries(id).await.unwrap() };
+    let entries = || async { profiles.playlist_entries(id).await.unwrap() };
     let tracks =
         || async { entries().await.into_iter().map(|entry| entry.track_id).collect::<Vec<_>>() };
     let made = entries().await;
@@ -358,7 +362,7 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
             InsertPlace::Beside(BesideEntry::Before(uuid::Uuid::nil())),
         )
         .await;
-    assert!(matches!(missing_place, Err(bae_people::collections::CollectionError::Missing)));
+    assert!(matches!(missing_place, Err(bae_members::collections::CollectionError::Missing)));
     let missing_track = library
         .manager()
         .insert_playlist_entries(
@@ -389,7 +393,7 @@ async fn picked_tracks_go_into_a_playlist_at_the_place_they_are_dropped() {
 /// is before its first.
 #[tokio::test]
 async fn picked_tracks_go_into_an_empty_playlist_from_its_start() {
-    use bae_people::collections::InsertPlace;
+    use bae_members::collections::InsertPlace;
     let directory = bae_util::test_files::TestFolder::new();
     let (library, _storage) = storage_library(
         directory.path(),
@@ -397,7 +401,8 @@ async fn picked_tracks_go_into_an_empty_playlist_from_its_start() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let first = test_uuid("started-first");
     let second = test_uuid("started-second");
     bae_records::test_fixtures::album_with_tracks(
@@ -420,7 +425,7 @@ async fn picked_tracks_go_into_an_empty_playlist_from_its_start() {
     let shown = detail_matching(&mut detail, |detail| detail.is_some()).await.unwrap();
     assert!(shown.empty, "the page of a playlist with no entries takes drops at its start");
     let tracks = || async {
-        people
+        profiles
             .playlist_entries(id)
             .await
             .unwrap()
@@ -460,7 +465,8 @@ async fn a_playlists_summary_comes_counted_with_its_row() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let tracks: Vec<String> = (0..5).map(|n| test_uuid(&format!("summary-track-{n}"))).collect();
     for (n, track) in tracks.iter().enumerate() {
         bae_records::test_fixtures::album_with_tracks(
@@ -473,13 +479,13 @@ async fn a_playlists_summary_comes_counted_with_its_row() {
     }
     let playlist = async |name: &str, entries: &[usize]| {
         let id = coven::IdSource::new_id(&coven::UuidIds);
-        people
+        profiles
             .create_playlist(id, name, Sharing::Private, Vec::new(), Vec::new().into())
             .await
             .unwrap();
         for &entry in entries {
             let position = coven::IdSource::new_id(&coven::UuidIds);
-            people.append_playlist_entry(id, position, tracks[entry].clone()).await.unwrap();
+            profiles.append_playlist_entry(id, position, tracks[entry].clone()).await.unwrap();
         }
     };
     playlist("Many", &[0, 0, 1, 2, 3, 4]).await;
@@ -533,8 +539,9 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let robin = own_profile(library.people()).await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let robin = own_profile(library.profiles()).await;
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let views = bae_views::LibraryViews::new(library.store().clone());
     let first = test_uuid("reads-first");
     let second = test_uuid("reads-second");
@@ -568,7 +575,7 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     assert_eq!(summary.name, "Evening");
     assert_eq!(summary.sharing, Sharing::Private);
     assert!(summary.yours);
-    assert_eq!(summary.owner.person, robin.id);
+    assert_eq!(summary.owner.member, robin.id);
     assert_eq!(summary.owner.name, bae_store::test_devices::TEST_CREATOR);
     assert_eq!(summary.track_count.count, 2);
     assert_eq!(made.add_targets, made.listed);
@@ -594,11 +601,11 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
 
     // The playlist, search and the queue hand the apps one record of a track,
     // with this person's rating of it.
-    people.set_rating(RatingTarget::Track(second.clone()), Some(Stars::Four)).await.unwrap();
+    profiles.set_rating(RatingTarget::Track(second.clone()), Some(Stars::Four)).await.unwrap();
     let rated = detail_matching(&mut detail, |detail| {
         detail.as_ref().is_some_and(|detail| {
             detail.entries[0].track.rating
-                == bae_people::people::TrackRating::Stars(Some(Stars::Four))
+                == bae_members::profiles::TrackRating::Stars(Some(Stars::Four))
         })
     })
     .await
@@ -609,7 +616,7 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
         .unwrap();
     assert_eq!(found.tracks, vec![rated.entries[0].track.clone()]);
 
-    people.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
+    profiles.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
     let renamed = query_matching(&mut listing, |listing| {
         listing.listed[0].name == "Gathering" && listing.listed[0].sharing == Sharing::Household
     })
@@ -629,12 +636,12 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     assert_eq!(grown.summary.track_count.count, 3);
     let mut order: Vec<_> = grown.entries.iter().map(|entry| entry.position_id).collect();
     order.rotate_right(1);
-    people
+    profiles
         .move_playlist_entry(
             id,
             appended,
-            bae_people::collections::EntryPlace::Beside(
-                bae_people::collections::BesideEntry::Before(order[1]),
+            bae_members::collections::EntryPlace::Beside(
+                bae_members::collections::BesideEntry::Before(order[1]),
             ),
         )
         .await
@@ -656,7 +663,7 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
         "each entry says its number from 1, and whether one comes before it and after it"
     );
 
-    people.delete_playlist(id).await.unwrap();
+    profiles.delete_playlist(id).await.unwrap();
     detail_matching(&mut detail, |detail| detail.is_none()).await;
     let gone = query_matching(&mut listing, |listing| listing.listed.is_empty()).await;
     assert!(gone.add_targets.is_empty());
@@ -709,7 +716,8 @@ async fn rating_delivers_a_new_album_detail() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let release = test_uuid("rating-release");
     let track = test_uuid("rating-track");
     let album = test_uuid("rating-album");
@@ -727,7 +735,7 @@ async fn rating_delivers_a_new_album_detail() {
     let first = next_detail(&mut values).await;
     assert_eq!(first.rating, AlbumRating::Stars { mine: None, raters: None });
 
-    people.set_rating(RatingTarget::Album(album.clone()), Some(Stars::Four)).await.unwrap();
+    profiles.set_rating(RatingTarget::Album(album.clone()), Some(Stars::Four)).await.unwrap();
     let rated = next_detail_matching(&mut values, |detail| {
         detail.rating != AlbumRating::Stars { mine: None, raters: None }
     })
@@ -737,7 +745,7 @@ async fn rating_delivers_a_new_album_detail() {
         AlbumRating::Stars { mine: Some(Stars::Four), raters: Some(vec![Rater::You]) }
     );
 
-    people.set_rating(RatingTarget::Track(track.clone()), Some(Stars::Two)).await.unwrap();
+    profiles.set_rating(RatingTarget::Track(track.clone()), Some(Stars::Two)).await.unwrap();
     let tracked = next_detail_matching(&mut values, |detail| {
         detail.releases[0].tracks.iter().any(|track| track.rating != TrackRating::Stars(None))
     })
@@ -752,7 +760,7 @@ async fn rating_delivers_a_new_album_detail() {
 /// rating, and *None* shows none.
 #[tokio::test]
 async fn the_rating_systems_shape_the_album_detail_s_ratings() {
-    use bae_people::people::{RatedItems, RatingSystem};
+    use bae_members::profiles::{RatedItems, RatingSystem};
     use bae_views::album_detail::{AlbumRating, Hearter, Rater, TrackRating};
     let directory = bae_util::test_files::TestFolder::new();
     let (library, _storage) = storage_library(
@@ -761,7 +769,8 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let release = test_uuid("heart-release");
     let track = test_uuid("heart-track");
     let album = test_uuid("heart-album");
@@ -777,8 +786,8 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
     );
     next_detail(&mut values).await;
 
-    people.set_rating_system(RatedItems::Albums, RatingSystem::Heart).await.unwrap();
-    people.set_rating_system(RatedItems::Tracks, RatingSystem::Heart).await.unwrap();
+    profiles.set_rating_system(RatedItems::Albums, RatingSystem::Heart).await.unwrap();
+    profiles.set_rating_system(RatedItems::Tracks, RatingSystem::Heart).await.unwrap();
     let unhearted = next_detail_matching(&mut values, |detail| {
         detail.rating == AlbumRating::Heart { hearted: false, hearters: None }
             && detail.releases[0].tracks[0].rating == TrackRating::Heart(false)
@@ -786,8 +795,8 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
     .await;
     assert_eq!(unhearted.releases.len(), 1);
 
-    people.set_hearted(RatingTarget::Album(album.clone()), true).await.unwrap();
-    people.set_hearted(RatingTarget::Track(track.clone()), true).await.unwrap();
+    profiles.set_hearted(RatingTarget::Album(album.clone()), true).await.unwrap();
+    profiles.set_hearted(RatingTarget::Track(track.clone()), true).await.unwrap();
     next_detail_matching(&mut values, |detail| {
         detail.rating == AlbumRating::Heart { hearted: true, hearters: Some(vec![Hearter::You]) }
             && detail.releases[0].tracks[0].rating == TrackRating::Heart(true)
@@ -795,7 +804,7 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
     .await;
 
     // The heart is five stars under *Stars*.
-    people.set_rating_system(RatedItems::Albums, RatingSystem::Stars).await.unwrap();
+    profiles.set_rating_system(RatedItems::Albums, RatingSystem::Stars).await.unwrap();
     next_detail_matching(&mut values, |detail| {
         detail.rating
             == AlbumRating::Stars { mine: Some(Stars::Five), raters: Some(vec![Rater::You]) }
@@ -803,13 +812,13 @@ async fn the_rating_systems_shape_the_album_detail_s_ratings() {
     .await;
 
     // Taking the heart off clears the rating.
-    people.set_hearted(RatingTarget::Album(album.clone()), false).await.unwrap();
+    profiles.set_hearted(RatingTarget::Album(album.clone()), false).await.unwrap();
     next_detail_matching(&mut values, |detail| {
         detail.rating == AlbumRating::Stars { mine: None, raters: None }
     })
     .await;
 
-    people.set_rating_system(RatedItems::Albums, RatingSystem::Hidden).await.unwrap();
+    profiles.set_rating_system(RatedItems::Albums, RatingSystem::Hidden).await.unwrap();
     next_detail_matching(&mut values, |detail| detail.rating == AlbumRating::Hidden).await;
     drop(values);
     library.manager().close().await.unwrap();
@@ -857,8 +866,9 @@ async fn a_playlists_ranges_and_picks_follow_its_entries() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
-    own_profile(library.people()).await;
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
+    own_profile(library.profiles()).await;
     let release = test_uuid("order-release");
     let (first, second) = (test_uuid("order-first"), test_uuid("order-second"));
     bae_records::test_fixtures::album_with_tracks(
@@ -869,7 +879,7 @@ async fn a_playlists_ranges_and_picks_follow_its_entries() {
     )
     .await;
     let id = coven::IdSource::new_id(&coven::UuidIds);
-    people
+    profiles
         .create_playlist(id, "Evening", Sharing::Private, Vec::new(), Vec::new().into())
         .await
         .unwrap();
@@ -878,9 +888,9 @@ async fn a_playlists_ranges_and_picks_follow_its_entries() {
         coven::IdSource::new_id(&coven::UuidIds),
         coven::IdSource::new_id(&coven::UuidIds),
     );
-    people.append_playlist_entry(id, a, first.clone()).await.unwrap();
-    people.append_playlist_entry(id, b, second.clone()).await.unwrap();
-    people.append_playlist_entry(id, c, first.clone()).await.unwrap();
+    profiles.append_playlist_entry(id, a, first.clone()).await.unwrap();
+    profiles.append_playlist_entry(id, b, second.clone()).await.unwrap();
+    profiles.append_playlist_entry(id, c, first.clone()).await.unwrap();
     let views = bae_views::LibraryViews::new(library.store().clone());
     let playlist = || id.to_string();
 
@@ -896,8 +906,8 @@ async fn a_playlists_ranges_and_picks_follow_its_entries() {
         vec![first.clone(), second.clone()]
     );
 
-    use bae_people::collections::{BesideEntry, EntryPlace};
-    people.move_playlist_entry(id, b, EntryPlace::Beside(BesideEntry::Before(a))).await.unwrap();
+    use bae_members::collections::{BesideEntry, EntryPlace};
+    profiles.move_playlist_entry(id, b, EntryPlace::Beside(BesideEntry::Before(a))).await.unwrap();
     assert_eq!(
         views.playlist_track_range(playlist(), first.clone(), second.clone()).await.unwrap(),
         vec![second.clone(), first.clone()]

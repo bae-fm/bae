@@ -28,15 +28,15 @@ import uniffi.bae_bridge.BridgeHistorySharing
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryImageType
+import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeMediaCount
 import uniffi.bae_bridge.BridgeMedium
 import uniffi.bae_bridge.BridgeMember
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeMemberRole
-import uniffi.bae_bridge.BridgePerson
-import uniffi.bae_bridge.BridgePersonProfile
 import uniffi.bae_bridge.BridgePressingFacts
+import uniffi.bae_bridge.BridgeProfile
 import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeQueuedRelease
 import uniffi.bae_bridge.BridgeRelease
@@ -382,10 +382,10 @@ object PreviewData {
             formerDeviceCount = 2u,
         )
 
-    fun person(member: BridgeMember = member()): BridgePerson =
-        BridgePerson(
+    fun person(member: BridgeMember = member()): BridgeLibraryMember =
+        BridgeLibraryMember(
             profile =
-                BridgePersonProfile(
+                BridgeProfile(
                     id = member.id,
                     name = "Person Name",
                     initials = "PN",

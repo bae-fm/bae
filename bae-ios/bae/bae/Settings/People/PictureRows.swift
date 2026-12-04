@@ -10,7 +10,7 @@ private let logger = Logger.bae("PictureRows")
 /// current picture and do nothing until the write of a chosen picture
 /// returns. A picture the phone cannot read shows its line in an alert.
 struct PictureRows: View {
-    let profile: BridgePersonProfile
+    let profile: BridgeProfile
 
     @Environment(Sync.self)
     private var sync

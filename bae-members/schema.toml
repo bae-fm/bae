@@ -1,0 +1,20 @@
+# The SQL function that gives the fewest stars a rating system shows.
+
+[[function]]
+static = "FEWEST_STARS_SHOWN"
+name = "bae_fewest_stars_shown"
+arguments = 1
+version = 1
+compute = "crate::profiles::rating_systems::fewest_stars_shown"
+
+# Profiles' part: its reads name the key lists of names order by and the fewest
+# stars a rating system shows.
+[[part]]
+sql = ["src/profiles.sql"]
+functions = ["crate::FEWEST_STARS_SHOWN", "bae_store::NAME_KEY"]
+synced = { tables = "crate::synced::synced_tables", namespaces = "crate::synced::namespaces" }
+first_write = "crate::profiles::write_first_settings"
+joining_write = "crate::profiles::joining::write_profile"
+
+[[part]]
+sql = ["src/membership.sql"]

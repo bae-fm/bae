@@ -15,7 +15,7 @@ pub struct BridgeAdminChanges {
     pub any: bool,
 }
 impl BridgeAdminChanges {
-    pub(crate) fn from_core(value: bae_people::admin_change::AdminChanges) -> Self {
+    pub(crate) fn from_core(value: bae_members::admin_change::AdminChanges) -> Self {
         Self {
             changes: value.changes.into_iter().map(BridgeAdminChange::from_core).collect(),
             any: value.any,
@@ -27,10 +27,10 @@ impl BridgeAdminChanges {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeAdminChangeKind {
     RenameLibrary { name: String },
-    SetRole { member: String, person: Option<String>, role: super::BridgeMemberRole },
-    RemovePerson { member: String, person: Option<String> },
+    SetRole { member: String, member_name: Option<String>, role: super::BridgeMemberRole },
+    RemoveMember { member: String, member_name: Option<String> },
     RemoveDevice { device: u64, name: Option<String> },
-    Approve { member: String, person: Option<String> },
+    Approve { member: String, member_name: Option<String> },
 }
 /// Where the app shows an admin change: next to what it changes. The app
 /// shows a rename next to the library's name and a role change on that
@@ -40,20 +40,20 @@ pub enum BridgeAdminChangeKind {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum BridgeAdminChangePlace {
     Library,
-    Person { member: String },
-    People,
+    Member { member: String },
+    Members,
 }
 impl BridgeAdminChangePlace {
     /// Converts the place the app names, and returns a configuration error
     /// when its member id does not parse.
     pub(crate) fn into_core(
         self,
-    ) -> Result<bae_people::admin_change::AdminChangePlace, super::BridgeError> {
-        use bae_people::admin_change::AdminChangePlace;
+    ) -> Result<bae_members::admin_change::AdminChangePlace, super::BridgeError> {
+        use bae_members::admin_change::AdminChangePlace;
         Ok(match self {
             Self::Library => AdminChangePlace::Library,
-            Self::Person { member } => AdminChangePlace::Person(crate::from_app::member(&member)?),
-            Self::People => AdminChangePlace::People,
+            Self::Member { member } => AdminChangePlace::Member(crate::from_app::member(&member)?),
+            Self::Members => AdminChangePlace::Members,
         })
     }
 }
@@ -69,27 +69,30 @@ pub enum BridgeAdminChangeState {
     Stopped { stop: super::BridgeDeviceStop },
 }
 impl BridgeAdminChange {
-    pub(crate) fn from_core(value: bae_people::admin_change::AdminChange) -> Self {
-        use bae_people::admin_change::{AdminChangeKind, AdminChangeState};
-        let bae_people::admin_change::AdminChange { operation, change, state } = value;
+    pub(crate) fn from_core(value: bae_members::admin_change::AdminChange) -> Self {
+        use bae_members::admin_change::{AdminChangeKind, AdminChangeState};
+        let bae_members::admin_change::AdminChange { operation, change, state } = value;
         Self {
             operation: operation.0,
             change: match change {
                 AdminChangeKind::RenameLibrary { name } => {
                     BridgeAdminChangeKind::RenameLibrary { name }
                 }
-                AdminChangeKind::SetRole { member, person, role } => {
+                AdminChangeKind::SetRole { member, member_name, role } => {
                     BridgeAdminChangeKind::SetRole {
                         member: member.0.to_string(),
-                        person,
+                        member_name,
                         role: super::BridgeMemberRole::from_core(role),
                     }
                 }
-                AdminChangeKind::RemovePerson { member, person } => {
-                    BridgeAdminChangeKind::RemovePerson { member: member.0.to_string(), person }
+                AdminChangeKind::RemoveMember { member, member_name } => {
+                    BridgeAdminChangeKind::RemoveMember {
+                        member: member.0.to_string(),
+                        member_name,
+                    }
                 }
-                AdminChangeKind::Approve { member, person } => {
-                    BridgeAdminChangeKind::Approve { member: member.0.to_string(), person }
+                AdminChangeKind::Approve { member, member_name } => {
+                    BridgeAdminChangeKind::Approve { member: member.0.to_string(), member_name }
                 }
                 AdminChangeKind::RemoveDevice { device, name } => {
                     BridgeAdminChangeKind::RemoveDevice { device: device.0, name }

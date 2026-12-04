@@ -31,7 +31,7 @@ struct IosTrackRow: View {
     private let title: String
     private let line: String?
     private let duration: String
-    private let who: BridgePersonRef?
+    private let who: BridgeMemberRef?
     private let isCurrent: Bool
     private let isPlaying: Bool
     private let isDragging: Bool
@@ -61,7 +61,7 @@ struct IosTrackRow: View {
         title: String,
         line: String?,
         duration: String,
-        who: BridgePersonRef? = nil,
+        who: BridgeMemberRef? = nil,
         current: Bool = false,
         playing: Bool = false,
         dragging: Bool = false,
@@ -151,7 +151,7 @@ struct IosTrackRow: View {
             if let who {
                 Avatar(
                     initials: who.initials,
-                    picture: who.avatarVersion.map { (who.person, $0) },
+                    picture: who.avatarVersion.map { (who.member, $0) },
                     size: Self.whoSide,
                     name: who.name
                 )

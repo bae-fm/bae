@@ -5,7 +5,7 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.library.AndroidPlaylistHeader
 import org.junit.Test
-import uniffi.bae_bridge.BridgePersonRef
+import uniffi.bae_bridge.BridgeMemberRef
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.BridgeSharing
@@ -29,7 +29,7 @@ private fun Header(summary: BridgePlaylistSummary) = Covers { AndroidPlaylistHea
 /** The preview's playlist, whose rows change only what they are named for. */
 private fun playlistHeaderSummary(name: String) =
     BridgeFixtures.playlistSummary(name = name, sharing = BridgeSharing.HOUSEHOLD).copy(
-        owner = BridgePersonRef(person = "person-1", name = "Ana", initials = "A", avatarVersion = null),
+        owner = BridgeMemberRef(member = "person-1", name = "Ana", initials = "A", avatarVersion = null),
         cover =
             BridgePlaylistCover.Grid(
                 covers =

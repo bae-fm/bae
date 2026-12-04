@@ -46,7 +46,7 @@ class InviteDialogTest {
     private class InvitingHandle : FakeAppHandle() {
         val asked = mutableListOf<Asked>()
 
-        override suspend fun invitePerson(
+        override suspend fun inviteMember(
             role: BridgeMemberRole,
             access: BridgeInviteAccess,
             lifetime: BridgeInviteLifetime,

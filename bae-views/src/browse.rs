@@ -62,7 +62,7 @@ pub enum ListRows {
     /// The phones' Releases page's rows.
     PhoneReleases(Vec<crate::phone_releases::PhoneReleaseRow>),
     /// An album's tracks as a media browser lists them: its main release's.
-    AlbumTracks(Vec<bae_people::people::ListedTrack>),
+    AlbumTracks(Vec<bae_members::profiles::ListedTrack>),
     /// A work's children as a media browser lists them: its parts, then the
     /// releases that perform it.
     WorkChildren(Vec<crate::album_detail::WorkChild>),
@@ -131,7 +131,7 @@ pub enum ListCountExtra {
     /// History's menu of whose plays: the people it offers, and whose plays
     /// it shows.
     History {
-        people: Vec<crate::history::HistoryPerson>,
+        members: Vec<crate::history::HistoryMember>,
         shown: crate::history::HistoryShown,
     },
     /// The import list's count while filters narrow it: how many of its

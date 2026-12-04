@@ -795,7 +795,7 @@ dependencies = [
  "bae-identify",
  "bae-import",
  "bae-library",
- "bae-people",
+ "bae-members",
  "bae-pictures",
  "bae-playback",
  "bae-preferences",
@@ -891,8 +891,8 @@ dependencies = [
  "bae-import",
  "bae-library",
  "bae-loc",
+ "bae-members",
  "bae-mirror",
- "bae-people",
  "bae-pictures",
  "bae-playback",
  "bae-preferences",
@@ -1075,7 +1075,7 @@ dependencies = [
  "bae-diagnostics",
  "bae-fragments-build",
  "bae-identify",
- "bae-people",
+ "bae-members",
  "bae-pictures",
  "bae-playback",
  "bae-preferences",
@@ -1127,7 +1127,7 @@ dependencies = [
  "bae-fragments-build",
  "bae-identify",
  "bae-import",
- "bae-people",
+ "bae-members",
  "bae-pictures",
  "bae-playback",
  "bae-preferences",
@@ -1190,11 +1190,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "bae-mirror"
-version = "0.1.0"
-
-[[package]]
-name = "bae-people"
+name = "bae-members"
 version = "0.0.0-dev"
 dependencies = [
  "bae-diagnostics",
@@ -1212,6 +1208,10 @@ dependencies = [
  "tokio",
  "uuid",
 ]
+
+[[package]]
+name = "bae-mirror"
+version = "0.1.0"
 
 [[package]]
 name = "bae-pictures"
@@ -1244,7 +1244,7 @@ dependencies = [
  "bae-desktop-cfg",
  "bae-diagnostics",
  "bae-fragments-build",
- "bae-people",
+ "bae-members",
  "bae-preferences",
  "bae-records",
  "bae-schema-manifest",
@@ -1386,7 +1386,7 @@ version = "0.0.0-dev"
 dependencies = [
  "bae-diagnostics",
  "bae-fragments-build",
- "bae-people",
+ "bae-members",
  "bae-records",
  "bae-schema-manifest",
  "bae-store",
@@ -1507,7 +1507,7 @@ dependencies = [
  "bae-diagnostics",
  "bae-fragments-build",
  "bae-import",
- "bae-people",
+ "bae-members",
  "bae-playback",
  "bae-records",
  "bae-schema-manifest",

@@ -40,7 +40,7 @@ crate_order = [
     "bae-pictures",
     "bae-catalogs",
     "bae-records",
-    "bae-people",
+    "bae-members",
     "bae-sync-status",
     "bae-preferences",
     "bae-track-audio",
@@ -326,7 +326,7 @@ task_types = [
     "bae_bridge::screens::lists::ListViewSubscription",
     "bae_bridge::screens::MembersSubscription",
     "bae_bridge::screens::OpenInviteSubscription",
-    "bae_bridge::screens::PeopleSubscription",
+    "bae_bridge::screens::MembersViewSubscription",
     "bae_bridge::screens::detail::PersonEditTextSubscription",
     "bae_bridge::screens::detail::PersonHeadSubscription",
     "bae_bridge::screens::lists::MergePreviewSubscription",
@@ -338,7 +338,7 @@ task_types = [
     "bae_bridge::screens::lists::SourcePictureKeptSubscription",
     "bae_bridge::screens::lists::CatalogArtistSearchSubscription",
     "bae_bridge::screens::lists::PersonSectionsSubscription",
-    "bae_bridge::screens::PersonSubscription",
+    "bae_bridge::screens::MemberSubscription",
     "bae_bridge::screens::PlaybackTimelineSubscription",
     "bae_bridge::screens::PlaybackValuesSubscription",
     "bae_bridge::screens::detail::PlaylistDetailSubscription",
@@ -773,8 +773,8 @@ task_types = [
 # An owner's constructor builds the owner, and the parts it holds that nothing
 # else shares.
 "bae-automation/src/automation.rs" = ["Automation::new"]
-"bae-people/src/membership.rs" = ["Membership::new"]
-"bae-people/src/people.rs" = ["People::new"]
+"bae-members/src/membership.rs" = ["Membership::new"]
+"bae-members/src/profiles.rs" = ["Profiles::new"]
 "bae-preferences/src/row.rs" = ["PreferencesRow::new"]
 "bae-records/src/release_cover_lists.rs" = ["ReleaseCoverLists::new"]
 "bae-sync-status/src/sync_status.rs" = ["SyncStatus::new"]
@@ -1055,7 +1055,7 @@ name = "SQLite"
 homes = [
     "bae-store/src/",
     "bae-records/src/",
-    "bae-people/src/",
+    "bae-members/src/",
     "bae-sync-status/src/",
     "bae-preferences/src/row.rs",
     "bae-playback/src/tables.rs",
@@ -1394,11 +1394,11 @@ homes = ["bae-records/src/release_storage.rs", "bae-records/src/release_storage.
 tables = ["release_storage"]
 
 [[database.domains]]
-name = "people"
-owner = "bae_people::people::People"
-homes = ["bae-people/src/people.rs", "bae-people/src/people.sql", "bae-people/src/people/"]
+name = "profiles"
+owner = "bae_members::profiles::Profiles"
+homes = ["bae-members/src/profiles.rs", "bae-members/src/profiles.sql", "bae-members/src/profiles/"]
 tables = [
-    "people",
+    "profiles",
     "ratings",
     "rating_systems",
     "library_languages",
@@ -1409,11 +1409,11 @@ tables = [
 
 [[database.domains]]
 name = "membership"
-owner = "bae_people::membership::Membership"
+owner = "bae_members::membership::Membership"
 homes = [
-    "bae-people/src/membership.rs",
-    "bae-people/src/membership.sql",
-    "bae-people/src/membership/",
+    "bae-members/src/membership.rs",
+    "bae-members/src/membership.sql",
+    "bae-members/src/membership/",
 ]
 tables = ["admin_operations"]
 

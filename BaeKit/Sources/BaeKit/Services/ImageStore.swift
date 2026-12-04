@@ -250,7 +250,7 @@ public final class ImageStore: Sendable, Observable {
             fetchRemoteImage: Self.remoteImages(handle),
             fetchPicture: Self.pictures(handle),
             fetchAvatarBytes: {
-                try await handle.avatar(person: $0).map { Data($0) }
+                try await handle.avatar(member: $0).map { Data($0) }
             },
             fetchPictureTiles: {
                 try await handle.pictureTiles(source: $0)

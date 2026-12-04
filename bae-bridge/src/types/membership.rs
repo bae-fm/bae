@@ -35,8 +35,8 @@ pub struct BridgeActiveDevice {
     pub can_remove: bool,
 }
 impl BridgeActiveDevice {
-    pub(crate) fn from_core(device: bae_people::membership::ActiveDevice) -> Self {
-        let bae_people::membership::ActiveDevice { id, name, is_self, can_remove } = device;
+    pub(crate) fn from_core(device: bae_members::membership::ActiveDevice) -> Self {
+        let bae_members::membership::ActiveDevice { id, name, is_self, can_remove } = device;
         Self { id: id.0, name, is_self, can_remove }
     }
 }
@@ -48,8 +48,8 @@ pub struct BridgeFormerDevice {
     pub state: BridgeFormerDeviceState,
 }
 impl BridgeFormerDevice {
-    fn from_core(device: bae_people::membership::FormerDevice) -> Self {
-        let bae_people::membership::FormerDevice { id, name, state } = device;
+    fn from_core(device: bae_members::membership::FormerDevice) -> Self {
+        let bae_members::membership::FormerDevice { id, name, state } = device;
         Self { id: id.0, name, state: BridgeFormerDeviceState::from_core(state) }
     }
 }
@@ -87,8 +87,8 @@ pub struct BridgeMember {
     pub former_device_count: u32,
 }
 impl BridgeMember {
-    fn from_core(value: bae_people::membership::MembershipMember) -> Self {
-        let bae_people::membership::MembershipMember {
+    fn from_core(value: bae_members::membership::MembershipMember) -> Self {
+        let bae_members::membership::MembershipMember {
             id,
             role,
             access,
@@ -118,45 +118,45 @@ pub struct BridgeMembership {
     pub self_is_admin: bool,
 }
 impl BridgeMembership {
-    pub(crate) fn from_core(value: bae_people::membership::Members) -> Self {
-        let bae_people::membership::Members { members, self_is_admin } = value;
+    pub(crate) fn from_core(value: bae_members::membership::Members) -> Self {
+        let bae_members::membership::Members { members, self_is_admin } = value;
         Self { members: members.into_iter().map(BridgeMember::from_core).collect(), self_is_admin }
     }
 }
 /// Someone in the library: their membership, and their profile once they
-/// made one. Mirrors `Person`.
+/// made one. Mirrors `Member`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePerson {
-    pub profile: Option<BridgePersonProfile>,
+pub struct BridgeLibraryMember {
+    pub profile: Option<BridgeProfile>,
     pub membership: BridgeMember,
 }
-impl BridgePerson {
-    pub(crate) fn from_core(value: bae_people::people::Person) -> Self {
-        let bae_people::people::Person { profile, membership } = value;
+impl BridgeLibraryMember {
+    pub(crate) fn from_core(value: bae_members::profiles::Member) -> Self {
+        let bae_members::profiles::Member { profile, membership } = value;
         Self {
-            profile: profile.map(BridgePersonProfile::from_core),
+            profile: profile.map(BridgeProfile::from_core),
             membership: BridgeMember::from_core(membership),
         }
     }
 }
 /// The person using this device, the other people, and how many people and
-/// devices the library has. This record has the same fields as `PeopleView`.
+/// devices the library has. This record has the same fields as `MembersView`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePeople {
-    pub own: Option<BridgePerson>,
-    pub others: Vec<BridgePerson>,
+pub struct BridgeMembersView {
+    pub own: Option<BridgeLibraryMember>,
+    pub others: Vec<BridgeLibraryMember>,
     /// Everyone in the library, this device's person included.
-    pub people: u64,
+    pub members: u64,
     /// The active devices of everyone in the library.
     pub devices: u64,
 }
-impl BridgePeople {
-    pub(crate) fn from_core(value: bae_people::people::PeopleView) -> Self {
-        let bae_people::people::PeopleView { own, others, people, devices } = value;
+impl BridgeMembersView {
+    pub(crate) fn from_core(value: bae_members::profiles::MembersView) -> Self {
+        let bae_members::profiles::MembersView { own, others, members, devices } = value;
         Self {
-            own: own.map(BridgePerson::from_core),
-            others: others.into_iter().map(BridgePerson::from_core).collect(),
-            people,
+            own: own.map(BridgeLibraryMember::from_core),
+            others: others.into_iter().map(BridgeLibraryMember::from_core).collect(),
+            members,
             devices,
         }
     }
@@ -279,7 +279,7 @@ impl BridgeRefusedInvite {
         let refusal = BridgeSharingRefusal::from_core(refusal);
         Self {
             operation: operation.0,
-            address_initials: bae_people::people::initials(&address),
+            address_initials: bae_members::profiles::initials(&address),
             address,
             reason_key: refusal.loc_key().to_string(),
             refusal,
@@ -326,13 +326,13 @@ pub enum BridgeInviteProgress {
 }
 impl BridgeInvite {
     pub(crate) fn from_core(value: bae_views::OpenInvite) -> Self {
-        use bae_library::people::{InviteProgress, InviteShown};
+        use bae_library::members::{InviteProgress, InviteShown};
         let bae_views::OpenInvite { invite, held, requester } = value;
         let label = match &invite.access {
             coven::MemberAccess::ProviderAccount(address) => address.clone(),
             coven::MemberAccess::S3AccessKey { access_key_id } => access_key_id.clone(),
         };
-        let shown = match bae_library::people::invite_shown(&invite) {
+        let shown = match bae_library::members::invite_shown(&invite) {
             InviteShown::Granting => BridgeInviteShown::Granting,
             InviteShown::Code { code, progress } => BridgeInviteShown::Code {
                 code,
@@ -368,7 +368,7 @@ impl BridgeInvite {
                             label.clone()
                         });
                         BridgeInviteProgress::Joining {
-                            initials: bae_people::people::initials(&name),
+                            initials: bae_members::profiles::initials(&name),
                             name,
                         }
                     }
@@ -378,7 +378,7 @@ impl BridgeInvite {
         Self {
             id: invite.id.0.to_string(),
             member: invite.member.0.to_string(),
-            label_initials: bae_people::people::initials(&label),
+            label_initials: bae_members::profiles::initials(&label),
             label,
             access: BridgeMemberAccess::from_core(invite.access),
             shown,

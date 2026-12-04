@@ -203,7 +203,7 @@ struct ReleaseDetailTests {
     func albumDetailCarriesItsRating() {
         let rating = BridgeAlbumRating.stars(
             mine: .four,
-            raters: [.you, .person(name: "Rowan", stars: .two)]
+            raters: [.you, .member(name: "Rowan", stars: .two)]
         )
         var bridge = makeBridgeAlbumDetail()
         bridge.rating = rating

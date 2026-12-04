@@ -86,13 +86,13 @@ extension ShotScene {
             var detail = BoardAlbum.lowTideHours.pinned
             detail.rating = .stars(
                 mine: .four,
-                raters: [.you, .person(name: "Ana", stars: .five)]
+                raters: [.you, .member(name: "Ana", stars: .five)]
             )
             return albumPage(detail)
         },
         ShotScene(id: "ios.album.rating.heart", taps: "Album options") {
             var detail = BoardAlbum.lowTideHours.pinned
-            detail.rating = .heart(hearted: true, hearters: [.you, .person(name: "Ana")])
+            detail.rating = .heart(hearted: true, hearters: [.you, .member(name: "Ana")])
             return albumPage(detail)
         },
         ShotScene(id: "ios.album.rating.none", taps: "Album options") {

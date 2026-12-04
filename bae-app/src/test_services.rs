@@ -22,7 +22,7 @@ pub async fn start_services_on(
         library.store().clone(),
         library.records().clone(),
         library.cover_lists().clone(),
-        library.people().clone(),
+        library.profiles().clone(),
         library.membership().clone(),
         library.sync_status().clone(),
         library.catalogs().clone(),

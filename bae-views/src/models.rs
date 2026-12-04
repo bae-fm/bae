@@ -11,7 +11,7 @@ use time::UtcDateTime;
 pub struct DbLibrarySearchResults {
     pub albums: Vec<DbAlbumSummary>,
     pub artists: Vec<DbArtistSummary>,
-    pub tracks: Vec<bae_people::people::ListedTrack>,
+    pub tracks: Vec<bae_members::profiles::ListedTrack>,
     pub composers: Vec<DbComposerSummary>,
     pub works: Vec<DbWorkSummary>,
     /// Whether the search found anything of any kind.
@@ -73,9 +73,9 @@ pub struct DbAlbumDetail {
     /// The version of that release's cover; `None` when it has none.
     pub primary_cover_version: Option<String>,
     /// The ratings visible under the album's rating system.
-    pub ratings: bae_people::collections::AlbumRatings,
+    pub ratings: bae_members::collections::AlbumRatings,
     /// How the library shows the ratings of albums.
-    pub album_rating_system: bae_people::people::RatingSystem,
+    pub album_rating_system: bae_members::profiles::RatingSystem,
     /// The track the page's request opened it at.
     pub requested_track_id: Option<String>,
 }
@@ -185,7 +185,7 @@ pub struct DbWorkDetail {
     pub work: DbWorkSummary,
     pub child_works: Vec<DbWorkSummary>,
     pub releases: Vec<DbWorkReleaseSummary>,
-    pub tracks: Vec<bae_people::people::ListedTrack>,
+    pub tracks: Vec<bae_members::profiles::ListedTrack>,
     /// How many rows `child_works` holds.
     pub child_work_count: u64,
     /// How many rows `releases` holds.
@@ -224,7 +224,7 @@ pub struct DbReleaseRoleSummary {
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbTrackRoleSummary {
     pub role: DbTrackArtistRole,
-    pub track: bae_people::people::ListedTrack,
+    pub track: bae_members::profiles::ListedTrack,
     pub artist: DbArtist,
 }
 
@@ -269,7 +269,7 @@ pub struct ReleaseDetailContext {
     pub album_year: Option<i32>,
     /// How the library shows the ratings of tracks, which each track row
     /// draws its rating by.
-    pub tracks_rating_system: bae_people::people::RatingSystem,
+    pub tracks_rating_system: bae_members::profiles::RatingSystem,
 }
 
 /// Raw per-release slim aggregate for summary views (storage rows, release
@@ -430,5 +430,5 @@ pub struct ReleaseDetailRead {
     pub detail: DbReleaseDetail,
     pub download: Option<bae_transfers::DownloadEntry>,
     pub actions: crate::DbStorageActions,
-    pub tracks_rating_system: bae_people::people::RatingSystem,
+    pub tracks_rating_system: bae_members::profiles::RatingSystem,
 }

@@ -20,7 +20,7 @@ pub struct PlayingTrack {
 #[derive(Debug, Clone, PartialEq)]
 pub enum NowPlayingDisplay {
     Library {
-        track: bae_people::people::ListedTrack,
+        track: bae_members::profiles::ListedTrack,
     },
     /// The library no longer holds the track: the person deleted it from the
     /// library, and playback has not yet moved to another track.
@@ -30,7 +30,7 @@ pub enum NowPlayingDisplay {
 impl NowPlayingDisplay {
     /// The track as the library lists it when the library holds it, and
     /// `Removed` when it read none.
-    pub fn of(track: Option<bae_people::people::ListedTrack>) -> Self {
+    pub fn of(track: Option<bae_members::profiles::ListedTrack>) -> Self {
         track.map_or(Self::Removed, |track| Self::Library { track })
     }
 }

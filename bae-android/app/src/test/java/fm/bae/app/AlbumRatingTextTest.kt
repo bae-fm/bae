@@ -20,7 +20,7 @@ class AlbumRatingTextTest {
 
     @Test
     fun theLineNamesThisPersonFirstThenEachOtherByNameAndStars() {
-        val raters = listOf(BridgeRater.You, BridgeRater.Person("Ana", BridgeStars.FIVE))
+        val raters = listOf(BridgeRater.You, BridgeRater.Member("Ana", BridgeStars.FIVE))
 
         assertEquals("You · Ana rated it 5", context.ratersText(raters))
     }
@@ -35,7 +35,7 @@ class AlbumRatingTextTest {
 
     @Test
     fun theHeartLineNamesThisPersonFirstThenEachOtherByName() {
-        val hearters = listOf(BridgeHearter.You, BridgeHearter.Person("Ana"))
+        val hearters = listOf(BridgeHearter.You, BridgeHearter.Member("Ana"))
 
         assertEquals("You · Ana hearted it", context.heartersText(hearters))
     }

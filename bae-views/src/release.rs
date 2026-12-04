@@ -116,14 +116,14 @@ coven::fragment!(
     r#"
     SELECT release.*, album.*, download.*, actions.*, systems.*
     FROM @bae_records::records::release_detail::ReleaseDetail(
-        stars: @bae_people::people::fragments::OwnTrackStars) AS release
+        stars: @bae_members::profiles::fragments::OwnTrackStars) AS release
     JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS album
       ON album.album_id = release.album_id
     LEFT JOIN @bae_transfers::download_entry::QueuedDownloadEntry AS download
            ON download.release_id = release.detail_release_id
     JOIN @crate::storage_actions::ReleaseStorageActions AS actions
       ON actions.actions_release_id = release.detail_release_id
-    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
 "#
 );
 

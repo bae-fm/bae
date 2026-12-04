@@ -34,7 +34,7 @@ struct PeopleScreen: View {
         IosScreen(Text("People and devices"), back: back) {
             ScrollView {
                 MembershipFailure()
-                AdminChangesList(place: .people)
+                AdminChangesList(place: .members)
                 YouSection { sheet = .name($0) }
                 PeopleSection { invite in
                     sheet = .invitation(invite.id)
@@ -134,7 +134,7 @@ private struct YouSection: View {
         }
     }
 
-    private func section(_ people: BridgePeople) -> some View {
+    private func section(_ people: BridgeMembersView) -> some View {
         let own = people.own
         let profile = own?.profile
         return IosSection(Text("You")) {
@@ -186,7 +186,7 @@ private struct PeopleSection: View {
         }
     }
 
-    private func section(_ people: BridgePeople) -> some View {
+    private func section(_ people: BridgeMembersView) -> some View {
         IosSection(Text("People")) {
             IosList {
                 ForEach(people.others, id: \.membership.id) { person in
@@ -214,7 +214,7 @@ private struct PeopleSection: View {
         }
     }
 
-    private func personRow(_ person: BridgePerson) -> some View {
+    private func personRow(_ person: BridgeLibraryMember) -> some View {
         let member = person.membership
         let profile = person.profile
         return IosRow(

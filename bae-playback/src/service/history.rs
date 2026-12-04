@@ -1,6 +1,6 @@
 use super::renderer::ObservedStatus;
 use super::*;
-use bae_people::history::{HistoryPlay, PlayRecordError};
+use bae_members::history::{HistoryPlay, PlayRecordError};
 use std::time::Duration;
 
 pub(super) struct Listening {
@@ -114,12 +114,12 @@ impl PlaybackService {
                 return true;
             }
         };
-        match self.people.begin_play(self.ids.new_id(), &track, duration, now, played_on).await {
+        match self.profiles.begin_play(self.ids.new_id(), &track, duration, now, played_on).await {
             // The person keeps no listening history: nothing of this play is metered.
             Ok(None) => true,
             // A bug: every registered member has a profile. It reaches the
             // crash reporter, and the track plays without a history row.
-            Err(error @ (PlayRecordError::NoPerson | PlayRecordError::NoProfile(_))) => {
+            Err(error @ (PlayRecordError::NoMember | PlayRecordError::NoProfile(_))) => {
                 self.diagnostics.report_bug("begin a play's history row", &error);
                 true
             }
@@ -253,7 +253,7 @@ impl PlaybackService {
                 ListeningSave::Due => listening.saved.is_zero(),
             };
             if due {
-                if let Err(error) = persist(&self.people, listening).await {
+                if let Err(error) = persist(&self.profiles, listening).await {
                     failures.push(error);
                 }
             }
@@ -265,7 +265,7 @@ impl PlaybackService {
                 ListeningSave::Due => buffered.tail.is_none() || buffered.listening.saved.is_zero(),
             };
             if due {
-                if let Err(error) = persist(&self.people, &mut buffered.listening).await {
+                if let Err(error) = persist(&self.profiles, &mut buffered.listening).await {
                     failures.push(error);
                 }
             }
@@ -399,13 +399,13 @@ impl PlaybackService {
 }
 
 async fn persist(
-    people: &bae_people::People,
+    profiles: &bae_members::Profiles,
     listening: &mut Listening,
 ) -> Result<(), PlayRecordError> {
     if listening.play.qualifies()
         && listening.play.entry().played.as_millis() != listening.saved.as_millis()
     {
-        people.record_play(&listening.play).await?;
+        profiles.record_play(&listening.play).await?;
         listening.saved = listening.play.entry().played;
     }
     Ok(())

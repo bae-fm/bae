@@ -647,8 +647,8 @@ fn open_library(
     let records = bae_records::Records::new(store.clone(), ids.clone());
     #[cfg(desktop)]
     let cover_lists = bae_records::ReleaseCoverLists::new(store.clone());
-    let people = bae_people::People::new(store.clone(), files.clone());
-    let membership = bae_people::Membership::new(store.clone());
+    let profiles = bae_members::Profiles::new(store.clone(), files.clone());
+    let membership = bae_members::Membership::new(store.clone());
     let sync_status = bae_sync_status::SyncStatus::new(store.clone());
     let tiles = bae_pictures::tile_cache::PictureTiles::new(
         &app_dir.registered_library(library_id),
@@ -683,7 +683,7 @@ fn open_library(
                 store.clone(),
                 preferences,
                 records.clone(),
-                people.clone(),
+                profiles.clone(),
                 membership.clone(),
                 sync_status.clone(),
                 #[cfg(desktop)]
@@ -784,7 +784,7 @@ fn open_library(
                     records,
                     #[cfg(desktop)]
                     cover_lists,
-                    people,
+                    profiles,
                     membership,
                     sync_status,
                     #[cfg(desktop)]

@@ -8,7 +8,7 @@ members = [
     "bae-catalogs",
     "bae-cast",
     "bae-library",
-    "bae-people",
+    "bae-members",
     "bae-pictures",
     "bae-sync-status",
     "bae-records",
@@ -105,7 +105,7 @@ bae-automation = { path = "bae-automation" }
 bae-cast = { path = "bae-cast" }
 bae-catalogs = { path = "bae-catalogs" }
 bae-library = { path = "bae-library" }
-bae-people = { path = "bae-people" }
+bae-members = { path = "bae-members" }
 bae-pictures = { path = "bae-pictures" }
 bae-sync-status = { path = "bae-sync-status" }
 bae-records = { path = "bae-records" }

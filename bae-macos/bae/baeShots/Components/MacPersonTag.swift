@@ -16,8 +16,8 @@ extension ShotScene {
     {
         component(id, height: 40) {
             MacPersonTag(
-                person: BridgePersonRef(
-                    person: "person-ana",
+                person: BridgeMemberRef(
+                    member: "person-ana",
                     name: "Ana",
                     initials: "A",
                     avatarVersion: nil

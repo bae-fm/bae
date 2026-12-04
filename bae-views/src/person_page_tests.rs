@@ -346,7 +346,7 @@ async fn shown_text(views: &LibraryViews, device: &str) -> crate::person_page::P
 }
 
 async fn set_languages(db: &Store, tags: &[&str]) {
-    bae_people::People::new(db.clone(), coven::FileBudget::for_test())
+    bae_members::Profiles::new(db.clone(), coven::FileBudget::for_test())
         .set_library_languages(tags.iter().map(|tag| tag.to_string()).collect())
         .await
         .unwrap();

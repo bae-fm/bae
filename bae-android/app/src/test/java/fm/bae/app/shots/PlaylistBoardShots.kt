@@ -23,7 +23,7 @@ import fm.bae.app.ui.library.SHARING_CHOICES
 import fm.bae.app.ui.library.deletePlaylistParts
 import fm.bae.app.ui.library.playlistDialogParts
 import org.junit.Test
-import uniffi.bae_bridge.BridgePersonRef
+import uniffi.bae_bridge.BridgeMemberRef
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgeSharing
 
@@ -53,7 +53,7 @@ class PlaylistBoardShots : BaeBoardShot() {
     private val detail =
         BridgeFixtures.playlistDetail(
             BridgeFixtures.playlistSummary(name = "Late night", sharing = BridgeSharing.HOUSEHOLD).copy(
-                owner = BridgePersonRef(person = "person-ana", name = "Ana", initials = "A", avatarVersion = null),
+                owner = BridgeMemberRef(member = "person-ana", name = "Ana", initials = "A", avatarVersion = null),
                 cover =
                     BridgePlaylistCover.Grid(
                         covers = listOf("Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns").map { PreviewData.imageRef(it) },

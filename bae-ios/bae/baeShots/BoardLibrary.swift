@@ -89,9 +89,9 @@ enum BoardLibrary {
 
     /// Ana, the person this iPhone's library knows as its own, with no
     /// picture.
-    static let ana = BridgePeople(
-        own: BridgePerson(
-            profile: BridgePersonProfile(
+    static let ana = BridgeMembersView(
+        own: BridgeLibraryMember(
+            profile: BridgeProfile(
                 id: "ana",
                 name: "Ana",
                 initials: "A",
@@ -111,7 +111,7 @@ enum BoardLibrary {
             )
         ),
         others: [],
-        people: 1,
+        members: 1,
         devices: 1
     )
 

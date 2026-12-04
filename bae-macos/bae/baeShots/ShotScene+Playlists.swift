@@ -183,9 +183,9 @@ extension ShotScene {
         }
     }
 
-    static func owner(_ name: String) -> BridgePersonRef {
-        BridgePersonRef(
-            person: "person-\(name)",
+    static func owner(_ name: String) -> BridgeMemberRef {
+        BridgeMemberRef(
+            member: "person-\(name)",
             name: name,
             initials: String(name.prefix(1)),
             avatarVersion: nil

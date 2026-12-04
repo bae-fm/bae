@@ -58,7 +58,7 @@ struct RateMenuTests {
     func leadsWithWhoRated() throws {
         let entries = RateMenu(
             stars: .four,
-            raters: [.you, .person(name: "Ana", stars: .five)],
+            raters: [.you, .member(name: "Ana", stars: .five)],
             onRate: { _ in }
         )
         .entries

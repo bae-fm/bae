@@ -1,38 +1,38 @@
 use super::*;
-use bae_people::collections::{CollectionError, RatingTarget, Stars};
-use bae_people::people::Sharing;
+use bae_members::collections::{CollectionError, RatingTarget, Stars};
+use bae_members::profiles::Sharing;
 
 impl AppServices {
-    delegate_async!(people, rename_profile => rename_profile(name: &str) -> Result<(), bae_people::people::ProfileError>);
-    delegate_async!(people, set_history_sharing => set_history_sharing(sharing: bae_people::people::HistorySharing) -> Result<(), bae_people::people::ProfileError>);
-    delegate_async!(manager, set_avatar => set_avatar(bytes: Option<Vec<u8>>) -> Result<(), bae_library::people::AvatarError>);
-    delegate_async!(people, avatar => avatar(person: coven::MemberId) -> Result<Option<Vec<u8>>, bae_people::people::ProfileError>);
+    delegate_async!(profiles, rename_profile => rename_profile(name: &str) -> Result<(), bae_members::profiles::ProfileError>);
+    delegate_async!(profiles, set_history_sharing => set_history_sharing(sharing: bae_members::profiles::HistorySharing) -> Result<(), bae_members::profiles::ProfileError>);
+    delegate_async!(manager, set_avatar => set_avatar(bytes: Option<Vec<u8>>) -> Result<(), bae_library::members::AvatarError>);
+    delegate_async!(profiles, avatar => avatar(member: coven::MemberId) -> Result<Option<Vec<u8>>, bae_members::profiles::ProfileError>);
     /// Every playlist this device holds, now and after each change.
     pub fn subscribe_playlists(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_views::playlists::PlaylistListing> {
         self.inner.manager.values_until_closed(self.inner.views.subscribe_playlists())
     }
-    delegate_values!(subscribe_people => subscribe_people() -> bae_people::people::PeopleView);
-    delegate_values!(subscribe_person => subscribe_person(member: coven::MemberId) -> Option<bae_people::people::Person>);
-    delegate_async!(people, set_rating => set_rating(target: RatingTarget, stars: Option<Stars>) -> Result<(), CollectionError>);
-    delegate_async!(people, set_hearted => set_hearted(target: RatingTarget, hearted: bool) -> Result<(), CollectionError>);
-    delegate_async!(people, set_library_languages => set_library_languages(languages: Vec<String>) -> Result<(), bae_people::people::LibraryLanguageError>);
-    delegate_async!(people, set_rating_system => set_rating_system(items: bae_people::people::RatedItems, system: bae_people::people::RatingSystem) -> Result<(), bae_people::people::RatingSystemError>);
+    delegate_values!(subscribe_members_view => subscribe_members_view() -> bae_members::profiles::MembersView);
+    delegate_values!(subscribe_member => subscribe_member(member: coven::MemberId) -> Option<bae_members::profiles::Member>);
+    delegate_async!(profiles, set_rating => set_rating(target: RatingTarget, stars: Option<Stars>) -> Result<(), CollectionError>);
+    delegate_async!(profiles, set_hearted => set_hearted(target: RatingTarget, hearted: bool) -> Result<(), CollectionError>);
+    delegate_async!(profiles, set_library_languages => set_library_languages(languages: Vec<String>) -> Result<(), bae_members::profiles::LibraryLanguageError>);
+    delegate_async!(profiles, set_rating_system => set_rating_system(items: bae_members::profiles::RatedItems, system: bae_members::profiles::RatingSystem) -> Result<(), bae_members::profiles::RatingSystemError>);
     /// How the library shows ratings, now and after each change.
     pub fn subscribe_rating_systems(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_people::people::RatingSystemsSettings> {
-        self.inner.manager.values_until_closed(self.inner.people.subscribe_rating_systems())
+    ) -> bae_store::live_query::LiveValues<bae_members::profiles::RatingSystemsSettings> {
+        self.inner.manager.values_until_closed(self.inner.profiles.subscribe_rating_systems())
     }
     delegate_async!(manager, create_playlist => create_playlist(name: &str, sharing: Sharing, tracks: bae_records::TrackList) -> Result<uuid::Uuid, CollectionError>);
-    delegate_async!(people, edit_playlist => edit_playlist(id: uuid::Uuid, name: &str, sharing: Sharing) -> Result<(), CollectionError>);
-    delegate_async!(people, delete_playlist => delete_playlist(id: uuid::Uuid) -> Result<(), CollectionError>);
+    delegate_async!(profiles, edit_playlist => edit_playlist(id: uuid::Uuid, name: &str, sharing: Sharing) -> Result<(), CollectionError>);
+    delegate_async!(profiles, delete_playlist => delete_playlist(id: uuid::Uuid) -> Result<(), CollectionError>);
     delegate_async!(manager, append_playlist_entry => append_playlist_entry(playlist: uuid::Uuid, track: String) -> Result<uuid::Uuid, CollectionError>);
     delegate_async!(manager, append_playlist_entries => append_playlist_entries(playlist: uuid::Uuid, tracks: bae_records::TrackList) -> Result<(), CollectionError>);
-    delegate_async!(manager, insert_playlist_entries => insert_playlist_entries(playlist: uuid::Uuid, tracks: bae_records::TrackList, place: bae_people::collections::InsertPlace) -> Result<(), CollectionError>);
-    delegate_async!(people, remove_playlist_entry => remove_playlist_entry(playlist: uuid::Uuid, position: uuid::Uuid) -> Result<(), CollectionError>);
-    delegate_async!(people, move_playlist_entry => move_playlist_entry(playlist: uuid::Uuid, position: uuid::Uuid, place: bae_people::collections::EntryPlace) -> Result<(), CollectionError>);
+    delegate_async!(manager, insert_playlist_entries => insert_playlist_entries(playlist: uuid::Uuid, tracks: bae_records::TrackList, place: bae_members::collections::InsertPlace) -> Result<(), CollectionError>);
+    delegate_async!(profiles, remove_playlist_entry => remove_playlist_entry(playlist: uuid::Uuid, position: uuid::Uuid) -> Result<(), CollectionError>);
+    delegate_async!(profiles, move_playlist_entry => move_playlist_entry(playlist: uuid::Uuid, position: uuid::Uuid, place: bae_members::collections::EntryPlace) -> Result<(), CollectionError>);
 }
 
 impl AppServices {
@@ -113,7 +113,7 @@ impl AppServices {
         shuffle: bool,
     ) -> Result<bae_playback::PlayOutcome, PlayPlaylistError> {
         let entries =
-            self.inner.people.playlist_entries(id).await.map_err(PlayPlaylistError::Entries)?;
+            self.inner.profiles.playlist_entries(id).await.map_err(PlayPlaylistError::Entries)?;
         let start_index = match start {
             None => 0,
             Some(position) => {

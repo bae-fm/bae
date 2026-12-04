@@ -386,7 +386,7 @@ extension ShotScene {
             historyList: { person in
                 .fixed(
                     history.filter {
-                        person == nil || $0.person.person == person
+                        person == nil || $0.member.member == person
                     },
                     answers: UnansweredCount(),
                     extra: boardHistoryMenu(historyPeople, person: person)
@@ -479,15 +479,15 @@ extension ShotScene {
     ) -> BridgeListCountExtra {
         let shown: BridgeHistoryShown =
             if let name = people.first(where: { $0.id == person })?.name {
-                .person(name: name)
+                .member(name: name)
             }
             else {
                 .everyone
             }
         return .history(
-            people: people.map {
-                BridgeHistoryPerson(
-                    person: $0.id,
+            members: people.map {
+                BridgeHistoryMember(
+                    member: $0.id,
                     name: $0.name,
                     chosen: $0.id == person
                 )

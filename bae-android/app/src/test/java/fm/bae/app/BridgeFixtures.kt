@@ -31,7 +31,7 @@ import uniffi.bae_bridge.BridgeLookupCatalogSetting
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeMcpConfig
 import uniffi.bae_bridge.BridgeMemberAccess
-import uniffi.bae_bridge.BridgePersonRef
+import uniffi.bae_bridge.BridgeMemberRef
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistEntryRow
@@ -209,7 +209,7 @@ object BridgeFixtures {
             id = id,
             name = name,
             sharing = sharing,
-            owner = BridgePersonRef(person = "person-1", name = "Mara", initials = "M", avatarVersion = null),
+            owner = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null),
             yours = true,
             headerSharing = sharing,
             trackCount = BridgeCountLabel(key = "core.library.track_count", count = 12uL),

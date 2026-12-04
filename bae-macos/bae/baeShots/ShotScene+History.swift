@@ -193,8 +193,8 @@ extension ShotScene {
                         day: UInt8(date.day ?? 0)
                     ),
                     opensDay: opensDay,
-                    person: BridgePersonRef(
-                        person: play.ana ? anaMemberId : benMemberId,
+                    member: BridgeMemberRef(
+                        member: play.ana ? anaMemberId : benMemberId,
                         name: play.ana ? "Ana" : "Ben",
                         initials: play.ana ? "A" : "B",
                         avatarVersion: nil

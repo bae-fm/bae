@@ -116,9 +116,9 @@ impl AppServices {
         &self,
         list: PickList,
         name: &str,
-        sharing: bae_people::people::Sharing,
+        sharing: bae_members::profiles::Sharing,
         track_ids: Vec<String>,
-    ) -> Result<uuid::Uuid, PickedTracksError<bae_people::collections::CollectionError>> {
+    ) -> Result<uuid::Uuid, PickedTracksError<bae_members::collections::CollectionError>> {
         let tracks = self.picked_tracks(list, track_ids).await.map_err(PickedTracksError::Order)?;
         self.create_playlist(name, sharing, tracks).await.map_err(PickedTracksError::Action)
     }
@@ -129,7 +129,7 @@ impl AppServices {
         playlist: uuid::Uuid,
         list: PickList,
         track_ids: Vec<String>,
-    ) -> Result<(), PickedTracksError<bae_people::collections::CollectionError>> {
+    ) -> Result<(), PickedTracksError<bae_members::collections::CollectionError>> {
         let tracks = self.picked_tracks(list, track_ids).await.map_err(PickedTracksError::Order)?;
         self.append_playlist_entries(playlist, tracks).await.map_err(PickedTracksError::Action)
     }

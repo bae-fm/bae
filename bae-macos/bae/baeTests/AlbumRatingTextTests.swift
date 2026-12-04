@@ -7,14 +7,14 @@ struct AlbumRatingTextTests {
     )
     func ratersLine() {
         let raters: [BridgeRater] = [
-            .you, .person(name: "Ana", stars: .five),
+            .you, .member(name: "Ana", stars: .five),
         ]
         #expect(raters.text == "You · Ana rated it 5")
     }
 
     @Test("the heart line names this person first, then each other by name")
     func heartersLine() {
-        let hearters: [BridgeHearter] = [.you, .person(name: "Ana")]
+        let hearters: [BridgeHearter] = [.you, .member(name: "Ana")]
         #expect(hearters.text == "You · Ana hearted it")
     }
 

@@ -76,7 +76,7 @@ coven::fragment!(
        AND NOT (i.stage = 'waiting'
                 AND ((i.request_member IS NULL AND pending.reason_kind = 'missing')
                      OR (i.request_member IS NOT NULL AND pending.reason_kind = 'paused')))
-    LEFT JOIN @bae_people::people::fragments::Profile AS person
+    LEFT JOIN @bae_members::profiles::fragments::ProfileRow AS person
         ON person.id = i.request_member
 "#
 );

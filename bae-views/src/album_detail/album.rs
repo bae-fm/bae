@@ -102,7 +102,7 @@ pub enum AlbumRating {
 pub enum Rater {
     /// This person; their stars are [`AlbumRating::Stars::mine`].
     You,
-    Person {
+    Member {
         name: String,
         stars: Stars,
     },
@@ -113,15 +113,15 @@ pub enum Rater {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Hearter {
     You,
-    Person { name: String },
+    Member { name: String },
 }
 
 impl AlbumRating {
     pub(crate) fn of(
-        system: bae_people::people::RatingSystem,
-        raw: bae_people::collections::AlbumRatings,
+        system: bae_members::profiles::RatingSystem,
+        raw: bae_members::collections::AlbumRatings,
     ) -> Self {
-        use bae_people::people::RatingSystem;
+        use bae_members::profiles::RatingSystem;
         match system {
             RatingSystem::Hidden => Self::Hidden,
             RatingSystem::Stars => {
@@ -130,7 +130,7 @@ impl AlbumRating {
                         raw.mine
                             .map(|_| Rater::You)
                             .into_iter()
-                            .chain(raw.others.into_iter().map(|other| Rater::Person {
+                            .chain(raw.others.into_iter().map(|other| Rater::Member {
                                 name: other.name,
                                 stars: other.stars,
                             }))
@@ -147,7 +147,7 @@ impl AlbumRating {
                         .chain(
                             raw.others
                                 .into_iter()
-                                .map(|other| Hearter::Person { name: other.name }),
+                                .map(|other| Hearter::Member { name: other.name }),
                         )
                         .collect()
                 });

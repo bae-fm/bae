@@ -10,8 +10,8 @@ async fn the_window_reads_follow_their_indexes_without_a_sort() {
     let windows: &[(PlanOf, &str, &str)] = &[
         (plan_steps::<HistoryWindowParams>, "history_order", "history_day"),
         (plan_steps::<HistoryTopParams>, "history_order", "history_day"),
-        (plan_steps::<PersonHistoryWindowParams>, "history_person_order", "history_person_day"),
-        (plan_steps::<PersonHistoryTopParams>, "history_person_order", "history_person_day"),
+        (plan_steps::<MemberHistoryWindowParams>, "history_profile_order", "history_profile_day"),
+        (plan_steps::<MemberHistoryTopParams>, "history_profile_order", "history_profile_day"),
     ];
     for &(plan_of, order_index, day_index) in windows {
         let plan = unbound_plan(&db, plan_of).await;

@@ -92,8 +92,8 @@ pub enum BridgeList {
     /// The phones' Releases page's releases under `filter`, by album title.
     PhoneReleases { filter: crate::BridgePhoneReleaseFilter },
     /// History's plays, newest first: everyone's, or the plays of the person
-    /// whose member id `person` names.
-    History { person: Option<String> },
+    /// whose member id `member` names.
+    History { member: Option<String> },
 }
 
 /// Which list a media browser reads a page or the count of: the lists it
@@ -220,7 +220,7 @@ pub enum BridgeListCountExtra {
     /// History's menu of whose plays: the people it offers, this device's
     /// person first and the others by name, and whose plays it shows.
     History {
-        people: Vec<super::BridgeHistoryPerson>,
+        members: Vec<super::BridgeHistoryMember>,
         shown: super::BridgeHistoryShown,
     },
     /// How many of the import list's tab entries its filters keep, while

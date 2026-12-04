@@ -74,7 +74,7 @@ internal fun InviteDialog(
             error = null
             scope.launch {
                 performBridgeAction(logger, "invite a person", errors, { error = it }) {
-                    onCreated(session.appHandle.invitePerson(role, access, lifetime))
+                    onCreated(session.appHandle.inviteMember(role, access, lifetime))
                 }
                 busy = false
             }

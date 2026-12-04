@@ -9,7 +9,7 @@ extension [BridgeRater] {
                 switch rater {
                 case .you:
                     String(localized: "You")
-                case .person(let name, let stars):
+                case .member(let name, let stars):
                     String(localized: "\(name) rated it \(stars.number)")
                 }
             }

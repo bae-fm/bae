@@ -22,7 +22,7 @@ pub enum PlaybackError {
     /// A play could not be recorded in the listening history, as the error
     /// says; a store failure recording it is `Database`.
     #[error(transparent)]
-    PlayRecord(bae_people::history::PlayRecordError),
+    PlayRecord(bae_members::history::PlayRecordError),
 }
 impl From<bae_store::DbError> for PlaybackError {
     fn from(error: bae_store::DbError) -> Self {
@@ -30,10 +30,10 @@ impl From<bae_store::DbError> for PlaybackError {
     }
 }
 
-impl From<bae_people::history::PlayRecordError> for PlaybackError {
-    fn from(error: bae_people::history::PlayRecordError) -> Self {
+impl From<bae_members::history::PlayRecordError> for PlaybackError {
+    fn from(error: bae_members::history::PlayRecordError) -> Self {
         match error {
-            bae_people::history::PlayRecordError::Database(error) => Self::database(error),
+            bae_members::history::PlayRecordError::Database(error) => Self::database(error),
             error => Self::PlayRecord(error),
         }
     }

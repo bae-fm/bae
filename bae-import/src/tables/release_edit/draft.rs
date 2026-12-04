@@ -211,7 +211,7 @@ coven::fragment!(
         FROM @bae_records::records::sheet_fragments::DroppedSheetTracks(
             release: :release, edits: :edits) AS dropped)
     SELECT data.*
-    FROM @bae_people::people::fragments::TracksHaveKeptData(
+    FROM @bae_members::profiles::fragments::TracksHaveKeptData(
         asked: (SELECT track_id FROM gone)) AS data
 "#
 );

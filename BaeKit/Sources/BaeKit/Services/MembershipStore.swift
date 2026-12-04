@@ -20,13 +20,13 @@ public final class MembershipStore {
     /// The people in the library with their profiles: this device's person,
     /// the others and how many people and devices there are, or nil before
     /// the first read.
-    public private(set) var people: BridgePeople?
+    public private(set) var people: BridgeMembersView?
     /// The person whose page is open, by their member id: no person once
     /// they have left the library.
-    public let person = KeyedRead<String, BridgePerson?>()
+    public let person = KeyedRead<String, BridgeLibraryMember?>()
     public private(set) var selfIsAdmin = false
     /// This device's person's profile, nil until they have one.
-    public var selfProfile: BridgePersonProfile? { people?.own?.profile }
+    public var selfProfile: BridgeProfile? { people?.own?.profile }
     /// The rows of People's invites in the order they were made: this
     /// device's open invites, each with its request once it arrives, and the
     /// invites a sharing refusal ended, until the person dismisses them.
@@ -58,7 +58,7 @@ public final class MembershipStore {
     /// screen shows, returning what keeps each running.
     private let subscribeShown: @MainActor (MembershipStore) -> [AnyObject]
     /// Starts the subscription to the person with the member id.
-    private let subscribePerson: Subscribe<String, BridgePerson?>
+    private let subscribeMember: Subscribe<String, BridgeLibraryMember?>
     /// Starts the subscription to the first waiting join request other than
     /// those of the invites with the ids.
     private let subscribeWaitingRequest: Subscribe<Set<String>, BridgeInvite?>
@@ -94,9 +94,9 @@ public final class MembershipStore {
                 Self.followMembers(handle, store: store)
             },
             subscribeShown: { store in Self.followShown(handle, store: store) },
-            subscribePerson: { store, memberId, apply in
+            subscribeMember: { store, memberId, apply in
                 Self.follow(
-                    try handle.subscribePerson(member: memberId),
+                    try handle.subscribeMember(member: memberId),
                     store: store,
                     apply: apply
                 )
@@ -146,7 +146,7 @@ public final class MembershipStore {
         subscribeMembers:
             @escaping @MainActor (MembershipStore) -> [AnyObject],
         subscribeShown: @escaping @MainActor (MembershipStore) -> [AnyObject],
-        subscribePerson: @escaping Subscribe<String, BridgePerson?>,
+        subscribeMember: @escaping Subscribe<String, BridgeLibraryMember?>,
         subscribeWaitingRequest:
             @escaping Subscribe<Set<String>, BridgeInvite?>,
         subscribeAdminChanges:
@@ -164,7 +164,7 @@ public final class MembershipStore {
         self.holdFrequentSync = holdFrequentSync
         self.subscribeMembers = subscribeMembers
         self.subscribeShown = subscribeShown
-        self.subscribePerson = subscribePerson
+        self.subscribeMember = subscribeMember
         self.subscribeWaitingRequest = subscribeWaitingRequest
         self.subscribeInvite = subscribeInvite
         self.subscribeAdminChanges = subscribeAdminChanges
@@ -197,7 +197,7 @@ public final class MembershipStore {
 
     /// Read the person with the member id `memberId` while their page shows.
     public func showPerson(_ memberId: String) {
-        show(person, memberId, subscribePerson)
+        show(person, memberId, subscribeMember)
     }
 
     /// End what `showPerson` reads, once no person's page shows.
@@ -322,7 +322,7 @@ extension MembershipStore {
                 onError: { [weak store] error in store?.fail(error) }
             ),
             ScreenSubscription(
-                handle.subscribePeople(),
+                handle.subscribeMembersView(),
                 onValue: { [weak store] people in store?.people = people },
                 onError: { [weak store] error in store?.fail(error) }
             ),
@@ -403,7 +403,7 @@ extension MembershipStore {
         /// changes finds that place's in `adminChanges`, and following a
         /// pairing finds `addDeviceStatus`.
         public static func stub(
-            people: BridgePeople,
+            people: BridgeMembersView,
             selfIsAdmin: Bool,
             invites: [BridgeInvite] = [],
             refusedInvites: [BridgeRefusedInvite] = [],
@@ -414,7 +414,7 @@ extension MembershipStore {
                 bugReporter: CoreBugReporter(),
                 subscribeMembers: { _ in [] },
                 subscribeShown: { _ in [] },
-                subscribePerson: { _, memberId, apply in
+                subscribeMember: { _, memberId, apply in
                     apply(
                         ([people.own].compactMap { $0 } + people.others)
                             .first { $0.membership.id == memberId }

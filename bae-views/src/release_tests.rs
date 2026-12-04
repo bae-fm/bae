@@ -541,7 +541,7 @@ async fn the_detail_finds_a_tracks_stars_by_the_ratings_key() {
             .await;
     assert!(
         plan.iter().any(|step| step.starts_with("SEARCH rated USING")
-            && step.contains("person_id=? AND track_id=?")),
+            && step.contains("profile_id=? AND track_id=?")),
         "SQLite does not find a track's stars by the ratings' key: {plan:#?}"
     );
 }

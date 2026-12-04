@@ -43,8 +43,8 @@ impl AppHandle {
             BridgeList::PersonMerge { artist_id, text } => {
                 services.person_merge_list(artist_id, BridgeList::search_query(&text))
             }
-            BridgeList::History { person } => {
-                services.history_list(BridgeList::history_filter(person)?)
+            BridgeList::History { member } => {
+                services.history_list(BridgeList::history_filter(member)?)
             }
         };
         Ok(crate::screens::list_view(
@@ -242,8 +242,8 @@ impl AppHandle {
             BridgeList::PersonMerge { artist_id, text } => self
                 .services
                 .subscribe_person_merge_count(artist_id, BridgeList::search_query(&text)),
-            BridgeList::History { person } => {
-                self.services.subscribe_history_count(BridgeList::history_filter(person)?)
+            BridgeList::History { member } => {
+                self.services.subscribe_history_count(BridgeList::history_filter(member)?)
             }
         };
         Ok(crate::screens::list_count(live, self.runtime.clone()))

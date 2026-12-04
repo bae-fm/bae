@@ -46,10 +46,10 @@ import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeInviteProgress
 import uniffi.bae_bridge.BridgeInviteShown
+import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMember
 import uniffi.bae_bridge.BridgeMemberRole
-import uniffi.bae_bridge.BridgePeople
-import uniffi.bae_bridge.BridgePerson
+import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgeRefusedInvite
 
 private const val TAG = "bae.MembersScreen"
@@ -60,7 +60,7 @@ internal sealed interface PeopleRead {
     data object Loading : PeopleRead
 
     data class Loaded(
-        val people: BridgePeople,
+        val people: BridgeMembersView,
     ) : PeopleRead
 
     /** The read failed; the list is not known, so none is shown, and Retry reads it again. */
@@ -131,14 +131,14 @@ internal class MembersModel(
 
     /** The person whose page is open, by their member id: no person once they have left the library. */
     val person =
-        KeyedRead<String, BridgePerson?>(
+        KeyedRead<String, BridgeLibraryMember?>(
             scope,
             "a person",
-            { memberId -> appHandle.subscribePerson(memberId).let { pulled(it::next, it::cancel) } },
+            { memberId -> appHandle.subscribeMember(memberId).let { pulled(it::next, it::cancel) } },
             ::showReadError,
         )
 
-    private var peopleSubscription: ScreenSubscription<BridgePeople>? = null
+    private var peopleSubscription: ScreenSubscription<BridgeMembersView>? = null
 
     /** Which subscription a people callback belongs to; the model ignores a callback from a replaced subscription. */
     private var peopleGeneration = 0
@@ -150,7 +150,7 @@ internal class MembersModel(
         val generation = peopleGeneration
         peopleSubscription =
             ScreenSubscription(
-                appHandle.subscribePeople().let { pulled(it::next, it::cancel) },
+                appHandle.subscribeMembersView().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = { value -> if (generation == peopleGeneration) people = PeopleRead.Loaded(value) },
                 onError = { error ->
@@ -263,8 +263,8 @@ internal fun MembersScreen(
     // The admin changes of the page that shows: People's, or a person's; the devices page shows none.
     val adminPlace =
         when (requested) {
-            PeoplePage.People -> BridgeAdminChangePlace.People
-            is PeoplePage.Person -> BridgeAdminChangePlace.Person(requested.memberId)
+            PeoplePage.People -> BridgeAdminChangePlace.Members
+            is PeoplePage.Person -> BridgeAdminChangePlace.Member(requested.memberId)
             PeoplePage.Devices -> null
         }
     DisposableEffect(model, adminPlace) {

@@ -84,7 +84,7 @@ class AlbumBoardShots : BaeBoardShot() {
                     rating =
                         BridgeAlbumRating.Stars(
                             mine = BridgeStars.FOUR,
-                            raters = listOf(BridgeRater.You, BridgeRater.Person("Ana", BridgeStars.FIVE)),
+                            raters = listOf(BridgeRater.You, BridgeRater.Member("Ana", BridgeStars.FIVE)),
                         ),
                 ),
             )
@@ -93,7 +93,7 @@ class AlbumBoardShots : BaeBoardShot() {
     @Test
     fun androidAlbumRatingHeart() =
         shot("android.album.rating.heart") {
-            val hearters = listOf(BridgeHearter.You, BridgeHearter.Person("Ana"))
+            val hearters = listOf(BridgeHearter.You, BridgeHearter.Member("Ana"))
             val rating = BridgeAlbumRating.Heart(hearted = true, hearters = hearters)
             val heart = AlbumRatingAction.Heart(LocalContext.current.heartersText(hearters), hearted = true, onChoose = {})
             AlbumPageWithMenu(boardAlbum(rating, trackCount = 5), heart)
@@ -117,7 +117,7 @@ class AlbumBoardShots : BaeBoardShot() {
             val rating =
                 BridgeAlbumRating.Stars(
                     mine = BridgeStars.FOUR,
-                    raters = listOf(BridgeRater.You, BridgeRater.Person("Ana", BridgeStars.FIVE)),
+                    raters = listOf(BridgeRater.You, BridgeRater.Member("Ana", BridgeStars.FIVE)),
                 )
             SheetScene(
                 heading = albumRatingHeading(rating),

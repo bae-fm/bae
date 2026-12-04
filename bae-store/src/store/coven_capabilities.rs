@@ -414,7 +414,7 @@ impl Store {
     /// owner. The invite carries no name for the person: they type theirs
     /// when they join (§5.4). `inviter` is the inviting admin's name, which
     /// the joining person's screens show.
-    pub async fn invite_person(
+    pub async fn invite_member(
         &self,
         role: coven::MemberRole,
         access: coven::InviteAccess,

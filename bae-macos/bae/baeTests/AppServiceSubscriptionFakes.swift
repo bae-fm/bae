@@ -326,18 +326,18 @@ final class SilentMembers: MembersSubscription, @unchecked Sendable {
 }
 
 /// The people, who never change: a pull waits until the caller cancels it.
-final class SilentPeople: PeopleSubscription, @unchecked Sendable {
-    private let values = PullQueue<BridgePeople>()
+final class SilentPeople: MembersViewSubscription, @unchecked Sendable {
+    private let values = PullQueue<BridgeMembersView>()
 
     init() {
-        super.init(noHandle: PeopleSubscription.NoHandle())
+        super.init(noHandle: MembersViewSubscription.NoHandle())
     }
 
     required init(unsafeFromHandle handle: UInt64) {
         super.init(unsafeFromHandle: handle)
     }
 
-    override func next() async throws -> BridgePeople {
+    override func next() async throws -> BridgeMembersView {
         try await values.next()
     }
 

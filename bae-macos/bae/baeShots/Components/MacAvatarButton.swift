@@ -35,7 +35,7 @@ extension ShotScene {
 
     /// The preview's people, with this device's person holding a picture when
     /// `withPicture`.
-    static func members(withPicture: Bool) -> BridgePeople {
+    static func members(withPicture: Bool) -> BridgeMembersView {
         var people = PreviewData.members(
             reaching: PreviewData.previewDropboxStorage
         )

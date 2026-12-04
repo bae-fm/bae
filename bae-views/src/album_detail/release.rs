@@ -189,7 +189,7 @@ impl ReleaseDetail {
         download: Option<bae_transfers::DownloadEntry>,
         actions: crate::DbStorageActions,
         ctx: &ReleaseResolveCtx,
-        tracks_rating_system: bae_people::people::RatingSystem,
+        tracks_rating_system: bae_members::profiles::RatingSystem,
     ) -> ReleaseDetail {
         let release = raw.release;
 

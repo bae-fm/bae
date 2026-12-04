@@ -212,7 +212,7 @@ extension ShotScene {
 
     /// The person and Ana, who rated an album.
     static let youAndAnaRaters: [BridgeRater] = [
-        .you, .person(name: "Ana", stars: .five),
+        .you, .member(name: "Ana", stars: .five),
     ]
 
     /// Four stars from the person, and Ana's five.
@@ -224,7 +224,7 @@ extension ShotScene {
     /// A heart from the person, and Ana's.
     static let heartedByYouAndAna = BridgeAlbumRating.heart(
         hearted: true,
-        hearters: [.you, .person(name: "Ana")]
+        hearters: [.you, .member(name: "Ana")]
     )
 
     /// A release whose audio is on Ana's Mac.

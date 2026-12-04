@@ -473,7 +473,7 @@ pub struct PlaybackService {
     /// The library's records: the tracks and their audio.
     records: bae_records::Records,
     /// The plays the listening history records.
-    people: bae_people::People,
+    profiles: bae_members::Profiles,
     /// Mints the id of each play the listening history records.
     ids: coven::IdSourceRef,
     /// Where the service, its decoders, its fills and its watchers report a

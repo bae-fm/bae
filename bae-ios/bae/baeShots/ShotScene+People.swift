@@ -158,7 +158,7 @@ extension ShotScene {
     ]
 
     /// `person` as a member of the library, who is not an admin.
-    private static func member(_ person: BridgePerson) -> BridgePerson {
+    private static func member(_ person: BridgeLibraryMember) -> BridgeLibraryMember {
         var member = person
         member.membership.role = .member
         return member
@@ -168,8 +168,8 @@ extension ShotScene {
     /// `refusedInvites` open, the library synced at `sync` and kept in
     /// `storage`, and the changes of this device.
     private static func peopleLibrary(
-        ana: BridgePerson = BoardPeople.ana(),
-        ben: BridgePerson = BoardPeople.ben(),
+        ana: BridgeLibraryMember = BoardPeople.ana(),
+        ben: BridgeLibraryMember = BoardPeople.ben(),
         admin: Bool = true,
         invites: [BridgeInvite] = [],
         refusedInvites: [BridgeRefusedInvite] = [],
@@ -195,8 +195,8 @@ extension ShotScene {
     /// People and devices as an admin or a member sees it, with `overlay`
     /// over it, such as an alert.
     private static func peoplePage(
-        ana: BridgePerson = BoardPeople.ana(),
-        ben: BridgePerson = BoardPeople.ben(),
+        ana: BridgeLibraryMember = BoardPeople.ana(),
+        ben: BridgeLibraryMember = BoardPeople.ben(),
         admin: Bool = true,
         invites: [BridgeInvite] = [],
         refusedInvites: [BridgeRefusedInvite] = [],
@@ -211,7 +211,7 @@ extension ShotScene {
             refusedInvites: refusedInvites,
             sync: sync
         )
-        shot.membership.showAdminChanges(at: .people)
+        shot.membership.showAdminChanges(at: .members)
         return shot.stage(overlay(PeopleScreen(back: Text("Library"), inviting: false)))
     }
 
@@ -271,7 +271,7 @@ extension ShotScene {
 
     /// Your devices, with `step` of removing a device showing.
     private static func devicesPage(
-        ana: BridgePerson = BoardPeople.ana(),
+        ana: BridgeLibraryMember = BoardPeople.ana(),
         step: DeviceRemoval.Step? = nil
     ) -> ShotStage {
         let shot = peopleLibrary(ana: ana)
@@ -314,13 +314,13 @@ extension ShotScene {
 
     /// Ben's page for an admin, with this device's `changes` at his place.
     private static func personPage(
-        _ ben: BridgePerson,
+        _ ben: BridgeLibraryMember,
         changes: [BridgeAdminChangePlace: [BridgeAdminChange]] = [:]
     ) -> ShotStage {
         let shot = peopleLibrary(ben: ben, changes: changes)
         let membership = shot.membership
         membership.showPerson(BoardPeople.benId)
-        membership.showAdminChanges(at: .person(member: BoardPeople.benId))
+        membership.showAdminChanges(at: .member(member: BoardPeople.benId))
         return shot.stage(
             PersonScreen(memberId: BoardPeople.benId, back: Text("Back")),
             isReady: { membership.person.shown != nil }
@@ -332,10 +332,10 @@ extension ShotScene {
         -> [BridgeAdminChangePlace: [BridgeAdminChange]]
     {
         [
-            .person(member: BoardPeople.benId): [
+            .member(member: BoardPeople.benId): [
                 BridgeAdminChange(
                     operation: 1,
-                    change: .setRole(member: BoardPeople.benId, person: "Ben", role: .admin),
+                    change: .setRole(member: BoardPeople.benId, memberName: "Ben", role: .admin),
                     state: state
                 )
             ]

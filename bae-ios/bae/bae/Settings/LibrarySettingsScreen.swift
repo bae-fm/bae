@@ -168,7 +168,7 @@ struct LibrarySettingsScreen: View {
         guard let people = membership.people else { return nil }
         return Text(
             verbatim: FactList.joined([
-                String(localized: "\(Int(people.people)) people"),
+                String(localized: "\(Int(people.members)) people"),
                 String(localized: "\(Int(people.devices)) devices"),
             ])
         )

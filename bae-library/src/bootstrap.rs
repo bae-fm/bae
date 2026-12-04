@@ -68,7 +68,7 @@ pub async fn create_library(
             name.as_str(),
             device_name,
             creator.as_str(),
-            |member| bae_people::people::private_circle_name(&member),
+            |member| bae_members::profiles::private_circle_name(&member),
             &[],
             crate::SCHEMA.first_write(),
         )
@@ -249,7 +249,7 @@ pub async fn join_with_invite(
         loading_builder(builder),
         code,
         Some(joiner.into_string()),
-        &bae_people::people::private_circle_name(&invite.metadata.member),
+        &bae_members::profiles::private_circle_name(&invite.metadata.member),
         device_name,
         on_status,
         &control.join,

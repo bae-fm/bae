@@ -104,7 +104,7 @@ jobs:
         tools/typed-lints/clippy.sh -p bae-app-dir --tests --features bae-app-dir/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-store --tests --features bae-store/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-records --tests --features bae-records/test-utils -- -D warnings
-        tools/typed-lints/clippy.sh -p bae-people --tests --features bae-people/test-utils -- -D warnings
+        tools/typed-lints/clippy.sh -p bae-members --tests --features bae-members/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-sync-status --tests --features bae-sync-status/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-preferences --tests --features bae-preferences/test-utils -- -D warnings
         tools/typed-lints/clippy.sh -p bae-track-audio --tests --features bae-track-audio/test-utils -- -D warnings
@@ -145,7 +145,7 @@ jobs:
         cargo rustc -p bae-app-dir --lib --profile check -- -D warnings
         cargo rustc -p bae-store --lib --profile check -- -D warnings
         cargo rustc -p bae-records --lib --profile check -- -D warnings
-        cargo rustc -p bae-people --lib --profile check -- -D warnings
+        cargo rustc -p bae-members --lib --profile check -- -D warnings
         cargo rustc -p bae-sync-status --lib --profile check -- -D warnings
         cargo rustc -p bae-preferences --lib --profile check -- -D warnings
         cargo rustc -p bae-track-audio --lib --profile check -- -D warnings
@@ -182,7 +182,7 @@ jobs:
         # crate's own features. The clippy steps above build each crate's tests
         # with only the features it declares.
         cargo nextest run --no-fail-fast -p bae-util -p bae-audio -p bae-types -p bae-catalogs \
-          -p bae-diagnostics -p bae-app-dir -p bae-store -p bae-records -p bae-people \
+          -p bae-diagnostics -p bae-app-dir -p bae-store -p bae-records -p bae-members \
           -p bae-sync-status -p bae-preferences -p bae-track-audio -p bae-transfers -p bae-views \
           -p bae-identify -p bae-playback -p bae-import -p bae-app -p bae-loc -p bae-theme \
           -p bae-automation -p bae-subsonic -p bae-cast -p bae-desktop \

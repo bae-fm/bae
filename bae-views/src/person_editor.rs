@@ -28,7 +28,7 @@ pub struct PersonEditText {
 /// A library language the editor's language control offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditLanguage {
-    pub language: bae_people::people::LibraryLanguageName,
+    pub language: bae_members::profiles::LibraryLanguageName,
     /// Whether the editor's fields show this language.
     pub selected: bool,
 }
@@ -46,14 +46,14 @@ coven::read!(
     SELECT language.*, shown.*, named.*,
            language.language_code = COALESCE(
                (SELECT picked.language_code
-                FROM @bae_people::people::library_languages::LibraryLanguage AS picked
+                FROM @bae_members::profiles::library_languages::LibraryLanguage AS picked
                 WHERE picked.language_code = :chosen),
                (SELECT first.language_code
-                FROM @bae_people::people::library_languages::LibraryLanguage AS first
+                FROM @bae_members::profiles::library_languages::LibraryLanguage AS first
                 ORDER BY first.language_position
                 LIMIT 1)) AS selected,
            COUNT(*) OVER () > 1 AS several
-    FROM @bae_people::people::library_languages::LibraryLanguage AS language
+    FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
     JOIN @bae_records::records::browse_fragments::ShownArtist AS asked
       ON asked.artist_id = :artist
     JOIN @bae_records::records::person_edit::ShownArtistNameSource AS named
@@ -118,7 +118,7 @@ fn person_edit_text(
     for row in rows {
         let tag = row.language.into_tag();
         languages.push(EditLanguage {
-            language: bae_people::people::LibraryLanguageName::of(tag.clone())?,
+            language: bae_members::profiles::LibraryLanguageName::of(tag.clone())?,
             selected: row.selected,
         });
         if row.selected {

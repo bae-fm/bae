@@ -29,8 +29,8 @@ extension BridgeTrackList {
         case ("playlist", 2, let name?): self = .playlist(playlistId: name)
         case ("upNext", 1, _): self = .upNext
         case ("upcoming", 1, _): self = .upcoming
-        case ("history", 1, _): self = .history(person: nil)
-        case ("history", 2, let name?): self = .history(person: name)
+        case ("history", 1, _): self = .history(member: nil)
+        case ("history", 2, let name?): self = .history(member: name)
         case ("search", 2, let name?): self = .search(query: name)
         case ("work", 2, let name?): self = .work(workId: name)
         case ("composerCredits", 2, let name?):

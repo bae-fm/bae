@@ -78,7 +78,7 @@ struct InvitePersonSheet: View {
         task = Task {
             defer { task = nil }
             do {
-                onCreated(try await sync.invitePerson(role, access, lifetime))
+                onCreated(try await sync.inviteMember(role, access, lifetime))
             }
             catch is CancellationError {
                 logger.debug("invite creation cancelled")

@@ -37,7 +37,7 @@ struct HistoryContent: View {
                     else {
                         HistoryPlays(
                             list: list,
-                            tracks: .history(person: uiStore.historyPerson),
+                            tracks: .history(member: uiStore.historyPerson),
                             menu: menu.inlineMenu(action: false) {
                                 uiStore.showHistory(of: $0)
                             }
@@ -69,7 +69,7 @@ struct HistoryContent: View {
 /// History's choice of whose plays, as its list's count hands it over: the
 /// people it offers and whose plays it shows.
 struct HistoryMenu {
-    let people: [BridgeHistoryPerson]
+    let people: [BridgeHistoryMember]
     let shown: BridgeHistoryShown
 
     init(count: BridgeListCount) {
@@ -84,7 +84,7 @@ struct HistoryMenu {
     private var shownName: String {
         switch shown {
         case .everyone: String(localized: "Everyone")
-        case .person(let name): name
+        case .member(let name): name
         }
     }
 
@@ -92,7 +92,7 @@ struct HistoryMenu {
     var emptyTitle: String {
         switch shown {
         case .everyone: String(localized: "No plays yet")
-        case .person(let name): String(localized: "No plays from \(name)")
+        case .member(let name): String(localized: "No plays from \(name)")
         }
     }
 
@@ -109,7 +109,7 @@ struct HistoryMenu {
             MacMenuItem("Everyone", checked: everyone) { choose(nil) }
             for person in people {
                 MacMenuItem(verbatim: person.name, checked: person.chosen) {
-                    choose(person.person)
+                    choose(person.member)
                 }
             }
         }
@@ -232,7 +232,7 @@ private struct HistoryPlayRow: View {
             isCurrent: false,
             hover: hovering,
             picked: actions.picks.contains(play.track.trackId),
-            who: play.person
+            who: play.member
         )
         .onHover { hovering = $0 }
         .opensAlbumOnDoubleClick(play.track)

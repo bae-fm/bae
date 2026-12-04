@@ -173,12 +173,12 @@ async fn a_rating_reaches_the_paused_track() {
             _ => None,
         };
 
-        let people = fixture.library.people();
-        bae_library::test_libraries::own_profile(people).await;
-        people
+        let profiles = fixture.library.profiles();
+        bae_library::test_libraries::own_profile(profiles).await;
+        profiles
             .set_rating(
-                bae_people::collections::RatingTarget::Track(track_id.clone()),
-                Some(bae_people::collections::Stars::Four),
+                bae_members::collections::RatingTarget::Track(track_id.clone()),
+                Some(bae_members::collections::Stars::Four),
             )
             .await
             .unwrap();
@@ -187,8 +187,8 @@ async fn a_rating_reaches_the_paused_track() {
             loop {
                 let value = values.next().await.expect("the playback values resolve");
                 if rating(&value)
-                    == Some(bae_people::people::TrackRating::Stars(Some(
-                        bae_people::collections::Stars::Four,
+                    == Some(bae_members::profiles::TrackRating::Stars(Some(
+                        bae_members::collections::Stars::Four,
                     )))
                 {
                     return;

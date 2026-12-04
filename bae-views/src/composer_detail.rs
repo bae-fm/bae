@@ -194,7 +194,7 @@ coven::fragment!(
            ON listing.section = 1 AND release_credit.role_id = listing.item_id
     LEFT JOIN @bae_records::records::browse_fragments::TrackRoleCredit AS track_credit
            ON listing.section = 2 AND track_credit.role_id = listing.item_id
-    LEFT JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS credited_track
+    LEFT JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS credited_track
            ON credited_track.listed_track_id = track_credit.track_id
     LEFT JOIN @bae_records::records::fragments::ReleaseAlbum AS release
            ON listing.section <> 0 AND release.release_id = listing.group_id
@@ -202,7 +202,7 @@ coven::fragment!(
            ON album.album_id = release.album_id
     LEFT JOIN @bae_records::records::browse_fragments::ArtistRecord AS composer
            ON listing.section = 2 AND composer.artist_id = listing.artist_id
-    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
 "#
 );
 
@@ -579,7 +579,7 @@ pub(crate) fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailR
         }),
         2 => DbComposerDetailItem::TrackCredit(DbTrackRoleSummary {
             role: track_credit.ok_or_else(|| missing("credit"))?.into_role()?,
-            track: bae_people::people::ListedTrack::of_left_joined(
+            track: bae_members::profiles::ListedTrack::of_left_joined(
                 credited_track,
                 systems.track_system()?,
             )?,

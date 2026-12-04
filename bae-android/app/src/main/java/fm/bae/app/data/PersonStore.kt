@@ -8,7 +8,7 @@ import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgePersonProfile
+import uniffi.bae_bridge.BridgeProfile
 
 /**
  * This device's person for as long as the library is open: their profile, whose picture ends the library's top
@@ -21,7 +21,7 @@ internal class PersonStore(
     private val scope: CoroutineScope,
     private val bugs: BugReports,
 ) {
-    var profile by mutableStateOf<BridgePersonProfile?>(null)
+    var profile by mutableStateOf<BridgeProfile?>(null)
         private set
     var isAdmin by mutableStateOf<Boolean?>(null)
         private set
@@ -32,7 +32,7 @@ internal class PersonStore(
         subscriptions =
             listOf(
                 ScreenSubscription(
-                    appHandle.subscribePeople().let { pulled(it::next, it::cancel) },
+                    appHandle.subscribeMembersView().let { pulled(it::next, it::cancel) },
                     scope,
                     onValue = { people -> profile = people.own?.profile },
                     onError = { bugs.report("read this device's person", it) },

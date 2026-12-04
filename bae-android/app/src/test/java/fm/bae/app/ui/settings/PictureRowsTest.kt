@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeHistorySharing
-import uniffi.bae_bridge.BridgePersonProfile
+import uniffi.bae_bridge.BridgeProfile
 
 /**
  * The Picture row of You offers Remove picture only while the person has a picture, and both rows wait, drawing what the
@@ -34,7 +34,7 @@ class PictureRowsTest {
     val compose = createComposeRule()
 
     private fun profile(avatarVersion: String?) =
-        BridgePersonProfile(
+        BridgeProfile(
             id = "person-1",
             name = "Ana",
             initials = "A",
@@ -43,7 +43,7 @@ class PictureRowsTest {
         )
 
     private fun show(
-        profile: BridgePersonProfile,
+        profile: BridgeProfile,
         setAvatar: suspend (ByteArray?) -> Unit,
     ) {
         compose.setContent {

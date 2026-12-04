@@ -94,10 +94,10 @@ import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
+import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.MembersSubscription
+import uniffi.bae_bridge.MembersViewSubscription
 import uniffi.bae_bridge.OpenInviteSubscription
-import uniffi.bae_bridge.PeopleSubscription
-import uniffi.bae_bridge.PersonSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
 import uniffi.bae_bridge.QueueSubscription
@@ -811,23 +811,23 @@ internal open class FakeAppHandle(
         unfaked("declineJoinRequest")
     }
 
-    override suspend fun invitePerson(
+    override suspend fun inviteMember(
         role: BridgeMemberRole,
         access: BridgeInviteAccess,
         lifetime: BridgeInviteLifetime,
-    ): String = unfaked("invitePerson")
+    ): String = unfaked("inviteMember")
 
     override fun holdInviteScreenSync(): BridgeInviteScreenHold = unfaked("holdInviteScreenSync")
 
     /** The people reads the app opened, newest last, which a test delivers to. */
     val peopleReads = mutableListOf<FakePeopleSubscription>()
 
-    override fun subscribePeople(): PeopleSubscription = FakePeopleSubscription().also { peopleReads += it }
+    override fun subscribeMembersView(): MembersViewSubscription = FakePeopleSubscription().also { peopleReads += it }
 
-    /** The person subscriptions that `subscribePerson` opened, which a test delivers to. */
+    /** The person subscriptions that `subscribeMember` opened, which a test delivers to. */
     val persons = mutableListOf<Pair<String, FakePersonSubscription>>()
 
-    override fun subscribePerson(member: String): PersonSubscription = FakePersonSubscription().also { persons += member to it }
+    override fun subscribeMember(member: String): MemberSubscription = FakePersonSubscription().also { persons += member to it }
 
     override suspend fun removeDevice(device: ULong): BridgeDeviceRemoval = unfaked("removeDevice")
 
@@ -881,7 +881,7 @@ internal open class FakeAppHandle(
 
     override fun followAddDevice(pairing: String): AddDeviceStatusSubscription = unfaked("followAddDevice")
 
-    override suspend fun avatar(person: String): ByteArray? = unfaked("avatar")
+    override suspend fun avatar(member: String): ByteArray? = unfaked("avatar")
 
     override suspend fun libraryName(): String = unfaked("libraryName")
 

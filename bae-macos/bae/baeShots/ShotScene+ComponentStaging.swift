@@ -191,8 +191,8 @@ extension ShotScene {
             id: "playlist-late-night",
             name: "Harbor evenings",
             sharing: sharing,
-            owner: BridgePersonRef(
-                person: "person-\(owner)",
+            owner: BridgeMemberRef(
+                member: "person-\(owner)",
                 name: owner,
                 initials: String(owner.prefix(1)),
                 avatarVersion: nil

@@ -286,7 +286,7 @@ pub(super) fn playback_service_and_commands_over(
         runtime: tokio::runtime::Handle::current(),
         store: db.clone(),
         records: bae_records::test_fixtures::test_records(db),
-        people: bae_people::People::new(db.clone(), coven::FileBudget::for_test()),
+        profiles: bae_members::Profiles::new(db.clone(), coven::FileBudget::for_test()),
         ids: Arc::new(coven::UuidIds),
         diagnostics,
         command_tx,

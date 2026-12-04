@@ -863,8 +863,8 @@ async fn an_album_no_one_rated_shows_no_ratings() {
     assert_eq!(detail.rating, crate::album_detail::AlbumRating::Stars { mine: None, raters: None });
     assert_eq!(detail.releases[0].tracks[0].rating, crate::album_detail::TrackRating::Stars(None));
 
-    use bae_people::people::{RatedItems, RatingSystem};
-    bae_people::People::new(db.clone(), coven::FileBudget::for_test())
+    use bae_members::profiles::{RatedItems, RatingSystem};
+    bae_members::Profiles::new(db.clone(), coven::FileBudget::for_test())
         .set_rating_system(RatedItems::Albums, RatingSystem::Heart)
         .await
         .unwrap();

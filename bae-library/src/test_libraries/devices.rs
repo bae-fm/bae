@@ -27,8 +27,8 @@ struct RunningLibrary {
     manager: LibraryManager,
     store: Store,
     records: bae_records::Records,
-    people: bae_people::People,
-    membership: bae_people::Membership,
+    profiles: bae_members::Profiles,
+    membership: bae_members::Membership,
     sync_status: SyncStatus,
     cycles: SyncCycles,
 }
@@ -47,11 +47,11 @@ impl TestDevice {
     }
 
     /// The device's people.
-    pub fn people(&self) -> &bae_people::People {
-        &self.library.people
+    pub fn profiles(&self) -> &bae_members::Profiles {
+        &self.library.profiles
     }
 
-    pub fn membership(&self) -> &bae_people::Membership {
+    pub fn membership(&self) -> &bae_members::Membership {
         &self.library.membership
     }
 
@@ -391,7 +391,7 @@ impl RunningLibrary {
             manager,
             store,
             records: library.records().clone(),
-            people: library.people().clone(),
+            profiles: library.profiles().clone(),
             membership: library.membership().clone(),
             sync_status: library.sync_status().clone(),
             cycles,

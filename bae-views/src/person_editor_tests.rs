@@ -34,7 +34,7 @@ fn picked(language: &str, text: &str) -> bae_records::LanguageTextEdit {
 }
 
 async fn set_languages(db: &Store, tags: &[&str]) {
-    bae_people::People::new(db.clone(), coven::FileBudget::for_test())
+    bae_members::Profiles::new(db.clone(), coven::FileBudget::for_test())
         .set_library_languages(tags.iter().map(|tag| tag.to_string()).collect())
         .await
         .unwrap();

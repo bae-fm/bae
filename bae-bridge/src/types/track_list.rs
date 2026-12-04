@@ -17,8 +17,8 @@ pub enum BridgeTrackList {
     /// The context lane's rows after the playing track.
     Upcoming,
     /// History's plays: everyone's, or those of the person whose member id
-    /// `person` names.
-    History { person: Option<String> },
+    /// `member` names.
+    History { member: Option<String> },
     /// The tracks the library search for `query` finds.
     Search { query: String },
     /// The tracks that perform the work `work_id`.
@@ -35,8 +35,8 @@ impl BridgeTrackList {
             Self::Playlist { playlist_id } => TrackListScope::Playlist { playlist_id },
             Self::UpNext => TrackListScope::UpNext,
             Self::Upcoming => TrackListScope::Upcoming,
-            Self::History { person } => {
-                TrackListScope::History(crate::BridgeList::history_filter(person)?)
+            Self::History { member } => {
+                TrackListScope::History(crate::BridgeList::history_filter(member)?)
             }
             Self::Search { query } => TrackListScope::Search(
                 crate::BridgeList::search_query(&query)

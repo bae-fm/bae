@@ -174,7 +174,7 @@ struct LibrarySettingsTab: View {
     /// "2 people · 3 devices", once the people have been read.
     private var peopleAndDevices: String? {
         guard let people = membership.people else { return nil }
-        let peopleText = String(localized: "\(Int(people.people)) people")
+        let peopleText = String(localized: "\(Int(people.members)) people")
         let deviceCount = String(localized: "\(Int(people.devices)) devices")
         return FactList.joined([peopleText, deviceCount])
     }

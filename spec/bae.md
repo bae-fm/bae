@@ -3369,7 +3369,7 @@ person. A row references its image by the id of a coven file, the record coven
 keeps of the bytes
 ([coven §17.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#172-files-and-references)):
 `browse_file`, `large_file` and `original_file` of `covers`, the `file` column
-of `release_file_previews` and of `artist_images`, `avatar_id` of `people`. A coven file never changes its
+of `release_file_previews` and of `artist_images`, `avatar_id` of `profiles`. A coven file never changes its
 bytes, so changing a cover stages new files and points the release's cover row
 at them in one write; the old files go with their last reference, and coven
 deletes their stored bytes once nothing refers to them
@@ -4470,7 +4470,7 @@ that names an entry the playlist no longer holds fails.
 
 ### 5.4 Profiles
 
-coven owns identity: members, roles and devices. bae keeps a synced `people`
+coven owns identity: members, roles and devices. bae keeps a synced `profiles`
 table, in the store, holding each person's name, avatar, private circle and
 history setting.
 
@@ -4478,7 +4478,7 @@ history setting.
   keys, or re-inviting someone who lost every device, keeps the same id
   ([coven §13.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#133-losing-everything)).
 - **Ratings, history and playlists point at the person**, not the member.
-- **The joining person has a `people` row from the moment they join**, under
+- **The joining person has a `profiles` row from the moment they join**, under
   the name they typed, which their join request carries with the private
   circle it asks for (named `bae-person:` and the member's id, which the
   invite fixes). Coven admits the person, their device and their circle in
@@ -4506,7 +4506,7 @@ history setting.
   its only member
   ([coven §10.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#103-creating-a-store)).
   The joining write above runs as that slot applies on this device and
-  inserts their `people` row (that name, private history, that circle), so a
+  inserts their `profiles` row (that name, private history, that circle), so a
   library never exists without its creator's profile, offline and before any
   storage. Each later device of theirs runs the same write at its own
   registration and finds the row, so a device restored before this one ever
@@ -4514,11 +4514,11 @@ history setting.
   first write in it inserts the library's `rating_systems` row and its first
   `library_languages` row, English (§5.3), with the creator as its author: an admin, as coven's admin-only table needs.
 - **A removed person invited again is a new member.** coven gives them a fresh
-  `MemberId`, and they start with an empty new profile. Their old `people`
+  `MemberId`, and they start with an empty new profile. Their old `profiles`
   row, ratings and household playlists stay under the old identity, read-only:
   they are owner rows (§5.5), and the old identity has no device left to
   change them.
-- **An avatar is a file on the `people` row**, bae's own: the app hands bae
+- **An avatar is a file on the `profiles` row**, bae's own: the app hands bae
   the image the person picked, and bae stores it the way it stores a cover
   or an artist image (§4.1). Other devices download it when it is first
   shown.
@@ -4535,7 +4535,7 @@ history setting.
 ### 5.5 "Ana rated this"
 
 Rows credited to a person are in owner tables: `ratings`, `history`,
-`playlists`, `playlist_entries`, and the person's `people` row. Only their
+`playlists`, `playlist_entries`, and the person's `profiles` row. Only their
 author's devices
 can change them
 ([coven §9.6](https://github.com/bae-fm/coven/blob/main/spec/coven.md#96-owner-tables)),
@@ -4548,7 +4548,7 @@ editable by every member.
 
 | Operation | Who | What bae does |
 |---|---|---|
-| Add a person | an admin, by invite ([coven §13.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#132-adding-a-person-invites)) | the new person's device writes their `people` row as it joins |
+| Add a person | an admin, by invite ([coven §13.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#132-adding-a-person-invites)) | the new person's device writes their `profiles` row as it joins |
 | Add a device | the person, by pairing: one of their devices shows a pairing code, the new device sends a request with it, and the person approves it after checking a number both show ([coven §13.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#132-adding-a-person-invites)) | nothing beyond coven |
 | Remove a device | the person, for their own; an admin, for anyone's | nothing beyond coven; the person tells this device when they have cut a lost device off at the provider (below) |
 | Remove a person | an admin | their circle goes, with its rows, on every device but their own (below) |
@@ -4829,7 +4829,7 @@ invite waits for her approval: someone who saw the code could use it before Dan,
 and only the number shows whose request it is.
 
 Once his phone has opened the library and loaded his admission, his
-`people` row exists, written as his phone registered, with the name he typed
+`profiles` row exists, written as his phone registered, with the name he typed
 (§5.4). Everyone's devices show Dan by name.
 
 **Once Ana approves.** As soon as Dan's phone finds her approval, the library
@@ -5329,7 +5329,7 @@ with:
   `playlists` name theirs per row, and `playlist_entries` take their
   playlist's (§5.3,
   [coven §15.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#151-declaring-audiences));
-- **whether it is an owner table**: `people`, `ratings`, `history`,
+- **whether it is an owner table**: `profiles`, `ratings`, `history`,
   `playlists` and `playlist_entries` are (§5.5);
 - **the columns that reference a coven file**
   ([coven §17.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#172-files-and-references)),
@@ -5341,7 +5341,7 @@ with:
   uploading device until it is stored; `browse_file` and `large_file` on
   `covers`, `preview_file` on `release_embedded_pictures`, `file` on
   `release_file_previews` and `artist_images` and
-  `avatar_id` on `people` are bound, so
+  `avatar_id` on `profiles` are bound, so
   a write setting one goes out only once its file is stored, together with it
   (§4.1): with coven's default limit of 1.5 MiB, except `browse_file` (4 MiB)
   and `large_file` (16 MiB).
@@ -7311,7 +7311,7 @@ The rule has these exceptions:
 | bae-transfers | the transfer queues: the download queue that keeps releases on this device or makes them local and the export and save queue, each worked through one release at a time, paused, cancelled and retried, their entries as this device's tables hold them, each ended in the write that does its work, and the writes that move a selection's files to the cloud or out of the pinned cache |
 | bae-store | the library's store over coven, with no table: the `Store` every read, write and live query runs through, the coven calls bae makes on a library (storage setup, sync, keys, files, pins, uploads, invites, restore codes), the contexts every read, write, bulk write and schema hook runs in, which run only the statements bae's build generated (`read!`, `write!`, `fragment!`) and coven's write steps by name and take no SQL text, so that no other crate runs SQL text on the library (owner-construction-check.toml's SQL text capability refuses a SQL text call, a coven SQL context or a hand-written statement type in every crate but bae-store, tests included; the playback queue benchmark runs SQL text on its own SQLite file, which is no library), the schema's shape (each crate's parts, run in crate order as one migration) and the SQL functions and collation the parts declare, the generated `read!` statements it runs by their type in a one-shot read, a write or a live query, each with the scope plan bae's build compiled for it so that no read builds one as it runs, checking that a read returns the number of rows its caller expects, live queries of two such statements, which a request becomes and which read one snapshot, the generated `write!` statements it runs by their type in a write, a bulk write or a before-commit function coven runs at the end of a write, each returning how many rows it changed, or the rows its RETURNING gives, checking that there is exactly one, or at most one, where its caller expects that, the types of list windows (each the rows from one key of a list's order on, at most a limit of them, which each list reads with a generated statement that starts at that key, in its sort's index where the list keeps an index for the sort, or, for a window from the list's top, which has no key, with a generated statement of its own that reads from the order's first row, beside generated statements that count the rows before a key and read the key at a position) and of list pages (each at most a limit of rows from a position in the order on), the cancellable live queries a surface pulls values from and the live reads over them, whose request the caller changes on the same query, each request saying whether a read that finished after it was replaced still answers (a window's rows do; another id's detail does not), and the names a person enters |
 | bae-records | the library's records and where each release's files are: artists, albums, releases, tracks, works and labels with their files, the rules that resolve credits and labels and merge identities, the row writers an import and an edit call inside their own writes, release storage, and the language this device orders names in, with the `Records` owner over them |
-| bae-people | the library's members and each person's own data: who is in the library and on which devices, the admin changes this device asked for, profiles, plays, ratings and playlists, with the `Membership` and `People` owners |
+| bae-members | the library's members and each person's own data: who is in the library and on which devices, the admin changes this device asked for, profiles, plays, ratings and playlists, with the `Membership` and `Profiles` owners |
 | bae-sync-status | the sync status as the Sync page and the Activity panel show it: coven's sync state, the release file its failure is about, what a retry would do, why this device's last start failed and where its storage setup stands, with the `SyncStatus` owner |
 | bae-app-dir | bae's own directory and what it holds before any library opens: the libraries registered on this device and the one last opened, the installation id, the keyring namespace, and the transfer limits a library runs under before its preferences can be read |
 | bae-diagnostics | how a failure is told: the closed catalog of telemetry events and their upload, the bugs core hands the platform's crash reporter, the panic hook that reports each panic once, the tasks and threads that end what a panicking one served, and the error categories a person is shown |
@@ -7509,13 +7509,13 @@ album, even a box set of thousands, rewrites no other release's row.
 Whether a release is local or uploaded is not a column: it is whether every
 one of its files references a coven file that coven records as stored.
 
-### A.2 People (bae-people)
+### A.2 Members (bae-members)
 
 All sync (§5), except `admin_operations`.
 
 | Table | One row per |
 |---|---|
-| `people` | person, keyed by their `MemberId`: name, private circle, history setting (private or household), and the coven file of their avatar (`avatar_id`), with an index by it |
+| `profiles` | profile, keyed by its member's `MemberId`: name, private circle, history setting (private or household), and the coven file of their avatar (`avatar_id`), with an index by it |
 | `ratings` | rating by a person of an album or of a track, one to five stars; deleting the album or the track deletes it |
 | `rating_systems` | the library's one row: the rating system for albums and for tracks, each Stars, Heart or None; admin-only |
 | `library_languages` | one row per library language: `code`, a canonical language tag, and `position`, its place in the admin's order; the library always has at least one; admin-only |
@@ -7753,7 +7753,7 @@ transfer queues (A.9), so they never sync.
 | `artist_texts` | shared key: the artist and the language | store | | |
 | `artist_links` | independent | store | | |
 | `artist_members` | shared key: the band and the member | store | | |
-| `people` | shared key: the person's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
+| `profiles` | shared key: the member's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
 | `ratings` | shared key: the person, and the album or track | store | yes | |
 | `rating_systems` | shared key: the library's one row | store | admins only | |
 | `library_languages` | shared key: the language's `code` | store | admins only | |

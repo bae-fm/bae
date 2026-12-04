@@ -55,7 +55,7 @@ struct MacTrackRow: View {
         /// The cover; nil draws the placeholder.
         var cover: BridgeImageRef?
         /// The person the row names before its length, with their picture.
-        var who: BridgePersonRef?
+        var who: BridgeMemberRef?
         var lift = Lift.resting
         /// Lines the cover up with a page's edge instead of the row's inset,
         /// the fill reaching past it, as a page's rows do.
@@ -306,7 +306,7 @@ extension MacTrackRow {
         isCurrent: Bool,
         hover: Bool = false,
         picked: Bool = false,
-        who: BridgePersonRef? = nil,
+        who: BridgeMemberRef? = nil,
         lift: Lift = .resting,
         bleed: Bool = false,
         onRemove: (() -> Void)? = nil

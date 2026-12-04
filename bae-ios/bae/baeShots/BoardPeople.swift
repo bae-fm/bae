@@ -16,9 +16,9 @@ enum BoardPeople {
         name: String = "Ana",
         sharing: BridgeHistorySharing = .private,
         removedDevices: Bool = false
-    ) -> BridgePerson {
-        BridgePerson(
-            profile: BridgePersonProfile(
+    ) -> BridgeLibraryMember {
+        BridgeLibraryMember(
+            profile: BridgeProfile(
                 id: "Ana",
                 name: name,
                 initials: String(name.prefix(1)),
@@ -48,9 +48,9 @@ enum BoardPeople {
 
     /// Ben, a member unless `role` says otherwise, with a tablet and a
     /// picture, holding an S3 key when `keyId` names it.
-    static func ben(role: BridgeMemberRole = .member, keyId: String? = nil) -> BridgePerson {
-        BridgePerson(
-            profile: BridgePersonProfile(
+    static func ben(role: BridgeMemberRole = .member, keyId: String? = nil) -> BridgeLibraryMember {
+        BridgeLibraryMember(
+            profile: BridgeProfile(
                 id: "Ben",
                 name: "Ben",
                 initials: "B",
@@ -74,8 +74,8 @@ enum BoardPeople {
     }
 
     /// Ana and Ben, counted as three devices in all.
-    static func people(ana: BridgePerson, ben: BridgePerson) -> BridgePeople {
-        BridgePeople(own: ana, others: [ben], people: 2, devices: 3)
+    static func people(ana: BridgeLibraryMember, ben: BridgeLibraryMember) -> BridgeMembersView {
+        BridgeMembersView(own: ana, others: [ben], members: 2, devices: 3)
     }
 
     /// An invite sent to `address`, which shows `shown`.

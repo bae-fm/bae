@@ -45,7 +45,7 @@ public final class Sync: Sendable, Observable {
     /// with, for the lifetime chosen; answers the new invite's id, which the
     /// open invites list from its write on. The person types their own name
     /// when they join.
-    public let invitePerson:
+    public let inviteMember:
         @Sendable (BridgeMemberRole, BridgeInviteAccess, BridgeInviteLifetime)
             async throws -> String
     public let approveJoinRequest:
@@ -116,7 +116,7 @@ public final class Sync: Sendable, Observable {
         dismissRefusedInvite:
             @escaping @Sendable (Int64) async throws -> Void =
             { _ in throw StubError.notImplemented },
-        invitePerson:
+        inviteMember:
             @escaping @Sendable (
                 BridgeMemberRole, BridgeInviteAccess, BridgeInviteLifetime
             ) async throws -> String = { _, _, _ in
@@ -179,7 +179,7 @@ public final class Sync: Sendable, Observable {
         self.setMemberRole = setMemberRole
         self.acknowledgeAdminChange = acknowledgeAdminChange
         self.dismissRefusedInvite = dismissRefusedInvite
-        self.invitePerson = invitePerson
+        self.inviteMember = inviteMember
         self.approveJoinRequest = approveJoinRequest
         self.declineJoinRequest = declineJoinRequest
         self.cancelInvite = cancelInvite
@@ -247,7 +247,7 @@ public final class Sync: Sendable, Observable {
             dismissRefusedInvite: {
                 try await handle.dismissRefusedInvite(operation: $0)
             },
-            invitePerson: handle.invitePerson,
+            inviteMember: handle.inviteMember,
             approveJoinRequest: {
                 try await handle.approveJoinRequest(request: $0)
             },

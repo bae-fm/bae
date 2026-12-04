@@ -9,7 +9,7 @@ import SwiftUI
 /// someone else shared.
 struct IosPlaylistHeader: View {
     private let name: String
-    private let owner: BridgePersonRef
+    private let owner: BridgeMemberRef
     private let facts: String
     private let sharing: BridgeSharing?
     private let cover: BridgePlaylistCover
@@ -20,7 +20,7 @@ struct IosPlaylistHeader: View {
 
     init(
         name: String,
-        owner: BridgePersonRef,
+        owner: BridgeMemberRef,
         facts: String,
         sharing: BridgeSharing?,
         cover: BridgePlaylistCover,
@@ -42,7 +42,7 @@ struct IosPlaylistHeader: View {
                 HStack(spacing: ThemeSpace.compact) {
                     Avatar(
                         initials: owner.initials,
-                        picture: owner.avatarVersion.map { (owner.person, $0) },
+                        picture: owner.avatarVersion.map { (owner.member, $0) },
                         size: Self.ownerSide
                     )
                     Text(verbatim: owner.name)

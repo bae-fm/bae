@@ -25,10 +25,10 @@ import fm.bae.app.ui.components.faceOrTile
 import uniffi.bae_bridge.BridgeAdminChanges
 import uniffi.bae_bridge.BridgeHistorySharing
 import uniffi.bae_bridge.BridgeInviteEntry
+import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMember
-import uniffi.bae_bridge.BridgePeople
-import uniffi.bae_bridge.BridgePerson
-import uniffi.bae_bridge.BridgePersonProfile
+import uniffi.bae_bridge.BridgeMembersView
+import uniffi.bae_bridge.BridgeProfile
 
 /** The pages of People and devices: the first, a person's, and this person's own devices. */
 internal sealed interface PeoplePage {
@@ -74,7 +74,7 @@ internal class YouActions(
 @Composable
 internal fun AndroidSettingsPeople(
     you: YouActions,
-    people: BridgePeople,
+    people: BridgeMembersView,
     selfIsAdmin: Boolean,
     invites: List<BridgeInviteEntry>,
     adminChanges: BridgeAdminChanges?,
@@ -107,7 +107,7 @@ internal fun AndroidSettingsPeople(
 @Composable
 internal fun PeopleHome(
     you: YouActions,
-    people: BridgePeople,
+    people: BridgeMembersView,
     selfIsAdmin: Boolean,
     invites: List<BridgeInviteEntry>,
     adminChanges: BridgeAdminChanges?,
@@ -152,7 +152,7 @@ internal fun PeopleHome(
 /** The other people, one row each, then the invites this device has open and, for an admin, the Invite row. */
 @Composable
 private fun PeopleCard(
-    people: BridgePeople,
+    people: BridgeMembersView,
     selfIsAdmin: Boolean,
     invites: List<BridgeInviteEntry>,
     callbacks: MemberCallbacks,
@@ -207,7 +207,7 @@ private fun PeopleCard(
 @Composable
 private fun YouCard(
     you: YouActions,
-    me: BridgePerson?,
+    me: BridgeLibraryMember?,
     onOpenDevices: () -> Unit,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -275,7 +275,7 @@ private fun DevicesRow(
 @Composable
 private fun YouDialogs(
     you: YouActions,
-    profile: BridgePersonProfile,
+    profile: BridgeProfile,
     renaming: Boolean,
     choosingHistory: Boolean,
     onClose: () -> Unit,

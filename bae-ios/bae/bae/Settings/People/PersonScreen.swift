@@ -21,11 +21,11 @@ struct PersonScreen: View {
     private var removal = DeviceRemoval()
 
     /// The person as the read last answered for this page's member.
-    private var read: Shown<String, BridgePerson?>? {
+    private var read: Shown<String, BridgeLibraryMember?>? {
         membership.person.shown.flatMap { $0.key == memberId ? $0 : nil }
     }
 
-    private var person: BridgePerson? { read?.value }
+    private var person: BridgeLibraryMember? { read?.value }
 
     var body: some View {
         IosScreen(title, back: back) {
@@ -55,7 +55,7 @@ struct PersonScreen: View {
 }
 
 private struct PersonPage: View {
-    let person: BridgePerson
+    let person: BridgeLibraryMember
     let removal: DeviceRemoval
     let onRemove: () -> Void
 
@@ -69,7 +69,7 @@ private struct PersonPage: View {
     private var member: BridgeMember { person.membership }
 
     var body: some View {
-        AdminChangesList(place: .person(member: member.id))
+        AdminChangesList(place: .member(member: member.id))
         IosSection(note: member.access?.keyLine.map { Text(verbatim: $0) }) {
             IosList {
                 IosRow(Text("Role"), value: Text(verbatim: member.role.label)) {

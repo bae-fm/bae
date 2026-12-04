@@ -26,10 +26,10 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         library.store(),
         &storage,
     ));
-    let made = runtime.block_on(bae_library::test_libraries::own_profile(library.people()));
+    let made = runtime.block_on(bae_library::test_libraries::own_profile(library.profiles()));
     let store = library.store().clone();
     let records = library.records().clone();
-    let people = bae_people::People::new(store.clone(), coven::FileBudget::for_test());
+    let profiles = bae_members::Profiles::new(store.clone(), coven::FileBudget::for_test());
     let started = super::super::tests::start_test_handle(runtime, library, root);
     let app = started.handle().clone();
     app.runtime.block_on(async {
@@ -75,16 +75,16 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         app.clone().end_add_device(added.id).await.unwrap();
         assert!(matches!(status.next().await.unwrap(), BridgeAddDeviceStatus::Forgotten));
 
-        let profile = BridgePersonProfile::from_core(made.clone());
+        let profile = BridgeProfile::from_core(made.clone());
         app.clone().set_history_sharing(BridgeHistorySharing::Household).await.unwrap();
         assert_eq!(
-            people
+            profiles
                 .profile(coven::MemberId(profile.id.parse().unwrap()))
                 .await
                 .unwrap()
                 .unwrap()
                 .history_sharing,
-            bae_people::people::HistorySharing::Household
+            bae_members::profiles::HistorySharing::Household
         );
         let album = bae_records::DbAlbum::new_test("Album", &coven::UuidIds);
         records.insert_album(&album).await.unwrap();
@@ -92,15 +92,15 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
             .set_rating(BridgeRatingTarget::Album { id: album.id.clone() }, Some(BridgeStars::Four))
             .await
             .unwrap();
-        let ratings = people.ratings().await.unwrap();
+        let ratings = profiles.ratings().await.unwrap();
         assert_eq!(ratings.len(), 1);
-        assert_eq!(ratings[0].stars, bae_people::collections::Stars::Four);
-        assert_eq!(ratings[0].person.0.to_string(), profile.id);
+        assert_eq!(ratings[0].stars, bae_members::collections::Stars::Four);
+        assert_eq!(ratings[0].member.0.to_string(), profile.id);
         app.clone()
             .set_rating(BridgeRatingTarget::Album { id: album.id.clone() }, None)
             .await
             .unwrap();
-        assert!(people.ratings().await.unwrap().is_empty());
+        assert!(profiles.ratings().await.unwrap().is_empty());
         let playlist_id = app
             .clone()
             .create_playlist("Evening".into(), BridgeSharing::Private, Vec::new())
@@ -108,7 +108,7 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
             .unwrap();
         let stored = playlists_now(&store).await;
         assert_eq!(stored[0].id.to_string(), playlist_id);
-        assert_eq!(stored[0].sharing, bae_people::people::Sharing::Private);
+        assert_eq!(stored[0].sharing, bae_members::profiles::Sharing::Private);
         assert_eq!(
             app.clone().play_playlist(playlist_id.clone(), None, false).await.unwrap(),
             BridgePlayOutcome::NothingToPlay
@@ -159,7 +159,7 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
             .unwrap();
         let playlists = playlists_now(&store).await;
         assert_eq!(playlists[0].name, "Gathering");
-        assert_eq!(playlists[0].sharing, bae_people::people::Sharing::Household);
+        assert_eq!(playlists[0].sharing, bae_members::profiles::Sharing::Household);
         app.clone().delete_playlist(playlist_id).await.unwrap();
         assert!(playlists_now(&store).await.is_empty());
         let membership = app.subscribe_members();
@@ -172,12 +172,12 @@ fn profiles_ratings_playlists_and_history_use_the_same_store() {
         assert!(members.members[0].former_devices.is_empty());
         let member = &members.members[0];
         assert_eq!((member.active_device_count, member.former_device_count), (1, 0));
-        let people = app.clone().subscribe_people();
-        let read = people.clone().next().await.unwrap();
+        let view = app.clone().subscribe_members_view();
+        let read = view.clone().next().await.unwrap();
         assert_eq!(read.own.unwrap().membership.id, profile.id);
         assert!(read.others.is_empty());
-        assert_eq!((read.people, read.devices), (1, 1));
-        people.cancel().await.unwrap();
+        assert_eq!((read.members, read.devices), (1, 1));
+        view.cancel().await.unwrap();
     });
     app.close_library(None).unwrap();
 }

@@ -48,8 +48,8 @@ extension ShotScene {
         },
     ]
 
-    private static var ana: BridgePersonRef {
-        BridgePersonRef(person: "member-ana", name: "Ana", initials: "A", avatarVersion: nil)
+    private static var ana: BridgeMemberRef {
+        BridgeMemberRef(member: "member-ana", name: "Ana", initials: "A", avatarVersion: nil)
     }
 
     private static var menuActions: IosTrackMenuActions {
@@ -94,7 +94,7 @@ extension ShotScene {
     /// A track of any other list: its album's cover leads.
     private static func listedRow(
         lead: IosTrackRowLead = .none,
-        who: BridgePersonRef? = nil,
+        who: BridgeMemberRef? = nil,
         current: Bool = false,
         dragging: Bool = false
     ) -> IosTrackRow {

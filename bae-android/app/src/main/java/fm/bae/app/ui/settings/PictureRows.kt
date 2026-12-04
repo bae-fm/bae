@@ -19,7 +19,7 @@ import fm.bae.app.ui.components.face
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgePersonProfile
+import uniffi.bae_bridge.BridgeProfile
 import java.io.IOException
 
 private val logger = BaeLogger("bae.PictureRows")
@@ -31,7 +31,7 @@ private val logger = BaeLogger("bae.PictureRows")
 @Composable
 internal fun PictureRows(
     you: YouActions,
-    profile: BridgePersonProfile,
+    profile: BridgeProfile,
 ) {
     val scope = rememberScreenScope()
     val context = LocalContext.current

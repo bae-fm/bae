@@ -27,11 +27,11 @@ import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeInviteProgress
 import uniffi.bae_bridge.BridgeInviteShown
+import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMember
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeMemberRole
-import uniffi.bae_bridge.BridgePeople
-import uniffi.bae_bridge.BridgePerson
+import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgeRefusedInvite
 
 // The people the People and devices boards show: Ana reads the page, Ben is the other person, Dan is invited.
@@ -43,7 +43,7 @@ private const val DAN_ID = "00000000-0000-4000-8000-000000000003"
 /** The People and devices page over [people], with [invites] this device has open. */
 @Composable
 internal fun PeoplePageScene(
-    people: BridgePeople,
+    people: BridgeMembersView,
     selfIsAdmin: Boolean = true,
     invites: List<BridgeInvite> = emptyList(),
     refused: List<BridgeRefusedInvite> = emptyList(),
@@ -77,7 +77,7 @@ private val avatarSeeds = mapOf(ANA_ID to "Ines Hart", BEN_ID to "Oren Lusk", "a
 /** [person]'s page, as an admin sees it, with the [adminChanges] this phone asked for. */
 @Composable
 internal fun PersonPageScene(
-    person: BridgePerson,
+    person: BridgeLibraryMember,
     adminChanges: List<BridgeAdminChange> = emptyList(),
 ) = AndroidSettingsPerson(
     member = person.membership,
@@ -92,7 +92,7 @@ internal fun PersonPageScene(
 
 /** [person]'s own devices. */
 @Composable
-internal fun DevicesPageScene(person: BridgePerson) =
+internal fun DevicesPageScene(person: BridgeLibraryMember) =
     AndroidSettingsDevices(member = person.membership, callbacks = memberCallbacks(), error = null, onBack = {})
 
 internal fun memberCallbacks() = MemberCallbacks({}, { _, _ -> }, { _, _ -> }, { _ -> }, {}, {})
@@ -127,7 +127,7 @@ internal fun ana(
         ),
     formerDevices: List<BridgeFormerDevice> = emptyList(),
     picture: Boolean = false,
-): BridgePerson =
+): BridgeLibraryMember =
     person(ANA_ID, name, role, isSelf = true, devices = devices, history = history, formerDevices = formerDevices, picture = picture)
 
 /** The two devices Ana's Your devices page lists under Removed devices. */
@@ -142,12 +142,12 @@ internal val removedDevices =
  * devices, Ana's phone and laptop and Ben's tablet.
  */
 internal fun anaAndBen(
-    ana: BridgePerson = ana(),
-    ben: BridgePerson = ben(),
-) = BridgePeople(own = ana, others = listOf(ben), people = 2uL, devices = 3uL)
+    ana: BridgeLibraryMember = ana(),
+    ben: BridgeLibraryMember = ben(),
+) = BridgeMembersView(own = ana, others = listOf(ben), members = 2uL, devices = 3uL)
 
 /** Ben, who has one device, a tablet. */
-internal fun ben(role: BridgeMemberRole = BridgeMemberRole.MEMBER): BridgePerson =
+internal fun ben(role: BridgeMemberRole = BridgeMemberRole.MEMBER): BridgeLibraryMember =
     person(
         id = BEN_ID,
         name = "Ben",
@@ -158,7 +158,7 @@ internal fun ben(role: BridgeMemberRole = BridgeMemberRole.MEMBER): BridgePerson
     )
 
 /** Ben on an S3 library, where a person is known by the access key they were given. */
-internal fun benOnS3(): BridgePerson =
+internal fun benOnS3(): BridgeLibraryMember =
     ben().let { it.copy(membership = it.membership.copy(access = BridgeMemberAccess.S3AccessKey("AKIA4EXAMPLEBEN"))) }
 
 private fun person(
@@ -170,7 +170,7 @@ private fun person(
     history: BridgeHistorySharing = BridgeHistorySharing.PRIVATE,
     formerDevices: List<BridgeFormerDevice> = emptyList(),
     picture: Boolean = false,
-): BridgePerson {
+): BridgeLibraryMember {
     val member: BridgeMember =
         PreviewData.member(id = id, role = role, isSelf = isSelf).copy(
             access = BridgeMemberAccess.ProviderAccount("$name@example.com"),
@@ -203,6 +203,6 @@ internal val waitingCode = BridgeInviteShown.Code(INVITE_CODE_WITHOUT_KEY, Bridg
 internal fun makeBenAdmin(state: BridgeAdminChangeState) =
     BridgeAdminChange(
         operation = 1,
-        change = BridgeAdminChangeKind.SetRole(member = BEN_ID, person = "Ben", role = BridgeMemberRole.ADMIN),
+        change = BridgeAdminChangeKind.SetRole(member = BEN_ID, memberName = "Ben", role = BridgeMemberRole.ADMIN),
         state = state,
     )

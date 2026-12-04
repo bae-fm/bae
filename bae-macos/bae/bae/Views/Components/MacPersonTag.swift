@@ -5,14 +5,14 @@ import SwiftUI
 /// ends in whose play it was. `strong` is a playlist header's owner line: the
 /// name in semibold at the size of the text around it.
 struct MacPersonTag: View {
-    let person: BridgePersonRef
+    let person: BridgeMemberRef
     var strong = false
 
     var body: some View {
         HStack(spacing: ThemeSpace.compact) {
             Avatar(
                 initials: person.initials,
-                picture: person.avatarVersion.map { (person.person, $0) },
+                picture: person.avatarVersion.map { (person.member, $0) },
                 size: strong ? 16 : 18
             )
             Text(verbatim: person.name)

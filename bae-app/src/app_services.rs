@@ -81,10 +81,10 @@ struct AppServicesInner {
     records: bae_records::Records,
     /// The library's people, profiles and personal collections, which the
     /// calls bae adds nothing to go to.
-    people: bae_people::People,
+    profiles: bae_members::Profiles,
     /// The library's members and devices, whose administrator changes the
     /// calls bae adds nothing to go to.
-    membership: bae_people::Membership,
+    membership: bae_members::Membership,
     /// The library's sync status, whose storage-setup outcomes the calls bae
     /// adds nothing to are dismissed on.
     sync_status: bae_sync_status::SyncStatus,
@@ -159,8 +159,8 @@ impl AppServices {
         manager: LibraryManager,
         store: bae_store::Store,
         records: bae_records::Records,
-        people: bae_people::People,
-        membership: bae_people::Membership,
+        profiles: bae_members::Profiles,
+        membership: bae_members::Membership,
         sync_status: bae_sync_status::SyncStatus,
         views: bae_views::LibraryViews,
         playback: PlaybackHandle,
@@ -177,7 +177,7 @@ impl AppServices {
                 manager,
                 store,
                 records,
-                people,
+                profiles,
                 membership,
                 sync_status,
                 views,
@@ -574,7 +574,7 @@ impl AppServices {
     delegate_async!(manager, save_s3_config => save_s3_config(data: bae_library::sync::S3ConfigData, steps: bae_library::StorageSetupSteps<'_>) -> Result<coven::StorageSetup, bae_library::LibraryError>);
     delegate_async!(manager, generate_restore_code => generate_restore_code() -> Result<bae_library::sync::restore_code::RestoreCodeShare, bae_library::LibraryError>);
     delegate_lib!(membership, remove_member => remove_member(member: &coven::MemberId) -> ());
-    delegate_values!(subscribe_members => subscribe_members() -> bae_people::membership::Members);
+    delegate_values!(subscribe_members => subscribe_members() -> bae_members::membership::Members);
     delegate_async!(membership, this_device_name => this_device_name() -> Result<String, bae_store::DbError>);
     delegate_sync!(manager, hold_invite_screen_sync => hold_invite_screen_sync() -> coven::SyncOftenGuard);
     delegate_async!(manager, add_device => add_device() -> Result<bae_library::sync::membership::AddingDevice, bae_library::LibraryError>);
@@ -585,9 +585,9 @@ impl AppServices {
     delegate_async!(manager, remove_device => remove_device(device: coven::DeviceId) -> Result<bae_library::DeviceRemoval, bae_library::LibraryError>);
     delegate_async!(manager, confirm_device_cut_off => confirm_device_cut_off(device: coven::DeviceId) -> Result<bae_library::DeviceCutOff, bae_library::LibraryError>);
     delegate_lib!(membership, set_member_role => set_member_role(member: &coven::MemberId, role: coven::MemberRole) -> ());
-    delegate_values!(subscribe_admin_changes => subscribe_admin_changes(place: bae_people::admin_change::AdminChangePlace) -> bae_people::admin_change::AdminChanges);
+    delegate_values!(subscribe_admin_changes => subscribe_admin_changes(place: bae_members::admin_change::AdminChangePlace) -> bae_members::admin_change::AdminChanges);
     delegate_lib!(membership, acknowledge_admin_change => acknowledge_admin_change(operation: coven::OperationId) -> ());
-    delegate_lib!(membership, invite_person => invite_person(role: coven::MemberRole, access: coven::InviteAccess, lifetime: coven::InviteLifetime) -> coven::InviteId);
+    delegate_lib!(membership, invite_member => invite_member(role: coven::MemberRole, access: coven::InviteAccess, lifetime: coven::InviteLifetime) -> coven::InviteId);
     /// This device's open invites, each with the pending record of its
     /// operation when coven holds one.
     pub fn subscribe_invites(

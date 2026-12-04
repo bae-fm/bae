@@ -114,18 +114,18 @@ async fn a_play_counts_when_the_clock_reaches_its_deadline_and_not_before() {
     let start = clock.now();
     let wait = due_after(&service, start);
     assert!(wait > Duration::ZERO);
-    assert!(service.people.history().await.unwrap().is_empty());
+    assert!(service.profiles.history().await.unwrap().is_empty());
 
     clock.advance(wait - Duration::from_millis(1));
     service.observe_remote_now();
     service.checkpoint_listening().await;
-    assert!(service.people.history().await.unwrap().is_empty(), "a millisecond early");
+    assert!(service.profiles.history().await.unwrap().is_empty(), "a millisecond early");
     assert_eq!(service.audible_deadline(), Some(start + time::Duration::try_from(wait).unwrap()));
 
     clock.advance(Duration::from_millis(1));
     service.observe_remote_now();
     service.checkpoint_listening().await;
-    assert_eq!(service.people.history().await.unwrap().len(), 1, "at the deadline");
+    assert_eq!(service.profiles.history().await.unwrap().len(), 1, "at the deadline");
     assert_eq!(service.audible_deadline(), None);
 }
 
@@ -165,7 +165,7 @@ async fn stopping_between_statuses_saves_what_was_heard_up_to_the_stop() {
 
     service.stop().await;
 
-    let rows = service.people.history().await.unwrap();
+    let rows = service.profiles.history().await.unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].played, Duration::from_secs(40));
 }

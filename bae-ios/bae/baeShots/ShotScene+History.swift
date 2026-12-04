@@ -44,14 +44,14 @@ extension ShotScene {
     ) -> BridgeListCountExtra {
         let shown: BridgeHistoryShown =
             if let name = people.first(where: { $0.id == person })?.name {
-                .person(name: name)
+                .member(name: name)
             }
             else {
                 .everyone
             }
         return .history(
-            people: people.map {
-                BridgeHistoryPerson(person: $0.id, name: $0.name, chosen: $0.id == person)
+            members: people.map {
+                BridgeHistoryMember(member: $0.id, name: $0.name, chosen: $0.id == person)
             },
             shown: shown
         )

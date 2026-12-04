@@ -79,8 +79,8 @@ private func play(_ title: String, by person: String) -> BridgeHistoryPlay {
         startedAt: 0,
         playedOn: BridgeDay(year: 2026, month: 10, day: 18),
         opensDay: true,
-        person: BridgePersonRef(
-            person: person,
+        member: BridgeMemberRef(
+            member: person,
             name: person,
             initials: String(person.prefix(1)),
             avatarVersion: nil

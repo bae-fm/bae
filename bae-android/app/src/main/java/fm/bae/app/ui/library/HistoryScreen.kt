@@ -124,7 +124,7 @@ internal fun RowScope.WhoseMenu(
     val label =
         when (shown) {
             BridgeHistoryShown.Everyone -> stringResource(R.string.history_everyone)
-            is BridgeHistoryShown.Person -> shown.name
+            is BridgeHistoryShown.Member -> shown.name
         }
     Box {
         Row(
@@ -161,8 +161,8 @@ internal fun WhoseMenuItems(
         selected = menu.shown == BridgeHistoryShown.Everyone,
         onClick = { onChoose(null) },
     )
-    menu.people.forEach { person ->
-        AndroidMenuItem(label = person.name, selected = person.chosen, onClick = { onChoose(person.person) })
+    menu.members.forEach { person ->
+        AndroidMenuItem(label = person.name, selected = person.chosen, onClick = { onChoose(person.member) })
     }
 }
 
@@ -170,7 +170,7 @@ internal fun WhoseMenuItems(
 @Composable
 internal fun historyEmptyText(shown: BridgeHistoryShown?): String =
     when (shown) {
-        is BridgeHistoryShown.Person -> stringResource(R.string.history_empty_person, shown.name)
+        is BridgeHistoryShown.Member -> stringResource(R.string.history_empty_person, shown.name)
         else -> stringResource(R.string.history_empty)
     }
 
@@ -235,7 +235,7 @@ private fun PlayRow(
                     play.track,
                     current = false,
                     lead = TrackLead.Time(timeOf(context, play.startedAt, zone)),
-                    who = play.person.face(),
+                    who = play.member.face(),
                 ),
             menu = track.menu(play.track, onPlay = { track.playRelease(play.track) }),
             onClick = { track.openAlbum(play.track) },

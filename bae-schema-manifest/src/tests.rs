@@ -13,12 +13,12 @@ fn an_unknown_key_is_refused_by_name() {
 #[test]
 fn synced_without_namespaces_is_refused_by_name() {
     let error = crate_schema(
-        "bae-people",
+        "bae-members",
         "[[part]]\nsql = [\"a.sql\"]\nsynced = { tables = \"crate::synced::synced_tables\" }\n",
     )
     .unwrap_err()
     .to_string();
-    assert!(error.contains("bae-people/schema.toml"), "{error}");
+    assert!(error.contains("bae-members/schema.toml"), "{error}");
     assert!(error.contains("namespaces"), "{error}");
 }
 

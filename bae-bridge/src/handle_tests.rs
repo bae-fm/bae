@@ -66,8 +66,8 @@ fn track_precomputes_duration_clock() {
     assert_eq!((clock.minutes, clock.seconds), (3, 7));
 }
 
-fn listed_track(duration_ms: u64) -> bae_people::people::ListedTrack {
-    bae_people::people::ListedTrack {
+fn listed_track(duration_ms: u64) -> bae_members::profiles::ListedTrack {
+    bae_members::profiles::ListedTrack {
         track_id: "track-1".to_string(),
         display: bae_playback::TrackDisplay {
             title: "Track".to_string(),
@@ -78,7 +78,7 @@ fn listed_track(duration_ms: u64) -> bae_people::people::ListedTrack {
             cover_image: None,
         },
         duration_ms,
-        rating: bae_people::people::TrackRating::Hidden,
+        rating: bae_members::profiles::TrackRating::Hidden,
     }
 }
 

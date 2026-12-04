@@ -111,9 +111,9 @@ coven::fragment!(
     SELECT queued.entry, queued.position, systems.*,
            queued_track.*
     FROM lane_rows AS queued
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS queued_track
+    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS queued_track
       ON queued_track.listed_track_id = queued.track_id
-    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
 "#
 );
 
@@ -122,9 +122,9 @@ coven::fragment!(
 pub(super) fn queue_item(
     entry_id: String,
     listed: bae_records::records::track_display::ListedTracks,
-    system: bae_people::people::RatingSystem,
+    system: bae_members::profiles::RatingSystem,
 ) -> Result<QueueItem, DbError> {
-    Ok(QueueItem { entry_id, track: bae_people::people::ListedTrack::of_row(listed, system)? })
+    Ok(QueueItem { entry_id, track: bae_members::profiles::ListedTrack::of_row(listed, system)? })
 }
 
 // The rows of the session's up-next list, at most `:limit`: the Up Next rows,

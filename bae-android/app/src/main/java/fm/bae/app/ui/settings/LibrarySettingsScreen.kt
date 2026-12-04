@@ -193,7 +193,7 @@ internal fun syncRowSummary(line: SyncLine): SyncRowSummary {
 @Composable
 private fun peopleAndDevices(people: PeopleRead): String? {
     val loaded = (people as? PeopleRead.Loaded)?.people ?: return null
-    val peopleCount = loaded.people.toInt()
+    val peopleCount = loaded.members.toInt()
     val devices = loaded.devices.toInt()
     val peopleText = pluralStringResource(R.plurals.people_count, peopleCount, peopleCount)
     val devicesText = pluralStringResource(R.plurals.device_count, devices, devices)

@@ -48,8 +48,8 @@ pub struct TestLibrary {
     store: Store,
     records: bae_records::Records,
     cover_lists: bae_records::ReleaseCoverLists,
-    people: bae_people::People,
-    membership: bae_people::Membership,
+    profiles: bae_members::Profiles,
+    membership: bae_members::Membership,
     sync_status: SyncStatus,
     catalogs: CatalogSessions,
     import_tables: bae_import::tables::ImportTables,
@@ -96,8 +96,9 @@ impl TestLibrary {
         let preferences = bae_preferences::PreferencesRow::new(store.clone());
         let records = bae_records::Records::new(store.clone(), ids.clone());
         let cover_lists = bae_records::ReleaseCoverLists::new(store.clone());
-        let people = bae_people::People::new(store.clone(), store.test_sources().files().clone());
-        let membership = bae_people::Membership::new(store.clone());
+        let profiles =
+            bae_members::Profiles::new(store.clone(), store.test_sources().files().clone());
+        let membership = bae_members::Membership::new(store.clone());
         let sync_status = SyncStatus::new(store.clone());
         let catalogs = CatalogSessions::new(
             providers,
@@ -118,7 +119,7 @@ impl TestLibrary {
             store.clone(),
             preferences.clone(),
             records.clone(),
-            people.clone(),
+            profiles.clone(),
             membership.clone(),
             sync_status.clone(),
             release_reads,
@@ -140,7 +141,7 @@ impl TestLibrary {
             store,
             records,
             cover_lists,
-            people,
+            profiles,
             membership,
             sync_status,
             catalogs,
@@ -175,12 +176,12 @@ impl TestLibrary {
     }
 
     /// The library's people.
-    pub fn people(&self) -> &bae_people::People {
-        &self.people
+    pub fn profiles(&self) -> &bae_members::Profiles {
+        &self.profiles
     }
 
     /// The library's members and admin changes.
-    pub fn membership(&self) -> &bae_people::Membership {
+    pub fn membership(&self) -> &bae_members::Membership {
         &self.membership
     }
 
@@ -391,7 +392,7 @@ impl TestLibrary {
         bae_playback::PlaybackService::start_with_audio_device_fetching(
             self.store.clone(),
             self.records.clone(),
-            self.people.clone(),
+            self.profiles.clone(),
             self.ids.clone(),
             self.files().clone(),
             bae_playback::tables::PlaybackQueueTables::new(self.store.clone()),

@@ -96,13 +96,13 @@ private fun BridgeAdminChangeKind.description(): String {
 
         is BridgeAdminChangeKind.SetRole -> {
             when (role) {
-                BridgeMemberRole.ADMIN -> stringResource(R.string.admin_change_make_admin, person ?: unnamed)
-                BridgeMemberRole.MEMBER -> stringResource(R.string.admin_change_make_member, person ?: unnamed)
+                BridgeMemberRole.ADMIN -> stringResource(R.string.admin_change_make_admin, memberName ?: unnamed)
+                BridgeMemberRole.MEMBER -> stringResource(R.string.admin_change_make_member, memberName ?: unnamed)
             }
         }
 
-        is BridgeAdminChangeKind.RemovePerson -> {
-            stringResource(R.string.admin_change_remove, person ?: unnamed)
+        is BridgeAdminChangeKind.RemoveMember -> {
+            stringResource(R.string.admin_change_remove, memberName ?: unnamed)
         }
 
         is BridgeAdminChangeKind.RemoveDevice -> {
@@ -112,7 +112,7 @@ private fun BridgeAdminChangeKind.description(): String {
         }
 
         is BridgeAdminChangeKind.Approve -> {
-            stringResource(R.string.admin_change_approve, person ?: unnamed)
+            stringResource(R.string.admin_change_approve, memberName ?: unnamed)
         }
     }
 }

@@ -36,7 +36,7 @@ bae-transfers = { workspace = true }
 # The queue's tracks, which the queue screen reads as a list.
 bae-playback = { workspace = true }
 # Playlists and who made them, and the ratings an album's page shows.
-bae-people = { workspace = true }
+bae-members = { workspace = true }
 # The pressing values and storage actions the screens show.
 bae-types = { workspace = true }
 # Content types and the duration and size labels the screens show.
@@ -66,7 +66,7 @@ bae-import = { workspace = true }
 # and two stores syncing over shared storage.
 bae-sync-status = { workspace = true, features = ["test-utils"] }
 bae-store = { workspace = true, features = ["test-utils"] }
-bae-people = { workspace = true, features = ["test-utils"] }
+bae-members = { workspace = true, features = ["test-utils"] }
 bae-records = { workspace = true, features = ["test-utils"] }
 # The playback queue's window cost, measured beside the views', and the
 # playback tables those tests read.

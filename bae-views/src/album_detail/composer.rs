@@ -40,7 +40,7 @@ pub struct WorkDetail {
     pub work: DbWorkSummary,
     pub child_works: Vec<DbWorkSummary>,
     pub releases: Vec<WorkReleaseSummary>,
-    pub tracks: Vec<bae_people::people::ListedTrack>,
+    pub tracks: Vec<bae_members::profiles::ListedTrack>,
     /// How many child works the page lists, which decides whether it shows
     /// their section.
     pub child_work_count: u64,

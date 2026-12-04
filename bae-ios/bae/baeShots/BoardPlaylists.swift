@@ -4,8 +4,8 @@ import Foundation
 /// The playlists the playlists boards show, Ana's, and Late night's page.
 enum BoardPlaylists {
     /// Ana, who owns every playlist the boards show.
-    private static let ana = BridgePersonRef(
-        person: "Ana",
+    private static let ana = BridgeMemberRef(
+        member: "Ana",
         name: "Ana",
         initials: "A",
         avatarVersion: "1"

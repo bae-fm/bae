@@ -646,8 +646,8 @@ coven::read!(
     FROM playback_now AS now
     JOIN @crate::tables::queue_reads::QueueRepeat AS queued ON 1
     LEFT JOIN @crate::tables::now::PreviewedWindow AS previewed ON 1
-    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
-    LEFT JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS shown
+    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
+    LEFT JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS shown
            ON shown.listed_track_id = now.track_id
 "#
 );
@@ -810,7 +810,7 @@ fn now_playing_of(row: PlayingNowRow) -> Result<NowPlayingValues, DbError> {
     let system = row.systems.track_system()?;
     let track = row
         .shown
-        .map(|shown| bae_people::people::ListedTrack::of_row(shown, system))
+        .map(|shown| bae_members::profiles::ListedTrack::of_row(shown, system))
         .transpose()?;
     let display = NowPlayingDisplay::of(track);
     let playback = values.map_tracks(

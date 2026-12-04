@@ -42,9 +42,9 @@ coven::read!(
     SELECT lane.ordered, lane.entry, systems.*,
            queued_track.*
     FROM playback_context AS lane
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS queued_track
+    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS queued_track
       ON queued_track.listed_track_id = lane.track_id
-    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE lane.ordered > (SELECT queue.ordered_cursor FROM playback_queue AS queue)
     ORDER BY lane.ordered
     LIMIT :limit
@@ -57,9 +57,9 @@ coven::read!(
     SELECT lane.ordered, lane.entry, systems.*,
            queued_track.*
     FROM playback_context AS lane
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS queued_track
+    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS queued_track
       ON queued_track.listed_track_id = lane.track_id
-    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE lane.ordered > (SELECT queue.ordered_cursor FROM playback_queue AS queue)
       AND lane.ordered >= :from
     ORDER BY lane.ordered
@@ -73,9 +73,9 @@ coven::read!(
     SELECT lane.shuffled, lane.entry, systems.*,
            queued_track.*
     FROM playback_context AS lane
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS queued_track
+    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS queued_track
       ON queued_track.listed_track_id = lane.track_id
-    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE lane.shuffled > (SELECT queue.shuffled_cursor FROM playback_queue AS queue)
     ORDER BY lane.shuffled
     LIMIT :limit
@@ -88,9 +88,9 @@ coven::read!(
     SELECT lane.shuffled, lane.entry, systems.*,
            queued_track.*
     FROM playback_context AS lane
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS queued_track
+    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS queued_track
       ON queued_track.listed_track_id = lane.track_id
-    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE lane.shuffled > (SELECT queue.shuffled_cursor FROM playback_queue AS queue)
       AND lane.shuffled >= :from
     ORDER BY lane.shuffled
@@ -229,7 +229,7 @@ fn keyed_item(place: i64, entry: i64, track: UpcomingTrack) -> Result<Keyed<Queu
 #[derive(Clone, PartialEq)]
 struct UpcomingTrack {
     listed: bae_records::records::track_display::ListedTracks,
-    systems: bae_people::people::rating_systems::LibraryRatingSystems,
+    systems: bae_members::profiles::rating_systems::LibraryRatingSystems,
 }
 
 /// A row of the upcoming list as its window's read returns it: its place in

@@ -35,7 +35,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     let activity = handle.subscribe_sync_activity();
     let quiet = pull_until(&handle, || Box::pin(activity.clone().next()), |_| true);
     assert!(!quiet.moving && quiet.uploads.is_none(), "{quiet:?}");
-    let people = handle.subscribe_people();
+    let people = handle.subscribe_members_view();
     let alone = pull_until(&handle, || Box::pin(people.clone().next()), |_| true);
     // The creator is this device's person, with the profile the library's
     // creation gave them, and alone.
@@ -44,9 +44,9 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         creator.profile.as_ref().map(|profile| profile.name.as_str()),
         Some(bae_store::test_devices::TEST_CREATOR)
     );
-    assert!(alone.others.is_empty() && alone.people == 1, "{alone:?}");
+    assert!(alone.others.is_empty() && alone.members == 1, "{alone:?}");
     assert!(matches!(
-        handle.subscribe_person("not a member id".to_string()),
+        handle.subscribe_member("not a member id".to_string()),
         Err(crate::types::BridgeError::Diagnostic {
             category: crate::types::BridgeErrorCategory::Config,
             ..
@@ -67,7 +67,7 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     let waiting = handle.subscribe_waiting_join_request(Vec::new()).unwrap();
     assert!(pull_until(&handle, || Box::pin(waiting.clone().next()), |_| true).is_none());
     let changes =
-        handle.subscribe_admin_changes(crate::types::BridgeAdminChangePlace::People).unwrap();
+        handle.subscribe_admin_changes(crate::types::BridgeAdminChangePlace::Members).unwrap();
     let none = pull_until(&handle, || Box::pin(changes.clone().next()), |_| true);
     assert!(!none.any && none.changes.is_empty(), "{none:?}");
 
@@ -160,11 +160,11 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         crate::types::BridgeCatalogSearchState::NeedsKey
     );
     // The creator's own page follows them by member id.
-    let page = handle.subscribe_person(creator.membership.id.clone()).unwrap();
+    let page = handle.subscribe_member(creator.membership.id.clone()).unwrap();
     let shown = pull_until(&handle, || Box::pin(page.clone().next()), Option::is_some).unwrap();
     assert_eq!(shown.membership.id, creator.membership.id);
     let nobody =
-        handle.subscribe_person("00000000-0000-4000-8000-000000000099".to_string()).unwrap();
+        handle.subscribe_member("00000000-0000-4000-8000-000000000099".to_string()).unwrap();
     assert!(pull_until(&handle, || Box::pin(nobody.clone().next()), |_| true).is_none());
     // With a profile the person can make a playlist, and holds none yet.
     let playlists = handle.subscribe_playlists();

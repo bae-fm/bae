@@ -67,7 +67,7 @@ struct TrackRow: View {
     let title: String
     let line: String?
     let duration: String
-    var who: BridgePersonRef?
+    var who: BridgeMemberRef?
     var current: TrackRowCurrent = .byPlayback
     /// Whether the row is the one a move is writing: the track draws raised
     /// over the rows, as the boards draw the row being moved.
@@ -141,7 +141,7 @@ extension TrackRow {
         listed: BridgeListedTrack,
         opener: TrackMenuOpener,
         lead: IosTrackRowLead = .none,
-        who: BridgePersonRef? = nil,
+        who: BridgeMemberRef? = nil,
         current: TrackRowCurrent = .byPlayback,
         dragging: Bool = false,
         moves: Bool = false,

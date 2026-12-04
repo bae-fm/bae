@@ -112,7 +112,7 @@ extension ShotScene {
             ratedBoardAlbum(
                 albumRating: .heart(
                     hearted: true,
-                    hearters: [.you, .person(name: "Ana")]
+                    hearters: [.you, .member(name: "Ana")]
                 ),
                 trackRating: .heart(hearted: false),
                 trackStars: [0: .five, 1: .two, 3: .four, 6: .three]
@@ -230,7 +230,7 @@ extension ShotScene {
     private static func ratedBoardAlbum(
         albumRating: BridgeAlbumRating = .stars(
             mine: .four,
-            raters: [.you, .person(name: "Ana", stars: .five)]
+            raters: [.you, .member(name: "Ana", stars: .five)]
         ),
         trackRating: BridgeTrackRating = .stars(mine: nil),
         trackStars stars: [Int: BridgeStars] = [0: .five, 3: .four, 6: .three]

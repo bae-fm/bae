@@ -1,8 +1,8 @@
 //! An admin change a library's manager asks for, listed from its journaled
 //! operation until the person dismisses it (§5.6).
 
-use super::test_people::{installation_in, on_app_runtime, Household};
-use bae_people::admin_change::{AdminChange, AdminChangeKind, AdminChangeState};
+use super::test_members::{installation_in, on_app_runtime, Household};
+use bae_members::admin_change::{AdminChange, AdminChangeKind, AdminChangeState};
 
 /// Robin approves Rowan's request on her laptop. The approval is listed as
 /// letting Rowan in, by the name he typed when he joined, and is done once her
@@ -25,13 +25,13 @@ fn an_approval_is_listed_by_the_joiners_name_until_dismissed() {
                 bae_views::LibraryViews::new(library.store().clone()).subscribe_invites();
             let deciding = |entry: &bae_views::InviteEntry| {
                 let open = entry.open()?;
-                match bae_library::people::invite_shown(&open.invite) {
-                    bae_library::people::InviteShown::Code {
-                        progress: bae_library::people::InviteProgress::Deciding(request),
+                match bae_library::members::invite_shown(&open.invite) {
+                    bae_library::members::InviteShown::Code {
+                        progress: bae_library::members::InviteProgress::Deciding(request),
                         ..
                     } => Some((request, open.requester.clone())),
-                    bae_library::people::InviteShown::Code { .. }
-                    | bae_library::people::InviteShown::Granting => None,
+                    bae_library::members::InviteShown::Code { .. }
+                    | bae_library::members::InviteShown::Granting => None,
                 }
             };
             let request = bae_library::followed::query_matching(&mut invites, |invites| {
@@ -54,14 +54,14 @@ fn an_approval_is_listed_by_the_joiners_name_until_dismissed() {
 
         let mut changes = library
             .manager()
-            .subscribe_admin_changes(bae_people::admin_change::AdminChangePlace::People);
+            .subscribe_admin_changes(bae_members::admin_change::AdminChangePlace::Members);
         let done = bae_library::followed::query_matching(&mut changes, |changes| {
             changes.changes.iter().any(|change| change.state == AdminChangeState::Done)
         })
         .await;
         let [AdminChange {
             operation,
-            change: AdminChangeKind::Approve { member, person },
+            change: AdminChangeKind::Approve { member, member_name: person },
             state: AdminChangeState::Done,
         }] = done.changes.as_slice()
         else {

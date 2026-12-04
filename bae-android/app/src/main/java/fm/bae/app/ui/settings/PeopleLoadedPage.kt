@@ -15,8 +15,8 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
 import uniffi.bae_bridge.BridgeAdminChangePlace
-import uniffi.bae_bridge.BridgePeople
-import uniffi.bae_bridge.BridgePerson
+import uniffi.bae_bridge.BridgeLibraryMember
+import uniffi.bae_bridge.BridgeMembersView
 
 // The pages of People and devices as the screen shows them once it has read the people.
 
@@ -28,7 +28,7 @@ import uniffi.bae_bridge.BridgePerson
 internal fun LoadedPeoplePage(
     session: OpenLibrary,
     model: MembersModel,
-    people: BridgePeople,
+    people: BridgeMembersView,
     callbacks: MemberCallbacks,
     dialogs: MembersDialogs,
     page: PeoplePage,
@@ -45,7 +45,7 @@ internal fun LoadedPeoplePage(
                 selfIsAdmin = model.selfIsAdmin,
                 invites = model.inviteEntries,
                 adminChanges =
-                    model.adminChangesAt(BridgeAdminChangePlace.People),
+                    model.adminChangesAt(BridgeAdminChangePlace.Members),
                 callbacks = callbacks,
                 inviteCallbacks = inviteCallbacks(session, model, dialogs),
                 offline = offline,
@@ -65,7 +65,7 @@ internal fun LoadedPeoplePage(
                     selfIsAdmin = model.selfIsAdmin,
                     name = shown.profile?.name ?: stringResource(R.string.members_unnamed),
                     adminChanges =
-                        model.adminChangesAt(BridgeAdminChangePlace.Person(page.memberId)),
+                        model.adminChangesAt(BridgeAdminChangePlace.Member(page.memberId)),
                     callbacks = callbacks,
                     error = model.error,
                     onBack = onBack,
@@ -115,7 +115,7 @@ internal fun PeopleFrame(
 @Composable
 internal fun pageTitle(
     page: PeoplePage,
-    person: Shown<String, BridgePerson?>?,
+    person: Shown<String, BridgeLibraryMember?>?,
 ): String =
     when (page) {
         PeoplePage.People -> {

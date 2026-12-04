@@ -28,7 +28,7 @@ bae-library = { workspace = true }
 # The store the bootstrap opens, and the live reads the services pass on.
 bae-sync-status = { workspace = true }
 bae-store = { workspace = true }
-bae-people = { workspace = true }
+bae-members = { workspace = true }
 bae-records = { workspace = true }
 # The bugs, anomalies and telemetry the bootstrap and services report.
 bae-diagnostics = { workspace = true }
@@ -68,7 +68,7 @@ bae-catalogs = { workspace = true, features = ["test-utils"] }
 bae-library = { workspace = true, features = ["test-utils"] }
 bae-sync-status = { workspace = true, features = ["test-utils"] }
 bae-store = { workspace = true, features = ["test-utils"] }
-bae-people = { workspace = true, features = ["test-utils"] }
+bae-members = { workspace = true, features = ["test-utils"] }
 bae-records = { workspace = true, features = ["test-utils"] }
 bae-diagnostics = { workspace = true, features = ["test-utils"] }
 bae-import = { workspace = true, features = ["test-utils"] }

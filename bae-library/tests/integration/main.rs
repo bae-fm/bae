@@ -8,7 +8,7 @@
 //! the release profile.
 //!
 //! Run one area with a filter on its module: `scripts/cargo.sh test -p
-//! bae-library --features test-utils --test integration -- test_people::`.
+//! bae-library --features test-utils --test integration -- test_members::`.
 
 mod own_process;
 
@@ -33,7 +33,7 @@ mod test_import_service;
 mod test_imported_release;
 mod test_joined_library;
 mod test_library_create_cost;
-mod test_people;
+mod test_members;
 mod test_playback_behavior;
 mod test_release_edit_commands;
 mod test_release_edit_validation;

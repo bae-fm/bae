@@ -111,10 +111,10 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
 
     let (library, imported) = imported_cue_image().await;
     library
-        .people()
+        .profiles()
         .set_rating(
-            bae_people::collections::RatingTarget::Track(imported.track_ids[1].clone()),
-            Some(bae_people::collections::Stars::Four),
+            bae_members::collections::RatingTarget::Track(imported.track_ids[1].clone()),
+            Some(bae_members::collections::Stars::Four),
         )
         .await
         .unwrap();
@@ -262,10 +262,10 @@ async fn saving_a_line_with_no_audio_replaces_its_tracks_with_one_track_for_its_
 async fn the_draft_says_when_a_save_deletes_a_rated_track() {
     let (library, imported) = imported_cue_image().await;
     library
-        .people()
+        .profiles()
         .set_rating(
-            bae_people::collections::RatingTarget::Track(imported.track_ids[1].clone()),
-            Some(bae_people::collections::Stars::Four),
+            bae_members::collections::RatingTarget::Track(imported.track_ids[1].clone()),
+            Some(bae_members::collections::Stars::Four),
         )
         .await
         .unwrap();

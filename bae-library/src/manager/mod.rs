@@ -71,9 +71,9 @@ mod export;
 mod image;
 mod lifecycle;
 mod locality;
+mod members;
 #[cfg(desktop)]
 mod output;
-mod people;
 mod picture_tiles;
 mod pin;
 mod playback_state;
@@ -87,7 +87,7 @@ mod release_metadata;
 pub use config::LiveSaveChoice;
 pub use coven_files::LibraryImage;
 pub use device_storage::{DeviceStorage, StorageKind, StoragePart};
-pub use people::{DeviceCutOff, DeviceRemoval};
+pub use members::{DeviceCutOff, DeviceRemoval};
 #[cfg(desktop)]
 pub use release_edit::{GonePick, LiveReleaseEditDraft};
 #[cfg(desktop)]
@@ -227,11 +227,11 @@ pub enum LibraryError {
     /// A dismissal of a finished admin change did not commit: the operation
     /// is no admin change of this device's, or the store failed.
     #[error(transparent)]
-    AdminChangeDismiss(bae_people::admin_change::AdminChangeDismissError),
+    AdminChangeDismiss(bae_members::admin_change::AdminChangeDismissError),
     /// A dismissal of an invite a sharing refusal ended did not commit: the
     /// operation is no such invite's, or the store failed.
     #[error(transparent)]
-    RefusedInviteDismiss(bae_people::membership::RefusedInviteDismissError),
+    RefusedInviteDismiss(bae_members::membership::RefusedInviteDismissError),
     /// Making a release its album's primary did not commit: the release is
     /// not one of the album's, or the store failed.
     #[error(transparent)]
@@ -316,9 +316,9 @@ impl From<bae_records::TrackAudioError> for LibraryError {
     }
 }
 
-impl From<bae_people::membership::InviteError> for LibraryError {
-    fn from(error: bae_people::membership::InviteError) -> Self {
-        use bae_people::membership::InviteError as E;
+impl From<bae_members::membership::InviteError> for LibraryError {
+    fn from(error: bae_members::membership::InviteError) -> Self {
+        use bae_members::membership::InviteError as E;
         match error {
             // A bug of bae's: no path makes a person with no name.
             E::InviterUnnamed => Self::Internal(error.to_string()),
@@ -654,9 +654,9 @@ impl From<bae_sync_status::SetupDismissError> for LibraryError {
 /// list offers only this device's admin changes, so another is bae's own
 /// fault.
 fn admin_change_dismiss_category(
-    error: &bae_people::admin_change::AdminChangeDismissError,
+    error: &bae_members::admin_change::AdminChangeDismissError,
 ) -> bae_diagnostics::UiErrorCategory {
-    use bae_people::admin_change::AdminChangeDismissError as E;
+    use bae_members::admin_change::AdminChangeDismissError as E;
     match error {
         E::Database(error) => bae_diagnostics::database_category(error),
         E::NotAdminChange(_) => bae_diagnostics::UiErrorCategory::Internal,
@@ -666,19 +666,19 @@ fn admin_change_dismiss_category(
 /// The class a surface words a refused dismissal of a refused invite in: the
 /// list offers only this device's, so another is bae's own fault.
 fn refused_invite_dismiss_category(
-    error: &bae_people::membership::RefusedInviteDismissError,
+    error: &bae_members::membership::RefusedInviteDismissError,
 ) -> bae_diagnostics::UiErrorCategory {
-    use bae_people::membership::RefusedInviteDismissError as E;
+    use bae_members::membership::RefusedInviteDismissError as E;
     match error {
         E::Database(error) => bae_diagnostics::database_category(error),
         E::NotRefusedInvite(_) => bae_diagnostics::UiErrorCategory::Internal,
     }
 }
 
-impl From<bae_people::membership::RefusedInviteDismissError> for LibraryError {
-    fn from(error: bae_people::membership::RefusedInviteDismissError) -> Self {
+impl From<bae_members::membership::RefusedInviteDismissError> for LibraryError {
+    fn from(error: bae_members::membership::RefusedInviteDismissError) -> Self {
         match error {
-            bae_people::membership::RefusedInviteDismissError::Database(error) => {
+            bae_members::membership::RefusedInviteDismissError::Database(error) => {
                 Self::Database(error)
             }
             error => Self::RefusedInviteDismiss(error),
@@ -687,10 +687,10 @@ impl From<bae_people::membership::RefusedInviteDismissError> for LibraryError {
 }
 
 /// A dismissal that failed in the store is the library's store failure.
-impl From<bae_people::admin_change::AdminChangeDismissError> for LibraryError {
-    fn from(error: bae_people::admin_change::AdminChangeDismissError) -> Self {
+impl From<bae_members::admin_change::AdminChangeDismissError> for LibraryError {
+    fn from(error: bae_members::admin_change::AdminChangeDismissError) -> Self {
         match error {
-            bae_people::admin_change::AdminChangeDismissError::Database(error) => {
+            bae_members::admin_change::AdminChangeDismissError::Database(error) => {
                 Self::Database(error)
             }
             error => Self::AdminChangeDismiss(error),
@@ -884,8 +884,8 @@ pub struct LibraryManager {
     store: Store,
     preferences: bae_preferences::PreferencesRow,
     records: bae_records::Records,
-    people: bae_people::People,
-    membership: bae_people::Membership,
+    profiles: bae_members::Profiles,
+    membership: bae_members::Membership,
     sync_status: SyncStatus,
     /// The app directory this library is registered under: where renaming
     /// another library finds it, where the active-library pointer is written,

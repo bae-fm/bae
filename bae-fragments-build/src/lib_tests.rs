@@ -14,7 +14,7 @@ tables = ["probe_books"]
 
 [[database.domains]]
 name = "people"
-owner = "bae_people::People"
+owner = "bae_members::Profiles"
 homes = ["bae-music/src/people.rs"]
 tables = ["probe_reviews"]
 "#;

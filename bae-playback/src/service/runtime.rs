@@ -646,7 +646,7 @@ impl PlaybackService {
     pub fn start(
         store: bae_store::Store,
         records: bae_records::Records,
-        people: bae_people::People,
+        profiles: bae_members::Profiles,
         ids: coven::IdSourceRef,
         files: coven::FileBudget,
         queue_tables: crate::tables::PlaybackQueueTables,
@@ -665,7 +665,7 @@ impl PlaybackService {
         Self::start_inner(
             store,
             records,
-            people,
+            profiles,
             ids,
             files,
             queue_tables,
@@ -696,7 +696,7 @@ impl PlaybackService {
     pub fn start_with_audio_device(
         store: bae_store::Store,
         records: bae_records::Records,
-        people: bae_people::People,
+        profiles: bae_members::Profiles,
         ids: coven::IdSourceRef,
         files: coven::FileBudget,
         queue_tables: crate::tables::PlaybackQueueTables,
@@ -713,7 +713,7 @@ impl PlaybackService {
         Self::start_with_audio_device_fetching(
             store,
             records,
-            people,
+            profiles,
             ids,
             files,
             queue_tables,
@@ -739,7 +739,7 @@ impl PlaybackService {
     pub fn start_with_audio_device_fetching(
         store: bae_store::Store,
         records: bae_records::Records,
-        people: bae_people::People,
+        profiles: bae_members::Profiles,
         ids: coven::IdSourceRef,
         files: coven::FileBudget,
         queue_tables: crate::tables::PlaybackQueueTables,
@@ -758,7 +758,7 @@ impl PlaybackService {
         let handle = Self::start_inner(
             store,
             records,
-            people,
+            profiles,
             ids,
             files,
             queue_tables,

@@ -5,7 +5,7 @@ pub enum BridgeSharing {
     Private,
     Household,
 }
-mirror_enum! { BridgeSharing = bae_people::people::Sharing,
+mirror_enum! { BridgeSharing = bae_members::profiles::Sharing,
     from_core: pub(crate) fn, into_core: pub(crate) fn,
     variants: { Private, Household },
 }
@@ -16,7 +16,7 @@ pub enum BridgeHistorySharing {
     Private,
     Household,
 }
-mirror_enum! { BridgeHistorySharing = bae_people::people::HistorySharing,
+mirror_enum! { BridgeHistorySharing = bae_members::profiles::HistorySharing,
     from_core: pub(crate) fn, into_core: pub(crate) fn,
     variants: { Off, Private, Household },
 }
@@ -29,7 +29,7 @@ pub enum BridgeStars {
     Four,
     Five,
 }
-mirror_enum! { BridgeStars = bae_people::collections::Stars,
+mirror_enum! { BridgeStars = bae_members::collections::Stars,
     from_core: pub(crate) fn, into_core: pub(crate) fn,
     variants: { One, Two, Three, Four, Five },
 }
@@ -39,7 +39,7 @@ pub enum BridgeRatingTarget {
     Album { id: String },
     Track { id: String },
 }
-mirror_enum! { BridgeRatingTarget = bae_people::collections::RatingTarget,
+mirror_enum! { BridgeRatingTarget = bae_members::collections::RatingTarget,
     from_core: pub(crate) fn, into_core: pub(crate) fn,
     variants: { Album(id), Track(id) },
 }
@@ -52,7 +52,7 @@ pub enum BridgeRatingSystem {
     Heart,
     Hidden,
 }
-mirror_enum! { BridgeRatingSystem = bae_people::people::RatingSystem,
+mirror_enum! { BridgeRatingSystem = bae_members::profiles::RatingSystem,
     from_core: pub(crate) fn, into_core: pub(crate) fn,
     variants: { Stars, Heart, Hidden },
 }
@@ -63,7 +63,7 @@ pub enum BridgeRatedItems {
     Albums,
     Tracks,
 }
-mirror_enum! { BridgeRatedItems = bae_people::people::RatedItems,
+mirror_enum! { BridgeRatedItems = bae_members::profiles::RatedItems,
     from_core: pub(crate) fn, into_core: pub(crate) fn,
     variants: { Albums, Tracks },
 }
@@ -79,7 +79,7 @@ pub struct BridgeRatingSystems {
 }
 
 impl BridgeRatingSystems {
-    pub(crate) fn from_core(settings: bae_people::people::RatingSystemsSettings) -> Self {
+    pub(crate) fn from_core(settings: bae_members::profiles::RatingSystemsSettings) -> Self {
         Self {
             albums: BridgeRatingSystem::from_core(settings.systems.albums),
             tracks: BridgeRatingSystem::from_core(settings.systems.tracks),
@@ -97,8 +97,8 @@ pub enum BridgeBesideEntry {
 }
 
 impl BridgeBesideEntry {
-    pub(crate) fn into_core(self) -> Result<bae_people::collections::BesideEntry, BridgeError> {
-        use bae_people::collections::BesideEntry;
+    pub(crate) fn into_core(self) -> Result<bae_members::collections::BesideEntry, BridgeError> {
+        use bae_members::collections::BesideEntry;
         let id = |position_id: String| -> Result<_, BridgeError> {
             position_id.parse().map_err(BridgeError::config)
         };
@@ -118,8 +118,8 @@ pub enum BridgeInsertPlace {
 }
 
 impl BridgeInsertPlace {
-    pub(crate) fn into_core(self) -> Result<bae_people::collections::InsertPlace, BridgeError> {
-        use bae_people::collections::InsertPlace;
+    pub(crate) fn into_core(self) -> Result<bae_members::collections::InsertPlace, BridgeError> {
+        use bae_members::collections::InsertPlace;
         Ok(match self {
             Self::Start => InsertPlace::Start,
             Self::Beside { place } => InsertPlace::Beside(place.into_core()?),
@@ -137,8 +137,8 @@ pub enum BridgeEntryPlace {
 }
 
 impl BridgeEntryPlace {
-    pub(crate) fn into_core(self) -> Result<bae_people::collections::EntryPlace, BridgeError> {
-        use bae_people::collections::EntryPlace;
+    pub(crate) fn into_core(self) -> Result<bae_members::collections::EntryPlace, BridgeError> {
+        use bae_members::collections::EntryPlace;
         Ok(match self {
             Self::Beside { place } => EntryPlace::Beside(place.into_core()?),
             Self::Up => EntryPlace::Up,
@@ -148,7 +148,7 @@ impl BridgeEntryPlace {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonProfile {
+pub struct BridgeProfile {
     pub id: String,
     pub name: String,
     /// The letters an avatar draws while the person has no picture.
@@ -160,9 +160,9 @@ pub struct BridgePersonProfile {
     /// a cover's does. `None` without an avatar.
     pub avatar_version: Option<String>,
 }
-impl BridgePersonProfile {
-    pub(crate) fn from_core(value: bae_people::people::PersonProfile) -> Self {
-        let bae_people::people::PersonProfile {
+impl BridgeProfile {
+    pub(crate) fn from_core(value: bae_members::profiles::Profile) -> Self {
+        let bae_members::profiles::Profile {
             id,
             name,
             // Core shares history with the circle; no screen names it.
@@ -172,7 +172,7 @@ impl BridgePersonProfile {
         } = value;
         Self {
             id: id.0.to_string(),
-            initials: bae_people::people::initials(&name),
+            initials: bae_members::profiles::initials(&name),
             name,
             history_sharing: BridgeHistorySharing::from_core(history_sharing),
             avatar_version: avatar.map(|avatar| avatar.version),
@@ -208,7 +208,7 @@ pub enum BridgeAlbumRating {
 pub enum BridgeRater {
     /// This person; their stars are `BridgeAlbumRating::Stars.mine`.
     You,
-    Person {
+    Member {
         name: String,
         stars: BridgeStars,
     },
@@ -217,7 +217,7 @@ pub enum BridgeRater {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeHearter {
     You,
-    Person { name: String },
+    Member { name: String },
 }
 
 impl BridgeAlbumRating {
@@ -232,8 +232,8 @@ impl BridgeAlbumRating {
                         .into_iter()
                         .map(|rater| match rater {
                             Rater::You => BridgeRater::You,
-                            Rater::Person { name, stars } => {
-                                BridgeRater::Person { name, stars: BridgeStars::from_core(stars) }
+                            Rater::Member { name, stars } => {
+                                BridgeRater::Member { name, stars: BridgeStars::from_core(stars) }
                             }
                         })
                         .collect()
@@ -246,7 +246,7 @@ impl BridgeAlbumRating {
                         .into_iter()
                         .map(|hearter| match hearter {
                             Hearter::You => BridgeHearter::You,
-                            Hearter::Person { name } => BridgeHearter::Person { name },
+                            Hearter::Member { name } => BridgeHearter::Member { name },
                         })
                         .collect()
                 }),
@@ -295,8 +295,8 @@ pub struct BridgeListedTrack {
 }
 
 impl BridgeListedTrack {
-    pub(crate) fn from_core(track: bae_people::people::ListedTrack) -> Self {
-        let bae_people::people::ListedTrack { track_id, display, duration_ms, rating } = track;
+    pub(crate) fn from_core(track: bae_members::profiles::ListedTrack) -> Self {
+        let bae_members::profiles::ListedTrack { track_id, display, duration_ms, rating } = track;
         Self {
             track_id,
             display: BridgeTrackDisplay::from_core(display),
@@ -309,8 +309,8 @@ impl BridgeListedTrack {
 /// A person as a screen's row refers to them: who made a playlist, whose play
 /// it is.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePersonRef {
-    pub person: String,
+pub struct BridgeMemberRef {
+    pub member: String,
     pub name: String,
     /// The letters an avatar draws while the person has no picture.
     pub initials: String,
@@ -319,13 +319,13 @@ pub struct BridgePersonRef {
     pub avatar_version: Option<String>,
 }
 
-impl BridgePersonRef {
-    pub(crate) fn from_core(person: bae_people::people::PersonRef) -> Self {
+impl BridgeMemberRef {
+    pub(crate) fn from_core(member: bae_members::profiles::MemberRef) -> Self {
         Self {
-            person: person.person.0.to_string(),
-            initials: bae_people::people::initials(&person.name),
-            name: person.name,
-            avatar_version: person.avatar_version,
+            member: member.member.0.to_string(),
+            initials: bae_members::profiles::initials(&member.name),
+            name: member.name,
+            avatar_version: member.avatar_version,
         }
     }
 }
@@ -361,7 +361,7 @@ pub struct BridgePlaylistSummary {
     pub id: String,
     pub name: String,
     pub sharing: BridgeSharing,
-    pub owner: BridgePersonRef,
+    pub owner: BridgeMemberRef,
     /// Whether this device's person made it.
     pub yours: bool,
     /// Who sees the playlist as its page header names it: the person's own
@@ -390,7 +390,7 @@ impl BridgePlaylistSummary {
             id: id.to_string(),
             name,
             sharing: BridgeSharing::from_core(sharing),
-            owner: BridgePersonRef::from_core(owner),
+            owner: BridgeMemberRef::from_core(owner),
             yours,
             header_sharing: yours.then(|| BridgeSharing::from_core(sharing)),
             track_count: BridgeCountLabel::from_core(track_count),
@@ -519,12 +519,12 @@ pub struct BridgeHistoryPlay {
     /// starts the day's heading.
     pub opens_day: bool,
     /// Whose play it is.
-    pub person: BridgePersonRef,
+    pub member: BridgeMemberRef,
 }
 impl BridgeHistoryPlay {
     pub(crate) fn from_core(value: bae_views::history::HistoryRow) -> Self {
         use bae_util::timestamp::StoredTimestamp as _;
-        let bae_views::history::HistoryRow { id, track, started_at, played_on, opens_day, person } =
+        let bae_views::history::HistoryRow { id, track, started_at, played_on, opens_day, member } =
             value;
         Self {
             id: id.to_string(),
@@ -532,33 +532,33 @@ impl BridgeHistoryPlay {
             started_at: started_at.unix_timestamp_millis(),
             played_on: BridgeDay::from_core(played_on),
             opens_day,
-            person: BridgePersonRef::from_core(person),
+            member: BridgeMemberRef::from_core(member),
         }
     }
 }
 
-impl From<bae_people::people::ProfileError> for BridgeError {
-    fn from(error: bae_people::people::ProfileError) -> Self {
+impl From<bae_members::profiles::ProfileError> for BridgeError {
+    fn from(error: bae_members::profiles::ProfileError) -> Self {
         Self::categorized(error.category(), error)
     }
 }
-impl From<bae_library::people::AvatarError> for BridgeError {
-    fn from(error: bae_library::people::AvatarError) -> Self {
+impl From<bae_library::members::AvatarError> for BridgeError {
+    fn from(error: bae_library::members::AvatarError) -> Self {
         Self::categorized(error.category(), error)
     }
 }
-impl From<bae_people::people::LibraryLanguageError> for BridgeError {
-    fn from(error: bae_people::people::LibraryLanguageError) -> Self {
+impl From<bae_members::profiles::LibraryLanguageError> for BridgeError {
+    fn from(error: bae_members::profiles::LibraryLanguageError) -> Self {
         Self::categorized(error.category(), error)
     }
 }
-impl From<bae_people::people::RatingSystemError> for BridgeError {
-    fn from(error: bae_people::people::RatingSystemError) -> Self {
+impl From<bae_members::profiles::RatingSystemError> for BridgeError {
+    fn from(error: bae_members::profiles::RatingSystemError) -> Self {
         Self::categorized(error.category(), error)
     }
 }
-impl From<bae_people::collections::CollectionError> for BridgeError {
-    fn from(error: bae_people::collections::CollectionError) -> Self {
+impl From<bae_members::collections::CollectionError> for BridgeError {
+    fn from(error: bae_members::collections::CollectionError) -> Self {
         Self::categorized(error.category(), error)
     }
 }
@@ -570,17 +570,17 @@ impl From<bae_store::DbError> for BridgeError {
 
 /// A person whose plays History's menu offers to show.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeHistoryPerson {
+pub struct BridgeHistoryMember {
     /// Their member id, which History's list takes to show their plays.
-    pub person: String,
+    pub member: String,
     pub name: String,
     /// Whether History shows this person's plays.
     pub chosen: bool,
 }
-impl BridgeHistoryPerson {
-    pub(crate) fn from_core(value: bae_views::history::HistoryPerson) -> Self {
-        let bae_views::history::HistoryPerson { person, name, chosen } = value;
-        Self { person: person.to_string(), name, chosen }
+impl BridgeHistoryMember {
+    pub(crate) fn from_core(value: bae_views::history::HistoryMember) -> Self {
+        let bae_views::history::HistoryMember { member, name, chosen } = value;
+        Self { member: member.to_string(), name, chosen }
     }
 }
 
@@ -588,13 +588,13 @@ impl BridgeHistoryPerson {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeHistoryShown {
     Everyone,
-    Person { name: String },
+    Member { name: String },
 }
 impl BridgeHistoryShown {
     pub(crate) fn from_core(value: bae_views::history::HistoryShown) -> Self {
         match value {
             bae_views::history::HistoryShown::Everyone => Self::Everyone,
-            bae_views::history::HistoryShown::Person { name } => Self::Person { name },
+            bae_views::history::HistoryShown::Member { name } => Self::Member { name },
         }
     }
 }

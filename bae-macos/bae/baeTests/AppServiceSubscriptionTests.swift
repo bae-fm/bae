@@ -205,7 +205,7 @@ struct InvitesSubscriptionTests {
 
         store.start()
         #expect(
-            Set(handle.subscribed) == ["members", "people"],
+            Set(handle.subscribed) == ["members", "membersView"],
             "the menu bar's admin read and the title bar's picture"
         )
 
@@ -226,10 +226,10 @@ struct InvitesSubscriptionTests {
 
         store.showAdminChanges(at: .library)
         store.showAdminChanges(at: .library)
-        store.showAdminChanges(at: .people)
+        store.showAdminChanges(at: .members)
         #expect(
             handle.subscribed.filter { $0.hasPrefix("adminChanges") }
-                == ["adminChanges library", "adminChanges people"],
+                == ["adminChanges library", "adminChanges members"],
             "showing a place again starts no second read"
         )
         #expect(handle.subscribed.filter { $0 == "members" }.count == 1)
@@ -246,11 +246,11 @@ struct InvitesSubscriptionTests {
         )
         store.start()
         store.show()
-        #expect(handle.subscribed.filter { $0 == "people" }.count == 1)
+        #expect(handle.subscribed.filter { $0 == "membersView" }.count == 1)
 
         store.retry()
 
-        #expect(handle.subscribed.filter { $0 == "people" }.count == 2)
+        #expect(handle.subscribed.filter { $0 == "membersView" }.count == 2)
         #expect(handle.subscribed.filter { $0 == "members" }.count == 2)
         #expect(handle.subscribed.filter { $0 == "invites" }.count == 2)
         #expect(store.error == nil)
@@ -350,7 +350,7 @@ struct LibraryNameStoreTests {
         appService.startCommonSubscriptions()
 
         #expect(!handle.subscribed.contains("libraryName"))
-        #expect(Set(handle.subscribed) == ["members", "people"])
+        #expect(Set(handle.subscribed) == ["members", "membersView"])
     }
 }
 
@@ -656,8 +656,8 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         return SilentMembers()
     }
 
-    override func subscribePeople() -> PeopleSubscription {
-        record("people")
+    override func subscribeMembersView() -> MembersViewSubscription {
+        record("membersView")
         return SilentPeople()
     }
 

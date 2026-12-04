@@ -10,8 +10,8 @@ struct AddToPlaylistMenuTests {
             id: "id-\(name)",
             name: name,
             sharing: .private,
-            owner: BridgePersonRef(
-                person: "person",
+            owner: BridgeMemberRef(
+                member: "person",
                 name: "Person",
                 initials: "P",
                 avatarVersion: nil

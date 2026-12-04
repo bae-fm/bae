@@ -14,7 +14,7 @@ fun Context.ratersText(raters: List<BridgeRater>): String =
     raters.joinToString(factSeparator()) { rater ->
         when (rater) {
             BridgeRater.You -> getString(R.string.members_you)
-            is BridgeRater.Person -> getString(R.string.album_rated_by, rater.name, rater.stars.number)
+            is BridgeRater.Member -> getString(R.string.album_rated_by, rater.name, rater.stars.number)
         }
     }
 
@@ -32,6 +32,6 @@ fun Context.heartersText(hearters: List<BridgeHearter>): String =
     hearters.joinToString(factSeparator()) { hearter ->
         when (hearter) {
             BridgeHearter.You -> getString(R.string.members_you)
-            is BridgeHearter.Person -> getString(R.string.album_hearted_by, hearter.name)
+            is BridgeHearter.Member -> getString(R.string.album_hearted_by, hearter.name)
         }
     }

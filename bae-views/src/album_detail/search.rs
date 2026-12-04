@@ -10,7 +10,7 @@ use bae_records::DbAlbumSummary;
 pub struct SearchResults {
     pub albums: Vec<AlbumSearchResult>,
     pub artists: Vec<DbArtistSummary>,
-    pub tracks: Vec<bae_people::people::ListedTrack>,
+    pub tracks: Vec<bae_members::profiles::ListedTrack>,
     pub composers: Vec<DbComposerSummary>,
     pub works: Vec<DbWorkSummary>,
     /// Whether the search found anything of any kind.

@@ -38,9 +38,9 @@ extension PreviewData {
     /// are two people and three devices, as core counts them: the Mac and
     /// the phone, and the other member's tablet.
     static func members(reaching storage: BridgeStorageLocation)
-        -> BridgePeople
+        -> BridgeMembersView
     {
-        let reach: (BridgePerson) -> BridgePerson =
+        let reach: (BridgeLibraryMember) -> BridgeLibraryMember =
             switch storage {
             case .dropbox, .oneDrive, .cloudKit: { $0 }
             case .s3:
@@ -52,28 +52,28 @@ extension PreviewData {
                     return person
                 }
             }
-        return BridgePeople(
+        return BridgeMembersView(
             own: reach(accountSelf),
             others: [reach(accountOther)],
-            people: 2,
+            members: 2,
             devices: 3
         )
     }
 
-    /// An empty `BridgePeople`, with no people and no devices, for fixtures
+    /// An empty `BridgeMembersView`, with no people and no devices, for fixtures
     /// that show no people.
-    static let noPeople = BridgePeople(
+    static let noPeople = BridgeMembersView(
         own: nil,
         others: [],
-        people: 0,
+        members: 0,
         devices: 0
     )
 
     /// This device's person in `members`, reaching the library by their own
     /// account.
     private static let accountSelf =
-        BridgePerson(
-            profile: BridgePersonProfile(
+        BridgeLibraryMember(
+            profile: BridgeProfile(
                 id: "4a1f2c3d-0000-4000-8000-000000000001",
                 name: "Ana",
                 initials: "A",
@@ -120,8 +120,8 @@ extension PreviewData {
     /// The other member in `members`, reaching the library by their own
     /// account.
     private static let accountOther =
-        BridgePerson(
-            profile: BridgePersonProfile(
+        BridgeLibraryMember(
+            profile: BridgeProfile(
                 id: "4a1f2c3d-0000-4000-8000-000000000002",
                 name: "Ben",
                 initials: "B",

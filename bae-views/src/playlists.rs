@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::track_lists::track_ids;
-pub use bae_people::collections::{PlaylistCover, PlaylistEntryRow, PlaylistSummary};
+pub use bae_members::collections::{PlaylistCover, PlaylistEntryRow, PlaylistSummary};
 
 /// The playlists this device holds, as the views that list them read them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,7 +43,7 @@ coven::read!(
     r#"
     SELECT playlist.*, lists.value IS 1 AS add_target,
            COUNT(*) OVER (PARTITION BY lists.value) AS total
-    FROM @bae_people::people::playlist_fragments::ListedPlaylist AS playlist
+    FROM @bae_members::profiles::playlist_fragments::ListedPlaylist AS playlist
     JOIN json_each('[0, 1]') AS lists ON lists.value = 0 OR playlist.yours
     JOIN @bae_records::records::name_sort::NameSortLanguage AS sort ON 1
     ORDER BY lists.value, bae_name_key(playlist.playlist_name, sort.language),
@@ -56,7 +56,7 @@ coven::read!(
     writer CanCreatePlaylist,
     r#"
     SELECT viewer.*
-    FROM @bae_people::people::playlist_fragments::OwnProfileExists AS viewer
+    FROM @bae_members::profiles::playlist_fragments::OwnProfileExists AS viewer
 "#
 );
 
@@ -66,10 +66,10 @@ coven::read!(
     writer PlaylistPage(playlist: Option<String>),
     r#"
     SELECT playlist.*, paged.*, systems.*
-    FROM @bae_people::people::playlist_fragments::ListedPlaylist AS playlist
-    JOIN @bae_people::people::playlist_fragments::PagedEntries(playlist: :playlist) AS paged
+    FROM @bae_members::profiles::playlist_fragments::ListedPlaylist AS playlist
+    JOIN @bae_members::profiles::playlist_fragments::PagedEntries(playlist: :playlist) AS paged
       ON 1
-    JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE playlist.playlist_id = :playlist
 "#
 );
@@ -80,7 +80,7 @@ coven::fragment!(
     PlaylistOrdered(playlist: Option<String>) { track_id: String, place: i64 },
     r#"
     SELECT entry.track_id, ROW_NUMBER() OVER (ORDER BY entry.position) AS place
-    FROM @bae_people::people::playlist_fragments::PlaylistEntryTracks(playlist: :playlist) AS entry
+    FROM @bae_members::profiles::playlist_fragments::PlaylistEntryTracks(playlist: :playlist) AS entry
 "#
 );
 

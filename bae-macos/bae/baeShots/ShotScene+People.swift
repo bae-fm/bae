@@ -319,7 +319,7 @@ extension ShotScene {
         ownPicture: Bool = false,
         ownRemovedDevices: Bool = false,
         ownTabletAdded: Bool = false
-    ) -> BridgePeople {
+    ) -> BridgeMembersView {
         var people = PreviewData.members(
             reaching: PreviewData.previewDropboxStorage
         )
@@ -371,12 +371,12 @@ extension ShotScene {
             people: peopleWithBen(role: role),
             selfIsAdmin: true,
             adminChanges: [
-                .person(member: otherMemberId): [
+                .member(member: otherMemberId): [
                     BridgeAdminChange(
                         operation: 1,
                         change: .setRole(
                             member: otherMemberId,
-                            person: "Ben",
+                            memberName: "Ben",
                             role: .admin
                         ),
                         state: state
@@ -590,10 +590,10 @@ extension ShotScene {
     )
 }
 
-extension BridgePeople {
+extension BridgeMembersView {
     /// These people without this person's removed devices, as the boards
     /// draw every devices page but Your devices on its own.
-    func ownRemovedDevicesLeftOut() -> BridgePeople {
+    func ownRemovedDevicesLeftOut() -> BridgeMembersView {
         var people = self
         people.own?.membership.formerDevices = []
         people.own?.membership.formerDeviceCount = 0

@@ -580,7 +580,7 @@ extension Library {
         { person in
             BridgeListQueries(
                 handle: handle,
-                list: .history(person: person),
+                list: .history(member: person),
                 rows: Self.historyRows
             )
         }

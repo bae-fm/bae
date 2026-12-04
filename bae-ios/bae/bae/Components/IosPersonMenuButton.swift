@@ -39,7 +39,7 @@ struct IosPersonMenuButton<Items: View>: View {
 extension IosPersonMenuButton {
     /// The button for the person `profile` names: the avatar it names, or
     /// their initials while it names none.
-    init(profile: BridgePersonProfile, @ViewBuilder items: () -> Items) {
+    init(profile: BridgeProfile, @ViewBuilder items: () -> Items) {
         self.init(
             initials: profile.initials,
             picture: profile.avatarVersion.map { (profile.id, $0) },

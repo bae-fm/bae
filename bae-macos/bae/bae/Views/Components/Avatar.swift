@@ -40,7 +40,7 @@ extension Avatar {
     /// A person's picture from their profile: the avatar their profile names,
     /// or their initials while it names none.
     init(
-        profile: BridgePersonProfile,
+        profile: BridgeProfile,
         size: CGFloat,
         isDecorative: Bool = true
     ) {

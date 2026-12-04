@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::track_lists::track_ids;
-use bae_people::people::fragments::Profile;
+use bae_members::profiles::fragments::ProfileRow;
 use bae_store::list_windows::{sql_bound, Keyed, SortValue};
 use bae_store::statement_optional;
 
@@ -12,7 +12,7 @@ use bae_store::statement_optional;
 #[derive(Debug, Clone, PartialEq)]
 pub struct HistoryRow {
     pub id: uuid::Uuid,
-    pub track: bae_people::people::ListedTrack,
+    pub track: bae_members::profiles::ListedTrack,
     pub started_at: UtcDateTime,
     /// The calendar date the playing device showed when the play began.
     pub played_on: time::Date,
@@ -20,7 +20,7 @@ pub struct HistoryRow {
     /// opens the day's heading.
     pub opens_day: bool,
     /// Whose play it is.
-    pub person: bae_people::people::PersonRef,
+    pub member: bae_members::profiles::MemberRef,
 }
 
 /// Whose plays History shows: everyone's, or one person's.
@@ -28,8 +28,8 @@ pub type HistoryFilter = Option<coven::MemberId>;
 
 /// A person whose plays History's menu offers to show.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
-pub struct HistoryPerson {
-    pub person: coven::MemberId,
+pub struct HistoryMember {
+    pub member: coven::MemberId,
     pub name: String,
     /// Whether History shows this person's plays.
     pub chosen: bool,
@@ -39,7 +39,7 @@ pub struct HistoryPerson {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HistoryShown {
     Everyone,
-    Person { name: String },
+    Member { name: String },
 }
 
 /// How many plays History shows under a filter, and its menu of whose plays:
@@ -48,7 +48,7 @@ pub enum HistoryShown {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HistoryCount {
     pub plays: u64,
-    pub people: Vec<HistoryPerson>,
+    pub members: Vec<HistoryMember>,
     pub shown: HistoryShown,
 }
 
@@ -64,13 +64,13 @@ pub struct HistoryCount {
 coven::read!(
     writer HistoryWindow(from_at: String, from_id: String, limit: i64) { opens_day: bool },
     r#"
-    SELECT play.started_at, play.id, play.played_on, play.opens_day, person.*, systems.*,
+    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*, systems.*,
            listed_track.*
-    FROM @bae_people::people::fragments::ListedPlay AS play
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS listed_track
+    FROM @bae_members::profiles::fragments::ListedPlay AS play
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS listed_track
             ON listed_track.listed_track_id = play.track_id
-    CROSS JOIN @bae_people::people::fragments::Profile AS person ON person.id = play.person_id
-    CROSS JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    CROSS JOIN @bae_members::profiles::fragments::ProfileRow AS member ON member.id = play.profile_id
+    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE (play.started_at, play.id) <= (:from_at, :from_id)
     ORDER BY play.started_at DESC, play.id DESC
     LIMIT :limit
@@ -81,13 +81,13 @@ coven::read!(
 coven::read!(
     writer HistoryTop(limit: i64) { opens_day: bool },
     r#"
-    SELECT play.started_at, play.id, play.played_on, play.opens_day, person.*, systems.*,
+    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*, systems.*,
            listed_track.*
-    FROM @bae_people::people::fragments::ListedPlay AS play
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS listed_track
+    FROM @bae_members::profiles::fragments::ListedPlay AS play
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS listed_track
             ON listed_track.listed_track_id = play.track_id
-    CROSS JOIN @bae_people::people::fragments::Profile AS person ON person.id = play.person_id
-    CROSS JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
+    CROSS JOIN @bae_members::profiles::fragments::ProfileRow AS member ON member.id = play.profile_id
+    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     ORDER BY play.started_at DESC, play.id DESC
     LIMIT :limit
 "#
@@ -95,36 +95,36 @@ coven::read!(
 
 // [`HistoryWindow`] of the plays of the person `person`.
 coven::read!(
-    writer PersonHistoryWindow(person: coven::MemberId, from_at: String, from_id: String, limit: i64)
+    writer MemberHistoryWindow(member: coven::MemberId, from_at: String, from_id: String, limit: i64)
         { opens_day: bool },
     r#"
-    SELECT play.started_at, play.id, play.played_on, play.opens_day, person.*, systems.*,
+    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*, systems.*,
            listed_track.*
-    FROM @bae_people::people::fragments::ListedPersonPlay AS play
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS listed_track
+    FROM @bae_members::profiles::fragments::ListedMemberPlay AS play
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS listed_track
             ON listed_track.listed_track_id = play.track_id
-    CROSS JOIN @bae_people::people::fragments::Profile AS person ON person.id = play.person_id
-    CROSS JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
-    WHERE play.person_id = :person
+    CROSS JOIN @bae_members::profiles::fragments::ProfileRow AS member ON member.id = play.profile_id
+    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
+    WHERE play.profile_id = :member
       AND (play.started_at, play.id) <= (:from_at, :from_id)
     ORDER BY play.started_at DESC, play.id DESC
     LIMIT :limit
 "#
 );
 
-// [`PersonHistoryWindow`] from History's top: the person's newest plays.
+// [`MemberHistoryWindow`] from History's top: the person's newest plays.
 coven::read!(
-    writer PersonHistoryTop(person: coven::MemberId, limit: i64)
+    writer MemberHistoryTop(member: coven::MemberId, limit: i64)
         { opens_day: bool },
     r#"
-    SELECT play.started_at, play.id, play.played_on, play.opens_day, person.*, systems.*,
+    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*, systems.*,
            listed_track.*
-    FROM @bae_people::people::fragments::ListedPersonPlay AS play
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_people::people::fragments::OwnTrackStars) AS listed_track
+    FROM @bae_members::profiles::fragments::ListedMemberPlay AS play
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS listed_track
             ON listed_track.listed_track_id = play.track_id
-    CROSS JOIN @bae_people::people::fragments::Profile AS person ON person.id = play.person_id
-    CROSS JOIN @bae_people::people::rating_systems::LibraryRatingSystems AS systems ON 1
-    WHERE play.person_id = :person
+    CROSS JOIN @bae_members::profiles::fragments::ProfileRow AS member ON member.id = play.profile_id
+    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
+    WHERE play.profile_id = :member
     ORDER BY play.started_at DESC, play.id DESC
     LIMIT :limit
 "#
@@ -135,33 +135,33 @@ coven::read!(
 // first and the others by name in the device's language, each marked when
 // `person` names them; and `person`'s name, NULL when no profile has the id.
 coven::read!(
-    writer HistoryTotals(person: Option<coven::MemberId>) {
+    writer HistoryTotals(member: Option<coven::MemberId>) {
         plays: u64,
-        people: json<Vec<crate::history::HistoryPerson>>,
+        members: json<Vec<crate::history::HistoryMember>>,
         shown_name: Option<String>
     },
     r#"
     SELECT
-        CASE WHEN :person IS NULL
+        CASE WHEN :member IS NULL
              THEN (SELECT COUNT(*)
-                   FROM @bae_people::people::fragments::PlayPlace AS every_play)
+                   FROM @bae_members::profiles::fragments::PlayPlace AS every_play)
              ELSE (SELECT COUNT(*)
-                   FROM @bae_people::people::fragments::PlayPlace AS own_play
-                   WHERE own_play.person_id = :person)
+                   FROM @bae_members::profiles::fragments::PlayPlace AS own_play
+                   WHERE own_play.profile_id = :member)
         END AS plays,
         (SELECT json_group_array(json_object(
-                    'person', profile.id, 'name', profile.name,
-                    'chosen', json(iif(profile.id IS :person, 'true', 'false')))
+                    'member', profile.id, 'name', profile.name,
+                    'chosen', json(iif(profile.id IS :member, 'true', 'false')))
                     ORDER BY member.is_self DESC,
                              bae_name_key(profile.name, sort.language), member.member_id)
-         FROM @bae_people::membership::fragments::Member AS member
-         JOIN @bae_people::people::fragments::Profile AS profile
+         FROM @bae_members::membership::fragments::Member AS member
+         JOIN @bae_members::profiles::fragments::ProfileRow AS profile
               ON profile.id = member.member_id
          JOIN @bae_records::records::name_sort::NameSortLanguage AS sort ON 1
-         WHERE NOT member.removed) AS people,
+         WHERE NOT member.removed) AS members,
         (SELECT shown.name
-         FROM @bae_people::people::fragments::Profile AS shown
-         WHERE shown.id = :person) AS shown_name
+         FROM @bae_members::profiles::fragments::ProfileRow AS shown
+         WHERE shown.id = :member) AS shown_name
 "#
 );
 
@@ -170,18 +170,18 @@ coven::read!(
     writer PlaysBefore(at: String, id: String) { plays: u64 },
     r#"
     SELECT COUNT(*) AS plays
-    FROM @bae_people::people::fragments::PlayPlace AS play
+    FROM @bae_members::profiles::fragments::PlayPlace AS play
     WHERE (play.started_at, play.id) > (:at, :id)
 "#
 );
 
 // [`PlaysBefore`] among the plays of the person `person`.
 coven::read!(
-    writer PersonPlaysBefore(person: coven::MemberId, at: String, id: String) { plays: u64 },
+    writer MemberPlaysBefore(member: coven::MemberId, at: String, id: String) { plays: u64 },
     r#"
     SELECT COUNT(*) AS plays
-    FROM @bae_people::people::fragments::PlayPlace AS play
-    WHERE play.person_id = :person AND (play.started_at, play.id) > (:at, :id)
+    FROM @bae_members::profiles::fragments::PlayPlace AS play
+    WHERE play.profile_id = :member AND (play.started_at, play.id) > (:at, :id)
 "#
 );
 
@@ -192,27 +192,27 @@ coven::read!(
     writer PlayAt(index: i64),
     r#"
     SELECT play.started_at, play.id
-    FROM @bae_people::people::fragments::PlayPlace AS play
+    FROM @bae_members::profiles::fragments::PlayPlace AS play
     ORDER BY play.started_at DESC, play.id DESC
     LIMIT 1 OFFSET min(
         :index,
-        (SELECT COUNT(*) FROM @bae_people::people::fragments::PlayPlace AS counted) - 1)
+        (SELECT COUNT(*) FROM @bae_members::profiles::fragments::PlayPlace AS counted) - 1)
 "#
 );
 
 // [`PlayAt`] among the plays of the person `person`.
 coven::read!(
-    writer PersonPlayAt(person: coven::MemberId, index: i64),
+    writer MemberPlayAt(member: coven::MemberId, index: i64),
     r#"
     SELECT play.started_at, play.id
-    FROM @bae_people::people::fragments::PlayPlace AS play
-    WHERE play.person_id = :person
+    FROM @bae_members::profiles::fragments::PlayPlace AS play
+    WHERE play.profile_id = :member
     ORDER BY play.started_at DESC, play.id DESC
     LIMIT 1 OFFSET min(
         :index,
         (SELECT COUNT(*)
-         FROM @bae_people::people::fragments::PlayPlace AS counted
-         WHERE counted.person_id = :person) - 1)
+         FROM @bae_members::profiles::fragments::PlayPlace AS counted
+         WHERE counted.profile_id = :member) - 1)
 "#
 );
 
@@ -223,18 +223,18 @@ coven::fragment!(
     r#"
     SELECT play.track_id,
            ROW_NUMBER() OVER (ORDER BY play.started_at DESC, play.id DESC) AS place
-    FROM @bae_people::people::fragments::ListedPlay AS play
+    FROM @bae_members::profiles::fragments::ListedPlay AS play
 "#
 );
 
 // [`HistoryOrdered`] among the plays of the person `person`.
 coven::fragment!(
-    PersonHistoryOrdered(person: coven::MemberId) { track_id: String, place: i64 },
+    MemberHistoryOrdered(member: coven::MemberId) { track_id: String, place: i64 },
     r#"
     SELECT play.track_id,
            ROW_NUMBER() OVER (ORDER BY play.started_at DESC, play.id DESC) AS place
-    FROM @bae_people::people::fragments::ListedPersonPlay AS play
-    WHERE play.person_id = :person
+    FROM @bae_members::profiles::fragments::ListedMemberPlay AS play
+    WHERE play.profile_id = :member
 "#
 );
 
@@ -262,22 +262,22 @@ coven::read!(
 
 // The tracks of the person `person`'s History from `anchor` to `target` in its order.
 coven::read!(
-    writer PersonHistoryTrackRange(person: coven::MemberId, anchor: String, target: String),
+    writer MemberHistoryTrackRange(member: coven::MemberId, anchor: String, target: String),
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::TrackRangeIn(
-        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::history::PersonHistoryOrdered(person: :person) AS listed)) AS shown
+        anchor: :anchor, target: :target, ordered: (SELECT listed.track_id, listed.place FROM @crate::history::MemberHistoryOrdered(member: :member) AS listed)) AS shown
     ORDER BY shown.place
 "#
 );
 
 // The tracks of the JSON array `picked` that the person `person`'s History lists, in its order.
 coven::read!(
-    writer PersonHistoryPickedTracks(person: coven::MemberId, picked: String) { track_id: String },
+    writer MemberHistoryPickedTracks(member: coven::MemberId, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(
-        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::history::PersonHistoryOrdered(person: :person) AS listed)) AS shown
+        picked: :picked, ordered: (SELECT listed.track_id, listed.place FROM @crate::history::MemberHistoryOrdered(member: :member) AS listed)) AS shown
     ORDER BY shown.place
 "#
 );
@@ -311,13 +311,13 @@ struct PlayColumns {
 struct ListedPlay {
     play: PlayColumns,
     listed_track: bae_records::records::track_display::ListedTracks,
-    person: Profile,
-    systems: bae_people::people::rating_systems::LibraryRatingSystems,
+    member: ProfileRow,
+    systems: bae_members::profiles::rating_systems::LibraryRatingSystems,
 }
 
 /// A window's row as History lists it, with its key.
 fn listed_play(
-    ListedPlay { play, listed_track, person, systems }: ListedPlay,
+    ListedPlay { play, listed_track, member, systems }: ListedPlay,
 ) -> Result<Keyed<HistoryRow>, DbError> {
     let id = uuid::Uuid::parse_str(&play.id)
         .map_err(|error| DbError::unreadable(format!("the id of play {}", play.id), error))?;
@@ -328,11 +328,11 @@ fn listed_play(
             .map_err(|error| DbError::unreadable(format!("the day of play {}", play.id), error))?;
     let row = HistoryRow {
         id,
-        track: bae_people::people::ListedTrack::of_row(listed_track, systems.track_system()?)?,
+        track: bae_members::profiles::ListedTrack::of_row(listed_track, systems.track_system()?)?,
         started_at,
         played_on,
         opens_day: play.opens_day,
-        person: person.into_person_ref(),
+        member: member.into_member_ref(),
     };
     Ok((row, key_of(play.started_at, play.id)))
 }
@@ -356,7 +356,7 @@ fn history_window_read(
                     opens_day: row.opens_day,
                 },
                 listed_track: row.listed_track,
-                person: row.person,
+                member: row.member,
                 systems: row.systems,
             })
         };
@@ -366,9 +366,9 @@ fn history_window_read(
         (None, Some((from_at, from_id))) => {
             plays!(HistoryWindowParams { from_at, from_id, limit })
         }
-        (Some(person), None) => plays!(PersonHistoryTopParams { person, limit }),
-        (Some(person), Some((from_at, from_id))) => {
-            plays!(PersonHistoryWindowParams { person, from_at, from_id, limit })
+        (Some(member), None) => plays!(MemberHistoryTopParams { member, limit }),
+        (Some(member), Some((from_at, from_id))) => {
+            plays!(MemberHistoryWindowParams { member, from_at, from_id, limit })
         }
     })
 }
@@ -381,14 +381,14 @@ fn history_count_of(
     totals: HistoryTotalsRow,
 ) -> Result<HistoryCount, DbError> {
     let shown = match filter {
-        Some(person) => HistoryShown::Person {
+        Some(member) => HistoryShown::Member {
             name: totals.shown_name.ok_or_else(|| {
-                DbError::unreadable(format!("the profile of person {person}"), None::<String>)
+                DbError::unreadable(format!("the profile of member {member}"), None::<String>)
             })?,
         },
         None => HistoryShown::Everyone,
     };
-    Ok(HistoryCount { plays: totals.plays, people: totals.people, shown })
+    Ok(HistoryCount { plays: totals.plays, members: totals.members, shown })
 }
 
 /// The read of how many plays History shows under `filter` before the play
@@ -400,8 +400,8 @@ fn history_rows_before_read(
     let (at, id) = place_of(key)?;
     Ok(match *filter {
         None => coven::ReadAs::new(PlaysBeforeParams { at, id }, |row| row.plays),
-        Some(person) => {
-            coven::ReadAs::new(PersonPlaysBeforeParams { person, at, id }, |row| row.plays)
+        Some(member) => {
+            coven::ReadAs::new(MemberPlaysBeforeParams { member, at, id }, |row| row.plays)
         }
     })
 }
@@ -417,7 +417,7 @@ fn history_key_at_on(
     Ok(match *filter {
         None => statement_optional(sql, &PlayAtParams { index })?
             .map(|row| key_of(row.started_at, row.id)),
-        Some(person) => statement_optional(sql, &PersonPlayAtParams { person, index })?
+        Some(member) => statement_optional(sql, &MemberPlayAtParams { member, index })?
             .map(|row| key_of(row.started_at, row.id)),
     })
 }
@@ -428,7 +428,7 @@ pub fn resolve_history_count(count: HistoryCount) -> crate::ListCount {
     crate::ListCount {
         rows: count.plays,
         items: count.plays,
-        extra: crate::ListCountExtra::History { people: count.people, shown: count.shown },
+        extra: crate::ListCountExtra::History { members: count.members, shown: count.shown },
     }
 }
 
@@ -450,9 +450,9 @@ impl LibraryViews {
             None => {
                 track_ids!(self.store.read_rows(HistoryTrackRangeParams { anchor, target }).await?)
             }
-            Some(person) => track_ids!(
+            Some(member) => track_ids!(
                 self.store
-                    .read_rows(PersonHistoryTrackRangeParams { person, anchor, target })
+                    .read_rows(MemberHistoryTrackRangeParams { member, anchor, target })
                     .await?
             ),
         })
@@ -467,8 +467,8 @@ impl LibraryViews {
         let picked = serde_json::json!(picked).to_string();
         Ok(match filter {
             None => track_ids!(self.store.read_rows(HistoryPickedTracksParams { picked }).await?),
-            Some(person) => track_ids!(
-                self.store.read_rows(PersonHistoryPickedTracksParams { person, picked }).await?
+            Some(member) => track_ids!(
+                self.store.read_rows(MemberHistoryPickedTracksParams { member, picked }).await?
             ),
         })
     }
@@ -496,7 +496,7 @@ impl LibraryViews {
         filter: HistoryFilter,
     ) -> coven::LiveQuery<HistoryCount, bae_store::DbError> {
         self.store
-            .subscribe_row(HistoryTotalsParams { person: filter })
+            .subscribe_row(HistoryTotalsParams { member: filter })
             .process(move |totals| history_count_of(&filter, totals))
     }
 

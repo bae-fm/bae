@@ -22,7 +22,7 @@ fn detail_of(
         download,
         no_storage_actions(),
         &ctx,
-        bae_people::people::RatingSystem::Stars,
+        bae_members::profiles::RatingSystem::Stars,
     )
 }
 
@@ -179,7 +179,7 @@ fn gallery_of(cover_source: Option<&str>, has_cover: bool) -> ReleaseDetail {
         None,
         no_storage_actions(),
         &ctx,
-        bae_people::people::RatingSystem::Stars,
+        bae_members::profiles::RatingSystem::Stars,
     )
 }
 

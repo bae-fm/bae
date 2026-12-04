@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// go to bae, which makes the avatar from them; the row keeps drawing the
 /// current picture until the write returns.
 struct PictureRow: View {
-    let profile: BridgePersonProfile
+    let profile: BridgeProfile
     /// Whether another change of the page is still running.
     let busy: Bool
     /// Runs a write of the page, which shows its failure.

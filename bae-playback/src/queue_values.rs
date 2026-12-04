@@ -6,7 +6,7 @@
 #[derive(Debug, Clone, PartialEq)]
 pub struct QueueItem {
     pub entry_id: String,
-    pub track: bae_people::people::ListedTrack,
+    pub track: bae_members::profiles::ListedTrack,
 }
 
 /// The context lane resolved for display: what it plays from (so the UI labels

@@ -54,7 +54,7 @@ import fm.bae.app.ui.components.dialogPane
 import kotlinx.coroutines.Dispatchers
 import uniffi.bae_bridge.BridgeDropboxLocation
 import uniffi.bae_bridge.BridgeFolderLabel
-import uniffi.bae_bridge.BridgeHistoryPerson
+import uniffi.bae_bridge.BridgeHistoryMember
 import uniffi.bae_bridge.BridgeHistoryShown
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
@@ -275,10 +275,10 @@ internal fun KeyboardScene(content: @Composable () -> Unit) {
 /** What the count of History says about whose plays it shows: [shown], and the library's two other people to choose. */
 internal fun historyChoice(shown: BridgeHistoryShown) =
     BridgeListCountExtra.History(
-        people =
+        members =
             listOf(
-                BridgeHistoryPerson(person = "ana", name = "Ana", chosen = false),
-                BridgeHistoryPerson(person = "ben", name = "Ben", chosen = shown is BridgeHistoryShown.Person),
+                BridgeHistoryMember(member = "ana", name = "Ana", chosen = false),
+                BridgeHistoryMember(member = "ben", name = "Ben", chosen = shown is BridgeHistoryShown.Member),
             ),
         shown = shown,
     )

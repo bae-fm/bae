@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.appearance.ThemeOpacity
-import uniffi.bae_bridge.BridgePersonProfile
+import uniffi.bae_bridge.BridgeProfile
 
 /** What an [Avatar] draws: the [initials] that stand in while the person has no [picture]. */
 internal class AvatarFace(
@@ -28,11 +28,13 @@ internal class AvatarFace(
 )
 
 /** The face of [this] person: their picture at the version their profile names, when they have one. */
-internal fun BridgePersonProfile.face(): AvatarFace =
-    AvatarFace(initials, avatarVersion?.let { ImageContent.Avatar(person = id, version = it) })
+internal fun BridgeProfile.face(): AvatarFace {
+    val picture = avatarVersion?.let { ImageContent.Avatar(person = id, version = it) }
+    return AvatarFace(initials, picture)
+}
 
 /** The face of a person who may have no profile: a plain tile, with no initials, while there is none. */
-internal fun BridgePersonProfile?.faceOrTile(): AvatarFace = this?.face() ?: AvatarFace(initials = "", picture = null)
+internal fun BridgeProfile?.faceOrTile(): AvatarFace = this?.face() ?: AvatarFace(initials = "", picture = null)
 
 /** A person's picture, or their initials in the accent on its tint while they have none. Round. */
 @Composable

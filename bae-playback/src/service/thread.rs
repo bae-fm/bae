@@ -134,7 +134,7 @@ enum ServiceStart {
 struct PlaybackThread {
     store: bae_store::Store,
     records: bae_records::Records,
-    people: bae_people::People,
+    profiles: bae_members::Profiles,
     ids: coven::IdSourceRef,
     /// The installation's budget of open files, which each service's preview
     /// and file buffers take their places from.
@@ -274,7 +274,7 @@ impl PlaybackThread {
             runtime: runtime.clone(),
             store: self.store.clone(),
             records: self.records.clone(),
-            people: self.people.clone(),
+            profiles: self.profiles.clone(),
             ids: self.ids.clone(),
             diagnostics: self.diagnostics.clone(),
             command_tx: commands.clone(),
@@ -394,7 +394,7 @@ impl PlaybackService {
     pub(super) fn start_inner(
         store: bae_store::Store,
         records: bae_records::Records,
-        people: bae_people::People,
+        profiles: bae_members::Profiles,
         ids: coven::IdSourceRef,
         files: coven::FileBudget,
         queue_tables: crate::tables::PlaybackQueueTables,
@@ -428,7 +428,7 @@ impl PlaybackService {
         let thread = PlaybackThread {
             store,
             records,
-            people,
+            profiles,
             ids,
             files,
             queue_tables,

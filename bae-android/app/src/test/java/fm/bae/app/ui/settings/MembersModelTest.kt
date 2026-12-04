@@ -18,7 +18,7 @@ import uniffi.bae_bridge.BridgeAdminChange
 import uniffi.bae_bridge.BridgeAdminChangeKind
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeAdminChangePlace.Library
-import uniffi.bae_bridge.BridgeAdminChangePlace.People
+import uniffi.bae_bridge.BridgeAdminChangePlace.Members
 import uniffi.bae_bridge.BridgeAdminChangeState
 import uniffi.bae_bridge.BridgeAdminChanges
 import uniffi.bae_bridge.BridgeErrorCategory
@@ -27,9 +27,9 @@ import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeInviteProgress
 import uniffi.bae_bridge.BridgeInviteShown
+import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMemberAccess
-import uniffi.bae_bridge.BridgePeople
-import uniffi.bae_bridge.BridgePerson
+import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgePlayOutcome
 import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgeRefusedInvite
@@ -107,7 +107,7 @@ class MembersModelTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(PeopleRead.Loaded(twoPeople), model.people)
 
-        val alone = BridgePeople(own = ana, others = emptyList(), people = 1uL, devices = 1uL)
+        val alone = BridgeMembersView(own = ana, others = emptyList(), members = 1uL, devices = 1uL)
         handle.peopleReads
             .last()
             .pulls
@@ -138,7 +138,7 @@ class MembersModelTest {
             .second.pulls
             .deliver(null)
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(Shown<String, BridgePerson?>("member-2", null), model.person.shown)
+        assertEquals(Shown<String, BridgeLibraryMember?>("member-2", null), model.person.shown)
 
         model.person.hide()
         assertEquals(null, model.person.shown)
@@ -224,7 +224,7 @@ class MembersModelTest {
     }
 
     private val ana = PreviewData.person()
-    private val twoPeople = BridgePeople(own = ana, others = listOf(PreviewData.person()), people = 2uL, devices = 3uL)
+    private val twoPeople = BridgeMembersView(own = ana, others = listOf(PreviewData.person()), members = 2uL, devices = 3uL)
 
     /** Each list of invites the model pulls replaces the one it shows. */
     @Test
@@ -292,9 +292,9 @@ class MembersModelTest {
         val model =
             MembersModel(handle, TestErrorDisplays, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
         val stop = model.subscribe()
-        model.adminChanges.show(BridgeAdminChangePlace.People)
-        assertEquals(listOf<BridgeAdminChangePlace>(BridgeAdminChangePlace.People), handle.adminChangePlaces)
-        assertEquals(null, model.adminChangesAt(People))
+        model.adminChanges.show(BridgeAdminChangePlace.Members)
+        assertEquals(listOf<BridgeAdminChangePlace>(BridgeAdminChangePlace.Members), handle.adminChangePlaces)
+        assertEquals(null, model.adminChangesAt(Members))
 
         val waiting =
             BridgeAdminChange(
@@ -304,12 +304,12 @@ class MembersModelTest {
             )
         handle.adminChanges.deliver(BridgeAdminChanges(listOf(waiting), any = true))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(BridgeAdminChanges(listOf(waiting), any = true), model.adminChangesAt(People))
+        assertEquals(BridgeAdminChanges(listOf(waiting), any = true), model.adminChangesAt(Members))
         assertEquals(null, model.adminChangesAt(Library))
 
         handle.adminChanges.deliver(BridgeAdminChanges(emptyList(), any = false))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(BridgeAdminChanges(emptyList(), any = false), model.adminChangesAt(People))
+        assertEquals(BridgeAdminChanges(emptyList(), any = false), model.adminChangesAt(Members))
         stop()
     }
 

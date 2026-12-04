@@ -222,7 +222,7 @@ mirror_struct! {
 }
 
 impl crate::types::BridgeBrowseTrack {
-    pub(crate) fn from_core(t: bae_people::people::ListedTrack) -> Self {
+    pub(crate) fn from_core(t: bae_members::profiles::ListedTrack) -> Self {
         Self {
             id: t.track_id,
             title: t.display.title,

@@ -141,7 +141,7 @@ impl AppServices {
             .person_linked_records(artist_id)
             .await?
             .ok_or_else(|| PersonCatalogError::ArtistMissing(artist_id.to_string()))?;
-        let languages = self.inner.people.library_languages().await?;
+        let languages = self.inner.profiles.library_languages().await?;
         let record = |catalog| {
             linked
                 .iter()

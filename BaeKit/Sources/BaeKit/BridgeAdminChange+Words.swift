@@ -14,7 +14,7 @@ extension BridgeAdminChange {
             case .member:
                 String(localized: "Make \(Self.personName(person)) a member")
             }
-        case .removePerson(_, let person):
+        case .removeMember(_, let person):
             String(localized: "Remove \(Self.personName(person))")
         case .removeDevice(_, let name):
             // A device this device hasn't read yet has no name to show.

@@ -50,7 +50,7 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 #[cfg(test)]
 const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
     bae_records::SCHEMA_PARTS,
-    bae_people::SCHEMA_PARTS,
+    bae_members::SCHEMA_PARTS,
     bae_preferences::SCHEMA_PARTS,
     SCHEMA_PARTS,
 ]);

@@ -183,9 +183,9 @@ impl BridgeList {
     /// The filter History's `person` names: everyone's plays, or one
     /// person's.
     pub(crate) fn history_filter(
-        person: Option<String>,
+        member: Option<String>,
     ) -> Result<bae_views::history::HistoryFilter, BridgeError> {
-        person.as_deref().map(crate::from_app::member).transpose()
+        member.as_deref().map(crate::from_app::member).transpose()
     }
 }
 
@@ -291,11 +291,11 @@ impl BridgeListCount {
                 bae_views::ListCountExtra::Storage { total_size, searching } => {
                     BridgeListCountExtra::Storage { total_size, searching }
                 }
-                bae_views::ListCountExtra::History { people, shown } => {
+                bae_views::ListCountExtra::History { members, shown } => {
                     BridgeListCountExtra::History {
-                        people: people
+                        members: members
                             .into_iter()
-                            .map(crate::types::BridgeHistoryPerson::from_core)
+                            .map(crate::types::BridgeHistoryMember::from_core)
                             .collect(),
                         shown: crate::types::BridgeHistoryShown::from_core(shown),
                     }

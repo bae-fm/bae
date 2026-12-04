@@ -203,8 +203,8 @@ class PersonMenuBoardShots : BaeBoardShot() {
     fun androidHistoryPageNoneFromPerson() =
         shot("android.history.page.none-from-person") {
             ScreenScene {
-                HistoryScene(BridgeHistoryShown.Person("Ben")) {
-                    ListPlaceholder { AndroidContentUnavailable(historyEmptyText(BridgeHistoryShown.Person("Ben"))) }
+                HistoryScene(BridgeHistoryShown.Member("Ben")) {
+                    ListPlaceholder { AndroidContentUnavailable(historyEmptyText(BridgeHistoryShown.Member("Ben"))) }
                 }
             }
         }

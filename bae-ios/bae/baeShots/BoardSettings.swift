@@ -61,10 +61,10 @@ enum BoardSettings {
     }
 
     /// Ana, counted with another person and three devices in all.
-    static let people = BridgePeople(
+    static let people = BridgeMembersView(
         own: BoardLibrary.ana.own,
         others: [],
-        people: 2,
+        members: 2,
         devices: 3
     )
 

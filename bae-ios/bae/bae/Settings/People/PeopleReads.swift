@@ -54,10 +54,10 @@ private struct PeopleReads: ViewModifier {
         switch asked.top {
         case .people:
             membership.hidePerson()
-            membership.showAdminChanges(at: .people)
+            membership.showAdminChanges(at: .members)
         case .person(let id):
             membership.showPerson(id)
-            membership.showAdminChanges(at: .person(member: id))
+            membership.showAdminChanges(at: .member(member: id))
         default:
             break
         }

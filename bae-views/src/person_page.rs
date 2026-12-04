@@ -221,10 +221,10 @@ coven::read!(
     WHERE shown.text_asked_artist = :artist
       AND shown.text_language = COALESCE(
           (SELECT language.language_code
-           FROM @bae_people::people::library_languages::LibraryLanguage AS language
+           FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
            WHERE language.language_code = :device),
           (SELECT language.language_code
-           FROM @bae_people::people::library_languages::LibraryLanguage AS language
+           FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
            WHERE CASE WHEN instr(language.language_code, '-') > 0
                       THEN substr(language.language_code, 1, instr(language.language_code, '-') - 1)
                       ELSE language.language_code END
@@ -234,7 +234,7 @@ coven::read!(
            ORDER BY language.language_position
            LIMIT 1),
           (SELECT language.language_code
-           FROM @bae_people::people::library_languages::LibraryLanguage AS language
+           FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
            ORDER BY language.language_position
            LIMIT 1))
 "#

@@ -7,10 +7,10 @@ import uniffi.bae_bridge.BridgeCatalogSearchState
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeInvite
+import uniffi.bae_bridge.BridgeLibraryMember
+import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgeMembership
 import uniffi.bae_bridge.BridgeMergePreview
-import uniffi.bae_bridge.BridgePeople
-import uniffi.bae_bridge.BridgePerson
 import uniffi.bae_bridge.BridgePersonPicture
 import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSections
@@ -22,18 +22,18 @@ import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.CatalogArtistSearchSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
 import uniffi.bae_bridge.LibraryNameSubscription
+import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.MembersSubscription
+import uniffi.bae_bridge.MembersViewSubscription
 import uniffi.bae_bridge.MergePreviewSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.OpenInviteSubscription
-import uniffi.bae_bridge.PeopleSubscription
 import uniffi.bae_bridge.PersonPictureSubscription
 import uniffi.bae_bridge.PersonPicturesSubscription
 import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
 import uniffi.bae_bridge.PersonSourceMenusSubscription
 import uniffi.bae_bridge.PersonSourcePicturesSubscription
-import uniffi.bae_bridge.PersonSubscription
 import uniffi.bae_bridge.QueueSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
 import uniffi.bae_bridge.SourcePictureKeptSubscription
@@ -170,10 +170,10 @@ internal class FakeMergePreviewSubscription : MergePreviewSubscription(NoHandle)
 }
 
 /** The library's people a test hands the app. */
-internal class FakePeopleSubscription : PeopleSubscription(NoHandle) {
-    val pulls = PullChannel<BridgePeople>()
+internal class FakePeopleSubscription : MembersViewSubscription(NoHandle) {
+    val pulls = PullChannel<BridgeMembersView>()
 
-    override suspend fun next(): BridgePeople = pulls.next()
+    override suspend fun next(): BridgeMembersView = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 
@@ -192,10 +192,10 @@ internal class FakeMembersSubscription : MembersSubscription(NoHandle) {
 }
 
 /** One person's page a test hands the app: the person, or null once they have left the library. */
-internal class FakePersonSubscription : PersonSubscription(NoHandle) {
-    val pulls = PullChannel<BridgePerson?>()
+internal class FakePersonSubscription : MemberSubscription(NoHandle) {
+    val pulls = PullChannel<BridgeLibraryMember?>()
 
-    override suspend fun next(): BridgePerson? = pulls.next()
+    override suspend fun next(): BridgeLibraryMember? = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

@@ -56,7 +56,7 @@ impl Library {
             LibraryManager::clone(library.manager()),
             library.store().clone(),
             library.records().clone(),
-            library.people().clone(),
+            library.profiles().clone(),
             library.membership().clone(),
             library.sync_status().clone(),
             bae_views::LibraryViews::new(library.store().clone()),

@@ -124,8 +124,8 @@ extension ShotScene {
             "mac.component.track-row.history",
             margin: 68,
             lead: .hanging(text: "9:41 PM", width: 56),
-            who: BridgePersonRef(
-                person: "person-ana",
+            who: BridgeMemberRef(
+                member: "person-ana",
                 name: "Ana",
                 initials: "A",
                 avatarVersion: nil
@@ -176,7 +176,7 @@ extension ShotScene {
         lead: MacTrackRow.Lead = .none,
         hover: Bool = false,
         bleed: Bool = false,
-        who: BridgePersonRef? = nil,
+        who: BridgeMemberRef? = nil,
         lift: MacTrackRow.Lift = .resting,
         removes: Bool = false
     ) -> ShotScene {

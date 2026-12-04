@@ -125,7 +125,7 @@ struct InvitePersonSheet: View {
         creating = Task {
             defer { creating = nil }
             do {
-                onCreated(try await sync.invitePerson(role, access, lifetime))
+                onCreated(try await sync.inviteMember(role, access, lifetime))
             }
             catch {
                 logger.error("invite creation failed: \(String(reflecting: error))")

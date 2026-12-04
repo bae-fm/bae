@@ -1,5 +1,5 @@
 use bae_library::test_libraries::{own_profile, storage_library};
-use bae_people::people::HistorySharing;
+use bae_members::profiles::HistorySharing;
 use bae_util::test_ids::test_uuid;
 use std::time::Duration;
 
@@ -12,8 +12,9 @@ async fn qualifying_plays_keep_their_identity_and_original_audience() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
-    let person = own_profile(library.people()).await;
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
+    let person = own_profile(library.profiles()).await;
     let release = test_uuid("history-release");
     let track = test_uuid("history-track");
     bae_records::test_fixtures::album_with_tracks(
@@ -24,7 +25,7 @@ async fn qualifying_plays_keep_their_identity_and_original_audience() {
     )
     .await;
     let started = bae_util::timestamp::parse_rfc3339("2026-10-18T16:30:00Z").unwrap();
-    let mut private_play = people
+    let mut private_play = profiles
         .begin_play(
             coven::IdSource::new_id(&coven::UuidIds),
             &track,
@@ -36,22 +37,22 @@ async fn qualifying_plays_keep_their_identity_and_original_audience() {
         .unwrap()
         .expect("recorded");
     private_play.set_played(Duration::from_secs(19));
-    assert!(!people.record_play(&private_play).await.unwrap());
-    assert!(people.history().await.unwrap().is_empty());
+    assert!(!profiles.record_play(&private_play).await.unwrap());
+    assert!(profiles.history().await.unwrap().is_empty());
     private_play.set_played(Duration::from_secs(20));
-    assert!(people.record_play(&private_play).await.unwrap());
+    assert!(profiles.record_play(&private_play).await.unwrap());
     let private = coven::Audience::Circle(person.private_circle);
-    let rows = people.history().await.unwrap();
+    let rows = profiles.history().await.unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].id, private_play.entry().id);
-    assert_eq!(rows[0].person, person.id);
+    assert_eq!(rows[0].member, person.id);
     assert_eq!(rows[0].audience, private);
     assert_eq!(rows[0].started_at, started);
-    library.people().set_history_sharing(HistorySharing::Household).await.unwrap();
+    library.profiles().set_history_sharing(HistorySharing::Household).await.unwrap();
     private_play.set_played(Duration::from_secs(24));
-    people.record_play(&private_play).await.unwrap();
-    assert_eq!(people.history().await.unwrap()[0].audience, private);
-    let mut shared = people
+    profiles.record_play(&private_play).await.unwrap();
+    assert_eq!(profiles.history().await.unwrap()[0].audience, private);
+    let mut shared = profiles
         .begin_play(
             coven::IdSource::new_id(&coven::UuidIds),
             &track,
@@ -62,29 +63,29 @@ async fn qualifying_plays_keep_their_identity_and_original_audience() {
         .await
         .unwrap()
         .expect("recorded");
-    library.people().set_history_sharing(HistorySharing::Private).await.unwrap();
+    library.profiles().set_history_sharing(HistorySharing::Private).await.unwrap();
     shared.set_played(Duration::from_secs(29));
-    assert!(!people.record_play(&shared).await.unwrap());
+    assert!(!profiles.record_play(&shared).await.unwrap());
     shared.set_played(Duration::from_secs(30));
-    people.record_play(&shared).await.unwrap();
+    profiles.record_play(&shared).await.unwrap();
     shared.set_played(Duration::from_secs(62));
-    people.record_play(&shared).await.unwrap();
-    people.record_play(&shared).await.unwrap();
-    let rows = people.history().await.unwrap();
+    profiles.record_play(&shared).await.unwrap();
+    profiles.record_play(&shared).await.unwrap();
+    let rows = profiles.history().await.unwrap();
     assert_eq!(rows.len(), 2);
     let row = rows.iter().find(|row| row.id == shared.entry().id).unwrap();
-    assert_eq!((row.person, &row.audience), (person.id, &coven::Audience::Store));
+    assert_eq!((row.member, &row.audience), (person.id, &coven::Audience::Store));
     assert_eq!(row.played, Duration::from_secs(62));
     assert_ne!(row.id, private_play.entry().id);
-    let mut unknown = people
+    let mut unknown = profiles
         .begin_play(coven::IdSource::new_id(&coven::UuidIds), &track, None, started, started.date())
         .await
         .unwrap()
         .expect("recorded");
     unknown.set_played(Duration::from_secs(8));
-    assert!(!people.record_play(&unknown).await.unwrap());
+    assert!(!profiles.record_play(&unknown).await.unwrap());
     unknown.finish_at(Duration::from_secs(8));
-    assert!(people.record_play(&unknown).await.unwrap());
+    assert!(profiles.record_play(&unknown).await.unwrap());
     library.manager().close().await.unwrap();
 }
 
@@ -99,7 +100,8 @@ async fn off_records_no_new_plays_and_earlier_plays_keep_their_audience() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
     let release = test_uuid("off-release");
     let track = test_uuid("off-track");
     bae_records::test_fixtures::album_with_tracks(
@@ -109,31 +111,31 @@ async fn off_records_no_new_plays_and_earlier_plays_keep_their_audience() {
         &[(&track, "Interlude")],
     )
     .await;
-    let person = own_profile(library.people()).await;
+    let person = own_profile(library.profiles()).await;
     let started = bae_util::timestamp::parse_rfc3339("2026-10-18T16:30:00Z").unwrap();
-    let mut before = people
+    let mut before = profiles
         .begin_play(coven::IdSource::new_id(&coven::UuidIds), &track, None, started, started.date())
         .await
         .unwrap()
         .expect("a private setting keeps plays");
 
-    library.people().set_history_sharing(HistorySharing::Off).await.unwrap();
-    let off = people
+    library.profiles().set_history_sharing(HistorySharing::Off).await.unwrap();
+    let off = profiles
         .begin_play(coven::IdSource::new_id(&coven::UuidIds), &track, None, started, started.date())
         .await
         .unwrap();
     assert!(off.is_none());
     before.set_played(Duration::from_secs(40));
-    assert!(people.record_play(&before).await.unwrap());
-    let rows = people.history().await.unwrap();
+    assert!(profiles.record_play(&before).await.unwrap());
+    let rows = profiles.history().await.unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(
-        (rows[0].person, &rows[0].audience),
+        (rows[0].member, &rows[0].audience),
         (person.id, &coven::Audience::Circle(person.private_circle))
     );
 
-    library.people().set_history_sharing(HistorySharing::Household).await.unwrap();
-    assert!(people
+    library.profiles().set_history_sharing(HistorySharing::Household).await.unwrap();
+    assert!(profiles
         .begin_play(coven::IdSource::new_id(&coven::UuidIds), &track, None, started, started.date())
         .await
         .unwrap()
@@ -153,8 +155,9 @@ async fn history_lists_plays_newest_first_under_their_days() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
-    let person = own_profile(library.people()).await;
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
+    let person = own_profile(library.profiles()).await;
     let release = test_uuid("days-release");
     let (first, second) = (test_uuid("days-first"), test_uuid("days-second"));
     bae_records::test_fixtures::album_with_tracks(
@@ -171,7 +174,7 @@ async fn history_lists_plays_newest_first_under_their_days() {
         (&second, "2026-10-18T02:30:00Z", (2026, time::Month::October, 17)),
         (&first, "2026-10-18T12:05:00Z", (2026, time::Month::October, 18)),
     ] {
-        let mut play = people
+        let mut play = profiles
             .begin_play(
                 coven::IdSource::new_id(&coven::UuidIds),
                 track,
@@ -183,7 +186,7 @@ async fn history_lists_plays_newest_first_under_their_days() {
             .unwrap()
             .expect("recorded");
         play.set_played(Duration::from_secs(30));
-        assert!(people.record_play(&play).await.unwrap());
+        assert!(profiles.record_play(&play).await.unwrap());
     }
     let views = bae_views::LibraryViews::new(library.store().clone());
 
@@ -210,12 +213,12 @@ async fn history_lists_plays_newest_first_under_their_days() {
         ]
     );
     let newest = &everyone.rows[0].0;
-    assert_eq!(newest.person.person, person.id);
-    assert_eq!(newest.person.name, person.name);
+    assert_eq!(newest.member.member, person.id);
+    assert_eq!(newest.member.name, person.name);
     let count = views.subscribe_history_count(None).next_inline().await.unwrap().unwrap();
     let menu = |chosen| {
-        vec![bae_views::history::HistoryPerson {
-            person: person.id,
+        vec![bae_views::history::HistoryMember {
+            member: person.id,
             name: person.name.clone(),
             chosen,
         }]
@@ -224,7 +227,7 @@ async fn history_lists_plays_newest_first_under_their_days() {
         count,
         bae_views::history::HistoryCount {
             plays: 3,
-            people: menu(false),
+            members: menu(false),
             shown: bae_views::history::HistoryShown::Everyone,
         }
     );
@@ -243,8 +246,8 @@ async fn history_lists_plays_newest_first_under_their_days() {
         own_counted,
         bae_views::history::HistoryCount {
             plays: 3,
-            people: menu(true),
-            shown: bae_views::history::HistoryShown::Person { name: person.name.clone() },
+            members: menu(true),
+            shown: bae_views::history::HistoryShown::Member { name: person.name.clone() },
         }
     );
     let nobody = coven::MemberId(test_uuid("days-nobody").parse().unwrap());
@@ -277,8 +280,9 @@ async fn a_history_window_reads_from_its_key_and_reruns_for_its_own_plays() {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
-    let person = own_profile(library.people()).await;
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
+    let person = own_profile(library.profiles()).await;
     let track = test_uuid("window-track");
     bae_records::test_fixtures::album_with_tracks(
         library.records(),
@@ -288,19 +292,19 @@ async fn a_history_window_reads_from_its_key_and_reruns_for_its_own_plays() {
     )
     .await;
     let record = |hour: u8| {
-        let (people, track) = (&people, &track);
+        let (profiles, track) = (&profiles, &track);
         async move {
             let started =
                 bae_util::timestamp::parse_rfc3339(&format!("2026-10-18T{hour:02}:00:00Z"))
                     .unwrap();
             let id = coven::IdSource::new_id(&coven::UuidIds);
-            let mut play = people
+            let mut play = profiles
                 .begin_play(id, track, Some(Duration::from_secs(40)), started, started.date())
                 .await
                 .unwrap()
                 .expect("recorded");
             play.set_played(Duration::from_secs(30));
-            assert!(people.record_play(&play).await.unwrap());
+            assert!(profiles.record_play(&play).await.unwrap());
             id
         }
     };
@@ -366,8 +370,9 @@ async fn played_history() -> PlayedHistory {
         bae_util::http::Http::for_test(),
     )
     .await;
-    let people = bae_people::People::new(library.store().clone(), coven::FileBudget::for_test());
-    let person = own_profile(library.people()).await;
+    let profiles =
+        bae_members::Profiles::new(library.store().clone(), coven::FileBudget::for_test());
+    let person = own_profile(library.profiles()).await;
     let release = test_uuid("order-release");
     let (first, second) = (test_uuid("order-first"), test_uuid("order-second"));
     bae_records::test_fixtures::album_with_tracks(
@@ -383,7 +388,7 @@ async fn played_history() -> PlayedHistory {
         (&first, "2026-10-18T16:50:00Z"),
     ] {
         let started = bae_util::timestamp::parse_rfc3339(at).unwrap();
-        let mut play = people
+        let mut play = profiles
             .begin_play(
                 coven::IdSource::new_id(&coven::UuidIds),
                 track,
@@ -395,7 +400,7 @@ async fn played_history() -> PlayedHistory {
             .unwrap()
             .expect("recorded");
         play.set_played(Duration::from_secs(30));
-        assert!(people.record_play(&play).await.unwrap());
+        assert!(profiles.record_play(&play).await.unwrap());
     }
     PlayedHistory {
         views: bae_views::LibraryViews::new(library.store().clone()),

@@ -1,7 +1,7 @@
 //! A release's tracks as its detail shows them, grouped by the side of the
 //! record each sits on.
 
-pub use bae_people::people::TrackRating;
+pub use bae_members::profiles::TrackRating;
 use bae_types::mediums::{TrackPosition, TrackSide};
 
 /// Track with resolved artist names and a structured display position.
@@ -105,7 +105,7 @@ impl TrackGroup {
     pub(crate) fn from_raw(
         raw: bae_records::DbTrackGroup,
         is_compilation: bool,
-        rating_system: bae_people::people::RatingSystem,
+        rating_system: bae_members::profiles::RatingSystem,
     ) -> Self {
         TrackGroup {
             side: raw.side,
@@ -129,7 +129,7 @@ impl TrackDetail {
     fn from_raw(
         raw: bae_records::DbTrackWithArtists,
         is_compilation: bool,
-        rating_system: bae_people::people::RatingSystem,
+        rating_system: bae_members::profiles::RatingSystem,
     ) -> Self {
         let artist_line = bae_records::credits::library_line(&raw.shown_artists);
         TrackDetail {

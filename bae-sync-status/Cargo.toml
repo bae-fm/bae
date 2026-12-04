@@ -24,7 +24,7 @@ bae-diagnostics = { workspace = true }
 # The records' schema, which the test fixtures build on.
 bae-records = { workspace = true, optional = true }
 # The people's schema, which the test fixtures build on.
-bae-people = { workspace = true, optional = true }
+bae-members = { workspace = true, optional = true }
 # The store every read and write runs through.
 bae-store = { workspace = true }
 # The counts the copy reset notice names.
@@ -39,7 +39,7 @@ thiserror = { workspace = true }
 [dev-dependencies]
 bae-store = { workspace = true, features = ["test-utils"] }
 bae-records = { workspace = true, features = ["test-utils"] }
-bae-people = { workspace = true, features = ["test-utils"] }
+bae-members = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }
 bae-util = { workspace = true, features = ["test-utils"] }
 uuid = { workspace = true }
@@ -54,8 +54,8 @@ test-utils = [
     "bae-store/test-utils",
     "dep:bae-records",
     "bae-records/test-utils",
-    "dep:bae-people",
-    "bae-people/test-utils",
+    "dep:bae-members",
+    "bae-members/test-utils",
     "coven/test-utils",
 ]
 

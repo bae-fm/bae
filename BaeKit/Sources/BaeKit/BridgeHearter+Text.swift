@@ -10,7 +10,7 @@ extension [BridgeHearter] {
                 switch hearter {
                 case .you:
                     String(localized: "You")
-                case .person(let name):
+                case .member(let name):
                     String(localized: "\(name) hearted it")
                 }
             }
