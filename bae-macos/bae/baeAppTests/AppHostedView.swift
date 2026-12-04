@@ -47,7 +47,7 @@ enum AppHostedView {
         guard let row = albums.list?.row(at: 0) else {
             preconditionFailure("the first row arrived")
         }
-        return row.primaryReleaseId
+        return row.album.primaryReleaseId
     }
 }
 
