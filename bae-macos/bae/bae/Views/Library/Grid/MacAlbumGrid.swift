@@ -280,6 +280,12 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             .onReceive(uiStore.albumReveals.requests) { request in
                 reveal = request
             }
+            .onChange(of: reveal) { _, reveal in
+                // The reveal that ends has no row to wait for.
+                if reveal == nil {
+                    viewport.holdRowBelowContent(nil)
+                }
+            }
             .task(id: revealTarget) {
                 guard let target = revealTarget else { return }
                 await show(target.reveal, at: target.place)
@@ -309,7 +315,7 @@ private struct FramedWidth: View {
 }
 
 /// A revealed track's row and where a layout puts it in the content.
-private struct PlacedRowFrame: Equatable {
+struct PlacedRowFrame: Equatable {
     let trackId: String
     let frame: CGRect
 }
@@ -356,21 +362,17 @@ extension MacAlbumGrid {
             viewport.holdRowBelowContent(nil)
         }
         let placed = row.flatMap { row -> PlacedTrackRow? in
-            guard let top = viewport.documentTop(ofDetail: albumId) else {
-                return nil
-            }
-            let frame = row.frame.offsetBy(dx: 0, dy: top)
-            let height = viewport.contentHeight ?? 0
-            guard frame.maxY <= height + 0.5 else {
+            guard
+                let frame = viewport.documentFrame(
+                    of: row,
+                    inDetailOf: albumId
+                )
+            else {
                 albumGridLogger.debug(
-                    "reveal: row \(row.trackId) laid out below the content: row \(String(describing: frame)), content height \(height); not placed"
+                    "reveal: row \(row.trackId) not placed: its detail is not laid out, or the content height \(String(describing: viewport.contentHeight)) stops short of it"
                 )
                 viewport.holdRowBelowContent(
-                    .init(
-                        albumId: albumId,
-                        trackId: row.trackId,
-                        frameInSlot: row.frame
-                    )
+                    .init(albumId: albumId, row: row)
                 )
                 return nil
             }
@@ -771,10 +773,7 @@ extension MacAlbumGrid {
         viewport.onMove = { move in moved(move) }
         viewport.onPhase = { phase in scrollPhaseChanged(phase) }
         viewport.onRowRoom = { row in
-            placeRevealedRow(
-                PlacedRowFrame(trackId: row.trackId, frame: row.frameInSlot),
-                inDetailOf: row.albumId
-            )
+            placeRevealedRow(row.row, inDetailOf: row.albumId)
         }
         // The person scrolling ends the reveal: the grid no longer shows
         // what they asked to see.

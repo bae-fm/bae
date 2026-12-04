@@ -162,6 +162,8 @@ final class AlbumGridViewport {
     /// the detail the last detail's height until the detail that opens
     /// has laid out.
     private var rowBelowContent: RowBelowContent?
+    /// The tell of `onRowRoom` that waits for the layout pass to end.
+    private var rowRoomTell: Task<Void, Never>?
     /// How far the grid's scroll to the revealed album has come, so the
     /// track's row is measured where that scroll stops, not on the way
     /// there; nil while the grid scrolls for no reveal.
@@ -223,8 +225,7 @@ final class AlbumGridViewport {
     /// A revealed track's row, in the slot of its album's detail.
     struct RowBelowContent: Equatable {
         let albumId: String
-        let trackId: String
-        let frameInSlot: CGRect
+        let row: PlacedRowFrame
     }
 
     private enum RevealScroll: Equatable {
@@ -586,13 +587,15 @@ extension AlbumGridViewport {
     /// The grid scrolls to the row and asks for a layout pass, which a pass
     /// in progress ignores, so the tell comes after this pass.
     private func tellRowRoom() {
-        guard let held = rowBelowContent,
-            let top = documentTop(ofDetail: held.albumId),
-            held.frameInSlot.offsetBy(dx: 0, dy: top).maxY
-                <= (rows?.contentHeight ?? 0) + 0.5
+        guard rowRoomTell == nil, let held = rowBelowContent,
+            documentFrame(of: held.row, inDetailOf: held.albumId) != nil
         else { return }
-        rowBelowContent = nil
-        Task { @MainActor in onRowRoom(held) }
+        rowRoomTell = Task { @MainActor in
+            guard !Task.isCancelled else { return }
+            rowBelowContent = nil
+            rowRoomTell = nil
+            onRowRoom(held)
+        }
     }
 
     /// The scroll view's clip view moved to `offset`.
@@ -666,6 +669,21 @@ extension AlbumGridViewport {
     /// Nil when the row is placed, or no reveal waits for it.
     func holdRowBelowContent(_ row: RowBelowContent?) {
         rowBelowContent = row
+        rowRoomTell?.cancel()
+        rowRoomTell = nil
+    }
+
+    /// `row`'s frame in the document, where `row` stands in the slot of the
+    /// detail of `albumId`; nil while the detail is not laid out or the
+    /// content stops short of the row.
+    func documentFrame(of row: PlacedRowFrame, inDetailOf albumId: String)
+        -> CGRect?
+    {
+        guard let rows, let top = documentTop(ofDetail: albumId) else {
+            return nil
+        }
+        let frame = row.frame.offsetBy(dx: 0, dy: top)
+        return frame.maxY <= rows.contentHeight + 0.5 ? frame : nil
     }
 
     /// Takes the revealed track's row as a layout placed it. Returns whether
