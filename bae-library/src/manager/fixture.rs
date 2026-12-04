@@ -13,6 +13,8 @@ use bae_records::{
 #[cfg(desktop)]
 mod import_list;
 mod playing;
+mod silence;
+mod track_file;
 #[cfg(desktop)]
 pub use import_list::{
     FixtureCandidate, FixtureCandidateState, FixtureWatchedFolder, FIXTURE_IMPORT_FAILURE,
@@ -95,8 +97,19 @@ impl LibraryManager {
         let added = |index: usize| now - time::Duration::seconds(count - 1 - index as i64);
         let mut artists: Vec<DbArtist> = Vec::new();
         let mut albums = Vec::with_capacity(count as usize);
+        // A fixture of albums with no tracks has no audio to write.
+        let silence = if fixture.albums.iter().any(|album| !album.tracks.is_empty()) {
+            Some(self.write_silence().await?)
+        } else {
+            None
+        };
         for (index, album) in fixture.albums.iter().enumerate() {
-            albums.push(self.seeded_album(album, added(index), &mut artists).await?);
+            let added = added(index);
+            let mut seeded = self.seeded_album(album, added, &mut artists).await?;
+            if let Some(silence) = &silence {
+                self.silent_tracks(silence, &album.tracks, &mut seeded, added).await?;
+            }
+            albums.push(seeded);
         }
         let resume = match &fixture.playing {
             Some(playing) => {
@@ -122,7 +135,7 @@ impl LibraryManager {
         Ok(())
     }
 
-    /// `album` as the rows its write inserts, added at `added`, with each
+    /// `album` as the rows its write inserts, with no tracks (the caller lays them over audio), added at `added`, with each
     /// artist it credits that `artists` does not hold yet added to it.
     async fn seeded_album(
         &self,
@@ -158,25 +171,6 @@ impl LibraryManager {
             bae_types::mediums::ReleaseMedium::one_sided(None),
             added,
         );
-        let tracks = album
-            .tracks
-            .iter()
-            .enumerate()
-            .map(|(index, title)| DbTrack {
-                id: self.ids.new_id().to_string(),
-                release_id: release_id.clone(),
-                title: title.clone(),
-                medium_id: medium.id.clone(),
-                side: std::num::NonZeroU8::MIN,
-                track_number: std::num::NonZeroU32::new(
-                    u32::try_from(index + 1).expect("a fixture album's tracks fit u32"),
-                )
-                .expect("numbers count from one"),
-                duration_ms: 180_000,
-                stated_length_ms: None,
-                created_at: added,
-            })
-            .collect();
         let cover = match &album.cover {
             Some(path) => Some(self.fixture_cover(path, &release_id).await?),
             None => None,
@@ -196,7 +190,7 @@ impl LibraryManager {
             },
             album: db_album,
             medium,
-            tracks,
+            tracks: Vec::new(),
             cover,
             audio: None,
         })

@@ -58,6 +58,40 @@ async fn fixture_albums_land_in_the_order_they_were_added() {
     assert_eq!(track_titles, ["Opening", "Closing"]);
 }
 
+/// A fixture album stores what an imported album stores for its tracks, so
+/// the release editor opens it.
+#[cfg(desktop)]
+#[tokio::test]
+async fn the_release_editor_opens_a_fixture_album() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    manager
+        .write_fixture(&fixture_of_albums(vec![fixture_album(
+            "Album",
+            &["Artist"],
+            &["Opening", "Closing"],
+        )]))
+        .await
+        .unwrap();
+    let albums = views(manager).get_albums(&[]).await.unwrap();
+    let release_id =
+        manager.records.get_releases_for_album(&albums[0].id).await.unwrap()[0].id.clone();
+
+    manager.open_release_edit(&release_id).await.unwrap();
+
+    let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();
+    let format =
+        manager.records.find_audio_format_by_track_id(&tracks[0].id).await.unwrap().unwrap();
+    assert_eq!(
+        (
+            format.sample_rate.get(),
+            format.bits_per_sample.map(|bits| bits.get()),
+            format.channels.get()
+        ),
+        (44_100, Some(16), 2)
+    );
+}
+
 /// An album credited to two artists is credited to both in order, and the
 /// grid grouped by artist lists it under each.
 #[tokio::test]

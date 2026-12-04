@@ -1,8 +1,9 @@
 //! A playing album of one audio file per track, laid out as an import lays
 //! out a folder of track files: each track plays its file whole.
 
+use super::super::track_file::StoredTrackFile;
 use super::*;
-use bae_records::{NewReleaseFile, SeededAudio};
+use bae_records::SeededAudio;
 
 impl LibraryManager {
     /// `playing` as the album its write inserts, each track playing its file
@@ -72,34 +73,20 @@ impl LibraryManager {
             if number.get() == playing.track {
                 current = Some(db_track.id.clone());
             }
-            let mut file = NewReleaseFile::new(
-                &release_id,
-                file_name,
-                probe.content_type.clone(),
-                bae_records::ReleaseFileRole::Audio,
-                self.ids.new_id().to_string(),
-                added,
-            );
-            let (audio_format, segment) = bae_records::stated_format::whole_file_track_audio(
-                &db_track.id,
-                &file.id,
-                probe.content_type.clone(),
-                &format,
-                self.ids.as_ref(),
-                added,
-            )
-            .map_err(|refused| invalid(&refused.to_string()))?;
-            // What a scan reads of it, as an import records it.
-            file.source_audio = Some(bae_records::source_audio::SourceAudioFile {
-                layout: Some(bae_records::source_audio::SourceAudioLayout::File),
-                format,
-                content_type: probe.content_type.clone(),
-                container: probe.container.clone(),
-                duration_ms,
-            });
-            let attachment = coven::prepare_user_file(&track.file, &lease, |_| {})
+            let stored = self
+                .store_track_file(
+                    &lease,
+                    &track.file,
+                    &release_id,
+                    &db_track.id,
+                    &probe,
+                    &format,
+                    file_name,
+                    added,
+                )
                 .await
-                .map_err(|error| invalid(&error.to_string()))?;
+                .map_err(|detail| invalid(&detail))?;
+            let StoredTrackFile { file, attachment, audio_format, segment } = stored;
             audio.files.push((file, attachment));
             audio.audio_formats.push(audio_format);
             audio.audio_segments.push(segment);

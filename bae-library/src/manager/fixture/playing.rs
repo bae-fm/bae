@@ -99,7 +99,7 @@ impl LibraryManager {
     clippy::disallowed_methods,
     reason = "file system: a debug UI test's fixture probes the audio files it wrote, which no library holds"
 )]
-fn probe_file(
+pub(super) fn probe_file(
     path: &std::path::Path,
     place: coven::LeasePlace,
 ) -> Result<bae_audio::ProbeResult, bae_audio::ProbeError> {
