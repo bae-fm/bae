@@ -24,7 +24,8 @@ struct LibrarySectionSwitchTests {
                 card: first.title,
                 expecting: .detailOpened(first.title)
             )
-            let open = try #require(run.recording.passes().last?.detail)
+            let openPass = try #require(run.recording.passes().last)
+            let open = try #require(openPass.detail)
             #expect(open.height > 40, "the detail opened")
 
             _ = try await run.change(expecting: .sectionShown("import")) {
@@ -37,7 +38,7 @@ struct LibrarySectionSwitchTests {
             let found = Self.problems(of: back.passes, open: open)
             #expect(
                 found.isEmpty,
-                "\(found.count) passes: \(found.prefix(8).joined(separator: " / "))"
+                "\(found.count) passes: \(found.prefix(8).joined(separator: " / ")); the detail opened at offset \(openPass.offset), content \(openPass.content), motion \(openPass.motion)"
             )
         }
     }

@@ -125,18 +125,33 @@ struct LibraryListChangeTests {
             for step in ["down", "up"].prefix(open ? 1 : 2) {
                 let before = try #require(run.recording.passes().last)
                 let top = GridMotionChecks.topCard(before)?.key
-                let change = try await run.change(
-                    until: { pass in
-                        GridMotionChecks.topCard(pass)?.key != top
-                    },
-                    // The arrow's label names the direction the list sorts in.
-                    perform: {
-                        try run.press(
-                            try run.has("Ascending")
+                var pressed = ""
+                let change: RecordedChange
+                do {
+                    change = try await run.change(
+                        until: { pass in
+                            GridMotionChecks.topCard(pass)?.key != top
+                        },
+                        // The arrow's label names the direction the list
+                        // sorts in.
+                        perform: {
+                            let label =
+                                try run.has("Ascending")
                                 ? "Ascending" : "Descending"
-                        )
-                    }
-                )
+                            pressed = label
+                            try run.press(label)
+                        }
+                    )
+                }
+                catch {
+                    throw SortDidNotChange(
+                        pressed: pressed,
+                        top: top ?? "none",
+                        titles: run.recording.cardRows().first?.map(\.title)
+                            ?? [],
+                        cause: "\(error)"
+                    )
+                }
                 trace += change.trace + " || "
                 found += Self.problems("sort \(step)", change, before: before)
             }
@@ -144,6 +159,17 @@ struct LibraryListChangeTests {
                 found.isEmpty,
                 "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / ")); passes: \(trace)"
             )
+        }
+    }
+
+    struct SortDidNotChange: Error, CustomStringConvertible {
+        let pressed: String
+        let top: String
+        let titles: [String]
+        let cause: String
+
+        var description: String {
+            "after pressing \(pressed), the top card stayed \(top), the first row shows \(titles): \(cause)"
         }
     }
 

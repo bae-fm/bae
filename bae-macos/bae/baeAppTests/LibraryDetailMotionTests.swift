@@ -68,7 +68,9 @@ struct LibraryDetailMotionTests {
         try await GridWindow.open(size) { run in
             let recording = run.recording
             try await run.scroll(to: place)
-            let rows = recording.cardRows()
+            // A row with a card beside the opened one: the last row of the
+            // list can hold one card.
+            let rows = recording.cardRows().filter { $0.count >= 2 }
             let cards = try #require(row == .first ? rows.first : rows.last)
             let opened = cards[0].title
             let beside = cards[1].title

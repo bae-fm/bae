@@ -49,7 +49,12 @@ struct LibraryHeadingTests {
             // The grid's passes and the heading have nothing left to draw
             // once the run loop has idled twice with the same passes.
             try await Wait.untilSteady { recording.passes().count }
-            let passes = recording.passes().filter { $0.time >= time }
+            // From the pass before the scroll, which the first move differs
+            // from.
+            let all = recording.passes()
+            let passes = Array(
+                all.suffix(from: all.lastIndex { $0.time < time } ?? 0)
+            )
             let lastMove = try #require(
                 passes.indices.last {
                     $0 > 0 && passes[$0].offset != passes[$0 - 1].offset
