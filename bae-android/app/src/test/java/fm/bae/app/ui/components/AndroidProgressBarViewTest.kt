@@ -55,7 +55,6 @@ class AndroidProgressBarViewTest {
 
             bar.showMoving()
             assertEquals(0L, ShadowChoreographer.getNextVsyncTimeNanos())
-            assertFalse(bar.isCrossing)
         }
     }
 
@@ -71,19 +70,19 @@ class AndroidProgressBarViewTest {
             setTestAnimatorScale(0f)
             bar.showMoving()
             val rest = bar.crossingOffset
-            assertFalse(bar.isCrossing)
+            drawNextFrame(main)
+            drawNextFrame(main)
+            assertEquals(rest, bar.crossingOffset, 0f)
 
             changeScaleOffMain(1f)
             // The first frame starts the crossing and the later ones move the piece.
             drawNextFrame(main)
             drawNextFrame(main)
             drawNextFrame(main)
-            assertTrue(bar.isCrossing)
             assertNotEquals(rest, bar.crossingOffset)
 
             changeScaleOffMain(0f)
             main.idle()
-            assertFalse(bar.isCrossing)
             assertEquals(rest, bar.crossingOffset, 0f)
         }
     }
@@ -157,13 +156,17 @@ class AndroidProgressBarViewTest {
         )
         bar.layout(0, 0, bar.measuredWidth, bar.measuredHeight)
 
+        // The track's parts are the rest of the track, the filled part, the moving piece and the stop dot.
+        val rest = bar.getChildAt(0)
+        val filled = bar.getChildAt(1)
+
         bar.showFraction(0.25f)
-        assertEquals(50f, bar.filledEdge, 0.01f)
-        assertTrue(bar.restEdge > 50f)
+        assertEquals(50f, filled.translationX + filled.width, 0.01f)
+        assertTrue(rest.translationX > 50f)
         bar.layout(0, 0, bar.measuredWidth, bar.measuredHeight)
 
         bar.showFraction(0.5f)
-        assertEquals(100f, bar.filledEdge, 0.01f)
+        assertEquals(100f, filled.translationX + filled.width, 0.01f)
         assertFalse(bar.isLayoutRequested)
     }
 

@@ -5,6 +5,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
@@ -230,15 +231,37 @@ class PlaybackProgressViewTest {
 
         view.bind(positions.source(KEY), buffered.source(KEY), ::labels, onSeekRatio = {}, onToggleRemaining = {})
 
-        assertEquals(listOf(BridgeTrackSpan(0.0, 0.25)), view.seekLine.shownHeld)
+        assertEquals(listOf(0 to 0.25), held(view))
 
         val gapped = listOf(BridgeTrackSpan(0.0, 0.25), BridgeTrackSpan(0.5, 0.75))
         buffered.write(KEY, BridgeTrackBuffered(gapped))
         shadowOf(Looper.getMainLooper()).idleFor(FRAME)
-        assertEquals(gapped, view.seekLine.shownHeld)
+        assertEquals(listOf(0 to 0.25, 500 to 0.75), held(view))
+
+        // A range that grows from the same start moves its end only.
+        val grown = listOf(BridgeTrackSpan(0.0, 0.30), BridgeTrackSpan(0.5, 0.75))
+        buffered.write(KEY, BridgeTrackBuffered(grown))
+        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        assertEquals(listOf(0 to 0.30, 500 to 0.75), held(view))
 
         view.bind(positions.source(KEY), buffered = null, state = ::labels, onSeekRatio = {}, onToggleRemaining = {})
-        assertEquals(emptyList<BridgeTrackSpan>(), view.seekLine.shownHeld)
+        assertEquals(emptyList<Pair<Int, Double>>(), held(view))
+    }
+
+    /**
+     * The held stretches of the bar's line: each one's start in per mille of the line, and its end as a share
+     * of the line. The line holds the track, then a half disc and a pill clip for each stretch, then the played part.
+     */
+    private fun held(view: PlaybackProgressView): List<Pair<Int, Double>> {
+        val line = ((view.seekLine.getChildAt(0) as ViewGroup).getChildAt(0)) as ViewGroup
+        val lineWidth = (view.seekLine.width - view.seekLine.paddingLeft - view.seekLine.paddingRight).toDouble()
+        return (1 until line.childCount - 1 step 2).map { index ->
+            val cap = line.getChildAt(index)
+            val bodyClip = line.getChildAt(index + 1) as ViewGroup
+            val body = bodyClip.getChildAt(0)
+            val end = bodyClip.left + body.width + body.translationX
+            Math.round(cap.left * 1000 / lineWidth).toInt() to Math.round(end / lineWidth * 100) / 100.0
+        }
     }
 
     private fun attachedView(): PlaybackProgressView {

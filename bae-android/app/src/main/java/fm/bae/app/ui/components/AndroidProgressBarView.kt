@@ -67,16 +67,24 @@ internal class AndroidProgressBarView(
             if (share == null) clearProgress() else showFraction(share.toFloat())
         }
     private var shownInWindow = false
-    private var showing = Showing.NOTHING
-    private var fraction = 0f
+    private var showing: Showing = Showing.Nothing
+    private val counted = Showing.Counted()
     private var stopObservingScale: (() -> Unit)? = null
-    private var running = false
     private var crossingStart: Long? = null
     private val display = Choreographer.getInstance()
     private val frame = Choreographer.FrameCallback(::advance)
     private var animatorScale = 0f
 
-    private enum class Showing { NOTHING, COUNTED, MOVING }
+    private sealed interface Showing {
+        data object Nothing : Showing
+
+        /** The fraction filled, which one instance keeps so that a new value allocates nothing. */
+        class Counted : Showing {
+            var fraction = 0f
+        }
+
+        data object Moving : Showing
+    }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -93,29 +101,20 @@ internal class AndroidProgressBarView(
         for (child in listOf(rest, filled, crossing, stop)) child.visibility = INVISIBLE
     }
 
-    /** Where the filled part's right end is, in pixels from the track's start. */
-    internal val filledEdge: Float get() = filled.translationX + width
-
-    /** Where the rest of the track starts, in pixels from the track's start. */
-    internal val restEdge: Float get() = rest.translationX
-
     /** Where the moving piece's group stands: the piece's start, in pixels from the track's start. */
     internal val crossingOffset: Float get() = crossing.translationX
-
-    /** Whether the moving piece is crossing. */
-    internal val isCrossing: Boolean get() = running
 
     /** Reports the bar to a screen reader as a progress bar of a percent. */
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
         info.className = ProgressBar::class.java.name
-        if (showing == Showing.COUNTED) {
+        if (showing === counted) {
             info.rangeInfo =
                 AccessibilityNodeInfo.RangeInfo.obtain(
                     AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_PERCENT,
                     0f,
                     PERCENT,
-                    fraction * PERCENT,
+                    counted.fraction * PERCENT,
                 )
         }
     }
@@ -134,21 +133,21 @@ internal class AndroidProgressBarView(
 
     /** Shows [share] of the track filled. */
     fun showFraction(share: Float) {
-        if (showing == Showing.COUNTED && fraction == share) return
-        show(Showing.COUNTED)
-        fraction = share
+        if (showing === counted && counted.fraction == share) return
+        show(counted)
+        counted.fraction = share
         placeCounted()
     }
 
     /** Hides the bar while the byte measurement it needs is absent. */
     fun clearProgress() {
-        show(Showing.NOTHING)
+        show(Showing.Nothing)
     }
 
     /** Shows a piece crossing the track, while a step counts nothing. */
     fun showMoving() {
-        if (showing == Showing.MOVING) return
-        show(Showing.MOVING)
+        if (showing == Showing.Moving) return
+        show(Showing.Moving)
         placeCrossing()
         if (isAttachedToWindow && isShown) observeCrossing()
     }
@@ -159,19 +158,19 @@ internal class AndroidProgressBarView(
         stopCrossing()
         showing = next
         importantForAccessibility =
-            if (next == Showing.NOTHING) IMPORTANT_FOR_ACCESSIBILITY_NO else IMPORTANT_FOR_ACCESSIBILITY_YES
-        val counted = if (next == Showing.COUNTED) VISIBLE else INVISIBLE
+            if (next == Showing.Nothing) IMPORTANT_FOR_ACCESSIBILITY_NO else IMPORTANT_FOR_ACCESSIBILITY_YES
+        val counted = if (next === counted) VISIBLE else INVISIBLE
         rest.visibility = counted
         filled.visibility = counted
-        crossing.visibility = if (next == Showing.MOVING) VISIBLE else INVISIBLE
-        stop.visibility = if (next == Showing.NOTHING) INVISIBLE else VISIBLE
+        crossing.visibility = if (next == Showing.Moving) VISIBLE else INVISIBLE
+        stop.visibility = if (next == Showing.Nothing) INVISIBLE else VISIBLE
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         if (shownInWindow == isVisible) return
         shownInWindow = isVisible
-        if (showing != Showing.MOVING) return
+        if (showing != Showing.Moving) return
         if (isVisible) observeCrossing() else stopCrossing()
     }
 
@@ -203,11 +202,9 @@ internal class AndroidProgressBarView(
     private fun restartCrossing() {
         display.removeFrameCallback(frame)
         crossingStart = null
-        running = false
-        if (showing != Showing.MOVING) return
+        if (showing != Showing.Moving) return
         placeCrossing()
         if (animatorScale <= 0f || width == 0) return
-        running = true
         display.postFrameCallback(frame)
     }
 
@@ -251,9 +248,10 @@ internal class AndroidProgressBarView(
 
     /** The filled part's right end at the fraction, and the rest of the track a gap after it. */
     private fun placeCounted() {
-        val end = width * fraction
+        if (showing !== counted) return
+        val end = width * counted.fraction
         filled.translationX = end - width
-        rest.translationX = if (fraction > 0f) end + gap else 0f
+        rest.translationX = if (counted.fraction > 0f) end + gap else 0f
     }
 
     private fun placeCrossing() {

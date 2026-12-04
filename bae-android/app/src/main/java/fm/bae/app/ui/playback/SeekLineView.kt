@@ -57,7 +57,7 @@ internal class SeekLineView(
     /** The rounded stretch of [content] that clips the track, the held and the played parts. */
     private val line = LayoutlessGroup(context)
     private val track = part()
-    private val held = mutableListOf<View>()
+    private val held = mutableListOf<HeldStretch>()
     private val played = part()
 
     /** What is left of the line after the thumb, which the large line draws apart from the played part. */
@@ -94,7 +94,7 @@ internal class SeekLineView(
     var heldColor: Int = 0
         set(value) {
             field = value
-            for (view in held) view.setPartColor(value)
+            for (stretch in held) stretch.setColor(value)
         }
 
     /** The person put a finger on the line, pressed a key or began a screen reader's step. */
@@ -143,23 +143,25 @@ internal class SeekLineView(
         addView(content)
     }
 
-    /** Shows [ranges] as the held parts of the track from now on, laying them out only when they change. */
+    /**
+     * Shows [ranges] as the held parts of the track from now on. A range whose start is where it was only has
+     * its end moved; the parts are laid out again only when a start or the number of ranges changes.
+     */
     fun showHeld(ranges: List<BridgeTrackSpan>) {
         if (ranges == heldRanges) return
+        val sameStarts =
+            ranges.size == heldRanges.size && ranges.indices.all { ranges[it].start == heldRanges[it].start }
         heldRanges = ranges
-        while (held.size > ranges.size) line.removeView(held.removeAt(held.size - 1))
+        while (held.size > ranges.size) held.removeAt(held.size - 1).removeFrom(line)
         while (held.size < ranges.size) {
-            val stretch = part().also { round(it) }
-            stretch.setPartColor(heldColor)
-            held.add(stretch)
+            val stretch = HeldStretch(context, dp(look.lineHeightDp).roundToInt())
+            stretch.setColor(heldColor)
             // Under the played part, over the track.
-            line.addView(stretch, line.indexOfChild(played))
+            stretch.addTo(line, line.indexOfChild(played))
+            held.add(stretch)
         }
-        placeHeld()
+        if (sameStarts) reachHeld() else placeHeld()
     }
-
-    /** The ranges the held parts show. */
-    internal val shownHeld: List<BridgeTrackSpan> get() = heldRanges
 
     override fun setEnabled(enabled: Boolean) {
         super.setEnabled(enabled)
@@ -227,15 +229,25 @@ internal class SeekLineView(
         }
     }
 
-    /** Lays the held parts along the line, as fractions of its length. */
+    /** Lays the held parts out along the line, from where each starts, as fractions of its length. */
     private fun placeHeld() {
         val lineWidth = trackWidth()
-        val lineHeight = dp(look.lineHeightDp).roundToInt()
+        held.forEachIndexed { index, stretch -> stretch.place(startPx(index, lineWidth), lineWidth) }
+        reachHeld()
+    }
+
+    /** Moves each held part's end to where its range ends. */
+    private fun reachHeld() {
+        val lineWidth = trackWidth()
         held.forEachIndexed { index, stretch ->
-            val range = heldRanges[index]
-            stretch.layout((range.start * lineWidth).roundToInt(), 0, (range.end * lineWidth).roundToInt(), lineHeight)
+            stretch.reach((heldRanges[index].end * lineWidth).toFloat(), startPx(index, lineWidth))
         }
     }
+
+    private fun startPx(
+        index: Int,
+        lineWidth: Int,
+    ): Int = (heldRanges[index].start * lineWidth).roundToInt()
 
     // ---- touch, keys and screen readers ----
 

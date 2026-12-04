@@ -1,0 +1,80 @@
+package fm.bae.app.ui.playback
+
+import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.view.View
+import android.view.ViewGroup
+import fm.bae.app.ui.components.BoundsOutline
+import fm.bae.app.ui.components.LayoutlessGroup
+import fm.bae.app.ui.components.colorPart
+import fm.bae.app.ui.components.setPartColor
+
+/**
+ * One stretch of a seek line's track whose bytes are here, drawn as views so that its growing end moves
+ * with `translationX`: a half disc that rounds its start, and a pill that is clipped at its start and moves
+ * under its end. Where the stretch starts changes rarely, and only [place] lays it out then; [reach] moves
+ * the end.
+ */
+internal class HeldStretch(
+    context: Context,
+    private val lineHeight: Int,
+) {
+    private val capClip = clipped(context)
+    private val cap = colorPart(context, GradientDrawable.OVAL)
+    private val bodyClip = clipped(context)
+    private val body = colorPart(context).also { (it.background as GradientDrawable).cornerRadius = lineHeight / 2f }
+    private var bodyStart = 0
+    private var lineWidth = 0
+
+    init {
+        capClip.addView(cap)
+        bodyClip.addView(body)
+    }
+
+    fun addTo(
+        line: ViewGroup,
+        index: Int,
+    ) {
+        line.addView(capClip, index)
+        line.addView(bodyClip, index + 1)
+    }
+
+    fun removeFrom(line: ViewGroup) {
+        line.removeView(capClip)
+        line.removeView(bodyClip)
+    }
+
+    fun setColor(color: Int) {
+        cap.setPartColor(color)
+        body.setPartColor(color)
+    }
+
+    /** Lays the stretch out for a line [width] px wide, from [start] px along it. */
+    fun place(
+        start: Int,
+        width: Int,
+    ) {
+        val half = lineHeight / 2
+        lineWidth = width
+        bodyStart = start + half
+        capClip.layout(start, 0, bodyStart, lineHeight)
+        cap.layout(0, 0, lineHeight, lineHeight)
+        bodyClip.layout(bodyStart, 0, maxOf(width, bodyStart), lineHeight)
+        body.layout(0, 0, maxOf(width - bodyStart, 0), lineHeight)
+    }
+
+    /** Puts the stretch's end [end] px along the line, by moving the pill. */
+    fun reach(
+        end: Float,
+        start: Int,
+    ) {
+        body.translationX = end - lineWidth
+        cap.visibility = if (end > start) View.VISIBLE else View.INVISIBLE
+    }
+
+    private fun clipped(context: Context) =
+        LayoutlessGroup(context).apply {
+            clipToOutline = true
+            outlineProvider = BoundsOutline
+        }
+}
