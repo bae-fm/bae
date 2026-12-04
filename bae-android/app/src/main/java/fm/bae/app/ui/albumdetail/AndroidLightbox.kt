@@ -76,6 +76,7 @@ import uniffi.bae_bridge.BridgeCoverImageType
 import uniffi.bae_bridge.BridgeCoverKey
 import uniffi.bae_bridge.BridgeGallerySource
 import uniffi.bae_bridge.BridgeImageRef
+import uniffi.bae_bridge.BridgePictureName
 import uniffi.bae_bridge.BridgePictureTurn
 import uniffi.bae_bridge.BridgeReleaseShown
 import uniffi.bae_bridge.bridgeCoverImageTypeKey
