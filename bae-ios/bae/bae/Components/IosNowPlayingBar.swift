@@ -127,7 +127,6 @@ struct IosNowPlayingBar: View {
             .accessibilityLabel(Text("Next"))
         }
         .foregroundStyle(Theme.textPrimary)
-        .accessibilityElement(children: .contain)
         .padding(ThemeSpace.related)
         .overlay(alignment: .bottom) {
             if case .track = track {
@@ -142,6 +141,10 @@ struct IosNowPlayingBar: View {
         }
         .background(Theme.surfaceElevated, in: .rect(cornerRadius: ThemeRadius.panel))
         .clipShape(.rect(cornerRadius: ThemeRadius.panel))
+        // The container comes after the padding and the background, so that
+        // the accessibility tree has the bar's whole drawn box, which covers
+        // the rows under it from its top edge, as the boards place it.
+        .accessibilityElement(children: .contain)
         .shadow(color: Theme.shadow, radius: 16, y: 8)
     }
 
