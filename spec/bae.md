@@ -6825,7 +6825,9 @@ the library's session and goes on to the welcome screen, or to the restore or
 reset the close came before, and there shows an alert with core's line for
 the failure, such as *Something went wrong.*, and the cause behind Details. A
 failed close from Quit stops the quit to show the alert on the welcome
-screen, and the next Quit quits.
+screen, and the next Quit quits. A failed close of the library that a newly
+opened one replaced shows the alert over the new library, titled *Could not
+close* and the replaced library's name.
 
 ### 9.2 Reading and watching
 

@@ -95,6 +95,9 @@ enum ErrorAlertWindow: String {
 struct WindowError: Identifiable {
     let id = UUID()
     let error: DisplayError
+    /// The alert's title, which says what failed when the window the alert
+    /// is in doesn't: "Error" when none.
+    var title: String?
     var window: ErrorAlertWindow?
 }
 
@@ -370,11 +373,13 @@ class UiStore: @unchecked Sendable {
     }
 
     /// Shows the error in the frontmost window, or in the first window that
-    /// opens when none is open.
+    /// opens when none is open, under `title`, which says what failed when
+    /// that window doesn't show it.
     @MainActor
-    func showError(_ error: DisplayError) {
+    func showError(_ error: DisplayError, title: String? = nil) {
         windowError = WindowError(
             error: error,
+            title: title,
             window: ErrorAlertWindow.frontmost()
         )
     }

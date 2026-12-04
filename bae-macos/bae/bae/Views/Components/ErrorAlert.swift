@@ -13,7 +13,13 @@ private struct ErrorAlert: View {
                 item: uiStore.error(in: window),
                 replacingIn: uiStore.errorAlertGroup,
                 dismiss: uiStore.dismissError
-            ) { ErrorAlertContent.alert(title: Text("Error"), error: $0.error) }
+            ) { shown in
+                ErrorAlertContent.alert(
+                    title: shown.title.map { Text(verbatim: $0) }
+                        ?? Text("Error"),
+                    error: shown.error
+                )
+            }
             .onAppear { uiStore.placePendingError() }
             .onReceive(
                 NotificationCenter.default.publisher(
