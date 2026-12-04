@@ -15,10 +15,10 @@ struct ImportOnlineBrowserTests {
     @Test
     func automaticIdentificationKeepsTheOpenResultsVisible() async throws {
         try await ImportListHosting.withApp { app in
-            // The second fixture folder, which no lookup found.
-            app.slot.setFilterText("Release 001")
+            // The third fixture folder, linked to a release, so a typed title changes its row.
+            app.slot.setFilterText("Release 002")
             try await Wait.until("the list to narrow to the folder") {
-                app.slot.current?.request.view.filterText == "Release 001"
+                app.slot.current?.request.view.filterText == "Release 002"
                     && app.slot.list?.row(at: 0) != nil
             }
             let key = try #require(
