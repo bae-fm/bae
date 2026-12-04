@@ -12,7 +12,7 @@
 #                   what bae-avalonia/run.sh and `builds build-app` read from
 #                   it.
 #   macos-unsigned  every other build of the app except the shot scenes':
-#                   bae-macos/test.sh's baeTests, baeWindowTests and baeUITests, and CI and the
+#                   bae-macos/test.sh's baeTests and baeUITests, and CI and the
 #                   release workflow's builds. CODE_SIGNING_ALLOWED=NO, bundle
 #                   id fm.bae.desktop.xcode (project.yml's Debug default), a
 #                   plist generated as an agent app. A test or a check build

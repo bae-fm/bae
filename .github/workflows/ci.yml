@@ -74,7 +74,7 @@ jobs:
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
       run: bae-macos/tests/run-isolation.sh
 
-    - name: Run macOS tests (baeTests, baeWindowTests and baeUITests)
+    - name: Run macOS tests (baeTests and baeUITests)
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
       # A UI test waits on an app that never launches until the job's limit.
       timeout-minutes: 30
@@ -84,6 +84,11 @@ jobs:
           -configuration Debug CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
           BAE_SKIP_RUST_BRIDGE=YES "${XCODE_MACOS_UNSIGNED_ARGS[@]}" \
           -resultBundlePath "$RUNNER_TEMP/baeTests.xcresult" test
+
+    - name: Run the tests in the started bae (baeAppTests)
+      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
+      timeout-minutes: 30
+      run: bae-macos/test.sh --bundle baeAppTests
 
     # The log does not say why a UI test's app stopped; the bundle holds its
     # crash report and screenshots.

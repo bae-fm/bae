@@ -65,11 +65,8 @@ sources mac bae-macos BaeKit
 # The shot scenes are in their own test bundle, baeShots, which the `test mac`
 # line does not run.
 sources mac:shots bae-macos/bae/baeShots
-# The tests that open or use a window are in baeWindowTests, which the `test
-# mac` line does not run either.
-sources mac:window bae-macos/bae/baeWindowTests
-# The grid's motion tests are in baeAppTests, which the `test mac` line does
-# not run either.
+# The tests that open or use a window are in baeAppTests, which the `test mac`
+# line does not run either.
 sources mac:app bae-macos/bae/baeAppTests
 # The UI tests are in baeUITests, which the `test mac` line does not run either.
 sources mac:ui bae-macos/bae/baeUITests
@@ -108,17 +105,6 @@ test mac ./bae-macos/test.sh --run-only {class}
 # A unit test hosts a view or reads a store and answers on the events it waits
 # on, so each takes well under a second.
 test-time mac 5s 3s
-test mac:window ./bae-macos/test.sh --run-only --bundle baeWindowTests {class}
-test-time mac:window 5s 3s
-# Hosts the grid beside a panel and moves the panel in and out four times in
-# each of four scenes. Each move plays the queue panel's real 0.24 s spring,
-# because the grid lays itself out for that spring's frames, and then waits for
-# the grid to come to rest and reads the accessibility tree; the four moves are
-# the two the behavior needs and the same two again, to show the places repeat.
-test-time mac:window springs 20s
-# Hosts the release header 40 times, because the field height it checks went
-# wrong in a few hostings in a thousand, so fewer hostings would not catch it.
-test-time mac:window hosting 6s
 test mac:shots ./bae-macos/test.sh --run-only --bundle baeShots {class}
 test mac:app ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
 # Each grid test opens a window on the virtual display, builds the library in
@@ -128,6 +114,15 @@ test mac:app ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
 # which wait out the gaps between clicks. A test gets twice that, and a step
 # waits at most 5 s for an event.
 test-time mac:app 20s 5s
+# Hosts the grid beside a panel and moves the panel in and out four times in
+# each of four scenes. Each move plays the queue panel's real 0.24 s spring,
+# because the grid lays itself out for that spring's frames, and then waits for
+# the grid to come to rest and reads the accessibility tree; the four moves are
+# the two the behavior needs and the same two again, to show the places repeat.
+test-time mac:app springs 20s
+# Hosts the release header 40 times, because the field height it checks went
+# wrong in a few hostings in a thousand, so fewer hostings would not catch it.
+test-time mac:app hosting 6s
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A UI test launches the app and its library (a few seconds), then each click
 # and typed key waits for the app to answer. The 14 tests ran 9 s on average
@@ -140,13 +135,11 @@ test-time mac:ui 25s 10s
 # cannot skip a key or a menu read. It ran 19.4 s, with a step of 5.5 s.
 test-time mac:ui testSearchFieldsTextCopiesWhileResultsArrive 30s
 # The UI tests launch the app and drive its windows, baeAppTests opens windows on
-# a virtual display of its own, baeWindowTests hosts views
-# in windows that a shot display added or removed at the same time moves onto a
-# real display, and the baeShots classes add and remove that shot display
-# themselves, so builds runs all three only on a build host, where no one sits
-# at the screen, and holds the host's window lock while they run. baeTests
-# opens no window.
-opens-windows mac:window mac:app mac:ui mac:shots
+# a virtual display of its own, and the baeShots classes add and remove the shot
+# display themselves, so builds runs all three only on a build host, where no
+# one sits at the screen, and holds the host's window lock while they run.
+# baeTests opens no window.
+opens-windows mac:app mac:ui mac:shots
 # The device type whose screen, 402 by 874 points, is the iOS screen
 # component's (design/system/components/IosScreen). CI's runner has it too.
 simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
@@ -179,7 +172,6 @@ cores step android 4
 cores step android-tests 4
 cores step macos-tests-run 2
 cores test mac 2
-cores test mac:window 2
 cores test mac:shots 2
 cores test mac:app 2
 cores test mac:ui 2
