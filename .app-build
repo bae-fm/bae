@@ -66,12 +66,12 @@ sources mac bae-macos BaeKit
 # The shot scenes are in their own test bundle, baeShots, which the `test mac`
 # line does not run.
 sources mac:shots bae-macos/bae/baeShots
-# The tests that open or use a window are in baeAppTests, which the `test mac`
-# line does not run either.
-sources mac:app bae-macos/bae/baeAppTests
 # The grid's motion tests are in a folder of baeAppTests and take their own
-# time limits.
+# time limits, so their folder comes before baeAppTests.
 sources mac:grid bae-macos/bae/baeAppTests/Grid
+# The other tests that open or use a window are in baeAppTests, which the `test
+# mac` line does not run either.
+sources mac:app bae-macos/bae/baeAppTests
 # The UI tests are in baeUITests, which the `test mac` line does not run either.
 sources mac:ui bae-macos/bae/baeUITests
 sources ios bae-ios
