@@ -3,9 +3,8 @@
 //! on this phone, sorted by album title and filtered by whether this phone
 //! keeps every file whole, and the count and total size of the shown list.
 //!
-//! It reads `release_listing` (`storage.sql`) with no index of its own: a
-//! phone's library lists in one pass, and the Mac's sorted and filtered
-//! statements stay as they are.
+//! It reads `release_listing` (`storage.sql`) with statements of its own and no
+//! index of its own: a phone's library lists in one pass.
 
 use super::*;
 use bae_records::records::query::AlbumSummaryRow;

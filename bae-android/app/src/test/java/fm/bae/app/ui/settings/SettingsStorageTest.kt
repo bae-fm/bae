@@ -224,7 +224,9 @@ class SettingsStorageTest {
         val session = openTestLibrary(handle)
         compose.setContent {
             TestTheme {
-                CompositionLocalProvider(LocalBugReports provides session.bugs) { StorageScreen(session = session, onBack = {}) }
+                CompositionLocalProvider(
+                    LocalBugReports provides session.bugs,
+                ) { StorageScreen(session = session, onBack = {}, onPush = {}) }
             }
         }
 
@@ -253,7 +255,9 @@ class SettingsStorageTest {
         val session = openTestLibrary(handle)
         compose.setContent {
             TestTheme {
-                CompositionLocalProvider(LocalBugReports provides session.bugs) { StorageScreen(session = session, onBack = {}) }
+                CompositionLocalProvider(
+                    LocalBugReports provides session.bugs,
+                ) { StorageScreen(session = session, onBack = {}, onPush = {}) }
             }
         }
 

@@ -13,7 +13,7 @@ struct StorageReleasesScreen: View {
     private var calls
 
     @State
-    private var filter = ReleaseFilter.all
+    private var filter = BridgePhoneReleaseFilter.all
     @State
     private var releases = SettingsRead<[BridgePhoneReleaseRow]>("phone releases")
     @State
@@ -24,7 +24,7 @@ struct StorageReleasesScreen: View {
             VStack(spacing: 0) {
                 IosSegmentedControl(
                     Text("Show"),
-                    options: ReleaseFilter.allCases,
+                    options: [.all, .pinned, .notPinned],
                     selection: $filter,
                     wide: true,
                     words: \.words
@@ -40,10 +40,10 @@ struct StorageReleasesScreen: View {
             }
         }
         .task(id: filter) { [filter] in
-            await releases.follow { calls.phoneReleases(filter.bridge) }
+            await releases.follow { calls.phoneReleases(filter) }
         }
         .task(id: filter) { [filter] in
-            await counts.follow { calls.phoneReleaseCounts(filter.bridge) }
+            await counts.follow { calls.phoneReleaseCounts(filter) }
         }
     }
 
@@ -90,21 +90,9 @@ struct StorageReleasesScreen: View {
     }
 }
 
-/// Which releases the page lists.
-private enum ReleaseFilter: CaseIterable, Hashable {
-    case all
-    case pinned
-    case notPinned
-
-    var bridge: BridgePhoneReleaseFilter {
-        switch self {
-        case .all: .all
-        case .pinned: .pinned
-        case .notPinned: .notPinned
-        }
-    }
-
-    var words: Text {
+extension BridgePhoneReleaseFilter {
+    /// The segment's words.
+    fileprivate var words: Text {
         switch self {
         case .all: Text("All")
         case .pinned: Text("Pinned")

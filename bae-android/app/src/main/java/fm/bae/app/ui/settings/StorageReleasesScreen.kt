@@ -87,7 +87,7 @@ internal fun StorageReleasesScreen(
         selected = selected,
         onSelect = { selected = it },
         onBack = onBack,
-        shown = reads.shown(filter),
+        shown = reads.shown(),
     )
 }
 
@@ -96,22 +96,23 @@ private class PhoneReleaseReads(
     session: OpenLibrary,
     scope: CoroutineScope,
 ) {
-    private var failure by mutableStateOf<DisplayError?>(null)
+    private var rowsFailure by mutableStateOf<DisplayError?>(null)
+    private var countsFailure by mutableStateOf<DisplayError?>(null)
     private val rows =
         KeyedRead<BridgePhoneReleaseFilter, List<BridgePhoneReleaseRow>>(
             scope,
             "the releases",
             { filter -> session.appHandle.subscribePhoneReleases(filter).let { pulled(it::next, it::cancel) } },
-            { error -> session.errors.display(error)?.let { failure = it } },
-            onValue = { failure = null },
+            { error -> session.errors.display(error)?.let { rowsFailure = it } },
+            onValue = { rowsFailure = null },
         )
     private val counts =
         KeyedRead<BridgePhoneReleaseFilter, BridgePhoneReleaseCounts>(
             scope,
             "the releases' count",
             { filter -> session.appHandle.subscribePhoneReleaseCounts(filter).let { pulled(it::next, it::cancel) } },
-            { error -> session.errors.display(error)?.let { failure = it } },
-            onValue = { failure = null },
+            { error -> session.errors.display(error)?.let { countsFailure = it } },
+            onValue = { countsFailure = null },
         )
     private var asked by mutableStateOf<BridgePhoneReleaseFilter?>(null)
 
@@ -124,12 +125,16 @@ private class PhoneReleaseReads(
     fun stop() {
         rows.hide()
         counts.hide()
-        failure = null
+        rowsFailure = null
+        countsFailure = null
     }
 
-    /** What the page shows under [filter], never another filter's rows, which the reads keep until new ones return. */
-    fun shown(filter: BridgePhoneReleaseFilter): ReleasesShown {
-        failure?.let { error ->
+    /**
+     * What the page shows: the failure of either read, else the last rows and count the reads returned, which stay
+     * on screen until the reads of a newly chosen filter return their first.
+     */
+    fun shown(): ReleasesShown {
+        (rowsFailure ?: countsFailure)?.let { error ->
             return ReleasesShown.Failed(error) {
                 asked?.let {
                     stop()
@@ -137,8 +142,8 @@ private class PhoneReleaseReads(
                 }
             }
         }
-        val listed = rows.shown.at(filter)
-        val total = counts.shown.at(filter)
+        val listed = rows.shown?.value
+        val total = counts.shown?.value
         return if (listed != null && total != null) ReleasesShown.Loaded(listed, total) else ReleasesShown.Loading
     }
 }
@@ -204,11 +209,11 @@ private fun ReleaseList(
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
             text = summary,
-            style = ThemeText.detail.style,
+            style = ThemeText.fine.style,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.inline),
         )
-        if (shown.rows.isEmpty()) {
+        if (shown.counts.releases == 0uL) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AndroidContentUnavailable(
                     message = stringResource(R.string.releases_none),
