@@ -106,19 +106,21 @@ struct IosLibraryScreen<
         .toolbar(.hidden, for: .navigationBar)
     }
 
+    /// The collapsed title comes before the actions in the bar, so VoiceOver
+    /// reads it first, as the board does.
     private var bar: some View {
-        HStack(spacing: ThemeSpace.group) {
-            Spacer(minLength: 0)
-            trailing
-        }
-        .foregroundStyle(Theme.accent)
-        .padding(.horizontal, ThemeSpace.related)
-        .frame(height: Self.barHeight)
-        .overlay {
+        ZStack {
             if isCollapsed {
                 titleMenu(large: false)
             }
+            HStack(spacing: ThemeSpace.group) {
+                Spacer(minLength: 0)
+                trailing
+            }
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, ThemeSpace.related)
         }
+        .frame(height: Self.barHeight)
     }
 
     @ViewBuilder
