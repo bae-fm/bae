@@ -39,8 +39,15 @@ struct MainWindowChromeTests {
         try await SnapshotTestSupport.withHostedWindow(
             MeasuredContentHarness(shown: shown, sizings: sizings),
             size: Self.windowSize
-        ) { _, host in
+        ) { window, host in
             host.layoutSubtreeIfNeeded()
+            // AppKit measures the content for the window's limits on a later
+            // pass of the run loop, which sizes the content too. A change
+            // measured before that pass ends could take the pass's sizing
+            // for the change's.
+            try await SnapshotTestSupport.untilWindows {
+                window.contentMinSize != .zero
+            }
             let placedBefore = sizings.placements
 
             sizings.proposals = []
