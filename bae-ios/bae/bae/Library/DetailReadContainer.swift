@@ -10,6 +10,28 @@ enum DetailReadState<Value> {
     case failed(DisplayError)
 }
 
+extension DetailReadState {
+    /// The item the read last answered, nil until it has.
+    var value: Value? {
+        if case .read(let value) = self {
+            value
+        }
+        else {
+            nil
+        }
+    }
+
+    /// Why the read failed, nil while it has not.
+    var failure: DisplayError? {
+        if case .failed(let error) = self {
+            error
+        }
+        else {
+            nil
+        }
+    }
+}
+
 /// Reads the item `id` names through the read `open` makes while the page
 /// shows, moving the read to each new id, and draws what the read answered
 /// with `content`, which gets Retry for a failed read.

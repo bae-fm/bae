@@ -33,3 +33,10 @@ extension AccentChoice {
         }
     }
 #endif
+
+extension AccentChoice {
+    /// The text and glyphs that sit on `fillColor`.
+    public var onAccentFillColor: Color {
+        colors.onFill
+    }
+}

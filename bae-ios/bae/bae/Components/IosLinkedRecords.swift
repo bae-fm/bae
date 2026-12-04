@@ -11,7 +11,9 @@ struct IosLinkedRecords: View {
     /// The catalogs the person links no record in, which offer Link.
     let unlinked: [BridgeLookupCatalog]
     let open: (BridgeLinkedRecord) -> Void
-    let link: (BridgeLookupCatalog) -> Void
+    /// Opens the search that links a record in a catalog; `nil` while the
+    /// app has none, which dims the Link controls.
+    let link: ((BridgeLookupCatalog) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
@@ -26,12 +28,14 @@ struct IosLinkedRecords: View {
                 }
                 ForEach(unlinked, id: \.self) { catalog in
                     Button {
-                        link(catalog)
+                        link?(catalog)
                     } label: {
-                        Text("Link \(catalog.name)…")
+                        Text("Link \(bridgeLookupCatalogName(catalog: catalog))…")
                             .foregroundStyle(Theme.accent)
                     }
                     .buttonStyle(.plain)
+                    .disabled(link == nil)
+                    .opacity(link == nil ? ThemeOpacity.off : 1)
                 }
             }
             Text(
@@ -44,7 +48,7 @@ struct IosLinkedRecords: View {
 
     private func chip(_ record: BridgeLinkedRecord) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.compact) {
-            Text(verbatim: record.catalog.name)
+            Text(verbatim: bridgeLookupCatalogName(catalog: record.catalog))
                 .themeText(.heading)
             Text(verbatim: record.recordId)
                 .themeText(.detail)

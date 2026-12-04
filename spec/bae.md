@@ -909,7 +909,8 @@ as the library holds it. A bio keeps its source unless the person picks another
 source's, so every bio has the source it came from, and bae refuses a new bio
 from no source.
 The editor first shows the person's kept pictures with **Browse sources…** and
-**Add picture…** (above, "A person's pictures"). The fields follow: the name, and
+**Add picture…** (above, "A person's pictures"); on an iPhone **Browse sources…**
+is dimmed until the iPhone app has the pictures screen. The fields follow: the name, and
 for each library language the bio and the links (§5.3); a control that lists
 the library's languages, each by its name in its own language ("Svenska"),
 switches the per-language fields, and shows only
@@ -923,7 +924,7 @@ A linked record opens its catalog page and
 can't be removed here: a line says a wrong link comes from a release's credit,
 to be fixed on Discogs or MusicBrainz. A person links at most one record in each
 catalog, so the editor offers **Link <catalog>…** only for a catalog with none
-yet (core says which, with the person's head); it searches that catalog for the person's name and lists each match with
+yet (core says which, with the person's head; on an iPhone the control is dimmed until the iPhone app has the search); it searches that catalog for the person's name and lists each match with
 what the catalog says about it, and picking one links it. While it searches,
 the list shows that it is loading; Discogs without a stored key shows that it
 needs the key, and a catalog bae can't reach shows that bae can't reach it,

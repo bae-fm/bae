@@ -7,8 +7,8 @@ private let logger = Logger.bae("AddPictureButton")
 
 /// The editor's Add picture… button: it opens the system's photo picker, and
 /// the photo the person picks becomes a kept picture of the person. A photo
-/// the photo library can't hand over, or whose bytes are no image, is the
-/// person's to hear of.
+/// the photo library can't hand over is the person's to hear of; core refuses
+/// bytes that are no image.
 struct AddPictureButton: View {
     let artistId: String
 
@@ -49,8 +49,8 @@ struct AddPictureButton: View {
         do {
             let bytes = try await item.loadTransferable(type: Data.self)
             guard !Task.isCancelled else { return }
-            guard let bytes, UIImage(data: bytes) != nil else {
-                logger.error("The picked photo handed over no image")
+            guard let bytes else {
+                logger.error("The photo library handed over no data for the picked photo")
                 messages.show(DisplayError(line: String(localized: "Could not read that picture.")))
                 return
             }

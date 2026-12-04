@@ -73,3 +73,25 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
         state = .failed(shown)
     }
 }
+
+extension LiveReadState {
+    /// The value the read last answered, nil until it has.
+    var value: Value? {
+        if case .read(let value) = self {
+            value
+        }
+        else {
+            nil
+        }
+    }
+
+    /// Why the read failed, nil while it has not.
+    var failure: DisplayError? {
+        if case .failed(let error) = self {
+            error
+        }
+        else {
+            nil
+        }
+    }
+}

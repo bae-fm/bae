@@ -1,31 +1,6 @@
 import BaeKit
 import SwiftUI
 
-/// What a field's pop-up lists, as core hands it over: a row for each source
-/// that can give the field, and the sources core could not reach.
-struct IosSourceMenu {
-    /// What one source answered for the field.
-    enum Line {
-        /// The source has not answered yet.
-        case asking
-        /// The source gives `value`, which `choose` puts in the field.
-        case gives(String, choose: () -> Void)
-        /// The source has nothing for the field.
-        case nothing
-        /// The source needs a key the person has not entered.
-        case needsKey
-    }
-
-    struct Row {
-        let source: BridgePersonSource
-        let line: Line
-    }
-
-    let rows: [Row]
-    /// The sources core could not reach, when it could not reach some.
-    let unreachable: [BridgePersonSource]?
-}
-
 /// One field of a person's editor: its label with a pop-up at its end that
 /// names the source the value came from, then the value as text the person
 /// can't type into. Opening the pop-up (`menu`) asks every linked source for
@@ -41,7 +16,7 @@ struct IosSourceField: View {
     let source: BridgePersonSource?
     /// What the open pop-up lists; `nil` while core has not answered. The
     /// field calls it only while the pop-up is open.
-    let menu: () -> IosSourceMenu?
+    let menu: () -> SourceMenuModel?
     /// What a source with nothing for the field says in the menu.
     let none: String
     /// The line that names the sources core could not reach.
@@ -129,7 +104,7 @@ struct IosSourceField: View {
     }
 
     @ViewBuilder
-    private func rowView(_ row: IosSourceMenu.Row) -> some View {
+    private func rowView(_ row: SourceMenuModel.Row) -> some View {
         let isChosen = row.source == source && row.line.gives
         let content = VStack(alignment: .leading, spacing: ThemeSpace.line) {
             Text(verbatim: (isChosen ? "✓ " : "") + row.source.name)
@@ -147,7 +122,7 @@ struct IosSourceField: View {
                 Text(verbatim: none)
                     .themeText(.detail)
             case .needsKey:
-                Text("Needs a Discogs key")
+                Text("Needs a key")
                     .themeText(.detail)
             }
         }
@@ -172,16 +147,7 @@ struct IosSourceField: View {
     }
 }
 
-extension IosSourceMenu.Line {
-    fileprivate var gives: Bool {
-        if case .gives = self {
-            true
-        }
-        else {
-            false
-        }
-    }
-
+extension SourceMenuLine {
     fileprivate var isAsking: Bool {
         if case .asking = self {
             true

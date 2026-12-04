@@ -222,25 +222,3 @@ private struct PersonPageReads: View {
     /// A phone page lists each section's albums as rows, one tile to a row.
     private static var tilesPerRow: UInt64 { 1 }
 }
-
-extension LiveReadState {
-    /// The value the read last answered, nil until it has.
-    fileprivate var value: Value? {
-        if case .read(let value) = self {
-            value
-        }
-        else {
-            nil
-        }
-    }
-
-    /// Why the read failed, nil while it has not.
-    fileprivate var failure: DisplayError? {
-        if case .failed(let error) = self {
-            error
-        }
-        else {
-            nil
-        }
-    }
-}

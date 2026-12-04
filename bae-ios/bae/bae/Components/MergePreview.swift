@@ -16,7 +16,7 @@ struct MergePreview: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: ThemeSpace.compact) {
-            HStack(alignment: .top, spacing: ThemeSpace.related) {
+            HStack(alignment: .center, spacing: ThemeSpace.related) {
                 card(
                     name: preview.first.head.name,
                     picture: preview.first.head.picture,
@@ -31,6 +31,7 @@ struct MergePreview: View {
                     wide: false
                 )
             }
+            .fixedSize(horizontal: false, vertical: true)
             sign("↓")
             card(
                 name: keptName,
@@ -77,7 +78,7 @@ struct MergePreview: View {
         }
         .padding(.horizontal, ThemeSpace.inline)
         .padding(.vertical, ThemeSpace.related)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: wide ? nil : .infinity, alignment: .topLeading)
         .background(Theme.well, in: .rect(cornerRadius: ThemeRadius.card))
         .overlay {
             if wide {

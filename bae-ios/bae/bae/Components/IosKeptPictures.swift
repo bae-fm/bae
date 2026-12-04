@@ -6,8 +6,11 @@ import SwiftUI
 /// Main chip and the accent ring, then Browse sources…, which opens the
 /// pictures screen, and Add picture…, which `add` runs.
 struct IosKeptPictures<Add: View>: View {
-    let pictures: [BridgePersonPicture]
-    let browse: () -> Void
+    /// The kept pictures, `nil` while the read of them has not answered.
+    let pictures: [BridgePersonPicture]?
+    /// Opens the pictures screen; `nil` while the app has none, which dims
+    /// the button.
+    let browse: (() -> Void)?
     /// The Add picture… control, which opens the system's photo picker.
     private let add: Add
 
@@ -19,8 +22,8 @@ struct IosKeptPictures<Add: View>: View {
     private static var ringWidth: CGFloat { 3 }
 
     init(
-        pictures: [BridgePersonPicture],
-        browse: @escaping () -> Void,
+        pictures: [BridgePersonPicture]?,
+        browse: (() -> Void)?,
         @ViewBuilder add: () -> Add
     ) {
         self.pictures = pictures
@@ -30,13 +33,23 @@ struct IosKeptPictures<Add: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
-            HStack(spacing: ThemeSpace.group) {
-                ForEach(pictures) { picture in
-                    tile(picture)
+            if let pictures {
+                HStack(spacing: ThemeSpace.group) {
+                    ForEach(pictures) { picture in
+                        tile(picture)
+                    }
                 }
             }
+            else {
+                IosSpinner()
+            }
             HStack(spacing: ThemeSpace.related) {
-                IosButton(Text("Browse sources…"), kind: .tinted, action: browse)
+                IosButton(
+                    Text("Browse sources…"),
+                    kind: .tinted,
+                    off: browse == nil,
+                    action: { browse?() }
+                )
                 add
             }
         }
@@ -57,17 +70,16 @@ struct IosKeptPictures<Add: View>: View {
                 if picture.isMain {
                     Text("Main")
                         .themeText(.chip)
-                        .foregroundStyle(Theme.onFill)
+                        .foregroundStyle(accent.onAccentFillColor)
                         .padding(.horizontal, ThemeSpace.compact)
                         .padding(.vertical, ThemeSpace.line)
                         .background(
-                            accent.buttonColor,
+                            accent.fillColor,
                             in: .rect(cornerRadius: ThemeRadius.chip)
                         )
                         .padding(ThemeSpace.compact)
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(picture.isMain ? Text("Main picture") : Text("Picture"))
     }
 }
