@@ -595,10 +595,21 @@ extension AlbumGridViewport {
     /// in progress ignores, so the tell comes after this pass.
     private func tellRowRoom() {
         guard case .held(let held) = rowAwaitingRoom,
-            let frame = documentFrame(of: held.row, inDetailOf: held.albumId)
+            documentFrame(of: held.row, inDetailOf: held.albumId) != nil
         else { return }
         let tell = Task { @MainActor in
             guard !Task.isCancelled else { return }
+            // The rows may have changed since the pass: the frame is the one
+            // they give now, and a row they leave no room for waits again.
+            guard
+                let frame = documentFrame(
+                    of: held.row,
+                    inDetailOf: held.albumId
+                )
+            else {
+                rowAwaitingRoom = .held(held)
+                return
+            }
             rowAwaitingRoom = .none
             onRowRoom(held, frame)
         }
