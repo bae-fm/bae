@@ -41,7 +41,11 @@ struct LibrarySectionSwitchTests {
             let back = try await run.change(expecting: .gridReady) {
                 try run.press("Library", as: .tab)
             }
-            let found = Self.problems(of: back.passes, open: open)
+            let found = Self.problems(
+                of: back.passes,
+                open: open,
+                title: first.title
+            )
             #expect(
                 found.isEmpty,
                 "\(found.count) passes: \(found.prefix(8).joined(separator: " / ")); the detail opened at offset \(openPass.offset), content \(openPass.content), motion \(openPass.motion)"
@@ -53,7 +57,8 @@ struct LibrarySectionSwitchTests {
     /// and as high as `open` has it, and no pass has a motion.
     private static func problems(
         of passes: [MotionRecording.Pass],
-        open: CGRect
+        open: CGRect,
+        title: String
     ) -> [String] {
         var found: [String] = []
         if passes.isEmpty {
@@ -62,7 +67,9 @@ struct LibrarySectionSwitchTests {
         for pass in passes {
             let at = String(format: "%.3f", pass.time)
             guard let detail = pass.detail else {
-                found.append("\(at): no detail")
+                found.append(
+                    "\(at): no detail, though the open of \(title) was replayed: the library does not show it"
+                )
                 continue
             }
             if abs(detail.height - open.height) > 1 {
