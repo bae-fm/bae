@@ -512,14 +512,15 @@ extension MacNotice {
         .notice(tone, look: look)
     }
 
-    /// The title without a closing period.
+    /// The title as the boards draw it: a core line loses its closing
+    /// period, and a title the caller worded stays as written.
     private var centeredTitle: String {
-        let title =
-            switch heading {
-            case .line(let error): error.line
-            case .titled(let title, _, _, _): title
-            }
-        return title.hasSuffix(".") ? String(title.dropLast()) : title
+        switch heading {
+        case .line(let error):
+            error.line.hasSuffix(".")
+                ? String(error.line.dropLast()) : error.line
+        case .titled(let title, _, _, _): title
+        }
     }
 
     /// Details opens an alert, which only AppKit has; the iOS app has no

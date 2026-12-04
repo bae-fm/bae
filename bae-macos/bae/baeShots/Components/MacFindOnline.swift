@@ -91,6 +91,7 @@ extension ShotScene {
                     ),
                     signals: PreviewData.settledSignals
                 ),
+                showsDiscogsBar: false,
                 atContentHeight: true
             )
         },
