@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Import" height=300 -->
+<!-- @dsCard section="macOS" group="Import" height=225 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacImportSheetCaption</title></head>
@@ -15,7 +15,8 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Default', h('div', null, h(B.MacImportSheetCaption, { disc: 'Disc 1', sheet: 'Field Recordings CD1.cue', bound: 'Field Recordings CD1.flac' }), h(B.MacImportSheetCaption, { disc: 'Disc 2', sheet: 'Field Recordings CD2.cue', unbound: true }))),
     W('Long name, bound', box(narrow, h(B.MacImportSheetCaption, { disc: 'Disc 1', sheet: longSheet, bound: longAudio }))),
-    W('Long name, unbound', box(narrow, h(B.MacImportSheetCaption, { disc: 'Disc 1', sheet: longSheet, unbound: true })))));
+    W('Long name, unbound', box(narrow, h(B.MacImportSheetCaption, { disc: 'Disc 1', sheet: longSheet, unbound: true }))),
+    W('Long name, bound, 1200 points', box(1200, h(B.MacImportSheetCaption, { disc: 'Disc 1', sheet: longSheet, bound: longAudio })))));
 </script>
 </body>
 </html>
