@@ -124,7 +124,7 @@ extension ShotScene {
         .map { artistSummary($0.0, albums: UInt64($0.1)) }
         let library = Library(
             albumList: boardAlbumList(boardAlbums(), sections: []),
-            albumPlaceReads: boardAlbumPlaces(boardAlbums(), sections: []),
+            albumPlaceReads: boardAlbumPlaces(boardAlbums(), []),
             artistList: { _ in
                 .fixed(artists, answers: UnansweredCount())
             },
