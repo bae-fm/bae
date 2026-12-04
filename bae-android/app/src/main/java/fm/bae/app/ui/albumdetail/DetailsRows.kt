@@ -117,13 +117,20 @@ internal fun DetailsRow(
     onPage: Boolean = false,
     roleAbove: Boolean = false,
 ) {
+    // A text with a link is no stop of the reading chain. A row whose names are all linked texts and that has no
+    // tracks column then has no stop to order it by, and a screen reader reads it after the rows under it, so its
+    // names become one stop.
+    val hasLink = { text: AnnotatedString -> text.getLinkAnnotations(0, text.length).isNotEmpty() }
+    val namesHaveNoStop = hasLink(name) && role?.let(hasLink) != false
     if (!onPage) AndroidDivider()
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 // One group: a screen reader reads a row's names, then its tracks, before the next row. The tracks
-                // stand beside the first line of the names, so their place on screen would put them first.
+                // stand beside the first line of the names, so their place on screen would put them first. The names
+                // are one merged stop: a row of linked names alone, with no tracks, would have no stop to order it by,
+                // and a screen reader would read it after the rows under it.
                 .semantics { isTraversalGroup = true }
                 .padding(
                     horizontal = if (onPage) ThemeSpace.edge else 0.dp,
@@ -136,7 +143,7 @@ internal fun DetailsRow(
             modifier =
                 Modifier
                     .weight(1f)
-                    .semantics {
+                    .semantics(mergeDescendants = namesHaveNoStop) {
                         isTraversalGroup = true
                         traversalIndex = -1f
                     }.padding(start = ThemeSpace.edge * indent),
