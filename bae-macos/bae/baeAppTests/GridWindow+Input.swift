@@ -100,10 +100,12 @@ extension GridWindow {
     }
 
     /// The wheel turns the grid's scroll by `delta` points, down when
-    /// positive, as a person's scroll gesture does: it begins with the
-    /// movement and ends when the person lifts off, which the app announces
-    /// as the scroll coming to rest.
-    func scrollWheel(by delta: Double) throws {
+    /// positive, as a person's scroll gesture does: it begins, moves and
+    /// ends when the person lifts off, which the app announces as the scroll
+    /// coming to rest. The events enter the app's queue at the middle of the
+    /// grid on the screen, and the window server gives each to the window
+    /// under that point, as it gives the person's.
+    func scrollWheel(by delta: Double) async throws {
         let scrollView = try #require(
             findScrollView(in: window.contentView),
             "the window has no grid"
@@ -118,52 +120,31 @@ extension GridWindow {
             y: primary.maxY - frame.minY - box.midY
         )
         for (phase, moved) in [(1, 0.0), (2, delta), (4, 0.0)] {
-            try autoreleasepool {
-                let wheel = try #require(
-                    CGEvent(
-                        scrollWheelEvent2Source: nil,
-                        units: .pixel,
-                        wheelCount: 1,
-                        wheel1: Int32(-moved),
-                        wheel2: 0,
-                        wheel3: 0
-                    )
+            let wheel = try #require(
+                CGEvent(
+                    scrollWheelEvent2Source: nil,
+                    units: .pixel,
+                    wheelCount: 1,
+                    wheel1: Int32(-moved),
+                    wheel2: 0,
+                    wheel3: 0
                 )
-                wheel.location = location
-                wheel.setIntegerValueField(
-                    .scrollWheelEventScrollPhase,
-                    value: Int64(phase)
-                )
-                wheel.setIntegerValueField(
-                    .mouseEventWindowUnderMousePointer,
-                    value: Int64(window.windowNumber)
-                )
-                wheel.setIntegerValueField(
-                    .mouseEventWindowUnderMousePointerThatCanHandleThisEvent,
-                    value: Int64(window.windowNumber)
-                )
-                let event = try #require(NSEvent(cgEvent: wheel))
-                // An event that names the window goes through it, which finds
-                // the grid under the pointer.
-                let named = event.window === window
-                if named {
-                    window.sendEvent(event)
+            )
+            wheel.location = location
+            wheel.setIntegerValueField(
+                .scrollWheelEventScrollPhase,
+                value: Int64(phase)
+            )
+            wheel.postToPid(getpid())
+            if phase == 2 {
+                try await Wait.until(
+                    "the wheel sent at \(location) to move the grid from \(before)",
+                    within: 5
+                ) {
+                    scrollView.contentView.bounds.origin.y != before
                 }
-                else {
-                    scrollView.scrollWheel(with: event)
-                }
-                try #require(
-                    phase != 2 || scrolled(by: scrollView, from: before),
-                    "the wheel did not move the grid: offset \(scrollView.contentView.bounds.origin.y), sent through the window \(named), event window \(String(describing: event.window?.windowNumber)) of \(window.windowNumber), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas), at \(event.locationInWindow) of \(box)"
-                )
             }
         }
-    }
-
-    private func scrolled(by scrollView: NSScrollView, from before: Double)
-        -> Bool
-    {
-        scrollView.contentView.bounds.origin.y != before
     }
 
     private func findScrollView(in view: NSView?) -> AlbumGridNSScrollView? {

@@ -99,7 +99,7 @@ extension GridWindow {
     /// app to announce that the scroll has come to rest.
     func scroll(by delta: Double) async throws {
         let mark = recording.mark()
-        try scrollWheel(by: delta)
+        try await scrollWheel(by: delta)
         try await recording.waitFor(.scrollRested, since: mark)
     }
 
