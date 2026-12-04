@@ -61,7 +61,7 @@ struct FindOnlinePaneTests {
         #expect(state.needsYou == nil)
         let note = try #require(state.folderCheck?.localizedText)
         #expect(
-            note.contains("The release lists no tracks"),
+            note.contains("The release lists no tracks."),
             Comment(rawValue: note)
         )
     }
