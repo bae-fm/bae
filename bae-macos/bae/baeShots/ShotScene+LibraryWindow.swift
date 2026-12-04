@@ -520,7 +520,7 @@ extension ShotScene {
 struct BoardNowPlaying {
     let title: String
     let artist: String
-    let positionMs: UInt64
+    let positionMs: Int64
     let durationMs: UInt64
 }
 
