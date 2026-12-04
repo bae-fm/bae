@@ -114,7 +114,7 @@ struct RecordedChange {
             if colour == nil, let pixels {
                 let own = pixels.colour(x: x, y: row)
                 let page = pixels.colour(x: 8, y: row)
-                if !GridMotionChecks.similar(own, page) { colour = own }
+                if !MotionRecording.Pixels.similar(own, page) { colour = own }
             }
             return PanelSight(
                 at: "t=\(Int((frame.time - first) * 1000))ms",

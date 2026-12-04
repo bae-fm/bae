@@ -20,6 +20,11 @@ struct MotionRecording {
         let height: Int
         let rgba: [UInt8]
 
+        /// Whether two colours are within 6 of each other in each channel.
+        static func similar(_ a: [UInt8], _ b: [UInt8]) -> Bool {
+            zip(a, b).allSatisfy { abs(Int($0) - Int($1)) <= 6 }
+        }
+
         func colour(x: Int, y: Int) -> [UInt8] {
             let at = (y * width + x) * 4
             return [rgba[at], rgba[at + 1], rgba[at + 2]]

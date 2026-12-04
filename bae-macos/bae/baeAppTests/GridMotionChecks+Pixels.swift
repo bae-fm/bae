@@ -76,7 +76,10 @@ extension GridMotionChecks {
         for (key, card) in cards {
             let at = probe(card)
             guard let colour = coverColour(of: key, titles: titles),
-                similar(pixels.colour(x: at.x, y: at.y), colour)
+                MotionRecording.Pixels.similar(
+                    pixels.colour(x: at.x, y: at.y),
+                    colour
+                )
             else { return nil }
         }
         let at = probe(first.value)
@@ -177,7 +180,9 @@ extension GridMotionChecks {
             if others.contains(where: { $0.contains(middle) }) { continue }
             let seen = pixels.colour(x: Int(middle.x), y: Int(middle.y))
             let page = pixels.colour(x: 8, y: Int(middle.y))
-            guard similar(seen, colour) || fades(seen, from: page, to: colour)
+            guard
+                MotionRecording.Pixels.similar(seen, colour)
+                    || fades(seen, from: page, to: colour)
             else {
                 found.append(
                     "the cover of \(key) shows \(seen), not its colour \(colour), at \(place)"
@@ -284,9 +289,6 @@ extension GridMotionChecks {
         return low >= 0.1 && high <= 1.05 && high - low <= 0.08
     }
 
-    static func similar(_ a: [UInt8], _ b: [UInt8]) -> Bool {
-        zip(a, b).allSatisfy { abs(Int($0) - Int($1)) <= 6 }
-    }
 }
 
 extension MotionRecording.Pixels {
