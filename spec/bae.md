@@ -390,11 +390,11 @@ the list. The list shows beside a page only while the person browses the
 artists or composers list. A person's or a work's page opened from anywhere
 else (an album's Details, the album page, search or another page) opens in the
 Library in place of what it showed, at full width, as the same card with no
-list beside it. On a Mac, Back is in the title bar after the traffic lights;
-elsewhere it is in the Library's content, at the start of the heading above the
-page, and never in the title bar. Beside a list, Back comes before
+list beside it. On a Mac, Back is in the Library's content, at the start of
+the heading above the page, and never in the title bar. Beside a list, Back comes before
 the view's name. Over a page opened in place, Back is alone in the heading and
-returns to what the Library showed before the page opened. On macOS, VoiceOver reads the view menu by the
+returns to what the Library showed before the page opened, named *Back to* and the
+open album's title, the page's title or the view's name. On macOS, VoiceOver reads the view menu by the
 view's name alone. VoiceOver reads the menu for adding a sort criterion as
 *Add sort criterion*. VoiceOver reads a criterion's direction button as
 *Ascending* or *Descending*, and pressing the button reverses the direction.
@@ -1201,7 +1201,7 @@ round picture and the name over the instrument; a work reads its title over
 name. The rows of each
 section keep the order and grouping of the rules above. Every person and every
 work in Details is a link: a name or a writer opens the person's page, and a
-work opens its work page. The names of a credit and a work's *by* and its writers each read as one sentence, joined as the viewer's language joins a list, with each name that has a page a link inside the text. On a Mac the album's artist in the sheet's head is a
+work opens its work page. The names of a credit and a work's *by* and its writers each read as one sentence, joined as the viewer's language joins a list, with each name a link inside the text. On a Mac the album's artist in the sheet's head is a
 link too, and a link closes the sheet and opens the page in the Library in
 place of what it showed, with Back returning to the album (§2.1, *Browsing*).
 In Details every name, work and writer draws in the accent, and roles,
@@ -1269,8 +1269,9 @@ row with the track menu (§5.3), and a tap opens its album at the track. On a
 Mac a recording and a composer's track credit offer the track menu (§5.3).
 On a Mac a work's page opens as a person's page does: from
 Details, a person's page, search or another page, in the Library in place of
-what it showed, at full width, with Back (§2.1, *Browsing*). A part opens the
-page of the work it is part of.
+what it showed, at full width, with Back (§2.1, *Browsing*). A part listed in
+Details or on a person's page opens the page of the work it is part of; on
+its work's page, a part opens its own page.
 
 ### 2.5 Catalog records
 

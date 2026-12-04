@@ -1,7 +1,10 @@
 import AppKit
 import BaeKit
 import Combine
+import OSLog
 import SwiftUI
+
+private let logger = Logger.bae("UiStore")
 
 // MARK: - Navigation types
 
@@ -40,10 +43,10 @@ enum SidePaneTab: CaseIterable {
     }
 }
 
-/// What a navigation asks the library browser to open.
-enum LibraryNavigationTarget {
-    case artist(String)
-    case composer(String)
+/// A page the Library shows in place of what it showed: a person's or a
+/// work's.
+enum LibraryPage: Hashable {
+    case person(String)
     case work(String)
 }
 
@@ -114,6 +117,10 @@ class UiStore: @unchecked Sendable {
     /// The New playlist sheet's state while it is open.
     var newPlaylistSheet: NewPlaylistSheetState?
     private(set) var selectedAlbumId: String?
+    /// The pages the Library shows in place of what it showed, the first one
+    /// opened first. The last one fills the Library, and Back closes it. Only
+    /// a person's or a work's page opens here.
+    private(set) var libraryPages: [LibraryPage] = []
     /// The tracks picked on the open album's page.
     let pickedTracks = PickedTracks()
     /// Whether the side pane is docked beside the content.
@@ -137,11 +144,6 @@ class UiStore: @unchecked Sendable {
     /// reveal names, so the flash is seen where the row is.
     @ObservationIgnored
     let trackFlashes = PassthroughSubject<String, Never>()
-
-    /// The requests to open an artist, a composer or a work in the library
-    /// browser, which the browse session takes as they come.
-    @ObservationIgnored
-    let libraryNavigations = HeldRequests<LibraryNavigationTarget>()
 
     // ── Shared selections ───────────────────────────────────────────────
 
@@ -226,6 +228,7 @@ class UiStore: @unchecked Sendable {
     }
 
     func setLibraryBrowserMode(_ mode: LibraryBrowserMode) {
+        libraryPages = []
         libraryBrowserMode = mode
     }
 
@@ -235,6 +238,7 @@ class UiStore: @unchecked Sendable {
         releaseId: String? = nil
     ) {
         activeSection = .library
+        libraryPages = []
         libraryBrowserMode = .albums
         selectedAlbumId = albumId
         if let releaseId {
@@ -252,24 +256,6 @@ class UiStore: @unchecked Sendable {
     func navigateToImportCandidate(_ candidateKey: Data) {
         activeSection = .importing
         importCandidateReveals.send(candidateKey)
-    }
-
-    func navigateToArtist(_ artistId: String) {
-        activeSection = .library
-        libraryBrowserMode = .artists
-        libraryNavigations.send(.artist(artistId))
-    }
-
-    func navigateToComposer(_ artistId: String) {
-        activeSection = .library
-        libraryBrowserMode = .composers
-        libraryNavigations.send(.composer(artistId))
-    }
-
-    func navigateToWork(_ workId: String) {
-        activeSection = .library
-        libraryBrowserMode = .composers
-        libraryNavigations.send(.work(workId))
     }
 
     /// Flash `trackId`'s row, once the grid has shown it.
@@ -514,4 +500,40 @@ class UiStore: @unchecked Sendable {
 struct OpenDocument: Equatable {
     let name: String
     let text: String
+}
+
+// MARK: - Library pages
+
+extension UiStore {
+    /// Open the page of the person `personId` in the Library, in place of
+    /// what it shows. One page shows any credited person.
+    func openPerson(_ personId: String) {
+        openLibraryPage(.person(personId))
+    }
+
+    /// Open the page of the work `workId` in the Library, in place of what it
+    /// shows.
+    func openWork(_ workId: String) {
+        openLibraryPage(.work(workId))
+    }
+
+    private func openLibraryPage(_ page: LibraryPage) {
+        activeSection = .library
+        if libraryPages.last != page {
+            libraryPages.append(page)
+        }
+    }
+
+    /// Close `page`, which fills the Library, so that it shows what it showed
+    /// before the page opened. A page that no longer fills the Library stays,
+    /// and the log says so.
+    func closeLibraryPage(_ page: LibraryPage) {
+        guard libraryPages.last == page else {
+            logger.error(
+                "close of \(String(describing: page)) skipped: it no longer fills the Library"
+            )
+            return
+        }
+        libraryPages.removeLast()
+    }
 }

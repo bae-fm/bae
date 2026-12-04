@@ -192,7 +192,7 @@ private struct InstallsListedTrackActions: ViewModifier {
             },
             credits: detailsReads,
             openLink: { uiStore.navigate(to: $0) },
-            openWork: { uiStore.navigateToWork($0) }
+            openWork: { uiStore.openWork($0) }
         )
     }
 }

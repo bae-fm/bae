@@ -91,7 +91,8 @@ struct PersonSeeAllVirtualizationTests {
                             imageType: .cover
                         )
                     ),
-                    part: false
+                    part: false,
+                    pageWorkId: "work-\(index)"
                 )
             }
     }

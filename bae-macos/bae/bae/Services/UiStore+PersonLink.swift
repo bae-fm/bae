@@ -1,11 +1,11 @@
 import BaeKit
 
 extension UiStore {
-    /// Open the page a name links to.
+    /// Open the page a name links to: one page shows any person, whichever
+    /// list they are in.
     func navigate(to link: BridgePersonLink) {
         switch link {
-        case .artist(let id): navigateToArtist(id)
-        case .composer(let id): navigateToComposer(id)
+        case .artist(let id), .composer(let id): openPerson(id)
         }
     }
 }

@@ -1,9 +1,11 @@
 import BaeKit
 import SwiftUI
 
-/// The library's collapsing header: the mode heading and the mode's controls,
-/// sized between full and compact by `collapseProgress`.
-struct MacLibraryHeading<Trailing: View>: View {
+/// The library's collapsing header: Back, when the Library has somewhere to go
+/// back to, then the mode heading and the mode's controls, sized between full
+/// and compact by `collapseProgress`. Over a page opened in place the heading
+/// is Back alone.
+struct MacLibraryHeading<Back: View, Trailing: View>: View {
     let collapseProgress: Double
     /// Span the window instead of centering in the shared capped column
     /// (`Config.libraryFullWidth`).
@@ -12,6 +14,13 @@ struct MacLibraryHeading<Trailing: View>: View {
     /// places of the side pane's closed and open state as the pane moves:
     /// the heading's column moves the same way, on the same frames.
     var followsGrid = false
+    /// The Back the heading shows first, when the Library has somewhere to go
+    /// back to. The Library passes `MacLibraryBack`, which reads its own place.
+    @ViewBuilder
+    let back: Back
+    /// Whether the heading shows the mode and its controls, which a page
+    /// opened in place leaves out.
+    var showsMode = true
     @Environment(\.motionClock)
     private var clock
     @Environment(\.mainContentRest)
@@ -43,15 +52,24 @@ struct MacLibraryHeading<Trailing: View>: View {
     }
 
     private var row: some View {
-        HStack(alignment: .firstTextBaseline) {
-            LibraryModeHeading(collapseProgress: collapseProgress)
-            Spacer()
-            HStack(spacing: ThemeSpace.related) {
-                trailing
+        HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.related) {
+            back
+                .alignmentGuide(.firstTextBaseline) {
+                    $0[VerticalAlignment.center]
+                }
+            if showsMode {
+                LibraryModeHeading(collapseProgress: collapseProgress)
+                Spacer()
+                HStack(spacing: ThemeSpace.related) {
+                    trailing
+                }
+                .alignmentGuide(.firstTextBaseline) { dimensions in
+                    dimensions[explicit: AccentCheckboxStyle.boxBottomAlignment]
+                        ?? dimensions[.firstTextBaseline]
+                }
             }
-            .alignmentGuide(.firstTextBaseline) { dimensions in
-                dimensions[explicit: AccentCheckboxStyle.boxBottomAlignment]
-                    ?? dimensions[.firstTextBaseline]
+            else {
+                Spacer()
             }
         }
         #if DEBUG

@@ -38,28 +38,42 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 900),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            let uiStore = UiStore()
-            uiStore.setLibraryBrowserMode(.composers)
-            let backing = LibraryView.previewComposerBacking(
-                uiStore: uiStore,
-                workDetail: boardSuiteDetail
-            )
-            let images = coverStore()
-            let window = ShotScenes.libraryWindow(
-                uiStore: uiStore,
-                backing: backing,
-                playbackStore: boardPlayback(),
-                images: images,
-                size: CGSize(width: 1200, height: 900)
-            )
-            return ShotStage(
-                AnyView(
-                    withTrackMenu(window, at: CGPoint(x: 700, y: 628))
-                ),
-                images: images
-            ) { backing.session.composers.list != nil }
+            workPage { withTrackMenu($0, at: CGPoint(x: 700, y: 628)) }
+        },
+        ShotScene(
+            id: "mac.library.work",
+            size: CGSize(width: 1200, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            workPage { $0 }
         },
     ]
+
+    /// The board's Low Tide Suite as a page opened in place of the albums
+    /// view, dressed by `dress`.
+    @MainActor
+    private static func workPage<Dressed: View>(
+        _ dress: (AnyView) -> Dressed
+    ) -> ShotStage {
+        let uiStore = UiStore()
+        let backing = LibraryView.previewWorkBacking(
+            uiStore: uiStore,
+            workDetail: boardSuiteDetail
+        )
+        let projections = LibraryProjectionStore(library: backing.library)
+        let images = coverStore()
+        let window = ShotScenes.libraryWindow(
+            uiStore: uiStore,
+            backing: backing,
+            playbackStore: boardPlayback(),
+            images: images,
+            projections: projections,
+            size: CGSize(width: 1200, height: 900)
+        )
+        return ShotStage(AnyView(dress(AnyView(window))), images: images) {
+            projections.work.delivered
+        }
+    }
 
     /// `window` with a track list's track menu drawn open at `origin`, as the
     /// boards draw it, Go to album highlighted. `playing` is the menu of the

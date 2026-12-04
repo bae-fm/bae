@@ -153,7 +153,7 @@ struct TrackRowView: View {
             },
             onOpenWork: { workId in
                 isShowingCredits = false
-                uiStore.navigateToWork(workId)
+                uiStore.openWork(workId)
             },
             onClose: { isShowingCredits = false }
         )

@@ -16,6 +16,13 @@ extension ShotScene {
             personPageStage(.juno, height: 1140)
         },
         ShotScene(
+            id: "mac.library.person.in-place",
+            size: CGSize(width: 1200, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            personPageStage(.leo, height: 900, inPlace: true)
+        },
+        ShotScene(
             id: "mac.library.person.long",
             // The board's window is 1500 points tall; the shots' free area is
             // 1170.
@@ -544,11 +551,12 @@ extension ShotScene {
                     work: BridgeWorkSummary(
                         workId: "work-\(index)",
                         title: work.title,
-                        composerNames: person.name,
+                        composerNames: work.composers ?? person.name,
                         linkedReleaseCount: 1,
                         representativeCover: cover(work.art)
                     ),
-                    part: work.part
+                    part: work.part,
+                    pageWorkId: "work-\(index)"
                 )
             }
     }
@@ -641,7 +649,8 @@ extension ShotScene {
     fileprivate static func personPageStage(
         _ person: BoardPerson,
         height: CGFloat,
-        modal: PersonModal? = nil
+        modal: PersonModal? = nil,
+        inPlace: Bool = false
     ) -> ShotStage {
         let uiStore = UiStore()
         let asked = AskedReads()
@@ -669,7 +678,12 @@ extension ShotScene {
             ),
             personSources: personSources(modal)
         )
-        if person.composer {
+        if inPlace {
+            // Opened from the open album's Details, in place of the album.
+            uiStore.selectAlbum(boardAlbumDetail().album.id)
+            uiStore.openPerson(person.name)
+        }
+        else if person.composer {
             uiStore.setLibraryBrowserMode(.composers)
             backing.session.selectComposer(person.name)
         }
@@ -696,7 +710,7 @@ extension ShotScene {
                 modal?.editorShot == nil
                 || (editorAsked.hasRows && picturesAsked.hasRows
                     && editorAnswers.value == 0)
-            return (artists > 0 || composers > 0) && asked.hasRows
+            return (inPlace || artists > 0 || composers > 0) && asked.hasRows
                 && editorShown
         }
     }

@@ -49,21 +49,15 @@ extension LibraryView {
             )
         }
 
-    /// A canned composer library, with a master list and `workDetail` open
-    /// in the detail pane, and a `LibraryBrowseSession` that reads it, so the
-    /// work track menu's shot renders the master list and detail pane
-    /// through the production `LibraryView` body. The composers have no
-    /// pictures, so their rows show the placeholder treatment.
+    /// A canned library whose Library shows `workDetail`'s page in place of
+    /// what it showed, and a `LibraryBrowseSession` that reads it, so the
+    /// work page's shots render through the production `LibraryView` body.
     @MainActor
-    static func previewComposerBacking(
+    static func previewWorkBacking(
         uiStore: UiStore,
         workDetail: BridgeWorkDetail
     ) -> LibraryBacking {
-        let composers = previewComposers()
         let library = Library(
-            composerList: { _ in
-                .fixed(composers, answers: UnansweredCount())
-            },
             workDetail: {
                 .fixed(answers: UnansweredCount()) { _ in workDetail }
             },
@@ -73,23 +67,7 @@ extension LibraryView {
             library: library,
             uiStore: uiStore
         )
-        session.selectWork(workDetail.work.workId)
+        uiStore.openWork(workDetail.work.workId)
         return LibraryBacking(library: library, session: session)
-    }
-
-    private static func previewComposers() -> [BridgeComposerSummary] {
-        (0..<14)
-            .map { (index: Int) -> BridgeComposerSummary in
-                BridgeComposerSummary(
-                    artistId: "composer-\(index)",
-                    name: "Composer Name \(index + 1)",
-                    countLine: BridgeCountLabel(
-                        key: "core.library.work_count",
-                        count: UInt64(2 + index % 6)
-                    ),
-                    linkedReleaseCount: Int64(3 + index % 4),
-                    image: nil,
-                )
-            }
     }
 }

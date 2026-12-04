@@ -32,13 +32,18 @@ struct LibraryView: View {
         VStack(spacing: 0) {
             libraryHeader
             Group {
-                switch uiStore.libraryBrowserMode {
-                case .albums:
-                    albumContent
-                case .composers:
-                    composerContent
-                case .artists:
-                    artistContent
+                if let page = uiStore.libraryPages.last {
+                    pageContent(page)
+                }
+                else {
+                    switch uiStore.libraryBrowserMode {
+                    case .albums:
+                        albumContent
+                    case .composers:
+                        composerContent
+                    case .artists:
+                        artistContent
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -121,29 +126,34 @@ extension LibraryView {
         configStore.config.libraryFullWidth
     }
 
-    /// The header above every mode; its heading switches modes.
+    /// The header above every mode; its heading switches modes. Over a page
+    /// opened in place it is Back alone.
     private var libraryHeader: some View {
         MacLibraryHeading(
             collapseProgress: headerCollapse.progress,
             fullWidth: fullWidth,
             followsGrid: uiStore.libraryBrowserMode == .albums
-        ) {
-            switch uiStore.libraryBrowserMode {
-            case .albums:
-                MacCheckbox(
-                    "Group by artist",
-                    isOn: Binding(
-                        get: { session.albumGrouping.byArtist },
-                        set: { session.setGroupAlbumsByArtist($0) }
+                && uiStore.libraryPages.isEmpty,
+            back: { MacLibraryBack() },
+            showsMode: uiStore.libraryPages.isEmpty,
+            trailing: {
+                switch uiStore.libraryBrowserMode {
+                case .albums:
+                    MacCheckbox(
+                        "Group by artist",
+                        isOn: Binding(
+                            get: { session.albumGrouping.byArtist },
+                            set: { session.setGroupAlbumsByArtist($0) }
+                        )
                     )
-                )
-                sortControls(session.albums)
-            case .composers:
-                sortControls(session.composers)
-            case .artists:
-                sortControls(session.artists)
+                    sortControls(session.albums)
+                case .composers:
+                    sortControls(session.composers)
+                case .artists:
+                    sortControls(session.artists)
+                }
             }
-        }
+        )
     }
 
     private func sortControls<
@@ -216,6 +226,19 @@ extension LibraryView {
         }
     }
 
+    /// The page that fills the Library, in place of what it showed.
+    private func pageContent(_ page: LibraryPage) -> some View {
+        MacLibraryPage(besideList: false) {
+            switch page {
+            case .person(let personId):
+                MacPersonPage(artistId: personId)
+            case .work(let workId):
+                MacWorkPage(workId: workId)
+            }
+        }
+        .libraryContentContainer(fullWidth: fullWidth)
+    }
+
     private var composerContent: some View {
         Group {
             if let composerList = session.composers.list {
@@ -243,11 +266,6 @@ extension LibraryView {
                         }
                     } detail: {
                         ComposerDetailPane()
-                            .detailRead(
-                                id: session.detailSelection.workId,
-                                activate: libraryProjections.activateWork,
-                                deactivate: libraryProjections.deactivateWork
-                            )
                     }
                     .libraryContentContainer(fullWidth: fullWidth)
                 }
@@ -306,7 +324,7 @@ extension LibraryView {
     private func composerRow(at index: Int, list: ComposerList) -> some View {
         browseRow(
             list.row(at: index),
-            selectedId: session.detailSelection.composerId
+            selectedId: session.selectedComposerId
         ) {
             session.selectComposer($0)
         }

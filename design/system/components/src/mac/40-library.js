@@ -102,9 +102,9 @@
       h(MacNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, shuffle: props.shuffle, repeat: props.repeat, casting: props.casting, noVolume: props.noVolume, queueOpen: props.queueOpen }));
   }
 
-  // The Library's heading, above what the Library shows. `view`: the view's name, a menu of the library's views (Albums, Artists, Composers), 46pt at the top and 22pt once scrolled (`collapsed`), with the sort controls as children on the right. `back`: Back, named Back to and where it goes back to, first in the heading: before the view's name while a person picked in the Artists or Composers list shows beside the list, and alone in the heading, with no view and no controls, while a person's or a work's page opened in place fills the Library (`MacLibraryPage`).
+  // The Library's heading, above what the Library shows. `view`: the view's name, a menu of the library's views (Albums, Artists, Composers), 46pt at the top and 22pt once scrolled (`collapsed`), with the sort controls as children on the right. `back`: Back, named Back to and where it goes back to (`albums`, `artists` or `composers` for that view, else a title), first in the heading: before the view's name while a person picked in the Artists or Composers list shows beside the list, and alone in the heading, with no view and no controls, while a person's or a work's page opened in place fills the Library (`MacLibraryPage`).
   function MacLibraryHeading(props) {
-    var back = props.back ? h('span', { className: 'bae-m-libhead-back' }, h(MacBackButton, { to: props.back })) : null;
+    var back = props.back ? h('span', { className: 'bae-m-libhead-back' }, h(MacBackButton, { to: { albums: 'Albums', artists: 'Artists', composers: 'Composers' }[props.back] || props.back })) : null;
     if (!props.view) return h('div', { className: 'bae-m-libhead bae-m-libhead-collapsed bae-m-libhead-back-alone' }, back);
     var collapsed = !!props.collapsed;
     return h('div', { className: cx('bae-m-libhead', collapsed && 'bae-m-libhead-collapsed') },

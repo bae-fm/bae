@@ -44,19 +44,61 @@ struct UiStoreLibraryBrowserModeTests {
         #expect(store.libraryBrowserMode == .albums)
     }
 
-    @Test("navigateToComposer switches to composers mode and library section")
-    func navigateToComposerSwitchesMode() {
+    @Test("openPerson opens the page in place and keeps the view")
+    func openPersonKeepsTheView() {
         let store = UiStore()
-        store.navigateToComposer("artist-1")
-        #expect(store.libraryBrowserMode == .composers)
+        store.setLibraryBrowserMode(.artists)
+        store.switchSection(.importing)
+
+        store.openPerson("artist-1")
+
+        #expect(store.libraryPages == [.person("artist-1")])
+        #expect(store.libraryBrowserMode == .artists)
         #expect(store.activeSection == .library)
     }
 
-    @Test("navigateToWork switches to composers mode")
-    func navigateToWorkSwitchesMode() {
+    @Test("openWork opens the page in place and keeps the view")
+    func openWorkKeepsTheView() {
         let store = UiStore()
-        store.navigateToWork("work-1")
-        #expect(store.libraryBrowserMode == .composers)
+        store.openWork("work-1")
+        #expect(store.libraryPages == [.work("work-1")])
+        #expect(store.libraryBrowserMode == .albums)
+    }
+
+    @Test("a page opened over a page stacks, and closing goes back one")
+    func pagesStack() {
+        let store = UiStore()
+        store.openPerson("artist-1")
+        store.openWork("work-1")
+        store.openWork("work-1")
+        #expect(store.libraryPages == [.person("artist-1"), .work("work-1")])
+
+        store.closeLibraryPage(.person("artist-1"))
+        #expect(store.libraryPages.count == 2)
+
+        store.closeLibraryPage(.work("work-1"))
+        #expect(store.libraryPages == [.person("artist-1")])
+    }
+
+    @Test("switching sections leaves the stack as it was")
+    func switchingSectionsKeepsTheStack() {
+        let store = UiStore()
+        store.openPerson("artist-1")
+        store.switchSection(.importing)
+        store.switchSection(.library)
+        #expect(store.libraryPages == [.person("artist-1")])
+    }
+
+    @Test("opening an album or another view leaves the pages")
+    func albumAndViewsLeaveThePages() {
+        let store = UiStore()
+        store.openPerson("artist-1")
+        store.navigateToAlbum("album-1")
+        #expect(store.libraryPages.isEmpty)
+
+        store.openPerson("artist-1")
+        store.setLibraryBrowserMode(.composers)
+        #expect(store.libraryPages.isEmpty)
     }
 
     @Test("navigateToLibraryRoot does not change libraryBrowserMode")
@@ -123,39 +165,6 @@ struct UiStoreLibraryBrowserModeTests {
         store.flashTrack("track-7")
 
         #expect(flashed == ["track-7", "track-7"])
-    }
-}
-
-@MainActor
-@Suite("Library navigation in the browse session")
-struct LibraryNavigationTests {
-    @Test("a navigation opens the artist, composer or work it names")
-    func navigationOpensItsTarget() async throws {
-        let store = UiStore()
-        let session = LibraryBrowseSession(library: .stub(), uiStore: store)
-
-        store.navigateToComposer("artist-1")
-        try await Wait.until {
-            session.detailSelection == .composer(artistId: "artist-1")
-        }
-        store.navigateToWork("work-1")
-        try await Wait.until {
-            session.detailSelection == .work(workId: "work-1")
-        }
-        store.navigateToArtist("artist-2")
-        try await Wait.until { session.selectedArtistId == "artist-2" }
-    }
-
-    @Test("a navigation sent before the session exists waits for it")
-    func navigationWaitsForTheSession() async throws {
-        let store = UiStore()
-        store.navigateToWork("work-1")
-
-        let session = LibraryBrowseSession(library: .stub(), uiStore: store)
-
-        try await Wait.until {
-            session.detailSelection == .work(workId: "work-1")
-        }
     }
 }
 

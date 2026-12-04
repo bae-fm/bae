@@ -44,11 +44,19 @@ struct BoardPerson {
         let title: String
         let art: String
         let part: Bool
+        /// The composers the row names, when they are not the person alone.
+        let composers: String?
 
-        init(_ title: String, _ art: String, _ part: Bool) {
+        init(
+            _ title: String,
+            _ art: String,
+            _ part: Bool,
+            composers: String? = nil
+        ) {
             self.title = title
             self.art = art
             self.part = part
+            self.composers = composers
         }
     }
 
@@ -188,6 +196,38 @@ extension BoardPerson {
                     Tile("Late Arrivals", "The Cold Assassins", 1974),
                     Tile("Long Weekend", "The Cold Assassins", 1976),
                 ]
+            ),
+        ]
+    )
+
+    /// A person with no bio or picture, whom the album's Details opened in
+    /// place of the album.
+    static let leo = BoardPerson(
+        name: "Leo Brandt",
+        bio: "",
+        links: ["Discogs", "MusicBrainz"],
+        composer: false,
+        list: artists,
+        sections: [
+            Section(
+                kind: .works,
+                count: 1,
+                works: [
+                    Work(
+                        "Slow Morning",
+                        "Low Tide Hours",
+                        false,
+                        composers: "Juno Vale and Leo Brandt"
+                    )
+                ]
+            ),
+            Section(
+                kind: .role(
+                    heading: .word("Mastering"),
+                    role: BridgePersonRoleKey(role: "mastering", roleWords: nil)
+                ),
+                count: 1,
+                tiles: [Tile("Low Tide Hours", "Mara Quill", 1992)]
             ),
         ]
     )

@@ -315,17 +315,17 @@ extension MacMainWindowContainer {
 
     private func selectArtist(_ artistId: String) {
         closeSearchPopover()
-        uiStore.navigateToArtist(artistId)
+        uiStore.openPerson(artistId)
     }
 
     private func selectComposer(_ artistId: String) {
         closeSearchPopover()
-        uiStore.navigateToComposer(artistId)
+        uiStore.openPerson(artistId)
     }
 
     private func selectWork(_ workId: String) {
         closeSearchPopover()
-        uiStore.navigateToWork(workId)
+        uiStore.openWork(workId)
     }
 
     private func closeSearchPopover() {

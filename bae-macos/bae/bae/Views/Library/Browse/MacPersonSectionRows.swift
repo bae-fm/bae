@@ -78,7 +78,7 @@ struct MacPersonWorkRow: View {
                 subtitle: row.work.composerNames,
                 bleed: true,
                 part: row.part,
-                action: { uiStore.navigateToWork(row.work.workId) }
+                action: { uiStore.openWork(row.pageWorkId) }
             )
         }
         else {
@@ -104,7 +104,7 @@ struct MacPersonMemberRow: View {
                     byJoining: row.instruments
                 ),
                 bleed: true,
-                action: { uiStore.navigateToArtist(row.artistId) }
+                action: { uiStore.openPerson(row.artistId) }
             )
         }
         else {

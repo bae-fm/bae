@@ -65,38 +65,6 @@ private final class SelectedAlbums {
     }
 }
 
-// MARK: - ComposerPaneSelection
-
-/// The composers browser's detail-pane target: nothing selected, a composer,
-/// or a work reached directly (a
-/// search result, a release's composer credit). Promoted out of `LibraryView`
-/// alongside `LibraryBrowseSession` — navigation into this pane can be issued
-/// while the library section is unmounted, so the selection must survive a
-/// remount.
-enum ComposerPaneSelection: Equatable {
-    case none
-    case composer(artistId: String)
-    case work(workId: String)
-
-    var composerId: String? {
-        if case .composer(let artistId) = self {
-            return artistId
-        }
-        return nil
-    }
-
-    var workId: String? {
-        switch self {
-        case .none:
-            return nil
-        case .composer:
-            return nil
-        case .work(let workId):
-            return workId
-        }
-    }
-}
-
 // MARK: - PersonSeeAll
 
 /// A section of a person's page opened to its whole list in the page's
@@ -106,6 +74,34 @@ struct PersonSeeAll {
     let artistId: String
     let personName: String
     let section: BridgePersonSectionKind
+}
+
+// MARK: - LibraryBackTarget
+
+/// What the Library's Back goes back to.
+enum LibraryBackTarget: Hashable {
+    /// A section of a person's page shown as its whole list, which goes back
+    /// to the page.
+    case seeAll(personName: String)
+    case album(String)
+    /// A person's or a work's page.
+    case page(LibraryPage)
+    /// The view the Library shows, by its name.
+    case view(LibraryBrowserMode)
+}
+
+/// The one step of Back, taken from what the Library showed when the button
+/// drew: the step names its page, so a Back that drew before the Library
+/// changed closes that page or none.
+enum LibraryBackStep: Equatable {
+    /// Close the whole list a section of the person's page shows.
+    case endSeeAll
+    /// Close the page that fills the Library.
+    case close(LibraryPage)
+    /// Clear the person picked beside the artists list.
+    case clearArtistPick
+    /// Clear the composer picked beside the composers list.
+    case clearComposerPick
 }
 
 // MARK: - LibraryBrowseSession
@@ -140,22 +136,24 @@ final class LibraryBrowseSession {
     let headerCollapse = HeaderCollapse()
     /// The composers browser's detail-pane target. Views read it and call the
     /// `select…` methods below to change it — they never assign it directly.
-    private(set) var detailSelection: ComposerPaneSelection = .none
+    /// The composer the composers list picked, which the detail pane shows.
+    /// The session keeps it, so the selection survives a remount of the
+    /// library.
+    private(set) var selectedComposerId: String?
     /// The selected artist in the artists browser, or `nil` before any
     /// selection. Views read it and call `selectArtist(_:)`.
     private(set) var selectedArtistId: String?
     /// The section of the selected person's page open to its whole list, or
     /// `nil` while the page shows.
     private(set) var seeAll: PersonSeeAll?
-    /// Takes the navigations `UiStore.libraryNavigations` sends, for as long
-    /// as the session lives.
     @ObservationIgnored
-    private var navigations: AnyCancellable?
+    private let uiStore: UiStore
 
     init(
         library: Library,
         uiStore: UiStore
     ) {
+        self.uiStore = uiStore
         let selectedAlbums = SelectedAlbums(
             library: library,
             uiStore: uiStore
@@ -195,10 +193,6 @@ final class LibraryBrowseSession {
                 )
             }
         )
-        navigations = uiStore.libraryNavigations.requests.sink {
-            [weak self] target in
-            MainActor.assumeIsolated { self?.open(target) }
-        }
     }
 
     private static func makeAlbumList(
@@ -245,31 +239,10 @@ final class LibraryBrowseSession {
 
     // MARK: - Detail-pane selection
 
-    /// Select what a navigation asks to open. The navigation itself switches
-    /// the browser to the mode that shows it.
-    private func open(_ target: LibraryNavigationTarget) {
-        switch target {
-        case .artist(let artistId):
-            selectArtist(artistId)
-        case .composer(let artistId):
-            selectComposer(artistId)
-        case .work(let workId):
-            selectWork(workId)
-        }
-    }
-
-    /// Select a composer. Used by a composer-list click and by cross-section
-    /// navigation into a composer.
+    /// Select the composer a click in the composers list picked.
     func selectComposer(_ artistId: String) {
         seeAll = nil
-        detailSelection = .composer(artistId: artistId)
-    }
-
-    /// Open a work directly, with no composer context (a work reached from a
-    /// release credit or from another work's detail).
-    func selectWork(_ workId: String) {
-        seeAll = nil
-        detailSelection = .work(workId: workId)
+        selectedComposerId = artistId
     }
 
     func selectArtist(_ artistId: String) {
@@ -284,45 +257,85 @@ final class LibraryBrowseSession {
         self.seeAll = seeAll
     }
 
-    /// The name of what Back goes back to from the page `mode` shows, or
-    /// `nil` when `mode` shows no page: the person while a section's whole
-    /// list shows, otherwise the list the page was opened from.
-    func backTitle(in mode: LibraryBrowserMode) -> String? {
+    /// The person picked beside the list `mode` shows.
+    private func pickedPersonId(in mode: LibraryBrowserMode) -> String? {
         switch mode {
-        case .albums:
-            return nil
-        case .artists:
-            if let seeAll { return seeAll.personName }
-            return selectedArtistId == nil
-                ? nil : String(localized: "Artists")
-        case .composers:
-            if let seeAll { return seeAll.personName }
-            return detailSelection == .none
-                ? nil : String(localized: "Composers")
+        case .albums: nil
+        case .artists: selectedArtistId
+        case .composers: selectedComposerId
         }
     }
 
-    /// One step back from the page `mode` shows: from a section's whole list
-    /// to the person's page, from the page to its list, which clears the
-    /// selected artist or composer. The albums view shows no page, so it has
-    /// no step back.
-    func goBack(in mode: LibraryBrowserMode) {
-        switch mode {
-        case .albums:
-            return
-        case .artists, .composers:
-            if seeAll != nil {
-                seeAll = nil
-                return
-            }
+    /// The person whose page the Library shows: the page that fills it, or
+    /// else the one picked beside the list `mode` shows.
+    private func shownPersonId(in mode: LibraryBrowserMode) -> String? {
+        if let page = uiStore.libraryPages.last {
+            if case .person(let personId) = page { return personId }
+            return nil
         }
+        return pickedPersonId(in: mode)
+    }
+
+    /// The section of the shown person's page open to its whole list.
+    private func shownSeeAll(in mode: LibraryBrowserMode) -> PersonSeeAll? {
+        guard let seeAll, seeAll.artistId == shownPersonId(in: mode) else {
+            return nil
+        }
+        return seeAll
+    }
+
+    /// What Back goes back to from what the Library shows in `mode`, or `nil`
+    /// when there is nothing to go back to: the person while a section's whole
+    /// list shows, else what the Library showed before the page that fills it
+    /// opened, else the list a picked person was picked from.
+    func backTarget(in mode: LibraryBrowserMode) -> LibraryBackTarget? {
+        if let seeAll = shownSeeAll(in: mode) {
+            return .seeAll(personName: seeAll.personName)
+        }
+        let pages = uiStore.libraryPages
+        if pages.count >= 2 {
+            return .page(pages[pages.count - 2])
+        }
+        if mode == .albums, let albumId = uiStore.selectedAlbumId,
+            pages.count == 1
+        {
+            return .album(albumId)
+        }
+        let pickedPerson = pickedPersonId(in: mode)
+        if let pickedPerson, pages.count == 1 {
+            return .page(.person(pickedPerson))
+        }
+        if pages.count == 1 || pickedPerson != nil { return .view(mode) }
+        return nil
+    }
+
+    /// The step Back takes from what the Library shows in `mode`: from a
+    /// section's whole list to the person's page, from the page that fills
+    /// the Library to what it showed before, from a person picked beside a
+    /// list to the list. `nil` when there is none: the albums view with no
+    /// page open.
+    func backStep(in mode: LibraryBrowserMode) -> LibraryBackStep? {
+        if shownSeeAll(in: mode) != nil { return .endSeeAll }
+        if let page = uiStore.libraryPages.last { return .close(page) }
         switch mode {
-        case .albums:
-            break
-        case .artists:
-            selectedArtistId = nil
+        case .albums: return nil
+        case .artists: return selectedArtistId == nil ? nil : .clearArtistPick
         case .composers:
-            detailSelection = .none
+            return selectedComposerId == nil ? nil : .clearComposerPick
+        }
+    }
+
+    /// Take `step`.
+    func goBack(_ step: LibraryBackStep) {
+        switch step {
+        case .endSeeAll:
+            seeAll = nil
+        case .close(let page):
+            uiStore.closeLibraryPage(page)
+        case .clearArtistPick:
+            selectedArtistId = nil
+        case .clearComposerPick:
+            selectedComposerId = nil
         }
     }
 }

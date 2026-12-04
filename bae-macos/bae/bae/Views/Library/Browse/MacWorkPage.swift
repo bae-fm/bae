@@ -1,0 +1,37 @@
+import BaeKit
+import SwiftUI
+
+/// A work's page as the Library shows it opened in place: the work's read
+/// while it shows, and its detail once the read arrives.
+struct MacWorkPage: View {
+    let workId: String
+
+    @Environment(LibraryProjectionStore.self)
+    private var libraryProjections
+    @Environment(UiStore.self)
+    private var uiStore
+
+    var body: some View {
+        ScrollView {
+            if let workDetail = libraryProjections.work.value {
+                MacWorkDetail(
+                    detail: workDetail,
+                    openWork: { uiStore.openWork($0) },
+                    openAlbum: { albumId, releaseId in
+                        uiStore.navigateToAlbum(albumId, releaseId: releaseId)
+                    }
+                )
+                .frame(maxWidth: 900, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .reportsHeaderScroll()
+        .clearsPicksWhenShown()
+        .detailRead(
+            id: workId,
+            activate: libraryProjections.activateWork,
+            deactivate: libraryProjections.deactivateWork
+        )
+
+    }
+}

@@ -2,9 +2,9 @@ import BaeKit
 import SwiftUI
 
 /// The round button back to the page before, at a page's top left, named for
-/// that page to VoiceOver.
+/// that page to VoiceOver, or plain Back while the page's title is unknown.
 struct MacBackButton: View {
-    let backTitle: String
+    let backTitle: String?
     let onBack: () -> Void
 
     var body: some View {
@@ -13,6 +13,8 @@ struct MacBackButton: View {
                 .themeIcon(.small)
         }
         .buttonStyle(BoxedIconButtonStyle(size: .back).focused)
-        .accessibilityLabel(Text("Back to \(backTitle)"))
+        .accessibilityLabel(
+            backTitle.map { Text("Back to \($0)") } ?? Text("Back")
+        )
     }
 }

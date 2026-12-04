@@ -1,0 +1,44 @@
+import BaeKit
+import SwiftUI
+
+/// A person's or a work's page as the Library shows it: a card with the
+/// panel radius on the surface colour, on the window's background, inset
+/// from the window's edges, its content padded by the section gap. Beside the
+/// artists or composers list it is the page of `MacBrowseSplit`; opened in
+/// place it fills the Library's column under the heading.
+struct MacLibraryPage<Content: View>: View {
+    /// Whether the page shows beside the artists or composers list. Opened in
+    /// place, the card is centred in the column, a section gap in from each
+    /// side and above the bottom, and at most 1240 points less two gaps wide.
+    var besideList = true
+    @ViewBuilder
+    let content: Content
+
+    var body: some View {
+        let card =
+            content
+            .safeAreaPadding(ThemeSpace.section)
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .topLeading
+            )
+            .background(
+                Theme.surface,
+                in: RoundedRectangle(cornerRadius: ThemeRadius.panel)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.panel))
+        if besideList {
+            card
+                .padding(.leading, ThemeSpace.hairline)
+                .padding([.trailing, .bottom], ThemeSpace.section)
+        }
+        else {
+            card
+                .frame(maxWidth: 1240 - 2 * ThemeSpace.section)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, ThemeSpace.section)
+                .padding(.bottom, ThemeSpace.section)
+        }
+    }
+}

@@ -70,6 +70,9 @@ public final class LibraryProjectionStore {
     }
 
     public func activateWork(_ id: String) {
+        // The slot shows only the work asked for: moving to another work
+        // empties it until that work's value arrives.
+        if work.value?.work.workId != id { work = LibraryProjectionState() }
         workReader =
             workReader
             ?? detailReader(

@@ -19,8 +19,6 @@ struct MacTitleBar: View {
     private var libraryProjections
     @Environment(UiStore.self)
     var uiStore
-    @Environment(LibraryBrowseSession.self)
-    private var browseSession: LibraryBrowseSession?
     @Binding
     var searchText: String
     /// Told the search field's frame in `SearchOverlaySpace` whenever it
@@ -32,17 +30,6 @@ struct MacTitleBar: View {
     private var searchFocused: Bool
     var body: some View {
         ZStack {
-            if uiStore.activeSection == .library,
-                let session = browseSession,
-                let title = session.backTitle(in: uiStore.libraryBrowserMode)
-            {
-                HStack {
-                    MacBackButton(backTitle: title) {
-                        session.goBack(in: uiStore.libraryBrowserMode)
-                    }
-                    Spacer()
-                }
-            }
             MacSectionTabs(
                 selection: uiStore.activeSection,
                 onSelect: { newValue in

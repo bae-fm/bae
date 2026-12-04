@@ -38,7 +38,7 @@ struct MacReleaseDetailsContainer: View {
 
     private func openWork(_ workId: String) {
         uiStore.dismissAllModals()
-        uiStore.navigateToWork(workId)
+        uiStore.openWork(workId)
     }
 
     private func show() {
