@@ -15,13 +15,15 @@ class StorageReleasesBoardShots : BaeBoardShot() {
     fun androidStorageReleases() =
         shot("android.storage.releases") {
             ScreenScene {
-                AndroidStorageReleases(selected = 0, onSelect = {}, onBack = {}) {
-                    AndroidReleaseList(
-                        count = releases.size,
-                        totalSize = releases.sumOf { it.totalSize.toLong() }.toULong(),
-                        row = releases::getOrNull,
-                        listState = rememberLazyListState(),
-                    )
+                Covers {
+                    AndroidStorageReleases(selected = 0, onSelect = {}, onBack = {}) {
+                        AndroidReleaseList(
+                            count = releases.size,
+                            totalSize = releases.sumOf { it.totalSize.toLong() }.toULong(),
+                            row = releases::getOrNull,
+                            listState = rememberLazyListState(),
+                        )
+                    }
                 }
             }
         }
