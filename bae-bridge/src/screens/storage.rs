@@ -119,3 +119,93 @@ pulled_read! {
     converted by BridgeStorageQueues::from_core,
     built by storage_queues
 }
+
+/// Which releases the phones' Releases page keeps. Mirrors
+/// `PhoneReleaseFilter`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgePhoneReleaseFilter {
+    All,
+    /// The releases this phone keeps whole.
+    Pinned,
+    /// Every other release.
+    NotPinned,
+}
+
+/// Where a release's files are on this phone. Mirrors `PhoneReleasePlace`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgePhoneReleasePlace {
+    Pinned,
+    Pinning,
+    InCloud,
+    OnAnotherDevice,
+}
+
+mirror_enum! {
+    BridgePhoneReleaseFilter = bae_views::PhoneReleaseFilter,
+    into_core: pub(crate) fn,
+    variants: { All, Pinned, NotPinned },
+}
+
+mirror_enum! {
+    BridgePhoneReleasePlace = bae_views::PhoneReleasePlace,
+    from_core: pub(crate) fn,
+    variants: { Pinned, Pinning, InCloud, OnAnotherDevice },
+}
+
+/// One release of the phones' Releases page. Mirrors `PhoneReleaseRow`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgePhoneReleaseRow {
+    pub release_id: String,
+    /// The release's album title.
+    pub title: String,
+    /// The album's credits.
+    pub artist_line: crate::types::BridgeCreditLine,
+    /// The total size in bytes of the release's files. The UI formats it.
+    pub total_size: u64,
+    pub place: BridgePhoneReleasePlace,
+}
+
+/// How many releases the phones' Releases page shows and their files' total
+/// size in bytes. Mirrors `PhoneReleaseCounts`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgePhoneReleaseCounts {
+    pub releases: u64,
+    pub total_size: u64,
+}
+
+impl BridgePhoneReleaseRow {
+    fn from_core(row: bae_views::PhoneReleaseRow) -> Self {
+        Self {
+            release_id: row.release_id,
+            title: row.title,
+            artist_line: crate::types::BridgeCreditLine::from_core(row.artist_line),
+            total_size: row.total_size,
+            place: BridgePhoneReleasePlace::from_core(row.place),
+        }
+    }
+}
+
+pulled_read! {
+    /// The releases of the phones' Releases page under one filter, by album
+    /// title, read live.
+    PhoneReleasesSubscription:
+        bae_store::live_query::LiveValues<Vec<bae_views::PhoneReleaseRow>>
+            => Vec<BridgePhoneReleaseRow>,
+    converted by |rows: Vec<bae_views::PhoneReleaseRow>| {
+        rows.into_iter().map(BridgePhoneReleaseRow::from_core).collect()
+    },
+    built by phone_releases
+}
+
+pulled_read! {
+    /// How many releases the phones' Releases page shows under one filter,
+    /// and their files' total size, read live.
+    PhoneReleaseCountsSubscription:
+        bae_store::live_query::LiveValues<bae_views::PhoneReleaseCounts>
+            => BridgePhoneReleaseCounts,
+    converted by |counts: bae_views::PhoneReleaseCounts| BridgePhoneReleaseCounts {
+        releases: counts.releases,
+        total_size: counts.total_size,
+    },
+    built by phone_release_counts
+}

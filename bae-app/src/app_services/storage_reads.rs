@@ -105,6 +105,26 @@ impl AppServices {
         self.inner.manager.values_until_closed(self.inner.views.subscribe_storage_queues())
     }
 
+    /// The releases of the phones' Releases page under `filter`, by album
+    /// title.
+    pub fn subscribe_phone_releases(
+        &self,
+        filter: bae_views::PhoneReleaseFilter,
+    ) -> bae_store::live_query::LiveValues<Vec<bae_views::PhoneReleaseRow>> {
+        self.inner.manager.values_until_closed(self.inner.views.subscribe_phone_releases(filter))
+    }
+
+    /// How many releases the phones' Releases page shows under `filter` and
+    /// their files' total size.
+    pub fn subscribe_phone_release_counts(
+        &self,
+        filter: bae_views::PhoneReleaseFilter,
+    ) -> bae_store::live_query::LiveValues<bae_views::PhoneReleaseCounts> {
+        self.inner
+            .manager
+            .values_until_closed(self.inner.views.subscribe_phone_release_counts(filter))
+    }
+
     delegate_view!(storage_ids_between => storage_ids_between(sort: &bae_views::StorageSortCriterion, filter: bae_views::StorageFilter, search: &str, from: &str, to: &str) -> Vec<String>);
     delegate_view!(storage_ids => storage_ids(filter: bae_views::StorageFilter, search: &str) -> Vec<String>);
 }

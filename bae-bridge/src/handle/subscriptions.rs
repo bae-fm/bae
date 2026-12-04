@@ -4,6 +4,8 @@
 
 use std::sync::Arc;
 
+use crate::BridgePhoneReleaseFilter;
+
 use super::*;
 
 #[uniffi::export]
@@ -353,6 +355,30 @@ impl AppHandle {
     ) -> Arc<crate::StorageSelectionSubscription> {
         crate::screens::storage_selection(
             self.services.subscribe_storage_selection(filter.into_core(), &search),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The releases of the phones' Releases page under `filter`, by album
+    /// title.
+    pub fn subscribe_phone_releases(
+        &self,
+        filter: BridgePhoneReleaseFilter,
+    ) -> Arc<crate::PhoneReleasesSubscription> {
+        crate::screens::phone_releases(
+            self.services.subscribe_phone_releases(filter.into_core()),
+            self.runtime.clone(),
+        )
+    }
+
+    /// How many releases the phones' Releases page shows under `filter` and
+    /// their files' total size.
+    pub fn subscribe_phone_release_counts(
+        &self,
+        filter: BridgePhoneReleaseFilter,
+    ) -> Arc<crate::PhoneReleaseCountsSubscription> {
+        crate::screens::phone_release_counts(
+            self.services.subscribe_phone_release_counts(filter.into_core()),
             self.runtime.clone(),
         )
     }

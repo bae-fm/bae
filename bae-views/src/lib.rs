@@ -37,6 +37,7 @@ pub mod person_editor;
 pub mod person_members;
 pub mod person_merge;
 pub mod person_page;
+pub mod phone_releases;
 pub mod playlists;
 pub mod release;
 pub mod release_details;
@@ -86,6 +87,9 @@ pub use composer::WorkDetailProjection;
 pub use composer_detail::ComposerDetailProjection;
 pub use library_search::{resolve_library_search_projection, LibrarySearchProjection};
 pub use models::*;
+pub use phone_releases::{
+    PhoneReleaseCounts, PhoneReleaseFilter, PhoneReleasePlace, PhoneReleaseRow,
+};
 pub use release::ReleaseDetailProjection;
 pub use storage::StorageCounts;
 
