@@ -11,24 +11,43 @@ import XCTest
 /// XCTest creates it as the bundle loads.
 @objc(AppOpensItsLibrary)
 final class AppOpensItsLibrary: NSObject, XCTestObservation {
+    /// How long the app has to open its library.
+    private static let seconds = 60.0
+
     override init() {
         super.init()
         XCTestObservationCenter.shared.addTestObserver(self)
     }
 
+    /// A flag the app's change of state and the deadline set on the main
+    /// queue, which wakes the run loop that waits on it.
+    private final class Wake: @unchecked Sendable {
+        var woken = false
+    }
+
     func testBundleWillStart(_ testBundle: Bundle) {
         MainActor.assumeIsolated {
-            // A library that does not open leaves each test to fail with the
-            // app's log (`GridHost.library`).
-            let deadline = Date(timeIntervalSinceNow: 60)
-            while Date() < deadline {
-                if let delegate = NSApp.delegate as? AppDelegate,
-                    case .home = delegate.screen,
-                    delegate.appService != nil
-                {
-                    return
+            let deadline = Wake()
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.seconds) {
+                deadline.woken = true
+            }
+            while !GridHost.libraryIsOpen {
+                // The app's delegate is observable: wait for the change of
+                // the state the check reads.
+                let changed = Wake()
+                withObservationTracking {
+                    _ = GridHost.libraryIsOpen
+                } onChange: {
+                    DispatchQueue.main.async { changed.woken = true }
                 }
-                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+                while !changed.woken {
+                    guard !deadline.woken else {
+                        preconditionFailure(
+                            "the app did not open its library in \(Self.seconds) s"
+                        )
+                    }
+                    RunLoop.current.run(mode: .default, before: .distantFuture)
+                }
             }
         }
     }

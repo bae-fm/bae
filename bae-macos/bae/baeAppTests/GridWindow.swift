@@ -45,6 +45,12 @@ enum GridHost {
         return added
     }
 
+    /// Whether the app has opened its library and started its services.
+    static var libraryIsOpen: Bool {
+        guard case .home = delegate.screen else { return false }
+        return delegate.appService?.mainAppMenuTarget != nil
+    }
+
     private static var libraryFailure: String?
 
     /// The open library's menu target, once the app has opened it.
@@ -59,8 +65,7 @@ enum GridHost {
         if let libraryFailure { throw LibraryNotOpen(reason: libraryFailure) }
         do {
             try await Wait.until("the app to open its library", within: 30) {
-                guard case .home = delegate.screen else { return false }
-                return delegate.appService?.mainAppMenuTarget != nil
+                libraryIsOpen
             }
         }
         catch {
