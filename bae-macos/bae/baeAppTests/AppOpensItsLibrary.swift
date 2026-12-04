@@ -41,11 +41,9 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
                     DispatchQueue.main.async { changed.woken = true }
                 }
                 while !changed.woken {
-                    guard !deadline.woken else {
-                        preconditionFailure(
-                            "the app did not open its library in \(Self.seconds) s"
-                        )
-                    }
+                    // A library that does not open leaves each test to fail
+                    // with the app's log (`GridHost.library`).
+                    guard !deadline.woken else { return }
                     RunLoop.current.run(mode: .default, before: .distantFuture)
                 }
             }
