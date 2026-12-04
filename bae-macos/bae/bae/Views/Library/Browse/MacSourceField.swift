@@ -60,6 +60,5 @@ struct MacSourceField: View {
                 none: none
             )
         }
-        .frame(width: 120)
     }
 }

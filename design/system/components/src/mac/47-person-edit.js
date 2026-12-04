@@ -11,7 +11,7 @@
     }));
     return h('div', { className: 'bae-m-srcfield' },
       h('div', { className: 'bae-m-srcfield-label' }, props.label),
-      h('div', { className: 'bae-m-srcfield-row' }, h('div', { className: 'bae-m-srcfield-value' }, props.value), h(MacPopUpButton, { value: props.source, label: 'Source', width: 120 })),
+      h('div', { className: 'bae-m-srcfield-row' }, h('div', { className: 'bae-m-srcfield-value' }, props.value), h(MacPopUpButton, { value: props.source, label: 'Source' })),
       menu);
   }
 
