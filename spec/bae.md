@@ -945,7 +945,8 @@ has and how many tiles or rows each lists, the one page they become with its
 main picture (the survivor's, else the other's) and the sections of both, each
 counted once for what both list, and asks which of the two names the page keeps: on a Mac a
 sheet, on iOS a sheet (not an alert) and on Android a dialog, each with the
-page's own name chosen first and **Merge**. The page then shows the merged
+page's own name chosen first and **Merge**. On the Mac, VoiceOver reads the two
+names as radio buttons and reads the chosen one as selected. The page then shows the merged
 person, and lists every credit of both. When an edit or a merge gives an artist a
 name that one of its other names, or another name of an artist merged into it,
 folds to, that name is no other name any more, and its credits print the
