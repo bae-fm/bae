@@ -152,10 +152,13 @@ impl SourcePictureSections {
         let mut sections = Vec::new();
         let mut asking = Vec::new();
         let mut unreachable = Vec::new();
-        for (source, state) in &snapshot.sources {
-            if !matches!(source, FetchedSource::Discogs | FetchedSource::Commons) {
+        // Wikimedia Commons lists before Discogs, as the screen's board does.
+        for picture_source in [FetchedSource::Commons, FetchedSource::Discogs] {
+            let Some((source, state)) =
+                snapshot.sources.iter().find(|(source, _)| *source == picture_source)
+            else {
                 continue;
-            }
+            };
             let state = match state {
                 SourceState::Asking => {
                     asking.push(*source);

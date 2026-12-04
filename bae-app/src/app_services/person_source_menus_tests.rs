@@ -218,7 +218,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
         ]),
         &[],
     );
-    assert_eq!(asking.asking, Some(vec![FetchedSource::Discogs, FetchedSource::Commons]));
+    assert_eq!(asking.asking, Some(vec![FetchedSource::Commons, FetchedSource::Discogs]));
 
     let offline = SourcePictureSections::of(
         &snapshot([
@@ -230,5 +230,5 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
         &[],
     );
     assert!(offline.sections.is_empty());
-    assert_eq!(offline.unreachable, Some(vec![FetchedSource::Discogs, FetchedSource::Commons]));
+    assert_eq!(offline.unreachable, Some(vec![FetchedSource::Commons, FetchedSource::Discogs]));
 }
