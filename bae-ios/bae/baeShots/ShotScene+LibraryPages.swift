@@ -21,13 +21,13 @@ extension ShotScene {
         // The header half gone, a full strength gone, and a section's
         // heading pinned under the bar.
         ShotScene(id: "ios.library.person.scrolled-half") {
-            personPage(BoardPerson.juno, scrolled: 118)
+            personPage(BoardPerson.juno, scrolled: 84)
         },
         ShotScene(id: "ios.library.person.scrolled") {
-            personPage(BoardPerson.juno, scrolled: 236)
+            personPage(BoardPerson.juno, scrolled: 202)
         },
         ShotScene(id: "ios.library.person.scrolled-long-name") {
-            personPage(BoardPerson.band, scrolled: 300)
+            personPage(BoardPerson.band, scrolled: 266)
         },
         ShotScene(id: "ios.library.person.scrolled-pinned") {
             personPage(BoardPerson.juno, scrolled: 600)
