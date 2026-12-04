@@ -3,12 +3,20 @@ import Foundation
 import Sparkle
 
 /// bae's directory under the launch environment's `HOME`, which a UI test
-/// sets to get a fresh one. Building it creates it; without it no library can
-/// be found or created, so a failure stops the launch with the reason.
+/// sets to get a fresh one. A UI test's launch that creates its own library
+/// keeps its directory in a folder named for its process: its keys are in the
+/// process's memory, so a library an earlier process of the same `HOME` made
+/// could not be opened. Building it creates it; without it no library can be
+/// found or created, so a failure stops the launch with the reason.
 private func baeAppDir(environment: [String: String]) -> BridgeAppDir {
-    guard let home = environment["HOME"], !home.isEmpty else {
+    guard var home = environment["HOME"], !home.isEmpty else {
         preconditionFailure("HOME is unset, so bae's directory has no location")
     }
+    #if DEBUG
+        if AppRuntime.createsLibraryForUITesting(environment: environment) {
+            home += "/process-\(getpid())"
+        }
+    #endif
     do {
         return try BridgeAppDir(home: home)
     }
