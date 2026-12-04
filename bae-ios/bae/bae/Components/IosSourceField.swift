@@ -116,7 +116,6 @@ struct IosSourceField: View {
             }
         }
         .frame(maxWidth: Self.menuMaxWidth, alignment: .leading)
-        .fixedSize(horizontal: true, vertical: false)
         .padding(ThemeSpace.compact)
         .background(
             Theme.surfaceElevated,
@@ -143,6 +142,7 @@ struct IosSourceField: View {
                 Text(verbatim: value)
                     .themeText(.detail)
                     .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             case .nothing:
                 Text(verbatim: none)
                     .themeText(.detail)
