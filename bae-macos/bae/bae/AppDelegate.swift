@@ -686,27 +686,15 @@ extension AppDelegate {
 
     /// Close the library another one replaced, off the main actor: releasing
     /// its handle here would close it on the main thread. Nothing waits on
-    /// it, so a failure shows over the library that replaced it, titled with
-    /// the replaced library's name.
+    /// it, so a failure shows over the library that replaced it, titled as
+    /// the close of the previous library.
     private func closeReplaced(_ replaced: AppService) {
         Task {
-            // The name is read first: it can't be once the library is closed.
-            let name: String
-            do {
-                name = try await replaced.libraryNameStore.current()
-            }
-            catch {
-                baeAppLogger.error(
-                    "Failed to read the name of the library another replaced: \(String(reflecting: error))"
-                )
-                name = replaced.libraryId
-            }
             if let failure = await Self.close(replaced, showing: nil) {
                 uiStore.showError(
                     failure,
                     title: localizedCoreString(
-                        "ui.load_error.replaced_close.title",
-                        name
+                        "ui.load_error.replaced_close.title"
                     )
                 )
             }

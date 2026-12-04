@@ -6827,7 +6827,7 @@ the failure, such as *Something went wrong.*, and the cause behind Details. A
 failed close from Quit stops the quit to show the alert on the welcome
 screen, and the next Quit quits. A failed close of the library that a newly
 opened one replaced shows the alert over the new library, titled *Could not
-close* and the replaced library's name.
+close the previous library*.
 
 ### 9.2 Reading and watching
 
