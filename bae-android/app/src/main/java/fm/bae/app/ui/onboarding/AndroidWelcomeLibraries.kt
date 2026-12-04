@@ -295,7 +295,8 @@ internal fun RunningLibraryRow(
         subtitleContent = {
             AndroidProgress(
                 steps = running.closing,
-                title = { context.coreString(it.key) },
+                stepKey = { it.key },
+                title = { context.coreString(it) },
                 fraction = { null },
                 modifier = Modifier.fillMaxWidth(),
                 bar = false,

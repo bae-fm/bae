@@ -1,6 +1,7 @@
 package fm.bae.app.ui.components
 
 import android.content.Context
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -37,8 +38,8 @@ internal val STEP_LINE_MAX_WIDTH = 340.dp
 
 /**
  * What shows while a long call runs: [idle] until the call runs a step, then
- * the step's [title] over a bar of its [fraction] done, or a moving bar for a
- * step that counts nothing (null), in its place, which a View reads from
+ * the step's [title], looked up from its [stepKey] when that changes, over a bar of its [fraction]
+ * done, or a moving bar for a step that counts nothing (null), in its place, which a View reads from
  * [steps]'s latest value each display frame. Only a step starting or ending
  * recomposes, and tells [onStepping]. With no call to follow, [idle] alone.
  * With [bar] false the step shows as its title alone, for a place where a
@@ -47,7 +48,8 @@ internal val STEP_LINE_MAX_WIDTH = 340.dp
 @Composable
 internal fun <Step : Any> AndroidProgress(
     steps: LatestSource<Step>?,
-    title: (Step) -> String,
+    stepKey: (Step) -> String,
+    title: (String) -> String,
     fraction: (Step) -> Double?,
     modifier: Modifier = Modifier,
     bar: Boolean = true,
@@ -72,7 +74,7 @@ internal fun <Step : Any> AndroidProgress(
                         textSizeSp = style.fontSize.value,
                         lineHeightSp = style.lineHeight.value,
                     )
-                    view.describe(title, fraction)
+                    view.describe(stepKey, title, fraction)
                     view.showsBar = bar
                     view.onStepping = { started ->
                         stepping = started
@@ -99,7 +101,8 @@ internal fun AndroidProgress(
     val context = LocalContext.current
     AndroidProgress(
         steps = steps,
-        title = { context.coreString(it.key) },
+        stepKey = { it.key },
+        title = { context.coreString(it) },
         fraction = { it.fraction },
         modifier = modifier,
         bar = bar,
@@ -153,11 +156,16 @@ internal class StepProgressView<Step : Any>(
     private val line = FrameLayout(context)
     private val bar = AndroidProgressBarView(context)
     private val following = FrameFollowing<Step>(this, ::show)
-    private lateinit var title: (Step) -> String
+    private lateinit var stepKey: (Step) -> String
+    private lateinit var title: (String) -> String
     private lateinit var fraction: (Step) -> Double?
 
-    /** Whether a step runs, as last told to [onStepping]; null until the View shows what its stream holds. */
-    private var told: Boolean? = null
+    /** The key of the step the label shows, which the title is looked up from only when it changes. */
+    private var shownKey: String? = null
+
+    /** Whether a step runs, as last shown and told to [onStepping]; null until the View shows what its stream holds. */
+    private var shown: Boolean? = null
+
     var onStepping: (Boolean) -> Unit = {}
 
     /** Whether the bar shows under the step's title. */
@@ -170,10 +178,13 @@ internal class StepProgressView<Step : Any>(
     init {
         orientation = VERTICAL
         layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        // The label spans the line and is one line tall, so new words draw it again and lay nothing out.
+        label.isSingleLine = true
+        label.ellipsize = TextUtils.TruncateAt.END
         line.addView(
             label,
             FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_VERTICAL,
             ),
@@ -211,16 +222,18 @@ internal class StepProgressView<Step : Any>(
 
     /** How a step reads: its name, and how much of it is done, null when it counts nothing; told before [follow]. */
     fun describe(
-        title: (Step) -> String,
+        stepKey: (Step) -> String,
+        title: (String) -> String,
         fraction: (Step) -> Double?,
     ) {
+        this.stepKey = stepKey
         this.title = title
         this.fraction = fraction
     }
 
-    /** Follow [steps]; a new call starts from nothing told, so its first show tells [onStepping]. */
+    /** Follow [steps]; a new call starts from nothing shown, so its first show tells [onStepping]. */
     fun follow(steps: LatestSource<Step>) {
-        if (!following.follows(steps)) told = null
+        if (!following.follows(steps)) shown = null
         following.follow(steps)
     }
 
@@ -228,18 +241,20 @@ internal class StepProgressView<Step : Any>(
 
     private fun show(step: Step?) {
         if (step != null) {
-            val shown = title(step)
-            if (label.text.toString() != shown) {
-                label.text = shown
-                bar.contentDescription = shown
+            val key = stepKey(step)
+            if (key != shownKey) {
+                shownKey = key
+                val words = title(key)
+                label.text = words
+                bar.contentDescription = words
             }
             val done = fraction(step)
             if (done != null) bar.showFraction(done.toFloat()) else bar.showMoving()
         }
         val started = step != null
+        if (started == shown) return
+        shown = started
         visibility = if (started) View.VISIBLE else View.GONE
-        if (started == told) return
-        told = started
         // FrameFollowing can show during a View update, which mustn't change
         // composition state itself.
         post { onStepping(started) }

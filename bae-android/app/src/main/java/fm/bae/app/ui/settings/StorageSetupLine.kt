@@ -17,7 +17,8 @@ internal fun StorageSetupLine(steps: LatestSource<BridgeStorageSetupProgress>) {
     val context = LocalContext.current
     AndroidProgress(
         steps = steps,
-        title = { context.coreString(it.key) },
+        stepKey = { it.key },
+        title = { context.coreString(it) },
         fraction = { it.fraction },
     ) {}
 }

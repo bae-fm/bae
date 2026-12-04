@@ -92,7 +92,8 @@ internal fun ClosingScreen(
     Box(modifier = Modifier.fillMaxSize().padding(ThemeSpace.page), contentAlignment = Alignment.Center) {
         AndroidProgress(
             steps = steps,
-            title = { context.coreString(it.key) },
+            stepKey = { it.key },
+            title = { context.coreString(it) },
             fraction = { null },
             modifier = Modifier.widthIn(max = STEP_LINE_MAX_WIDTH),
         ) {
@@ -116,7 +117,8 @@ internal fun SetupStepScreen(
     Box(modifier = Modifier.fillMaxSize().padding(ThemeSpace.page), contentAlignment = Alignment.Center) {
         AndroidProgress(
             steps = steps,
-            title = { context.coreString(it.key) },
+            stepKey = { it.key },
+            title = { context.coreString(it) },
             fraction = { it.fraction },
             modifier = Modifier.widthIn(max = STEP_LINE_MAX_WIDTH),
         ) {

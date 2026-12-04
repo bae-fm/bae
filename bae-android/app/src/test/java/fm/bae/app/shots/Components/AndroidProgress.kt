@@ -31,6 +31,7 @@ private fun Progress(fraction: Double?) {
         }
     AndroidProgress(
         steps = steps,
+        stepKey = { it.key },
         title = { "Uploading…" },
         fraction = { fraction },
         modifier = Modifier.fillMaxWidth(),
