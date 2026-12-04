@@ -30,7 +30,7 @@ extension ShotScene {
             personPage(BoardPerson.band, scrolled: 300)
         },
         ShotScene(id: "ios.library.person.scrolled-pinned") {
-            personPage(BoardPerson.juno, scrolled: 600)
+            personPage(BoardPerson.juno, scrolled: 300)
         },
         ShotScene(id: "ios.library.person.link-ask") {
             personPage(BoardPerson.juno, asking: true)
