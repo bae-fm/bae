@@ -184,23 +184,25 @@ const CLOSE: &str = "close the library";
 impl Session {
     /// Close the open library with `closing` on its runtime, then shut the
     /// runtime down, waiting for every task on it to end. After a removal
-    /// deleted the store only the runtime is left to end. `None` when the
-    /// session already ended. The steps after a failed one still run, so
-    /// the library is closed either way: the close's error is reported to
-    /// `diagnostics` as the bug it is, and returned for the caller to log.
+    /// deleted the store only the runtime is left to end. A session that
+    /// already ended fails. The steps after a failed one still run, so the
+    /// library is closed either way: the error, which only a bug causes, is
+    /// reported to `diagnostics` and returned for the caller to show.
     fn end(
         &self,
         closing: impl std::future::Future<Output = Closing>,
         diagnostics: &bae_diagnostics::Diagnostics,
-    ) -> Option<Closing> {
+    ) -> Closing {
         let state = std::mem::replace(
             &mut *self.0.lock().unwrap_or_else(PoisonError::into_inner),
             SessionState::Ended,
         );
         let (ending, under_way) = state.ending();
-        let ended = end(ending, closing);
+        let ended = end(ending, closing).unwrap_or_else(|| {
+            Err(bae_library::LibraryError::Internal("the library is already closed".to_string()))
+        });
         drop(under_way);
-        if let Some(Err(error)) = &ended {
+        if let Err(error) = &ended {
             diagnostics.report_failure(CLOSE, error);
         }
         ended
@@ -467,18 +469,16 @@ impl AppHandle {
     /// app runtime. Every later call on this handle fails. Each step the close
     /// runs is written to `closing`'s stream, when the app shows the close.
     /// The library is closed whether or not this fails: a failure is a bug,
-    /// which core reports, and the caller only logs it.
+    /// which core reports, and the caller tells the person something went
+    /// wrong.
     pub fn close_library(
         &self,
         closing: Option<std::sync::Arc<crate::BridgeLibraryClosing>>,
     ) -> Result<(), BridgeError> {
-        self.session
-            .end(self.closing(crate::screens::ClosingFeed::new(closing).steps()), &self.diagnostics)
-            .ok_or_else(|| {
-                BridgeError::from(bae_library::LibraryError::Internal(
-                    "the library is already closed".to_string(),
-                ))
-            })??;
+        self.session.end(
+            self.closing(crate::screens::ClosingFeed::new(closing).steps()),
+            &self.diagnostics,
+        )?;
         info!("Closed library");
         Ok(())
     }

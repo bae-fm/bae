@@ -123,9 +123,27 @@ fn a_close_that_fails_is_reported_as_a_bug_and_returned() {
         &diagnostics,
     );
 
-    assert!(matches!(closed, Some(Err(_))), "the caller hears the failure");
+    assert!(closed.is_err(), "the caller hears the failure");
     let reported = reports.reports();
     assert_eq!(reported.len(), 1, "the failure is reported once: {reported:?}");
     assert_eq!(reported[0].0, super::CLOSE);
     assert!(reported[0].1.contains("the store did not close"), "{reported:?}");
+}
+
+/// Closing a session that already ended is a bug of the caller's, reported
+/// as one and handed back.
+#[test]
+fn a_second_close_is_reported_as_a_bug_and_returned() {
+    let sessions = crate::host::LibrarySessions::new();
+    let session = open_session(&sessions);
+    let (diagnostics, reports) = reporting();
+    session.end(async { Ok(()) }, &diagnostics).expect("the first close passes");
+
+    let closed = session.end(async { Ok(()) }, &diagnostics);
+
+    assert!(closed.is_err(), "the caller hears the failure");
+    let reported = reports.reports();
+    assert_eq!(reported.len(), 1, "the second close is reported once: {reported:?}");
+    assert_eq!(reported[0].0, super::CLOSE);
+    assert!(reported[0].1.contains("already closed"), "{reported:?}");
 }
