@@ -343,7 +343,7 @@ private struct NeedsYouSentence: View {
 
 /// Why the release found was not picked for the folder: the check against the
 /// folder it failed, under its row.
-private struct FolderCheckNote: View {
+struct FolderCheckNote: View {
     let text: String
 
     var body: some View {

@@ -69,8 +69,10 @@ struct MacFindOnline: View {
         openSection: FindOnlineSection,
         onOpenSection: @escaping (FindOnlineSection) -> Void,
         showsDiscogsBar: Bool,
-        onDismissDiscogsBar: @escaping () -> Void
+        onDismissDiscogsBar: @escaping () -> Void,
+        showsNarrowedOut: Bool = false
     ) {
+        _narrowedOutExpanded = State(initialValue: showsNarrowedOut)
         self.state = state
         self.onBack = onBack
         self.onCancelIdentification = onCancelIdentification

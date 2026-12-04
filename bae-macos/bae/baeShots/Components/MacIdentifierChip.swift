@@ -37,6 +37,26 @@ extension ShotScene {
                 ChipTrailing(state: .searching, onRetry: {})
             }
         },
+        identifierChipScene("mac.component.identifier-chip.reading") {
+            MacIdentifierChip(label: "Disc ID") {
+                ChipWait(waitingOn: BridgeDiscIdStep.reading)
+            }
+        },
+        identifierChipScene("mac.component.identifier-chip.waiting") {
+            TitleSearchChip(
+                album: "Low Tide Hours",
+                artist: "Mara Quill",
+                style: .on,
+                onCommit: { _, _ in }
+            ) {
+                ChipWait(
+                    waitingOn: BridgeSearchStep.waiting(
+                        album: "Low Tide Hours",
+                        artist: "Mara Quill"
+                    )
+                )
+            }
+        },
         identifierChipScene("mac.component.identifier-chip.failed") {
             MacIdentifierChip(
                 label: "Barcode",

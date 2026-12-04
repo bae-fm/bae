@@ -18,6 +18,7 @@ extension MacFindOnline {
         onRetryFailed: @escaping () -> Void = {},
         showsDiscogsBar: Bool = false,
         keepsOwnDraft: Bool = true,
+        showsNarrowedOut: Bool = false,
     ) -> MacFindOnline {
         MacFindOnline(
             state: state,
@@ -41,7 +42,8 @@ extension MacFindOnline {
             openSection: openSection,
             onOpenSection: { _ in },
             showsDiscogsBar: showsDiscogsBar,
-            onDismissDiscogsBar: {}
+            onDismissDiscogsBar: {},
+            showsNarrowedOut: showsNarrowedOut
         )
     }
 }

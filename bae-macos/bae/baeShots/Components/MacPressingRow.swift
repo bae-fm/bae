@@ -48,6 +48,22 @@ extension ShotScene {
                 barcode: sampleBarcode
             )
         ),
+        pressingRowScene(
+            "mac.component.pressing-row.reading-from-a-catalog",
+            clubCdPressing(chosen: true),
+            agreements: agreements(),
+            loading: .followed(
+                FixedCatalogApply(step: .readingRelease(catalog: .discogs))
+            ),
+            height: 76
+        ),
+        pressingRowScene(
+            "mac.component.pressing-row.reading-in-full",
+            clubCdPressing(chosen: true),
+            agreements: agreements(),
+            loading: .unattended,
+            height: 76
+        ),
     ]
 
     /// The 1992 CD as a club edition.
@@ -127,7 +143,8 @@ extension ShotScene {
     @ViewBuilder
     private static func pressingRow(
         _ bridge: BridgePressing,
-        agreements: BridgeAgreements? = nil
+        agreements: BridgeAgreements? = nil,
+        loading: PickReading? = nil
     ) -> some View {
         if let pressing = Pressing(bridge: bridge) {
             MacPressingTable(kinds: PressingKind.allCases) {
@@ -136,6 +153,7 @@ extension ShotScene {
                     isImporting: false,
                     agreements: agreements,
                     isSelected: bridge.chosen,
+                    loading: loading,
                     onSelect: { _ in }
                 )
             }
@@ -146,6 +164,7 @@ extension ShotScene {
         _ id: String,
         _ bridge: BridgePressing,
         agreements: BridgeAgreements? = nil,
+        loading: PickReading? = nil,
         height: CGFloat = 52
     ) -> ShotScene {
         component(
@@ -153,7 +172,7 @@ extension ShotScene {
             width: 842,
             height: height
         ) {
-            pressingRow(bridge, agreements: agreements)
+            pressingRow(bridge, agreements: agreements, loading: loading)
                 .frame(width: 900, alignment: .leading)
                 // The preview's table is 900 points wide in a 842 point cell, which
                 // cuts it at the cell's edge.

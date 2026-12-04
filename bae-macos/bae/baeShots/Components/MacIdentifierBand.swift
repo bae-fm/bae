@@ -44,7 +44,40 @@ extension ShotScene {
         isrcsShownScene(
             "mac.component.identifier-band.isrcs-shown"
         ),
+        identifierBandScene(
+            "mac.component.identifier-band.reading",
+            waitingRun(discId: .reading, isrc: .reading)
+        ),
+        identifierBandScene(
+            "mac.component.identifier-band.title-search-waiting",
+            waitingRun(
+                search: .waiting(album: "Low Tide Hours", artist: "Mara Quill")
+            )
+        ),
+        identifierBandScene(
+            "mac.component.identifier-band.reading-artwork",
+            waitingRun(readingArtwork: true)
+        ),
     ]
+
+    /// A run with nothing found yet, waiting on the steps it is given.
+    private static func waitingRun(
+        discId: BridgeDiscIdStep = .absent,
+        isrc: BridgeIsrcStep = .absent,
+        search: BridgeSearchStep = .notNeeded,
+        readingArtwork: Bool = false
+    ) -> BridgeIdentifyRun {
+        BridgeIdentifyRun(
+            providers: [.musicBrainz, .discogs],
+            discId: discId,
+            barcode: .absent,
+            catalog: .numbers(rows: [], candidates: []),
+            isrc: isrc,
+            search: search,
+            foundKinds: [],
+            readingArtwork: readingArtwork
+        )
+    }
 
     /// The run whose Disc ID and barcode matched nothing, so it searches by
     /// the folder's artist and title, which found a release.

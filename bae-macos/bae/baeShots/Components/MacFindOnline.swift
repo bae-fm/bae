@@ -118,7 +118,174 @@ extension ShotScene {
                 state: PreviewData.searchStateNotFoundNeedsYou
             )
         },
+        findOnlineScene(
+            "mac.component.find-online.found",
+            height: 300,
+            state: PreviewData.searchStateFoundExact
+        ),
+        findOnlineScene(
+            "mac.component.find-online.queued",
+            height: 200,
+            state: PreviewData.searchState(identifyState: .queued)
+        ),
+        findOnlineScene(
+            "mac.component.find-online.no-signals",
+            height: 260,
+            state: PreviewData.searchStateNoSignals
+        ),
+        findOnlineScene(
+            "mac.component.find-online.awaiting-a-catalog-number",
+            height: 260,
+            state: PreviewData.searchStateAwaitingCatalog
+        ),
+        findOnlineScene(
+            "mac.component.find-online.failure-lines",
+            height: 300,
+            state: PreviewData.searchState(
+                identifyState: .failed(
+                    run: PreviewData.identifyRunNothingFound,
+                    failureLines: failureLines,
+                    groups: [],
+                    agreements: [:],
+                    narrowedOutCount: 0,
+                    offersSharedAlbum: false
+                ),
+                signals: PreviewData.settledSignals
+            )
+        ),
+        findOnlineScene(
+            "mac.component.find-online.failure-lines-no-band",
+            height: 240,
+            state: PreviewData.searchStateFailedWithoutRun
+        ),
+        findOnlineScene(
+            "mac.component.find-online.error",
+            height: 200,
+            state: PreviewData.searchState(
+                identifyState: .error(
+                    failure: BridgeInternalFailure(
+                        detail: "checking the library: the store is locked"
+                    )
+                )
+            )
+        ),
+        findOnlineScene(
+            "mac.component.find-online.unread",
+            height: 160,
+            state: ImportSearchState(
+                identifyState: nil,
+                error: nil,
+                search: nil,
+                loadingPick: nil,
+                isImporting: false,
+                signals: nil,
+                needsYou: nil
+            )
+        ),
+        findOnlineScene(
+            "mac.component.find-online.collapsed-nothing-found",
+            height: 300,
+            state: PreviewData.searchStateNotFound,
+            openSection: .search
+        ),
+        findOnlineScene(
+            "mac.component.find-online.collapsed-no-signals",
+            height: 300,
+            state: PreviewData.searchStateNoSignals,
+            openSection: .search
+        ),
+        findOnlineScene(
+            "mac.component.find-online.set-aside-closed",
+            height: 400,
+            state: setAsideState(narrowedOutCount: 3)
+        ),
+        findOnlineScene(
+            "mac.component.find-online.set-aside-shown",
+            height: 400,
+            state: setAsideState(narrowedOutCount: 1),
+            showsNarrowedOut: true
+        ),
+        findOnlineScene(
+            "mac.component.find-online.sole-match-no-tracks",
+            height: 400,
+            state: PreviewData.searchStateSoleUnchecked
+        ),
+        findOnlineScene(
+            "mac.component.find-online.sole-match-being-read",
+            height: 400,
+            state: PreviewData.searchStateReadingPick
+        ),
+        findOnlineScene(
+            "mac.component.find-online.search-reading-artwork",
+            height: 300,
+            state: PreviewData.searchState(
+                identifyState: .notFoundAnywhere(
+                    run: PreviewData.identifyRunNothingFound
+                ),
+                signals: Signals(
+                    bridge: BridgeSignals(
+                        text: .scanning(
+                            catalogs: [],
+                            freeText: ["Album Title"]
+                        )
+                    )
+                )
+            ),
+            openSection: .search
+        ),
     ]
+
+    /// One album with a pressing offered and one set aside, as the set-aside
+    /// boards draw it.
+    private static func setAsideState(
+        narrowedOutCount: UInt32
+    ) -> ImportSearchState {
+        PreviewData.searchState(
+            identifyState: .found(
+                run: PreviewData.identifyRunFound,
+                groups: [PreviewData.searchGroupExactWithSetAside],
+                trackCount: 11,
+                agreements: PreviewData.searchAgreementsExact,
+                narrowedOutCount: narrowedOutCount,
+                folderCheck: nil,
+                offersSharedAlbum: false
+            ),
+            signals: PreviewData.settledSignals
+        )
+    }
+
+    /// Both catalogs did not answer.
+    private static let failureLines = BridgeFailureLines(
+        all: [
+            .discId(failure: .timeout),
+            .barcode(source: .discogs, failure: .timeout),
+        ],
+        pickFailures: nil,
+        missingSearches: []
+    )
+
+    private static func findOnlineScene(
+        _ id: String,
+        height: CGFloat,
+        state: ImportSearchState,
+        openSection: FindOnlineSection = .automatic,
+        showsNarrowedOut: Bool = false
+    ) -> ShotScene {
+        component(
+            id,
+            width: 842,
+            height: height,
+            images: PreviewData.artImageStore()
+        ) {
+            findOnline(
+                height: height,
+                state: state,
+                showsDiscogsBar: false,
+                openSection: openSection,
+                showsNarrowedOut: showsNarrowedOut
+            )
+        }
+    }
 
     /// The pane at the height its board draws, which is the board's content.
     private static func findOnline(
@@ -126,13 +293,17 @@ extension ShotScene {
         state: ImportSearchState = PreviewData.searchStateNotFound,
         showsDiscogsBar: Bool = true,
         keepsOwnDraft: Bool = true,
+        openSection: FindOnlineSection = .automatic,
+        showsNarrowedOut: Bool = false,
         atContentHeight: Bool = false
     ) -> some View {
         importStores(
             MacFindOnline.preview(
                 state: state,
+                openSection: openSection,
                 showsDiscogsBar: showsDiscogsBar,
-                keepsOwnDraft: keepsOwnDraft
+                keepsOwnDraft: keepsOwnDraft,
+                showsNarrowedOut: showsNarrowedOut
             )
             .frame(width: 842)
             // The app's window never makes the pane as short as its content,
