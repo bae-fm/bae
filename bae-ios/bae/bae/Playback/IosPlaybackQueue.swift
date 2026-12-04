@@ -79,6 +79,8 @@ private struct IosQueueSheet: View {
                 playingFrom
             }
             .listStyle(.plain)
+            // The lane headings carry the board's space between lanes.
+            .listSectionSpacing(.custom(0))
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 0)
             .onGeometryChange(for: CGFloat.self) {
