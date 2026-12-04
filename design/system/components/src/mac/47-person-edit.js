@@ -37,7 +37,7 @@
       h('div', { className: 'bae-m-othernames-row' }, h(MacTextField, { label: 'Another name', labelHidden: true, placeholder: 'Another name', value: props.value }), h(MacButton, { off: !props.value }, '+ Add')));
   }
 
-  // The catalog records a person is linked to, at the end of the editor: one chip for each (`records`, `Wikidata:Q4815162,Discogs:284731`), which opens the record's catalog page, then Link <catalog>… for the catalog the person has no record in yet (`add`, the catalog; a person links at most one record in each catalog, so a linked catalog has no Link), and a line that says a wrong link comes from a release's credit, to be fixed on Discogs or MusicBrainz.
+  // The catalog records a person is linked to, at the end of the editor: one chip for each (`records`, `Discogs:284731,MusicBrainz:7d1c0e52`), which opens the record's catalog page, then Link <catalog>… for the catalog the person has no record in yet (`add`, the catalog; a person links at most one record in each catalog, so a linked catalog has no Link), and a line that says a wrong link comes from a release's credit, to be fixed on Discogs or MusicBrainz.
   function MacLinkedRecords(props) {
     return h('div', { className: 'bae-m-linked' },
       h('div', { className: 'bae-m-linked-row' },
