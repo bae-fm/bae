@@ -63,6 +63,8 @@ internal class DownloadProgressView(
     private val bar = AndroidProgressBarView(context)
     private val bytes = TextView(context).apply { includeFontPadding = false }
     private val following = FrameFollowing<BridgeDownloadTransferProgress>(this, ::show)
+    private var shownAmounts: Amounts? = null
+    private var shownLabel: String? = null
 
     /** The words that lead the byte line, or null for the bytes alone. */
     var label: String? = null
@@ -105,18 +107,32 @@ internal class DownloadProgressView(
 
     private fun show(progress: BridgeDownloadTransferProgress?) {
         if (progress == null) bar.clearProgress() else bar.showFraction(progress.fraction.toFloat())
-        val text =
-            progress
+        val amounts = progress?.let { Amounts(it.bytesDone, it.bytesTotal) }
+        if (amounts == shownAmounts && label == shownLabel) return
+        shownAmounts = amounts
+        shownLabel = label
+        bytes.text = byteLine(amounts)
+    }
+
+    /** The "{done} of {total}" line for [amounts], led by [label]; empty while there are none. */
+    private fun byteLine(amounts: Amounts?): String {
+        val counts =
+            amounts
                 ?.let {
                     context.coreString(
                         "core.download.bytes_progress",
                         mapOf(
-                            "done" to context.formatFileSize(it.bytesDone.requireDisplayableByteCount()),
-                            "total" to context.formatFileSize(it.bytesTotal.requireDisplayableByteCount()),
+                            "done" to context.formatFileSize(it.done.requireDisplayableByteCount()),
+                            "total" to context.formatFileSize(it.total.requireDisplayableByteCount()),
                         ),
                     )
                 }.orEmpty()
-                .let { counts -> context.factsLine(listOf(label, counts)) }
-        if (bytes.text.toString() != text) bytes.text = text
+        return context.factsLine(listOf(label, counts))
     }
+
+    /** The byte amounts the line shows, which the line is formatted from only when they change. */
+    private data class Amounts(
+        val done: ULong,
+        val total: ULong,
+    )
 }
