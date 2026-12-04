@@ -132,13 +132,7 @@ internal fun DetailsRow(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .semantics { traversalIndex = -1f }
-                    .padding(start = ThemeSpace.edge * indent),
-        ) {
+        Column(modifier = Modifier.weight(1f).padding(start = ThemeSpace.edge * indent)) {
             val roleLine: @Composable () -> Unit = {
                 role?.let {
                     Text(text = it, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
