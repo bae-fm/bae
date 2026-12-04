@@ -48,8 +48,8 @@ struct StorageProgressChip: View {
 }
 
 /// A chip's fill, read from its release's latest progress each display
-/// frame while the release moves: the fill's width follows it, and its
-/// accessibility value says the percent.
+/// frame while the release moves: the fill's width follows it. VoiceOver
+/// reads the chip's word, not the fill.
 final class ChipFillNSView: NSView {
     private let bar = CALayer()
     private var fraction: Double = 0
@@ -120,11 +120,6 @@ final class ChipFillNSView: NSView {
 
     private func show(_ fraction: Double?) {
         self.fraction = min(max(fraction ?? 0, 0), 1)
-        setAccessibilityValue(
-            fraction.map {
-                $0.formatted(.percent.precision(.fractionLength(0)))
-            }
-        )
         place()
     }
 
