@@ -177,7 +177,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     var body: some View {
         GeometryReader { geometry in
             let metrics = AlbumGridMetrics(
-                width: columnsWidth ?? geometry.size.width,
+                width: columnsWidth ?? contentRest.width,
                 fullWidth: fullWidth
             )
             let layout = cells(columnCount: metrics.columnCount)

@@ -29,8 +29,8 @@ final class AlbumGridState {
     var detailCard: AlbumGridOpenCard?
     /// The width the columns are laid out for: the main window's content's
     /// width once the side pane comes to rest, so that the cards move to
-    /// their final columns on the pane's spring. Nil outside the main
-    /// window, where the grid's own width gives the columns.
+    /// their final columns on the pane's spring. Nil until the grid first
+    /// lays out, which takes the width the window gives it.
     var columnsWidth: CGFloat?
     /// How many times a detail has opened where none stood: each open's
     /// detail slot is a new view that measures itself and reports its height,
