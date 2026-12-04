@@ -18,7 +18,7 @@
         }
     }
 
-    private final class FixedAnswer: @unchecked Sendable {
+    final class FixedAnswer: @unchecked Sendable {
         private let lock = NSLock()
         private var answered = false
 
