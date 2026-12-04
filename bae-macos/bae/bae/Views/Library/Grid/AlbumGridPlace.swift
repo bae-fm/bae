@@ -1,4 +1,8 @@
+import BaeKit
 import CoreGraphics
+import os.log
+
+private let albumGridPlaceLogger = Logger.bae("AlbumGridPlace")
 
 /// A slot the grid keeps on top, and how far the scroll stands past its top.
 /// What the person sees of a slot is
@@ -60,17 +64,23 @@ enum AlbumGridPlace {
         visibleHeight: CGFloat
     ) -> AlbumGridPlaced {
         let end = max(0, rows.contentHeight - visibleHeight)
-        let offset =
-            state.anchor.flatMap { anchor in
-                layout.index(of: anchor.slot)
-                    .flatMap {
-                        rows.offset(
-                            ofSlot: $0,
-                            delta: anchor.delta,
-                            visibleHeight: visibleHeight
-                        )
-                    }
-            } ?? min(max(0, state.offset), end)
+        let anchored = state.anchor.flatMap { anchor in
+            let offset = layout.index(of: anchor.slot)
+                .flatMap {
+                    rows.offset(
+                        ofSlot: $0,
+                        delta: anchor.delta,
+                        visibleHeight: visibleHeight
+                    )
+                }
+            if offset == nil {
+                albumGridPlaceLogger.warning(
+                    "The rows hold no place for the slot on top, \(String(describing: anchor.slot)); the scroll stays at its offset"
+                )
+            }
+            return offset
+        }
+        let offset = anchored ?? min(max(0, state.offset), end)
         return AlbumGridPlaced(
             contentHeight: rows.contentHeight,
             offset: offset,
