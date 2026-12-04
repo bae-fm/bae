@@ -19,9 +19,6 @@ struct NowPlayingBarOrderTests {
     func seekBarBeforeRightControls() async throws {
         let size = NSSize(width: 1_200, height: 140)
         let cast = CastButton()
-            .environment(Cast.stub())
-            .environment(CastStore())
-            .environment(CastStart.stub())
         let bar = NowPlayingBarFixture.make(
             settings: PlaybackSettings(
                 volume: 0.7,
@@ -30,10 +27,10 @@ struct NowPlayingBarOrderTests {
             ),
             castControl: AnyView(cast)
         )
-        let nodes = try await SnapshotTestSupport.withHostedWindow(
+        let nodes = try await AppHostedWindow.with(
             VStack {
                 MacSectionTabs(selection: .library, onSelect: { _ in })
-                bar.environment(PreviewData.artImageStore())
+                bar
             }
             .frame(width: size.width, height: size.height),
             size: size

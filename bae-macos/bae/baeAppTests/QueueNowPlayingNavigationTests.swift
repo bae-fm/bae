@@ -28,25 +28,32 @@ struct QueueNowPlayingNavigationTests {
         ]
     )
     func cardRevealsTrack(point: CGPoint) async throws {
-        let ui = UiStore()
-        ui.navigateToImport()
-        ui.setLibraryBrowserMode(.artists)
-        ui.setSidePanePresented(true)
-        try await SnapshotTestSupport.withHostedWindow(
+        let target = try await GridHost.library()
+        let ui = target.uiStore
+        let store = target.playbackStore
+        try await AppHostedWindow.with(
             MacQueuePanelContainer(
                 initialHoveredEntry: nil,
                 onClose: {},
                 onInsertTracks: { _, _ in }
-            )
-            .environment(Playback.stub())
-            .environment(playingStore())
-            .environment(Queue.stub())
-            .environment(ImageStore.stub())
-            .environment(LibraryProjectionStore(library: .stub()))
-            .environment(ui)
-            .environment(BugReports.recording()),
+            ),
             size: NSSize(width: 420, height: 720)
         ) { window, host in
+            // The core plays nothing in a run, so the app's own store is
+            // given the playing track, and everything the test changed in
+            // the app's stores is put back after.
+            ui.navigateToImport()
+            ui.setLibraryBrowserMode(.artists)
+            ui.setSidePanePresented(true)
+            play(in: store)
+            defer {
+                store.apply(.stopped)
+                ui.selectAlbum(nil)
+                ui.clearSelectedRelease(inAlbum: "playing-album")
+                ui.setLibraryBrowserMode(.albums)
+                ui.setSidePanePresented(false)
+                ui.navigateToLibraryRoot()
+            }
             try await SnapshotTestSupport.settle(host)
             let localPoint = CGPoint(
                 x: point.x,
@@ -76,8 +83,7 @@ struct QueueNowPlayingNavigationTests {
         }
     }
 
-    private func playingStore() -> PlaybackStore {
-        let store = PlaybackStore()
+    private func play(in store: PlaybackStore) {
         store.apply(
             .playing(
                 track: BridgeNowPlayingTrack(
@@ -103,7 +109,6 @@ struct QueueNowPlayingNavigationTests {
                 )
             )
         )
-        return store
     }
 
     /// Core's value that removes the playing track can arrive after the view

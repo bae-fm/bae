@@ -64,53 +64,57 @@ struct QueueViewControlsTests {
         recorder: Recorder,
         _ body: ((window: NSWindow, view: NSView)) async throws -> Void
     ) async throws {
-        let store = PreviewData.queueStore(manualCount: 0, context: nil)
-        let queue = Queue.stub()
-        store.apply(nowPlaying)
-        try await SnapshotTestSupport.withHostedWindow(
-            MacQueuePanel(
-                tab: .queue,
-                onSelectTab: { _ in },
-                onClose: { recorder.closeCount += 1 }
-            ) {
-                QueueTabContent(
-                    rowHover: QueueRowHover(),
-                    manual: store.manualQueue,
-                    upNextCount: store.upNextCount,
-                    isEmpty: store.queueIsEmpty,
-                    context: store.queueContext,
-                    shuffled: store.shuffled,
-                    upcoming: QueueUpcoming(store: store, queue: queue),
-                    nowPlaying: store.nowPlaying.isActive
-                        ? QueueNowPlaying(
-                            title: store.nowPlaying.display?.title,
-                            artist: store.nowPlaying.display?.library?
-                                .artistLine.text,
-                            cover: nil,
-                            position: store.trackPosition(
-                                forTrack: store.nowPlaying.trackId
-                            )
-                        ) : nil,
-                    onShowUpcoming: { await store.showUpcoming(queue: queue) },
-                    isPlaying: store.nowPlaying.isPlaying,
-                    onGoToNowPlaying: { recorder.navigateCount += 1 },
-                    onPlayPause: { recorder.playPauseCount += 1 },
-                    onClearUpNext: {},
-                    onClearPlayingFrom: {},
-                    onSkipTo: { _ in },
-                    onRemove: { _ in },
-                    onReorder: { _, _, _ in true },
-                    onReorderFailed: { _ in },
-                    onInsertTracks: { _, _ in },
-                    onDropFailed: { _ in },
-                    onSetShuffle: { _ in }
-                )
-            }
-            .environment(ImageStore.stub())
-            .environment(PlaybackStore())
-            .environment(BugReports.recording()),
+        let store = try await GridHost.library().playbackStore
+        try await AppHostedWindow.with(
+            WithAppQueue { queue in
+                MacQueuePanel(
+                    tab: .queue,
+                    onSelectTab: { _ in },
+                    onClose: { recorder.closeCount += 1 }
+                ) {
+                    QueueTabContent(
+                        rowHover: QueueRowHover(),
+                        manual: store.manualQueue,
+                        upNextCount: store.upNextCount,
+                        isEmpty: store.queueIsEmpty,
+                        context: store.queueContext,
+                        shuffled: store.shuffled,
+                        upcoming: QueueUpcoming(store: store, queue: queue),
+                        nowPlaying: store.nowPlaying.isActive
+                            ? QueueNowPlaying(
+                                title: store.nowPlaying.display?.title,
+                                artist: store.nowPlaying.display?.library?
+                                    .artistLine.text,
+                                cover: nil,
+                                position: store.trackPosition(
+                                    forTrack: store.nowPlaying.trackId
+                                )
+                            ) : nil,
+                        onShowUpcoming: {
+                            await store.showUpcoming(queue: queue)
+                        },
+                        isPlaying: store.nowPlaying.isPlaying,
+                        onGoToNowPlaying: { recorder.navigateCount += 1 },
+                        onPlayPause: { recorder.playPauseCount += 1 },
+                        onClearUpNext: {},
+                        onClearPlayingFrom: {},
+                        onSkipTo: { _ in },
+                        onRemove: { _ in },
+                        onReorder: { _, _, _ in true },
+                        onReorderFailed: { _ in },
+                        onInsertTracks: { _, _ in },
+                        onDropFailed: { _ in },
+                        onSetShuffle: { _ in }
+                    )
+                }
+            },
             size: paneSize
         ) { window, host in
+            // The core plays nothing in a run, so the state each test needs
+            // is given to the app's own store, and the store is put back
+            // before the next test.
+            store.apply(nowPlaying)
+            defer { store.apply(.stopped) }
             try await SnapshotTestSupport.settle(host)
             try await body((window: window, view: host))
         }

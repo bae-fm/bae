@@ -105,20 +105,19 @@ struct AlbumGridRevealTests {
     /// off screen, where SwiftUI never advances an animated scroll.
     struct Harness: View {
         let stage: Stage
-        let list: AlbumList
+        let source: AlbumGridSource
+        let state: AlbumGridState?
 
         var body: some View {
             MacAlbumGrid(
-                source: AlbumGridSource(
-                    list: list,
-                    sortCriteria: []
-                ),
+                source: source,
                 fullWidth: false,
                 selection: AlbumGridSelection(),
                 onPlay: { _ in },
                 onAddToQueue: { _ in },
                 onAddNext: { _ in },
                 onDeleteAlbum: { _ in },
+                state: state,
                 expansionContent: { albumId in
                     TrackRows(albumId: albumId, stage: stage)
                         .albumExpansionReading(false)
@@ -127,40 +126,6 @@ struct AlbumGridRevealTests {
             )
             .transaction { $0.disablesAnimations = true }
         }
-    }
-
-    private func host(
-        _ stage: Stage,
-        preloaded: Bool,
-        openAlbumId: String? = nil
-    ) async throws -> HostedAlbumGrid {
-        try await HostedAlbumGrid.host(
-            preloaded: preloaded,
-            openAlbumId: openAlbumId
-        ) { list in
-            Harness(stage: stage, list: list)
-        }
-    }
-
-    /// Whether `frame`, below the top of the detail, is wholly inside the
-    /// visible area.
-    private func inView(_ frame: CGRect?, of hosted: HostedAlbumGrid) throws
-        -> Bool
-    {
-        hosted.detailFrameInView(try #require(frame))
-    }
-
-    /// Return once the reveal of `trackId` has ended with the track flashed,
-    /// and the grid has come to rest.
-    private func revealed(
-        _ trackId: String,
-        in hosted: HostedAlbumGrid,
-        _ stage: Stage
-    ) async throws {
-        try await Wait.until {
-            stage.revealing == nil && stage.flashed?.trackId == trackId
-        }
-        try await hosted.settle()
     }
 
     @Test("a track in another artist's grid is revealed beneath its album row")
@@ -195,7 +160,11 @@ struct AlbumGridRevealTests {
             sections: sections,
             onPlaceRead: recordSection
         ) { list in
-            Harness(stage: stage, list: list)
+            Harness(
+                stage: stage,
+                source: AlbumGridSource(list: list, sortCriteria: []),
+                state: nil
+            )
         }
         defer { hosted.window.close() }
         hosted.uiStore.navigateToAlbum("grid-404", trackId: "grid-404-t28")
@@ -211,106 +180,105 @@ struct AlbumGridRevealTests {
     @Test("a track far down the grid is scrolled into view, then flashed")
     func farTrackScrolledIntoView() async throws {
         let stage = Stage()
-        let hosted = try await host(stage, preloaded: false)
-        defer { hosted.window.close() }
+        try await withGrid(stage) { hosted, albums in
+            let track = "\(albums.far)-t28"
+            hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
+            try await revealed(track, in: hosted, stage)
 
-        hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
-        try await revealed("grid-300-t28", in: hosted, stage)
-
-        #expect(try inView(stage.rowFrames["grid-300-t28"], of: hosted))
-        #expect(stage.flashCount == 1)
-        #expect(try inView(stage.flashed?.frame, of: hosted))
+            #expect(try inView(stage.rowFrames[track], of: hosted))
+            #expect(stage.flashCount == 1)
+            #expect(try inView(stage.flashed?.frame, of: hosted))
+        }
     }
 
     @Test("a track already in view is flashed where it is")
     func trackInViewFlashedInPlace() async throws {
         let stage = Stage()
-        let hosted = try await host(
-            stage,
-            preloaded: true,
-            openAlbumId: "grid-0"
-        )
-        defer { hosted.window.close() }
-        let scrollView = try #require(hosted.scrollView)
-        #expect(try inView(stage.rowFrames["grid-0-t1"], of: hosted))
+        try await withGrid(stage, open: 0) { hosted, albums in
+            let track = "\(albums.first)-t1"
+            let scrollView = try #require(hosted.scrollView)
+            #expect(try inView(stage.rowFrames[track], of: hosted))
 
-        hosted.uiStore.navigateToAlbum("grid-0", trackId: "grid-0-t1")
-        try await revealed("grid-0-t1", in: hosted, stage)
+            hosted.uiStore.navigateToAlbum(albums.first, trackId: track)
+            try await revealed(track, in: hosted, stage)
 
-        #expect(scrollView.contentView.bounds.origin.y == 0)
-        #expect(stage.flashCount == 1)
+            #expect(scrollView.contentView.bounds.origin.y == 0)
+            #expect(stage.flashCount == 1)
+        }
     }
 
     @Test("a track below the fold of an open album is scrolled into view")
     func openAlbumTrackScrolledIntoView() async throws {
         let stage = Stage()
-        let hosted = try await host(
-            stage,
-            preloaded: true,
-            openAlbumId: "grid-0"
-        )
-        defer { hosted.window.close() }
-        #expect(try !inView(stage.rowFrames["grid-0-t28"], of: hosted))
+        try await withGrid(stage, open: 0) { hosted, albums in
+            let track = "\(albums.first)-t28"
+            #expect(try !inView(stage.rowFrames[track], of: hosted))
 
-        hosted.uiStore.navigateToAlbum("grid-0", trackId: "grid-0-t28")
-        try await revealed("grid-0-t28", in: hosted, stage)
+            hosted.uiStore.navigateToAlbum(albums.first, trackId: track)
+            try await revealed(track, in: hosted, stage)
 
-        #expect(try inView(stage.rowFrames["grid-0-t28"], of: hosted))
-        #expect(try inView(stage.flashed?.frame, of: hosted))
+            #expect(try inView(stage.rowFrames[track], of: hosted))
+            #expect(try inView(stage.flashed?.frame, of: hosted))
+        }
     }
 
     @Test("the reveal waits for the track's row to be laid out")
     func revealWaitsForRow() async throws {
         let stage = Stage()
         stage.rowsShown = false
-        let hosted = try await host(stage, preloaded: false)
-        defer { hosted.window.close() }
+        try await withGrid(stage) { hosted, albums in
+            let track = "\(albums.far)-t28"
+            hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
+            try await hosted.untilScrolled()
+            try await hosted.settle()
+            #expect(stage.flashed == nil)
 
-        hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
-        try await hosted.untilScrolled()
-        try await hosted.settle()
-        #expect(stage.flashed == nil)
-
-        stage.rowsShown = true
-        try await revealed("grid-300-t28", in: hosted, stage)
-        #expect(try inView(stage.rowFrames["grid-300-t28"], of: hosted))
-        #expect(try inView(stage.flashed?.frame, of: hosted))
+            stage.rowsShown = true
+            try await revealed(track, in: hosted, stage)
+            #expect(try inView(stage.rowFrames[track], of: hosted))
+            #expect(try inView(stage.flashed?.frame, of: hosted))
+        }
     }
 
     @Test("closing the album gives up a reveal still waiting for its row")
     func closingAlbumEndsReveal() async throws {
         let stage = Stage()
         stage.rowsShown = false
-        let hosted = try await host(stage, preloaded: false)
-        defer { hosted.window.close() }
+        try await withGrid(stage) { hosted, albums in
+            hosted.uiStore.navigateToAlbum(
+                albums.far,
+                trackId: "\(albums.far)-t28"
+            )
+            try await hosted.untilScrolled()
+            try await hosted.settle()
+            #expect(stage.revealing == "\(albums.far)-t28")
+            hosted.uiStore.closeAlbumDetail()
+            try await hosted.settle()
 
-        hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
-        try await hosted.untilScrolled()
-        try await hosted.settle()
-        #expect(stage.revealing == "grid-300-t28")
-        hosted.uiStore.closeAlbumDetail()
-        try await hosted.settle()
-
-        // Opening the album again later reveals and flashes nothing.
-        hosted.uiStore.selectAlbum("grid-300")
-        stage.rowsShown = true
-        try await Wait.until { stage.rowFrames["grid-300-t29"] != nil }
-        try await hosted.settle()
-        #expect(stage.revealing == nil)
-        #expect(stage.flashed == nil)
+            // Opening the album again later reveals and flashes nothing.
+            hosted.uiStore.selectAlbum(albums.far)
+            stage.rowsShown = true
+            try await Wait.until {
+                stage.rowFrames["\(albums.far)-t29"] != nil
+            }
+            try await hosted.settle()
+            #expect(stage.revealing == nil)
+            #expect(stage.flashed == nil)
+        }
     }
 
     @Test("an album revealed alone is scrolled to with nothing flashed")
     func albumAloneFlashesNothing() async throws {
         let stage = Stage()
-        let hosted = try await host(stage, preloaded: false)
-        defer { hosted.window.close() }
+        try await withGrid(stage) { hosted, albums in
+            hosted.uiStore.navigateToAlbum(albums.far)
+            try await Wait.until {
+                stage.rowFrames["\(albums.far)-t0"] != nil
+            }
+            try await hosted.settle()
 
-        hosted.uiStore.navigateToAlbum("grid-300")
-        try await Wait.until { stage.rowFrames["grid-300-t0"] != nil }
-        try await hosted.settle()
-
-        #expect(stage.flashed == nil)
+            #expect(stage.flashed == nil)
+        }
     }
 }
 
@@ -318,33 +286,100 @@ extension AlbumGridRevealTests {
     @Test("asking again for a track already shown reveals it again")
     func repeatRevealFlashesAgain() async throws {
         let stage = Stage()
-        let hosted = try await host(stage, preloaded: false)
-        defer { hosted.window.close() }
+        try await withGrid(stage) { hosted, albums in
+            let track = "\(albums.far)-t28"
+            hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
+            try await revealed(track, in: hosted, stage)
+            hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
+            try await Wait.until { stage.flashed?.flashes == 2 }
+            try await hosted.settle()
 
-        hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
-        try await revealed("grid-300-t28", in: hosted, stage)
-        hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
-        try await Wait.until { stage.flashed?.flashes == 2 }
-        try await hosted.settle()
-
-        #expect(stage.revealing == nil)
-        #expect(stage.flashCount == 2)
-        #expect(try inView(stage.flashed?.frame, of: hosted))
+            #expect(stage.revealing == nil)
+            #expect(stage.flashCount == 2)
+            #expect(try inView(stage.flashed?.frame, of: hosted))
+        }
     }
 
     @Test("a reveal of an album the grid has no card of ends where it is")
     func albumWithNoCardEndsReveal() async throws {
         let stage = Stage()
-        let hosted = try await host(stage, preloaded: false)
-        defer { hosted.window.close() }
-        let top = try #require(hosted.scrollView).contentView.bounds.origin
+        try await withGrid(stage) { hosted, _ in
+            let top = try #require(hosted.scrollView).contentView.bounds
+                .origin
 
-        hosted.uiStore.navigateToAlbum("no-such-album")
+            hosted.uiStore.navigateToAlbum("no-such-album")
+            try await hosted.settle()
+
+            #expect(
+                try #require(hosted.scrollView).contentView.bounds.origin
+                    == top
+            )
+            #expect(stage.flashed == nil)
+        }
+    }
+}
+
+extension AlbumGridRevealTests {
+    /// The library's grid over the app's own list and stores, with the
+    /// albums' ids in grid order, for the length of `body`. `open` is the
+    /// position of the album whose detail is open from the start. The
+    /// session's grid state and the selected album are put back after.
+    private func withGrid<Value>(
+        _ stage: Stage,
+        open: Int? = nil,
+        _ body: (HostedAlbumGrid, Albums) async throws -> Value
+    ) async throws -> Value {
+        let target = try await GridHost.library()
+        return try await GridHost.alone {
+            target.libraryBrowseSession.startGridFromNothing()
+            target.libraryBrowseSession.start()
+            let ids = Albums(
+                ids: try await HostedAlbumGrid.albumIds(of: target)
+            )
+            target.uiStore.selectAlbum(open.map { ids.ids[$0] })
+            let hosted = try await HostedAlbumGrid.hostInApp(target: target) {
+                source,
+                state in
+                Harness(stage: stage, source: source, state: state)
+            }
+            do {
+                let result = try await body(hosted, ids)
+                await hosted.closeInApp(target: target)
+                return result
+            }
+            catch {
+                await hosted.closeInApp(target: target)
+                throw error
+            }
+        }
+    }
+
+    /// The library's album ids in grid order: the fixture's 40 albums, so
+    /// the last is far below the first.
+    struct Albums {
+        let ids: [String]
+        var first: String { ids[0] }
+        var far: String { ids[ids.count - 1] }
+    }
+
+    /// Whether `frame`, below the top of the detail, is wholly inside the
+    /// visible area.
+    private func inView(_ frame: CGRect?, of hosted: HostedAlbumGrid) throws
+        -> Bool
+    {
+        hosted.detailFrameInView(try #require(frame))
+    }
+
+    /// Return once the reveal of `trackId` has ended with the track flashed,
+    /// and the grid has come to rest.
+    private func revealed(
+        _ trackId: String,
+        in hosted: HostedAlbumGrid,
+        _ stage: Stage
+    ) async throws {
+        try await Wait.until {
+            stage.revealing == nil && stage.flashed?.trackId == trackId
+        }
         try await hosted.settle()
-
-        #expect(
-            try #require(hosted.scrollView).contentView.bounds.origin == top
-        )
-        #expect(stage.flashed == nil)
     }
 }

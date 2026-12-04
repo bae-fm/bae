@@ -16,7 +16,7 @@ struct QueueSectionVirtualizationTests {
     func holdsOnlyNearTheViewport() async throws {
         let recorder = HoldRecorder()
         let size = NSSize(width: 420, height: 565)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             ScrollView {
                 QueueSection(
                     title: nil,
@@ -41,10 +41,7 @@ struct QueueSectionVirtualizationTests {
                     onSetShuffle: nil,
                 )
             }
-            .coordinateSpace(name: "queuePane")
-            .environment(ImageStore.stub())
-            .environment(PlaybackStore())
-            .environment(BugReports.recording()),
+            .coordinateSpace(name: "queuePane"),
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

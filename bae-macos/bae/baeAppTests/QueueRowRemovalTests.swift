@@ -16,7 +16,7 @@ struct QueueRowRemovalTests {
         // The entries the hosted section asked core to remove.
         let removals = CallLog<String>()
         let items = Array(PreviewData.queueEntries.prefix(3))
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             QueueSection(
                 title: nil,
                 shuffled: false,
@@ -40,10 +40,7 @@ struct QueueRowRemovalTests {
                 onSetShuffle: nil,
             )
             .frame(maxHeight: .infinity, alignment: .top)
-            .coordinateSpace(name: "queuePane")
-            .environment(ImageStore.stub())
-            .environment(PlaybackStore())
-            .environment(BugReports.recording()),
+            .coordinateSpace(name: "queuePane"),
             size: NSSize(width: 420, height: 400)
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

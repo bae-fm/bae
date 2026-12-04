@@ -15,7 +15,7 @@ struct NowPlayingStorageWaitTests {
     func waitTurnsTheArc() async throws {
         let held = [BridgeTrackSpan(start: 0, end: 0.08)]
         let size = NSSize(width: 1_100, height: 120)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             bar(held: held)
                 .frame(width: size.width, height: size.height),
             size: size
@@ -50,8 +50,5 @@ struct NowPlayingStorageWaitTests {
                 waitsOnStorage: true
             )
         )
-        .environment(ImageStore.stub())
-        .environment(PreviewData.queueStore(manualCount: 0, context: nil))
-        .environment(Queue.stub())
     }
 }

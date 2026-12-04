@@ -26,13 +26,12 @@ struct ArtworkHitTestingTests {
         let side: CGFloat = 120
         let tapBox = TapBox()
         let size = NSSize(width: side, height: side)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             Button(action: { tapBox.tapped = true }) {
                 Artwork(imageRef: nil, pointSize: side, cornerRadius: nil)
                     .frame(width: side, height: side)
             }
             .buttonStyle(.plain)
-            .environment(ImageStore.stub())
             .environment(\.colorScheme, .dark),
             size: size
         ) { window, host in
