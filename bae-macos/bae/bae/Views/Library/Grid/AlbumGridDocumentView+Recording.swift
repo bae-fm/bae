@@ -7,6 +7,7 @@
         /// runs, and each slot's frame in points from the window's top left.
         func recordPass(began: CFTimeInterval) {
             guard let recorder = MotionRecorder.current, let window,
+                recorder.window === window,
                 let viewport, let scroll = enclosingScrollView
             else { return }
             func fromTop(_ inWindow: CGRect) -> CGRect {

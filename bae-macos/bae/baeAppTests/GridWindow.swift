@@ -178,6 +178,8 @@ final class GridWindow {
             ),
             display: false
         )
+        // Only this window's grid reports its passes.
+        recorder.window = window
         controller.showWindow(nil)
         recorder.record(window)
         self.target = target
@@ -220,6 +222,9 @@ final class GridWindow {
     private func close() async {
         await recorder.stop()
         window.close()
+        // The views leave with the content, so that no grid of a closed
+        // window lays out or reports again.
+        window.contentViewController = nil
         MotionRecorder.current = nil
         try? FileManager.default.removeItem(at: folder)
         for restore in cleanups.reversed() { restore() }
