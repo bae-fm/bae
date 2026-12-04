@@ -12,6 +12,9 @@
         let linkColor: Color
         let wordColor: Color
         let pointerOver: String?
+        /// Keep the sentence on one line, cut with "…" at its end where the
+        /// width is short.
+        let oneLine: Bool
         let onOpen: (BridgePersonLink) -> Void
 
         func makeNSView(context: Context) -> NameTextView {
@@ -20,6 +23,7 @@
 
         func updateNSView(_ view: NameTextView, context: Context) {
             view.onOpen = onOpen
+            view.oneLine = oneLine
             view.show(
                 sentence,
                 text: text,
@@ -71,6 +75,9 @@
         private var linkElements: [NameLinkElement] = []
         private var hovered: Int?
         private var pointerOver: String?
+        /// Keep the sentence on one line, cut with "…" where the width is
+        /// short.
+        var oneLine = false
 
         init() {
             let storage = NSTextStorage()
@@ -118,6 +125,8 @@
             pointerOver: String?
         ) {
             let style = NSMutableParagraphStyle()
+            style.lineBreakMode = oneLine ? .byTruncatingTail : .byWordWrapping
+            textBox.maximumNumberOfLines = oneLine ? 1 : 0
             if let line = role.macOSLine {
                 style.minimumLineHeight = line
                 style.maximumLineHeight = line
@@ -174,24 +183,6 @@
             refreshUnderlines()
             invalidateIntrinsicContentSize()
             window?.invalidateCursorRects(for: self)
-        }
-
-        /// The size of the text laid out in `width`, or on one line when
-        /// `width` is nil.
-        func size(fitting width: CGFloat?) -> CGSize {
-            // A proposal that is not a finite width, which SwiftUI makes while
-            // it measures, asks for the text on one line.
-            let wrapAt = width.flatMap { $0.isFinite ? $0 : nil }
-            textBox.size = NSSize(
-                width: wrapAt ?? CGFloat.greatestFiniteMagnitude,
-                height: CGFloat.greatestFiniteMagnitude
-            )
-            textLayout.ensureLayout(for: textBox)
-            let used = textLayout.usedRect(for: textBox)
-            return CGSize(
-                width: ceil(used.width),
-                height: ceil(used.height)
-            )
         }
 
         /// How far down the first line the baseline is.
@@ -349,6 +340,43 @@
         override func accessibilityPerformPress() -> Bool {
             open()
             return true
+        }
+    }
+
+    extension NameTextView {
+        /// The size of the text laid out in `width`, or on one line when
+        /// `width` is nil.
+        func size(fitting width: CGFloat?) -> CGSize {
+            // A proposal that is not a finite width, which SwiftUI makes while
+            // it measures, asks for the text on one line.
+            let wrapAt = width.flatMap { $0.isFinite ? $0 : nil }
+            if oneLine {
+                // The line's own width, cut to the proposal: a measure at
+                // zero width lays out one line, never a letter to a line.
+                textBox.size = NSSize(
+                    width: CGFloat.greatestFiniteMagnitude,
+                    height: CGFloat.greatestFiniteMagnitude
+                )
+                textLayout.ensureLayout(for: textBox)
+                let used = textLayout.usedRect(for: textBox)
+                let fitted = min(ceil(used.width), max(wrapAt ?? .infinity, 0))
+                textBox.size = NSSize(
+                    width: fitted,
+                    height: CGFloat.greatestFiniteMagnitude
+                )
+                textLayout.ensureLayout(for: textBox)
+                return CGSize(width: fitted, height: ceil(used.height))
+            }
+            textBox.size = NSSize(
+                width: wrapAt ?? CGFloat.greatestFiniteMagnitude,
+                height: CGFloat.greatestFiniteMagnitude
+            )
+            textLayout.ensureLayout(for: textBox)
+            let used = textLayout.usedRect(for: textBox)
+            return CGSize(
+                width: ceil(used.width),
+                height: ceil(used.height)
+            )
         }
     }
 #endif

@@ -83,6 +83,7 @@ public struct LinkedNamesText: View {
     private let linkColor: Color
     private let wordColor: Color
     private let pointerOver: String?
+    private let oneLine: Bool
     private let onOpen: (BridgePersonLink) -> Void
 
     public init(
@@ -100,18 +101,21 @@ public struct LinkedNamesText: View {
             linkColor: linkColor,
             wordColor: wordColor,
             pointerOver: pointerOver,
+            oneLine: false,
             onOpen: onOpen
         )
     }
 
     /// A credit line's names, each that has a page a link, with the line's
-    /// joins as its words.
+    /// joins as its words. `oneLine` keeps the line on one line, cut with "…"
+    /// at its end where the width is short.
     public init(
         line: BridgeCreditLine,
         text: ThemeText,
         linkColor: Color,
         wordColor: Color,
         pointerOver: String? = nil,
+        oneLine: Bool = false,
         onOpen: @escaping (BridgePersonLink) -> Void
     ) {
         self.init(
@@ -120,6 +124,7 @@ public struct LinkedNamesText: View {
             linkColor: linkColor,
             wordColor: wordColor,
             pointerOver: pointerOver,
+            oneLine: oneLine,
             onOpen: onOpen
         )
     }
@@ -130,8 +135,10 @@ public struct LinkedNamesText: View {
         linkColor: Color,
         wordColor: Color,
         pointerOver: String?,
+        oneLine: Bool,
         onOpen: @escaping (BridgePersonLink) -> Void
     ) {
+        self.oneLine = oneLine
         self.sentence = sentence
         self.text = text
         self.linkColor = linkColor
@@ -148,6 +155,7 @@ public struct LinkedNamesText: View {
                 linkColor: linkColor,
                 wordColor: wordColor,
                 pointerOver: pointerOver,
+                oneLine: oneLine,
                 onOpen: onOpen
             )
             .alignmentGuide(.firstTextBaseline) { _ in
@@ -157,6 +165,7 @@ public struct LinkedNamesText: View {
             let (attributed, pages) = linked()
             Text(attributed)
                 .themeText(text)
+                .lineLimit(oneLine ? 1 : nil)
                 .environment(
                     \.openURL,
                     OpenURLAction { url in

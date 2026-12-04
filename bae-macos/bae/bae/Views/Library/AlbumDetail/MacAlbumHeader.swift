@@ -132,12 +132,9 @@ private struct MacHeadArtists: View {
             linkColor: Theme.accent,
             wordColor: Theme.textSecondary,
             pointerOver: pointerOverLink,
+            oneLine: true,
             onOpen: onOpen
         )
-        // One line at its own width: the head never wraps its artists, and a
-        // zero-width measure of the text view would lay it out one letter to
-        // a line.
-        .fixedSize()
     }
 }
 
