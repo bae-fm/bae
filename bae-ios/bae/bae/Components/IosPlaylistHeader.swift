@@ -35,41 +35,33 @@ struct IosPlaylistHeader: View {
     }
 
     var body: some View {
-        VStack(spacing: ThemeSpace.inline) {
+        IosPageHead(title: name) {
             PlaylistPicture(cover, cornerRadius: ThemeRadius.cover)
-                .frame(width: IosPageHead.pictureSide, height: IosPageHead.pictureSide)
-                .padding(.bottom, ThemeSpace.group)
-            Text(verbatim: name)
-                .themeText(.title)
-                .foregroundStyle(Theme.textPrimary)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-            HStack(spacing: ThemeSpace.compact) {
-                Avatar(
-                    initials: owner.initials,
-                    picture: owner.avatarVersion.map { (owner.person, $0) },
-                    size: Self.ownerSide
-                )
-                Text(verbatim: owner.name)
-                    .themeText(.body)
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            HStack(spacing: ThemeSpace.compact) {
-                Text(verbatim: facts)
-                    .lineLimit(1)
-                if let sharing {
-                    sharingGlyph(sharing)
+        } byline: {
+            VStack(spacing: ThemeSpace.inline) {
+                HStack(spacing: ThemeSpace.compact) {
+                    Avatar(
+                        initials: owner.initials,
+                        picture: owner.avatarVersion.map { (owner.person, $0) },
+                        size: Self.ownerSide
+                    )
+                    Text(verbatim: owner.name)
+                        .themeText(.body)
+                        .foregroundStyle(Theme.textSecondary)
                 }
+                HStack(spacing: ThemeSpace.compact) {
+                    Text(verbatim: facts)
+                        .lineLimit(1)
+                    if let sharing {
+                        sharingGlyph(sharing)
+                    }
+                }
+                .themeText(.detail)
+                .foregroundStyle(Theme.textSecondary)
             }
-            .themeText(.detail)
-            .foregroundStyle(Theme.textSecondary)
+        } actions: {
             IosButton(Text("Play"), large: true, action: onPlay)
-                .padding(.top, ThemeSpace.group)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, ThemeSpace.related)
-        .padding(.horizontal, ThemeSpace.edge)
-        .padding(.bottom, ThemeSpace.section)
     }
 
     private func sharingGlyph(_ sharing: BridgeSharing) -> some View {

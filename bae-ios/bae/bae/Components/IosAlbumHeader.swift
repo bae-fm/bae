@@ -1,10 +1,52 @@
 import BaeKit
 import SwiftUI
 
-/// What the stacked heads of the album page and the playlist page share.
-enum IosPageHead {
+/// The stacked, centred head of a page about one thing, so its buttons never
+/// move with the title's length: the `picture` in its 240-point square, the
+/// `title`, the `byline` under it, and `actions` across the page.
+struct IosPageHead<Picture: View, Byline: View, Actions: View>: View {
+    private let title: String
+    private let picture: Picture
+    private let byline: Byline
+    private let actions: Actions
+
     /// The picture's side, as the boards draw it.
-    static var pictureSide: CGFloat { 240 }
+    private static var pictureSide: CGFloat { 240 }
+
+    init(
+        title: String,
+        @ViewBuilder picture: () -> Picture,
+        @ViewBuilder byline: () -> Byline,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.title = title
+        self.picture = picture()
+        self.byline = byline()
+        self.actions = actions()
+    }
+
+    var body: some View {
+        VStack(spacing: ThemeSpace.inline) {
+            picture
+                .frame(width: Self.pictureSide, height: Self.pictureSide)
+                .padding(.bottom, ThemeSpace.group)
+            Text(verbatim: title)
+                .themeText(.title)
+                .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            byline
+            VStack(spacing: 0) {
+                actions
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, ThemeSpace.group)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, ThemeSpace.related)
+        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.bottom, ThemeSpace.section)
+    }
 }
 
 /// The releases of an album, and the one its page shows.
@@ -38,8 +80,6 @@ struct IosAlbumHeader<Actions: View>: View {
     private let unplayable: (() -> Void)?
     private let actions: Actions
 
-    /// The cover's side, as the board draws it.
-    private static var coverSide: CGFloat { IosPageHead.pictureSide }
     /// The rating mark's size, as the board draws it.
     private static var markSize: CGFloat { 13 }
 
@@ -66,31 +106,18 @@ struct IosAlbumHeader<Actions: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: ThemeSpace.inline) {
+        IosPageHead(title: title) {
             coverView
-                .frame(width: Self.coverSide, height: Self.coverSide)
-                .padding(.bottom, ThemeSpace.group)
-            Text(verbatim: title)
-                .themeText(.title)
-                .foregroundStyle(Theme.textPrimary)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
+        } byline: {
             byline
-            VStack(spacing: 0) {
-                if let unplayable {
-                    notOnThisDevice(unplayable)
-                }
-                else {
-                    actions
-                }
+        } actions: {
+            if let unplayable {
+                notOnThisDevice(unplayable)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.top, ThemeSpace.group)
+            else {
+                actions
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, ThemeSpace.related)
-        .padding(.horizontal, ThemeSpace.edge)
-        .padding(.bottom, ThemeSpace.section)
     }
 
     /// The artist, the year and the rating, then the release pop-up after

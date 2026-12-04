@@ -23,8 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextAlign
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.coreString
@@ -32,6 +30,7 @@ import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
 import fm.bae.app.factsLine
+import fm.bae.app.ui.albumdetail.AndroidPageHead
 import fm.bae.app.ui.albumdetail.HEAD_PICTURE_SIZE
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -209,39 +208,40 @@ internal fun AndroidPlaylistHeader(
     onPlay: () -> Unit,
 ) {
     val context = LocalContext.current
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
-    ) {
-        PlaylistPicture(
-            cover = summary.cover,
-            cornerRadius = ThemeRadius.cover,
-            modifier = Modifier.size(HEAD_PICTURE_SIZE),
-        )
-        Text(
-            text = summary.name,
-            style = ThemeText.hero.style.copy(lineBreak = LineBreak.Heading),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = ThemeSpace.group),
-        )
-        Text(
-            text = summary.owner.name,
-            style = ThemeText.body.style,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text =
-                context.factsLine(
-                    listOfNotNull(
-                        context.coreString(summary.trackCount),
-                        summary.headerSharing?.let { stringResource(it.labelRes()) },
-                    ),
-                ),
-            style = ThemeText.fine.style,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Column(modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.group)) {
+    Box(modifier = Modifier.padding(ThemeSpace.edge)) {
+        AndroidPageHead(
+            title = summary.name,
+            picture = {
+                PlaylistPicture(
+                    cover = summary.cover,
+                    cornerRadius = ThemeRadius.cover,
+                    modifier = Modifier.size(HEAD_PICTURE_SIZE),
+                )
+            },
+            byline = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
+                ) {
+                    Text(
+                        text = summary.owner.name,
+                        style = ThemeText.body.style,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text =
+                            context.factsLine(
+                                listOfNotNull(
+                                    context.coreString(summary.trackCount),
+                                    summary.headerSharing?.let { stringResource(it.labelRes()) },
+                                ),
+                            ),
+                        style = ThemeText.fine.style,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+        ) {
             AndroidButton(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.play)) }
         }
     }

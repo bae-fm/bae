@@ -90,28 +90,48 @@ internal fun AndroidAlbumHeader(
     val opensGallery = galleryItemCount > 0u
     val coverSize = Modifier.size(HEAD_PICTURE_SIZE)
 
+    AndroidPageHead(
+        title = album.title,
+        picture = {
+            Artwork(
+                cover = cover,
+                cornerRadius = ThemeRadius.cover,
+                iconPadding = ThemeSpace.page,
+                modifier = if (opensGallery) coverSize.clickable(onClick = onShowGallery) else coverSize,
+                contentDescription = album.title.takeIf { opensGallery },
+            )
+        },
+        byline = { Byline(detail, shownRating, onSelectRelease) },
+    ) {
+        if (detail.shownRelease.playability is BridgeReleasePlayability.OnOtherDevice) {
+            NotOnThisDevice(onShowWhere)
+        } else {
+            actions()
+        }
+    }
+}
+
+/**
+ * The stacked, centred head of a page about one thing, so its buttons never move with the title's length: the
+ * [picture], the [title], the [byline] under it, and [actions] across the page.
+ */
+@Composable
+internal fun AndroidPageHead(
+    title: String,
+    picture: @Composable () -> Unit,
+    byline: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Artwork(
-            cover = cover,
-            cornerRadius = ThemeRadius.cover,
-            iconPadding = ThemeSpace.page,
-            modifier = if (opensGallery) coverSize.clickable(onClick = onShowGallery) else coverSize,
-            contentDescription = album.title.takeIf { opensGallery },
-        )
+        picture()
         Text(
-            text = album.title,
+            text = title,
             style = ThemeText.hero.style.copy(lineBreak = LineBreak.Heading),
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = ThemeSpace.group),
         )
-        Byline(detail, shownRating, onSelectRelease)
-        Column(modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.group)) {
-            if (detail.shownRelease.playability is BridgeReleasePlayability.OnOtherDevice) {
-                NotOnThisDevice(onShowWhere)
-            } else {
-                actions()
-            }
-        }
+        Box(modifier = Modifier.padding(top = ThemeSpace.inline)) { byline() }
+        Column(modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.group)) { actions() }
     }
 }
 
@@ -126,7 +146,6 @@ private fun Byline(
     val context = LocalContext.current
     val album = detail.album
     FlowRow(
-        modifier = Modifier.padding(top = ThemeSpace.inline),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         itemVerticalAlignment = Alignment.CenterVertically,
