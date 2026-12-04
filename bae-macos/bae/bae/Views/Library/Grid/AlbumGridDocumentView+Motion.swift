@@ -77,14 +77,14 @@ extension AlbumGridDocumentView {
         let track: SpringTrack
         switch pending.kind {
         case .pane:
-            track =
-                clock.paneTrack
-                ?? SpringTrack(
-                    QueuePanelMotion.spring,
-                    from: 0,
-                    to: 1,
-                    start: clock.time
-                )
+            // The window sets its pane track before the layout that starts
+            // this motion, and `progress` ends the motion with the track. A
+            // pane that has already come to rest leaves nothing to move.
+            guard let paneTrack = clock.paneTrack else {
+                viewport.endMotion()
+                return
+            }
+            track = paneTrack
         case .detail:
             let carried = motion?.pointsPerSecond(at: clock.time) ?? 0
             track = SpringTrack(
