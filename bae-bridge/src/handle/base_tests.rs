@@ -191,19 +191,6 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     let listed = artists();
     let (first, second) = (listed[0].0.clone(), listed[1].0.clone());
 
-    let merge_list = crate::types::BridgeList::ArtistMerge {
-        artist_id: first.clone(),
-        text: "artist name".to_string(),
-    };
-    let view = handle.handle().subscribe_list_view(merge_list, 0, 9).unwrap();
-    let found = runtime.block_on(view.next()).expect("merge picker value");
-    let crate::types::BridgeListRows::Artists { rows } = found.rows else {
-        panic!("a merge's picker holds artists as the artist list shows them");
-    };
-    let found: Vec<(&str, u64)> =
-        rows.iter().map(|row| (row.artist_id.as_str(), row.count_line.count)).collect();
-    assert_eq!(found, [(second.as_str(), 1)]);
-
     // The finder over everyone shows each person's sections, not a count.
     let people = crate::types::BridgeList::PersonMerge {
         artist_id: first.clone(),

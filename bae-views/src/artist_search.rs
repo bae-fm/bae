@@ -361,19 +361,6 @@ pub fn resolve_artist_search_window(read: WindowRead<DbArtistSearchRow>) -> crat
     })
 }
 
-/// One delivery of a merge picker's search window: the artists it holds as
-/// the artist list shows them, each with its image and how many albums
-/// credit it.
-pub fn resolve_artist_merge_window(read: WindowRead<DbArtistSearchRow>) -> crate::ListWindowValue {
-    crate::ListWindowValue::of(read, |rows| {
-        crate::ListRows::Artists(
-            rows.into_iter()
-                .map(|row| DbArtistSummary::of(row.artist, row.image_version, row.album_count))
-                .collect(),
-        )
-    })
-}
-
 /// The key of the artist ranked `rank` with the name key `name` and the id
 /// `id`.
 fn artist_search_key(rank: i64, name: Vec<u8>, id: String) -> OrderKey {

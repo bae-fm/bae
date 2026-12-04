@@ -104,12 +104,12 @@ public struct PersonEditDraft: Equatable {
         )
     }
 
-    /// Whether every name the editor lists has words, which core needs to
-    /// save it. `stored` are the names the person's credits print.
-    public func isSavable(storedNames stored: [BridgeCreditName]) -> Bool {
-        let stored = stored.filter { !removed.contains($0.key) }
-            .map { renamed[$0.key] ?? $0.name }
-        return (stored + added.map(\.text))
+    /// Whether every name the person typed has words, which core needs to
+    /// save it: the renames of names they did not remove, and the names
+    /// they added.
+    public var isSavable: Bool {
+        (renamed.filter { !removed.contains($0.key) }.map(\.value)
+            + added.map(\.text))
             .allSatisfy {
                 !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             }

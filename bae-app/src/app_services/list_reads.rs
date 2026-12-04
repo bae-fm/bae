@@ -163,20 +163,6 @@ impl AppServices {
         )
     }
 
-    /// The reads of the artists a merge's picker finds for `query`, every
-    /// artist but `artist_id`, each as the artist list shows it; a blank text
-    /// (`None`) finds none.
-    pub fn artist_merge_list(
-        &self,
-        artist_id: String,
-        query: Option<bae_views::LibrarySearchQuery>,
-    ) -> ListReads {
-        self.artist_search_reads(
-            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(artist_id) }),
-            bae_views::artist_search::resolve_artist_merge_window,
-        )
-    }
-
     /// The reads of the people a merge's finder finds for `query`, everyone
     /// but `artist_id`, each with the sections of their page; a blank text
     /// (`None`) finds none.
@@ -650,9 +636,9 @@ impl AppServices {
         self.subscribe_artist_request_count(query.map(bae_views::ArtistSearchRequest::finding))
     }
 
-    /// How many artists a merge's picker finds for `query`, every artist but
+    /// How many people a merge's finder finds for `query`, everyone but
     /// `artist_id`.
-    pub fn subscribe_artist_merge_count(
+    pub fn subscribe_person_merge_count(
         &self,
         artist_id: String,
         query: Option<bae_views::LibrarySearchQuery>,

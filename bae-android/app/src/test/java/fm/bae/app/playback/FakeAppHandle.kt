@@ -289,7 +289,6 @@ internal open class FakeAppHandle(
             BridgeList.Downloads,
             is BridgeList.Upcoming,
             is BridgeList.ArtistSearch,
-            is BridgeList.ArtistMerge,
             is BridgeList.PersonMerge,
             is BridgeList.PersonSection,
             is BridgeList.Storage,

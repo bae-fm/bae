@@ -78,9 +78,6 @@ pub enum BridgeList {
     Upcoming { shuffled: bool },
     /// The artists an artist picker's `text` finds; blank text finds none.
     ArtistSearch { text: String },
-    /// The artists a merge's picker finds for `text`, every artist but
-    /// `artist_id`, each as the artist list shows it; blank text finds none.
-    ArtistMerge { artist_id: String, text: String },
     /// The people a merge's finder finds for `text`, everyone bae knows but
     /// `artist_id`, each with the sections their page has; blank text finds
     /// none.

@@ -38,11 +38,6 @@ public struct SourceMenuModel {
     public struct Row {
         public let source: BridgePersonSource
         public let line: SourceMenuLine
-
-        public init(source: BridgePersonSource, line: SourceMenuLine) {
-            self.source = source
-            self.line = line
-        }
     }
 
     public let rows: [Row]

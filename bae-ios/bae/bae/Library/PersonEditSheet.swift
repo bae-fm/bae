@@ -60,7 +60,7 @@ struct PersonEditSheet: View {
                     Text("Edit"),
                     end: .action(
                         Text("Save"),
-                        off: !draft.isSavable(storedNames: head.alsoCreditedAs ?? [])
+                        off: !draft.isSavable
                     ) { save() }
                 ) {
                     ScrollView {
@@ -96,8 +96,6 @@ struct PersonEditSheet: View {
                 IosEditSection(Text("Pictures"))
                 IosKeptPictures(
                     pictures: pictures.value?.pictures,
-                    // The pictures screen is not built on iOS yet.
-                    browse: nil,
                     add: { AddPictureButton(artistId: head.artistId) }
                 )
                 fields(text.value)
@@ -107,9 +105,7 @@ struct PersonEditSheet: View {
                 IosLinkedRecords(
                     records: head.linked,
                     unlinked: head.unlinked,
-                    open: open,
-                    // The catalog search is not built on iOS yet.
-                    link: nil
+                    open: open
                 )
             }
         }

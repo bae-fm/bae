@@ -8,9 +8,6 @@ import SwiftUI
 struct IosKeptPictures<Add: View>: View {
     /// The kept pictures, `nil` while the read of them has not answered.
     let pictures: [BridgePersonPicture]?
-    /// Opens the pictures screen; `nil` while the app has none, which dims
-    /// the button.
-    let browse: (() -> Void)?
     /// The Add picture… control, which opens the system's photo picker.
     private let add: Add
 
@@ -23,11 +20,9 @@ struct IosKeptPictures<Add: View>: View {
 
     init(
         pictures: [BridgePersonPicture]?,
-        browse: (() -> Void)?,
         @ViewBuilder add: () -> Add
     ) {
         self.pictures = pictures
-        self.browse = browse
         self.add = add()
     }
 
@@ -44,12 +39,8 @@ struct IosKeptPictures<Add: View>: View {
                 IosSpinner()
             }
             HStack(spacing: ThemeSpace.related) {
-                IosButton(
-                    Text("Browse sources…"),
-                    kind: .tinted,
-                    off: browse == nil,
-                    action: { browse?() }
-                )
+                // The pictures screen is not built on iOS, so the button is off.
+                IosButton(Text("Browse sources…"), kind: .tinted, off: true) {}
                 add
             }
         }
