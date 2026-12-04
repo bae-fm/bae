@@ -3,3 +3,4 @@
 .bae-i-listhead-all-link { margin-left: auto; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); color: var(--accent); }
 .bae-i-navbar-title-person { display: flex; align-items: center; gap: var(--space-related); }
 .bae-i-libbody .bae-pp-scroll { height: 100%; }
+.bae-pp-ios .bae-pp-src { margin-bottom: 0; }
