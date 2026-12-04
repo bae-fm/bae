@@ -82,7 +82,7 @@ struct MacDetailsCredits: View {
                         .frame(width: Self.roleWidth, alignment: .leading)
                     MacPeopleText(
                         people: credit.people,
-                        linkTint: Theme.accent,
+                        linkColor: Theme.accent,
                         onOpen: onOpen
                     )
                     .frame(width: Self.nameWidth, alignment: .leading)
@@ -117,9 +117,9 @@ struct MacDetailsCredits: View {
             MacPeopleText(
                 people: composers.people,
                 lead: String(localized: "by"),
-                linkTint: Theme.accent,
                 // "by" and the words between writers are grey.
-                separatorTint: Theme.textSecondary,
+                wordColor: Theme.textSecondary,
+                linkColor: Theme.accent,
                 onOpen: onOpen
             )
         }

@@ -89,7 +89,8 @@ struct MacCreditSections: View {
                 // The role column's grey, like the words between the writers.
                 MacPeopleText(
                     people: composers.people,
-                    linkTint: Theme.textSecondary,
+                    wordColor: Theme.textSecondary,
+                    linkColor: Theme.textSecondary,
                     onOpen: onOpen
                 )
             }

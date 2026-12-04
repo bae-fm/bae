@@ -24,18 +24,24 @@ struct MacPeopleText: View {
     let people: [BridgeNameLink]
     /// A word before the names, such as "by".
     var lead: String?
-    var linkTint: Color?
-    /// The colour of the lead and of the words between names; nil leaves them
-    /// in the text around.
-    var separatorTint: Color?
+    /// The colour of the lead, of the words between names and of a name with
+    /// no page.
+    var wordColor: Color = Theme.textPrimary
+    /// The colour of a name that opens a page.
+    var linkColor: Color = Theme.textPrimary
     let onOpen: (BridgePersonLink) -> Void
+
+    @Environment(\.pointerOverLink)
+    private var pointerOverLink
 
     var body: some View {
         LinkedNamesText(
             people: people,
             lead: lead,
-            linkColor: linkTint ?? Theme.textPrimary,
-            wordColor: separatorTint,
+            text: .body,
+            linkColor: linkColor,
+            wordColor: wordColor,
+            pointerOver: pointerOverLink,
             onOpen: onOpen
         )
     }

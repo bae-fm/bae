@@ -1,4 +1,3 @@
-import OSLog
 import SwiftUI
 
 /// The text the viewer's list formatter puts between each two of `count`
@@ -29,93 +28,124 @@ public enum ListSeparators {
     }
 }
 
-/// Names as one sentence, joined as the viewer's language joins a list, with
-/// each name that has a page a link inside the text. `lead` is a word before
-/// the names, such as "by".
-public struct LinkedNamesText: View {
-    private let people: [BridgeNameLink]
-    private let lead: String?
-    private let linkColor: Color
-    private let wordColor: Color?
-    private let onOpen: (BridgePersonLink) -> Void
-
-    @Environment(BugReports.self)
-    private var bugReports
-
-    private static let logger = Logger.bae("LinkedNames")
-
-    /// `linkColor` is the colour of the names that open a page. `wordColor`
-    /// is the colour of the lead and the words between names; nil leaves them
-    /// in the colour of the text around.
-    public init(
-        people: [BridgeNameLink],
-        lead: String? = nil,
-        linkColor: Color,
-        wordColor: Color? = nil,
-        onOpen: @escaping (BridgePersonLink) -> Void
-    ) {
-        self.people = people
-        self.lead = lead
-        self.linkColor = linkColor
-        self.wordColor = wordColor
-        self.onOpen = onOpen
+/// A sentence of names as runs of text, joined as the viewer's language joins
+/// a list. Only a name with a page carries that page: a name with none is
+/// plain text, and no run can be tapped without one.
+struct NameSentence {
+    struct Run {
+        let text: String
+        let page: BridgePersonLink?
     }
 
-    public var body: some View {
-        let (sentence, pages) = linked()
-        Text(sentence)
-            .environment(
-                \.openURL,
-                OpenURLAction { url in
-                    // The sentence made every address in its text, so an
-                    // address with no page is a bug.
-                    guard let link = pages[url] else {
-                        Self.logger.reportBug(
-                            operation: "Open a linked name",
-                            detail: "No page for the address \(url)",
-                            to: bugReports
-                        )
-                        return .handled
-                    }
-                    onOpen(link)
-                    return .handled
-                }
-            )
+    let runs: [Run]
+
+    init(runs: [Run]) {
+        self.runs = runs
     }
 
-    /// The sentence, and the page each of its links opens. A link's address
-    /// is made here for its name's position, and no other address is in the
-    /// text.
-    private func linked() -> (AttributedString, [URL: BridgePersonLink]) {
-        var text = AttributedString()
-        var pages: [URL: BridgePersonLink] = [:]
-        func words(_ string: String) {
-            var run = AttributedString(string)
-            run.foregroundColor = wordColor
-            text.append(run)
-        }
+    /// `lead` is a word before the names, such as "by".
+    init(people: [BridgeNameLink], lead: String?) {
+        var runs: [Run] = []
         if let lead {
-            words(lead + " ")
+            runs.append(Run(text: lead + " ", page: nil))
         }
         let separators = ListSeparators.between(people.count)
         for (index, person) in people.enumerated() {
             if index > 0 {
-                words(separators[index - 1])
+                runs.append(Run(text: separators[index - 1], page: nil))
             }
-            var name = AttributedString(person.name)
-            if let link = person.link {
-                var parts = URLComponents()
-                parts.scheme = "bae-name"
-                parts.path = String(index)
-                guard let url = parts.url else {
-                    preconditionFailure("No address for name \(index)")
-                }
-                name.link = url
-                name.foregroundColor = linkColor
-                pages[url] = link
-            }
-            text.append(name)
+            runs.append(Run(text: person.name, page: person.link))
         }
-        return (text, pages)
+        self.runs = runs
     }
+}
+
+/// Names as one sentence, with each name that has a page a link inside the
+/// text. `lead` is a word before the names, such as "by". The lead and the
+/// words between names draw in `wordColor`, and each linked name in
+/// `linkColor`. On a Mac a link underlines under the pointer, and
+/// `pointerOver` names the link drawn as if the pointer were over it.
+public struct LinkedNamesText: View {
+    private let sentence: NameSentence
+    private let text: ThemeText
+    private let linkColor: Color
+    private let wordColor: Color
+    private let pointerOver: String?
+    private let onOpen: (BridgePersonLink) -> Void
+
+    public init(
+        people: [BridgeNameLink],
+        lead: String? = nil,
+        text: ThemeText,
+        linkColor: Color,
+        wordColor: Color,
+        pointerOver: String? = nil,
+        onOpen: @escaping (BridgePersonLink) -> Void
+    ) {
+        sentence = NameSentence(people: people, lead: lead)
+        self.text = text
+        self.linkColor = linkColor
+        self.wordColor = wordColor
+        self.pointerOver = pointerOver
+        self.onOpen = onOpen
+    }
+
+    public var body: some View {
+        #if os(macOS)
+            MacNameSentenceView(
+                sentence: sentence,
+                text: text,
+                linkColor: linkColor,
+                wordColor: wordColor,
+                pointerOver: pointerOver,
+                onOpen: onOpen
+            )
+            .alignmentGuide(.firstTextBaseline) { _ in
+                MacNameSentenceView.firstBaseline(of: text)
+            }
+        #else
+            let (attributed, pages) = linked()
+            Text(attributed)
+                .themeText(text)
+                .environment(
+                    \.openURL,
+                    OpenURLAction { url in
+                        // Every link in this text is one `linked()` made, so
+                        // an address it did not make is not this view's.
+                        guard let page = pages[url] else {
+                            return .systemAction
+                        }
+                        onOpen(page)
+                        return .handled
+                    }
+                )
+        #endif
+    }
+
+    #if !os(macOS)
+        /// The sentence, and the page each of its links opens.
+        private func linked() -> (AttributedString, [URL: BridgePersonLink]) {
+            var attributed = AttributedString()
+            var pages: [URL: BridgePersonLink] = [:]
+            for (index, run) in sentence.runs.enumerated() {
+                var part = AttributedString(run.text)
+                if let page = run.page {
+                    var address = URLComponents()
+                    address.scheme = "bae-name"
+                    address.path = String(index)
+                    guard let url = address.url else {
+                        preconditionFailure("No address for run \(index)")
+                    }
+                    part.link = url
+                    part.foregroundColor = linkColor
+                    pages[url] = page
+                }
+                else {
+                    part.foregroundColor = wordColor
+                }
+                attributed.append(part)
+            }
+            return (attributed, pages)
+        }
+    #endif
 }

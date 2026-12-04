@@ -145,10 +145,10 @@ private struct IosReleaseCreditRow: View {
         LinkedNamesText(
             people: writers,
             lead: String(localized: "by"),
+            text: .detail,
             linkColor: Theme.accent,
             wordColor: Theme.textSecondary
         ) { open($0.route) }
-        .themeText(.detail)
     }
 
     private func name(_ line: IosDetailsLine, text: ThemeText = .body) -> some View {
