@@ -504,16 +504,19 @@ extension PreviewData {
 
     /// The fixture's inspector reads, answered off the main thread and
     /// counted in `answers`: each row's release with its entry in
-    /// `downloads`, `outputs` and `uploads`, and each of its files.
+    /// `downloads`, `outputs` and `uploads`, and each of its files: the two a
+    /// release has unless `files` names its own.
     static func storageReads(
         answers: UnansweredCount,
         rows: [BridgeStorageRow] = storageRows,
         downloads: [BridgeDownloadOp] = downloadOps,
         outputs: [BridgeOutputOp] = outputOps,
-        uploads: [PreviewReleaseUpload] = defaultUploads
+        uploads: [PreviewReleaseUpload] = defaultUploads,
+        files: [String: [BridgeFile]] = [:]
     ) -> StorageReads {
         let inspectors = storageInspectors(
             rows: storageRows(rows, uploading: uploads),
+            files: files,
             downloads: downloads,
             outputs: outputs,
             uploads: uploads
@@ -565,6 +568,7 @@ extension PreviewData {
     /// `downloads`, `outputs` and `uploads`, by release id.
     private static func storageInspectors(
         rows: [BridgeStorageRow],
+        files: [String: [BridgeFile]],
         downloads: [BridgeDownloadOp],
         outputs: [BridgeOutputOp],
         uploads: [PreviewReleaseUpload]
@@ -576,7 +580,7 @@ extension PreviewData {
                     row.id,
                     storageInspector(
                         row: row,
-                        files: [audioFile, imageFile],
+                        files: files[row.id] ?? [audioFile, imageFile],
                         download: downloads.first {
                             $0.releaseId == row.release.id
                         },

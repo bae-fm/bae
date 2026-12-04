@@ -32,7 +32,8 @@ struct StorageManagerPreviewFixture {
         answers: UnansweredCount = UnansweredCount(),
         selections: [Set<String>: BridgeStorageSelection] = [:],
         loading: Int = 0,
-        queues: BridgeStorageQueues? = nil
+        queues: BridgeStorageQueues? = nil,
+        files: [String: [BridgeFile]] = [:]
     ) {
         let library = PreviewData.storageLibrary(
             answers: answers,
@@ -51,7 +52,8 @@ struct StorageManagerPreviewFixture {
             rows: rows,
             downloads: downloads,
             outputs: outputs,
-            uploads: uploads
+            uploads: uploads,
+            files: files
         )
         self.storageManagerStore = StorageManagerStore(
             library: library,

@@ -6,8 +6,12 @@ extension ShotScene {
         welcomeScenes + componentScenes + syncSettingsScenes
         + librarySettingsScenes
         + syncSetupScenes
-        + storageSettingsScenes + storageManagerScenes + saveAsSettingsScenes
-        + alertScenes + [importSettingsScene]
+        + storageSettingsScenes + storageManagerScenes
+        + storageManagerWindowScenes
+        + saveAsSettingsScenes
+        + alertScenes + [
+            importSettingsScene, importNoKeyScene, importDiscogsConnectedScene,
+        ]
         + importListScenes
         + importPaneScenes + importLightboxScenes
         + adminChangeScenes + menuScenes + playlistScenes + historyScenes

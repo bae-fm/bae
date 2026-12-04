@@ -52,7 +52,26 @@ extension ShotScene {
                 )
             ) { store.storage != nil }
         },
+        ShotScene(
+            id: "mac.settings.transfers",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            ShotStage(
+                SettingsWindowShot(
+                    tab: .transfers,
+                    page: TransfersSettingsTab()
+                        .environment(PreviewData.configStore())
+                        .environment(Downloads.stub())
+                        .environment(DownloadStore())
+                        .environment(OutboxStore(uploadsPaused: false))
+                        .environment(Sync.stub())
+                        .environment(UiStore())
+                )
+            )
+        },
     ]
+
     /// The view of a Storage Manager board's window, which the board draws
     /// 1,100 by 660 points with its 52-point title bar and toolbar inside;
     /// the shot's window adds that title bar to the view's size.
