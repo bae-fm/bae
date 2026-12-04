@@ -68,6 +68,7 @@
         private let textLayout: NSLayoutManager
         private let textBox: NSTextContainer
         private var links: [Link] = []
+        private var linkElements: [NameLinkElement] = []
         private var hovered: Int?
         private var pointerOver: String?
 
@@ -148,6 +149,15 @@
                 }
             }
             self.links = links
+            linkElements = links.map { link in
+                let element = NameLinkElement { [weak self] in
+                    self?.onOpen(link.page)
+                }
+                element.setAccessibilityRole(.link)
+                element.setAccessibilityLabel(link.name)
+                element.setAccessibilityParent(self)
+                return element
+            }
             self.pointerOver = pointerOver
             words.setAttributedString(attributed)
             refreshUnderlines()
@@ -279,13 +289,9 @@
         }
 
         override func accessibilityChildren() -> [Any]? {
-            links.map { link in
-                let element = NameLinkElement { [weak self] in
-                    self?.onOpen(link.page)
-                }
-                element.setAccessibilityRole(.link)
-                element.setAccessibilityLabel(link.name)
-                element.setAccessibilityParent(self)
+            // The same elements each time, since accessibility keeps hold of
+            // the ones it was given.
+            for (link, element) in zip(links, linkElements) {
                 let glyphs = textLayout.glyphRange(
                     forCharacterRange: link.range,
                     actualCharacterRange: nil
@@ -299,8 +305,8 @@
                 element.setAccessibilityFrame(
                     window?.convertToScreen(convert(local, to: nil)) ?? .zero
                 )
-                return element
             }
+            return linkElements
         }
     }
 
