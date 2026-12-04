@@ -11,6 +11,7 @@ extension ShotScene {
         + saveAsSettingsScenes
         + alertScenes + [
             importSettingsScene, importNoKeyScene, importDiscogsConnectedScene,
+            importSettingsCheckingKeyScene,
         ]
         + importListScenes
         + importPaneScenes + importLightboxScenes

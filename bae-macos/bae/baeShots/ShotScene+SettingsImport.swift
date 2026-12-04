@@ -78,4 +78,38 @@ extension ShotScene {
             )
         )
     }
+
+    /// Import settings while Discogs checks the key just saved: the check
+    /// never answers.
+    static let importSettingsCheckingKeyScene = ShotScene(
+        id: "mac.settings.import.checking-key",
+        size: CGSize(width: 690, height: 600),
+        frame: .window(title: "Settings", titleBar: .hidden)
+    ) {
+        ShotStage(
+            SettingsWindowShot(
+                tab: .importing,
+                page: ImportSettingsTab()
+                    .environment(
+                        PreviewData.makeConfigStore(
+                            libraryFullWidth: false,
+                            discogsUsable: false,
+                            discogs: .on,
+                            discogsTokenStatus: .unvalidated,
+                            storage: PreviewData.previewStorage
+                        )
+                    )
+                    .environment(
+                        Discogs(
+                            revalidateDiscogsToken: {
+                                try await Task.sleep(for: .seconds(86_400))
+                            },
+                            getDiscogsToken: { "3f9c0d1e7a2b45c8" }
+                        )
+                    )
+                    .environment(Importer.stub())
+                    .environment(UiStore())
+            )
+        )
+    }
 }
