@@ -79,7 +79,7 @@
       var title = part ? e[0].slice(1).trim() : e[0];
       var names = String(e[1] || '').split(' and ').filter(Boolean);
       var composers = props.platform === 'android' ? linkedSentence('', names, function (n) { return creditLink(props, n); }) : names.map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, creditLink(props, n))]; });
-      return creditRow(i, creditLink(props, title), composers, { part: part, roleFirst: props.platform === 'android' });
+      return creditRow(i, creditLink(props, title), composers, { part: part });
     });
     return h('div', { className: cx('bae-cr', 'bae-cr-' + props.platform, props.narrow && 'bae-cr-narrow') },
       creditSection('Work', works),
