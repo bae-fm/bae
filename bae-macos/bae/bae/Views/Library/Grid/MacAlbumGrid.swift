@@ -472,7 +472,7 @@ extension MacAlbumGrid {
         }
         let album = appearance.album
         #if DEBUG
-            MotionRecorder.shared?.title(album.title, ofAlbum: albumId)
+            MotionRecorder.current?.title(album.title, ofAlbum: albumId)
         #endif
         let isExpanded =
             uiStore.selectedAlbumId == albumId
@@ -810,6 +810,11 @@ extension MacAlbumGrid {
         if phase != .idle {
             reveal = nil
         }
+        #if DEBUG
+            if phase == .idle {
+                UiTestEvent.scrollRested.emit()
+            }
+        #endif
     }
 
     /// Cmd toggles the album in the selection, shift extends the range, and a

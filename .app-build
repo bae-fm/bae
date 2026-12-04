@@ -42,18 +42,21 @@ on bae-bridge/ macos-tests ios-tests android-bridge android
 # mac:shots` line).
 on bae-macos/bae/baeShots/ macos-shots-tests
 on bae-ios/bae/baeShots/ ios-shots-tests
+on bae-macos/bae/baeAppTests/ macos-app-tests
 # Both capture lanes read the same sample covers.
 on design/system/assets/Artwork/ macos-shots-tests android-bridge android
 # The test classes a change under a path needs: an app build runs them whenever
 # the branch changes such a path, and land refuses the branch unless one
-# passing app build of it ran them. The album grid's motion tests are UI tests
-# (baeUITests), which launch the app and read its recording of its own window.
-needs-tests bae-macos/bae/bae/Views/Library/Grid/ AlbumGridAnchorTests AlbumGridCellsTests AlbumGridResizeTests AlbumGridRevealTests AlbumGridRowsTests AlbumGridSelectionTests AlbumGridViewportRevealTests PlacedTrackRowTests LibraryClickSequenceUITests LibraryClosePathsUITests LibraryDetailMotionUITests LibraryDetailSwitchUITests LibraryFrameTimeUITests LibraryHeadingUITests LibraryListChangeUITests LibraryPanelMotionUITests LibrarySectionSwitchUITests LibrarySidePaneUITests
+# passing app build of it ran them. The album grid's motion tests run inside
+# one started bae (baeAppTests), each in a window of its own, and read the
+# app's recording of that window.
+needs-tests bae-macos/bae/bae/Views/Library/Grid/ AlbumGridAnchorTests AlbumGridCellsTests AlbumGridResizeTests AlbumGridRevealTests AlbumGridRowsTests AlbumGridSelectionTests AlbumGridViewportRevealTests PlacedTrackRowTests LibraryClickSequenceTests LibraryClosePathsTests LibraryDetailMotionTests LibraryDetailSwitchTests LibraryFrameTimeTests LibraryHeadingTests LibraryListChangeTests LibraryPanelMotionTests LibrarySectionSwitchTests LibrarySidePaneTests
 # What each test line runs, which a --test run builds first: a test line
 # with no needs line of its own runs what its lane's line builds. A --shots
 # run builds its lane's line when the branch changes nothing its lane builds.
 needs mac macos-tests
 needs mac:shots macos-shots-tests
+needs mac:app macos-app-tests
 needs ios ios-tests
 needs ios:shots ios-shots-tests
 needs android android-bridge android
@@ -65,6 +68,9 @@ sources mac:shots bae-macos/bae/baeShots
 # The tests that open or use a window are in baeWindowTests, which the `test
 # mac` line does not run either.
 sources mac:window bae-macos/bae/baeWindowTests
+# The grid's motion tests are in baeAppTests, which the `test mac` line does
+# not run either.
+sources mac:app bae-macos/bae/baeAppTests
 # The UI tests are in baeUITests, which the `test mac` line does not run either.
 sources mac:ui bae-macos/bae/baeUITests
 sources ios bae-ios
@@ -76,6 +82,7 @@ sources android bae-android
 step mac macos ./bae-macos/run.sh --no-open
 step mac macos-tests ./bae-macos/test.sh --build-only
 step mac macos-shots-tests ./bae-macos/test.sh --build-only --bundle baeShots
+step mac macos-app-tests ./bae-macos/test.sh --build-only --bundle baeAppTests
 step mac macos-tests-run ./bae-macos/test.sh --run-only
 step mac macos-tests-all ./bae-macos/test.sh
 step ios ios-tests ./bae-ios/test.sh --build-only
@@ -113,6 +120,11 @@ test-time mac:window springs 20s
 # wrong in a few hostings in a thousand, so fewer hostings would not catch it.
 test-time mac:window hosting 6s
 test mac:shots ./bae-macos/test.sh --run-only --bundle baeShots {class}
+test mac:app ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
+# Each grid test opens a window on the virtual display and waits for the grid's
+# first rows, then clicks and scrolls it and waits for the app's events: a
+# test runs at two window sizes.
+test-time mac:app 10s 5s
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A UI test launches the app and its library (a few seconds), then each click
 # and typed key waits for the app to answer. The 14 tests ran 9 s on average
@@ -124,13 +136,14 @@ test-time mac:ui 25s 10s
 # The test checks the menu between keystrokes while results arrive, so it
 # cannot skip a key or a menu read. It ran 19.4 s, with a step of 5.5 s.
 test-time mac:ui testSearchFieldsTextCopiesWhileResultsArrive 30s
-# The UI tests launch the app and drive its windows, baeWindowTests hosts views
+# The UI tests launch the app and drive its windows, baeAppTests opens windows on
+# a virtual display of its own, baeWindowTests hosts views
 # in windows that a shot display added or removed at the same time moves onto a
 # real display, and the baeShots classes add and remove that shot display
 # themselves, so builds runs all three only on a build host, where no one sits
 # at the screen, and holds the host's window lock while they run. baeTests
 # opens no window.
-opens-windows mac:window mac:ui mac:shots
+opens-windows mac:window mac:app mac:ui mac:shots
 # The device type whose screen, 402 by 874 points, is the iOS screen
 # component's (design/system/components/IosScreen). CI's runner has it too.
 simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
@@ -153,6 +166,7 @@ test-time ios 45s 15s
 cores step macos 4
 cores step macos-tests 4
 cores step macos-shots-tests 4
+cores step macos-app-tests 4
 cores step macos-tests-all 4
 cores step ios-tests 4
 cores step ios-shots-tests 4
@@ -164,6 +178,7 @@ cores step macos-tests-run 2
 cores test mac 2
 cores test mac:window 2
 cores test mac:shots 2
+cores test mac:app 2
 cores test mac:ui 2
 cores test ios 2
 cores test ios:shots 2

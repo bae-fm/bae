@@ -1,121 +1,131 @@
-import XCTest
+import Foundation
+import Testing
 
-/// The person opens another album while a detail is open, in the running
-/// app on a library core built, with real clicks, read from the app's own
+@testable import bae
+
+/// The person opens another album while a detail is open, in a window of the
+/// running app, with events sent to the window, read from the app's own
 /// recording of its grid (`MotionRecording`). One rule holds for every
 /// switch: the old detail closes and the new one opens under the clicked
 /// card, both on one spring, and the clicked card stays where it stands on
 /// screen. In the same row the detail's slot stays and shows the new album;
 /// in another row the old slot shrinks while the new one grows, and no
 /// panel ever moves between rows.
-final class LibraryDetailSwitchUITests: GridTestCase {
-    static func albums(count: Int, tracks: Int)
-        -> [LibraryFixture.Album]
+@MainActor
+@Suite("Switching the open detail")
+struct LibraryDetailSwitchTests {
+    @Test(
+        "Another album of the same row takes the slot",
+        arguments: GridWindowSize.allCases
+    )
+    func anotherAlbumOfTheSameRowTakesTheSlot(size: GridWindowSize)
+        async throws
     {
-        (0..<count)
-            .map { index in
-                LibraryFixture.Album(
-                    title: String(format: "Album %02d", index),
-                    artists: ["Artist"],
-                    tracks: (1...tracks)
-                        .map {
-                            String(format: "Album %02d Track %d", index, $0)
-                        }
+        try await GridWindow.open(size) { run in
+            let first = try #require(run.recording.cardRows().first)
+            _ = try await run.click(
+                card: first[0].title,
+                expecting: .detailOpened(first[0].title)
+            )
+            let switched = try await run.switching(to: first[1].title)
+            var found = switched.clickedCardMoves()
+            let keys = Set(
+                switched.passes.flatMap { $0.slots.keys }
+                    .filter { $0.hasPrefix("detail") }
+            )
+            if keys.count != 1 {
+                found.append(
+                    "the detail has \(keys.count) slots, not one: \(keys.sorted())"
                 )
             }
-    }
-
-    override func setUp() {
-        continueAfterFailure = false
-    }
-
-    @MainActor
-    func testAnotherAlbumOfTheSameRowTakesTheSlot() throws {
-        let run = try GridApp(self, albums: Self.albums(count: 12, tracks: 3))
-        let first = try XCTUnwrap(run.recording.cardRows().first)
-        _ = try run.click(
-            card: first[0].title,
-            expecting: .detailOpened(first[0].title)
-        )
-        let switched = try run.switching(to: first[1].title)
-        var found = switched.clickedCardMoves()
-        let keys = Set(
-            switched.passes.flatMap { $0.slots.keys }
-                .filter { $0.hasPrefix("detail") }
-        )
-        if keys.count != 1 {
-            found.append(
-                "the detail has \(keys.count) slots, not one: \(keys.sorted())"
+            found += switched.panelMovesFromItsCard(
+                clicked: switched.clickedKey
+            )
+            #expect(
+                found.isEmpty,
+                "\(found.prefix(8).joined(separator: " / "))"
             )
         }
-        found += switched.panelMovesFromItsCard(clicked: switched.clickedKey)
-        XCTAssertTrue(found.isEmpty, found.prefix(8).joined(separator: " / "))
     }
 
-    @MainActor
-    func testAnotherRowClosesTheOldDetailWhileTheNewOneOpens() throws {
-        let run = try GridApp(self, albums: Self.albums(count: 40, tracks: 3))
-        let rows = run.recording.cardRows()
-        // The detail of the second row's album is open; the first row's
-        // album, above it, is clicked.
-        _ = try run.click(
-            card: rows[1][0].title,
-            expecting: .detailOpened(rows[1][0].title)
-        )
-        let switched = try run.switching(to: rows[0][0].title)
-        var found = switched.clickedCardMoves()
-        found += switched.panelMovesFromItsCard(clicked: switched.clickedKey)
-        found += switched.opensAndClosesTogether()
-        XCTAssertTrue(found.isEmpty, found.prefix(8).joined(separator: " / "))
-    }
-
-    @MainActor
-    func testOldDetailAboveTheViewClosesThereAndOnlyTheOpeningShows() throws {
-        let run = try GridApp(self, albums: Self.albums(count: 40, tracks: 20))
-        let first = try XCTUnwrap(run.recording.cardRows().first?.first)
-        _ = try run.click(
-            card: first.title,
-            expecting: .detailOpened(first.title)
-        )
-        // Scroll until the open detail stands above the view.
-        let pass = try XCTUnwrap(run.recording.passes().last)
-        let detail = try XCTUnwrap(pass.detail)
-        run.app.scrollViews["album-grid"]
-            .scroll(
-                byDeltaX: 0,
-                deltaY: -(detail.maxY - pass.visible.minY + 60)
+    @Test(
+        "Another row closes the old detail while the new one opens",
+        arguments: GridWindowSize.allCases
+    )
+    func anotherRowClosesTheOldDetailWhileTheNewOneOpens(size: GridWindowSize)
+        async throws
+    {
+        try await GridWindow.open(size) { run in
+            let rows = run.recording.cardRows()
+            // The detail of the second row's album is open; the first row's
+            // album, above it, is clicked.
+            _ = try await run.click(
+                card: rows[1][0].title,
+                expecting: .detailOpened(rows[1][0].title)
             )
-        XCTAssertTrue(
-            run.recording.wait {
-                guard let pass = run.recording.passes().last,
+            let switched = try await run.switching(to: rows[0][0].title)
+            var found = switched.clickedCardMoves()
+            found += switched.panelMovesFromItsCard(
+                clicked: switched.clickedKey
+            )
+            found += switched.opensAndClosesTogether()
+            #expect(
+                found.isEmpty,
+                "\(found.prefix(8).joined(separator: " / "))"
+            )
+        }
+    }
+
+    @Test(
+        "An old detail above the view closes there and only the opening shows",
+        arguments: GridWindowSize.allCases
+    )
+    func oldDetailAboveTheViewClosesThereAndOnlyTheOpeningShows(
+        size: GridWindowSize
+    ) async throws {
+        try await GridWindow.open(size) { run in
+            let recording = run.recording
+            let first = try #require(recording.cardRows().first?.first)
+            _ = try await run.click(
+                card: first.title,
+                expecting: .detailOpened(first.title)
+            )
+            // Scroll until the open detail stands above the view.
+            let pass = try #require(recording.passes().last)
+            let detail = try #require(pass.detail)
+            try await run.scroll(by: detail.maxY - pass.visible.minY + 60)
+            try await Wait.until("the detail to scroll out of view") {
+                guard let pass = recording.passes().last,
                     let detail = pass.detail
                 else { return false }
                 return detail.maxY < pass.visible.minY
-            },
-            "the detail did not scroll out of view"
-        )
-        // The wheel's last turns reach the grid after the detail is out of
-        // view: the click is judged from where the scroll rests.
-        XCTAssertTrue(run.recording.settle(quiet: 0.3), "the scroll kept going")
-        let rows = run.recording.cardRows()
-        let middle = try XCTUnwrap(rows[rows.count / 2].first)
-        let switched = try run.switching(to: middle.title)
-        var found = switched.clickedCardMoves()
-        found += switched.panelMovesFromItsCard(clicked: switched.clickedKey)
-        found += switched.oldDetailStaysOutOfView()
-        XCTAssertTrue(found.isEmpty, found.prefix(8).joined(separator: " / "))
+            }
+            let rows = recording.cardRows()
+            let middle = try #require(rows[rows.count / 2].first)
+            let switched = try await run.switching(to: middle.title)
+            var found = switched.clickedCardMoves()
+            found += switched.panelMovesFromItsCard(
+                clicked: switched.clickedKey
+            )
+            found += switched.oldDetailStaysOutOfView()
+            #expect(
+                found.isEmpty,
+                "\(found.prefix(8).joined(separator: " / "))"
+            )
+        }
     }
 }
 
-extension GridApp {
+extension GridWindow {
     /// Clicks the card titled `title` while a detail is open and waits for
     /// the app to announce the switch.
-    func switching(to title: String) throws -> Switch {
+    func switching(to title: String) async throws -> Switch {
         let before = recording.passes().last
-        let card = try XCTUnwrap(recording.card(title))
-        let change = try change(expecting: .detailSwitched(title)) {
-            try click(card: title)
-        }
+        let card = try #require(recording.card(title))
+        let change = try await click(
+            card: title,
+            expecting: .detailSwitched(title)
+        )
         let key = before.flatMap { pass in
             pass.slots.first {
                 $0.key.hasPrefix("album") && $0.value == card.frame
@@ -125,7 +135,7 @@ extension GridApp {
         return Switch(
             change: change,
             before: before,
-            clickedKey: try XCTUnwrap(key, "no slot for \(title)")
+            clickedKey: try #require(key, "no slot for \(title)")
         )
     }
 }

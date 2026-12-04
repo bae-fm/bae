@@ -89,7 +89,15 @@ extension AppDelegate {
         #else
             loadInitialState()
         #endif
-        showMainWindow()
+        #if DEBUG
+            if !AppRuntime.opensNoWindowForUITesting(
+                environment: baeAppProcessEnvironment
+            ) {
+                showMainWindow()
+            }
+        #else
+            showMainWindow()
+        #endif
         #if !DEBUG
             requiredApplicationServices.updaterController.updater
                 .checkForUpdatesInBackground()

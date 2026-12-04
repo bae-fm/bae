@@ -193,8 +193,7 @@ extension XCTestCase {
     @MainActor
     func launchApp(
         library: LibraryFixture = LibraryFixture(),
-        defaults: [String: String] = [:],
-        recordingMotionIn motionFolder: URL? = nil
+        defaults: [String: String] = [:]
     ) throws -> XCUIApplication {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -213,9 +212,6 @@ extension XCTestCase {
         // failed, prints into the job log.
         let appLog = root.appendingPathComponent("app.log")
         app.launchEnvironment["BAE_UI_TESTING_LOG"] = appLog.path
-        if let motionFolder {
-            MotionRecording(folder: motionFolder).configure(app)
-        }
         if !library.isEmpty {
             let fixture = root.appendingPathComponent("library.json")
             let encoder = JSONEncoder()
@@ -248,11 +244,6 @@ extension XCTestCase {
                     "---- accessibility tree of \(name) ----\n\(shown)\n---- end ----"
                 )
             }
-        }
-        // A recording's app says when the grid shows its first rows.
-        if let motionFolder {
-            try awaitGrid(in: motionFolder)
-            return app
         }
         // The window says "Loading…" until the library opens, and only then
         // shows the title bar's Library section.
@@ -309,16 +300,6 @@ extension XCUIElement {
                 )
             )
             .firstMatch
-    }
-}
-
-extension XCTestCase {
-    /// Waits for the app that records into `folder` to show its grid.
-    fileprivate func awaitGrid(in folder: URL) throws {
-        guard
-            MotionRecording(folder: folder)
-                .waitFor(.gridReady, within: 30)
-        else { throw LibraryDidNotOpen() }
     }
 }
 

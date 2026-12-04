@@ -2,226 +2,130 @@
     import AppKit
     import CoreMedia
     import CoreVideo
+    import Observation
     import ScreenCaptureKit
     import os.log
 
-    /// What a UI test asks of the running app to judge its motion from
-    /// outside: while `BAE_UI_TESTING_MOTION_FOLDER` names a folder, the app
-    /// writes there a picture of its main window for every display frame that
-    /// changes it (`frames/<number>-<time>.png`, the time in seconds on
-    /// `CACurrentMediaTime`'s clock), and one line of facts for every layout
-    /// pass of the album grid (`facts.jsonl`). The app reads its own window,
-    /// which needs no Screen Recording permission.
+    /// What a grid test reads of the window it drives, to judge its motion
+    /// from outside the views: a picture of the window for every display frame
+    /// that changes it (`frames/<number>-<time>.png` in the folder it is made
+    /// with, the time in seconds on `CACurrentMediaTime`'s clock), the facts
+    /// of every layout pass of the album grid, the events the app announces
+    /// when a change has finished showing, and the title of each album the
+    /// grid has drawn. The app reads its own window, which needs no Screen
+    /// Recording permission.
+    ///
+    /// The views report to the recorder that is `current`: the test makes
+    /// one, sets it, opens its window and has the recorder record it.
     @MainActor
+    @Observable
     final class MotionRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
-        static let shared: MotionRecorder? =
-            AppRuntime
-            .motionRecordingFolder(environment: baeAppProcessEnvironment)
-            .map { MotionRecorder(folder: $0) }
+        /// The recorder the views report to; nil records nothing.
+        static var current: MotionRecorder?
 
+        @ObservationIgnored
         private let folder: URL
+        @ObservationIgnored
         private var window: NSWindow?
+        @ObservationIgnored
         private var stream: SCStream?
+        @ObservationIgnored
         private let output = DispatchQueue(label: "MotionRecorder.frames")
+        @ObservationIgnored
         private let encoder = DispatchQueue(
             label: "MotionRecorder.encode",
             attributes: .concurrent
         )
+        @ObservationIgnored
         private let log = Logger.bae("MotionRecorder")
+        @ObservationIgnored
         private nonisolated(unsafe) var number = 0
 
-        private init(folder: URL) {
-            self.folder = folder
-            super.init()
-            do {
-                try FileManager.default.createDirectory(
-                    at: folder.appendingPathComponent("frames"),
-                    withIntermediateDirectories: true
-                )
-            }
-            catch {
-                fail("the frames folder cannot be created: \(error)")
-            }
-        }
+        /// The layout passes of the album grid so far, in order.
+        private(set) var passes: [Pass] = []
+        /// The ticks of the display link so far.
+        private(set) var ticks: [Tick] = []
+        /// The events the app has announced, in order.
+        private(set) var events: [Announcement] = []
+        /// The pictures of the window written so far, in the order their
+        /// files were finished.
+        private(set) var frames: [Frame] = []
+        /// The title of each album the grid has drawn, by album id.
+        private(set) var titles: [String: String] = [:]
+        /// Whether the stream of the window's pictures runs.
+        private(set) var isRecording = false
+        /// Why the window is not recorded, when it is not.
+        private(set) var failure: String?
 
-        /// Starts recording `window` once it is on screen.
-        func record(_ window: NSWindow) {
-            self.window = window
-            Task { [weak self] in
-                do {
-                    await Self.drawn(window)
-                    try await self?.start(window)
-                }
-                catch {
-                    self?.fail("\(error)")
-                }
-            }
-        }
-
-        /// Returns once `window` is on a screen, checking at each of its
-        /// display updates, so that the recording starts at its first
-        /// drawing.
-        private static func drawn(_ window: NSWindow) async {
-            guard window.screen == nil || !window.isVisible else { return }
-            let observer = Observer()
-            await withCheckedContinuation {
-                (done: CheckedContinuation<Void, Never>) in
-                observer.token = NotificationCenter.default.addObserver(
-                    forName: NSWindow.didUpdateNotification,
-                    object: window,
-                    queue: .main
-                ) { _ in
-                    MainActor.assumeIsolated {
-                        guard window.screen != nil, window.isVisible,
-                            let token = observer.token
-                        else { return }
-                        NotificationCenter.default.removeObserver(token)
-                        observer.token = nil
-                        done.resume()
-                    }
-                }
-            }
-        }
-
-        private final class Observer: @unchecked Sendable {
-            var token: NSObjectProtocol?
-        }
-
-        /// Says why the window is not recorded, to the log and to the folder
-        /// the test reads, so that a test finds out at once.
-        private func fail(_ reason: String) {
-            log.error("the main window is not recorded: \(reason)")
-            try? Data(reason.utf8)
-                .write(to: folder.appendingPathComponent("recording-failed"))
-        }
-
-        private func start(_ window: NSWindow) async throws {
-            let content = try await SCShareableContent.currentProcess
-            guard
-                let target = content.windows.first(where: {
-                    $0.windowID == CGWindowID(window.windowNumber)
-                })
-            else {
-                fail("the main window is not in the capturable windows")
-                return
-            }
-            // The window's frame as AppKit has it, in the display
-            // coordinates ScreenCaptureKit uses (origin at the top left of the
-            // primary display): the window system lists a window's own frame
-            // as empty until it has drawn the window once.
-            let primary = NSScreen.screens.first?.frame.height ?? 0
-            let frame = CGRect(
-                x: window.frame.minX,
-                y: primary - window.frame.maxY,
-                width: window.frame.width,
-                height: window.frame.height
-            )
-            // The display that shows most of the window, and the part of the
-            // window on it.
-            func shown(on display: SCDisplay) -> CGRect {
-                let part = frame.intersection(display.frame)
-                return part.isNull ? .zero : part
-            }
-            guard
-                let display = content.displays.max(by: {
-                    shown(on: $0).width * shown(on: $0).height
-                        < shown(on: $1).width * shown(on: $1).height
-                }),
-                case let shown = shown(on: display), !shown.isEmpty
-            else {
-                fail(
-                    "the main window \(frame) is on none of the displays \(content.displays.map(\.frame))"
-                )
-                return
-            }
-            let configuration = Self.configuration(showing: shown, on: display)
-            let stream = SCStream(
-                filter: SCContentFilter(display: display, including: [target]),
-                configuration: configuration,
-                delegate: self
-            )
-            try stream.addStreamOutput(
-                self,
-                type: .screen,
-                sampleHandlerQueue: output
-            )
-            try await stream.startCapture()
-            self.stream = stream
-            // The test waits for this file before it clicks.
-            try Data().write(to: folder.appendingPathComponent("recording"))
-        }
-
-        /// The stream's settings for the part `shown` of a window on
-        /// `display`.
-        private static func configuration(
-            showing shown: CGRect,
-            on display: SCDisplay
-        ) -> SCStreamConfiguration {
-            let configuration = SCStreamConfiguration()
-            configuration.sourceRect = CGRect(
-                x: shown.minX - display.frame.minX,
-                y: shown.minY - display.frame.minY,
-                width: shown.width,
-                height: shown.height
-            )
-            configuration.width = Int(shown.width)
-            configuration.height = Int(shown.height)
-            configuration.minimumFrameInterval = CMTime(
-                value: 1,
-                timescale: 120
-            )
-            configuration.pixelFormat = kCVPixelFormatType_32BGRA
-            configuration.showsCursor = false
-            configuration.queueDepth = 8
-            return configuration
-        }
-
-        /// The view that stands where the library's heading draws its words
-        /// and controls, which each pass reads the place of.
-        weak var heading: NSView?
-
-        /// Appends the facts of one layout pass.
-        func pass(_ facts: [String: Any]) {
-            var facts = facts
-            if let heading, heading.window != nil {
+        /// Records the facts of one layout pass, with the place of the
+        /// heading.
+        func pass(_ pass: Pass) {
+            var pass = pass
+            if let heading, let window = heading.window {
                 let inWindow = heading.convert(heading.bounds, to: nil)
-                let height = heading.window?.frame.height ?? 0
-                facts["heading"] = [
-                    inWindow.minX, height - inWindow.maxY,
-                    inWindow.width, inWindow.height,
-                ]
+                pass.heading = CGRect(
+                    x: inWindow.minX,
+                    y: window.frame.height - inWindow.maxY,
+                    width: inWindow.width,
+                    height: inWindow.height
+                )
             }
-            append(facts)
+            passes.append(pass)
         }
 
-        /// Appends that a tick of the display link laid the grid out and its
+        /// Records that a tick of the display link laid the grid out and its
         /// slots under it from `began` until now.
         func tick(began: CFTimeInterval) {
-            append([
-                "tick": began,
-                "seconds": CACurrentMediaTime() - began,
-            ])
+            ticks.append(
+                Tick(began: began, seconds: CACurrentMediaTime() - began)
+            )
         }
 
-        /// Tells which title an album's cards show.
+        /// Records which title an album's cards show.
         func title(_ title: String, ofAlbum albumId: String) {
             guard titles[albumId] != title else { return }
             titles[albumId] = title
-            append(["albumId": albumId, "title": title])
         }
 
-        private var titles: [String: String] = [:]
+        /// Records that the app announced `event`.
+        func announce(_ event: UiTestEvent) {
+            events.append(Announcement(event: event, passes: passes.count))
+        }
 
-        private func append(_ facts: [String: Any]) {
-            do {
-                try JSONLines.append(
-                    facts,
-                    to: folder.appendingPathComponent("facts.jsonl")
+        /// Writes the window's `bytes` as a PNG at `file`; whether it did.
+        private nonisolated static func write(
+            _ bytes: Data,
+            width: Int,
+            height: Int,
+            stride: Int,
+            to file: URL
+        ) -> Bool {
+            guard let provider = CGDataProvider(data: bytes as CFData),
+                let image = CGImage(
+                    width: width,
+                    height: height,
+                    bitsPerComponent: 8,
+                    bitsPerPixel: 32,
+                    bytesPerRow: stride,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGBitmapInfo(
+                        rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue
+                            | CGBitmapInfo.byteOrder32Little.rawValue
+                    ),
+                    provider: provider,
+                    decode: nil,
+                    shouldInterpolate: false,
+                    intent: .defaultIntent
+                ),
+                let destination = CGImageDestinationCreateWithURL(
+                    file as CFURL,
+                    "public.png" as CFString,
+                    1,
+                    nil
                 )
-            }
-            catch {
-                fail("the facts file cannot be written: \(error)")
-            }
+            else { return false }
+            CGImageDestinationAddImage(destination, image, nil)
+            return CGImageDestinationFinalize(destination)
         }
 
         nonisolated func stream(
@@ -254,33 +158,22 @@
             let name = String(format: "%06d-%.4f.png", number, time)
             let file = folder.appendingPathComponent("frames")
                 .appendingPathComponent(name)
-            encoder.async {
-                guard let provider = CGDataProvider(data: bytes as CFData),
-                    let image = CGImage(
-                        width: width,
-                        height: height,
-                        bitsPerComponent: 8,
-                        bitsPerPixel: 32,
-                        bytesPerRow: stride,
-                        space: CGColorSpaceCreateDeviceRGB(),
-                        bitmapInfo: CGBitmapInfo(
-                            rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue
-                                | CGBitmapInfo.byteOrder32Little.rawValue
-                        ),
-                        provider: provider,
-                        decode: nil,
-                        shouldInterpolate: false,
-                        intent: .defaultIntent
-                    ),
-                    let destination = CGImageDestinationCreateWithURL(
-                        file as CFURL,
-                        "public.png" as CFString,
-                        1,
-                        nil
-                    )
-                else { return }
-                CGImageDestinationAddImage(destination, image, nil)
-                CGImageDestinationFinalize(destination)
+            encoder.async { [weak self] in
+                let written = Self.write(
+                    bytes,
+                    width: width,
+                    height: height,
+                    stride: stride,
+                    to: file
+                )
+                Task { @MainActor in
+                    if written {
+                        self?.frames.append(Frame(time: time, file: file))
+                    }
+                    else {
+                        self?.fail("a picture of the window cannot be written")
+                    }
+                }
             }
         }
     }

@@ -299,6 +299,55 @@ targets:
         # the application entitlement file from baeium builds.
         CODE_SIGN_ENTITLEMENTS: ""
         GENERATE_INFOPLIST_FILE: YES
+  # The album grid's motion tests, which run inside one fully started bae
+  # (the `baeApp` scheme starts it in its UI-test mode, with no window of
+  # its own), each in a window of its own on a virtual display.
+  baeAppTests:
+    type: bundle.unit-test
+    platform: macOS
+    configFiles:
+      Debug: Features.xcconfig
+      Release: Features.xcconfig
+    sources:
+      - baeAppTests
+      - baeTestSupport
+      # The tests' waits, their reader of the accessibility tree and the
+      # virtual display (`builds shots harness mac` writes the folder).
+      - path: shots-harness
+        optional: true
+        includes:
+          - AccessibilityTree.swift
+          - HangGuard.swift
+          - NSScreen+ShotDisplayNumber.swift
+          - ShotDisplay.swift
+          - ShotDisplaySerial.swift
+          - ShotLog.swift
+          - Wait.swift
+      # Input sent to a window.
+      - path: baeWindowTests/HostedInput.swift
+      - Fixtures
+      - path: ../../BaeKit/UITestSupport
+        includes:
+          - BoardScan.swift
+      - path: "../../design/system/assets/Artwork"
+        type: folder
+        buildPhase: resources
+      - path: bae/Localizable.xcstrings
+        buildPhase:
+          copyFiles:
+            destination: resources
+      - path: bae/Views
+        type: folder
+        buildPhase:
+          copyFiles:
+            destination: resources
+    dependencies:
+      - target: bae
+    settings:
+      base:
+        SWIFT_VERSION: "6.2"
+        CODE_SIGN_ENTITLEMENTS: ""
+        GENERATE_INFOPLIST_FILE: YES
   baeUITests:
     type: bundle.ui-testing
     platform: macOS
@@ -382,6 +431,33 @@ schemes:
       config: Debug
     archive:
       config: Release
+  # The album grid's motion tests. The host starts as a UI test's launch does:
+  # real services, a library written from the fixture `bae-macos/test.sh`
+  # writes under /tmp/bae-app-tests, and no window of its own.
+  baeApp:
+    build:
+      preActions:
+        - name: Prepare Rust Bridge
+          settingsTarget: bae
+          script: '"$SRCROOT/../prepare-build.sh"'
+      targets:
+        bae: all
+        baeAppTests: [test]
+    test:
+      config: Debug
+      targets:
+        - baeAppTests
+      environmentVariables:
+        HOME: /tmp/bae-app-tests/home
+        BAE_UI_TESTING: "1"
+        BAE_UI_TESTING_CREATE_LIBRARY: "1"
+        BAE_UI_TESTING_NO_MAIN_WINDOW: "1"
+        BAE_UI_TESTING_LIBRARY_FIXTURE: /tmp/bae-app-tests/library.json
+        BAE_UI_TESTING_LOG: /tmp/bae-app-tests/app.log
+      commandLineArguments:
+        # The list's sort as the app starts with it: newest added first.
+        "-librarySortCriteria": true
+        "<5b7b226669656c64223a7b22646174654164646564223a7b7d7d2c22646972656374696f6e223a7b2264657363656e64696e67223a7b7d7d7d5d>": true
   # Screenshot capture only. bae-macos/shots-capture.sh runs
   # `xcodebuild -scheme baeShots test`; the test writes one PNG and element
   # list per scene.

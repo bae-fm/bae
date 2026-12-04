@@ -40,12 +40,18 @@
 # `bae` scheme builds with baeTests: `builds app-build --test <Class>` runs a
 # class declared under bae-macos/bae/baeWindowTests through it (`.app-build`'s
 # `test mac:window` line).
+# `--bundle baeAppTests` names the album grid's motion tests, which run inside
+# one fully started bae of the `baeApp` scheme, each in a window of its own on a
+# virtual display: `builds app-build --test <Class>` runs a class declared under
+# bae-macos/bae/baeAppTests through it (`.app-build`'s `test mac:app` line), on
+# a build host only. Before the run this script writes the library the host
+# opens, 40 albums of 30 tracks, under /tmp/bae-app-tests.
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
 # build host only, since the UI tests open the app's windows.
 #
-# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeWindowTests|baeUITests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeWindowTests|baeAppTests|baeUITests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
 
 ACTION=test
@@ -64,10 +70,11 @@ if [[ "${1:-}" == "--bundle" ]]; then
     case "${2:-}" in
     baeTests) ;;
     baeWindowTests) BUNDLE_NAME=baeWindowTests ;;
+    baeAppTests) BUNDLE_NAME=baeAppTests ;;
     baeUITests) BUNDLE_NAME=baeUITests ;;
     baeShots) BUNDLE_NAME=baeShots ;;
     *)
-        echo "--bundle takes baeTests, baeWindowTests, baeUITests or baeShots" >&2
+        echo "--bundle takes baeTests, baeWindowTests, baeAppTests, baeUITests or baeShots" >&2
         exit 2
         ;;
     esac
@@ -129,6 +136,7 @@ xcodebuild_tests() {
     local scheme tree
     case "$1" in
     baeTests | baeWindowTests | baeUITests) scheme=bae tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
+    baeAppTests) scheme=baeApp tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeShots) scheme=baeShots tree=("${XCODE_MACOS_SHOTS_ARGS[@]}") ;;
     esac
     shift
@@ -158,11 +166,35 @@ status=0
 if [[ "$ACTION" != test-without-building ]]; then
     if [[ "$BUNDLE_NAME" == baeShots ]]; then
         xcodebuild_tests baeShots build-for-testing
+    elif [[ "$BUNDLE_NAME" == baeAppTests ]]; then
+        xcodebuild_tests baeAppTests build-for-testing
     else
         rm -rf "$UI_TEST_RUNNER"
         xcodebuild_tests baeTests build-for-testing
         codesign --force --sign - "$UI_TEST_RUNNER"
     fi
+fi
+# The `baeApp` scheme starts the host app on a fresh home and the library
+# written here (bae-macos/bae/project.yml): 40 albums of 30 tracks, which every
+# grid test reads and none writes.
+if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeAppTests ]]; then
+    rm -rf /tmp/bae-app-tests
+    mkdir -p /tmp/bae-app-tests/home
+    python3 - /tmp/bae-app-tests/library.json <<'PYTHON'
+import json
+import sys
+
+albums = [
+    {
+        "title": f"Album {index:02d}",
+        "artists": ["Artist"],
+        "tracks": [f"Album {index:02d} Track {track}" for track in range(1, 31)],
+    }
+    for index in range(40)
+]
+with open(sys.argv[1], "w") as file:
+    json.dump({"albums": albums}, file)
+PYTHON
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
     xcodebuild_tests "$BUNDLE_NAME" -resultBundlePath "$BUNDLE" \

@@ -122,7 +122,7 @@ final class LibraryBrowseSession {
     /// Storage Manager precedent) and passed down to the grid.
     let albumSelection: AlbumGridSelection
     /// What the album grid keeps while the library is out of view.
-    let albumGrid = AlbumGridState()
+    private(set) var albumGrid = AlbumGridState()
     /// The composers browser's detail-pane target. Views read it and call the
     /// `select…` methods below to change it — they never assign it directly.
     private(set) var detailSelection: ComposerPaneSelection = .none
@@ -219,6 +219,14 @@ final class LibraryBrowseSession {
     func start() {
         albums.startLoad()
     }
+
+    #if DEBUG
+        /// Forgets what the album grid kept, as a session that has not shown
+        /// the library does: a grid test starts each window from there.
+        func resetAlbumGridForTesting() {
+            albumGrid = AlbumGridState()
+        }
+    #endif
 
     func setGroupAlbumsByArtist(_ enabled: Bool) {
         albumGrouping.setByArtist(enabled)

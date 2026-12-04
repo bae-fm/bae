@@ -1,0 +1,46 @@
+#if DEBUG
+    import CoreGraphics
+
+    extension MotionRecorder {
+        /// One layout pass of the album grid, in points from the window's top
+        /// left. The frames the person sees are drawn from these.
+        struct Pass: Sendable {
+            let time: Double
+            /// How long the pass took, in seconds.
+            let seconds: Double
+            let offset: Double
+            let shift: Double
+            let motion: Bool
+            let visible: CGRect
+            /// What the grid keeps where it is on screen: "album <id>" or
+            /// "detail", empty for none.
+            let anchor: String
+            /// The height of the grid's content.
+            let content: Double
+            /// Where the library's heading draws its words, when it shows.
+            var heading: CGRect?
+            /// Each slot's frame, by the slot's name.
+            let slots: [String: CGRect]
+        }
+
+        /// An event the app announced, and how many passes the grid had
+        /// recorded by then.
+        struct Announcement: Sendable {
+            let event: UiTestEvent
+            let passes: Int
+        }
+
+        /// One tick of the display link: when it began and how long the grid
+        /// and its slots took to lay out under it.
+        struct Tick: Sendable {
+            let began: Double
+            let seconds: Double
+        }
+
+        /// One picture of the window.
+        struct Frame: Sendable {
+            let time: Double
+            let file: URL
+        }
+    }
+#endif

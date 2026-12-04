@@ -2,19 +2,20 @@
     import AppKit
 
     extension AlbumGridDocumentView {
-        /// Gives the UI test's motion recording the facts of the layout pass
+        /// Gives the test's motion recording the facts of the layout pass
         /// that just ran: the scroll offset, the shift, whether a motion
         /// runs, and each slot's frame in points from the window's top left.
         func recordPass(began: CFTimeInterval) {
-            guard let recorder = MotionRecorder.shared, let window,
+            guard let recorder = MotionRecorder.current, let window,
                 let viewport, let scroll = enclosingScrollView
             else { return }
-            func place(_ rect: CGRect) -> [Double] {
-                let inWindow = convert(rect, to: nil)
-                return [
-                    inWindow.minX, window.frame.height - inWindow.maxY,
-                    inWindow.width, inWindow.height,
-                ]
+            func fromTop(_ inWindow: CGRect) -> CGRect {
+                CGRect(
+                    x: inWindow.minX,
+                    y: window.frame.height - inWindow.maxY,
+                    width: inWindow.width,
+                    height: inWindow.height
+                )
             }
             let visible = scroll.convert(scroll.contentView.frame, to: nil)
             // What the grid keeps where it is on screen.
@@ -24,25 +25,27 @@
             case .detail: anchor = "detail"
             case .placeholder, nil: break
             }
-            recorder.pass([
-                "anchor": anchor,
-                "time": CACurrentMediaTime(),
-                // How long the pass took, in seconds.
-                "seconds": CACurrentMediaTime() - began,
-                "offset": scroll.contentView.bounds.origin.y,
-                "shift": viewport.shift(visibleHeight: visible.height),
-                "content": bounds.height,
-                "motion": motion != nil,
-                "visible": [
-                    visible.minX, window.frame.height - visible.maxY,
-                    visible.width, visible.height,
-                ],
-                "slots": Dictionary(
-                    uniqueKeysWithValues: slots.map {
-                        ("\($0.key)", place($0.value.frame))
-                    }
-                ),
-            ])
+            recorder.pass(
+                MotionRecorder.Pass(
+                    time: CACurrentMediaTime(),
+                    seconds: CACurrentMediaTime() - began,
+                    offset: scroll.contentView.bounds.origin.y,
+                    shift: viewport.shift(visibleHeight: visible.height),
+                    motion: motion != nil,
+                    visible: fromTop(visible),
+                    anchor: anchor,
+                    content: bounds.height,
+                    heading: nil,
+                    slots: Dictionary(
+                        uniqueKeysWithValues: slots.map {
+                            (
+                                "\($0.key)",
+                                fromTop(convert($0.value.frame, to: nil))
+                            )
+                        }
+                    )
+                )
+            )
         }
 
         /// Records the pass that just ran, then tells a UI test what it

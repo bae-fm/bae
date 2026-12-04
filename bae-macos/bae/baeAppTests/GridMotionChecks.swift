@@ -1,4 +1,4 @@
-import XCTest
+import Foundation
 
 /// The rules the grid's passes keep through one change, each returning what
 /// breaks it. A pass is one layout pass of the grid: the frames the person
@@ -51,7 +51,7 @@ enum GridMotionChecks {
     static func hitches(
         _ step: String,
         _ passes: [MotionRecording.Pass],
-        ticks: [(began: Double, seconds: Double)] = [],
+        ticks: [MotionRecorder.Tick] = [],
         startGaps: Int = 2
     ) -> [String] {
         let moving = passes.filter(\.motion)
