@@ -43,6 +43,12 @@ struct NameSentence {
         self.runs = runs
     }
 
+    /// The names of a credit line, each with the page its link opens, and
+    /// the line's joins worded as the line words them.
+    init(line: BridgeCreditLine) {
+        runs = line.linkedRuns.map { Run(text: $0.text, page: $0.page) }
+    }
+
     /// `lead` is a word before the names, such as "by".
     init(people: [BridgeNameLink], lead: String?) {
         var runs: [Run] = []
@@ -82,7 +88,45 @@ public struct LinkedNamesText: View {
         pointerOver: String? = nil,
         onOpen: @escaping (BridgePersonLink) -> Void
     ) {
-        sentence = NameSentence(people: people, lead: lead)
+        self.init(
+            sentence: NameSentence(people: people, lead: lead),
+            text: text,
+            linkColor: linkColor,
+            wordColor: wordColor,
+            pointerOver: pointerOver,
+            onOpen: onOpen
+        )
+    }
+
+    /// A credit line's names, each that has a page a link, with the line's
+    /// joins as its words.
+    public init(
+        line: BridgeCreditLine,
+        text: ThemeText,
+        linkColor: Color,
+        wordColor: Color,
+        pointerOver: String? = nil,
+        onOpen: @escaping (BridgePersonLink) -> Void
+    ) {
+        self.init(
+            sentence: NameSentence(line: line),
+            text: text,
+            linkColor: linkColor,
+            wordColor: wordColor,
+            pointerOver: pointerOver,
+            onOpen: onOpen
+        )
+    }
+
+    private init(
+        sentence: NameSentence,
+        text: ThemeText,
+        linkColor: Color,
+        wordColor: Color,
+        pointerOver: String?,
+        onOpen: @escaping (BridgePersonLink) -> Void
+    ) {
+        self.sentence = sentence
         self.text = text
         self.linkColor = linkColor
         self.wordColor = wordColor

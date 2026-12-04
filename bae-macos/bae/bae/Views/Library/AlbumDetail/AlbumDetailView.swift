@@ -80,6 +80,7 @@ struct AlbumDetailView: View {
                         .releaseId,
                     isPlaying: playbackStore.nowPlaying.isPlaying,
                     onClose: { uiStore.closeAlbumDetail() },
+                    onOpenArtist: { uiStore.navigate(to: $0) },
                     onPlay: {
                         playback.playRelease(selectedReleaseId, nil, false)
                     },

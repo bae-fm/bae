@@ -1,5 +1,6 @@
-import BaeKit
 import Testing
+
+@testable import BaeKit
 
 struct CreditLineTextTests {
     private func line(_ names: [(String, BridgeCreditJoin?)])
@@ -61,5 +62,24 @@ struct CreditLineTextTests {
     func edges() {
         #expect(BridgeCreditLine.named("Artist A").text == "Artist A")
         #expect(BridgeCreditLine(names: []).text == "")
+    }
+
+    @Test("each name keeps its page in the runs of the worded line")
+    func linkedRunsKeepEachNamesPage() {
+        let credits = BridgeCreditLine(names: [
+            BridgeCreditedName(
+                name: "Artist A",
+                join: .featuring,
+                link: .artist(id: "a")
+            ),
+            BridgeCreditedName(name: "Artist B", join: nil, link: nil),
+        ])
+        let runs = credits.linkedRuns
+        #expect(runs.map(\.text).joined() == credits.text)
+        #expect(runs.first?.text == "Artist A")
+        #expect(runs.first?.page == .artist(id: "a"))
+        #expect(runs.last?.text == "Artist B")
+        #expect(runs.last?.page == nil)
+        #expect(runs.dropFirst().dropLast().allSatisfy { $0.page == nil })
     }
 }

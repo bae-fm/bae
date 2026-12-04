@@ -16,6 +16,8 @@ struct MacAlbumPanel: View {
     let currentReleaseId: String?
     let isPlaying: Bool
     let onClose: () -> Void
+    /// Open the page of an artist the head names.
+    let onOpenArtist: (BridgePersonLink) -> Void
     let onPlay: () -> Void
     /// Open the release's Details sheet.
     let onShowDetails: () -> Void
@@ -87,8 +89,9 @@ struct MacAlbumPanel: View {
                     MacAlbumHeaderContainer { albumHeadDetail in
                         MacAlbumHeader(
                             title: album.title,
-                            artist: album.artistLine.text,
+                            artists: album.artistLine,
                             year: album.year,
+                            onOpenArtist: onOpenArtist,
                             detail: detail,
                             currentReleaseId: currentReleaseId,
                             albumHeadDetail: albumHeadDetail,

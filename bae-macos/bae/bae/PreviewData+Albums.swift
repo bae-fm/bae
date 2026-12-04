@@ -245,7 +245,10 @@
                     title: album.title,
                     year: album.year,
                     isCompilation: false,
-                    artistLine: .named(album.artist),
+                    artistLine: .linked(
+                        album.artist,
+                        artistId: "artist-\(album.id)"
+                    ),
                     releaseIds: releaseIds,
                     primaryReleaseId: releaseIds[0],
                     cover: nil,

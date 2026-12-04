@@ -170,6 +170,7 @@ extension ShotScene {
                 currentReleaseId: nil,
                 isPlaying: true,
                 onClose: {},
+                onOpenArtist: { _ in },
                 onPlay: {},
                 onShowDetails: {},
                 onShuffle: {},

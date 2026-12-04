@@ -61,8 +61,9 @@ extension ShotScene {
         component(id, width: 540, height: height) {
             MacAlbumHeader(
                 title: detail.album.title,
-                artist: detail.album.artistLine.text,
+                artists: detail.album.artistLine,
                 year: detail.album.year,
+                onOpenArtist: { _ in },
                 detail: detail,
                 currentReleaseId: nil,
                 albumHeadDetail: .less,
@@ -107,9 +108,10 @@ extension ShotScene {
         component(id, width: 540, height: 150) {
             MacAlbumHeader(
                 title: detail.album.title,
-                artist: detail.album.artistLine.text,
+                artists: detail.album.artistLine,
                 year: detail.album.year,
-                release: releaseDetailsRow().head
+                release: releaseDetailsRow().head,
+                onOpenArtist: { _ in }
             )
             .frame(width: 540, alignment: .leading)
         }

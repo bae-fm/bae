@@ -15,28 +15,34 @@ struct MacAlbumHeader: View {
     }
 
     let title: String
-    let artist: String
+    /// The album's artists, each that has a page a link.
+    let artists: BridgeCreditLine
     let year: Int32?
+    /// Open the page of the artist the person chose.
+    let onOpenArtist: (BridgePersonLink) -> Void
     private let under: Under
 
     /// The Details sheet's header, with the release's lines and no actions.
     init(
         title: String,
-        artist: String,
+        artists: BridgeCreditLine,
         year: Int32?,
-        release: BridgeReleaseHead
+        release: BridgeReleaseHead,
+        onOpenArtist: @escaping (BridgePersonLink) -> Void
     ) {
         self.title = title
-        self.artist = artist
+        self.artists = artists
         self.year = year
+        self.onOpenArtist = onOpenArtist
         self.under = .details(release)
     }
 
     /// A header with the album page's actions.
     init(
         title: String,
-        artist: String,
+        artists: BridgeCreditLine,
         year: Int32?,
+        onOpenArtist: @escaping (BridgePersonLink) -> Void,
         detail: AlbumDetail,
         currentReleaseId: String?,
         albumHeadDetail: BridgeAlbumHeadDetail,
@@ -48,8 +54,9 @@ struct MacAlbumHeader: View {
         @MacMenuBuilder menu: @escaping () -> [MacMenuEntry]
     ) {
         self.title = title
-        self.artist = artist
+        self.artists = artists
         self.year = year
+        self.onOpenArtist = onOpenArtist
         self.under = .page(
             MacAlbumActions(
                 detail: detail,
@@ -88,8 +95,7 @@ struct MacAlbumHeader: View {
                 .themeText(.hero)
                 .lineLimit(1)
             HStack(spacing: ThemeSpace.related) {
-                Text(verbatim: artist)
-                    .foregroundStyle(Theme.textSecondary)
+                MacHeadArtists(artists: artists, onOpen: onOpenArtist)
                 if let year {
                     Text(verbatim: FactList.glyph)
                         .foregroundStyle(Theme.textTertiary)
@@ -107,6 +113,28 @@ struct MacAlbumHeader: View {
                 MacReleaseLines(release: release)
             }
         }
+    }
+}
+
+/// The album's artists as one line in heading type: each artist that has a
+/// page a link in the accent, the words between them in secondary text.
+private struct MacHeadArtists: View {
+    let artists: BridgeCreditLine
+    let onOpen: (BridgePersonLink) -> Void
+
+    @Environment(\.pointerOverLink)
+    private var pointerOverLink
+
+    var body: some View {
+        LinkedNamesText(
+            line: artists,
+            text: .heading,
+            linkColor: Theme.accent,
+            wordColor: Theme.textSecondary,
+            pointerOver: pointerOverLink,
+            onOpen: onOpen
+        )
+        .lineLimit(1)
     }
 }
 

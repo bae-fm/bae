@@ -65,9 +65,10 @@ struct MacReleaseDetails: View {
                 VStack(alignment: .leading, spacing: ThemeSpace.section) {
                     MacAlbumHeader(
                         title: details.title,
-                        artist: details.artistLine.text,
+                        artists: details.artistLine,
                         year: details.head.year,
-                        release: details.head
+                        release: details.head,
+                        onOpenArtist: onOpen
                     )
                     // The head stands lower than Done's top, as the board
                     // draws it.
