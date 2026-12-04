@@ -101,7 +101,7 @@ struct RecordedChange {
         -> [PanelSight]
     {
         let first = frames.first?.time ?? 0
-        return frames.compactMap { frame in
+        return frames.compactMap { frame -> PanelSight? in
             guard
                 let pass = passes.last(where: { $0.time <= frame.time }),
                 let slot = pass.detail, slot.height > 100
