@@ -94,9 +94,9 @@ public final class StorageFolderBrowser {
     /// Whether the name field for a new folder shows.
     public private(set) var isNaming = false
     public var newFolderName = ""
-    /// The name the provider refused because a folder of that name is already
-    /// there; nil until it refuses one.
-    public private(set) var takenName: String?
+    /// Whether the provider refused the last name given because a folder of
+    /// that name is already there.
+    public private(set) var isNameTaken = false
     /// The folder setup found holding other files, which the person
     /// replaces by choosing another or making one.
     public private(set) var notEmpty: BridgeStorageFolder?
@@ -125,7 +125,7 @@ public final class StorageFolderBrowser {
             selected: BridgeStorageFolder? = nil,
             isNaming: Bool = false,
             newFolderName: String = "",
-            takenName: String? = nil,
+            isNameTaken: Bool = false,
             notEmpty: BridgeStorageFolder? = nil,
             working: Work? = nil
         ) {
@@ -151,7 +151,7 @@ public final class StorageFolderBrowser {
             self.selected = selected
             self.isNaming = isNaming
             self.newFolderName = newFolderName
-            self.takenName = takenName
+            self.isNameTaken = isNameTaken
             self.notEmpty = notEmpty
             self.working = working
         }
@@ -245,14 +245,14 @@ public final class StorageFolderBrowser {
 
     /// Make a folder named `newFolderName` in the folder shown, add it to the
     /// list and choose it. A name already taken is not a failure of the call:
-    /// the list stays as it was and `takenName` names it.
+    /// the list stays as it was and `isNameTaken` says so.
     public func createFolder() {
         guard let listing else {
             preconditionFailure("folders are made only after sign-in")
         }
         let name = newFolderName.trimmingCharacters(in: .whitespaces)
         let operations = operations
-        takenName = nil
+        isNameTaken = false
         run(.makingFolder(name)) {
             do {
                 let created = try await operations.make(listing.path.last, name)
@@ -268,7 +268,7 @@ public final class StorageFolderBrowser {
                 category: .storage(failure: .alreadyExists),
                 detail: _
             ) {
-                self.takenName = name
+                self.isNameTaken = true
                 return listing
             }
         }

@@ -97,7 +97,7 @@
                         })
                     }
                 }
-                if browser.takenName != nil {
+                if browser.isNameTaken {
                     MacNotice(
                         title: String(
                             localized: "That name is taken",

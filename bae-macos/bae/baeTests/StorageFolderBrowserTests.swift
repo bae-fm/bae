@@ -92,7 +92,7 @@
         }
 
         @Test("a name already taken leaves the listing and names it")
-        func takenNameIsNamed() async throws {
+        func takenNameIsSaid() async throws {
             let existing = dropboxFolder("Music")
             let browser = StorageFolderBrowser(
                 provider: .dropbox,
@@ -111,10 +111,10 @@
 
             browser.newFolderName = " Music "
             browser.createFolder()
-            try await Wait.until { browser.takenName != nil }
+            try await Wait.until { browser.isNameTaken }
             try await Wait.until { browser.working == nil }
 
-            #expect(browser.takenName == "Music")
+            #expect(browser.isNameTaken)
             #expect(browser.error == nil)
             #expect(browser.listing?.folders == [existing])
             #expect(browser.selected == nil)

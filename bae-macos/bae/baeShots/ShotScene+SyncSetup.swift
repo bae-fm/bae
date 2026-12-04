@@ -699,7 +699,7 @@ extension ShotScene {
             var selected: String?
             var isNaming = false
             var newFolderName = ""
-            var takenName: String?
+            var isNameTaken = false
             var notEmpty: String?
             var working: StorageFolderBrowser.Work?
         }
@@ -726,7 +726,7 @@ extension ShotScene {
                 selected: named(staging.selected),
                 isNaming: staging.isNaming,
                 newFolderName: staging.newFolderName,
-                takenName: staging.takenName,
+                isNameTaken: staging.isNameTaken,
                 notEmpty: named(staging.notEmpty),
                 working: staging.working
             )
@@ -773,7 +773,7 @@ extension ShotScene {
                     Staging(
                         isNaming: true,
                         newFolderName: chosen,
-                        takenName: chosen
+                        isNameTaken: true
                     )
                 )
             case .made:

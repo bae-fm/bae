@@ -181785,6 +181785,39 @@
           }
         }
       }
+    },
+    "That name is taken" : {
+      "comment" : "Dropbox and OneDrive setup, under the new folder name field, when the person named a folder that is already there: the notice's title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That name is taken"
+          }
+        }
+      }
+    },
+    "Choose another name." : {
+      "comment" : "Dropbox and OneDrive setup, under \"That name is taken\": what to do.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another name."
+          }
+        }
+      }
+    },
+    "Could not identify this folder." : {
+      "comment" : "Find online, when a run broke on bae's side: the notice's title, under which Details shows the error and Retry runs the lookup again.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not identify this folder."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
