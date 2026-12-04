@@ -367,7 +367,7 @@ enum ImportListHosting {
 /// The app's own import list, hosted in windows of its own.
 @MainActor
 struct AppImportList {
-    let service: AppService
+    let service: bae.AppService
     let slot: ImportListSlot
 
     /// Host `view` in the app's environment, framed to `size`, for the length
