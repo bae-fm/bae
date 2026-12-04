@@ -3,7 +3,6 @@ import BaeKit
 import Observation
 import SwiftUI
 import Testing
-import XCTest
 
 @testable import bae
 
@@ -296,11 +295,13 @@ extension ImportMetadataSourceTests {
 }
 
 @MainActor
-final class ImportFileTagsRepeatabilityTests: XCTestCase {
+@Suite("Import file tags repeatability")
+struct ImportFileTagsRepeatabilityTests {
     /// Resetting to tags twice reads the files twice and writes the draft
     /// twice: the command carries no memory of an earlier read, so nothing has
     /// to be cleared between them.
-    func testTheDraftCanBeResetToTagsAgainWithoutClearingMetadata()
+    @Test("the draft can be reset to tags again without clearing metadata")
+    func theDraftCanBeResetToTagsAgainWithoutClearingMetadata()
         async throws
     {
         let key = MappingFixtures.candidateKey
@@ -322,23 +323,24 @@ final class ImportFileTagsRepeatabilityTests: XCTestCase {
                     metadataProvenance: .fileMetadata
                 )
             )
-            XCTAssertEqual(
-                store.candidate(forKey: key)?.metadataPresentation,
-                .draft
+            #expect(
+                store.candidate(forKey: key)?.metadataPresentation == .draft
             )
         }
 
-        XCTAssertEqual(recorder.fileTagApplications, [key, key])
-        XCTAssertEqual(
-            store.candidate(forKey: key)?.draft?.metadataProvenance,
-            .fileMetadata
+        #expect(recorder.fileTagApplications == [key, key])
+        #expect(
+            store.candidate(forKey: key)?.draft?.metadataProvenance
+                == .fileMetadata
         )
     }
 }
 
 @MainActor
-final class ImportMetadataCardLayoutTests: XCTestCase {
-    func testSourceActionsLeadTheCardAboveCoverAndFields() async throws {
+@Suite("Import metadata card layout")
+struct ImportMetadataCardLayoutTests {
+    @Test("source actions lead the card above cover and fields")
+    func sourceActionsLeadTheCardAboveCoverAndFields() async throws {
         let provenances: [BridgeMetadataProvenance?] = [
             nil,
             .fileMetadata,
@@ -352,7 +354,8 @@ final class ImportMetadataCardLayoutTests: XCTestCase {
     /// pressing's year below it, showing the form's dash and named for its
     /// row. A blank draft holds no label or barcode row: each offers its Add
     /// button instead.
-    func testIdentityFieldsSitBesideTheCoverAndReleaseFieldsUnderIt()
+    @Test("identity fields sit beside the cover and release fields under it")
+    func identityFieldsSitBesideTheCoverAndReleaseFieldsUnderIt()
         async throws
     {
         let recorder = MetadataCardActionRecorder()
@@ -370,34 +373,35 @@ final class ImportMetadataCardLayoutTests: XCTestCase {
                 .compactMap { $0 as? NSTextField }
                 .filter(\.isEditable)
             let cover = try coverFrame(in: host)
-            XCTAssertEqual(fields.count, 3)
+            #expect(fields.count == 3)
             for placeholder in [
                 String(localized: "Album title"),
                 String(localized: "Album year"),
             ] {
-                let field = try XCTUnwrap(
+                let field = try #require(
                     fields.first {
                         $0.placeholderAttributedString?.string == placeholder
                     }
                 )
-                XCTAssertEqual(field.accessibilityLabel(), placeholder)
+                #expect(field.accessibilityLabel() == placeholder)
                 let frame = field.convert(field.bounds, to: host)
-                XCTAssertGreaterThanOrEqual(frame.minX, cover.maxX)
-                XCTAssertLessThan(frame.minY, cover.maxY)
-                XCTAssertGreaterThan(frame.maxY, cover.minY)
+                #expect(frame.minX >= cover.maxX)
+                #expect(frame.minY < cover.maxY)
+                #expect(frame.maxY > cover.minY)
             }
             // The empty mark is an attributed placeholder: it carries its own
             // colour and the field's plain font.
             let dashed = fields.filter {
                 $0.placeholderAttributedString?.string == "\u{2014}"
             }
-            XCTAssertEqual(
-                Set(dashed.compactMap { $0.accessibilityLabel() }),
-                [String(localized: "Year")]
+            #expect(
+                Set(dashed.compactMap { $0.accessibilityLabel() }) == [
+                    String(localized: "Year")
+                ]
             )
             for field in dashed {
                 let frame = field.convert(field.bounds, to: host)
-                XCTAssertTrue(
+                #expect(
                     host.isFlipped
                         ? frame.minY >= cover.maxY : frame.maxY <= cover.minY
                 )
@@ -407,7 +411,8 @@ final class ImportMetadataCardLayoutTests: XCTestCase {
 
     /// The pressing fields are part of the card in every state — there is no
     /// fold to open before the year, label and catalog number can be checked.
-    func testReleaseFieldsStayInViewWithTheAlbumIdentity() async throws {
+    @Test("release fields stay in view with the album identity")
+    func releaseFieldsStayInViewWithTheAlbumIdentity() async throws {
         let recorder = MetadataCardActionRecorder()
         try await SnapshotTestSupport.withHostedWindow(
             metadataHeader(
@@ -421,12 +426,12 @@ final class ImportMetadataCardLayoutTests: XCTestCase {
 
             let text = editableTextValues(in: host)
             let values = PreviewData.confirmEditValues
-            XCTAssertTrue(text.contains(values.albumTitle))
-            XCTAssertTrue(text.contains(values.albumYear))
-            XCTAssertTrue(text.contains(values.pressing.year))
+            #expect(text.contains(values.albumTitle))
+            #expect(text.contains(values.albumYear))
+            #expect(text.contains(values.pressing.year))
             for label in values.pressing.labels {
-                XCTAssertTrue(text.contains(label.label.name))
-                XCTAssertTrue(text.contains(label.label.catalogNumber))
+                #expect(text.contains(label.label.name))
+                #expect(text.contains(label.label.catalogNumber))
             }
         }
     }
@@ -453,20 +458,18 @@ final class ImportMetadataCardLayoutTests: XCTestCase {
             // band with the cover, and they read left to right — the entry that
             // asks for a run, the entry that asks for nothing, then the menu of
             // what rewrites the draft.
-            XCTAssertFalse(identify.intersects(cover))
-            XCTAssertFalse(search.intersects(cover))
-            XCTAssertFalse(menu.intersects(cover))
-            XCTAssertTrue(
-                identify.maxY <= cover.minY || identify.minY >= cover.maxY
-            )
-            XCTAssertLessThan(identify.maxX, search.minX)
-            XCTAssertLessThan(search.maxX, menu.minX)
+            #expect(!identify.intersects(cover))
+            #expect(!search.intersects(cover))
+            #expect(!menu.intersects(cover))
+            #expect(identify.maxY <= cover.minY || identify.minY >= cover.maxY)
+            #expect(identify.maxX < search.minX)
+            #expect(search.maxX < menu.minX)
             try HostedInput.click(at: identify.center, in: host)
-            XCTAssertEqual(recorder.identifyCount, 1)
-            XCTAssertEqual(recorder.searchCount, 0)
+            #expect(recorder.identifyCount == 1)
+            #expect(recorder.searchCount == 0)
             try HostedInput.click(at: search.center, in: host)
-            XCTAssertEqual(recorder.identifyCount, 1)
-            XCTAssertEqual(recorder.searchCount, 1)
+            #expect(recorder.identifyCount == 1)
+            #expect(recorder.searchCount == 1)
         }
     }
 
@@ -565,8 +568,8 @@ final class ImportMetadataCardLayoutTests: XCTestCase {
                     }
             }
             .sorted { $0.minX < $1.minX }
-        XCTAssertEqual(controls.count, 2)
-        return (try XCTUnwrap(controls.first), try XCTUnwrap(controls.last))
+        #expect(controls.count == 2)
+        return (try #require(controls.first), try #require(controls.last))
     }
 
     /// The menu the two draft commands live behind.
@@ -584,8 +587,8 @@ final class ImportMetadataCardLayoutTests: XCTestCase {
                 let frame = button.convert(button.bounds, to: host)
                 return frame.minY < search.maxY && frame.maxY > search.minY
             }
-        XCTAssertEqual(menus.count, 1)
-        return try XCTUnwrap(menus.first)
+        #expect(menus.count == 1)
+        return try #require(menus.first)
     }
 
     private func focusFrames(in host: NSView) -> [NSRect] {
@@ -608,8 +611,8 @@ final class ImportMetadataCardLayoutTests: XCTestCase {
         let frames = SnapshotTestSupport.descendants(of: host)
             .filter { $0.bounds.width == side && $0.bounds.height == side }
             .map { $0.convert($0.bounds, to: host) }
-        let frame = try XCTUnwrap(frames.first)
-        XCTAssertTrue(frames.allSatisfy { $0 == frame })
+        let frame = try #require(frames.first)
+        #expect(frames.allSatisfy { $0 == frame })
         return frame
     }
 
@@ -623,10 +626,12 @@ final class ImportMetadataCardLayoutTests: XCTestCase {
 extension ImportMetadataCardLayoutTests {
     /// The metadata menu lists every draft command, and each confirmed
     /// command runs its own action and no other.
-    func testEachDraftCommandRunsOnlyItsOwnAction() {
-        XCTAssertEqual(
-            ReleaseMetadataCommand.allCases.map(\.title),
-            ["Reset to file metadata", "Clear metadata"]
+    @Test("each draft command runs only its own action")
+    func eachDraftCommandRunsOnlyItsOwnAction() {
+        #expect(
+            ReleaseMetadataCommand.allCases.map(\.title) == [
+                "Reset to file metadata", "Clear metadata",
+            ]
         )
         // Each command's runs of reset to tags, and clear.
         let runs: [ReleaseMetadataCommand: [Int]] = [
@@ -636,18 +641,18 @@ extension ImportMetadataCardLayoutTests {
         for command in ReleaseMetadataCommand.allCases {
             let recorder = MetadataCardActionRecorder()
             runCommand(command, recording: recorder)
-            XCTAssertEqual(
-                [recorder.tagsCount, recorder.clearCount],
-                runs[command],
+            #expect(
+                [recorder.tagsCount, recorder.clearCount] == runs[command],
                 "\(command)"
             )
-            XCTAssertEqual(recorder.identifyCount, 0)
-            XCTAssertEqual(recorder.searchCount, 0)
+            #expect(recorder.identifyCount == 0)
+            #expect(recorder.searchCount == 0)
         }
     }
 
-    func testSourceAudioSummaryHasNoDisclosureControl() async throws {
-        let sourceAudio = try XCTUnwrap(
+    @Test("source audio summary has no disclosure control")
+    func sourceAudioSummaryHasNoDisclosureControl() async throws {
+        let sourceAudio = try #require(
             PreviewData.mappingCandidate.files.sourceAudio
         )
         let size = NSSize(width: 240, height: 40)
@@ -659,11 +664,12 @@ extension ImportMetadataCardLayoutTests {
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
 
-            XCTAssertTrue(focusFrames(in: host).isEmpty)
+            #expect(focusFrames(in: host).isEmpty)
         }
     }
 
-    func testAlbumIdentityTitleOutsizesItsYear() async throws {
+    @Test("album identity title outsizes its year")
+    func albumIdentityTitleOutsizesItsYear() async throws {
         let recorder = MetadataCardActionRecorder()
         try await SnapshotTestSupport.withHostedWindow(
             metadataHeader(
@@ -677,28 +683,28 @@ extension ImportMetadataCardLayoutTests {
 
             let textFields = SnapshotTestSupport.descendants(of: host)
                 .compactMap { $0 as? NSTextField }
-            let title = try XCTUnwrap(
+            let title = try #require(
                 textFields.first {
                     $0.stringValue == PreviewData.confirmEditValues.albumTitle
                 }
             )
-            let year = try XCTUnwrap(
+            let year = try #require(
                 textFields.first {
                     $0.stringValue == PreviewData.confirmEditValues.albumYear
                 }
             )
 
-            XCTAssertGreaterThan(
-                try XCTUnwrap(title.font).pointSize,
-                try XCTUnwrap(year.font).pointSize
-            )
+            let titleFont = try #require(title.font)
+            let yearFont = try #require(year.font)
+            #expect(titleFont.pointSize > yearFont.pointSize)
         }
     }
 
     /// A draft already read from a release keeps both ways back to Find
     /// online: identifying again is how a person disagrees with the match,
     /// and searching by name is how they go looking for a different one.
-    func testMatchedReleaseKeepsTheCardActions() async throws {
+    @Test("matched release keeps the card actions")
+    func matchedReleaseKeepsTheCardActions() async throws {
         let recorder = MetadataCardActionRecorder()
         try await SnapshotTestSupport.withHostedWindow(
             metadataHeader(
@@ -715,41 +721,45 @@ extension ImportMetadataCardLayoutTests {
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
 
-            XCTAssertNoThrow(try releaseEntryFrames(in: host))
-            XCTAssertNoThrow(try menuFrame(in: host))
+            #expect(throws: Never.self) { try releaseEntryFrames(in: host) }
+            #expect(throws: Never.self) { try menuFrame(in: host) }
         }
     }
 
     /// A release in more than one format names what differs, each fact's
     /// values joined the way the locale lists things.
-    func testMixedSourceAudioNamesWhatDiffers() {
+    @Test("mixed source audio names what differs")
+    func mixedSourceAudioNamesWhatDiffers() {
         let codecs = BridgeSourceAudioSummary.mixed(differences: [
             .codec(codecs: ["FLAC", "MP3"])
         ])
-        XCTAssertEqual(
-            codecs.text,
-            ListFormatter.localizedString(byJoining: ["FLAC", "MP3"])
+        #expect(
+            codecs.text
+                == ListFormatter.localizedString(byJoining: ["FLAC", "MP3"])
         )
 
         let rateAndDepth = BridgeSourceAudioSummary.mixed(differences: [
             .sampleRate(sampleRatesHz: [44_100, 96_000]),
             .bitDepth(bitsPerSample: [16, 24]),
         ])
-        XCTAssertEqual(
-            rateAndDepth.text,
-            [
-                ListFormatter.localizedString(byJoining: [
-                    "44.1\u{00a0}kHz", "96\u{00a0}kHz",
-                ]),
-                ListFormatter.localizedString(byJoining: [
-                    "16\u{2011}bit", "24\u{2011}bit",
-                ]),
-            ]
-            .joined(separator: localizedCoreString("core.audio.list_separator"))
+        #expect(
+            rateAndDepth.text
+                == [
+                    ListFormatter.localizedString(byJoining: [
+                        "44.1\u{00a0}kHz", "96\u{00a0}kHz",
+                    ]),
+                    ListFormatter.localizedString(byJoining: [
+                        "16\u{2011}bit", "24\u{2011}bit",
+                    ]),
+                ]
+                .joined(
+                    separator: localizedCoreString("core.audio.list_separator")
+                )
         )
     }
 
-    func testSourceAudioFactsBreakOnlyBetweenComponents() {
+    @Test("source audio facts break only between components")
+    func sourceAudioFactsBreakOnlyBetweenComponents() {
         let summary = BridgeSourceAudioSummary.uniform(
             descriptor: BridgeSourceAudioDescriptor(
                 layout: .cue,
@@ -757,9 +767,8 @@ extension ImportMetadataCardLayoutTests {
             )
         )
 
-        XCTAssertEqual(
-            summary.text,
-            "FLAC · 44.1\u{00a0}kHz · 16\u{2011}bit · Stereo"
+        #expect(
+            summary.text == "FLAC · 44.1\u{00a0}kHz · 16\u{2011}bit · Stereo"
         )
     }
 }

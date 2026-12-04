@@ -4,15 +4,16 @@ import Foundation
 import Observation
 import SwiftUI
 import Testing
-import XCTest
 
 @testable import bae
 
 @MainActor
-final class SettingsNavigationTests: XCTestCase {
+@Suite("Settings navigation")
+struct SettingsNavigationTests {
     /// The Discogs key lives under the source switch it unlocks, so the "open
     /// settings" affordance on the Find online bar lands on the Import pane.
-    func testOpeningTheDiscogsKeySelectsTheImportPaneBeforePresentation() {
+    @Test("opening the Discogs key selects the Import pane before presentation")
+    func openingTheDiscogsKeySelectsTheImportPaneBeforePresentation() {
         let navigation = SettingsNavigation()
         var selectionAtPresentation: SettingsTab?
 
@@ -338,8 +339,10 @@ extension ImportSearchFlowMetadataApplicationTests {
 }
 
 @MainActor
-final class MetadataApplicationEditingTests: XCTestCase {
-    func testApplyingMetadataReplacesTheFocusedFieldForEverySource()
+@Suite("Metadata application editing")
+struct MetadataApplicationEditingTests {
+    @Test("applying metadata replaces the focused field for every source")
+    func applyingMetadataReplacesTheFocusedFieldForEverySource()
         async throws
     {
         for application in [
@@ -397,12 +400,12 @@ final class MetadataApplicationEditingTests: XCTestCase {
             try await SnapshotTestSupport.settle(host)
             host.layoutSubtreeIfNeeded()
 
-            let titleField = try XCTUnwrap(
+            let titleField = try #require(
                 SnapshotTestSupport.descendants(of: host)
                     .compactMap { $0 as? NSTextField }
                     .first { $0.stringValue == model.originalTitle }
             )
-            XCTAssertTrue(HostedInput.focus(titleField, in: window))
+            #expect(HostedInput.focus(titleField, in: window))
             titleField.stringValue = model.staleTitle
             titleField.delegate?.controlTextDidChange?(
                 Notification(
@@ -428,11 +431,8 @@ final class MetadataApplicationEditingTests: XCTestCase {
             HostedInput.focus(nil, in: window)
             try await SnapshotTestSupport.settle(host)
 
-            XCTAssertEqual(model.edit.albumTitle, model.appliedTitle)
-            XCTAssertEqual(
-                model.events,
-                [.commit(model.staleTitle), .application]
-            )
+            #expect(model.edit.albumTitle == model.appliedTitle)
+            #expect(model.events == [.commit(model.staleTitle), .application])
         }
     }
 }

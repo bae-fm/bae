@@ -1,20 +1,20 @@
 import AppKit
 import BaeKit
 import SwiftUI
-import XCTest
+import Testing
 
 @testable import bae
 
 @MainActor
-final class StorageManagerLayoutTests: XCTestCase {
-    func testQueueMessagesResolveFromBaeKitCatalog() {
-        XCTAssertEqual(
-            localizedCoreString("core.queue.uploading", 3),
-            "3 uploading"
-        )
+@Suite("Storage manager layout")
+struct StorageManagerLayoutTests {
+    @Test("queue messages resolve from the BaeKit catalog")
+    func queueMessagesResolveFromBaeKitCatalog() {
+        #expect(localizedCoreString("core.queue.uploading", 3) == "3 uploading")
     }
 
-    func testCompactActivityLeavesReleaseTableUsable() async throws {
+    @Test("compact activity leaves the release table usable")
+    func compactActivityLeavesReleaseTableUsable() async throws {
         let size = NSSize(width: 700, height: 400)
         let scene = StorageManagerPreviewScene(selectedReleaseId: "rel-row-1")
         try await SnapshotTestSupport.withHostedWindow(
@@ -24,15 +24,16 @@ final class StorageManagerLayoutTests: XCTestCase {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try XCTUnwrap(storageTable(in: host))
+            let tableScrollView = try #require(storageTable(in: host))
 
-            XCTAssertGreaterThanOrEqual(tableScrollView.frame.height, 220)
+            #expect(tableScrollView.frame.height >= 220)
         }
     }
 
     /// The rates stay the outbox's to report; the table draws an upload in
     /// its row's chip, with no bar or rate beside it.
-    func testStorageTableDrawsUploadsInTheirChipsWithoutBars() async throws {
+    @Test("the table draws uploads in their chips, with no bars")
+    func storageTableDrawsUploadsInTheirChipsWithoutBars() async throws {
         let size = NSSize(width: 940, height: 600)
         let scene = StorageManagerPreviewScene()
         try await SnapshotTestSupport.withHostedWindow(
@@ -42,7 +43,7 @@ final class StorageManagerLayoutTests: XCTestCase {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let row = try XCTUnwrap(
+            let row = try #require(
                 PreviewData.storageRows(
                     PreviewData.storageRows,
                     uploading: PreviewData.defaultUploads
@@ -52,18 +53,18 @@ final class StorageManagerLayoutTests: XCTestCase {
                 }
             )
             // The scene's outbox moves this row's release and the total.
-            XCTAssertEqual(
-                PreviewData.uploadTransfers[row.release.id]?.throughputBps,
-                3_200_000
+            #expect(
+                PreviewData.uploadTransfers[row.release.id]?.throughputBps
+                    == 3_200_000
             )
-            XCTAssertEqual(PreviewData.uploadTotal.throughputBps, 6_800_000)
+            #expect(PreviewData.uploadTotal.throughputBps == 6_800_000)
             let descendants = SnapshotTestSupport.descendants(of: host)
-            XCTAssertFalse(descendants.contains { $0 is ProgressTrackNSView })
+            #expect(!(descendants.contains { $0 is ProgressTrackNSView }))
         }
     }
 
-    func testSelectingReleaseWithoutTransferKeepsAvailableHeight() async throws
-    {
+    @Test("selecting a release with no transfer keeps the table's height")
+    func selectingReleaseWithoutTransferKeepsAvailableHeight() async throws {
         let size = NSSize(width: 700, height: 400)
         let scene = StorageManagerPreviewScene(
             downloads: [],
@@ -77,8 +78,8 @@ final class StorageManagerLayoutTests: XCTestCase {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try XCTUnwrap(storageTable(in: host))
-            let tableView = try XCTUnwrap(
+            let tableScrollView = try #require(storageTable(in: host))
+            let tableView = try #require(
                 tableScrollView.documentView as? NSTableView
             )
             let heightBeforeSelection = tableScrollView.frame.height
@@ -90,14 +91,12 @@ final class StorageManagerLayoutTests: XCTestCase {
             try await SnapshotTestSupport.settle(host, answering: scene.answers)
 
             let heightAfterSelection = tableScrollView.frame.height
-            XCTAssertGreaterThanOrEqual(
-                heightAfterSelection,
-                heightBeforeSelection - 1
-            )
+            #expect(heightAfterSelection >= heightBeforeSelection - 1)
         }
     }
 
-    func testSelectingReleaseDoesNotPresentTransferInspector() async throws {
+    @Test("selecting a release does not change the table's width")
+    func selectingReleaseDoesNotPresentTransferInspector() async throws {
         let size = NSSize(width: 940, height: 600)
         let scene = StorageManagerPreviewScene()
         try await SnapshotTestSupport.withHostedWindow(
@@ -107,8 +106,8 @@ final class StorageManagerLayoutTests: XCTestCase {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try XCTUnwrap(storageTable(in: host))
-            let tableView = try XCTUnwrap(
+            let tableScrollView = try #require(storageTable(in: host))
+            let tableView = try #require(
                 tableScrollView.documentView as? NSTableView
             )
             let widthBeforeSelection = tableScrollView.frame.width
@@ -119,15 +118,14 @@ final class StorageManagerLayoutTests: XCTestCase {
             )
             try await SnapshotTestSupport.settle(host, answering: scene.answers)
 
-            XCTAssertEqual(
-                tableScrollView.frame.width,
-                widthBeforeSelection,
-                accuracy: 1
+            #expect(
+                abs(tableScrollView.frame.width - widthBeforeSelection) <= 1
             )
         }
     }
 
-    func testReleaseListUsesFlatTable() async throws {
+    @Test("the release list is a flat table")
+    func releaseListUsesFlatTable() async throws {
         let size = NSSize(width: 940, height: 600)
         let scene = StorageManagerPreviewScene()
         try await SnapshotTestSupport.withHostedWindow(
@@ -137,16 +135,17 @@ final class StorageManagerLayoutTests: XCTestCase {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try XCTUnwrap(storageTable(in: host))
-            let tableView = try XCTUnwrap(
+            let tableScrollView = try #require(storageTable(in: host))
+            let tableView = try #require(
                 tableScrollView.documentView as? NSTableView
             )
 
-            XCTAssertFalse(tableView is NSOutlineView)
+            #expect(!(tableView is NSOutlineView))
         }
     }
 
-    func testInspectorFilesStartAtTopWithoutTabsOrTitleBar() async throws {
+    @Test("the inspector's files start at the top, with no tabs or title bar")
+    func inspectorFilesStartAtTopWithoutTabsOrTitleBar() async throws {
         let size = NSSize(width: 1_440, height: 900)
         let scene = StorageManagerPreviewScene(
             selectedReleaseId: "rel-row-4",
@@ -163,19 +162,20 @@ final class StorageManagerLayoutTests: XCTestCase {
 
             try await settleFirstPage(of: scene, in: host)
             let descendants = SnapshotTestSupport.descendants(of: host)
-            XCTAssertFalse(
-                descendants.compactMap { $0 as? NSSegmentedControl }
-                    .contains { $0.segmentCount == 2 }
+            #expect(
+                !(descendants.compactMap { $0 as? NSSegmentedControl }
+                    .contains { $0.segmentCount == 2 })
             )
-            let fileList = try XCTUnwrap(inspectorFileList(in: host))
+            let fileList = try #require(inspectorFileList(in: host))
             let frame = fileList.convert(fileList.bounds, to: host)
-            XCTAssertGreaterThan(frame.minX, 400)
-            XCTAssertEqual(frame.minY, host.bounds.minY, accuracy: 2)
-            XCTAssertEqual(frame.height, host.bounds.height, accuracy: 2)
+            #expect(frame.minX > 400)
+            #expect(abs(frame.minY - host.bounds.minY) <= 2)
+            #expect(abs(frame.height - host.bounds.height) <= 2)
         }
     }
 
-    func testInspectorSplitOccupiesFullWindowHeight() async throws {
+    @Test("the inspector's split fills the window's height")
+    func inspectorSplitOccupiesFullWindowHeight() async throws {
         let size = NSSize(width: 940, height: 600)
         let scene = StorageManagerPreviewScene(
             selectedReleaseId: "rel-row-1",
@@ -188,20 +188,21 @@ final class StorageManagerLayoutTests: XCTestCase {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let splitView = try XCTUnwrap(
+            let splitView = try #require(
                 SnapshotTestSupport.descendants(of: host)
                     .compactMap { $0 as? NSSplitView }
                     .first
             )
             let splitFrame = splitView.convert(splitView.bounds, to: host)
 
-            XCTAssertEqual(splitFrame.height, host.bounds.height, accuracy: 1)
+            #expect(abs(splitFrame.height - host.bounds.height) <= 1)
         }
     }
 
     /// The inspector lists the release's files one line each, its upload's
     /// progress drawn once above them and none on any row.
-    func testInspectorShowsEachFileOnOneLine() async throws {
+    @Test("the inspector shows each file on one line")
+    func inspectorShowsEachFileOnOneLine() async throws {
         let size = NSSize(width: 940, height: 700)
         let scene = StorageManagerPreviewScene(
             selectedReleaseId: "rel-row-1",
@@ -218,26 +219,25 @@ final class StorageManagerLayoutTests: XCTestCase {
             try await settleFirstPage(of: scene, in: host)
 
             let descendants = SnapshotTestSupport.descendants(of: host)
-            let fileList = try XCTUnwrap(inspectorFileList(in: host))
+            let fileList = try #require(inspectorFileList(in: host))
             // The release's audio file and its cover, one line each: the
             // rows are SwiftUI views no AppKit tree counts, so the list's
             // content stands for them, over one line's height and under two
             // lines' for each.
-            let content = try XCTUnwrap(fileList.documentView).frame.height
-            XCTAssertGreaterThan(content, 40, "\(content)")
-            XCTAssertLessThan(content, 80, "\(content)")
-            XCTAssertFalse(
-                descendants.compactMap { $0 as? NSSegmentedControl }
-                    .contains { $0.segmentCount == 2 }
+            let content = try #require(fileList.documentView).frame.height
+            #expect(content > 40, "\(content)")
+            #expect(content < 80, "\(content)")
+            #expect(
+                !(descendants.compactMap { $0 as? NSSegmentedControl }
+                    .contains { $0.segmentCount == 2 })
             )
-            XCTAssertEqual(
+            #expect(
                 SnapshotTestSupport.descendants(of: fileList)
-                    .compactMap { $0 as? ProgressTrackNSView }.count,
-                0
+                    .compactMap { $0 as? ProgressTrackNSView }.count == 0
             )
-            XCTAssertEqual(
-                descendants.compactMap { $0 as? ProgressTrackNSView }.count,
-                1,
+            #expect(
+                descendants.compactMap { $0 as? ProgressTrackNSView }.count
+                    == 1,
                 "the release's upload summary draws the one bar"
             )
         }
@@ -245,7 +245,8 @@ final class StorageManagerLayoutTests: XCTestCase {
 
     /// The release column takes the width the others leave wherever the
     /// person moves it, and the others keep theirs.
-    func testTableUsesIntentionalColumnSizing() async throws {
+    @Test("the release column takes the width the others leave")
+    func tableUsesIntentionalColumnSizing() async throws {
         let size = NSSize(width: 1_440, height: 900)
         let scene = StorageManagerPreviewScene()
         try await SnapshotTestSupport.withHostedWindow(
@@ -255,22 +256,23 @@ final class StorageManagerLayoutTests: XCTestCase {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let scrollView = try XCTUnwrap(storageTable(in: host))
-            let tableView = try XCTUnwrap(
+            let scrollView = try #require(storageTable(in: host))
+            let tableView = try #require(
                 scrollView.documentView as? NSTableView
             )
 
-            XCTAssertEqual(
-                tableView.columnAutoresizingStyle,
-                .uniformColumnAutoresizingStyle
+            #expect(
+                tableView.columnAutoresizingStyle
+                    == .uniformColumnAutoresizingStyle
             )
-            XCTAssertEqual(
+            #expect(
                 tableView.tableColumns
                     .filter { $0.resizingMask.contains(.autoresizingMask) }
-                    .map(\.identifier.rawValue),
-                [StorageTableColumn.release.rawValue]
+                    .map(\.identifier.rawValue) == [
+                        StorageTableColumn.release.rawValue
+                    ]
             )
-            XCTAssertTrue(scrollView.hasHorizontalScroller)
+            #expect(scrollView.hasHorizontalScroller)
         }
     }
 
@@ -304,7 +306,8 @@ extension StorageManagerLayoutTests {
             }
     }
 
-    func testInspectorOpensWithoutSelection() async throws {
+    @Test("the inspector opens with no release selected")
+    func inspectorOpensWithoutSelection() async throws {
         let size = NSSize(width: 940, height: 600)
         let scene = StorageManagerPreviewScene(inspectorPresented: true)
         try await SnapshotTestSupport.withHostedWindow(
@@ -314,13 +317,14 @@ extension StorageManagerLayoutTests {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try XCTUnwrap(storageTable(in: host))
+            let tableScrollView = try #require(storageTable(in: host))
 
-            XCTAssertLessThan(tableScrollView.frame.width, size.width - 100)
+            #expect(tableScrollView.frame.width < size.width - 100)
         }
     }
 
-    func testClearingSelectionKeepsInspectorOpen() async throws {
+    @Test("clearing the selection keeps the inspector open")
+    func clearingSelectionKeepsInspectorOpen() async throws {
         let size = NSSize(width: 940, height: 600)
         let scene = StorageManagerPreviewScene(
             selectedReleaseId: "rel-row-1",
@@ -333,8 +337,8 @@ extension StorageManagerLayoutTests {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try XCTUnwrap(storageTable(in: host))
-            let tableView = try XCTUnwrap(
+            let tableScrollView = try #require(storageTable(in: host))
+            let tableView = try #require(
                 tableScrollView.documentView as? NSTableView
             )
             let widthWithSelection = tableScrollView.frame.width
@@ -342,15 +346,12 @@ extension StorageManagerLayoutTests {
             tableView.deselectAll(nil)
             try await SnapshotTestSupport.settle(host, answering: scene.answers)
 
-            XCTAssertEqual(
-                tableScrollView.frame.width,
-                widthWithSelection,
-                accuracy: 1
-            )
+            #expect(abs(tableScrollView.frame.width - widthWithSelection) <= 1)
         }
     }
 
-    func testDoubleClickingReleaseTogglesInspector() async throws {
+    @Test("double-clicking a release toggles the inspector")
+    func doubleClickingReleaseTogglesInspector() async throws {
         let size = NSSize(width: 940, height: 600)
         let scene = StorageManagerPreviewScene()
         try await SnapshotTestSupport.withHostedWindow(
@@ -360,40 +361,34 @@ extension StorageManagerLayoutTests {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try XCTUnwrap(storageTable(in: host))
-            let tableView = try XCTUnwrap(
+            let tableScrollView = try #require(storageTable(in: host))
+            let tableView = try #require(
                 tableScrollView.documentView as? NSTableView
             )
-            let action = try XCTUnwrap(tableView.doubleAction)
+            let action = try #require(tableView.doubleAction)
             let widthBeforeOpening = tableScrollView.frame.width
 
             tableView.selectRowIndexes(
                 IndexSet(integer: 0),
                 byExtendingSelection: false
             )
-            XCTAssertTrue(
+            #expect(
                 NSApp.sendAction(action, to: tableView.target, from: tableView)
             )
             try await SnapshotTestSupport.settle(host, answering: scene.answers)
 
-            XCTAssertLessThan(
-                tableScrollView.frame.width,
-                widthBeforeOpening - 100
-            )
+            #expect(tableScrollView.frame.width < widthBeforeOpening - 100)
 
-            XCTAssertTrue(
+            #expect(
                 NSApp.sendAction(action, to: tableView.target, from: tableView)
             )
             try await SnapshotTestSupport.settle(host, answering: scene.answers)
-            XCTAssertEqual(
-                tableScrollView.frame.width,
-                widthBeforeOpening,
-                accuracy: 1
-            )
+            #expect(abs(tableScrollView.frame.width - widthBeforeOpening) <= 1)
         }
     }
 
-    func testReleaseContextMenuOffersInspect() async throws {
+    @Test("a release's context menu offers Inspect")
+    func releaseContextMenuOffersInspect() async throws {
         let size = NSSize(width: 940, height: 600)
         let scene = StorageManagerPreviewScene()
         try await SnapshotTestSupport.withHostedWindow(
@@ -403,11 +398,11 @@ extension StorageManagerLayoutTests {
         ) { _, host in
 
             try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try XCTUnwrap(storageTable(in: host))
-            let tableView = try XCTUnwrap(
+            let tableScrollView = try #require(storageTable(in: host))
+            let tableView = try #require(
                 tableScrollView.documentView as? NSTableView
             )
-            let coordinator = try XCTUnwrap(
+            let coordinator = try #require(
                 tableView.delegate as? MacTable.Coordinator
             )
 
@@ -417,7 +412,7 @@ extension StorageManagerLayoutTests {
                     if case .item(let item) = entry { return item.title }
                     return nil
                 }
-            XCTAssertTrue(titles.contains(String(localized: "Inspect")))
+            #expect(titles.contains(String(localized: "Inspect")))
         }
     }
 }

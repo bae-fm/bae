@@ -3,15 +3,16 @@ import BaeKit
 import Foundation
 import SwiftUI
 import Testing
-import XCTest
 
 @testable import bae
 
 @MainActor
-final class FindOnlinePaneTests: XCTestCase {
+@Suite("Find online pane")
+struct FindOnlinePaneTests {
     /// Nothing to list means nothing to scroll: a folder nobody has looked
     /// up yet offers the Identify button and the collapsed search alone.
-    func testAPaneWithNothingToOfferHasNoResultsScroller() async throws {
+    @Test("a pane with nothing to offer has no results scroller")
+    func aPaneWithNothingToOfferHasNoResultsScroller() async throws {
         let size = NSSize(width: 900, height: 600)
         try await FindOnlineRendering.withHosted(
             MacFindOnline.preview(state: PreviewData.searchStateIdle)
@@ -21,9 +22,9 @@ final class FindOnlinePaneTests: XCTestCase {
 
             try await SnapshotTestSupport.settle(host)
 
-            XCTAssertFalse(
-                SnapshotTestSupport.descendants(of: host)
-                    .contains { $0 is NSScrollView }
+            #expect(
+                !(SnapshotTestSupport.descendants(of: host)
+                    .contains { $0 is NSScrollView })
             )
         }
     }
@@ -35,77 +36,79 @@ final class FindOnlinePaneTests: XCTestCase {
     /// chip that failed instead, so the lines come in the one case and
     /// not the other. How they look is the `import-search-failure-lines`
     /// shot's.
-    func testAFailureWithNoBandOffersItsRetry() {
+    @Test("a failure with no band offers its retry")
+    func aFailureWithNoBandOffersItsRetry() {
         let withoutBand = PreviewData.searchStateFailedWithoutRun
         let withBand = PreviewData.searchStateAllSourcesFailed
 
-        XCTAssertEqual(
-            FindOnlineResultArea(identifyState: withoutBand.identifyState),
-            .failureLines
+        #expect(
+            FindOnlineResultArea(identifyState: withoutBand.identifyState)
+                == .failureLines
         )
-        XCTAssertNotNil(withoutBand.failureLines)
-        XCTAssertNil(withBand.failureLines)
+        #expect(withoutBand.failureLines != nil)
+        #expect(withBand.failureLines == nil)
     }
 
     /// A sole match whose release lists no tracks says why it was not
     /// picked, under its row, in the words the pane uses beside Import.
-    func testASoleMatchThatListsNoTracksSaysWhy() throws {
+    @Test("a sole match that lists no tracks says why")
+    func aSoleMatchThatListsNoTracksSaysWhy() throws {
         let state = PreviewData.searchStateSoleUnchecked
 
-        XCTAssertEqual(
-            FindOnlineResultArea(identifyState: state.identifyState),
-            .groups
+        #expect(
+            FindOnlineResultArea(identifyState: state.identifyState) == .groups
         )
-        XCTAssertNil(state.needsYou)
-        let note = try XCTUnwrap(state.folderCheck?.localizedText)
-        XCTAssertTrue(note.contains("The release lists no tracks"), note)
+        #expect(state.needsYou == nil)
+        let note = try #require(state.folderCheck?.localizedText)
+        #expect(note.contains("The release lists no tracks"), note)
     }
 
     /// A folder waiting on the person opens its page with one sentence
     /// saying what happened, and offers to keep its own draft in words that
     /// follow whether releases were offered.
-    func testAFolderWaitingOnThePersonSaysWhatHappened() {
+    @Test("a folder waiting on the person says what happened")
+    func aFolderWaitingOnThePersonSaysWhatHappened() {
         // Signals that named different releases, waiting on the person to
         // pick among them.
         let matches = BridgeNeedsYouReason.matches(count: 2)
-        XCTAssertTrue(
+        #expect(
             matches.sentence.localizedCaseInsensitiveContains("could be this"),
             matches.sentence
         )
-        XCTAssertEqual(
-            FindOnlineAutomaticSection.keepOwnDraftTitle(matches),
-            String(localized: "None of these")
+        #expect(
+            FindOnlineAutomaticSection.keepOwnDraftTitle(matches)
+                == String(localized: "None of these")
         )
-        XCTAssertEqual(
-            FindOnlineAutomaticSection.keepOwnDraftSubtitle(matches),
-            String(localized: "Keep my info; it is not in the catalogs")
+        #expect(
+            FindOnlineAutomaticSection.keepOwnDraftSubtitle(matches)
+                == String(localized: "Keep my info; it is not in the catalogs")
         )
 
         // Nothing matched anywhere, waiting on the person.
         let notFound = BridgeNeedsYouReason.notFound
-        XCTAssertEqual(
+        #expect(
             FindOnlineResultArea(
                 identifyState: .notFoundAnywhere(
                     run: PreviewData.identifyRunNothingFound
                 )
-            ),
-            .nothingFound
+            ) == .nothingFound
         )
-        XCTAssertEqual(notFound.sentence, "No catalog has this.")
-        XCTAssertEqual(
-            FindOnlineAutomaticSection.keepOwnDraftTitle(notFound),
-            String(localized: "Keep my info")
+        #expect(notFound.sentence == "No catalog has this.")
+        #expect(
+            FindOnlineAutomaticSection.keepOwnDraftTitle(notFound)
+                == String(localized: "Keep my info")
         )
-        XCTAssertEqual(
-            FindOnlineAutomaticSection.keepOwnDraftSubtitle(notFound),
-            String(localized: "It is not in the catalogs")
+        #expect(
+            FindOnlineAutomaticSection.keepOwnDraftSubtitle(notFound)
+                == String(localized: "It is not in the catalogs")
         )
     }
 
     /// Which section is open is the session's to say, not the pane's: the
     /// search's form fields are AppKit text fields, there only when the
     /// pane opens on the search.
-    func testThePaneOpensOnTheSectionItWasGiven() async throws {
+    @Test("the pane opens on the section it was given")
+    func thePaneOpensOnTheSectionItWasGiven() async throws {
         let onSearch = try await textFields(
             MacFindOnline.preview(
                 state: PreviewData.searchStateIdle,
@@ -117,7 +120,7 @@ final class FindOnlinePaneTests: XCTestCase {
         )
 
         // Artist and Album.
-        XCTAssertEqual(onSearch, onAutomatic + 2)
+        #expect(onSearch == onAutomatic + 2)
     }
 
     /// How many AppKit text fields `pane` holds once it settles.
