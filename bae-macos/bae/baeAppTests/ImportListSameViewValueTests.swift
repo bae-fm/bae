@@ -16,6 +16,8 @@ struct ImportListSameViewValueTests {
     func aNewValueOfTheSameViewKeepsTheSelection() async throws {
         try await ImportListHosting.withApp { app in
             let slot = app.slot
+            let clock = ContinuousClock()
+            let t0 = clock.now
             // A row with a draft, which typing a title changes.
             let (position, selected) = try #require(
                 ImportListHosting.firstDraftRow(in: slot),
@@ -30,16 +32,20 @@ struct ImportListSameViewValueTests {
                 let window = try #require(table.window)
                 let focused = window.firstResponder
 
+                print("TIMING hosted \(clock.now - t0)")
                 try await app.service.importer.setCandidateEditField(
                     selected.candidateKey,
                     .albumTitle,
                     "Typed \(UUID().uuidString)"
                 )
+                print("TIMING written \(clock.now - t0)")
                 try await Wait.until {
                     slot.list?.row(at: position).map { $0 != before } ?? false
                 }
+                print("TIMING changed \(clock.now - t0)")
                 try await Wait.untilSteady { table.selectedRowIndexes }
 
+                print("TIMING steady \(clock.now - t0)")
                 #expect(table.selectedRowIndexes == [position])
                 #expect(slot.selection.keys == [selected.candidateKey])
                 #expect(window.firstResponder === focused)
