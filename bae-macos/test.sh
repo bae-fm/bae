@@ -185,7 +185,7 @@ fi
 # written here (bae-macos/bae/project.yml), which the bundle's tests read and
 # none writes, but the playing bundle's Previous test, which moves playback and
 # so leaves its other tests to read the playing track from the bar: 40 albums of
-# 8 tracks, the oldest of 60. The bundle that plays an
+# 8 tracks, the oldest of 60, each with a cover of one flat colour. The bundle that plays an
 # album adds one, a CUE image of 40 tracks paused five seconds into the 38th,
 # which has two seconds of pregap and follows a track of three. The others add
 # a watched folder of 200 import candidates, each stored state in turn.
@@ -194,14 +194,43 @@ if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeApp*Tests ]]; then
     mkdir -p /tmp/bae-app-tests/home
     python3 - /tmp/bae-app-tests "$BUNDLE_NAME" <<'PYTHON'
 import json
+import os
+import struct
 import sys
 import wave
+import zlib
 
 root, bundle = sys.argv[1], sys.argv[2]
+folder = root
+
+
+def flat_png(path, red, green, blue):
+    """A 64 by 64 picture of one colour, which the grid's pixel checks know
+    from the album's number (`GridMotionChecks.fixtureColour`)."""
+    row = b"\x00" + bytes([red, green, blue]) * 64
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    with open(path, "wb") as file:
+        file.write(b"\x89PNG\r\n\x1a\n")
+        file.write(chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)))
+        file.write(chunk(b"IDAT", zlib.compress(row * 64)))
+        file.write(chunk(b"IEND", b""))
+
+
+def cover(index):
+    # Distinct colours, none near the page, the panel or the text.
+    path = f"{folder}/cover-{index:02d}.png"
+    flat_png(path, 40 + index * 53 % 190, 60 + index * 97 % 170, 90 + index * 29 % 150)
+    return path
+
 
 albums = [
     {
         "title": f"Album {index:02d}",
+        "cover": cover(index),
         "artists": ["Artist"],
         # The oldest album has tracks enough for a detail taller than any
         # window of the grid tests.

@@ -39,9 +39,11 @@ extension GridWindow {
     }
 
     private func recorded(since time: CFTimeInterval) -> RecordedChange {
-        RecordedChange(
+        let passes = recording.passes()
+        return RecordedChange(
+            before: passes.last { $0.time < time },
             frames: recording.frames().filter { $0.time >= time },
-            passes: recording.passes().filter { $0.time >= time }
+            passes: passes.filter { $0.time >= time }
         )
     }
 
@@ -69,10 +71,63 @@ extension GridWindow {
     }
 }
 
-/// The recording of one change: the frames and passes from the change on.
+/// The recording of one change: the frames and passes from the change on,
+/// and the last pass before it, which the first pictures can still show.
 struct RecordedChange {
+    let before: MotionRecording.Pass?
     let frames: [MotionRecording.Frame]
     let passes: [MotionRecording.Pass]
+
+    /// What one picture shows of the detail's panel.
+    struct PanelSight {
+        /// The picture's time since the first, for a message.
+        let at: String
+        /// The last pass before the picture, and its detail's slot.
+        let pass: MotionRecording.Pass
+        let slot: CGRect
+        /// The panel's rows down the column, nil when the picture does not
+        /// decode or has another colour at the row.
+        let run: ClosedRange<Int>?
+    }
+
+    /// Each picture whose pass has a detail slot taller than 100 and the row
+    /// `offset` points below the slot's visible top: the run of the
+    /// panel's colour down column `x` through that row. `panel` is the
+    /// colour at rest; with none, each picture's own colour at the row is the
+    /// panel's, which shows a panel that is still fading in, unless it is
+    /// the colour of the page at the window's left margin, where nothing
+    /// is drawn yet.
+    func panelSights(x: Int, panel: [UInt8]? = nil, below offset: Int)
+        -> [PanelSight]
+    {
+        let first = frames.first?.time ?? 0
+        return frames.compactMap { frame in
+            guard
+                let pass = passes.last(where: { $0.time <= frame.time }),
+                let slot = pass.detail, slot.height > 100
+            else { return nil }
+            let row = Int(max(slot.minY, pass.visible.minY)) + offset
+            let pixels = frame.pixels()
+            var colour = panel
+            if colour == nil, let pixels {
+                let own = pixels.colour(x: x, y: row)
+                let page = pixels.colour(x: 8, y: row)
+                if zip(own, page)
+                    .contains(where: { abs(Int($0) - Int($1)) > 6 })
+                {
+                    colour = own
+                }
+            }
+            return PanelSight(
+                at: "t=\(Int((frame.time - first) * 1000))ms",
+                pass: pass,
+                slot: slot,
+                run: colour.flatMap {
+                    pixels?.run(x: x, containing: row, colour: $0)
+                }
+            )
+        }
+    }
 }
 
 extension GridWindow {
