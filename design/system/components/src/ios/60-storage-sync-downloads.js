@@ -1,5 +1,5 @@
   // ---- iOS: notices ----
-  // iOS's notice: MacNotice's parts at iOS's sizes, its buttons plain buttons in the accent; centred, the primary is a tinted button. `compact`, with the centred layout, takes only the height of its words and buttons, as the notice under a list that failed to load its tail; `quiet` drops the fill; `dismiss` adds the ×; `stage` draws it in the stage's text colours, on the gallery's dark backdrop.
+  // iOS's notice: MacNotice's parts at iOS's sizes, its buttons plain buttons in the accent; centred, the primary is a tinted button. `compact`, with the centred layout, takes only the height of its words and buttons, as the notice under a list that failed to load its tail; `quiet` drops the fill; `dismiss` adds the ×; `opens` makes the words a button that opens the problem, with Dismiss and the action beside it; `stage` draws it in the stage's text colours, on the gallery's dark backdrop.
   function IosNotice(props) {
     var tone = props.tone || 'neutral';
     var centered = props.layout === 'centered';
@@ -37,8 +37,8 @@
   // What the Activity sheet shows, under its bar: Needs attention, with the caller's notices (the children), bae couldn't read sync's status (`error`), and sync's own problem with Open sync settings (`attention`); then Transfers, syncing, uploading and pinning, each a line with its bar, the pinning line opening the Pinning screen; or Everything is up to date.
   function IosActivity(props) {
     var problems = kids(props.children).concat([
-      props.error ? h(IosNotice, { key: 'e', quiet: true, dismiss: true, tone: 'danger', title: props.error }) : null,
-      props.attention ? h(IosNotice, { key: 'f', quiet: true, dismiss: true, tone: 'warning', title: props.attention, action: 'Open sync settings' }) : null].filter(Boolean));
+      props.error ? h(IosNotice, { key: 'e', quiet: true, dismiss: true, opens: true, tone: 'danger', title: props.error }) : null,
+      props.attention ? h(IosNotice, { key: 'f', quiet: true, dismiss: true, opens: true, tone: 'warning', title: props.attention, action: 'Open sync settings' }) : null].filter(Boolean));
     var xfers = [
       props.syncing ? h(IosTransferLine, { key: 's', label: 'Syncing changes' }) : null,
       props.uploads ? h(IosTransferLine, { key: 'u', label: 'Uploading', count: props.uploadsWait || props.uploads, progress: props.uploadProgress != null ? props.uploadProgress : 0.4 }) : null,
