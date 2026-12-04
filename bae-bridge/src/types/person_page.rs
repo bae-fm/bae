@@ -171,6 +171,9 @@ pub struct BridgePersonWork {
     pub work: crate::types::BridgeWorkSummary,
     /// Whether the row is a part, which the section draws beneath its work.
     pub part: bool,
+    /// The work whose page the row opens: the work itself, and for a part the
+    /// work it is listed beneath.
+    pub page_work_id: String,
 }
 
 impl BridgePersonWork {
@@ -179,6 +182,7 @@ impl BridgePersonWork {
             id: row.id,
             work: crate::types::BridgeWorkSummary::from_core(row.work),
             part: row.part,
+            page_work_id: row.page_work_id,
         }
     }
 }

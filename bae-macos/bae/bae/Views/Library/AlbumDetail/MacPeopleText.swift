@@ -1,20 +1,14 @@
 import BaeKit
 import SwiftUI
 
-/// A name the library has a page for opens it, and any other name is plain
-/// text.
+/// A name opens its person's page.
 struct MacNameText: View {
     let person: BridgeNameLink
     var linkTint: Color?
     let onOpen: (BridgePersonLink) -> Void
 
     var body: some View {
-        if let link = person.link {
-            MacLinkText(text: person.name, tint: linkTint) { onOpen(link) }
-        }
-        else {
-            Text(verbatim: person.name)
-        }
+        MacLinkText(text: person.name, tint: linkTint) { onOpen(person.link) }
     }
 }
 

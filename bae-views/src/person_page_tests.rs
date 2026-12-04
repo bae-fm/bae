@@ -208,9 +208,15 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
         .unwrap()
         .result
         .unwrap();
-    let works: Vec<_> =
-        read.rows.into_iter().map(|(row, _key)| (row.work.work.id, row.part)).collect();
-    assert_eq!(works, [(WORK.to_string(), false), (PART.to_string(), true)]);
+    let works: Vec<_> = read
+        .rows
+        .into_iter()
+        .map(|(row, _key)| (row.work.work.id, row.part, row.page_work_id))
+        .collect();
+    assert_eq!(
+        works,
+        [(WORK.to_string(), false, WORK.to_string()), (PART.to_string(), true, WORK.to_string())]
+    );
     let count = views
         .subscribe_composer_detail_count(PERSON, PageParts::WorksOnly)
         .next_inline()

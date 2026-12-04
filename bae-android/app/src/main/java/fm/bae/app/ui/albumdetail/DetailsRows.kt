@@ -279,17 +279,15 @@ internal fun linkedNames(
                 val start = text.indexOf(person.name, from)
                 check(start >= 0) { "${person.name} is not in $text, which lists it" }
                 from = start + person.name.length
-                person.link?.let { link ->
-                    addLink(
-                        LinkAnnotation.Clickable(
-                            tag = person.name,
-                            styles = styles,
-                            linkInteractionListener = { open(link) },
-                        ),
-                        start,
-                        from,
-                    )
-                }
+                addLink(
+                    LinkAnnotation.Clickable(
+                        tag = person.name,
+                        styles = styles,
+                        linkInteractionListener = { open(person.link) },
+                    ),
+                    start,
+                    from,
+                )
             }
         }
     }

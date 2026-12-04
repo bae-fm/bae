@@ -150,7 +150,7 @@ pub(crate) fn composer_detail_rows(rows: Vec<DbComposerDetailRow>) -> crate::Lis
 /// A row of a composer's page as its read found it, with the heading it
 /// opens.
 fn composer_detail_row_of(raw: DbComposerDetailRow) -> ComposerDetailRow {
-    let DbComposerDetailRow { entry, opens_heading, item } = raw;
+    let DbComposerDetailRow { entry, group: _, opens_heading, item } = raw;
     let item = match item {
         DbComposerDetailItem::Work { work, part } => ComposerDetailItem::Work { work, part },
         DbComposerDetailItem::ReleaseCredit(credit) => ComposerDetailItem::ReleaseCredit(credit),
@@ -175,9 +175,10 @@ fn heading_over(item: &ComposerDetailItem) -> ComposerHeading {
 // and for a track credit its track and the composer; and whether the row is
 // the first of its part of the page, which opens the part's heading.
 coven::fragment!(
-    ComposerPageEntry { opens_heading: bool },
+    ComposerPageEntry { opens_heading: bool, row_group: String },
     r#"
     SELECT listing.entry AS row_entry, listing.section AS part, listing.place AS indent,
+           listing.group_id AS row_group,
            ((SELECT first.entry FROM composer_detail_row AS first
              WHERE first.artist_id = listing.artist_id AND first.section = listing.section
              ORDER BY first.section, first.group_title_sort_key, first.sort_group_album, first.sort_group_order, first.group_id, first.sort_place, first.sort_title, first.sort_position, first.item_id
@@ -552,6 +553,7 @@ pub(crate) fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailR
         row_entry,
         part,
         indent,
+        row_group,
         opens_heading,
         work,
         work_cover,
@@ -585,7 +587,7 @@ pub(crate) fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailR
         }),
         other => return Err(DbError::unreadable("a composer page row's section", other)),
     };
-    Ok(DbComposerDetailRow { entry: row_entry, opens_heading, item })
+    Ok(DbComposerDetailRow { entry: row_entry, group: row_group, opens_heading, item })
 }
 
 #[cfg(test)]

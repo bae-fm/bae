@@ -6,6 +6,6 @@ extension BridgeNameLink {
     }
 
     func line(secondary: Bool) -> IosDetailsLine {
-        IosDetailsLine(name, link: link?.route, secondary: secondary)
+        IosDetailsLine(name, link: link.route, secondary: secondary)
     }
 }

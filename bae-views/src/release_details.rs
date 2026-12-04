@@ -6,8 +6,9 @@ use super::*;
 use crate::album_detail::{ReleaseDetails, TrackCredits};
 use crate::release::ReleaseDetailRows;
 
-// The page each name with one opens: the artist's page for an artist the
-// artist list shows, else the composer's for one the composer list shows.
+// The page each name the lists show opens: the artist's page for an artist the
+// artist list shows, else the composer's for one the composer list shows. A
+// name in neither list opens the artist's page.
 coven::fragment!(
     PersonPages { artist_id: String, page: String, picture: Option<String> },
     r#"

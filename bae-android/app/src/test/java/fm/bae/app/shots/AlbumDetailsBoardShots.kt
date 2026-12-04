@@ -123,6 +123,7 @@ private fun work(
     workId = "work-$title",
     title = title,
     depth = depth,
+    pageWorkId = "work-$title",
     composers = composers.takeIf { it.isNotEmpty() }?.let { BridgePeopleLine(it.split(" and ").map(::person)) },
     tracks = covered(*tracks),
 )

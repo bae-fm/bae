@@ -99,7 +99,7 @@ struct MacDetailsCredits: View {
             ForEach(works, id: \.workId) { work in
                 GridRow {
                     MacLinkText(text: work.title, tint: Theme.accent) {
-                        onOpenWork(work.workId)
+                        onOpenWork(work.pageWorkId)
                     }
                     .padding(.leading, ThemeSpace.edge * CGFloat(work.depth))
                     .frame(width: Self.roleWidth, alignment: .leading)

@@ -83,7 +83,7 @@ struct MacCreditSections: View {
             depth: Int(work.depth),
             tracks: work.tracks?.text
         ) {
-            MacLinkText(text: work.title) { onOpenWork(work.workId) }
+            MacLinkText(text: work.title) { onOpenWork(work.pageWorkId) }
         } role: {
             if let composers = work.composers {
                 // The role column's grey, like the words between the writers.

@@ -306,6 +306,7 @@ private fun works(
                         .workSummary(workId = "$title-$index", title = title)
                         .copy(composerNames = composer, representativeCover = PreviewData.imageRef(cover)),
                 part = part,
+                pageWorkId = "$title-$index",
             ),
         )
     }

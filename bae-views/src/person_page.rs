@@ -25,6 +25,9 @@ pub struct PersonWork {
     pub work: DbWorkSummary,
     /// Whether the row is a part, which the section draws beneath its work.
     pub part: bool,
+    /// The work whose page the row opens: the work itself, and for a part the
+    /// work it is listed beneath.
+    pub page_work_id: String,
 }
 
 /// The row of the *Works* section that a composer page row is. A row of the
@@ -32,7 +35,10 @@ pub struct PersonWork {
 /// alone.
 fn person_work_of(row: DbComposerDetailRow) -> Result<PersonWork, DbError> {
     match row.item {
-        DbComposerDetailItem::Work { work, part } => Ok(PersonWork { id: row.entry, work, part }),
+        DbComposerDetailItem::Work { work, part } => {
+            let page_work_id = if part { row.group } else { work.work.id.clone() };
+            Ok(PersonWork { id: row.entry, work, part, page_work_id })
+        }
         DbComposerDetailItem::ReleaseCredit(_) | DbComposerDetailItem::TrackCredit(_) => {
             Err(DbError::unreadable("a person page's works row", row.entry))
         }

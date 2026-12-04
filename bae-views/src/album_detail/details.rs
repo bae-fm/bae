@@ -22,22 +22,23 @@ pub enum PersonLink {
     Composer(String),
 }
 
-/// A name a list shows, linked to a page only when the library has one.
+/// A name a list shows. It opens the page of the person it names: every
+/// credited person has one, the artist's unless only the composer list shows
+/// them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NameLink {
     pub name: String,
-    pub link: Option<PersonLink>,
-    /// The artist's main picture, when the library has a page for the artist
-    /// and the artist has one.
+    pub link: PersonLink,
+    /// The person's main picture, when a list shows them and they have one.
     pub picture: Option<ImageRef>,
 }
 
 impl NameLink {
     fn from_raw(raw: DbPerson) -> Self {
-        let link = raw.page.map(|page| match page {
-            DbPersonPage::Artist => PersonLink::Artist(raw.artist_id.clone()),
-            DbPersonPage::Composer => PersonLink::Composer(raw.artist_id.clone()),
-        });
+        let link = match raw.page {
+            Some(DbPersonPage::Composer) => PersonLink::Composer(raw.artist_id.clone()),
+            Some(DbPersonPage::Artist) | None => PersonLink::Artist(raw.artist_id.clone()),
+        };
         let picture = bae_records::artist_image_ref(&raw.artist_id, raw.picture_version);
         NameLink { name: raw.name, link, picture }
     }
@@ -128,6 +129,9 @@ pub struct DetailsWork {
     pub title: String,
     /// How many listed works it is a part of: the apps indent a part by it.
     pub depth: u32,
+    /// The work whose page the row opens: the work itself, and for a part the
+    /// work it is listed under.
+    pub page_work_id: String,
     /// The work's composers; `None` for a work with none.
     pub composers: Option<PeopleLine>,
     /// The tracks that perform it; `None` when they are every track.
@@ -137,6 +141,7 @@ pub struct DetailsWork {
 impl DetailsWork {
     fn from_raw(raw: DbDetailsWork) -> Self {
         DetailsWork {
+            page_work_id: raw.work_id.clone(),
             work_id: raw.work_id,
             title: raw.title,
             depth: raw.depth,
@@ -145,9 +150,28 @@ impl DetailsWork {
         }
     }
 
+    /// The works of a release in the order they are listed: each part opens
+    /// the page of the work above it that it is listed under.
+    fn listed(raw: Vec<DbDetailsWork>) -> Vec<Self> {
+        let mut open: Vec<String> = Vec::new();
+        raw.into_iter()
+            .map(|work| {
+                open.truncate(work.depth as usize);
+                let page_work_id = open.last().cloned();
+                open.push(work.work_id.clone());
+                let mut listed = Self::from_raw(work);
+                if let Some(page_work_id) = page_work_id {
+                    listed.page_work_id = page_work_id;
+                }
+                listed
+            })
+            .collect()
+    }
+
     /// A work a track performs: no part of another, and no tracks to name.
     fn of_track(raw: DbTrackWork) -> Self {
         DetailsWork {
+            page_work_id: raw.work_id.clone(),
             work_id: raw.work_id,
             title: raw.title,
             depth: 0,
@@ -408,7 +432,7 @@ impl ReleaseDetails {
             release_sections,
             credit_sections: credit_sections(
                 credits,
-                works.into_iter().map(DetailsWork::from_raw).collect(),
+                DetailsWork::listed(works),
                 WorksPlace::AfterMusicians,
                 WorksHeading::Works,
             ),

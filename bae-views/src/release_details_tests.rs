@@ -171,11 +171,10 @@ async fn credits_sort_into_the_sections_that_have_rows_and_name_the_tracks_they_
     assert_eq!(runs_of(&production[1]), Some(vec![run("1", "1"), run("3", "3"), run("7", "7")]));
 }
 
-/// A name links to the artist's page when the artist list has the artist, to
-/// the composer's page when only the composer list has them, and to nothing
-/// when neither does.
+/// A name links to the artist's page, or to the composer's page when only the
+/// composer list has the person.
 #[tokio::test]
-async fn a_name_links_to_the_page_the_library_has_for_it() {
+async fn every_name_links_to_a_page() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let source = Catalog::MusicBrainz;
     fixture()
@@ -196,11 +195,11 @@ async fn a_name_links_to_the_page_the_library_has_for_it() {
     let CreditsSection::Musicians { credits: musicians } = &details.credit_sections[0] else {
         panic!("the first section is Musicians");
     };
-    assert_eq!(musicians[0].people[0].link, Some(PersonLink::Artist(id(PIA))));
+    assert_eq!(musicians[0].people[0].link, PersonLink::Artist(id(PIA)));
     let CreditsSection::Production { credits: production } = &details.credit_sections[2] else {
         panic!("the third section is Production");
     };
-    assert_eq!(production[0].people[0].link, None);
+    assert_eq!(production[0].people[0].link, PersonLink::Artist(id(PRO)));
     let CreditsSection::Works { works, .. } = &details.credit_sections[1] else {
         panic!("the second section is Works");
     };
@@ -208,7 +207,7 @@ async fn a_name_links_to_the_page_the_library_has_for_it() {
         works[0].composers.as_ref().unwrap().people,
         vec![NameLink {
             name: "Com Poser".to_string(),
-            link: Some(PersonLink::Composer(id(COM))),
+            link: PersonLink::Composer(id(COM)),
             picture: None,
         }]
     );
@@ -257,6 +256,8 @@ async fn works_list_their_parts_under_them_with_the_tracks_that_perform_each() {
             ("Second Movement".to_string(), 1, Some(vec![run("2", "3")]), false),
         ]
     );
+    let pages: Vec<&str> = works.iter().map(|work| work.page_work_id.as_str()).collect();
+    assert_eq!(pages, [id(32).as_str(), id(32).as_str(), id(32).as_str()]);
 }
 
 /// A track's credits are its works, then the Musicians and Production credits

@@ -17,13 +17,13 @@ pub enum BridgePersonLink {
     Composer { id: String },
 }
 
-/// A name a list shows, a link only when the library has a page for it.
+/// A name a list shows, with the page it opens.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeNameLink {
     pub name: String,
-    pub link: Option<BridgePersonLink>,
-    /// The artist's main picture; `None` when the artist has none or the
-    /// library has no page for the artist.
+    pub link: BridgePersonLink,
+    /// The person's main picture; `None` when they have none or no list shows
+    /// them.
     pub picture: Option<super::BridgeImageRef>,
 }
 
@@ -31,10 +31,10 @@ impl BridgeNameLink {
     fn from_core(person: core::NameLink) -> Self {
         Self {
             name: person.name,
-            link: person.link.map(|link| match link {
+            link: match person.link {
                 core::PersonLink::Artist(id) => BridgePersonLink::Artist { id },
                 core::PersonLink::Composer(id) => BridgePersonLink::Composer { id },
-            }),
+            },
             picture: person.picture.map(super::BridgeImageRef::from_core),
         }
     }
@@ -124,6 +124,9 @@ pub struct BridgeDetailsWork {
     pub title: String,
     /// How many listed works it is a part of: the apps indent a part by it.
     pub depth: u32,
+    /// The work whose page the row opens: the work itself, and for a part the
+    /// work it is listed under.
+    pub page_work_id: String,
     /// The work's composers; `None` for a work with none.
     pub composers: Option<BridgePeopleLine>,
     /// The tracks that perform it; `None` when they are every track.
@@ -136,6 +139,7 @@ impl BridgeDetailsWork {
             work_id: work.work_id,
             title: work.title,
             depth: work.depth,
+            page_work_id: work.page_work_id,
             composers: work.composers.map(BridgePeopleLine::from_core),
             tracks: work.tracks.map(BridgeCoveredTracks::from_core),
         }

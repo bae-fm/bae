@@ -161,6 +161,9 @@ pub struct DbWorkSummary {
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbComposerDetailRow {
     pub entry: i64,
+    /// The row's group: the work heading it in the works, else the release a
+    /// credit is on.
+    pub group: String,
     pub opens_heading: bool,
     pub item: DbComposerDetailItem,
 }
