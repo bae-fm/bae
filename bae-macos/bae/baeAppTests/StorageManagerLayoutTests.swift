@@ -22,11 +22,7 @@ struct StorageManagerLayoutTests {
             )
             let heightBeforeSelection = tableScrollView.frame.height
 
-            tableView.selectRowIndexes(
-                IndexSet(integer: 3),
-                byExtendingSelection: false
-            )
-            try await SnapshotTestSupport.settle(host)
+            try await select(3, in: tableView, host: host)
 
             let heightAfterSelection = tableScrollView.frame.height
             #expect(heightAfterSelection >= heightBeforeSelection - 1)
@@ -42,11 +38,7 @@ struct StorageManagerLayoutTests {
             )
             let widthBeforeSelection = tableScrollView.frame.width
 
-            tableView.selectRowIndexes(
-                IndexSet(integer: 0),
-                byExtendingSelection: false
-            )
-            try await SnapshotTestSupport.settle(host)
+            try await select(0, in: tableView, host: host)
 
             #expect(
                 abs(tableScrollView.frame.width - widthBeforeSelection) <= 1
@@ -114,6 +106,26 @@ struct StorageManagerLayoutTests {
         try await Wait.untilLaidOut(host) {
             (storageTable(in: host)?.documentView as? NSTableView)
                 .map { $0.numberOfRows > 3 } ?? false
+        }
+        try await SnapshotTestSupport.settle(host)
+    }
+
+    /// Select row `row`, and return once core has answered for the
+    /// selection and the window has come to rest.
+    private func select(
+        _ row: Int,
+        in tableView: NSTableView,
+        host: NSView
+    ) async throws {
+        let coordinator = try #require(
+            tableView.delegate as? MacTable.Coordinator
+        )
+        tableView.selectRowIndexes(
+            IndexSet(integer: row),
+            byExtendingSelection: false
+        )
+        try await Wait.untilLaidOut(host) {
+            coordinator.storageManagerStore.soleRelease != nil
         }
         try await SnapshotTestSupport.settle(host)
     }
