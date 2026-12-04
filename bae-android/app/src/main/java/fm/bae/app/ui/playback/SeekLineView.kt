@@ -240,7 +240,8 @@ internal class SeekLineView(
     // ---- touch, keys and screen readers ----
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!isEnabled) return false
+        // A drag already begun finishes even when the line is disabled meanwhile.
+        if (!isEnabled && !trackingTouch) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 parent?.requestDisallowInterceptTouchEvent(true)

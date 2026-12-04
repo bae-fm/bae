@@ -74,6 +74,8 @@ class AndroidProgressBarViewTest {
             assertFalse(bar.isCrossing)
 
             changeScaleOffMain(1f)
+            // The first frame starts the crossing and the later ones move the piece.
+            drawNextFrame(main)
             drawNextFrame(main)
             drawNextFrame(main)
             assertTrue(bar.isCrossing)

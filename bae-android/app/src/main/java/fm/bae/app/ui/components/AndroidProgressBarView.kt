@@ -1,12 +1,9 @@
 package fm.bae.app.ui.components
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ObjectAnimator
-import android.animation.TimeInterpolator
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
+import android.view.Choreographer
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
@@ -27,8 +24,8 @@ private const val PERCENT = 100f
 /** The gap between the filled part and the rest of the track: Material 3's own. */
 private const val GAP_DP = 4f
 
-/** How long the moving bar's piece takes to cross the track at the normal animator scale. */
-private const val CROSSING_MILLIS = 1_500L
+/** How long the moving bar's piece takes to cross the track at the normal animator scale, in nanoseconds. */
+private const val CROSSING_NANOS = 1_500_000_000.0
 
 /** The moving bar's piece, as a share of the track's width. */
 private const val MOVING_SHARE = 0.3f
@@ -73,7 +70,10 @@ internal class AndroidProgressBarView(
     private var showing = Showing.NOTHING
     private var fraction = 0f
     private var stopObservingScale: (() -> Unit)? = null
-    private var animator: ObjectAnimator? = null
+    private var running = false
+    private var crossingStart: Long? = null
+    private val display = Choreographer.getInstance()
+    private val frame = Choreographer.FrameCallback(::advance)
     private var animatorScale = 0f
 
     private enum class Showing { NOTHING, COUNTED, MOVING }
@@ -103,7 +103,7 @@ internal class AndroidProgressBarView(
     internal val crossingOffset: Float get() = crossing.translationX
 
     /** Whether the moving piece is crossing. */
-    internal val isCrossing: Boolean get() = animator != null
+    internal val isCrossing: Boolean get() = running
 
     /** Reports the bar to a screen reader as a progress bar of a percent. */
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
@@ -150,7 +150,7 @@ internal class AndroidProgressBarView(
         if (showing == Showing.MOVING) return
         show(Showing.MOVING)
         placeCrossing()
-        if (shownInWindow) observeCrossing()
+        if (isAttachedToWindow && isShown) observeCrossing()
     }
 
     /** Swaps what the bar shows, which changes only when the kind of progress does. */
@@ -201,31 +201,22 @@ internal class AndroidProgressBarView(
     }
 
     private fun restartCrossing() {
-        animator?.apply {
-            removeAllListeners()
-            cancel()
-        }
-        animator = null
+        display.removeFrameCallback(frame)
+        crossingStart = null
+        running = false
         if (showing != Showing.MOVING) return
         placeCrossing()
         if (animatorScale <= 0f || width == 0) return
-        animator =
-            ObjectAnimator.ofFloat(crossing, TRANSLATION_X, pieceStart(0f), pieceStart(1f)).apply {
-                duration = CROSSING_MILLIS
-                interpolator = TimeInterpolator { it }
-                repeatCount = ObjectAnimator.INFINITE
-                // The animator times itself by the process's animator scale, which can still be zero
-                // after the scale reported here is not: an animator that ends has the crossing start again.
-                addListener(
-                    object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: Animator) {
-                            postOnAnimation(::restartCrossing)
-                        }
-                    },
-                )
-                start()
-                setCurrentFraction(MOVING_REST_PHASE)
-            }
+        running = true
+        display.postFrameCallback(frame)
+    }
+
+    /** Moves the piece along its crossing to where [time] puts it: only a render node property changes. */
+    private fun advance(time: Long) {
+        val start = crossingStart ?: time.also { crossingStart = it }
+        val crossings = (time - start) / (CROSSING_NANOS * animatorScale)
+        crossing.translationX = pieceStart(((MOVING_REST_PHASE + crossings) % 1.0).toFloat())
+        display.postFrameCallback(frame)
     }
 
     override fun onMeasure(
