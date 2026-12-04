@@ -29,10 +29,10 @@ struct ImportOnlineBrowserTests {
             endEditing: {},
             onMovePane: { moves.append($0) }
         )
+        // The candidate's detail is the test's, which the fixture library has
+        // no import to give, so the pane reads a store of its own.
         .environment(store)
-        .environment(Importer.stub())
-        .importPreviewEnvironment()
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             view,
             size: NSSize(width: 800, height: 500)
         ) { _, host in

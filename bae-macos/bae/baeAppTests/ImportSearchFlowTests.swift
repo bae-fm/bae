@@ -377,7 +377,7 @@ struct MetadataApplicationEditingTests {
         let model = MetadataApplicationEditingModel()
         let editingCommands = EditingCommitCommands()
         let size = NSSize(width: 700, height: 560)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             ReleaseMetadataHeader(
                 values: model.edit,
                 pressingOffers: PreviewData.pressingOffers,
@@ -393,7 +393,6 @@ struct MetadataApplicationEditingTests {
                 audioFacts: { EmptyView() },
                 albumRow: { EmptyView() }
             )
-            .environment(UiStore())
             .frame(width: size.width, height: size.height),
             size: size
         ) { window, host in

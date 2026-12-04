@@ -17,13 +17,16 @@ struct MacImportBulkTests {
     /// the row's count, which takes the clicks over it and adds no row.
     @Test("the destination pop-up is drawn only for a library that syncs")
     func theDestinationFollowsWhetherTheLibrarySyncs() async throws {
-        try await Self.withHostedPane(
-            configStore: PreviewData.configStore()
-        ) { _, host in
+        // The fixture library has no cloud home: the app's own config.
+        let own = try await GridHost.library().configStore
+        try await Self.withHostedPane(configStore: own) { _, host in
             try await SnapshotTestSupport.settle(host)
             #expect(Self.popUps(in: host).isEmpty)
         }
 
+        // A library with a cloud home needs storage the fixture library
+        // lacks and the core cannot add without writing it, so this config is
+        // the preview's.
         try await Self.withHostedPane(
             configStore: PreviewData.connectedConfigStore(
                 storage: PreviewData.previewStorage
@@ -94,7 +97,7 @@ struct MacImportBulkTests {
         configStore: ConfigStore,
         _ body: (NSWindow, NSHostingView<AnyView>) async throws -> Value
     ) async throws -> Value {
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             AnyView(
                 MacImportBulk(
                     importDestination: .constant(.cloud),

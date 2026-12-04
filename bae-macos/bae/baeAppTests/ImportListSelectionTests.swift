@@ -264,18 +264,18 @@ struct ImportListSelectionTests {
 @MainActor
 enum ImportListHosting {
     /// The list wired the way the import view wires it, its rows' covers
-    /// read from `imageStore`.
+    /// read from `imageStore` when given, else from the app's own.
     static func list(
         store: ImportStore,
         slot: ImportListSlot,
         uiStore: UiStore,
-        imageStore: ImageStore = .stub()
+        imageStore: ImageStore? = nil
     ) -> some View {
         // The list draws once the queue's summary has landed, as in the app.
         if store.summary == nil {
             store.applySummary(settledSummary)
         }
-        return MacImportSidebarContainer(
+        let sidebar = MacImportSidebarContainer(
             importStore: store,
             listSlot: slot,
             onAddFolder: {},
@@ -288,9 +288,9 @@ enum ImportListHosting {
             onCancelAllIdentification: {},
             onCancelAllImports: {}
         )
-        .environment(OutboxStore(uploadsPaused: false))
         .environment(uiStore)
-        .environment(imageStore)
+        guard let imageStore else { return AnyView(sidebar) }
+        return AnyView(sidebar.environment(imageStore))
     }
 
     /// A summary of a queue with nothing watched and no narrowing.
@@ -305,11 +305,11 @@ enum ImportListHosting {
         store: ImportStore,
         slot: ImportListSlot,
         uiStore: UiStore,
-        imageStore: ImageStore = .stub(),
+        imageStore: ImageStore? = nil,
         size: NSSize = NSSize(width: 400, height: 320),
         _ body: (ImportCandidateTableView) async throws -> Void
     ) async throws {
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             list(
                 store: store,
                 slot: slot,

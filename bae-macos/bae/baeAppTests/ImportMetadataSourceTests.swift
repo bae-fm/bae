@@ -358,7 +358,7 @@ struct ImportMetadataCardLayoutTests {
         async throws
     {
         let recorder = MetadataCardActionRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             metadataHeader(
                 provenance: nil,
                 draftIsBlank: true,
@@ -413,7 +413,7 @@ struct ImportMetadataCardLayoutTests {
     ) async throws {
         let recorder = MetadataCardActionRecorder()
         let size = NSSize(width: 900, height: 520)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             metadataHeader(
                 provenance: provenance,
                 draftIsBlank: false,
@@ -494,8 +494,6 @@ struct ImportMetadataCardLayoutTests {
             search: { EmptyView() }
         )
         .frame(width: 900, height: 520)
-        .importPreviewEnvironment()
-        .environment(Library.stub())
     }
 
     private func commands(
@@ -618,10 +616,9 @@ extension ImportMetadataCardLayoutTests {
             PreviewData.mappingCandidate.files.sourceAudio
         )
         let size = NSSize(width: 240, height: 40)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             SourceAudioLine(sourceAudio: sourceAudio)
-                .frame(width: size.width, height: size.height)
-                .importPreviewEnvironment(),
+                .frame(width: size.width, height: size.height),
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
@@ -636,7 +633,7 @@ extension ImportMetadataCardLayoutTests {
     @Test("matched release keeps the card actions")
     func matchedReleaseKeepsTheCardActions() async throws {
         let recorder = MetadataCardActionRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             metadataHeader(
                 provenance: .externalRelease(
                     record: BridgeLookupRef(

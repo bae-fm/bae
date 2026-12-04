@@ -27,7 +27,7 @@ struct ImportMappingTracksLayoutTests {
             tableWidth: tableWidth
         )
         let size = NSSize(width: tableWidth, height: 40)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             MacImportTrackRow(
                 row: pairedMapping,
                 columns: columns,
@@ -36,8 +36,7 @@ struct ImportMappingTracksLayoutTests {
                     .trackTable,
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) }
             )
-            .frame(width: tableWidth, height: size.height, alignment: .leading)
-            .environment(UiStore()),
+            .frame(width: tableWidth, height: size.height, alignment: .leading),
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
@@ -75,7 +74,7 @@ struct ImportMappingTracksLayoutTests {
         )
         let recorder = MappingTrackActionRecorder()
         let size = NSSize(width: tableWidth, height: 40)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             MacImportTrackRow(
                 row: pairedMapping,
                 columns: columns,
@@ -83,8 +82,7 @@ struct ImportMappingTracksLayoutTests {
                 actions: actions(recording: recorder).trackTable,
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) }
             )
-            .frame(width: tableWidth, height: size.height, alignment: .leading)
-            .environment(UiStore()),
+            .frame(width: tableWidth, height: size.height, alignment: .leading),
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
@@ -301,7 +299,7 @@ extension ImportMappingTracksLayoutTests {
         )
         let size = NSSize(width: tableWidth, height: 40)
         let recorder = MappingTrackActionRecorder()
-        return try await SnapshotTestSupport.withHostedWindow(
+        return try await AppHostedWindow.with(
             MacImportTrackRow(
                 row: row(pairedMapping, previewing: previewing),
                 columns: columns,
@@ -309,8 +307,7 @@ extension ImportMappingTracksLayoutTests {
                 actions: actions(recording: recorder).trackTable,
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) }
             )
-            .frame(width: tableWidth, height: size.height, alignment: .leading)
-            .environment(UiStore()),
+            .frame(width: tableWidth, height: size.height, alignment: .leading),
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)

@@ -86,7 +86,7 @@ struct ReleaseEditorWaitTests {
         _ body: @MainActor (NSView) async throws -> Void
     ) async throws {
         let size = NSSize(width: 1_000, height: 700)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             ReleaseEditorView(
                 session: session,
                 displayName: "Album Title",
@@ -94,11 +94,9 @@ struct ReleaseEditorWaitTests {
                 onSaved: { _ in }
             )
             .frame(width: size.width, height: size.height)
-            .environment(PreviewData.artistAssignmentsLibrary())
-            .environment(SettingsNavigation())
-            .albumDetailPreviewEnvironment()
-            .candidateReaderPreviewEnvironment()
-            .mainWindowPreviewEnvironment(),
+            // The session opens no release of the library, so the library
+            // answers its artist assignments from the preview's rows.
+            .environment(PreviewData.artistAssignmentsLibrary()),
             size: size
         ) { _, host in
             // The editor draws nothing until the subscription sends the

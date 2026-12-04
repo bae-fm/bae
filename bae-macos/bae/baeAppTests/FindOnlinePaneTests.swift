@@ -15,8 +15,7 @@ struct FindOnlinePaneTests {
     func aPaneWithNothingToOfferHasNoResultsScroller() async throws {
         let size = NSSize(width: 900, height: 600)
         try await FindOnlineRendering.withHosted(
-            MacFindOnline.preview(state: PreviewData.searchStateIdle)
-                .importPreviewEnvironment(),
+            MacFindOnline.preview(state: PreviewData.searchStateIdle),
             size: size
         ) { _, host in
 
@@ -163,8 +162,7 @@ struct IdentifierBandTests {
         try await FindOnlineRendering.withHosted(
             MacFindOnline.preview(
                 state: PreviewData.searchStateTriangulating
-            )
-            .importPreviewEnvironment(),
+            ),
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
@@ -205,7 +203,7 @@ struct PickedRowTests {
     }
 }
 
-/// Hosting a view for the checks of its view tree.
+/// Hosting a view over the app's own stores for the checks of its view tree.
 ///
 /// Hosts without making the window key. Key status is process-wide: a window
 /// taking it ends the field editing in whatever window had it, and these tests
@@ -219,7 +217,7 @@ enum FindOnlineRendering {
         size: NSSize,
         _ body: (NSWindow, NSView) async throws -> Value
     ) async throws -> Value {
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             view.frame(width: size.width, height: size.height),
             size: size
         ) {

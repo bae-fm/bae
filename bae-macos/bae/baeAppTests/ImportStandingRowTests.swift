@@ -53,10 +53,8 @@ struct ImportStandingRowTests {
         async throws -> Drawn
     {
         let size = NSSize(width: Self.rowSize.width, height: height)
-        return try await SnapshotTestSupport.withHostedWindow(
+        return try await AppHostedWindow.with(
             row
-                .candidateReaderPreviewEnvironment()
-                .environment(ImageStore.stub())
                 .preferredColorScheme(.light)
                 .background(.white)
                 .frame(width: size.width),

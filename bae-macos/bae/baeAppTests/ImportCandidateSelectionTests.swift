@@ -11,13 +11,12 @@ struct ImportCandidateSelectionTests {
     @Test("a row renders without resolving the outbox environment")
     func rowRendersFromSuppliedUploadPresentation() async throws {
         let size = NSSize(width: 400, height: 80)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             MacImportRow(
                 row: PreviewData.triageRowDoneImported,
                 coverContent: nil,
                 isGroupMember: false
             )
-            .environment(ImageStore.stub())
             .frame(width: size.width, height: size.height),
             size: size
         ) { _, host in

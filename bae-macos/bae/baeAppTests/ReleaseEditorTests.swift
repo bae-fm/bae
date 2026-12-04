@@ -68,7 +68,7 @@ struct ReleaseEditorTests {
             library: library
         )
         let size = NSSize(width: 900, height: 500)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             ReleaseMetadataHeader(
                 values: session.values,
                 pressingOffers: release.draft.pressingOffers,
@@ -80,7 +80,6 @@ struct ReleaseEditorTests {
                 audioFacts: { EmptyView() },
                 albumRow: { EmptyView() }
             )
-            .environment(UiStore())
             .frame(width: size.width, height: size.height),
             size: size
         ) { window, host in
@@ -137,7 +136,7 @@ struct ReleaseEditorTests {
         // scroll bars, as CI's runner does, the bar narrows a layout that
         // scrolls, and its columns move left of the ones that fit.
         let size = NSSize(width: width, height: 1_200)
-        return try await SnapshotTestSupport.withHostedWindow(
+        return try await AppHostedWindow.with(
             ScrollView {
                 MacImportTable(
                     sides: release.draft.sides ?? [],
@@ -158,9 +157,6 @@ struct ReleaseEditorTests {
                     editingCommands: session.editingCommands
                 )
             }
-            .environment(Library.stub())
-            .environment(UiStore())
-            .environment(ImageStore.stub())
             .background(Theme.background)
             .preferredColorScheme(.dark)
             .frame(width: width, height: size.height, alignment: .topLeading),

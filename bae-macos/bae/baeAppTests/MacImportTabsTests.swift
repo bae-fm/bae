@@ -14,6 +14,9 @@ struct MacImportTabsTests {
     func fullHitArea(width: Double) async throws {
         let selection = Selection()
         let size = NSSize(width: width, height: 40)
+        // The slot writes the queue's filter entries and the counts the tabs
+        // show, which the fixture library has no import queue to give, so it
+        // reads stores of its own.
         let listSlot = ImportListSlot.preview(
             importStore: PreviewData.importTabScene().store,
             uiStore: UiStore(),
@@ -24,7 +27,7 @@ struct MacImportTabsTests {
                 skipped: 19
             )
         )
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             MacImportTabs(
                 activeTab: Binding(
                     get: { selection.tab },

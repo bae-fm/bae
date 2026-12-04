@@ -19,7 +19,7 @@ struct FindOnlineSearchingTests {
 
     private func spinners(_ search: BridgeCandidateSearch) async throws -> Int {
         let size = NSSize(width: 660, height: 460)
-        return try await SnapshotTestSupport.withHostedWindow(
+        return try await AppHostedWindow.with(
             FindOnlineSearchResults(
                 search: search,
                 isImporting: false,
@@ -27,8 +27,7 @@ struct FindOnlineSearchingTests {
                 onRetry: {},
                 onSelect: { _ in }
             )
-            .frame(width: size.width, height: size.height)
-            .importPreviewEnvironment(),
+            .frame(width: size.width, height: size.height),
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

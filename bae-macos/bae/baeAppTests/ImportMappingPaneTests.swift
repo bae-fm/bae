@@ -127,13 +127,12 @@ struct ImportMappingPaneTests {
             store.selectedCandidates[MappingFixtures.candidateKey]
         )
         let size = NSSize(width: 1_000, height: 760)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await AppHostedWindow.with(
             ImportMappingPreview.make(
                 candidate: candidate,
                 importDestination: .constant(.thisDevice)
             )
-            .frame(width: size.width, height: size.height)
-            .importPreviewEnvironment(),
+            .frame(width: size.width, height: size.height),
             size: size
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
